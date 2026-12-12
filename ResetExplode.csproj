@@ -45,4 +45,11 @@
     <PackageReference Include="Vortice.Dxc" Version="3.8.3" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="ResetExplode.Tests" />
+    <!-- O projeto principal usa globbing padrão: excluir os testes dele -->
+    <Compile Remove="ResetExplode.Tests\**\*.cs" />
+    <None Remove="ResetExplode.Tests\**\*" />
+  </ItemGroup>
+
 </Project>
