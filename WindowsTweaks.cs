@@ -133,13 +133,26 @@ public static class WindowsTweaks
         },
     };
 
-    /// <summary>Desfaz tudo que foi alterado pelo app (valores guardados antes da primeira alteração).</summary>
-    public static void RestoreAll(IEnumerable<Tweak> tweaks, AppSettings s)
+    /// <summary>
+    /// Desfaz tudo que foi alterado pelo app (valores guardados antes da primeira alteração).
+    /// Devolve a lista de falhas. O backup só é limpo quando TODAS as restaurações
+    /// confirmam sucesso (I-6/I-9): apagar o backup após uma falha destruiria a
+    /// única cópia dos valores originais e tornaria a alteração irreversível.
+    /// </summary>
+    public static IReadOnlyList<string> RestoreAll(IEnumerable<Tweak> tweaks, AppSettings s)
     {
+        var failures = new List<string>();
         foreach (var t in tweaks)
-            try { t.Restore(s); } catch { }
-        s.TweakBackup.Clear();
+        {
+            try { t.Restore(s); }
+            catch (Exception ex) { failures.Add($"{t.Title}: {ex.Message}"); }
+        }
+        if (failures.Count == 0)
+            s.TweakBackup.Clear();
+        // Persiste também no caminho parcial (sem limpar o backup), para o estado
+        // intermediário sobreviver ao fechamento do app.
         s.Save();
+        return failures;
     }
 
     // ------------------------------------------------------------------ registro
