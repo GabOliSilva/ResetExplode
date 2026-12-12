@@ -46,8 +46,11 @@ public sealed class CustomGame
 /// <summary>Configurações em %AppData%\ResetExplode. A chave da API é cifrada com DPAPI (só este usuário do Windows a lê).</summary>
 public sealed class AppSettings
 {
-    public static string Folder { get; } =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ResetExplode");
+    /// <summary>Substituição da pasta apenas para testes automatizados; null em produção.</summary>
+    internal static string? FolderOverride { get; set; }
+
+    public static string Folder => FolderOverride
+        ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ResetExplode");
     private static string FilePath => Path.Combine(Folder, "settings.json");
 
     public string? HowManyFpsKeyProtected { get; set; }
@@ -97,20 +100,96 @@ public sealed class AppSettings
         }
     }
 
+    private static string BackupPath => FilePath + ".bak";
+
+    /// <summary>True quando Load() recuperou do .bak porque o principal estava corrompido.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    internal bool RecoveredFromBackup { get; private set; }
+
+    /// <summary>
+    /// Aviso visível quando configurações anteriores existiam mas não puderam ser lidas.
+    /// A UI deve mostrar isto ao usuário (I-9: falha nunca é silenciosa).
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? LoadWarning { get; private set; }
+
     public static AppSettings Load()
     {
-        try
+        // Nunca descartar em silêncio: settings.json guarda backups de reversibilidade
+        // (TweakBackup, ComDbBackup, StartupRemoved). Se o principal estiver corrompido,
+        // tenta o .bak da última escrita íntegra e registra a origem, para o próximo
+        // Save() não sobrescrever o .bak bom com o principal corrompido.
+        bool mainExists = File.Exists(FilePath);
+        foreach (string candidate in new[] { FilePath, BackupPath })
         {
-            if (File.Exists(FilePath))
-                return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath)) ?? new AppSettings();
+            try
+            {
+                if (File.Exists(candidate))
+                {
+                    var loaded = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(candidate))
+                                 ?? throw new InvalidDataException($"Configuração vazia em {candidate}.");
+                    loaded.RecoveredFromBackup = candidate == BackupPath && mainExists;
+                    if (loaded.RecoveredFromBackup)
+                        loaded.LoadWarning = "O arquivo de configurações estava corrompido e foi recuperado do backup. "
+                                             + "O arquivo corrompido será preservado para inspeção.";
+                    return loaded;
+                }
+            }
+            catch (Exception ex) when (ex is JsonException or InvalidDataException or IOException)
+            {
+                System.Diagnostics.Debug.WriteLine($"AppSettings: falha ao ler {candidate}: {ex.Message}");
+            }
         }
-        catch { }
-        return new AppSettings();
+        var fresh = new AppSettings();
+        if (mainExists || File.Exists(BackupPath))
+            fresh.LoadWarning = "As configurações anteriores não puderam ser lidas. "
+                                + "Os arquivos originais serão preservados com sufixo .corrompido antes de gravar novas configurações.";
+        return fresh;
     }
 
     public void Save()
     {
+        // Escrita atômica (I-6/I-9): grava em temporário no mesmo diretório, faz flush
+        // para o disco e só então substitui o destino, preservando a versão anterior
+        // em .bak. Uma falha no meio nunca deixa settings.json truncado.
         Directory.CreateDirectory(Folder);
-        File.WriteAllText(FilePath, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+        string json = JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true });
+        string tmp = Path.Combine(Folder, $".settings.{Guid.NewGuid():N}.tmp");
+        try
+        {
+            using (var fs = new FileStream(tmp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                byte[] bytes = Encoding.UTF8.GetBytes(json);
+                fs.Write(bytes, 0, bytes.Length);
+                fs.Flush(flushToDisk: true);
+            }
+            if (RecoveredFromBackup || LoadWarning != null)
+            {
+                // Recuperação/corrupção: preservar os arquivos ilegíveis como evidência
+                // e NÃO tocar no .bak, que pode ser a única cópia íntegra (I-6/I-9).
+                PreserveCorrupt(FilePath);
+                if (!RecoveredFromBackup) PreserveCorrupt(BackupPath);
+                File.Move(tmp, FilePath);
+                RecoveredFromBackup = false;
+                LoadWarning = null; // já preservado; próximos Saves voltam ao caminho normal
+            }
+            else if (File.Exists(FilePath))
+                File.Replace(tmp, FilePath, BackupPath, ignoreMetadataErrors: true);
+            else
+                File.Move(tmp, FilePath);
+        }
+        finally
+        {
+            try { if (File.Exists(tmp)) File.Delete(tmp); } catch (IOException) { /* temporário órfão é inofensivo */ }
+        }
+    }
+
+    private static void PreserveCorrupt(string path)
+    {
+        if (!File.Exists(path)) return;
+        string stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss");
+        string dest = $"{path}.corrompido-{stamp}";
+        for (int i = 1; File.Exists(dest); i++) dest = $"{path}.corrompido-{stamp}-{i}";
+        File.Move(path, dest);
     }
 }
