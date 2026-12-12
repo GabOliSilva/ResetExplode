@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.IO.Compression;
 using System.Net.Http;
 using System.Runtime.InteropServices;
@@ -10,7 +10,7 @@ namespace ResetExplode;
 /// <summary>
 /// Baixa o SDK oficial da Corsair (github.com/CorsairOfficial/cue-sdk, última release) e extrai SOMENTE o iCUESDK.x64_2019.dll
 /// para %AppData%\ResetExplode. Só roda quando o usuário confirma. A assinatura digital da DLL é verificada pelo Windows:
-/// assinatura inválida ou de outro fabricante apaga o arquivo e cancela; sem assinatura gera só um aviso.
+/// assinatura inválida, ausente ou de outro fabricante apaga o arquivo e cancela (fail-closed, I-7).
 /// </summary>
 public static class CorsairSdkInstaller
 {
@@ -106,7 +106,7 @@ public static class CorsairSdkInstaller
         return outPath;
     }
 
-    /// <summary>Confere o arquivo; lança exceção se for inválido ou de outro fabricante, e devolve o aviso quando não tem assinatura.</summary>
+    /// <summary>Confere o arquivo; lança exceção se for inválido, não assinado ou de outro fabricante.</summary>
     private static string Verify(string path)
     {
         var fi = new FileInfo(path);
@@ -115,8 +115,9 @@ public static class CorsairSdkInstaller
             if (fs.ReadByte() != 'M' || fs.ReadByte() != 'Z') throw new InvalidOperationException("O arquivo extraído não é uma DLL do Windows.");
 
         int trust = WinVerifyTrustFile(path);
-        if (trust == unchecked((int)0x800B0100)) return "Aviso: a DLL não tem assinatura digital (origem: repositório oficial da Corsair no GitHub).";
-        if (trust != 0) throw new InvalidOperationException($"A assinatura digital da DLL é inválida (0x{trust:X8}). O arquivo foi descartado.");
+        // Fail-closed (I-7): ausência de assinatura (TRUST_E_NOSIGNATURE, 0x800B0100) rejeita
+        // como qualquer outra falha de confiança. Origem conhecida não substitui assinatura.
+        if (trust != 0) throw new InvalidOperationException($"A assinatura digital da DLL é inválida ou ausente (0x{trust:X8}). O arquivo foi descartado.");
 
         string signer = "";
         try
