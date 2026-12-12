@@ -1,0 +1,104 @@
+using System.IO;
+using Xunit;
+
+namespace ResetExplode.Tests;
+
+/// <summary>
+/// Testes da Etapa 1 (fail-closed/persistência). Rodam no Windows/CI;
+/// o ambiente de autoria (Linux, sem .NET) não executa a suíte.
+/// </summary>
+public sealed class Etapa1Tests : IDisposable
+{
+    private readonly string _dir;
+
+    public Etapa1Tests()
+    {
+        _dir = Path.Combine(Path.GetTempPath(), "ResetExplodeTests-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(_dir);
+        AppSettings.FolderOverride = _dir;
+    }
+
+    public void Dispose()
+    {
+        AppSettings.FolderOverride = null;
+        try { Directory.Delete(_dir, recursive: true); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+    }
+
+    [Fact]
+    public void SaveLoad_RoundTrip_PreservaBackupDeTweaks()
+    {
+        var s = new AppSettings();
+        s.TweakBackup["gamemode"] = "1";
+        s.Save();
+
+        var loaded = AppSettings.Load();
+        Assert.Equal("1", loaded.TweakBackup["gamemode"]);
+        Assert.False(Directory.EnumerateFiles(_dir, "*.tmp").Any(), "temporário não pode sobrar após Save");
+    }
+
+    [Fact]
+    public void Load_PrincipalCorrompido_RecuperaDoBak()
+    {
+        var s = new AppSettings();
+        s.TweakBackup["power"] = "381b4222-f694-41f0-9685-ff5bb260df2e";
+        s.Save();
+        s.LightTheme = true;
+        s.Save(); // segunda escrita gera o .bak com o estado anterior íntegro
+
+        File.WriteAllText(Path.Combine(_dir, "settings.json"), "{ corrompido");
+        var loaded = AppSettings.Load();
+        Assert.Equal("381b4222-f694-41f0-9685-ff5bb260df2e", loaded.TweakBackup["power"]);
+    }
+
+    [Fact]
+    public void LoadRecuperado_SaveSeguinte_NaoDestroiBakBom()
+    {
+        var s = new AppSettings();
+        s.TweakBackup["power"] = "original";
+        s.Save();
+        s.LightTheme = true;
+        s.Save(); // .bak = estado com "original", principal = estado novo
+
+        File.WriteAllText(Path.Combine(_dir, "settings.json"), "{ corrompido");
+        var recovered = AppSettings.Load();
+        Assert.NotNull(recovered.LoadWarning);
+        recovered.Save(); // não pode transformar o corrompido no novo .bak
+
+        string bak = File.ReadAllText(Path.Combine(_dir, "settings.json.bak"));
+        Assert.Contains("original", bak);
+        Assert.True(Directory.EnumerateFiles(_dir, "settings.json.corrompido-*").Any(),
+            "principal corrompido deve ser preservado como evidência");
+        Assert.Equal("original", AppSettings.Load().TweakBackup["power"]);
+    }
+
+    [Fact]
+    public void RestoreAll_FalhaParcial_MantemBackupEReporta()
+    {
+        var s = new AppSettings();
+        s.TweakBackup["a"] = "1";
+        var tweaks = new[]
+        {
+            new Tweak { Id = "ok", Title = "OK", Restore = _ => { } },
+            new Tweak { Id = "bad", Title = "Ruim", Restore = _ => throw new InvalidOperationException("sem permissão") },
+        };
+
+        var failures = WindowsTweaks.RestoreAll(tweaks, s);
+
+        Assert.Single(failures);
+        Assert.Contains("Ruim", failures[0]);
+        Assert.Equal("1", s.TweakBackup["a"]); // backup NÃO pode ser apagado após falha
+    }
+
+    [Fact]
+    public void RestoreAll_SucessoTotal_LimpaBackup()
+    {
+        var s = new AppSettings();
+        s.TweakBackup["a"] = "1";
+        var tweaks = new[] { new Tweak { Id = "ok", Title = "OK", Restore = _ => { } } };
+
+        var failures = WindowsTweaks.RestoreAll(tweaks, s);
+
+        Assert.Empty(failures);
+        Assert.Empty(s.TweakBackup);
+    }
+}
