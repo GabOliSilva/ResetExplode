@@ -733,6 +733,7 @@ public partial class MainWindow : Window
         SetActionState(BtnBnSession, true, "INICIAR ANÁLISE", "INICIAR ANÁLISE de gargalo", "CANCELAR", "CANCELAR análise de gargalo");
         BtnBnSession.Style = (Style)FindResource("OutlineButton");
         BnSessionStatus.Text = "Coletando… abra o jogo agora.";
+        AnnounceImmediate("Análise de gargalo iniciada. Coletando: abra o jogo agora.");
     }
 
     private void FinishBottleneckSession()
@@ -772,8 +773,8 @@ public partial class MainWindow : Window
     private async void BtnBench_Click(object sender, RoutedEventArgs e)
     {
         var benchDecision = BenchGuardRules.Decide(BenchRunning, _gameBenchRunning, TestRunning);
-        if (benchDecision == BenchStartDecision.CancelOwn) { _benchCts!.Cancel(); return; }
-        if (benchDecision == BenchStartDecision.Blocked) { BenchHint.Text = "Pare o outro teste antes de rodar o benchmark."; return; }
+        if (benchDecision == BenchStartDecision.CancelOwn) { _benchCts!.Cancel(); AnnounceImmediate("Cancelando o benchmark de CPU…"); return; }
+        if (benchDecision == BenchStartDecision.Blocked) { BenchHint.Text = "Pare o outro teste antes de rodar o benchmark."; AnnounceImmediate(BenchHint.Text); return; }
 
         var plan = BenchCpuRules.PlanFor(CheckedTag(BenchModePanel), CheckedTag(BenchDurationPanel));
         bool sustained = plan.Sustained;
@@ -783,6 +784,7 @@ public partial class MainWindow : Window
         _benchCts = new CancellationTokenSource();
         var ct = _benchCts.Token;
         SetActionState(BtnBench, true, "INICIAR", "INICIAR benchmark de CPU", "PARAR", "PARAR benchmark de CPU");
+        AnnounceImmediate("Benchmark de CPU iniciado. O botão agora para o teste.");
         BtnBench.Style = (Style)FindResource("OutlineButton");
         BenchModePanel.IsEnabled = BenchDurationPanel.IsEnabled = BenchTestPanel.IsEnabled = false;
         BenchHint.Text = "";
@@ -1214,6 +1216,13 @@ public partial class MainWindow : Window
         else ProgressAnnouncer.Text = text;
     }
 
+    /// <summary>
+    /// Anuncia na hora o início, o cancelamento ou a recusa de uma ação:
+    /// sem isso, entre o clique e o primeiro marco (25%) o leitor de tela
+    /// ficava em silêncio e a instrução era só visual.
+    /// </summary>
+    private void AnnounceImmediate(string text) => AnnounceTerminal(text);
+
     private readonly HashSet<FrameworkElement> _focusToRestore = new();
 
     /// <summary>Desabilita lembrando se o foco de teclado estava dentro.</summary>
@@ -1269,8 +1278,8 @@ public partial class MainWindow : Window
     private async void BtnGpuBench_Click(object sender, RoutedEventArgs e)
     {
         var gbDecision = BenchGuardRules.Decide(_gameBenchRunning, BenchRunning, TestRunning);
-        if (gbDecision == BenchStartDecision.CancelOwn) { _gpuBench?.Cancel(); return; }
-        if (gbDecision == BenchStartDecision.Blocked) { GbStatus.Text = "Termine o outro teste antes."; return; }
+        if (gbDecision == BenchStartDecision.CancelOwn) { _gpuBench?.Cancel(); AnnounceImmediate("Cancelando o benchmark de GPU…"); return; }
+        if (gbDecision == BenchStartDecision.Blocked) { GbStatus.Text = "Termine o outro teste antes."; AnnounceImmediate(GbStatus.Text); return; }
 
         var size = UiTagParsing.Resolution(CheckedTag(GbResPanel), 1920, 1080);
         int secs = UiTagParsing.IntOr(CheckedTag(GbDurPanel), 60);
@@ -1280,6 +1289,7 @@ public partial class MainWindow : Window
             AdapterName = _gpus.Count > 0 ? _gpus[0].Name : ""
         };
         SetGameBenchRunning(BtnGpuBench, true);
+        AnnounceImmediate("Benchmark de GPU iniciado. O botão agora cancela o teste.");
         _gbMilestone = 0;
         GbResult.ItemsSource = null;
         var bench = _gpuBench;
@@ -1324,8 +1334,8 @@ public partial class MainWindow : Window
     private async void BtnSimBench_Click(object sender, RoutedEventArgs e)
     {
         var simDecision = BenchGuardRules.Decide(_gameBenchRunning, BenchRunning, TestRunning);
-        if (simDecision == BenchStartDecision.CancelOwn) { _gameBenchCts?.Cancel(); return; }
-        if (simDecision == BenchStartDecision.Blocked) { SimStatus.Text = "Termine o outro teste antes."; return; }
+        if (simDecision == BenchStartDecision.CancelOwn) { _gameBenchCts?.Cancel(); AnnounceImmediate("Cancelando o simulação de jogo…"); return; }
+        if (simDecision == BenchStartDecision.Blocked) { SimStatus.Text = "Termine o outro teste antes."; AnnounceImmediate(SimStatus.Text); return; }
 
         int secs = UiTagParsing.IntOr(CheckedTag(SimDurPanel), 20);
         _simBitmap ??= new System.Windows.Media.Imaging.WriteableBitmap(SimViewSize, SimViewSize, 96, 96, PixelFormats.Bgra32, null);
@@ -1337,6 +1347,7 @@ public partial class MainWindow : Window
         _gameBenchCts = new CancellationTokenSource();
         var ct = _gameBenchCts.Token;
         SetGameBenchRunning(BtnSimBench, true);
+        AnnounceImmediate("Simulação de jogo iniciada. O botão agora cancela o teste.");
         _simMilestone = 0;
         SimResult.ItemsSource = null;
         SimStatus.Text = "Aquecendo (2 s)…";
@@ -1380,12 +1391,13 @@ public partial class MainWindow : Window
     private async void BtnMemBench_Click(object sender, RoutedEventArgs e)
     {
         var memDecision = BenchGuardRules.Decide(_gameBenchRunning, BenchRunning, TestRunning);
-        if (memDecision == BenchStartDecision.CancelOwn) { _gameBenchCts?.Cancel(); return; }
-        if (memDecision == BenchStartDecision.Blocked) { MemStatus.Text = "Termine o outro teste antes."; return; }
+        if (memDecision == BenchStartDecision.CancelOwn) { _gameBenchCts?.Cancel(); AnnounceImmediate("Cancelando o benchmark de memória…"); return; }
+        if (memDecision == BenchStartDecision.Blocked) { MemStatus.Text = "Termine o outro teste antes."; AnnounceImmediate(MemStatus.Text); return; }
 
         _gameBenchCts = new CancellationTokenSource();
         var ct = _gameBenchCts.Token;
         SetGameBenchRunning(BtnMemBench, true);
+        AnnounceImmediate("Benchmark de memória iniciado. O botão agora cancela o teste.");
         _memMilestone = 0;
         var rows = new List<MemRow>();
         void Show() => MemResult.ItemsSource = rows.ToList();
