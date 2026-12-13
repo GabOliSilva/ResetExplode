@@ -229,6 +229,7 @@ release que você baixou.
 - ✔ RESET MAKER: portas COM e drivers seriais CH340/CP210x/FTDI/Prolific/Arduino (v0.16)
 - ✔ Clock dos núcleos ativos, setores defeituosos, pacote x86 experimental e hashes de release (v0.17)
 - ✔ Elevação sob demanda com ações tipadas; histórico unificado e recomendações
+- ✔ Sessão de gargalo/jogo no histórico, com CSV manual por segundo sem nome de processo
 - ✔ Preferências transferíveis por arquivo manual, sem segredos, backups ou caminhos
 - ✔ Alertas de temperatura sustentada, saúde de disco e bateria (carga baixa/desgaste, com interruptores)
 - ✔ Testes automatizados e CI; relatório em HTML/JSON/CSV sem nome da máquina

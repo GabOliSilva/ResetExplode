@@ -1,5 +1,6 @@
 ﻿using System.ComponentModel;
 using System.Globalization;
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
@@ -44,6 +45,7 @@ public partial class MainWindow : Window
     // Gargalo + overlay
     private readonly FrameMonitor _frames = new();
     private BottleneckSession? _bnSession;
+    private BottleneckSession? _lastBnSession;
     private int _bnMilestone;
     private double _balanceRatio = 1;
     private OverlayWindow? _overlay;
@@ -757,7 +759,42 @@ public partial class MainWindow : Window
         BnDistribution.ItemsSource = BottleneckPresentation.DistributionMeters(sess.Distribution());
         BnResultAdvice.Text = BottleneckAnalyzer.Advice(main);
         BnResult.Visibility = Visibility.Visible;
+        _lastBnSession = sess;
+        var history = SessionExport.Build(sess, CultureInfo.CurrentCulture);
+        History.RecordSafe("jogo", history.Title, history.Summary,
+            history.Severity, history.Metrics);
         AnnounceTerminal($"Análise de gargalo concluída. {BnResultTitle.Text}. {BnResultSummary.Text}");
+    }
+
+    private void BtnBnExportCsv_Click(object sender, RoutedEventArgs e)
+    {
+        if (_lastBnSession == null)
+        {
+            BnSessionStatus.Text = "Conclua uma análise de sessão antes de exportar.";
+            AnnounceTerminal(BnSessionStatus.Text);
+            return;
+        }
+        var dlg = new Microsoft.Win32.SaveFileDialog
+        {
+            Title = "Exportar sessão de gargalo",
+            Filter = "Sessão CSV (*.csv)|*.csv",
+            DefaultExt = ".csv",
+            FileName = "reset-explode-sessao-gargalo.csv",
+        };
+        if (dlg.ShowDialog(this) != true) return;
+        try
+        {
+            File.WriteAllText(dlg.FileName, SessionExport.Csv(_lastBnSession));
+            BnSessionStatus.Text =
+                "Sessão exportada em CSV, sem nome de processo ou jogo.";
+            AnnounceTerminal(BnSessionStatus.Text);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            AppLog.Warn("jogos", "Não foi possível exportar a sessão de gargalo.", ex);
+            BnSessionStatus.Text = "Não foi possível gravar o CSV da sessão: " + ex.Message;
+            AnnounceTerminal(BnSessionStatus.Text);
+        }
     }
 
     // ---------------- RESET BENCH ----------------
