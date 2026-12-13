@@ -1700,7 +1700,7 @@
                                 <Border Background="#050505">
                                     <Viewbox Stretch="Uniform">
                                         <Grid Width="960" Height="540">
-                                            <Image x:Name="BenchImage" Width="960" Height="540" RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="Cena do benchmark de GPU" AutomationProperties.HelpText="O estado e o resultado aparecem no texto abaixo da cena."/>
+                                            <Image x:Name="BenchImage" Width="960" Height="540" RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="Cena do benchmark de CPU" AutomationProperties.HelpText="O estado e o resultado aparecem no texto abaixo da cena."/>
                                             <Canvas x:Name="BenchBuckets" Width="960" Height="540"/>
                                             <TextBlock x:Name="BenchIdle" Text="Pressione INICIAR para renderizar a cena"
                                                        Foreground="{DynamicResource Faint}" FontSize="22" HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -1708,7 +1708,7 @@
                                     </Viewbox>
                                 </Border>
                                 <ProgressBar x:Name="BenchProgress" Style="{StaticResource ThinProgress}" Height="3" Margin="0,12,0,8"
-                                             Minimum="0" Maximum="100" Value="0" AutomationProperties.Name="Progresso do benchmark de GPU"/>
+                                             Minimum="0" Maximum="100" Value="0" AutomationProperties.Name="Progresso do benchmark de CPU"/>
                                 <Grid>
                                     <TextBlock x:Name="BenchStatus" Text="Pronto" Foreground="{DynamicResource Muted}"/>
                                     <TextBlock x:Name="BenchElapsed" FontFamily="{StaticResource Mono}" Foreground="{DynamicResource Muted}" HorizontalAlignment="Right"/>
@@ -2082,7 +2082,7 @@
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
                                 <ProgressBar x:Name="DiskProgress" Style="{StaticResource ThinProgress}" Height="3" Margin="0,16,0,8"
-                                             Minimum="0" Maximum="100" Value="0" AutomationProperties.Name="Progresso da verificação de disco"/>
+                                             Minimum="0" Maximum="100" Value="0" AutomationProperties.Name="Progresso da tarefa de disco"/>
                                 <TextBlock x:Name="DiskStatus" Text="Pronto" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
                             </StackPanel>
                         </Border>
