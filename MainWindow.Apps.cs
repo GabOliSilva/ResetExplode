@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Windows;
 
 namespace ResetExplode;
@@ -66,7 +66,7 @@ public partial class MainWindow
         foreach (var a in sel) a.Status = AppsSelectionRules.QueuedText;
         int ok = 0, done = 0;
         var failed = new List<string>();
-        AppsProgress.ScaleX = 0;
+        AppsProgress.Value = AccessibleProgress.Percent(0);
 
         foreach (var app in sel)
         {
@@ -82,7 +82,7 @@ public partial class MainWindow
             }
             catch (Exception ex) { app.Status = $"Falhou: {ex.Message}"; failed.Add(app.Name); }
             done++;
-            AppsProgress.ScaleX = AppsSelectionRules.ProgressFraction(done, sel.Count);
+            AppsProgress.Value = AccessibleProgress.Percent(AppsSelectionRules.ProgressFraction(done, sel.Count));
         }
 
         AppInstaller.RefreshInstalled(_installApps);
