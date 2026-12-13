@@ -176,4 +176,33 @@ public sealed class QualityGuardTests
         Assert.True(checagem >= 0 && abertura > checagem,
             "instalador de driver só abre após checar cancelamento");
     }
+
+    [Fact]
+    public void CtsDeCampo_EhDescartadoAoTerminar()
+    {
+        // CTS recriado sem Dispose vazava a cada execução: cada campo
+        // precisa do descarte correspondente no mesmo arquivo.
+        string raiz = GuardasContencaoTests.RaizPublica();
+        (string Arquivo, string Campo, int Minimo)[] casos =
+        {
+            ("MainWindow.xaml.cs", "_benchCts", 1),
+            ("MainWindow.xaml.cs", "_gameBenchCts", 2),
+            ("MainWindow.xaml.cs", "_gameFetch", 1),
+            ("MainWindow.DiskScan.cs", "_gameBenchCts", 1),
+            ("MainWindow.Disks.cs", "_gameBenchCts", 1),
+            ("MainWindow.Driver.cs", "_drvCts", 3),
+            ("MainWindow.Oc.cs", "_ocCts", 1),
+            ("MainWindow.Net.cs", "_netCts", 1),
+            ("MainWindow.Launcher.cs", "_launchCts", 1),
+        };
+        foreach (var (arquivo, campo, minimo) in casos)
+        {
+            string fonte = File.ReadAllText(Path.Combine(raiz, arquivo));
+            int descartes = Regex.Matches(fonte,
+                $@"if \({Regex.Escape(campo)} == \w+\) {Regex.Escape(campo)} = null").Count
+                + Regex.Matches(fonte, $@"{Regex.Escape(campo)}\?\.Dispose\(\)").Count;
+            Assert.True(descartes >= minimo,
+                $"{arquivo}: {campo} sem descarte suficiente ({descartes} < {minimo})");
+        }
+    }
 }
