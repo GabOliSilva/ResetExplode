@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 
@@ -130,7 +130,7 @@ public static class Optimizer
                     if (SafeWindow(p) != IntPtr.Zero) p.CloseMainWindow();
                     else if (app.Suggested) p.Kill();
                 }
-                catch { }
+                catch (Exception ex) { AppLog.WarnOnce("otimizacao", "Falha ao fechar um programa em segundo plano.", ex); }
             }
             // Dá até 4 s para fecharem sozinhos.
             var sw = Stopwatch.StartNew();
