@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches-ignore: [main]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -16,6 +16,7 @@ concurrency:
 jobs:
   build-test:
     runs-on: windows-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -40,4 +41,10 @@ jobs:
             }
             exit 1
           }
-
+      - name: Guardar resultado dos testes (falha)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: testes-trx
+          path: TestResults/**/*.trx
+          if-no-files-found: ignore
