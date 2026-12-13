@@ -173,8 +173,9 @@ Para **compilar** a partir do código:
 - .NET 8 SDK (https://dotnet.microsoft.com/download)
 
 ## Como rodar
+Na pasta do clone deste repositório (o nome da pasta depende de como você
+clonou):
 ```
-cd ResetExplode
 dotnet run
 ```
 O app abre sem administrador e só pede elevação, com confirmação, nas ações que precisam.
@@ -195,6 +196,9 @@ GitHub Actions, verificável com `gh attestation verify <arquivo> --repo GabOliS
 Confira sempre o hash do arquivo baixado contra o `SHA256SUMS.txt` da mesma release.
 
 ## Observações
+- Os números de referência dos benchmarks citados neste README (RTX 5070,
+  Ryzen 7 7700X) são medições pontuais do projeto original, para ordem de
+  grandeza — não são promessa de desempenho no seu PC.
 - Se algum sensor não aparecer, depende do suporte da biblioteca à sua placa-mãe.
 
 ## Já feito
