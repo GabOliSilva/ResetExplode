@@ -1,4 +1,4 @@
-using System.Xml.Linq;
+﻿using System.Xml.Linq;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -175,5 +175,28 @@ public sealed class AccessibilityTests
         Assert.Equal("Categorias de informações do sistema", AccessibleName(ByName(main, "InfoCategories")));
         Assert.Equal("Jogos da biblioteca", AccessibleName(ByName(main, "LGameList")));
         Assert.Equal("Tabela de sensores", AccessibleName(ByName(main, "SensorGrid")));
+    }
+
+    [Fact]
+    public void BarrasDeProgresso_SaoConsultaveisComNomeEPercentual()
+    {
+        XDocument main = Load("MainWindow.xaml");
+        string[] bars =
+        {
+            "NetProgress", "DrvProgress", "BenchProgress", "GbProgress",
+            "RtProgress", "SimProgress", "MemProgress", "DiskProgress",
+            "AppsProgress", "OcProgress",
+        };
+        foreach (string name in bars)
+        {
+            XElement bar = ByName(main, name);
+            Assert.Equal("ProgressBar", bar.Name.LocalName);
+            Assert.False(string.IsNullOrWhiteSpace(AccessibleName(bar)), name);
+            Assert.Equal("0", (string?)bar.Attribute("Minimum"));
+            Assert.Equal("100", (string?)bar.Attribute("Maximum"));
+        }
+        // Nenhuma barra decorativa de escala volta a esconder o avanço.
+        Assert.DoesNotContain(main.Descendants(Xaml + "ScaleTransform"),
+            e => ((string?)e.Attribute(X + "Name") ?? "").EndsWith("Progress"));
     }
 }
