@@ -68,4 +68,28 @@ public sealed class PrivacyTests
                 privacy.Contains("`" + host + "`", StringComparison.OrdinalIgnoreCase),
                 $"host {host} fora do PRIVACY.md");
     }
+
+    [Fact]
+    public void Privacy_CobreContatosSemUrlEDadosForaDoAppData()
+    {
+        // Contato de rede sem URL no código (ping por IP, DNS, serviço do
+        // Windows Update) e dado fora do %AppData% (backup em Documentos,
+        // temporários de benchmark) também precisam estar no inventário:
+        // a guarda de hosts por URL não enxerga nenhum deles.
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string privacy = File.ReadAllText(Path.Combine(raiz, "PRIVACY.md"));
+        string rede = File.ReadAllText(Path.Combine(raiz, "NetworkTest.cs"));
+        foreach (Match m in Regex.Matches(rede, @"IPAddress\.Parse\(""(\d+\.\d+\.\d+\.\d+)""\)"))
+            Assert.Contains("`" + m.Groups[1].Value + "`", privacy);
+        foreach (Match m in Regex.Matches(rede, @"GetHostAddressesAsync\(""([a-z0-9.-]+)"""))
+            Assert.Contains("`" + m.Groups[1].Value + "`", privacy);
+        Assert.Contains("Microsoft.Update.Session",
+            File.ReadAllText(Path.Combine(raiz, "DriverManager.cs")));
+        Assert.Contains("Windows Update", privacy);
+        Assert.Contains(@"Documentos\ResetExplode-Drivers", privacy);
+        Assert.Contains("ResetExplodeBench", privacy);
+        Assert.Contains("%TEMP%", privacy);
+        // Nada de "tudo fica" no AppData: backup e temporários ficam fora.
+        Assert.DoesNotContain("Tudo fica em", privacy);
+    }
 }
