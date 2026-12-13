@@ -9,6 +9,16 @@ updates:
     groups:
       nuget:
         patterns: ["*"]
+  # Pacotes de teste (xunit, test SDK) vivem no subprojeto: sem esta
+  # entrada o Dependabot nunca proporia atualizacao para eles.
+  - package-ecosystem: "nuget"
+    directory: "/ResetExplode.Tests"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 3
+    groups:
+      nuget-testes:
+        patterns: ["*"]
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
