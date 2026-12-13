@@ -223,7 +223,7 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            // Sem catch genérico, a exceção escapava do async void e a
+            // Sem catch genérico, a exceção escapava do manipulador e a
             // frente ficava presa (botão em CANCELAR, painéis travados).
             AppLog.Warn("oc", "Verificação de estabilidade falhou.", ex);
             fail ??= ex.Message;
