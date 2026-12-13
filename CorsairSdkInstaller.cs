@@ -151,7 +151,7 @@ public static class CorsairSdkInstaller
                 && !urls.Any(u => u.Url == zip))
                 urls.Add(("código-fonte " + tag, zip));
         }
-        catch (JsonException) { }
+        catch (JsonException ex) { AppLog.Warn("integracao", "Resposta da release do SDK Corsair ilegível.", ex); }
         return (tag, urls);
     }
 
