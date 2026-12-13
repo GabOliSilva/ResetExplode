@@ -47,6 +47,7 @@
 
   <!-- O projeto principal fica na raiz; sem isto o glob padrão compila os testes dentro do app. -->
   <ItemGroup>
+    <InternalsVisibleTo Include="ResetExplode.Tests" />
     <Compile Remove="ResetExplode.Tests\**\*.cs" />
     <None Remove="ResetExplode.Tests\**\*" />
     <Content Remove="ResetExplode.Tests\**\*" />
