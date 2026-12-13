@@ -90,7 +90,7 @@ internal static class StressPresentation
     /// <summary>Log de parada do stress com o que foi medido.</summary>
     internal static string StopLog(
         string reason, TimeSpan duration, bool hadCpu, float maxTemp,
-        bool hadRam, int passes, int errors, string gpuSummary, CultureInfo culture) =>
+        bool hadRam, long passes, long errors, string gpuSummary, CultureInfo culture) =>
         $"{reason} · duração {duration.ToString(@"hh\:mm\:ss", culture)}" +
         (hadCpu ? $" · CPU temp. máx. {maxTemp.ToString("0.#", culture)} °C" : "") +
         (hadRam ? $" · RAM {passes} passes, {errors} erros" : "") + gpuSummary;
