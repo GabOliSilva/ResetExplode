@@ -72,6 +72,7 @@ public static class SystemInfoCollector
 
     internal static string WmiDate(string? v)
     {
+        // Data WMI malformada é dado ausente, não falha: vira "—" sem log.
         try { if (!string.IsNullOrEmpty(v)) return ManagementDateTimeConverter.ToDateTime(v).ToString("dd/MM/yyyy"); } catch { }
         return "—";
     }
