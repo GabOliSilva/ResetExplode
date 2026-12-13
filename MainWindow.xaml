@@ -607,7 +607,7 @@
                                                                 <ColumnDefinition Width="*"/>
                                                             </Grid.ColumnDefinitions>
                                                             <TextBlock x:Name="chk" Text="&#xE739;" FontFamily="{StaticResource Icons}" FontSize="18" Foreground="{DynamicResource Faint}"
-                                                                       Margin="0,0,12,0" VerticalAlignment="Top" AutomationProperties.AccessibilityView="Raw"/>
+                                                                       Margin="0,0,12,0" VerticalAlignment="Top"/>
                                                             <StackPanel Grid.Column="1">
                                                                 <StackPanel Orientation="Horizontal">
                                                                     <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"/>
