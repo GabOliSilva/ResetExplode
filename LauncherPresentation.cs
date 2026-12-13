@@ -1,0 +1,95 @@
+namespace ResetExplode;
+
+/// <summary>
+/// Apresentação e regras puras do RESET JOGOS (launcher): presets de
+/// argumentos extras, resumo da varredura, textos do perfil/executável/Steam
+/// e normalização do perfil a partir dos controles. Sem UI.
+/// </summary>
+internal static class LauncherPresentation
+{
+    /// <summary>Presets de argumentos extras (rótulo, token, dica).</summary>
+    internal static readonly (string Label, string Token, string? Hint)[] ExtraPresets =
+    {
+        ("Pular intro (-novid)", "-novid", null),
+        ("Prioridade alta (-high)", "-high", null),
+        ("Sem limite de FPS (+fps_max 0)", "+fps_max 0", null),
+        ("Sem joystick (-nojoy)", "-nojoy", null),
+        ("Abrir console (-console)", "-console", null),
+        ("Programas de terceiros (-allow_third_party_software)", "-allow_third_party_software",
+         "CS2: libera programas que o modo confiável bloqueia, como a captura de jogo do OBS, ReShade e alguns overlays.\n" +
+         "Atenção: a Valve diz que usar esta opção pode reduzir o seu Fator de Confiança (Trust Factor) no matchmaking."),
+    };
+
+    /// <summary>Resumo da varredura de jogos por loja.</summary>
+    internal static string ScanSummary(IEnumerable<string>? stores)
+    {
+        var list = stores?.ToList() ?? new List<string>();
+        if (list.Count == 0)
+            return "Nenhum jogo encontrado. Use + ADICIONAR .EXE para incluir um à mão.";
+        var byStore = list.GroupBy(s => s).Select(x => $"{x.Key} {x.Count()}");
+        return $"{list.Count} jogos · {string.Join(" · ", byStore)}";
+    }
+
+    /// <summary>Jogo manual já cadastrado (caminho sem diferenciar caixa)?</summary>
+    internal static bool IsDuplicateCustom(IEnumerable<string> existingExes, string exe) =>
+        existingExes.Any(c => c.Equals(exe, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Subtítulo do jogo: loja e pasta de instalação.</summary>
+    internal static string Subtitle(string store, string installDir) => $"{store} · {installDir}";
+
+    /// <summary>Opções atuais na Steam (ou nenhuma).</summary>
+    internal static string SteamNowText(string? current) =>
+        "Opções atuais na Steam: " + (!string.IsNullOrEmpty(current) ? current : "(nenhuma)");
+
+    /// <summary>Nota de como os argumentos valem conforme a loja.</summary>
+    internal static string GraphicsNote(bool isSteam, bool hasLaunchUri) =>
+        isSteam
+            ? "Os argumentos só passam a valer na Steam depois de APLICAR NAS OPÇÕES DA STEAM (a Steam é fechada nessa hora). Depois, o JOGAR abre pela Steam normalmente."
+            : hasLaunchUri
+            ? "Esta loja abre o jogo por um atalho que não aceita argumentos: use as opções de inicialização da própria loja. Desempenho e programas auxiliares funcionam normalmente."
+            : "Os argumentos são enviados direto ao .exe quando você clica em JOGAR.";
+
+    /// <summary>Texto do executável conhecido/detectado/não identificado.</summary>
+    internal static string ExeText(string? exe, bool detected) =>
+        exe != null
+            ? detected ? $"Executável (detectado, confirme): {exe}" : $"Executável: {exe}"
+            : "Executável não identificado. Ele é descoberto ao jogar, ou escolha manualmente.";
+
+    /// <summary>Prévia dos argumentos (vazia vira "(nenhum argumento)").</summary>
+    internal static string PreviewText(string? args) =>
+        !string.IsNullOrEmpty(args) ? args : "(nenhum argumento)";
+
+    /// <summary>
+    /// Normaliza os valores brutos dos controles nos campos do perfil,
+    /// com os padrões de sempre.
+    /// </summary>
+    internal static void ApplyControls(
+        GameProfile profile, string? priority, bool highPerfPlan, bool gpuHigh,
+        bool disableFso, string? winMode, string? res, string? hzTag,
+        string? style, string? extra)
+    {
+        profile.Priority = priority ?? "normal";
+        profile.HighPerfPlan = highPerfPlan;
+        profile.GpuHigh = gpuHigh;
+        profile.DisableFso = disableFso;
+        profile.WinMode = winMode ?? "default";
+        profile.Res = res ?? "default";
+        profile.Hz = int.TryParse(hzTag, out int hz) ? hz : 0;
+        profile.Style = style ?? "source";
+        profile.Extra = (extra ?? "").Trim();
+    }
+
+    /// <summary>Status do perfil recomendado para mais FPS.</summary>
+    internal const string RecommendedStatus =
+        "Perfil para mais FPS ligado: prioridade alta, Alto desempenho, GPU dedicada e sem otimizações de tela cheia.";
+
+    /// <summary>Resultado ao gravar as opções na Steam.</summary>
+    internal static string SteamAppliedText(string? error, string options) =>
+        error ?? (options.Length > 0
+            ? $"Opções gravadas na Steam: {options}. Clique em JOGAR (a Steam abre sozinha)."
+            : "Opções da Steam limpas para este jogo.");
+
+    /// <summary>O executável descoberto ao jogar é diferente do guardado?</summary>
+    internal static bool ExeChanged(string? saved, string discovered) =>
+        !string.Equals(saved, discovered, StringComparison.OrdinalIgnoreCase);
+}

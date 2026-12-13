@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Win32;
@@ -15,20 +15,11 @@ public partial class MainWindow
     private CancellationTokenSource? _launchCts;
     private readonly Dictionary<string, string?> _exeGuess = new();
 
-    private static readonly (string Label, string Token, string? Hint)[] ExtraPresets =
-    {
-        ("Pular intro (-novid)", "-novid", null), ("Prioridade alta (-high)", "-high", null), ("Sem limite de FPS (+fps_max 0)", "+fps_max 0", null),
-        ("Sem joystick (-nojoy)", "-nojoy", null), ("Abrir console (-console)", "-console", null),
-        ("Programas de terceiros (-allow_third_party_software)", "-allow_third_party_software",
-         "CS2: libera programas que o modo confiável bloqueia, como a captura de jogo do OBS, ReShade e alguns overlays.\n" +
-         "Atenção: a Valve diz que usar esta opção pode reduzir o seu Fator de Confiança (Trust Factor) no matchmaking."),
-    };
-
     private void InitLauncher()
     {
         if (_launcherInited) return;
         _launcherInited = true;
-        foreach (var (label, token, hint) in ExtraPresets)
+        foreach (var (label, token, hint) in LauncherPresentation.ExtraPresets)
         {
             var b = new Button
             {
@@ -56,10 +47,7 @@ public partial class MainWindow
             var custom = _settings.CustomGames.ToList();
             _libGames = await Task.Run(() => GameLibrary.Scan(custom));
             ApplyGameFilter();
-            var byStore = _libGames.GroupBy(g => g.Store).Select(x => $"{x.Key} {x.Count()}");
-            LGameCount.Text = _libGames.Count == 0
-                ? "Nenhum jogo encontrado. Use + ADICIONAR .EXE para incluir um à mão."
-                : $"{_libGames.Count} jogos · {string.Join(" · ", byStore)}";
+            LGameCount.Text = LauncherPresentation.ScanSummary(_libGames.Select(g => g.Store));
         }
         catch (Exception ex) { LGameCount.Text = "Falhou: " + ex.Message; }
         finally { BtnScanGames.IsEnabled = true; }
@@ -86,7 +74,8 @@ public partial class MainWindow
     {
         var dlg = new OpenFileDialog { Filter = "Programas (*.exe)|*.exe", Title = "Escolha o .exe do jogo" };
         if (dlg.ShowDialog(this) != true) return;
-        if (!_settings.CustomGames.Any(c => c.Exe.Equals(dlg.FileName, StringComparison.OrdinalIgnoreCase)))
+        if (!LauncherPresentation.IsDuplicateCustom(
+                _settings.CustomGames.Select(c => c.Exe), dlg.FileName))
         {
             _settings.CustomGames.Add(new CustomGame { Name = Path.GetFileNameWithoutExtension(dlg.FileName), Exe = dlg.FileName });
             _settings.Save();
@@ -116,7 +105,7 @@ public partial class MainWindow
         _lLoading = true;
         _lp = p;
         LTitle.Text = g.Name;
-        LSub.Text = $"{g.Store} · {g.InstallDir}";
+        LSub.Text = LauncherPresentation.Subtitle(g.Store, g.InstallDir);
         SetChip(LPriorityPanel, p.Priority);
         LChkPlan.IsChecked = p.HighPerfPlan;
         LChkGpu.IsChecked = p.GpuHigh;
@@ -129,12 +118,9 @@ public partial class MainWindow
         LHelpers.ItemsSource = null;
         LHelpers.ItemsSource = p.Helpers;
         LSteamBox.Visibility = g.IsSteam ? Visibility.Visible : Visibility.Collapsed;
-        LSteamNow.Text = g.IsSteam ? "Opções atuais na Steam: " + (SteamInfo.GetLaunchOptions(g.Id) is { Length: > 0 } cur ? cur : "(nenhuma)") : "";
-        LGfxNote.Text = g.IsSteam
-            ? "Os argumentos só passam a valer na Steam depois de APLICAR NAS OPÇÕES DA STEAM (a Steam é fechada nessa hora). Depois, o JOGAR abre pela Steam normalmente."
-            : g.LaunchUri != null
-                ? "Esta loja abre o jogo por um atalho que não aceita argumentos: use as opções de inicialização da própria loja. Desempenho e programas auxiliares funcionam normalmente."
-                : "Os argumentos são enviados direto ao .exe quando você clica em JOGAR.";
+        LSteamNow.Text = g.IsSteam
+            ? LauncherPresentation.SteamNowText(SteamInfo.GetLaunchOptions(g.Id)) : "";
+        LGfxNote.Text = LauncherPresentation.GraphicsNote(g.IsSteam, g.LaunchUri != null);
         LStatus.Text = "";
         _lLoading = false;
         UpdateLauncherPreview();
@@ -154,23 +140,19 @@ public partial class MainWindow
                 _exeGuess[g.Key] = exe;
             }
             if (_lg != g) return; // o usuário já trocou de jogo
-            LExeText.Text = exe != null ? $"Executável (detectado, confirme): {exe}" : "Executável não identificado. Ele é descoberto ao jogar, ou escolha manualmente.";
+            LExeText.Text = LauncherPresentation.ExeText(exe, detected: true);
         }
-        else LExeText.Text = "Executável: " + exe;
+        else LExeText.Text = LauncherPresentation.ExeText(exe, detected: false);
     }
 
     private void SaveProfileFromControls()
     {
         if (_lLoading || _lp == null || LPreview == null) return;
-        _lp.Priority = CheckedTag(LPriorityPanel) ?? "normal";
-        _lp.HighPerfPlan = LChkPlan.IsChecked == true;
-        _lp.GpuHigh = LChkGpu.IsChecked == true;
-        _lp.DisableFso = LChkFso.IsChecked == true;
-        _lp.WinMode = CheckedTag(LModePanel) ?? "default";
-        _lp.Res = CheckedTag(LResPanel) ?? "default";
-        _lp.Hz = int.TryParse(CheckedTag(LHzPanel), out int hz) ? hz : 0;
-        _lp.Style = CheckedTag(LStylePanel) ?? "source";
-        _lp.Extra = LExtra.Text.Trim();
+        LauncherPresentation.ApplyControls(_lp,
+            CheckedTag(LPriorityPanel), LChkPlan.IsChecked == true,
+            LChkGpu.IsChecked == true, LChkFso.IsChecked == true,
+            CheckedTag(LModePanel), CheckedTag(LResPanel), CheckedTag(LHzPanel),
+            CheckedTag(LStylePanel), LExtra.Text);
         try { _settings.Save(); } catch { }
         UpdateLauncherPreview();
     }
@@ -181,8 +163,7 @@ public partial class MainWindow
     private void UpdateLauncherPreview()
     {
         if (_lp == null || LPreview == null) return;
-        string a = GameLauncher.BuildArgs(_lp);
-        LPreview.Text = a.Length > 0 ? a : "(nenhum argumento)";
+        LPreview.Text = LauncherPresentation.PreviewText(GameLauncher.BuildArgs(_lp));
     }
 
     private void BtnRecommended_Click(object sender, RoutedEventArgs e)
@@ -195,7 +176,7 @@ public partial class MainWindow
         LChkFso.IsChecked = true;
         _lLoading = false;
         SaveProfileFromControls();
-        LStatus.Text = "Perfil para mais FPS ligado: prioridade alta, Alto desempenho, GPU dedicada e sem otimizações de tela cheia.";
+        LStatus.Text = LauncherPresentation.RecommendedStatus;
     }
 
     private async void BtnPickExe_Click(object sender, RoutedEventArgs e)
@@ -255,8 +236,8 @@ public partial class MainWindow
                 if (!await SteamInfo.ShutdownAsync()) { LStatus.Text = "A Steam não fechou. Feche-a manualmente e tente de novo."; return; }
             }
             string? err = await Task.Run(() => SteamInfo.SetLaunchOptions(g.Id, opts));
-            LStatus.Text = err ?? (opts.Length > 0 ? $"Opções gravadas na Steam: {opts}. Clique em JOGAR (a Steam abre sozinha)." : "Opções da Steam limpas para este jogo.");
-            LSteamNow.Text = "Opções atuais na Steam: " + (SteamInfo.GetLaunchOptions(g.Id) is { Length: > 0 } cur ? cur : "(nenhuma)");
+            LStatus.Text = LauncherPresentation.SteamAppliedText(err, opts);
+            LSteamNow.Text = LauncherPresentation.SteamNowText(SteamInfo.GetLaunchOptions(g.Id));
         }
         finally { BtnSteamApply.IsEnabled = true; }
     }
@@ -278,11 +259,11 @@ public partial class MainWindow
                 t => Dispatcher.BeginInvoke(new Action(() => LStatus.Text = t)),
                 exe => Dispatcher.BeginInvoke(new Action(() =>
                 {
-                    if (!string.Equals(p.ExePath, exe, StringComparison.OrdinalIgnoreCase))
+                    if (LauncherPresentation.ExeChanged(p.ExePath, exe))
                     {
                         p.ExePath = exe;
                         try { _settings.Save(); } catch { }
-                        if (_lg == g) LExeText.Text = "Executável: " + exe;
+                        if (_lg == g) LExeText.Text = LauncherPresentation.ExeText(exe, detected: false);
                     }
                 })),
                 _launchCts.Token);
