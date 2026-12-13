@@ -104,7 +104,12 @@ public sealed class DistributionTests
         Assert.Contains("<NuGetAudit>true</NuGetAudit>", csproj);
         Assert.Contains("<NuGetAuditMode>all</NuGetAuditMode>", csproj);
         Assert.Contains("NU1903", csproj);
-        Assert.Contains("--vulnerable --include-transitive", Ler(".github", "workflows", "ci.yml"));
+        Assert.Contains("auditoria-nuget.ps1", Ler(".github", "workflows", "ci.yml"));
+        // Publicação por tag não passa pelo CI: a auditoria também roda
+        // no publicar.yml, pelo mesmo script testado com fixtures.
+        Assert.Contains("auditoria-nuget.ps1", Ler(".github", "workflows", "publicar.yml"));
+        Assert.Contains("--vulnerable --include-transitive",
+            Ler("scripts", "distribuicao", "auditoria-nuget.ps1"));
     }
 
     [Fact]
@@ -244,9 +249,15 @@ public sealed class DistributionTests
         Assert.Contains("--locked-mode", publicar);
         Assert.Contains("-p:RestoreLockedMode=true", publicar);
         string ci = Ler(".github", "workflows", "ci.yml");
-        // Auditoria fail-closed: erro ou saída estranha reprova o CI.
-        Assert.Contains("Auditoria falhou", ci);
-        Assert.Contains("Auditoria inconclusiva", ci);
+        // Auditoria fail-closed: erro ou saída estranha reprova, no
+        // script compartilhado exercitado por fixtures no CI.
+        string auditoria = Ler("scripts", "distribuicao", "auditoria-nuget.ps1");
+        Assert.Contains("Auditoria falhou", auditoria);
+        Assert.Contains("Auditoria inconclusiva", auditoria);
+        Assert.Contains("testar-auditoria-nuget.ps1", ci);
+        Assert.Contains("relatar-falhas-trx.ps1", ci);
+        Assert.Contains("relatar-falhas-trx.ps1",
+            Ler(".github", "workflows", "publicar.yml"));
         string nuget = Ler("nuget.config");
         Assert.Contains("https://api.nuget.org/v3/index.json", nuget);
         Assert.Contains("<clear />", nuget);
