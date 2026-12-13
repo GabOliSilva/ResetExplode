@@ -64,6 +64,14 @@ public static class Optimizer
         ["OfficeClickToRun"] = "Atualizador do Office",
     };
 
+    /// <summary>Processo do sistema/segurança/drivers (ou o próprio app): nunca entra na lista de fechamento.</summary>
+    internal static bool IsProtected(string? processName) =>
+        !string.IsNullOrEmpty(processName) && Protected.Contains(processName);
+
+    /// <summary>Descrição quando o programa é seguro de fechar durante o jogo; nulo caso contrário.</summary>
+    internal static string? SuggestedDetail(string? processName) =>
+        !string.IsNullOrEmpty(processName) && SuggestedApps.TryGetValue(processName, out var detail) ? detail : null;
+
     public static List<BackgroundApp> ListApps()
     {
         int session = Process.GetCurrentProcess().SessionId;
@@ -72,7 +80,7 @@ public static class Optimizer
         {
             try
             {
-                if (p.SessionId != session || Protected.Contains(p.ProcessName)) continue;
+                if (p.SessionId != session || IsProtected(p.ProcessName)) continue;
                 if (!groups.TryGetValue(p.ProcessName, out var list)) groups[p.ProcessName] = list = new List<Process>();
                 list.Add(p);
             }
@@ -83,12 +91,13 @@ public static class Optimizer
         foreach (var (name, procs) in groups)
         {
             bool hasWindow = procs.Any(p => SafeWindow(p) != IntPtr.Zero);
-            bool suggested = SuggestedApps.ContainsKey(name);
+            string? suggestedDetail = SuggestedDetail(name);
+            bool suggested = suggestedDetail != null;
             if (!hasWindow && !suggested) continue; // processos auxiliares sem janela ficam de fora
 
             string title = name, detail;
             try { title = procs[0].MainModule?.FileVersionInfo.FileDescription is { Length: > 0 } d ? d : name; } catch { }
-            detail = suggested ? SuggestedApps[name] : hasWindow ? "Programa aberto" : "";
+            detail = suggestedDetail ?? (hasWindow ? "Programa aberto" : "");
             if (procs.Count > 1) detail += $" · {procs.Count} processos";
             long mem = procs.Sum(p => { try { return p.WorkingSet64; } catch { return 0L; } });
 
@@ -209,3 +218,4 @@ public static class Optimizer
     [DllImport("advapi32.dll", SetLastError = true)]
     private static extern bool AdjustTokenPrivileges(IntPtr token, bool disableAll, ref TOKEN_PRIVILEGES state, uint len, IntPtr prev, IntPtr retLen);
 }
+
