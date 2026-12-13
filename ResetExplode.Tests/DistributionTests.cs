@@ -36,6 +36,28 @@ public sealed class DistributionTests
     }
 
     [Fact]
+    public void Avisos_CobremTransitivosDoLockfile()
+    {
+        // Todo pacote que embarca (direto ou transitivo, fora a ferramenta
+        // de build e runtime de outro sistema) consta nome+versão nos
+        // avisos: transitivo novo sem aviso quebra o CI.
+        string notices = Ler("THIRD-PARTY-NOTICES.txt");
+        using var lockDoc = System.Text.Json.JsonDocument.Parse(Ler("packages.lock.json"));
+        var vistos = new HashSet<string>();
+        foreach (var tfm in lockDoc.RootElement.GetProperty("dependencies").EnumerateObject())
+            foreach (var dep in tfm.Value.EnumerateObject())
+            {
+                string nome = dep.Name;
+                if (nome == "Microsoft.NET.ILLink.Tasks") continue;
+                if (nome.StartsWith("runtime.") && !nome.StartsWith("runtime.win-")) continue;
+                string versao = dep.Value.GetProperty("resolved").GetString()!;
+                if (!vistos.Add(nome + "@" + versao)) continue;
+                Assert.Contains($"{nome} {versao}", notices);
+            }
+        Assert.True(vistos.Count >= 40, $"pacotes conferidos: {vistos.Count}");
+    }
+
+    [Fact]
     public void Pacotes_IncluemAvisosDeTerceiros()
     {
         string publicar = File.ReadAllText(
