@@ -1,0 +1,63 @@
+namespace ResetExplode;
+
+/// <summary>Linha exibida na lista do histórico (pública para o binding da janela).</summary>
+public sealed record HistoryRow(string When, string Category, string Title, string Summary, string Severity)
+{
+    public string Headline => $"{When} · {Category.ToUpperInvariant()} · {Severity.ToUpperInvariant()}";
+}
+
+/// <summary>
+/// Apresentação pura da página de histórico: filtro por categoria, texto de
+/// resumo, linhas exibidas e nome do item de navegação de uma recomendação.
+/// Sem UI: a janela só busca os eventos e aplica o resultado.
+/// </summary>
+internal static class HistoryPresentation
+{
+    /// <summary>Máximo de eventos exibidos de uma vez na página.</summary>
+    internal const int MaxShown = 100;
+
+    /// <summary>
+    /// Eventos exibidos: todos (até <see cref="MaxShown"/>) ou só os da
+    /// categoria pedida, sem diferenciar maiúsculas. Categoria vazia ou
+    /// só com espaços equivale a "todas".
+    /// </summary>
+    internal static IReadOnlyList<HistoryEvent> Filter(IReadOnlyList<HistoryEvent> all, string? category)
+    {
+        if (string.IsNullOrWhiteSpace(category))
+            return all.Take(MaxShown).ToList();
+        string wanted = category.Trim();
+        return all.Where(e => e.Category.Equals(wanted, StringComparison.OrdinalIgnoreCase))
+                  .Take(MaxShown).ToList();
+    }
+
+    /// <summary>Texto de resumo acima da lista, com aviso de leitura quando houver.</summary>
+    internal static string Summary(int total, int shown, string? category, string? warning)
+    {
+        string text = total == 0
+            ? "Nenhum evento registrado ainda. Benchmarks, relatórios, diagnósticos e verificações passarão a aparecer aqui."
+            : $"{total} evento(s) no histórico local · mostrando {shown} mais recente(s)" +
+              (string.IsNullOrWhiteSpace(category) ? "." : $" da categoria {category.Trim()}.");
+        if (warning is { Length: > 0 })
+            text += " " + warning;
+        return text;
+    }
+
+    /// <summary>Converte eventos em linhas, com a data no fuso local.</summary>
+    internal static List<HistoryRow> Rows(IReadOnlyList<HistoryEvent> events) =>
+        events.Select(e => new HistoryRow(
+            e.TimestampUtc.ToLocalTime().ToString("dd/MM/yyyy HH:mm"),
+            e.Category,
+            e.Title,
+            e.Summary,
+            e.Severity)).ToList();
+
+    /// <summary>
+    /// Nome do item de navegação ("Nav...") correspondente à página
+    /// ("Page...") de uma recomendação; nulo quando a etiqueta não segue
+    /// o padrão, para a janela ignorar em vez de quebrar.
+    /// </summary>
+    internal static string? NavNameFor(string? pageTag) =>
+        pageTag is { Length: > 4 } && pageTag.StartsWith("Page", StringComparison.Ordinal)
+            ? "Nav" + pageTag[4..]
+            : null;
+}
