@@ -6,10 +6,16 @@ levamos relatos de segurança a sério.
 
 ## Como reportar uma vulnerabilidade
 
+Este repositório é um **fork de modernização** do RESET EXPLODE original de Gustavo.
+Relatos sobre **este fork** devem ir pelo canal privado deste repositório; o e-mail
+abaixo é do autor do projeto original.
+
 **Não abra uma issue pública com os detalhes.** Use um destes canais privados:
 
-1. **Relato privado do GitHub (preferido):** na aba **Security** do repositório, clique em **Report a vulnerability**.
-2. **E-mail:** gustavo@resethub.com.br, com o assunto `[SEGURANÇA] RESET EXPLODE`.
+1. **Relato privado do GitHub (preferido, para este fork):** na aba **Security** deste
+   repositório, clique em **Report a vulnerability**.
+2. **E-mail do projeto original:** gustavo@resethub.com.br, com o assunto
+   `[SEGURANÇA] RESET EXPLODE`.
 
 Inclua, se possível: versão do programa, passos para reproduzir, o impacto que você enxergou e, se tiver, uma sugestão de correção.
 
