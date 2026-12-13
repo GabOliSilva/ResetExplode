@@ -196,7 +196,7 @@ public static class ReportBuilder
             data = x.TimestampUtc.ToString("s"),
             data_anterior = x.PreviousTimestampUtc.ToString("s"),
         }),
-        }, new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+        }, JsonOptions.IndentedRelaxed);
     }
 
     private static void Section(StringBuilder sb, string title, List<ReportDisk> items)
