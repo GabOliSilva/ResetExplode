@@ -1,4 +1,4 @@
-using System.Runtime.InteropServices;
+﻿using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media.Animation;
@@ -43,7 +43,17 @@ public partial class ToastWindow : Window
 
     private void Fade(double to, Action? done)
     {
-        var anim = new DoubleAnimation(to, TimeSpan.FromMilliseconds(180));
+        // Lido a cada aviso: alternar a preferência do Windows com o app
+        // aberto vale sem reiniciar. Sem animação, aplica direto.
+        int ms = MotionRules.FadeDurationMs(SystemParameters.ClientAreaAnimation);
+        if (ms == 0)
+        {
+            BeginAnimation(OpacityProperty, null);
+            Opacity = to;
+            done?.Invoke();
+            return;
+        }
+        var anim = new DoubleAnimation(to, TimeSpan.FromMilliseconds(ms));
         if (done != null) anim.Completed += (_, _) => done();
         BeginAnimation(OpacityProperty, anim);
     }
