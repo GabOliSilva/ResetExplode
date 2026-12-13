@@ -287,7 +287,7 @@ public sealed class OpenRgbBackend : ILightBackend
     public int Acquire(LightDevice d, bool exclusive)
     {
         try { Write((uint)_info[d.Id].Index, SetCustomMode, Array.Empty<byte>()); return 0; }
-        catch { return 1; }
+        catch (Exception ex) { AppLog.WarnOnce("integracao", "Falha ao assumir dispositivo no OpenRGB.", ex); return 1; }
     }
 
     public int Send(LightDevice d, ReadOnlySpan<(byte R, byte G, byte B)> colors)
@@ -297,7 +297,7 @@ public sealed class OpenRgbBackend : ILightBackend
             Write((uint)_info[d.Id].Index, UpdateLeds, BuildLedPayload(colors, d.LedCount));
             return 0;
         }
-        catch { return 1; }
+        catch (Exception ex) { AppLog.WarnOnce("integracao", "Falha ao enviar cores ao OpenRGB.", ex); return 1; }
     }
 
     /// <summary>Volta o dispositivo ao modo que estava ativo quando conectamos.</summary>
@@ -379,7 +379,7 @@ public sealed class RazerChromaBackend : ILightBackend
     public int Acquire(LightDevice d, bool exclusive)
     {
         if (!string.IsNullOrEmpty(_uri)) return 0;
-        try { _uri = Task.Run(InitAsync).GetAwaiter().GetResult(); } catch { _uri = null; }
+        try { _uri = Task.Run(InitAsync).GetAwaiter().GetResult(); } catch (Exception ex) { _uri = null; AppLog.WarnOnce("integracao", "Falha ao abrir sessão Razer Chroma.", ex); }
         _lastBeat = Environment.TickCount64;
         return string.IsNullOrEmpty(_uri) ? 1 : 0;
     }
