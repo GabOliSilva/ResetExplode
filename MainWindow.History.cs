@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 
@@ -28,6 +29,45 @@ public partial class MainWindow
     }
 
     private void BtnHistoryRefresh_Click(object sender, RoutedEventArgs e) => RefreshHistory();
+
+    private void BtnHistoryExport_Click(object sender, RoutedEventArgs e)
+    {
+        string? json = History.ExportJsonSafe();
+        if (json == null)
+        {
+            HistorySummary.Text = "Não foi possível exportar o histórico.";
+            return;
+        }
+        var dlg = new Microsoft.Win32.SaveFileDialog
+        {
+            Title = "Exportar histórico",
+            Filter = "Histórico JSON (*.json)|*.json",
+            DefaultExt = ".json",
+            FileName = "reset-explode-historico.json",
+        };
+        if (dlg.ShowDialog(this) != true) return;
+        try
+        {
+            File.WriteAllText(dlg.FileName, json);
+            HistorySummary.Text = "Histórico exportado para o arquivo escolhido.";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            HistorySummary.Text = "Não foi possível gravar o arquivo do histórico: " + ex.Message;
+        }
+    }
+
+    private void BtnHistoryClear_Click(object sender, RoutedEventArgs e)
+    {
+        var confirm = MessageBox.Show(this,
+            "Apagar todo o histórico local e as recomendações derivadas dele? " +
+            "Isso não apaga configurações nem relatórios já exportados, e não pode ser desfeito.",
+            "RESET EXPLODE · Limpar histórico", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+        if (confirm != MessageBoxResult.Yes) return;
+        bool ok = History.ClearSafe();
+        RefreshHistory();
+        if (!ok) HistorySummary.Text = "Não foi possível limpar o histórico.";
+    }
 
     private void ThermalAlerts_Changed(object sender, RoutedEventArgs e)
     {

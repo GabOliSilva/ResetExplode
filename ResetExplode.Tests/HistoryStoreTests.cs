@@ -49,6 +49,32 @@ public sealed class HistoryStoreTests : IDisposable
         Assert.Equal("Primeiro", Assert.Single(recovered.Query()).Title);
     }
 
+    [Fact]
+    public void Limpar_ApagaEventosEBackup_ExportarTrazJson()
+    {
+        var store = new HistoryStore(FilePath);
+        store.Append("benchmark", "Teste", "ok", metrics: new Dictionary<string, double> { ["score:x"] = 10 });
+        store.Append("benchmark", "Teste 2", "ok");
+        Assert.Contains("Teste", store.ExportJson());
+        store.Clear();
+        Assert.Empty(store.Query());
+        Assert.False(File.Exists(FilePath + ".bak"));
+        Assert.Empty(new HistoryStore(FilePath).Query());
+    }
+
+    [Fact]
+    public void CopiasCorrompidas_MantemSoAsTresMaisRecentes()
+    {
+        Directory.CreateDirectory(_folder);
+        for (int i = 1; i <= 5; i++)
+            File.WriteAllText(FilePath + $".corrompido-2026010{i}-000000", "x");
+        HistoryStore.PruneCorruptedCopies(FilePath);
+        var restam = Directory.GetFiles(_folder, "*.corrompido-*");
+        Assert.Equal(3, restam.Length);
+        Assert.Contains(restam, f => f.EndsWith("20260105-000000"));
+        Assert.DoesNotContain(restam, f => f.EndsWith("20260101-000000"));
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(_folder)) Directory.Delete(_folder, recursive: true);
