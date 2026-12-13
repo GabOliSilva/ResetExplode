@@ -11,9 +11,11 @@ public partial class MainWindow
         if (_gameBenchRunning) { _gameBenchCts?.Cancel(); return; }
         if (AnyBenchRunning || TestRunning) { DiskStatus.Text = "Termine o outro teste antes."; return; }
 
-        string root = CheckedTag(DiskDrivePanel) ?? "";
-        if (root.Length == 0) { DiskStatus.Text = "Escolha uma unidade."; return; }
-        bool full = (CheckedTag(DiskScanPanel) ?? "quick") == "full";
+        var options = DiskScanPresentation.Options(
+            CheckedTag(DiskDrivePanel), CheckedTag(DiskScanPanel));
+        if (options.Error != null) { DiskStatus.Text = options.Error; return; }
+        string root = options.Root!;
+        bool full = options.Full;
 
         _gameBenchCts = new CancellationTokenSource();
         var ct = _gameBenchCts.Token;
@@ -37,13 +39,12 @@ public partial class MainWindow
             string verdict = DiskScanPresentation.Verdict(r.BadSectors, r.SlowReads);
             DiskResult.ItemsSource = DiskScanPresentation.Rows(r, full)
                 .Select(row => new MemRow(row.Label, row.Value, row.Hint)).ToList();
-            DiskStatus.Text = (r.Cancelled ? "Cancelado" : "Concluído") + $" em {r.Drive} · {verdict}";
+            DiskStatus.Text = DiskScanPresentation.FinalStatus(r.Cancelled, r.Drive, verdict);
         }
         catch (OperationCanceledException) { DiskStatus.Text = "Cancelado."; }
         catch (Exception ex)
         {
-            var inner = (ex as AggregateException)?.InnerException ?? ex;
-            DiskStatus.Text = $"Falhou: {inner.Message}";
+            DiskStatus.Text = DiskScanPresentation.FailureStatus(ex);
         }
         finally
         {
