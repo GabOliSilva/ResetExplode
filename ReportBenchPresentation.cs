@@ -62,4 +62,45 @@ internal static class StartupPresentation
     /// <summary>Resultado de ativar/desativar um programa.</summary>
     internal static string ToggleResult(string name, bool turnOn) =>
         $"{name}: {(turnOn ? "ativado" : "desativado")}. Vale na próxima inicialização do Windows.";
+
+    /// <summary>Item de todos os usuários exige administrador para mexer.</summary>
+    internal static bool NeedsAdmin(bool machine) => machine;
+
+    /// <summary>Restaurar exige administrador se algum item for de todos os usuários.</summary>
+    internal static bool RestoreNeedsAdmin(IEnumerable<bool> machineFlags) =>
+        machineFlags.Any(m => m);
+
+    /// <summary>Confirmação de remoção da inicialização.</summary>
+    internal static string RemoveConfirm(string name, string command) =>
+        $"Remover \"{name}\" da inicialização do Windows?\n\n{command}\n\n" +
+        "O programa continua instalado, só deixa de abrir sozinho. " +
+        "Dá para desfazer em \"Restaurar removidos\".\n\n" +
+        "Se só quiser testar, prefira desligar o interruptor.";
+
+    /// <summary>Resultado da remoção.</summary>
+    internal static string RemoveResult(string name) =>
+        $"{name} removido da inicialização.";
+
+    /// <summary>Falha ao remover.</summary>
+    internal static string RemoveFailed(string name, string error) =>
+        $"{name}: não foi possível remover ({error}).";
+
+    /// <summary>Falha ao ativar/desativar.</summary>
+    internal static string ToggleFailed(string name, string error) =>
+        $"{name}: falhou ({error}).";
+
+    /// <summary>
+    /// Confirmação de restauração: até 12 nomes e "… e mais N".
+    /// </summary>
+    internal static string RestoreConfirm(IReadOnlyList<string> names)
+    {
+        string list = string.Join("\n", names.Take(12).Select(n => $"  • {n}"))
+                      + (names.Count > 12 ? $"\n  … e mais {names.Count - 12}" : "");
+        return $"Devolver {names.Count} programas à inicialização do Windows?\n\n{list}";
+    }
+
+    /// <summary>Resultado da restauração.</summary>
+    internal static string RestoreResult(IReadOnlyList<string> failed) =>
+        failed.Count == 0 ? "Programas restaurados."
+                          : $"Não restaurados: {string.Join("; ", failed)}";
 }
