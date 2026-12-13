@@ -226,6 +226,9 @@ public sealed class DistributionTests
         Assert.Contains("win-x(64|86)", publicar);
         // Inventario de privacidade viaja dentro dos zips.
         Assert.Contains("dist/PRIVACY.md", publicar);
+        // SBOM lista os drivers seriais embutidos com hash do manifesto.
+        Assert.Contains("Drivers/SHA256SUMS.txt", publicar);
+        Assert.Contains("CONTAINS", publicar);
         Assert.Contains("git/ref/tags/$env:GITHUB_REF_NAME", publicar);
         Assert.Contains("targetCommitish", publicar);
         Assert.Contains("upload $env:GITHUB_REF_NAME", publicar);

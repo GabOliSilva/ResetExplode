@@ -224,6 +224,26 @@ jobs:
               copyrightText = "NOASSERTION"
             }
           }
+          # Drivers seriais embutidos (41 arquivos): entram como arquivos
+          # SPDX com o SHA-256 do manifesto versionado Drivers/SHA256SUMS.txt,
+          # o mesmo conferido no CI.
+          $arquivosSbom = @()
+          foreach ($linha in Get-Content Drivers/SHA256SUMS.txt) {
+            $partes = $linha -split '  ', 2
+            if ($partes.Count -ne 2 -or $partes[0] -notmatch '^[0-9a-f]{64}$') {
+              Write-Host "::error title=SBOM drivers::Linha invalida em Drivers/SHA256SUMS.txt: $linha"
+              exit 1
+            }
+            $arquivosSbom += [ordered]@{
+              fileName = "./Drivers/" + $partes[1]
+              SPDXID = "SPDXRef-File-" + ($partes[1] -replace '[^A-Za-z0-9.-]', '-')
+              checksums = @([ordered]@{ algorithm = "SHA256"; checksumValue = $partes[0] })
+            }
+          }
+          if ($arquivosSbom.Count -eq 0) {
+            Write-Host "::error title=SBOM drivers::Nenhum driver embutido no manifesto"
+            exit 1
+          }
           # Relacoes so para pacotes presentes no SBOM (filho excluido
           # acima nao pode ser referenciado).
           $ids = @($pacotes | ForEach-Object { $_.SPDXID })
@@ -234,6 +254,13 @@ jobs:
               spdxElementId = "SPDXRef-Package-RESET-EXPLODE"
               relationshipType = "DEPENDS_ON"
               relatedSpdxElement = "SPDXRef-Package-" + ($nomePack -replace '[^A-Za-z0-9.-]', '-')
+            }
+          }
+          foreach ($arquivo in $arquivosSbom) {
+            $relacoes += [ordered]@{
+              spdxElementId = "SPDXRef-Package-RESET-EXPLODE"
+              relationshipType = "CONTAINS"
+              relatedSpdxElement = $arquivo.SPDXID
             }
           }
           foreach ($nome in $diretos) {
@@ -266,6 +293,7 @@ jobs:
               creators = @("Tool: ResetExplode-publicar")
             }
             packages = @($raiz) + $pacotes
+            files = $arquivosSbom
             relationships = $relacoes
             hasDescribes = @("SPDXRef-Package-RESET-EXPLODE")
           }
@@ -342,17 +370,19 @@ jobs:
           $sbom = Get-Content sbom.spdx.json -Raw | ConvertFrom-Json
           $idsSbom = @($sbom.packages | ForEach-Object { $_.SPDXID })
           $idsUnicos = @($idsSbom | Select-Object -Unique)
+          $idsArquivos = @($sbom.files | ForEach-Object { $_.SPDXID })
+          $idsTodos = $idsSbom + $idsArquivos
           $refsQuebradas = @($sbom.relationships | Where-Object {
-            $idsSbom -notcontains $_.spdxElementId -or $idsSbom -notcontains $_.relatedSpdxElement })
+            $idsTodos -notcontains $_.spdxElementId -or $idsTodos -notcontains $_.relatedSpdxElement })
           $nomesSbom = @($sbom.packages | ForEach-Object { $_.name })
           $temRuntime = @($nomesSbom | Where-Object { $_ -like "runtimepack.Microsoft.NETCore.App.*" }).Count -gt 0 -and
             @($nomesSbom | Where-Object { $_ -like "runtimepack.Microsoft.WindowsDesktop.App.*" }).Count -gt 0
-          if (-not $temRuntime -or
+          if ($idsArquivos.Count -lt 41 -or -not $temRuntime -or
               $sbom.spdxVersion -ne "SPDX-2.3" -or @($sbom.packages).Count -le 1 -or
               $idsUnicos.Count -ne $idsSbom.Count -or
               @($sbom.hasDescribes) -notcontains "SPDXRef-Package-RESET-EXPLODE" -or
               $refsQuebradas.Count -gt 0) {
-            Write-Host "::error title=SBOM invalido::sbom.spdx.json sem runtime embutido, sem SPDX-2.3, com SPDXID duplicado, sem pacote-raiz ou com relacao quebrada"
+            Write-Host "::error title=SBOM invalido::sbom.spdx.json sem drivers embutidos, sem runtime, sem SPDX-2.3, com SPDXID duplicado, sem pacote-raiz ou com relacao quebrada"
             exit 1
           }
           Write-Host "Pacotes, hashes, arquiteturas, versoes e SBOM conferidos." 
