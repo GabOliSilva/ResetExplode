@@ -1,7 +1,7 @@
 namespace ResetExplode;
 
 /// <summary>Nó da árvore de informações do sistema.</summary>
-public class InfoNode
+public sealed class InfoNode
 {
     public string Header { get; set; } = "";
     public string Value { get; set; } = "";
