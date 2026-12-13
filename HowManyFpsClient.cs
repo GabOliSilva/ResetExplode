@@ -47,8 +47,8 @@ public sealed class HowManyFpsClient
     public async Task<Result> GetAsync(string cpu, string gpu, string game, string resolution, string upscaling,
                                        CancellationToken ct = default)
     {
-        string key = $"{cpu}|{gpu}|{game}|{resolution}|{upscaling}";
-        if (_cache.TryGetValue(key, out var c) && DateTime.UtcNow - c.Fetched < CacheTtl)
+        string key = CacheKey(cpu, gpu, game, resolution, upscaling);
+        if (_cache.TryGetValue(key, out var c) && IsFresh(c.Fetched, DateTime.UtcNow))
             return new Result(c.AvgFps, c.Min1Fps);
         if (!Configured) throw new InvalidOperationException("Chave da API não configurada.");
 
@@ -63,14 +63,7 @@ public sealed class HowManyFpsClient
         using var resp = await _http.SendAsync(req, ct);
         if (!resp.IsSuccessStatusCode)
         {
-            string msg = (int)resp.StatusCode switch
-            {
-                401 or 403 => "chave recusada pela API",
-                404 => "jogo ou hardware não encontrado na base",
-                429 => "cota de requisições esgotada",
-                _ => $"HTTP {(int)resp.StatusCode}"
-            };
-            throw new HttpRequestException(msg);
+            throw new HttpRequestException(ErrorMessage((int)resp.StatusCode));
         }
 
         var data = await resp.Content.ReadFromJsonAsync<Response>(cancellationToken: ct)
@@ -83,6 +76,22 @@ public sealed class HowManyFpsClient
         return result;
     }
 
+    /// <summary>Chave do cache em disco: a combinação completa da consulta.</summary>
+    internal static string CacheKey(string? cpu, string? gpu, string? game, string? resolution, string? upscaling) =>
+        $"{cpu}|{gpu}|{game}|{resolution}|{upscaling}";
+
+    /// <summary>Cache válido por 7 dias (a cota da API é o recurso escasso).</summary>
+    internal static bool IsFresh(DateTime fetchedUtc, DateTime nowUtc) => nowUtc - fetchedUtc < CacheTtl;
+
+    /// <summary>Mensagem legível para o código HTTP de erro da API.</summary>
+    internal static string ErrorMessage(int statusCode) => statusCode switch
+    {
+        401 or 403 => "chave recusada pela API",
+        404 => "jogo ou hardware não encontrado na base",
+        429 => "cota de requisições esgotada",
+        _ => $"HTTP {statusCode}",
+    };
+
     private void SaveCache()
     {
         try
@@ -93,3 +102,4 @@ public sealed class HowManyFpsClient
         catch { }
     }
 }
+
