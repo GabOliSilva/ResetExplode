@@ -103,4 +103,13 @@ public sealed class DistributionTests
         Assert.Contains("\"xunit\"", Ler("ResetExplode.Tests", "packages.lock.json"));
         Assert.Contains("--locked-mode", Ler(".github", "workflows", "ci.yml"));
     }
+
+    [Fact]
+    public void Publicacao_GeraSbomDoLockfile()
+    {
+        string publicar = Ler(".github", "workflows", "publicar.yml");
+        Assert.Contains("sbom.spdx.json", publicar);
+        Assert.Contains("SPDX-2.3", publicar);
+        Assert.Contains("packages.lock.json", publicar);
+    }
 }
