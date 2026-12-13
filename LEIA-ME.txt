@@ -9,7 +9,8 @@ REQUISITOS
 - Windows 10 ou 11, 64 bits. Não precisa instalar o .NET (já vem dentro do .exe).
 - Para temperatura e consumo da CPU, instale o driver PawnIO (uma vez só):
       winget install namazso.PawnIO
-- Aceite o pedido de administrador ao abrir (necessário para ler os sensores).
+- O programa abre sem pedir administrador. Algumas ações (sensores completos, drivers, ajustes)
+  pedem elevação na hora em que são usadas; aceite o pedido do Windows nesses momentos.
 - Se a temperatura/consumo da CPU não aparecerem, o menu lateral mostra o motivo e um
   botão CORRIGIR, que instala o PawnIO com um clique. Depois feche e abra o programa.
   Se instalou o PawnIO e mesmo assim não aparecer, reinicie o PC.
