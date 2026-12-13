@@ -50,8 +50,9 @@ Fora dessa pasta, só o que você pedir explicitamente:
   unidade escolhida para o teste de disco e no `%TEMP%` para o teste de
   memória; são apagados ao fim do teste. Downloads temporários de driver/SDK
   também usam pastas `ResetExplode-*` no `%TEMP%` durante a instalação.
-- **Exportações** — relatório, histórico e preferências exportados vão para
-  onde você mandar salvar, e só existem se você exportar. O arquivo de
+- **Exportações** — relatório, histórico, preferências e CSV da sessão de
+  gargalo exportados vão para onde você mandar salvar, e só existem se
+  você exportar. O CSV da sessão não leva nome de processo ou jogo. O arquivo de
   preferências leva tema, alertas, overlay e opções de perfis de lojas;
   nunca leva chave da API, backups de restauração, caminhos de
   executáveis, programas auxiliares nem argumentos extras.
