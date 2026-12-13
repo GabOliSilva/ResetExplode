@@ -120,3 +120,16 @@ Modularização 64: benchmarks do relatório e textos da inicialização.
 Pendente: validação visual/UAC no PC de Gabriel quando conveniente. Próximas
 frentes: produto (guia de OC, páginas restantes), distribuição manual
 verificável e validação no PC. Sem release automática.
+
+Modularização 65: roteamento de páginas e textos da casca. Modularização 66:
+guia de OC como módulo puro. Modularização 67–86: apresentação pura das
+páginas restantes (Maker, Drivers, Energia/Rede, Disco, Ray Tracing,
+overlay, benchmarks, otimização, gargalo ao vivo, USB, estresse, casca,
+varredura, OC, lançador, integração, painel e inicialização/apps), sempre
+com testes e comportamento preservado; a interface só coleta e atribui.
+Produto 08: README alinhado ao privilégio sob demanda, publicação manual,
+requisitos, SmartScreen e conferência SHA256. Distribuição 03: publicação
+manual com confirmação digitada, trava de branch/tag × versão, licença nos
+pacotes e verificação de conteúdo/arquitetura antes da release.
+Pendente: validação visual/UAC no PC de Gabriel quando conveniente e a
+primeira publicação manual com as travas novas. Sem release automática.
