@@ -1,0 +1,77 @@
+using System.Globalization;
+
+namespace ResetExplode;
+
+/// <summary>
+/// Apresentação pura de saúde/benchmark de disco e da exportação de
+/// relatório. Sem UI: a janela coleta e atribui os textos retornados.
+/// </summary>
+internal static class DiskPresentation
+{
+    /// <summary>Status da leitura de saúde dos discos.</summary>
+    internal static string HealthStatus(int count, int bad, DateTime when, CultureInfo culture)
+    {
+        if (count <= 0) return "Nenhum disco encontrado.";
+        int problems = Math.Clamp(bad, 0, count);
+        string time = when.ToString("HH:mm:ss", culture);
+        return problems == 0
+            ? $"{count} disco(s) · nenhum problema encontrado · lido às {time}"
+            : $"{count} disco(s) · {problems} precisa(m) de atenção · lido às {time}";
+    }
+
+    /// <summary>
+    /// Unidade pré-selecionada do benchmark: mantém a escolha anterior se
+    /// ainda existir, senão a unidade C, senão a primeira. Null sem unidades.
+    /// </summary>
+    internal static string? PickDrive(string? keep, IEnumerable<string>? roots)
+    {
+        var list = roots?.Where(r => !string.IsNullOrEmpty(r)).ToList() ?? new List<string>();
+        if (list.Count == 0) return null;
+        if (!string.IsNullOrEmpty(keep) && list.Contains(keep)) return keep;
+        return list.FirstOrDefault(r => r.StartsWith("C", StringComparison.OrdinalIgnoreCase)) ?? list[0];
+    }
+
+    /// <summary>Linhas do resultado do benchmark de disco (rótulo, valor, dica).</summary>
+    internal static List<(string Label, string Value, string Hint)> BenchRows(
+        DiskBenchResult r, CultureInfo culture) => new()
+    {
+        ("Leitura sequencial", $"{r.SeqReadMBs.ToString("N0", culture)} MB/s",
+            "Blocos de 1 MB. Mede copiar arquivos grandes e carregar jogos."),
+        ("Escrita sequencial", $"{r.SeqWriteMBs.ToString("N0", culture)} MB/s",
+            "Blocos de 1 MB, direto no disco. SSDs com cache SLC caem depois de gravar dezenas de GB."),
+        ("Leitura 4 KB aleatória (1 por vez)", $"{r.ReadIopsQ1.ToString("N0", culture)} IOPS",
+            $"Latência média de {r.ReadLatencyUs.ToString("0.0", culture)} µs. É o que define a sensação de rapidez do sistema e dos programas."),
+        ("Escrita 4 KB aleatória (1 por vez)", $"{r.WriteIopsQ1.ToString("N0", culture)} IOPS",
+            $"Latência média de {r.WriteLatencyUs.ToString("0.0", culture)} µs."),
+        ("Leitura 4 KB aleatória (8 em paralelo)", $"{r.ReadIopsQ8.ToString("N0", culture)} IOPS",
+            "Várias leituras ao mesmo tempo, como ao abrir muitos programas."),
+    };
+
+    /// <summary>Status de conclusão do benchmark de disco.</summary>
+    internal static string BenchCompleted(DiskBenchResult r) =>
+        $"Concluído em {r.Drive} · arquivo de teste ({r.FileMb} MB) apagado";
+
+    /// <summary>Resumo do benchmark de disco para o histórico.</summary>
+    internal static string BenchSummary(DiskBenchResult r, CultureInfo culture) =>
+        $"{r.Drive} · {r.SeqReadMBs.ToString("N0", culture)}/{r.SeqWriteMBs.ToString("N0", culture)} MB/s · " +
+        $"4K {(r.ReadIopsQ1 / 1000).ToString("0.#", culture)}k IOPS";
+
+    /// <summary>Mensagem da causa raiz de um nível de AggregateException.</summary>
+    internal static string InnerMessage(Exception ex) =>
+        ((ex as AggregateException)?.InnerException ?? ex).Message;
+
+    /// <summary>Nome sugerido do arquivo de relatório exportado.</summary>
+    internal static string ReportFileName(DateTime when, CultureInfo culture) =>
+        $"RESET-EXPLODE-relatorio-{when.ToString("yyyyMMdd-HHmm", culture)}";
+
+    /// <summary>Formato do relatório pela extensão: "json", "csv" ou "html".</summary>
+    internal static string ReportFormat(string? extension) =>
+        string.Equals(extension, ".json", StringComparison.OrdinalIgnoreCase) ? "json"
+        : string.Equals(extension, ".csv", StringComparison.OrdinalIgnoreCase) ? "csv"
+        : "html";
+
+    /// <summary>Detalhe do histórico ao exportar: formato em maiúsculas.</summary>
+    internal static string ReportHistoryDetail(string? extension) =>
+        "Formato " + (extension ?? "").TrimStart('.').ToUpperInvariant() +
+        " gerado sem nome da máquina.";
+}

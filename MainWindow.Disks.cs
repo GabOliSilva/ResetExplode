@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.IO;
 using System.Text;
 using System.Windows;
@@ -27,11 +27,8 @@ public partial class MainWindow
             var cards = await Task.Run(() => DiskHealth.Read(sensors));
             DiskCards.ItemsSource = cards;
             int bad = cards.Count(c => c.Verdict is DiskVerdict.Warning or DiskVerdict.Critical);
-            DiskHealthStatus.Text = cards.Count == 0
-                ? "Nenhum disco encontrado."
-                : bad == 0
-                    ? $"{cards.Count} disco(s) · nenhum problema encontrado · lido às {DateTime.Now:HH:mm:ss}"
-                    : $"{cards.Count} disco(s) · {bad} precisa(m) de atenção · lido às {DateTime.Now:HH:mm:ss}";
+            DiskHealthStatus.Text = DiskPresentation.HealthStatus(
+                cards.Count, bad, DateTime.Now, System.Globalization.CultureInfo.CurrentCulture);
         }
         catch (Exception ex) { DiskHealthStatus.Text = "Falhou: " + ex.Message; }
         finally
@@ -58,8 +55,7 @@ public partial class MainWindow
             return;
         }
         BtnDiskBench.IsEnabled = true;
-        string pick = keep != null && drives.Any(d => d.Root == keep) ? keep
-                    : drives.FirstOrDefault(d => d.Root.StartsWith("C", StringComparison.OrdinalIgnoreCase)).Root ?? drives[0].Root;
+        string pick = DiskPresentation.PickDrive(keep, drives.Select(d => d.Root)) ?? drives[0].Root;
         foreach (var (root, text) in drives)
             DiskDrivePanel.Children.Add(new RadioButton
             {
@@ -98,24 +94,17 @@ public partial class MainWindow
             var r = await Task.Run(() => DiskBench.Run(root, fileMb, (phase, f) => progress = (phase, f), ct), ct);
             ct.ThrowIfCancellationRequested();
 
-            var rows = new List<MemRow>
-            {
-                new("Leitura sequencial", $"{r.SeqReadMBs:N0} MB/s", "Blocos de 1 MB. Mede copiar arquivos grandes e carregar jogos."),
-                new("Escrita sequencial", $"{r.SeqWriteMBs:N0} MB/s", "Blocos de 1 MB, direto no disco. SSDs com cache SLC caem depois de gravar dezenas de GB."),
-                new("Leitura 4 KB aleatória (1 por vez)", $"{r.ReadIopsQ1:N0} IOPS", $"Latência média de {r.ReadLatencyUs:0.0} µs. É o que define a sensação de rapidez do sistema e dos programas."),
-                new("Escrita 4 KB aleatória (1 por vez)", $"{r.WriteIopsQ1:N0} IOPS", $"Latência média de {r.WriteLatencyUs:0.0} µs."),
-                new("Leitura 4 KB aleatória (8 em paralelo)", $"{r.ReadIopsQ8:N0} IOPS", "Várias leituras ao mesmo tempo, como ao abrir muitos programas."),
-            };
+            var culture = System.Globalization.CultureInfo.CurrentCulture;
+            var rows = DiskPresentation.BenchRows(r, culture)
+                .Select(row => new MemRow(row.Label, row.Value, row.Hint)).ToList();
             DiskResult.ItemsSource = rows;
-            DiskStatus.Text = $"Concluído em {r.Drive} · arquivo de teste ({r.FileMb} MB) apagado";
-            SaveBenchRecord("disk", r.Score,
-                $"{r.Drive} · {r.SeqReadMBs:N0}/{r.SeqWriteMBs:N0} MB/s · 4K {r.ReadIopsQ1 / 1000:0.#}k IOPS");
+            DiskStatus.Text = DiskPresentation.BenchCompleted(r);
+            SaveBenchRecord("disk", r.Score, DiskPresentation.BenchSummary(r, culture));
         }
         catch (OperationCanceledException) { DiskStatus.Text = "Cancelado (arquivo de teste apagado)"; }
         catch (Exception ex)
         {
-            var inner = (ex as AggregateException)?.InnerException ?? ex;
-            DiskStatus.Text = $"Falhou: {inner.Message}";
+            DiskStatus.Text = $"Falhou: {DiskPresentation.InnerMessage(ex)}";
         }
         finally
         {
@@ -137,13 +126,15 @@ public partial class MainWindow
             Title = "Exportar relatório",
             Filter = "Relatório HTML (*.html)|*.html|Dados JSON (*.json)|*.json|Sensores e benchmarks CSV (*.csv)|*.csv",
             DefaultExt = ".html",
-            FileName = $"RESET-EXPLODE-relatorio-{DateTime.Now:yyyyMMdd-HHmm}",
+            FileName = DiskPresentation.ReportFileName(
+                DateTime.Now, System.Globalization.CultureInfo.CurrentCulture),
         };
         if (dlg.ShowDialog(this) != true) return;
         string path = dlg.FileName;
         string ext = Path.GetExtension(path);
-        bool json = string.Equals(ext, ".json", StringComparison.OrdinalIgnoreCase);
-        bool csv = string.Equals(ext, ".csv", StringComparison.OrdinalIgnoreCase);
+        string format = DiskPresentation.ReportFormat(ext);
+        bool json = format == "json";
+        bool csv = format == "csv";
 
         BtnReport.IsEnabled = false;
         BtnReport.Content = "GERANDO…";
@@ -175,7 +166,7 @@ public partial class MainWindow
             await File.WriteAllTextAsync(path, text, new UTF8Encoding(true));
 
             History.RecordSafe("relatorio", "Relatório exportado",
-                "Formato " + ext.TrimStart('.').ToUpperInvariant() + " gerado sem nome da máquina.", "sucesso");
+                DiskPresentation.ReportHistoryDetail(ext), "sucesso");
             SystemSub.Text = $"Relatório salvo em {path}";
             try { Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }); } catch { }
         }
