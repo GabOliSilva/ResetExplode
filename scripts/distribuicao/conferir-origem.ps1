@@ -52,7 +52,9 @@ if ($primeiraNovidade -ne "## Novidades da v$curta") {
   Falhar "Novidades divergentes" "Primeira secao do NOVIDADES.md e '$primeiraNovidade', esperado '## Novidades da v$curta'."
 }
 $tituloReadme = (Get-Content (Join-Path $Raiz "README.md") -TotalCount 1).Trim()
-if ($tituloReadme -notlike "*v$curta*") {
+# Fronteira de token: v0.170 nao e v0.17 (v0.17.0 continua aceito).
+$padraoReadme = "v" + [regex]::Escape($curta) + "(?![0-9])"
+if ($tituloReadme -notmatch $padraoReadme) {
   Falhar "README divergente" "Titulo do README e '$tituloReadme', sem a versao v$curta."
 }
 
