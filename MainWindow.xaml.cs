@@ -790,7 +790,7 @@ public partial class MainWindow : Window
         SetActionState(BtnBench, true, "INICIAR", "INICIAR benchmark de CPU", "PARAR", "PARAR benchmark de CPU");
         AnnounceImmediate("Benchmark de CPU iniciado. O botão agora para o teste.");
         BtnBench.Style = (Style)FindResource("OutlineButton");
-        BenchModePanel.IsEnabled = BenchDurationPanel.IsEnabled = BenchTestPanel.IsEnabled = false;
+        SetEnabledKeepingFocus(BenchModePanel, false); SetEnabledKeepingFocus(BenchDurationPanel, false); SetEnabledKeepingFocus(BenchTestPanel, false);
         BenchHint.Text = "";
         BenchIdle.Visibility = Visibility.Collapsed;
         BenchMt.Text = BenchSt.Text = "—";
@@ -836,7 +836,7 @@ public partial class MainWindow : Window
         _benchCts = null;
         SetActionState(BtnBench, false, "INICIAR", "INICIAR benchmark de CPU", "PARAR", "PARAR benchmark de CPU");
         BtnBench.Style = (Style)FindResource("PrimaryButton");
-        BenchModePanel.IsEnabled = BenchDurationPanel.IsEnabled = BenchTestPanel.IsEnabled = true;
+        SetEnabledKeepingFocus(BenchModePanel, true); SetEnabledKeepingFocus(BenchDurationPanel, true); SetEnabledKeepingFocus(BenchTestPanel, true);
         BenchBuckets.Children.Clear();
 
         var total = DateTime.Now - _benchStart;
@@ -1306,7 +1306,7 @@ public partial class MainWindow : Window
         };
         SetActionState(btn, running, startContent, startName, "CANCELAR", stopName);
         btn.Style = (Style)FindResource(running ? "OutlineButton" : "PrimaryButton");
-        BenchTestPanel.IsEnabled = !running;
+        SetEnabledKeepingFocus(BenchTestPanel, !running);
     }
 
     // ----- Cena de jogo (GPU) -----

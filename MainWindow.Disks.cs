@@ -88,7 +88,7 @@ public partial class MainWindow
         _diskBenchMilestone = 0;
         System.Windows.Automation.AutomationProperties.SetName(DiskProgress, AccessibleProgress.ProgressName("disco-benchmark"));
         BtnDiskScan.IsEnabled = false;
-        DiskDrivePanel.IsEnabled = DiskSizePanel.IsEnabled = false;
+        SetEnabledKeepingFocus(DiskDrivePanel, false); SetEnabledKeepingFocus(DiskSizePanel, false);
         DiskResult.ItemsSource = null;
         (string Phase, double Frac) progress = ("Preparando…", 0);
         var timer = new DispatcherTimer(TimeSpan.FromMilliseconds(150), DispatcherPriority.Normal, (_, _) =>
@@ -125,7 +125,7 @@ public partial class MainWindow
             _gpuBenchActive = false;
             timer.Stop();
             DiskProgress.Value = AccessibleProgress.Percent(0);
-            DiskDrivePanel.IsEnabled = DiskSizePanel.IsEnabled = true;
+            SetEnabledKeepingFocus(DiskDrivePanel, true); SetEnabledKeepingFocus(DiskSizePanel, true);
             BtnDiskScan.IsEnabled = true;
             SetGameBenchRunning(BtnDiskBench, false);
         }

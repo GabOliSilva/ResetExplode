@@ -431,4 +431,29 @@ public sealed class AccessibilityTests
                     $"{chave} desabilita direto; use DisableKeepingFocus");
             }
     }
+
+    [Fact]
+    public void PainelFocado_NaoDesabilitaDiretoEGraficoTemNome()
+    {
+        // Foco dentro de painel (chip/slider) caía ao desabilitar direto:
+        // painel também passa por SetEnabledKeepingFocus. Exceção auditada:
+        // RamFractionPanel segue o checkbox (foco fica no checkbox).
+        string raiz = GuardasContencaoTests.RaizPublica();
+        foreach (string arquivo in Directory.GetFiles(raiz, "MainWindow*.cs"))
+            foreach (string linha in File.ReadLines(arquivo))
+            {
+                var m = System.Text.RegularExpressions.Regex.Match(
+                    linha, @"(\w+Panel)\.IsEnabled =");
+                if (!m.Success || m.Groups[1].Value == "RamFractionPanel") continue;
+                Assert.Fail($"{Path.GetFileName(arquivo)}: {m.Groups[1].Value} desabilita direto; use SetEnabledKeepingFocus");
+            }
+        // Todo Canvas (gráfico) nomeado para leitor de tela, sem lista
+        // fechada: gráfico novo sem nome quebra aqui.
+        string xaml = File.ReadAllText(Path.Combine(raiz, "MainWindow.xaml"));
+        foreach (System.Text.RegularExpressions.Match m in
+                 System.Text.RegularExpressions.Regex.Matches(xaml, @"<Canvas[^>]*>"))
+            Assert.Contains("AutomationProperties.Name", m.Value);
+        Assert.Contains("Predefinição do overlay aplicada",
+            File.ReadAllText(Path.Combine(raiz, "MainWindow.Overlay.cs")));
+    }
 }

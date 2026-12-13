@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using LibreHardwareMonitor.Hardware;
 
@@ -45,10 +45,12 @@ public partial class MainWindow
 
     private void OvPreset_Click(object sender, RoutedEventArgs e)
     {
-        var keys = OverlayLines.Preset((string)((FrameworkElement)sender).Tag);
+        string preset = (string)((FrameworkElement)sender).Tag;
+        var keys = OverlayLines.Preset(preset);
         _ovShow = keys;
         SaveOverlayItems();
         BuildOverlayPicker();
+        AnnounceTerminal($"Predefinição do overlay aplicada: {preset} ({keys.Count} itens).");
     }
 
     // ------------------------------------------------------------------ leitura dos sensores
