@@ -386,15 +386,30 @@ jobs:
         run: |
           # Falha de rede/autenticacao nao pode ser confundida com "sem
           # release anterior": so o "release not found" libera o caminho.
+          $esperados = @("ResetExplode.zip", "ResetExplode-x86.zip", "ResetExplode.exe", "ResetExplode-x86.exe", "SHA256SUMS.txt", "sbom.spdx.json")
+          $reparar = $false
           $saida = gh release view latest --json tagName,targetCommitish,assets 2>&1
           if ($LASTEXITCODE -eq 0) {
             $anterior = ($saida | Out-String) | ConvertFrom-Json
             if ($anterior.targetCommitish -eq $env:GITHUB_SHA) {
-              Write-Host "Release latest ja aponta para este commit; nada a refazer."
-              exit 0
-            }
+              # Mesmo commit nao e no-op: uma criacao interrompida no meio
+              # do upload deixaria a release quebrada para sempre. Repara:
+              # remove asset estranho, completa com --clobber e confere
+              # titulo/notas, igual ao caminho da tag.
+              Write-Host "Release latest ja aponta para este commit; conferindo e reparando os assets."
+              $reparar = $true
+              foreach ($nome in @($anterior.assets | ForEach-Object { $_.name } | Where-Object { $esperados -notcontains $_ })) {
+                gh release delete-asset latest $nome --yes
+                if ($LASTEXITCODE -ne 0) { Write-Host "::error title=Release latest::Falha ao remover asset estranho $nome."; exit 1 }
+              }
+              gh release upload latest ResetExplode.zip ResetExplode-x86.zip dist/ResetExplode.exe dist32/ResetExplode-x86.exe SHA256SUMS.txt sbom.spdx.json --clobber
+              if ($LASTEXITCODE -ne 0) { Write-Host "::error title=Release latest::Falha ao completar os assets."; exit 1 }
+              gh release edit latest --title "RESET EXPLODE $env:VERSAO (versão mais recente)" --notes-file NOTAS-RELEASE.md --latest
+              if ($LASTEXITCODE -ne 0) { Write-Host "::error title=Release latest::Falha ao atualizar titulo/notas."; exit 1 }
+            } else {
             gh release delete latest --cleanup-tag --yes
             if ($LASTEXITCODE -ne 0) { Write-Host "::error title=Release latest::Falha ao remover a release latest anterior."; exit 1 }
+            }
           } elseif ("$saida" -match "release not found") {
             Write-Host "Sem release latest anterior para remover."
             # Tag orfa sem release faria o create reutilizar a tag velha
@@ -408,15 +423,16 @@ jobs:
             Write-Host "::error title=Release latest::Nao foi possivel consultar a release latest: $saida"
             exit 1
           }
-          gh release create latest ResetExplode.zip ResetExplode-x86.zip dist/ResetExplode.exe dist32/ResetExplode-x86.exe SHA256SUMS.txt sbom.spdx.json --target $env:GITHUB_SHA --latest --title "RESET EXPLODE $env:VERSAO (versão mais recente)" --notes-file NOTAS-RELEASE.md
-          if ($LASTEXITCODE -ne 0) { Write-Host "::error title=Release latest::Falha ao criar a release latest."; exit 1 }
+          if (-not $reparar) {
+            gh release create latest ResetExplode.zip ResetExplode-x86.zip dist/ResetExplode.exe dist32/ResetExplode-x86.exe SHA256SUMS.txt sbom.spdx.json --target $env:GITHUB_SHA --latest --title "RESET EXPLODE $env:VERSAO (versão mais recente)" --notes-file NOTAS-RELEASE.md
+            if ($LASTEXITCODE -ne 0) { Write-Host "::error title=Release latest::Falha ao criar a release latest."; exit 1 }
+          }
           # Verificacao pos-publicacao: alvo e os 6 assets exatos.
           $nova = (gh release view latest --json targetCommitish,assets) | ConvertFrom-Json
           if ($LASTEXITCODE -ne 0 -or $nova.targetCommitish -ne $env:GITHUB_SHA) {
             Write-Host "::error title=Release latest::Release criada nao aponta para $env:GITHUB_SHA."
             exit 1
           }
-          $esperados = @("ResetExplode.zip", "ResetExplode-x86.zip", "ResetExplode.exe", "ResetExplode-x86.exe", "SHA256SUMS.txt", "sbom.spdx.json")
           $nomes = @($nova.assets | ForEach-Object { $_.name })
           if ($nomes.Count -ne $esperados.Count -or @($esperados | Where-Object { $nomes -notcontains $_ }).Count -gt 0) {
             Write-Host "::error title=Release latest::Assets publicados: $($nomes -join ', '); esperado: $($esperados -join ', ')."
@@ -432,9 +448,28 @@ jobs:
         run: |
           # Reexecucao repara release parcial da mesma tag (upload com
           # --clobber + notas/titulo) em vez de falhar no create.
-          $saida = gh release view $env:GITHUB_REF_NAME --json tagName 2>&1
+          $esperados = @("ResetExplode.zip", "ResetExplode-x86.zip", "ResetExplode.exe", "ResetExplode-x86.exe", "SHA256SUMS.txt", "sbom.spdx.json")
+          # A tag nao pode ter sido movida entre o disparo e este job:
+          # resolve a referencia (tag anotada aponta para objeto tag).
+          $ref = (gh api "repos/$env:GITHUB_REPOSITORY/git/ref/tags/$env:GITHUB_REF_NAME") | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { Write-Host "::error title=Release da versao::Nao foi possivel resolver a tag $env:GITHUB_REF_NAME."; exit 1 }
+          $alvoTag = $ref.object.sha
+          if ($ref.object.type -eq "tag") {
+            $alvoTag = ((gh api "repos/$env:GITHUB_REPOSITORY/git/tags/$alvoTag") | ConvertFrom-Json).object.sha
+            if ($LASTEXITCODE -ne 0) { Write-Host "::error title=Release da versao::Nao foi possivel resolver a tag anotada."; exit 1 }
+          }
+          if ($alvoTag -ne $env:GITHUB_SHA) {
+            Write-Host "::error title=Release da versao::Tag $env:GITHUB_REF_NAME aponta para $alvoTag, nao para $env:GITHUB_SHA."
+            exit 1
+          }
+          $saida = gh release view $env:GITHUB_REF_NAME --json tagName,assets 2>&1
           if ($LASTEXITCODE -eq 0) {
             Write-Host "Release $env:GITHUB_REF_NAME ja existe; completando os assets."
+            $anterior = ($saida | Out-String) | ConvertFrom-Json
+            foreach ($nome in @($anterior.assets | ForEach-Object { $_.name } | Where-Object { $esperados -notcontains $_ })) {
+              gh release delete-asset $env:GITHUB_REF_NAME $nome --yes
+              if ($LASTEXITCODE -ne 0) { Write-Host "::error title=Release da versao::Falha ao remover asset estranho $nome."; exit 1 }
+            }
             gh release upload $env:GITHUB_REF_NAME ResetExplode.zip ResetExplode-x86.zip dist/ResetExplode.exe dist32/ResetExplode-x86.exe SHA256SUMS.txt sbom.spdx.json --clobber
             if ($LASTEXITCODE -ne 0) { Write-Host "::error title=Release da versao::Falha ao completar os assets."; exit 1 }
             gh release edit $env:GITHUB_REF_NAME --title "RESET EXPLODE $env:GITHUB_REF_NAME" --notes-file NOTAS-RELEASE.md --latest=false
@@ -447,7 +482,6 @@ jobs:
             exit 1
           }
           $nova = (gh release view $env:GITHUB_REF_NAME --json assets) | ConvertFrom-Json
-          $esperados = @("ResetExplode.zip", "ResetExplode-x86.zip", "ResetExplode.exe", "ResetExplode-x86.exe", "SHA256SUMS.txt", "sbom.spdx.json")
           $nomes = @($nova.assets | ForEach-Object { $_.name })
           if ($LASTEXITCODE -ne 0 -or $nomes.Count -ne $esperados.Count -or @($esperados | Where-Object { $nomes -notcontains $_ }).Count -gt 0) {
             Write-Host "::error title=Release da versao::Assets publicados: $($nomes -join ', '); esperado: $($esperados -join ', ')."

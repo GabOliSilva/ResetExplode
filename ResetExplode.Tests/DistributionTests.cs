@@ -208,11 +208,15 @@ public sealed class DistributionTests
     {
         string publicar = Ler(".github", "workflows", "publicar.yml");
         // Erro de consulta nao vira "sem release anterior"; tag orfa fora;
-        // mesmo commit vira no-op; pos-publicacao confere alvo e assets;
-        // release de tag parcial e reparada com upload --clobber.
+        // mesmo commit repara (asset estranho fora, --clobber) em vez de
+        // no-op; pos-publicacao confere alvo e assets; release de tag
+        // parcial e reparada e a tag precisa apontar para o commit do job.
         Assert.Contains("release not found", publicar);
         Assert.Contains("git/refs/tags/latest", publicar);
-        Assert.Contains("ja aponta para este commit", publicar);
+        Assert.Contains("ja aponta para este commit; conferindo e reparando", publicar);
+        Assert.Contains("delete-asset latest", publicar);
+        Assert.Contains("delete-asset $env:GITHUB_REF_NAME", publicar);
+        Assert.Contains("git/ref/tags/$env:GITHUB_REF_NAME", publicar);
         Assert.Contains("targetCommitish", publicar);
         Assert.Contains("upload $env:GITHUB_REF_NAME", publicar);
         Assert.Contains("--clobber", publicar);
