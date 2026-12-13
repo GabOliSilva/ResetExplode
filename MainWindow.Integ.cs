@@ -241,6 +241,19 @@ public partial class MainWindow
             OrgbStatus.Text = "OpenRGB: abri o site openrgb.org no navegador. Baixe, descompacte (pode ser em Downloads ou Documentos), e volte aqui.";
             return;
         }
+        if (!IntegPresentation.IsStandardOpenRgbPath(exe,
+                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)))
+        {
+            var confirm = MessageBox.Show(this, IntegPresentation.OpenRgbConfirmPrompt(exe),
+                "RESET EXPLODE · OpenRGB", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+            if (confirm != MessageBoxResult.Yes)
+            {
+                OrgbStatus.Text = "OpenRGB: abertura cancelada. Se não foi você que baixou esse arquivo, apague a pasta.";
+                return;
+            }
+        }
         try
         {
             Process.Start(new ProcessStartInfo(exe, "--server --startminimized") { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(exe)! });
