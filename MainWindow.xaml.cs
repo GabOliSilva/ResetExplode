@@ -1545,18 +1545,10 @@ public partial class MainWindow : Window
         float? gTemp = MainGpuTemp();
         float? gPower = MainGpuPower();
 
-        if (temp is float t)
-        {
-            _tempHistory.Add(t);
-            if (_tempHistory.Count > HistoryLength) _tempHistory.RemoveAt(0);
-            if (_stress.Running && t > _stressMaxTemp) _stressMaxTemp = t;
-        }
-        if (gTemp is float gt)
-        {
-            _gpuTempHistory.Add(gt);
-            if (_gpuTempHistory.Count > HistoryLength) _gpuTempHistory.RemoveAt(0);
-            if (_gpuBurnOn && gt > _gpuMaxTemp) _gpuMaxTemp = gt;
-        }
+        _stressMaxTemp = StressHistoryRules.Append(
+            _tempHistory, temp, HistoryLength, _stress.Running, _stressMaxTemp);
+        _gpuMaxTemp = StressHistoryRules.Append(
+            _gpuTempHistory, gTemp, HistoryLength, _gpuBurnOn, _gpuMaxTemp);
 
         var panel = StressPresentation.PanelTexts(temp, _stressMaxTemp, load, power,
             gTemp, _gpuMaxTemp, gPower, MainGpuPerfCap(),
