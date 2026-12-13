@@ -68,7 +68,7 @@ internal static class AuthenticodeSigner
     {
         try
         {
-// SYSLIB0057: CreateFromSignedFile é o caminho no .NET 8; a substituta
+// SYSLIB0057: esta leitura é o caminho no .NET 8; a substituta
             // (X509CertificateLoader) só existe no .NET 9+. Revisitar na
             // decisão do destino do .NET 8.
 #pragma warning disable SYSLIB0057
