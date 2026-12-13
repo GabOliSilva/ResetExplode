@@ -1023,15 +1023,7 @@ public partial class MainWindow : Window
         BenchPanelMem.Visibility = test == "mem" ? Visibility.Visible : Visibility.Collapsed;
         BenchPanelDisk.Visibility = test == "disk" ? Visibility.Visible : Visibility.Collapsed;
         if (test == "disk") InitDiskBench();
-        BenchSub.Text = test switch
-        {
-            "gpu" => "Cena de jogo em Direct3D 11 para medir a placa de vídeo, no estilo 3DMark / Unigine",
-            "rt" => "Ray tracing por hardware (DXR 1.1, Direct3D 12): usa os núcleos de RT da placa, com 3 passadas e nota pela mediana",
-            "sim" => "Quanto FPS a CPU aguenta numa simulação de jogo com milhares de unidades",
-            "mem" => "Latência e banda da RAM e velocidade de carregamento do disco",
-            "disk" => "Velocidade de leitura e escrita do disco: sequencial e acessos aleatórios de 4 KB, no estilo CrystalDiskMark",
-            _ => "Benchmark de CPU por renderização 3D (path tracing), no mesmo princípio do Cinebench",
-        };
+        BenchSub.Text = BenchResultPresentation.Subtitle(test);
         UpdateGameBenchHistory();
     }
 
@@ -1084,9 +1076,10 @@ public partial class MainWindow : Window
         var bench = _gpuBench;
         var timer = new DispatcherTimer(TimeSpan.FromMilliseconds(250), DispatcherPriority.Normal, (_, _) =>
         {
-            GbFpsNow.Text = bench.CurrentFps > 0 ? $"{bench.CurrentFps:0}" : "—";
+            GbFpsNow.Text = BenchResultPresentation.FpsNow(bench.CurrentFps, CultureInfo.CurrentCulture);
             GbProgress.ScaleX = bench.Progress;
-            GbStatus.Text = $"Rodando · {size.Width}x{size.Height} · {bench.Progress:P0}";
+            GbStatus.Text = BenchResultPresentation.GpuRunning(
+                size.Width, size.Height, bench.Progress, CultureInfo.CurrentCulture);
         }, Dispatcher);
         timer.Start();
         _gpuBenchActive = true;
@@ -1106,19 +1099,12 @@ public partial class MainWindow : Window
 
         if (r == null)
         {
-            GbStatus.Text = bench.Cancelled ? "Cancelado" : $"Falhou: {bench.Error}";
+            GbStatus.Text = BenchResultPresentation.FailureText(bench.Cancelled, bench.Error);
             return;
         }
         GbStatus.Text = $"Concluído · {r.Adapter}";
-        GbResult.ItemsSource = new[]
-        {
-            new KeyValuePair<string, string>("Nota", $"{r.Score:N0} pts"),
-            new KeyValuePair<string, string>("FPS médio", $"{r.AvgFps:0.0}"),
-            new KeyValuePair<string, string>("1% low", $"{r.Low1Fps:0.0}"),
-            new KeyValuePair<string, string>("Resolução", $"{r.Width}x{r.Height}"),
-            new KeyValuePair<string, string>("Frames", $"{r.Frames:N0}"),
-        };
-        SaveBenchRecord("gpu", r.Score, $"{r.Score:N0} pts · {r.AvgFps:0} FPS · {r.Height}p");
+        GbResult.ItemsSource = BenchResultPresentation.GpuRows(r, CultureInfo.CurrentCulture);
+        SaveBenchRecord("gpu", r.Score, BenchResultPresentation.GpuSummary(r, CultureInfo.CurrentCulture));
     }
 
     // ----- Simulação de jogo (CPU) -----
@@ -1157,16 +1143,10 @@ public partial class MainWindow : Window
         SimFpsNow.Text = "";
         if (cancelled) { SimStatus.Text = "Cancelado"; return; }
 
-        SimStatus.Text = $"Concluído · {r.Frames:N0} frames em {r.Seconds:0} s";
-        SimResult.ItemsSource = new[]
-        {
-            new KeyValuePair<string, string>("FPS médio (nota)", $"{r.AvgFps:0}"),
-            new KeyValuePair<string, string>("1% low", $"{r.Low1Fps:0}"),
-            new KeyValuePair<string, string>("Thread principal", $"{r.MainThreadMs:0.00} ms/frame"),
-            new KeyValuePair<string, string>("Física + IA (paralelo)", $"{r.ParallelMs:0.00} ms/frame"),
-            new KeyValuePair<string, string>("Unidades", $"{GameSimBench.Entities:N0}"),
-        };
-        SaveBenchRecord("sim", r.Score, $"{r.AvgFps:0} FPS · 1% low {r.Low1Fps:0}");
+        SimStatus.Text = BenchResultPresentation.SimCompleted(r, CultureInfo.CurrentCulture);
+        SimResult.ItemsSource = BenchResultPresentation.SimRows(
+            r, GameSimBench.Entities, CultureInfo.CurrentCulture);
+        SaveBenchRecord("sim", r.Score, BenchResultPresentation.SimSummary(r, CultureInfo.CurrentCulture));
     }
 
     /// <summary>Vista de cima da batalha: time A em branco, time B em cinza.</summary>
@@ -1209,27 +1189,27 @@ public partial class MainWindow : Window
             progress = ("Medindo latência da RAM…", 0.05);
             double lat = await Task.Run(() => MemoryBench.MeasureLatencyNs(ct));
             ct.ThrowIfCancellationRequested();
-            rows.Add(new MemRow("Latência da RAM", $"{lat:0.0} ns", "Acesso aleatório. Menor é melhor; pesa muito em jogos competitivos."));
+            var latRow = BenchResultPresentation.MemLatencyRow(lat, CultureInfo.CurrentCulture);
+            rows.Add(new MemRow(latRow.Label, latRow.Value, latRow.Hint));
             Show();
 
             progress = ("Medindo banda da RAM…", 0.2);
             var bw = await Task.Run(() => MemoryBench.MeasureBandwidth(ct));
             ct.ThrowIfCancellationRequested();
-            rows.Add(new MemRow("Banda de leitura da RAM", $"{bw.Read:0.0} GB/s", "Todas as threads lendo em sequência."));
-            rows.Add(new MemRow("Banda de cópia da RAM", $"{bw.Copy:0.0} GB/s", "Leitura + escrita."));
+            rows.AddRange(BenchResultPresentation.MemBandwidthRows(bw.Read, bw.Copy, CultureInfo.CurrentCulture)
+                .Select(row => new MemRow(row.Label, row.Value, row.Hint)));
             Show();
 
-            var load = await Task.Run(() => MemoryBench.MeasureLoading((phase, f) => progress = (phase, 0.35 + f * 0.6), ct));
-            rows.Add(new MemRow($"SSD {load.Drive} · leitura sequencial", $"{load.SeqReadMBs:N0} MB/s", "Pacote de 512 MB, sem cache do Windows."));
-            rows.Add(new MemRow("Assets pequenos", $"{load.FilesPerSec:N0} arq/s",
-                                $"Mil arquivos de 64 KB com 8 threads ({load.SmallFilesMBs:N0} MB/s), como engines modernas."));
-            rows.Add(new MemRow("Carregamento do mapa", $"{load.MapLoadSeconds:0.00} s", "Pacote + assets: quanto menor, mais rápido o jogo carrega."));
+            var load = await Task.Run(() => MemoryBench.MeasureLoading(
+                (phase, f) => progress = (phase, BenchResultPresentation.LoadingFraction(f)), ct));
+            rows.AddRange(BenchResultPresentation.MemLoadingRows(load, CultureInfo.CurrentCulture)
+                .Select(row => new MemRow(row.Label, row.Value, row.Hint)));
             Show();
 
             MemStatus.Text = "Concluído · arquivos de teste apagados";
             // Nota para a barra do histórico: mais rápido = maior (inverso da latência × velocidade de carga).
-            SaveBenchRecord("mem", 1000 / lat + 10 / load.MapLoadSeconds,
-                            $"{lat:0} ns · {bw.Read:0} GB/s · mapa {load.MapLoadSeconds:0.00} s");
+            SaveBenchRecord("mem", BenchResultPresentation.MemScore(lat, load.MapLoadSeconds),
+                            BenchResultPresentation.MemSummary(lat, bw.Read, load.MapLoadSeconds, CultureInfo.CurrentCulture));
         }
         catch (OperationCanceledException) { MemStatus.Text = "Cancelado (arquivos de teste apagados)"; }
         catch (Exception ex) { MemStatus.Text = $"Falhou: {ex.Message}"; }
