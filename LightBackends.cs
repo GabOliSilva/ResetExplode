@@ -328,7 +328,9 @@ public sealed class OpenRgbBackend : ILightBackend
 // =====================================================================================================================
 public sealed class RazerChromaBackend : ILightBackend
 {
-    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(3) };
+    // Serviço local do Synapse: redirect não pode apontar o app para outro endereço.
+    private static readonly HttpClient Http = HttpClients.Create(
+        TimeSpan.FromSeconds(3), allowAutoRedirect: false);
     private string? _uri;
     private long _lastBeat;
     private int _errors;

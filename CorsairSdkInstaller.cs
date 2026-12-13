@@ -51,15 +51,9 @@ public static class CorsairSdkInstaller
 
     public static string TargetPath => Path.Combine(AppSettings.Folder, DllName);
 
-    private static readonly HttpClient Http = CreateClient();
-
-    private static HttpClient CreateClient()
-    {
-        var c = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
-        c.DefaultRequestHeaders.UserAgent.ParseAdd("ResetExplode");
-        c.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
-        return c;
-    }
+    private static readonly HttpClient Http = HttpClients.Create(
+        TimeSpan.FromMinutes(5), "ResetExplode",
+        accept: "application/vnd.github+json");
 
     /// <summary>Baixa, extrai e confere a DLL. Devolve um resumo para mostrar na tela; lança exceção com a explicação se falhar.</summary>
     public static async Task<string> InstallAsync(Action<string> progress, CancellationToken ct = default)

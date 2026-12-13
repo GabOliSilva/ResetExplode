@@ -13,7 +13,7 @@ namespace ResetExplode;
 /// </summary>
 public static class NetworkTest
 {
-    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(30) };
+    private static readonly HttpClient Http = HttpClients.Create(TimeSpan.FromSeconds(30));
 
     internal sealed record PingStat(string Name, string Address, int Sent, int Lost, double Min, double Avg, double Max, double Jitter)
     {

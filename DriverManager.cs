@@ -77,14 +77,14 @@ public sealed class WuDriver
 /// </summary>
 public static class DriverManager
 {
-    private static readonly HttpClient Http = CreateClient();
-
-    private static HttpClient CreateClient()
-    {
-        var c = new HttpClient { Timeout = TimeSpan.FromMinutes(30) };
-        c.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) ResetExplode");
-        return c;
-    }
+    // Consulta de versão/página não herda o timeout de download do
+    // instalador: página lenta falha em 30 s, download grande tem 30 min.
+    private static readonly HttpClient QueryHttp = HttpClients.Create(
+        TimeSpan.FromSeconds(30),
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) ResetExplode");
+    private static readonly HttpClient DownloadHttp = HttpClients.Create(
+        TimeSpan.FromMinutes(30),
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) ResetExplode");
 
     /// <summary>Teto do instalador baixado (drivers atuais ficam bem abaixo).</summary>
     internal const long MaxDownloadBytes = 2L * 1024 * 1024 * 1024;
@@ -223,7 +223,7 @@ public static class DriverManager
             string url = "https://gfwsl.geforce.com/services_toolkit/services/com/nvidia/services/AjaxDriverService.php" +
                          $"?func=DriverManualLookup&psid={psid}&pfid={pfid}&osID=57&languageCode=1033&beta=0&isWHQL=1&dch=1" +
                          $"&upCRD={(studio ? 1 : 0)}&qnf=0&sort1=1&numberOfResults=1";
-            string json = await Http.GetStringAsync(url, ct);
+            string json = await QueryHttp.GetStringAsync(url, ct);
             using var doc = JsonDocument.Parse(json);
             string? ver = null, dl = null, size = null;
             Find(doc.RootElement, ref ver, ref dl, ref size);
@@ -332,7 +332,7 @@ public static class DriverManager
             g.OfficialPage = page;
             using var req = new HttpRequestMessage(HttpMethod.Get, page);
             req.Headers.Referrer = new Uri("https://www.amd.com/");
-            using var resp = await Http.SendAsync(req, ct);
+            using var resp = await QueryHttp.SendAsync(req, ct);
             string html = await resp.Content.ReadAsStringAsync(ct);
             string? hit = ExtractAmdInstaller(html);
             if (hit != null && !IsAllowedDownloadUrl("AMD", hit)) hit = null;
@@ -372,7 +372,7 @@ public static class DriverManager
         string? series = NvidiaSeries(gpuName);
         if (!m.Success || series == null) throw new InvalidOperationException("Modelo de placa não reconhecido: " + gpuName);
 
-        string xml = await Http.GetStringAsync("https://www.nvidia.com/Download/API/lookupValueSearch.aspx?TypeID=2&ParentID=1", ct);
+        string xml = await QueryHttp.GetStringAsync("https://www.nvidia.com/Download/API/lookupValueSearch.aspx?TypeID=2&ParentID=1", ct);
         var seriesList = XDocument.Parse(xml).Descendants("LookupValue")
             .Select(x => (Name: (string?)x.Element("Name") ?? "", Value: (string?)x.Element("Value") ?? "")).ToList();
         var cand = seriesList.Where(s => s.Name.Contains(series, StringComparison.OrdinalIgnoreCase)
@@ -380,7 +380,7 @@ public static class DriverManager
         if (cand.Count == 0) throw new InvalidOperationException("Série da placa não encontrada na NVIDIA (" + series + ").");
         int psid = int.Parse(cand[0].Value);
 
-        xml = await Http.GetStringAsync($"https://www.nvidia.com/Download/API/lookupValueSearch.aspx?TypeID=3&ParentID={psid}", ct);
+        xml = await QueryHttp.GetStringAsync($"https://www.nvidia.com/Download/API/lookupValueSearch.aspx?TypeID=3&ParentID={psid}", ct);
         var prods = XDocument.Parse(xml).Descendants("LookupValue")
             .Select(x => (Name: (string?)x.Element("Name") ?? "", Value: (string?)x.Element("Value") ?? "")).ToList();
         if (prods.Count == 0) throw new InvalidOperationException("Nenhum produto listado para a série.");
@@ -407,7 +407,7 @@ public static class DriverManager
         progress("Baixando o driver…", 0);
         using var dreq = new HttpRequestMessage(HttpMethod.Get, g.DownloadUrl);
         if (g.Vendor == "AMD") dreq.Headers.Referrer = new Uri("https://www.amd.com/");
-        using (var resp = await Http.SendAsync(dreq, HttpCompletionOption.ResponseHeadersRead, ct))
+        using (var resp = await DownloadHttp.SendAsync(dreq, HttpCompletionOption.ResponseHeadersRead, ct))
         {
             resp.EnsureSuccessStatusCode();
             // Redirect não pode tirar o instalador do host oficial do fabricante.
