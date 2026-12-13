@@ -84,6 +84,60 @@ public sealed class HistoryStore
         return item;
     }
 
+    /// <summary>Apaga todos os eventos (arquivo e cópia .bak) a pedido do usuário.</summary>
+    public void Clear()
+    {
+        lock (_gate)
+        {
+            _events = new List<HistoryEvent>();
+            SaveLocked();
+            try { if (File.Exists(_filePath + ".bak")) File.Delete(_filePath + ".bak"); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                AppLog.Warn("historico", "Não foi possível apagar a cópia de segurança do histórico.", ex);
+            }
+        }
+    }
+
+    /// <summary>JSON exportável do histórico (mesmo formato do arquivo local).</summary>
+    public string ExportJson()
+    {
+        lock (_gate)
+        {
+            return JsonSerializer.Serialize(
+                new HistoryFile(SchemaVersion, _events),
+                new JsonSerializerOptions { WriteIndented = true });
+        }
+    }
+
+    /// <summary>
+    /// Mantém só as cópias .corrompido-* mais recentes: preservar para
+    /// diagnóstico não pode virar acúmulo sem fim na pasta do usuário.
+    /// </summary>
+    internal static void PruneCorruptedCopies(string filePath, int keep = 3)
+    {
+        try
+        {
+            string? folder = Path.GetDirectoryName(filePath);
+            if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder)) return;
+            string prefix = Path.GetFileName(filePath) + ".corrompido-";
+            foreach (string old in Directory.GetFiles(folder, prefix + "*")
+                         .OrderByDescending(f => f, StringComparer.Ordinal)
+                         .Skip(Math.Max(0, keep)))
+            {
+                try { File.Delete(old); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    AppLog.Warn("historico", "Não foi possível apagar cópia antiga de histórico corrompido.", ex);
+                }
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            AppLog.Warn("historico", "Não foi possível limpar cópias de histórico corrompido.", ex);
+        }
+    }
+
     private List<HistoryEvent> LoadFromDisk(out string? warning)
     {
         warning = null;
@@ -118,6 +172,7 @@ public sealed class HistoryStore
             {
                 AppLog.Warn("historico", "Não foi possível preservar cópia do histórico corrompido.", copyEx);
             }
+            PruneCorruptedCopies(_filePath);
             warning = "O histórico estava corrompido e não pôde ser recuperado.";
             AppLog.Warn("historico", warning, ex);
             return new List<HistoryEvent>();
@@ -236,6 +291,26 @@ public static class History
         {
             AppLog.Warn("historico", "Não foi possível consultar o histórico.", ex);
             return Array.Empty<HistoryEvent>();
+        }
+    }
+
+    public static bool ClearSafe()
+    {
+        try { Store.Value.Clear(); return true; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            AppLog.Warn("historico", "Não foi possível limpar o histórico.", ex);
+            return false;
+        }
+    }
+
+    public static string? ExportJsonSafe()
+    {
+        try { return Store.Value.ExportJson(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            AppLog.Warn("historico", "Não foi possível exportar o histórico.", ex);
+            return null;
         }
     }
 
