@@ -109,6 +109,23 @@ public static class BatteryInfo
             || plan.Contains("máximo", StringComparison.OrdinalIgnoreCase)
             || plan.Contains("ultimate", StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>Leitura resumida da primeira bateria para os alertas (null sem bateria).</summary>
+    internal static BatterySnapshot? Snapshot()
+    {
+        var win = Q(@"root\cimv2", "Win32_Battery");
+        if (win.Count == 0) return null;
+        var stat = Q(@"root\WMI", "BatteryStaticData");
+        var full = Q(@"root\WMI", "BatteryFullChargedCapacity");
+        var live = Q(@"root\WMI", "BatteryStatus");
+        long? bstat = L(win[0], "BatteryStatus");
+        bool onAc = B(At(live, 0), "PowerOnline") == true
+            || bstat is 2 or 3 or 6 or 7 or 8 or 9;
+        return new BatterySnapshot(
+            WearPercent(L(At(stat, 0), "DesignedCapacity"), L(At(full, 0), "FullChargedCapacity")),
+            L(win[0], "EstimatedChargeRemaining"),
+            onAc);
+    }
+
     public static List<DiskHealthCard> Read(IEnumerable<SensorRow>? sensors = null)
     {
         var cards = new List<DiskHealthCard>();
