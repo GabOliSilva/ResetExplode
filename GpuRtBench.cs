@@ -104,8 +104,7 @@ public sealed class GpuRtBench
             if ((a.Description1.Flags & AdapterFlags.Software) == 0) list.Add(a); else a.Dispose();
         }
         if (list.Count == 0) throw new InvalidOperationException("Nenhuma placa de vídeo encontrada.");
-        var pick = list.FirstOrDefault(a => name.Length > 0 && a.Description1.Description.Contains(name, StringComparison.OrdinalIgnoreCase))
-                   ?? list.OrderByDescending(a => a.Description1.DedicatedVideoMemory).First();
+        var pick = GpuBurn.SelectAdapter(list, name, a => a.Description1.Description, a => a.Description1.DedicatedVideoMemory)!;
         foreach (var a in list) if (a != pick) a.Dispose();
         desc = pick.Description1.Description;
         return pick;
@@ -113,13 +112,13 @@ public sealed class GpuRtBench
 
     // ------------------------------------------------------------------ cena (CPU)
 
-    [StructLayout(LayoutKind.Sequential)] private struct Vtx { public Vector3 Pos; public Vector3 Nrm; }
-    [StructLayout(LayoutKind.Sequential)] private struct MeshInfo { public uint IndexOffset, VertexOffset, Pad0, Pad1; }
-    [StructLayout(LayoutKind.Sequential)] private struct InstMat { public Vector3 Albedo; public float Metal; public float Rough; public float Emissive; public uint Mesh; public float Pad; }
+    [StructLayout(LayoutKind.Sequential)] internal struct Vtx { public Vector3 Pos; public Vector3 Nrm; }
+    [StructLayout(LayoutKind.Sequential)] internal struct MeshInfo { public uint IndexOffset, VertexOffset, Pad0, Pad1; }
+    [StructLayout(LayoutKind.Sequential)] internal struct InstMat { public Vector3 Albedo; public float Metal; public float Rough; public float Emissive; public uint Mesh; public float Pad; }
 
     /// <summary>D3D12_RAYTRACING_INSTANCE_DESC (64 bytes): matriz 3x4, id(24)+máscara(8), contribuição(24)+flags(8), BLAS.</summary>
     [StructLayout(LayoutKind.Sequential)]
-    private struct InstanceDesc
+    internal struct InstanceDesc
     {
         public float M00, M01, M02, M03, M10, M11, M12, M13, M20, M21, M22, M23;
         public uint IdMask, ContribFlags;
@@ -127,7 +126,7 @@ public sealed class GpuRtBench
     }
 
     [StructLayout(LayoutKind.Sequential)]
-    private struct FrameCB
+    internal struct FrameCB
     {
         public Matrix4x4 InvViewProj;
         public Vector3 CamPos; public float Time;
@@ -135,7 +134,7 @@ public sealed class GpuRtBench
         public uint Width, Height, Spp, Bounces;
     }
 
-    private sealed class MeshBuilder
+    internal sealed class MeshBuilder
     {
         public readonly List<Vtx> V = new();
         public readonly List<uint> I = new();
@@ -147,7 +146,7 @@ public sealed class GpuRtBench
         public void Tri(uint a, uint b, uint c) { I.Add(a); I.Add(b); I.Add(c); }
     }
 
-    private static void Plane(MeshBuilder b, float size, int n)
+    internal static void Plane(MeshBuilder b, float size, int n)
     {
         b.Begin();
         for (int z = 0; z <= n; z++)
@@ -162,7 +161,7 @@ public sealed class GpuRtBench
         b.End();
     }
 
-    private static void Sphere(MeshBuilder b, int seg)
+    internal static void Sphere(MeshBuilder b, int seg)
     {
         b.Begin();
         int rings = seg / 2;
@@ -182,7 +181,7 @@ public sealed class GpuRtBench
         b.End();
     }
 
-    private static void Torus(MeshBuilder b, int seg, int side, float R, float r)
+    internal static void Torus(MeshBuilder b, int seg, int side, float R, float r)
     {
         b.Begin();
         for (int i = 0; i <= seg; i++)
@@ -202,7 +201,7 @@ public sealed class GpuRtBench
         b.End();
     }
 
-    private static void Column(MeshBuilder b, int seg)
+    internal static void Column(MeshBuilder b, int seg)
     {
         b.Begin();
         for (int i = 0; i <= seg; i++)
@@ -226,7 +225,7 @@ public sealed class GpuRtBench
         b.End();
     }
 
-    private static void Box(MeshBuilder b)
+    internal static void Box(MeshBuilder b)
     {
         b.Begin();
         Vector3[] n = { Vector3.UnitX, -Vector3.UnitX, Vector3.UnitY, -Vector3.UnitY, Vector3.UnitZ, -Vector3.UnitZ };
@@ -244,10 +243,10 @@ public sealed class GpuRtBench
     private const int ObjectCount = 4000;
     private const float World = 220;
 
-    private sealed record Obj(int Mesh, Vector3 Pos, float Scale, Vector3 Scale3, float Spin, Vector3 Axis, InstMat Mat);
+    internal sealed record Obj(int Mesh, Vector3 Pos, float Scale, Vector3 Scale3, float Spin, Vector3 Axis, InstMat Mat);
 
     /// <summary>Objetos espalhados com semente fixa: a mesma cena em qualquer PC.</summary>
-    private static List<Obj> BuildObjects()
+    internal static List<Obj> BuildObjects()
     {
         var rnd = new Random(20261015);
         float R() => (float)rnd.NextDouble();
@@ -290,11 +289,13 @@ public sealed class GpuRtBench
     }
 
     /// <summary>Cores saturadas de uma paleta fixa, com brilho variado.</summary>
-    private static Vector3 Palette(float pick, float shade)
+    internal static Vector3 Palette(float pick, float shade)
     {
         Vector3[] p = { new(0.85f, 0.18f, 0.12f), new(0.95f, 0.55f, 0.08f), new(0.12f, 0.45f, 0.85f), new(0.1f, 0.65f, 0.4f),
                         new(0.9f, 0.85f, 0.75f), new(0.45f, 0.2f, 0.7f), new(0.08f, 0.08f, 0.1f), new(0.75f, 0.75f, 0.78f) };
-        return p[(int)(pick * p.Length) % p.Length] * (0.55f + shade * 0.45f);
+        int index = float.IsFinite(pick) ? Math.Clamp((int)(pick * p.Length), 0, p.Length - 1) : 0;
+        float brightness = 0.55f + (float.IsFinite(shade) ? Math.Clamp(shade, 0, 1) : 0) * 0.45f;
+        return p[index] * brightness;
     }
 
     private static Matrix4x4 ObjMatrix(Obj o, float t) =>
@@ -303,7 +304,7 @@ public sealed class GpuRtBench
         Matrix4x4.CreateTranslation(o.Pos);
 
     /// <summary>Câmera em trajeto fixo pelo tempo da passada (0..1): mesma sequência de imagens em qualquer placa.</summary>
-    private static (Vector3 Eye, Vector3 Target) CameraAt(float t)
+    internal static (Vector3 Eye, Vector3 Target) CameraAt(float t)
     {
         float a = t * MathF.Tau * 0.75f + 0.4f;
         float r = 40 + 26 * MathF.Sin(t * MathF.PI);
