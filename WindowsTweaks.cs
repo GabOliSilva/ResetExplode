@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
@@ -244,17 +244,8 @@ public static class WindowsTweaks
         return m.Success ? m.Value.ToLowerInvariant() : null;
     }
 
-    private static string PowerCfg(string args)
-    {
-        var psi = new ProcessStartInfo("powercfg.exe", args)
-        {
-            RedirectStandardOutput = true, UseShellExecute = false, CreateNoWindow = true
-        };
-        using var p = Process.Start(psi)!;
-        string output = p.StandardOutput.ReadToEnd();
-        p.WaitForExit(5000);
-        return output;
-    }
+    private static string PowerCfg(string args) =>
+        ExternalProcess.Run("powercfg.exe", args, TimeSpan.FromSeconds(5)).Output;
 
     [DllImport("user32.dll")] private static extern bool SystemParametersInfo(uint action, uint param, int[] data, uint winIni);
 }
