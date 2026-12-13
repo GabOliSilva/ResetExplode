@@ -1,4 +1,4 @@
-name: CI
+﻿name: CI
 
 on:
   pull_request:
@@ -19,6 +19,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
           dotnet-version: 8.0.x
@@ -34,7 +36,16 @@ jobs:
         run: |
           foreach ($proj in @('ResetExplode.csproj', 'ResetExplode.Tests/ResetExplode.Tests.csproj')) {
             $out = dotnet list $proj package --vulnerable --include-transitive 2>&1 | Out-String
+            $codigo = $LASTEXITCODE
             Write-Host $out
+            if ($codigo -ne 0) {
+              Write-Host "::error title=Auditoria falhou::$proj - dotnet list saiu com codigo $codigo; auditoria nao pode passar em silencio"
+              exit 1
+            }
+            if ($out -notmatch 'no vulnerable packages' -and $out -notmatch 'has the following vulnerable packages') {
+              Write-Host "::error title=Auditoria inconclusiva::$proj - saida da auditoria nao reconhecida"
+              exit 1
+            }
             if ($out -match 'has the following vulnerable packages') {
               Write-Host "::error title=Pacote vulnerável::$proj tem pacote NuGet vulnerável conhecido"
               exit 1
