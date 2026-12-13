@@ -1,6 +1,6 @@
 ﻿@echo off
 rem Gera o RESET EXPLODE pronto para levar a outro PC (nao precisa instalar o .NET la).
-rem Saida: ..\ResetExplode-dist\ com o .exe, LEIA-ME.txt, LICENSE.txt, THIRD-PARTY-NOTICES.txt e SHA256SUMS.txt
+rem Saida: ..\ResetExplode-dist\ com o .exe, LEIA-ME.txt, LICENSE.txt, THIRD-PARTY-NOTICES.txt, PRIVACY.md e SHA256SUMS.txt
 rem (uma arquitetura por vez, sem zip nem SBOM: nao e identico ao pacote da release).
 rem Para Windows de 32 bits: publicar.bat x86  (gera ResetExplode-x86.exe)
 cd /d "%~dp0"
@@ -14,7 +14,7 @@ rem Remove apenas as saidas conhecidas, para nao reaproveitar residuo antigo.
 if not exist "..\ResetExplode-dist" mkdir "..\ResetExplode-dist"
 if errorlevel 1 (echo FALHOU ao criar a pasta ResetExplode-dist & pause & exit /b 1)
 rem So a arquitetura pedida e refeita: o .exe da outra fica intacto.
-for %%F in (%EXE% LEIA-ME.txt LICENSE.txt THIRD-PARTY-NOTICES.txt SHA256SUMS.txt iCUESDK.x64_2019.dll) do del /q "..\ResetExplode-dist\%%F" >nul 2>&1
+for %%F in (%EXE% LEIA-ME.txt LICENSE.txt THIRD-PARTY-NOTICES.txt PRIVACY.md SHA256SUMS.txt iCUESDK.x64_2019.dll) do del /q "..\ResetExplode-dist\%%F" >nul 2>&1
 dotnet restore ResetExplode.csproj --locked-mode -nologo -v q
 if errorlevel 1 (echo FALHOU no restore travado pelo lockfile. & pause & exit /b 1)
 dotnet publish -c Release -r %RID% --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:ContinuousIntegrationBuild=true -p:RestoreLockedMode=true -o "..\ResetExplode-dist" -nologo -v q
@@ -32,8 +32,10 @@ copy /y "LICENSE" "..\ResetExplode-dist\LICENSE.txt" >nul
 if errorlevel 1 (echo FALHOU ao copiar LICENSE & pause & exit /b 1)
 copy /y "THIRD-PARTY-NOTICES.txt" "..\ResetExplode-dist\THIRD-PARTY-NOTICES.txt" >nul
 if errorlevel 1 (echo FALHOU ao copiar THIRD-PARTY-NOTICES.txt & pause & exit /b 1)
+copy /y "PRIVACY.md" "..\ResetExplode-dist\PRIVACY.md" >nul
+if errorlevel 1 (echo FALHOU ao copiar PRIVACY.md & pause & exit /b 1)
 rem Gera e reconfere os hashes; residuo desconhecido na pasta reprova.
-powershell -NoProfile -Command "$d='..\ResetExplode-dist'; $esperados=@('%EXE%','LEIA-ME.txt','LICENSE.txt','THIRD-PARTY-NOTICES.txt'); if ('%EXE%' -eq 'ResetExplode.exe' -and (Test-Path (Join-Path $d 'iCUESDK.x64_2019.dll'))) { $esperados += 'iCUESDK.x64_2019.dll' }; $conhecidos=$esperados + @('ResetExplode.exe','ResetExplode-x86.exe'); $extras=Get-ChildItem $d -File | Where-Object { $conhecidos -notcontains $_.Name }; if ($extras) { Write-Host ('Residuo desconhecido em ResetExplode-dist: ' + ($extras.Name -join ', ')); exit 1 }; foreach ($n in $esperados) { $f=Join-Path $d $n; if (-not (Test-Path $f) -or (Get-Item $f).Length -eq 0) { Write-Host ('Ausente ou vazio: ' + $n); exit 1 } }; $linhas=foreach ($n in $esperados) { (Get-FileHash (Join-Path $d $n) -Algorithm SHA256).Hash.ToLower() + '  ' + $n }; $linhas | Out-File (Join-Path $d 'SHA256SUMS.txt') -Encoding ascii; foreach ($linha in Get-Content (Join-Path $d 'SHA256SUMS.txt')) { $p=$linha -split '  ',2; if ((Get-FileHash (Join-Path $d $p[1]) -Algorithm SHA256).Hash.ToLower() -ne $p[0]) { Write-Host ('Hash divergente: ' + $p[1]); exit 1 } }"
+powershell -NoProfile -Command "$d='..\ResetExplode-dist'; $esperados=@('%EXE%','LEIA-ME.txt','LICENSE.txt','THIRD-PARTY-NOTICES.txt','PRIVACY.md'); if ('%EXE%' -eq 'ResetExplode.exe' -and (Test-Path (Join-Path $d 'iCUESDK.x64_2019.dll'))) { $esperados += 'iCUESDK.x64_2019.dll' }; $conhecidos=$esperados + @('ResetExplode.exe','ResetExplode-x86.exe'); $extras=Get-ChildItem $d -File | Where-Object { $conhecidos -notcontains $_.Name }; if ($extras) { Write-Host ('Residuo desconhecido em ResetExplode-dist: ' + ($extras.Name -join ', ')); exit 1 }; foreach ($n in $esperados) { $f=Join-Path $d $n; if (-not (Test-Path $f) -or (Get-Item $f).Length -eq 0) { Write-Host ('Ausente ou vazio: ' + $n); exit 1 } }; $linhas=foreach ($n in $esperados) { (Get-FileHash (Join-Path $d $n) -Algorithm SHA256).Hash.ToLower() + '  ' + $n }; $linhas | Out-File (Join-Path $d 'SHA256SUMS.txt') -Encoding ascii; foreach ($linha in Get-Content (Join-Path $d 'SHA256SUMS.txt')) { $p=$linha -split '  ',2; if ((Get-FileHash (Join-Path $d $p[1]) -Algorithm SHA256).Hash.ToLower() -ne $p[0]) { Write-Host ('Hash divergente: ' + $p[1]); exit 1 } }"
 if errorlevel 1 (echo FALHOU ao gerar ou conferir SHA256SUMS.txt & pause & exit /b 1)
 echo.
 echo Pronto: %~dp0..\ResetExplode-dist

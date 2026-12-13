@@ -63,7 +63,8 @@ public sealed class DistributionTests
         string publicar = File.ReadAllText(
             Path.Combine(Raiz, ".github", "workflows", "publicar.yml"));
         Assert.Contains("Copy-Item THIRD-PARTY-NOTICES.txt", publicar);
-        Assert.Contains("\"THIRD-PARTY-NOTICES.txt\")", publicar);
+        Assert.Contains("\"THIRD-PARTY-NOTICES.txt\"", publicar);
+        Assert.Contains("\"PRIVACY.md\")", publicar);
 
         string bat = File.ReadAllText(Path.Combine(Raiz, "publicar.bat"));
         Assert.Contains("THIRD-PARTY-NOTICES.txt", bat);
@@ -223,6 +224,8 @@ public sealed class DistributionTests
         Assert.Contains("runtimepack.Microsoft.WindowsDesktop.App", publicar);
         Assert.Contains("ResetExplode.deps.json", publicar);
         Assert.Contains("win-x(64|86)", publicar);
+        // Inventario de privacidade viaja dentro dos zips.
+        Assert.Contains("dist/PRIVACY.md", publicar);
         Assert.Contains("git/ref/tags/$env:GITHUB_REF_NAME", publicar);
         Assert.Contains("targetCommitish", publicar);
         Assert.Contains("upload $env:GITHUB_REF_NAME", publicar);
