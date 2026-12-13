@@ -971,6 +971,7 @@ public partial class MainWindow : Window
             t.Refresh();
             t.Status = "Requer administrador: nenhuma alteração foi feita.";
             box.IsChecked = t.IsOn;
+            AnnounceTerminal($"{t.Title}: {t.Status}");
             return;
         }
         try
@@ -992,6 +993,7 @@ public partial class MainWindow : Window
                 $"{t.Title}: {ex.Message}", "aviso");
         }
         box.IsChecked = t.IsOn; // o binding é só leitura: volta ao estado real
+        AnnounceTerminal($"{t.Title}: {t.Status}");
     }
 
     // ----- USB e portas COM -----
