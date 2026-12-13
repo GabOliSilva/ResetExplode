@@ -463,7 +463,7 @@ public static class DriverManager
             signer = new X509Certificate2(cert).Subject;
 #pragma warning restore SYSLIB0057
         }
-        catch { }
+        catch (Exception ex) { AppLog.Warn("drivers", "Falha ao ler o certificado do instalador de driver.", ex); }
         if (!CorsairSdkInstaller.SignerMatches(signer, publisher))
         {
             try { File.Delete(path); } catch { }
