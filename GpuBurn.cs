@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using Vortice.D3DCompiler;
@@ -55,7 +55,9 @@ public sealed class GpuBurn
     public void Stop()
     {
         _stop = true;
-        _thread?.Join(3000);
+        if (_thread == null) return;
+        if (_thread.Join(3000)) _thread = null;
+        else AppLog.Warn("stress", "Thread do stress de GPU não encerrou no prazo; aguardando antes de liberar.");
     }
 
     // ------------------------------------------------------------------ renderização

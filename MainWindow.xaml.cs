@@ -373,6 +373,8 @@ public partial class MainWindow : Window
     private readonly ThermalAlertTracker _thermalAlerts = new();
     private readonly BatteryAlertTracker _batteryAlerts = new();
     private int _batteryTick;
+    private bool _batteryBusy;
+    private int _drivesGeneration;
 
     /// <summary>
     /// Alerta de temperatura sustentada fora de testes pesados (nelas o
@@ -402,6 +404,14 @@ public partial class MainWindow : Window
     /// <summary>Alerta de bateria a cada 5 minutos (leitura WMI fora da thread da janela).</summary>
     private async Task UpdateBatteryAlertsAsync()
     {
+        if (_batteryBusy) return; // leitura anterior ainda em andamento
+        _batteryBusy = true;
+        try { await UpdateBatteryAlertsCoreAsync(); }
+        finally { _batteryBusy = false; }
+    }
+
+    private async Task UpdateBatteryAlertsCoreAsync()
+    {
         if (!_settings.BatteryAlertsEnabled) { _batteryAlerts.Reset(); return; }
         BatterySnapshot? snapshot;
         try { snapshot = await Task.Run(BatteryInfo.Snapshot); }
@@ -425,9 +435,12 @@ public partial class MainWindow : Window
 
     private async Task RefreshDrivesAsync()
     {
+        int generation = ++_drivesGeneration;
         try
         {
-            _drives = await Task.Run(DriveMap.Read);
+            var drives = await Task.Run(DriveMap.Read);
+            if (generation != _drivesGeneration) return; // coleta velha não vence a nova
+            _drives = drives;
             DriveCards.ItemsSource = _drives;
             long total = _drives.Sum(d => d.Total), free = _drives.Sum(d => d.Free);
             DrivesSummary.Text = ShellPresentation.DrivesSummary(
