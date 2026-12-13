@@ -87,7 +87,11 @@ public sealed class AppSettings
                 var bytes = ProtectedData.Unprotect(Convert.FromBase64String(HowManyFpsKeyProtected), null, DataProtectionScope.CurrentUser);
                 return Encoding.UTF8.GetString(bytes);
             }
-            catch { return null; }
+            catch (Exception ex) when (ex is FormatException or System.Security.Cryptography.CryptographicException)
+            {
+                AppLog.Warn("config", "Chave protegida não pôde ser lida.", ex);
+                return null;
+            }
         }
         set
         {
@@ -120,6 +124,7 @@ public sealed class AppSettings
                 {
                     recuperado.LoadWarning =
                         "As configurações estavam corrompidas e foram recuperadas da cópia de segurança.";
+                    AppLog.Warn("config", recuperado.LoadWarning, ex);
                     return recuperado;
                 }
             }
