@@ -26,3 +26,18 @@
   das invariantes. Contador do novo ciclo iniciado em 0/4.
 - Workflow legado de release identificado como risco de merge em `main`; segue
   proibido mergear/publicar sem autorização e endurecimento prévio.
+
+## 13/12/2026 — A0 monitoramento honesto
+
+- Divergência encontrada: a pilha remota tinha sessão do Helper e testes, mas
+  não o cliente de sessão/polling contínuo no App. A0 integrou esse caminho.
+- Leitura do Helper expira em 6 segundos por relógio monotônico; indisponível
+  limpa valor; unidade distingue temperatura e potência `Package`; valores
+  não finitos/não positivos viram indisponíveis.
+- Duplo clique/loops concorrentes bloqueados; requests serializados; sessão
+  envenenada após falha parcial; descarte aguarda e observa confirmação.
+- Helper reutiliza cache LibreHardwareMonitor, devolve `erro:sensores:<tipo>`
+  sem matar a sessão silenciosamente e encerra sessão se leitura travar >10s.
+- Revisão independente encontrou bloqueantes antes do push; foram corrigidos.
+- PR Draft #16, commit `3058916`, CI Windows run `49064793245`: sucesso.
+- Pendente: validação no PC de Gabriel. Sem merge, release ou publicação.

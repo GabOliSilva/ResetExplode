@@ -32,11 +32,12 @@ real local/remoto.
 
 ## Ciclo atual
 
-- Contador: **0/4 etapas verificadas**.
-- Etapa em preparação: governança/checkpoint do Prompt Master. Não conta como
-  etapa de engenharia até ser publicada no fork e validada pela CI.
+- Contador: **1/4 etapas verificadas por CI**.
+- Governança publicada no PR Draft #15 com CI verde.
+- A0 publicada no PR Draft #16, commit `3058916`, CI run `49064793245` verde.
+  Validação do monitoramento contínuo no PC ainda pendente.
 - Próximas quatro etapas planejadas:
-  1. A0 — honestidade e concorrência do monitoramento contínuo.
+  1. A0 — concluída por CI; validar no PC.
   2. A3 — alimentar histórico SQLite pelo monitoramento.
   3. A4 — histórico/CSV utilizável, começando pelo núcleo testável e depois UI.
   4. B1 — ADR de identidade do cliente e chave de sessão.
