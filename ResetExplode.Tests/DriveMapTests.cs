@@ -41,7 +41,7 @@ public sealed class DriveMapTests : IDisposable
     {
         DriveCard card = Card(total: 4L << 30, free: 1L << 30);
         Assert.Equal(0.75, card.UsedFraction);
-        Assert.Equal("75%", card.UsedPercent);
+        Assert.Equal("75 %", card.UsedPercent);
         Assert.Equal("3 GB usados · 1 GB livres de 4 GB", card.Sizes);
     }
 
