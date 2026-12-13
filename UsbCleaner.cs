@@ -120,10 +120,8 @@ public static class UsbCleaner
     /// <summary>Números COM reservados no ComDB (cada bit = uma porta) e os realmente em uso agora.</summary>
     public static (List<int> Reserved, List<int> InUse) ComStatus()
     {
-        var reserved = new List<int>();
-        if (Registry.LocalMachine.OpenSubKey(ArbiterKey)?.GetValue("ComDB") is byte[] db)
-            for (int n = 1; n <= db.Length * 8; n++)
-                if ((db[(n - 1) / 8] & (1 << ((n - 1) % 8))) != 0) reserved.Add(n);
+        var reserved = Registry.LocalMachine.OpenSubKey(ArbiterKey)?.GetValue("ComDB") is byte[] db
+            ? ReservedPorts(db) : new List<int>();
         return (reserved, PortsInUse());
     }
 
@@ -140,8 +138,36 @@ public static class UsbCleaner
         return ports.OrderBy(p => p).ToList();
     }
 
-    private static int? ParseCom(string? s) =>
-        s != null && s.StartsWith("COM", StringComparison.OrdinalIgnoreCase) && int.TryParse(s[3..], out int n) ? n : null;
+    /// <summary>"COM12" → 12; qualquer outra coisa (ou nulo) → null.</summary>
+    internal static int? ParseCom(string? s)
+    {
+        s = s?.Trim();
+        return s != null && s.StartsWith("COM", StringComparison.OrdinalIgnoreCase)
+            && int.TryParse(s[3..], out int n) && n > 0 ? n : null;
+    }
+
+    /// <summary>Fabricante conhecido pelo VID USB; nulo quando fora do catálogo.</summary>
+    internal static string? VendorName(string? vid) =>
+        !string.IsNullOrWhiteSpace(vid) && Vendors.TryGetValue(vid.Trim(), out var name) ? name : null;
+
+    /// <summary>Portas reservadas no ComDB: um bit por número COM (bit 0 do byte 0 = COM1).</summary>
+    internal static List<int> ReservedPorts(byte[]? db)
+    {
+        var reserved = new List<int>();
+        if (db == null) return reserved;
+        for (int n = 1; n <= db.Length * 8; n++)
+            if ((db[(n - 1) / 8] & (1 << ((n - 1) % 8))) != 0) reserved.Add(n);
+        return reserved;
+    }
+
+    /// <summary>ComDB novo só com as portas informadas (fora da faixa 1..tamanho*8 são ignoradas).</summary>
+    internal static byte[] BuildComDb(IEnumerable<int> ports, int length)
+    {
+        var db = new byte[Math.Max(32, length)];
+        foreach (int p in ports)
+            if (p >= 1 && p <= db.Length * 8) db[(p - 1) / 8] |= (byte)(1 << ((p - 1) % 8));
+        return db;
+    }
 
     /// <summary>
     /// Reescreve o ComDB mantendo só as portas em uso agora: os números presos por dispositivos antigos voltam a
@@ -152,10 +178,7 @@ public static class UsbCleaner
         using var k = Registry.LocalMachine.OpenSubKey(ArbiterKey, writable: true)
                       ?? throw new InvalidOperationException("Chave COM Name Arbiter não encontrada.");
         byte[] old = k.GetValue("ComDB") as byte[] ?? new byte[32];
-        var db = new byte[Math.Max(32, old.Length)];
-        foreach (int p in PortsInUse())
-            if (p >= 1 && p <= db.Length * 8) db[(p - 1) / 8] |= (byte)(1 << ((p - 1) % 8));
-        k.SetValue("ComDB", db, RegistryValueKind.Binary);
+        k.SetValue("ComDB", BuildComDb(PortsInUse(), old.Length), RegistryValueKind.Binary);
         return old;
     }
 
@@ -218,3 +241,4 @@ public static class UsbCleaner
     [DllImport("cfgmgr32.dll")]
     private static extern int CM_Get_DevNode_Status(out uint status, out uint problem, uint devInst, uint flags);
 }
+
