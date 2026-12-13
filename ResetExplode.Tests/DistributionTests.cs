@@ -172,6 +172,16 @@ public sealed class DistributionTests
     }
 
     [Fact]
+    public void PublicarBat_NaoApagaOutraArquiteturaNemAceitaArgumentoErrado()
+    {
+        string bat = Ler("publicar.bat");
+        Assert.Contains("Uso: publicar.bat", bat);
+        Assert.DoesNotContain("(ResetExplode.exe ResetExplode-x86.exe", bat);
+        Assert.Contains("iCUESDK.x64_2019.dll) do del", bat);
+        Assert.Contains("sem zip nem SBOM", bat);
+    }
+
+    [Fact]
     public void Publicacao_ReleaseConferidaEReparavel()
     {
         string publicar = Ler(".github", "workflows", "publicar.yml");
