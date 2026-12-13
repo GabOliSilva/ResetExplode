@@ -103,7 +103,9 @@ public static class NetworkTest
             {
                 while (!cts.IsCancellationRequested)
                 {
-                    using var resp = await Http.PostAsync("https://speed.cloudflare.com/__up", new ByteArrayContent(payload), cts.Token);
+                    using var req = new HttpRequestMessage(HttpMethod.Post, "https://speed.cloudflare.com/__up")
+                    { Content = new ByteArrayContent(payload) };
+                    using var resp = await Http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, cts.Token);
                     resp.EnsureSuccessStatusCode();
                     Interlocked.Add(ref total, payload.Length);
                 }

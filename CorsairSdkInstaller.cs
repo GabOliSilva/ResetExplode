@@ -59,7 +59,7 @@ public static class CorsairSdkInstaller
     public static async Task<string> InstallAsync(Action<string> progress, CancellationToken ct = default)
     {
         progress("Consultando a última versão do SDK no GitHub…");
-        var (tag, urls) = ParseRelease(await Http.GetStringAsync($"https://api.github.com/repos/{Repo}/releases/latest", ct));
+        var (tag, urls) = ParseRelease(await HttpClients.GetStringCappedAsync(Http, $"https://api.github.com/repos/{Repo}/releases/latest", HttpClients.ApiMaxBytes, ct));
         if (urls.Count == 0) throw new InvalidOperationException("A release não tem nenhum arquivo .zip para baixar.");
 
         string tmpDir = Path.Combine(Path.GetTempPath(), "ResetExplode-cue-" + Guid.NewGuid().ToString("N"));

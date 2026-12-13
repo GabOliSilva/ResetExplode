@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -52,5 +52,29 @@ public sealed class HttpClientsTests
         string drivers = File.ReadAllText(Path.Combine(root, "DriverManager.cs"));
         Assert.Contains("QueryHttp", drivers);
         Assert.Contains("DownloadHttp", drivers);
+    }
+
+    [Fact]
+    public async Task ReadStringCapped_RecusaCorpoMaiorQueOTeto()
+    {
+        using var small = new System.Net.Http.StringContent("ok");
+        Assert.Equal("ok", await HttpClients.ReadStringCappedAsync(small, 10));
+
+        using var big = new System.Net.Http.StringContent(new string('x', 100));
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => HttpClients.ReadStringCappedAsync(big, 10));
+    }
+
+    [Fact]
+    public void Fonte_NenhumaLeituraRemotaSemTeto()
+    {
+        string root = GuardasContencaoTests.RaizPublica();
+        foreach (string file in Directory.GetFiles(root, "*.cs", SearchOption.TopDirectoryOnly))
+        {
+            string source = File.ReadAllText(file);
+            Assert.DoesNotContain("GetStringAsync", source);
+            Assert.DoesNotContain("ReadAsStringAsync", source);
+            Assert.DoesNotContain("ReadFromJsonAsync", source);
+        }
     }
 }

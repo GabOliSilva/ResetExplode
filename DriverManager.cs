@@ -223,7 +223,7 @@ public static class DriverManager
             string url = "https://gfwsl.geforce.com/services_toolkit/services/com/nvidia/services/AjaxDriverService.php" +
                          $"?func=DriverManualLookup&psid={psid}&pfid={pfid}&osID=57&languageCode=1033&beta=0&isWHQL=1&dch=1" +
                          $"&upCRD={(studio ? 1 : 0)}&qnf=0&sort1=1&numberOfResults=1";
-            string json = await QueryHttp.GetStringAsync(url, ct);
+            string json = await HttpClients.GetStringCappedAsync(QueryHttp, url, HttpClients.ApiMaxBytes, ct);
             using var doc = JsonDocument.Parse(json);
             string? ver = null, dl = null, size = null;
             Find(doc.RootElement, ref ver, ref dl, ref size);
@@ -263,8 +263,8 @@ public static class DriverManager
     internal static string? ExtractAmdInstaller(string? html)
     {
         if (string.IsNullOrEmpty(html)) return null;
-        var hit = Regex.Match(html, @"https://drivers\.amd\.com/drivers/[^""'\s<>\\]*win11[^""'\s<>\\]*\.exe", RegexOptions.IgnoreCase);
-        if (!hit.Success) hit = Regex.Match(html, @"https://drivers\.amd\.com/drivers/[^""'\s<>\\]*\.exe", RegexOptions.IgnoreCase);
+        var hit = Regex.Match(html, @"https://drivers\.amd\.com/drivers/[^""'\s<>\\]*win11[^""'\s<>\\]*\.exe", RegexOptions.IgnoreCase, TimeSpan.FromSeconds(2));
+        if (!hit.Success) hit = Regex.Match(html, @"https://drivers\.amd\.com/drivers/[^""'\s<>\\]*\.exe", RegexOptions.IgnoreCase, TimeSpan.FromSeconds(2));
         return hit.Success ? hit.Value : null;
     }
 
@@ -332,8 +332,9 @@ public static class DriverManager
             g.OfficialPage = page;
             using var req = new HttpRequestMessage(HttpMethod.Get, page);
             req.Headers.Referrer = new Uri("https://www.amd.com/");
-            using var resp = await QueryHttp.SendAsync(req, ct);
-            string html = await resp.Content.ReadAsStringAsync(ct);
+            using var resp = await QueryHttp.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
+            resp.EnsureSuccessStatusCode();
+            string html = await HttpClients.ReadStringCappedAsync(resp.Content, HttpClients.HtmlMaxBytes, ct);
             string? hit = ExtractAmdInstaller(html);
             if (hit != null && !IsAllowedDownloadUrl("AMD", hit)) hit = null;
             if (hit == null) { g.Message = "AMD: o site não devolveu o link do instalador (pode estar protegido). Abra a página oficial do seu modelo."; return; }
@@ -364,6 +365,22 @@ public static class DriverManager
             foreach (var i in e.EnumerateArray()) Find(i, ref ver, ref dl, ref size);
     }
 
+    internal static bool TryParseNvidiaId(string? value, out int id) =>
+        int.TryParse(value, out id) && id is > 0 and <= 1_000_000;
+
+    private static XDocument ParseLookupXml(string xml)
+    {
+        var settings = new System.Xml.XmlReaderSettings
+        {
+            DtdProcessing = System.Xml.DtdProcessing.Prohibit,
+            XmlResolver = null,
+            MaxCharactersInDocument = HttpClients.ApiMaxBytes,
+        };
+        using var text = new System.IO.StringReader(xml);
+        using var reader = System.Xml.XmlReader.Create(text, settings);
+        return XDocument.Load(reader);
+    }
+
     /// <summary>Descobre os códigos de série (psid) e produto (pfid) da placa na base de drivers da NVIDIA.</summary>
     private static async Task<(int psid, int pfid)> ResolveNvidiaIdsAsync(string gpuName, CancellationToken ct)
     {
@@ -372,23 +389,26 @@ public static class DriverManager
         string? series = NvidiaSeries(gpuName);
         if (!m.Success || series == null) throw new InvalidOperationException("Modelo de placa não reconhecido: " + gpuName);
 
-        string xml = await QueryHttp.GetStringAsync("https://www.nvidia.com/Download/API/lookupValueSearch.aspx?TypeID=2&ParentID=1", ct);
-        var seriesList = XDocument.Parse(xml).Descendants("LookupValue")
+        string xml = await HttpClients.GetStringCappedAsync(QueryHttp, "https://www.nvidia.com/Download/API/lookupValueSearch.aspx?TypeID=2&ParentID=1", HttpClients.ApiMaxBytes, ct);
+        var seriesList = ParseLookupXml(xml).Descendants("LookupValue")
             .Select(x => (Name: (string?)x.Element("Name") ?? "", Value: (string?)x.Element("Value") ?? "")).ToList();
         var cand = seriesList.Where(s => s.Name.Contains(series, StringComparison.OrdinalIgnoreCase)
                                          && s.Name.Contains("Notebook", StringComparison.OrdinalIgnoreCase) == mobile).OrderBy(s => s.Name.Length).ToList();
         if (cand.Count == 0) throw new InvalidOperationException("Série da placa não encontrada na NVIDIA (" + series + ").");
-        int psid = int.Parse(cand[0].Value);
+        if (!TryParseNvidiaId(cand[0].Value, out int psid))
+            throw new InvalidOperationException("A NVIDIA devolveu um código de série inválido.");
 
-        xml = await QueryHttp.GetStringAsync($"https://www.nvidia.com/Download/API/lookupValueSearch.aspx?TypeID=3&ParentID={psid}", ct);
-        var prods = XDocument.Parse(xml).Descendants("LookupValue")
+        xml = await HttpClients.GetStringCappedAsync(QueryHttp, $"https://www.nvidia.com/Download/API/lookupValueSearch.aspx?TypeID=3&ParentID={psid}", HttpClients.ApiMaxBytes, ct);
+        var prods = ParseLookupXml(xml).Descendants("LookupValue")
             .Select(x => (Name: (string?)x.Element("Name") ?? "", Value: (string?)x.Element("Value") ?? "")).ToList();
         if (prods.Count == 0) throw new InvalidOperationException("Nenhum produto listado para a série.");
         string key = Regex.Replace(gpuName, @"^NVIDIA\s+", "", RegexOptions.IgnoreCase).Replace("Laptop GPU", "").Trim();
         var exact = prods.FirstOrDefault(p => string.Equals(p.Name.Trim(), key, StringComparison.OrdinalIgnoreCase));
         var pick = exact.Value != null ? exact : prods.FirstOrDefault(p => p.Name.Contains(m.Value, StringComparison.OrdinalIgnoreCase));
         if (pick.Value == null) pick = prods[0]; // o driver é unificado por série: qualquer produto da série devolve o mesmo
-        return (psid, int.Parse(pick.Value));
+        if (!TryParseNvidiaId(pick.Value, out int pfid))
+            throw new InvalidOperationException("A NVIDIA devolveu um código de produto inválido.");
+        return (psid, pfid);
     }
 
     /// <summary>Baixa o instalador, confere a assinatura da NVIDIA e abre o instalador oficial.</summary>

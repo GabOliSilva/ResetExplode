@@ -355,8 +355,12 @@ public sealed class RazerChromaBackend : ILightBackend
             device_supported = Kinds.Select(k => k.Key).ToArray(),
             category = "application",
         });
-        using var resp = await Http.PostAsync("http://localhost:54235/razer/chromasdk", new StringContent(body, Encoding.UTF8, "application/json"));
-        return ParseSessionUri(await resp.Content.ReadAsStringAsync());
+        using var req = new HttpRequestMessage(HttpMethod.Post, "http://localhost:54235/razer/chromasdk")
+        {
+            Content = new StringContent(body, Encoding.UTF8, "application/json"),
+        };
+        using var resp = await Http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead);
+        return ParseSessionUri(await HttpClients.ReadStringCappedAsync(resp.Content, HttpClients.LocalMaxBytes));
     }
 
     public async Task<(List<LightDevice> Devices, string Status)> ConnectAsync()
