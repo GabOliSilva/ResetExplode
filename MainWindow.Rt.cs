@@ -9,8 +9,6 @@ public partial class MainWindow
     private GpuRtBench? _rtBench;
     private int _rtMilestone;
 
-    private static string PresetName(string p) => BenchHistoryPresentation.RtPresetName(p);
-
     /// <summary>Histórico: cada barra compara com o melhor resultado do MESMO preset e resolução (só isso é comparável).</summary>
     private List<MeterItem> RtHistoryItems()
     {
@@ -58,14 +56,30 @@ public partial class MainWindow
         _gpuBenchActive = true;
         bool overlayWasOn = ChkOverlay.IsChecked == true;
         if (overlayWasOn) ChkOverlay.IsChecked = false;
-        var r = await Task.Factory.StartNew(bench.Run, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
-        timer.Stop();
-        _gpuBenchActive = false;
-        if (overlayWasOn) ChkOverlay.IsChecked = true;
-        SetGameBenchRunning(BtnRtBench, false);
-        RtProgress.Value = AccessibleProgress.Percent(0);
-        RtFpsNow.Text = "—";
-        RtPhase.Text = "—";
+        GpuRtResult? r = null;
+        try
+        {
+            r = await Task.Factory.StartNew(bench.Run, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+        }
+        catch (Exception ex)
+        {
+            // Sem contenção, exceção aqui deixava timer rodando, sensores
+            // pausados e botão preso em CANCELAR.
+            AppLog.Warn("bench", "Benchmark de ray tracing falhou fora do tratamento interno.", ex);
+            RtStatus.Text = "Falhou: " + ex.Message;
+            AnnounceTerminal("Benchmark de ray tracing falhou: " + ex.Message);
+            return;
+        }
+        finally
+        {
+            timer.Stop();
+            _gpuBenchActive = false;
+            if (overlayWasOn) ChkOverlay.IsChecked = true;
+            SetGameBenchRunning(BtnRtBench, false);
+            RtProgress.Value = AccessibleProgress.Percent(0);
+            RtFpsNow.Text = "—";
+            RtPhase.Text = "—";
+        }
 
         if (r == null)
         {
