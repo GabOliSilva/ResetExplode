@@ -583,11 +583,8 @@ float4 PostPS(FsOut i) : SV_TARGET
             }
 
             if (_stop) { Cancelled = true; return null; }
-            var sorted = frameTimes.OrderBy(x => x).ToArray();
-            double p99 = sorted.Length > 0 ? sorted[Math.Min(sorted.Length - 1, (int)(sorted.Length * 0.99))] : 0;
-            double secs = frameTimes.Sum() / 1000;
-            return new GpuGameResult(secs > 0 ? frameTimes.Count / secs : 0, p99 > 0 ? 1000 / p99 : 0,
-                                     frames, clock.Elapsed.TotalSeconds, Width, Height, adapterName);
+            var (avgFps, low1Fps, _) = GpuBenchStatistics.Summarize(frameTimes);
+            return new GpuGameResult(avgFps, low1Fps, frames, clock.Elapsed.TotalSeconds, Width, Height, adapterName);
         }
         catch (Exception ex)
         {
@@ -639,3 +636,4 @@ float4 PostPS(FsOut i) : SV_TARGET
     [DllImport("user32.dll")] private static extern IntPtr LoadCursorW(IntPtr hInst, IntPtr name);
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr GetModuleHandleW(string? name);
 }
+
