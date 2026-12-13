@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.IO;
 using System.Text;
 using System.Xml.Linq;
@@ -316,17 +316,22 @@ public static class MakerDrivers
     public static string ClearIdeCache()
     {
         if (!Directory.Exists(Arduino15)) return "Pasta Arduino15 não encontrada (a IDE ainda não foi aberta neste usuário).";
-        int n = 0;
+        int n = 0, failed = 0;
         foreach (var f in Directory.GetFiles(Arduino15, "*_index*.json*"))
-            try { File.Delete(f); n++; } catch { }
+            try { File.Delete(f); n++; }
+            catch (Exception ex) { failed++; AppLog.Warn("maker", "Falha ao apagar um índice do cache da Arduino IDE.", ex); }
         string staging = Path.Combine(Arduino15, "staging");
         long freed = 0;
         if (Directory.Exists(staging))
         {
-            try { freed = new DirectoryInfo(staging).EnumerateFiles("*", SearchOption.AllDirectories).Sum(f => f.Length); } catch { }
-            try { Directory.Delete(staging, true); } catch { }
+            long size = 0;
+            try { size = new DirectoryInfo(staging).EnumerateFiles("*", SearchOption.AllDirectories).Sum(f => f.Length); }
+            catch (Exception ex) { AppLog.Warn("maker", "Falha ao medir a pasta temporária da Arduino IDE.", ex); }
+            try { Directory.Delete(staging, true); freed = size; }
+            catch (Exception ex) { failed++; AppLog.Warn("maker", "Falha ao apagar a pasta temporária da Arduino IDE.", ex); }
         }
-        return $"{n} índices apagados e {freed / 1048576.0:0} MB de downloads temporários liberados. A IDE baixa os índices de novo ao abrir.";
+        string result = $"{n} índices apagados e {freed / 1048576.0:0} MB de downloads temporários liberados. A IDE baixa os índices de novo ao abrir.";
+        return failed == 0 ? result : result + $" {failed} item(ns) não puderam ser apagados (em uso?).";
     }
 
     // ------------------------------------------------------------------ utilidades
