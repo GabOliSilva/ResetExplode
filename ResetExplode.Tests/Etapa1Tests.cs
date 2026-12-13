@@ -102,3 +102,25 @@ public sealed class Etapa1Tests : IDisposable
         Assert.Empty(s.TweakBackup);
     }
 }
+
+public sealed class HelperAllowlistTests
+{
+    [Theory]
+    [InlineData("Ping", true)]
+    [InlineData("ReadCpuSensors", true)]
+    [InlineData("RestoreTweaks", true)]
+    [InlineData("ApplyTweak:gamemode", true)]
+    [InlineData("InstallBundledDriver:CH340", true)]
+    [InlineData("ApplyTweak", false)]                 // falta argumento
+    [InlineData("Ping:extra", false)]                 // argumento inesperado
+    [InlineData("RunCommand:cmd.exe", false)]         // fora da allowlist
+    [InlineData("ApplyTweak:C:\\evil.exe", false)]    // caminho nao e id
+    [InlineData("applytweak:gamemode", false)]        // caixa importa
+    [InlineData("", false)]
+    [InlineData(null, false)]
+    public void Parse_SoAceitaAllowlist(string? wire, bool expected)
+    {
+        var parsed = ResetExplode.Helper.HelperRequestParser.Parse(wire);
+        Assert.Equal(expected, parsed != null);
+    }
+}
