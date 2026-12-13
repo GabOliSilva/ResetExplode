@@ -23,7 +23,7 @@ jobs:
         with:
           dotnet-version: '8.0.x'
 
-      - name: Testes (trava: release manual não sai com teste vermelho)
+      - name: Testes (trava contra release com teste vermelho)
         run: dotnet test ResetExplode.Tests/ResetExplode.Tests.csproj -c Release -nologo
 
       - name: Publicar (arquivo único, com o .NET embutido)
