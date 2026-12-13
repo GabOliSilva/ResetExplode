@@ -154,14 +154,14 @@ internal static class SettingsTransfer
     {
         parsed = null;
         error = "";
+        if (json is { Length: > MaxJsonChars })
+        {
+            error = "O arquivo de preferências é grande demais.";
+            return false;
+        }
         if (string.IsNullOrWhiteSpace(json))
         {
             error = "O arquivo de preferências está vazio.";
-            return false;
-        }
-        if (json.Length > MaxJsonChars)
-        {
-            error = "O arquivo de preferências é grande demais.";
             return false;
         }
 
