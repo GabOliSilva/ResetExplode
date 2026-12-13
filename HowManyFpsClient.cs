@@ -1,6 +1,5 @@
 ﻿using System.IO;
 using System.Net.Http;
-using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -73,13 +72,15 @@ public sealed class HowManyFpsClient
         req.Headers.TryAddWithoutValidation("Authorization", $"Bearer {ApiKey}");
         req.Headers.TryAddWithoutValidation("x-api-key", ApiKey);
 
-        using var resp = await _http.SendAsync(req, ct);
+        using var resp = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
         if (!resp.IsSuccessStatusCode)
         {
             throw new HttpRequestException(ErrorMessage((int)resp.StatusCode));
         }
 
-        var data = await resp.Content.ReadFromJsonAsync<Response>(cancellationToken: ct)
+        string body = await HttpClients.ReadStringCappedAsync(
+            resp.Content, HttpClients.ApiMaxBytes, ct);
+        var data = JsonSerializer.Deserialize<Response>(body)
                    ?? throw new HttpRequestException("resposta vazia");
         if (data.AvgFps is not double avg || !IsPlausible(avg, data.Min1Fps ?? 0))
             throw new HttpRequestException("resposta com FPS inválido");
