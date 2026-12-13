@@ -27,7 +27,7 @@ internal static class OcStabilityRules
     internal static string? EvaluateFailure(
         bool cpu, bool gpu,
         float? cpuTemp, float? gpuTemp,
-        int memoryErrors,
+        long memoryErrors,
         bool gpuBurnRunning, string? gpuBurnError,
         HardwareErrors? hardwareErrors)
     {
