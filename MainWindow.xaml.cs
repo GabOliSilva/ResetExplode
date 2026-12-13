@@ -438,7 +438,7 @@ public partial class MainWindow : Window
             var list = await Task.Run(UsbCleaner.List);
             _usbPresent = UsbChangeDiff.PresentMap(list);
         }
-        catch { }
+        catch (Exception ex) { AppLog.WarnOnce("usb", "Falha ao listar dispositivos USB.", ex); }
     }
 
     /// <summary>WM_DEVICECHANGE: unidades (pendrive, HD externo) e qualquer dispositivo USB.</summary>
@@ -558,7 +558,7 @@ public partial class MainWindow : Window
             using var s = new System.Management.ManagementObjectSearcher("SELECT Name FROM Win32_Processor");
             foreach (System.Management.ManagementObject mo in s.Get()) { _cpuName = mo["Name"]?.ToString()?.Trim() ?? ""; break; }
         }
-        catch { }
+        catch (Exception ex) { AppLog.Warn("sistema", "Falha ao ler o nome da CPU para a estimativa de FPS.", ex); }
         _gpuName = _gpus.Count > 0 ? _gpus[0].Name : "";
         _gpuIdx = GameCatalog.GpuPerf(_gpuName) ?? 50;
         _cpuIdx = GameCatalog.CpuPerf(_cpuName) ?? 80;
