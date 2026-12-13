@@ -1,0 +1,88 @@
+using System.Globalization;
+using System.Text;
+using Xunit;
+
+namespace ResetExplode.Tests;
+
+/// <summary>
+/// Informações da GPU: PerfCap, PCIe, PNP, VRAM nominal, banda e DirectX.
+/// Não consulta hardware algum.
+/// </summary>
+public sealed class GpuInfoCollectorTests
+{
+    public GpuInfoCollectorTests() =>
+        Thread.CurrentThread.CurrentCulture = CultureInfo.InvariantCulture;
+
+    [Theory]
+    [InlineData(0UL, "Nenhum")]
+    [InlineData(1UL, "Ociosa")]
+    [InlineData(0x4UL, "Energia")]
+    [InlineData(0x5UL, "Energia")]
+    [InlineData(0x64UL, "Energia + Térmico")]
+    [InlineData(0x88UL, "HW slowdown + Power brake")]
+    public void PerfCap_Bitmask(ulong reasons, string expected) =>
+        Assert.Equal(expected, GpuInfo.PerfCap(reasons));
+
+    [Theory]
+    [InlineData(4u, "PCIe 4.0")]
+    [InlineData(1u, "PCIe 1.1")]
+    [InlineData(0u, "PCIe gen 0")]
+    [InlineData(7u, "PCIe gen 7")]
+    public void PcieName_Geracao(uint gen, string expected) =>
+        Assert.Equal(expected, GpuInfo.PcieName(gen));
+
+    [Fact]
+    public void ParsePnp_Ids()
+    {
+        var full = GpuInfoCollector.ParsePnp(@"PCI\VEN_10DE&DEV_2786&SUBSYS_123410DE&REV_A1\4&1");
+        Assert.Equal(("10DE", "2786", "1234", "10DE", "A1"), full);
+        var partial = GpuInfoCollector.ParsePnp(@"PCI\VEN_8086&DEV_9A49");
+        Assert.Equal(("8086", "9A49", "", "", ""), partial);
+        Assert.Equal(("", "", "", "", ""), GpuInfoCollector.ParsePnp(""));
+        Assert.Equal(("", "", "", "", ""), GpuInfoCollector.ParsePnp(null));
+        Assert.Equal("NVIDIA", GpuInfoCollector.VendorName("10DE"));
+        Assert.Equal("AMD", GpuInfoCollector.VendorName("1002"));
+        Assert.Equal("1234", GpuInfoCollector.VendorName("1234"));
+        Assert.Equal("", GpuInfoCollector.VendorName(null));
+    }
+
+    [Theory]
+    [InlineData(12227UL << 20, 12)]
+    [InlineData(8UL << 30, 8)]
+    [InlineData(16376UL << 20, 16)]
+    [InlineData(0UL, 0)]
+    public void NominalVramGb_ComoGpuZ(ulong bytes, double expected) =>
+        Assert.Equal(expected, GpuInfoCollector.NominalVramGb(bytes));
+
+    [Fact]
+    public void BandaMemoria()
+    {
+        Assert.Equal(28.002, GpuInfoCollector.EffectiveGbps(14001), precision: 3);
+        Assert.Equal(672.048, GpuInfoCollector.MemoryBandwidthGBs(14001, 192), precision: 3);
+        Assert.Equal(0, GpuInfoCollector.MemoryBandwidthGBs(0, 192));
+    }
+
+    [Theory]
+    [InlineData("12_2", "DirectX 12 Ultimate (12_2)")]
+    [InlineData("12_1", "DirectX 12 (12.1)")]
+    [InlineData(null, "—")]
+    [InlineData("", "—")]
+    public void DirectXName_FeatureLevel(string? fl, string expected) =>
+        Assert.Equal(expected, GpuInfoCollector.DirectXName(fl));
+
+    [Fact]
+    public void RegStringEConversoes_Tolerantes()
+    {
+        byte[] utf16 = Encoding.Unicode.GetBytes("BIOS 1.0\0\0");
+        Assert.Equal("BIOS 1.0", GpuInfoCollector.RegStringValue(utf16));
+        Assert.Equal("texto", GpuInfoCollector.RegStringValue(" texto "));
+        Assert.Null(GpuInfoCollector.RegStringValue(null));
+        Assert.Null(GpuInfoCollector.RegStringValue("   "));
+        Assert.Equal(4u, GpuInfoCollector.AsUInt(4));
+        Assert.Null(GpuInfoCollector.AsUInt("abc"));
+        Assert.Null(GpuInfoCollector.AsUInt(-1));
+        Assert.Null(GpuInfoCollector.AsULong("abc"));
+        Assert.Equal("—", GpuInfoCollector.Bytes(0));
+        Assert.Equal("12 GB", GpuInfoCollector.Bytes(12UL << 30));
+    }
+}
