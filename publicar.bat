@@ -1,6 +1,6 @@
 @echo off
 rem Gera o RESET EXPLODE pronto para levar a outro PC (nao precisa instalar o .NET la).
-rem Saida: ..\ResetExplode-dist\ com o .exe, LEIA-ME.txt, LICENSE.txt e SHA256SUMS.txt
+rem Saida: ..\ResetExplode-dist\ com o .exe, LEIA-ME.txt, LICENSE.txt, THIRD-PARTY-NOTICES.txt e SHA256SUMS.txt
 rem (mesmo conteudo do pacote da release). Sempre recompila do zero.
 rem Para Windows de 32 bits: publicar.bat x86  (gera ResetExplode-x86.exe)
 cd /d "%~dp0"
@@ -12,7 +12,7 @@ echo Gerando %EXE% a partir do codigo atual ...
 rmdir /s /q obj\Release >nul 2>&1
 rem Remove apenas as saidas conhecidas, para nao reaproveitar residuo antigo.
 if not exist "..\ResetExplode-dist" mkdir "..\ResetExplode-dist"
-for %%F in (ResetExplode.exe ResetExplode-x86.exe LEIA-ME.txt LICENSE.txt SHA256SUMS.txt) do del /q "..\ResetExplode-dist\%%F" >nul 2>&1
+for %%F in (ResetExplode.exe ResetExplode-x86.exe LEIA-ME.txt LICENSE.txt THIRD-PARTY-NOTICES.txt SHA256SUMS.txt) do del /q "..\ResetExplode-dist\%%F" >nul 2>&1
 dotnet publish -c Release -r %RID% --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:ContinuousIntegrationBuild=true -o "..\ResetExplode-dist" -nologo -v q
 if errorlevel 1 (
     echo.
@@ -25,7 +25,9 @@ copy /y "LEIA-ME.txt" "..\ResetExplode-dist\LEIA-ME.txt" >nul
 if errorlevel 1 (echo FALHOU ao copiar LEIA-ME.txt & pause & exit /b 1)
 copy /y "LICENSE" "..\ResetExplode-dist\LICENSE.txt" >nul
 if errorlevel 1 (echo FALHOU ao copiar LICENSE & pause & exit /b 1)
-powershell -NoProfile -Command "$d='..\ResetExplode-dist'; foreach ($n in @('%EXE%','LEIA-ME.txt','LICENSE.txt')) { $h=(Get-FileHash (Join-Path $d $n) -Algorithm SHA256).Hash.ToLower(); \"$h  $n\" | Out-File (Join-Path $d 'SHA256SUMS.txt') -Encoding ascii -Append }"
+copy /y "THIRD-PARTY-NOTICES.txt" "..\ResetExplode-dist\THIRD-PARTY-NOTICES.txt" >nul
+if errorlevel 1 (echo FALHOU ao copiar THIRD-PARTY-NOTICES.txt & pause & exit /b 1)
+powershell -NoProfile -Command "$d='..\ResetExplode-dist'; foreach ($n in @('%EXE%','LEIA-ME.txt','LICENSE.txt','THIRD-PARTY-NOTICES.txt')) { $h=(Get-FileHash (Join-Path $d $n) -Algorithm SHA256).Hash.ToLower(); \"$h  $n\" | Out-File (Join-Path $d 'SHA256SUMS.txt') -Encoding ascii -Append }"
 if errorlevel 1 (echo FALHOU ao gerar SHA256SUMS.txt & pause & exit /b 1)
 echo.
 echo Pronto: %~dp0..\ResetExplode-dist

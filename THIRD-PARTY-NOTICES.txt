@@ -1,0 +1,54 @@
+RESET EXPLODE — avisos de terceiros
+====================================
+
+O código do RESET EXPLODE é distribuído sob a licença MIT (arquivo
+LICENSE.txt). Os componentes abaixo são de terceiros, mantêm as licenças e
+os avisos dos respectivos autores e NÃO fazem parte da licença MIT do
+projeto. Ao redistribuir este pacote, mantenha este arquivo junto.
+
+Bibliotecas incluídas no executável
+-----------------------------------
+- LibreHardwareMonitorLib 0.9.6 — Mozilla Public License 2.0 (MPL 2.0)
+  https://github.com/LibreHardwareMonitor/LibreHardwareMonitor
+- Microsoft.Diagnostics.Tracing.TraceEvent 3.2.8 — MIT (Microsoft)
+  https://github.com/microsoft/perfview
+- System.Management 10.0.2 — MIT (Microsoft)
+  https://github.com/dotnet/runtime
+- System.Security.Cryptography.ProtectedData 10.0.2 — MIT (Microsoft)
+  https://github.com/dotnet/runtime
+- Vortice.D3DCompiler 3.8.3 — MIT (Vortice.Windows)
+  https://github.com/amerkoleci/Vortice.Windows
+- Vortice.Direct3D11 3.8.3 — MIT (Vortice.Windows)
+  https://github.com/amerkoleci/Vortice.Windows
+- Vortice.Direct3D12 3.8.3 — MIT (Vortice.Windows)
+  https://github.com/amerkoleci/Vortice.Windows
+- Vortice.Dxc 3.8.3 — MIT (Vortice.Windows); inclui o compilador de
+  shaders DirectX da Microsoft, sob os termos da Microsoft.
+  https://github.com/amerkoleci/Vortice.Windows
+- Runtime do .NET 8 embutido no executável de arquivo único — MIT
+  (Microsoft), com componentes de terceiros sob as licenças indicadas
+  pela Microsoft.
+  https://github.com/dotnet/runtime
+
+Drivers seriais oficiais embutidos (RESET MAKER)
+------------------------------------------------
+Pacotes oficiais, sem modificação, com a assinatura original de cada
+fabricante. Pertencem aos respectivos fabricantes e são distribuídos
+conforme os termos de cada um:
+- WCH CH340/CH341 (CH341SER) — https://www.wch-ic.com
+- Silicon Labs CP210x — https://www.silabs.com
+- FTDI VCP (FT232R/FT231X/FT2232 e afins) — https://ftdichip.com
+- Arduino/Genuino — https://www.arduino.cc
+Versões, origem oficial e hashes dos pacotes baixados estão documentados
+em Drivers/LEIA-ME.md no repositório do projeto.
+
+Não incluídos neste pacote
+--------------------------
+- Driver PawnIO (temperatura/consumo da CPU): instalado separadamente
+  pelo usuário (winget install namazso.PawnIO), sob a licença do projeto
+  PawnIO.
+- SDK iCUE da Corsair: baixado da release oficial da Corsair somente se
+  o usuário confirmar, sob os termos da Corsair.
+- OpenRGB, Razer Synapse, drivers de GPU e demais programas citados nas
+  telas: não acompanham este pacote; cada um segue a licença do seu
+  fabricante.
