@@ -30,7 +30,7 @@ public sealed class AppLogTests
     public void FormatLine_QuebrasDeLinhaViramEspaco()
     {
         var line = AppLog.FormatLine(When, "WARN", "a\r\nb", "linha1\nlinha2\r\nlinha3",
-            new Exception("erro\ncom quebra"));
+            new InvalidOperationException("erro\ncom quebra"));
         Assert.DoesNotContain('\n', line);
         Assert.DoesNotContain('\r', line);
         Assert.Contains("[a  b]", line);

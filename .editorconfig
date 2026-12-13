@@ -22,3 +22,21 @@ indent_size = 4
 [*.{yml,yaml,json,md}]
 indent_style = space
 indent_size = 2
+
+# Catraca de analyzers (lote A): famílias revisadas com zero ocorrências
+# viram erro para não regredirem. ConfigureAwait (CA2007) NÃO sobe: num
+# app WPF a continuação precisa voltar à thread da janela.
+[*.cs]
+dotnet_diagnostic.CA2201.severity = error
+dotnet_diagnostic.CA2249.severity = error
+dotnet_diagnostic.CA1834.severity = error
+dotnet_diagnostic.CA1510.severity = error
+dotnet_diagnostic.CA1507.severity = error
+dotnet_diagnostic.CA1401.severity = error
+dotnet_diagnostic.CA1805.severity = error
+
+# Ruído dos testes que afogava o inventário de warnings: o nome
+# Metodo_Cenario é convenção deliberada e array inline é dado de teste.
+[ResetExplode.Tests/**.cs]
+dotnet_diagnostic.CA1707.severity = none
+dotnet_diagnostic.CA1861.severity = suggestion
