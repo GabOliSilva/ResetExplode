@@ -138,7 +138,7 @@ App WPF (.NET 8) com:
   com *Visão geral* no topo e categorias **RESET** recolhíveis (começam fechadas; clique para ver as sub-abas):
   - *Visão geral* (`MainWindow.Dash.cs`): gráfico de área CPU × GPU (temperatura, carga ou consumo; 1/5/15 min),
     desempenho do RESET BENCH, tabela de componentes, anéis de RAM/VRAM/disco, eventos recentes e saúde do PC.
-  - **RESET EXPLODE** · Sistema, Sensores, Placa de vídeo, Discos, Energia, Rede.
+  - **RESET EXPLODE** · Histórico, Sistema, Sensores, Placa de vídeo, Discos, Energia, Rede.
   - **RESET JOGOS** · Biblioteca, FPS estimado, Gargalo, Overlay.
   - **RESET DESEMPENHO** · Benchmark, Stress test, Overclock.
   - **RESET FERRAMENTAS** · Otimização, Inicialização, Instalar apps, Drivers, Integração.
