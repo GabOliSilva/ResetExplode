@@ -39,10 +39,11 @@ public partial class MainWindow
 
     // ---------------- Lista ----------------
 
-    private async Task ScanGamesAsync()
+    private async Task ScanGamesAsync(bool anunciarInicio = false)
     {
-        BtnScanGames.IsEnabled = false;
+        DisableKeepingFocus(BtnScanGames);
         LGameCount.Text = "Procurando seus jogos…";
+        if (anunciarInicio) AnnounceImmediate(LGameCount.Text);
         try
         {
             var custom = _settings.CustomGames.ToList();
@@ -52,7 +53,7 @@ public partial class MainWindow
             AnnounceTerminal("Busca de jogos concluída. " + LGameCount.Text);
         }
         catch (Exception ex) { LGameCount.Text = "Falhou: " + ex.Message; AnnounceTerminal("Busca de jogos falhou: " + ex.Message); }
-        finally { BtnScanGames.IsEnabled = true; }
+        finally { EnableRestoringFocus(BtnScanGames); }
     }
 
     private void ApplyGameFilter()
@@ -71,7 +72,7 @@ public partial class MainWindow
         ApplyGameFilter();
     }
 
-    private async void BtnScanGames_Click(object sender, RoutedEventArgs e) => await ScanGamesAsync();
+    private async void BtnScanGames_Click(object sender, RoutedEventArgs e) => await ScanGamesAsync(anunciarInicio: true);
 
     private async void BtnAddExe_Click(object sender, RoutedEventArgs e)
     {
@@ -192,6 +193,7 @@ public partial class MainWindow
         _lLoading = false;
         SaveProfileFromControls();
         LStatus.Text = LauncherPresentation.RecommendedStatus;
+        AnnounceTerminal(LStatus.Text);
     }
 
     private async void BtnPickExe_Click(object sender, RoutedEventArgs e)
@@ -237,7 +239,7 @@ public partial class MainWindow
         var g = _lg;
         if (g == null || !g.IsSteam || _lp == null) return;
         string opts = GameLauncher.BuildArgs(_lp);
-        BtnSteamApply.IsEnabled = false;
+        DisableKeepingFocus(BtnSteamApply);
         try
         {
             if (SteamInfo.IsRunning)
@@ -248,6 +250,7 @@ public partial class MainWindow
                     "RESET JOGOS · Steam", MessageBoxButton.YesNo, MessageBoxImage.Question);
                 if (ask != MessageBoxResult.Yes) return;
                 LStatus.Text = "Fechando a Steam…";
+                AnnounceImmediate(LStatus.Text);
                 if (!await SteamInfo.ShutdownAsync()) { LStatus.Text = "A Steam não fechou. Feche-a manualmente e tente de novo."; AnnounceTerminal(LStatus.Text); return; }
             }
             string? err = await Task.Run(() => SteamInfo.SetLaunchOptions(g.Id, opts));
@@ -255,14 +258,14 @@ public partial class MainWindow
             AnnounceTerminal(LStatus.Text);
             LSteamNow.Text = LauncherPresentation.SteamNowText(SteamInfo.GetLaunchOptions(g.Id));
         }
-        finally { BtnSteamApply.IsEnabled = true; }
+        finally { EnableRestoringFocus(BtnSteamApply); }
     }
 
     // ---------------- Jogar ----------------
 
     private async void BtnPlay_Click(object sender, RoutedEventArgs e)
     {
-        if (_launchCts != null) { _launchCts.Cancel(); return; }
+        if (_launchCts != null) { _launchCts.Cancel(); AnnounceImmediate("Parando o acompanhamento do jogo…"); return; }
         var g = _lg;
         var p = _lp;
         if (g == null || p == null) return;
