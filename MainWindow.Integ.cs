@@ -238,8 +238,11 @@ public partial class MainWindow
         string? exe = FindOpenRgb();
         if (exe == null)
         {
-            try { Process.Start(new ProcessStartInfo("https://openrgb.org/") { UseShellExecute = true }); } catch { }
-            OrgbStatus.Text = "OpenRGB: abri o site openrgb.org no navegador. Baixe, descompacte (pode ser em Downloads ou Documentos), e volte aqui.";
+            bool abriu = true;
+            try { Process.Start(new ProcessStartInfo("https://openrgb.org/") { UseShellExecute = true }); } catch (Exception ex) { abriu = false; AppLog.Warn("integracao", "Falha ao abrir o site do OpenRGB no navegador.", ex); }
+            OrgbStatus.Text = abriu
+                ? "OpenRGB: abri o site openrgb.org no navegador. Baixe, descompacte (pode ser em Downloads ou Documentos), e volte aqui."
+                : "OpenRGB: não consegui abrir o navegador. Acesse openrgb.org, baixe, descompacte (pode ser em Downloads ou Documentos), e volte aqui.";
             return;
         }
         if (!IntegPresentation.IsStandardOpenRgbPath(exe,

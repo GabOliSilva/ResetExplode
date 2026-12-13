@@ -90,7 +90,7 @@ public partial class MainWindow
 
     private static void OpenUrl(string url)
     {
-        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); } catch { }
+        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); } catch (Exception ex) { AppLog.Warn("drivers", "Falha ao abrir página oficial no navegador.", ex); }
     }
 
     private void BtnDrvGpuPage_Click(object sender, RoutedEventArgs e)

@@ -172,7 +172,7 @@ public partial class MainWindow
             History.RecordSafe("relatorio", "Relatório exportado",
                 DiskPresentation.ReportHistoryDetail(ext), "sucesso");
             SystemSub.Text = $"Relatório salvo em {path}";
-            try { Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }); } catch { }
+            try { Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }); } catch (Exception ex) { AppLog.Warn("discos", "Falha ao abrir o relatório exportado.", ex); }
         }
         catch (Exception ex)
         {
