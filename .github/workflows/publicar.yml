@@ -51,7 +51,7 @@ jobs:
           CONFIRMAR: ${{ inputs.confirmar }}
           MODO: ${{ inputs.modo }}
         run: |
-          ./scripts/distribuicao/conferir-origem.ps1 -Modo $env:MODO -Confirmar $env:CONFIRMAR -Ref $env:GITHUB_REF -RefName $env:GITHUB_REF_NAME -Sha $env:GITHUB_SHA -GithubEnv $env:GITHUB_ENV -GithubOutput $env:GITHUB_OUTPUT
+          pwsh -NoProfile -File ./scripts/distribuicao/conferir-origem.ps1 -Modo $env:MODO -Confirmar $env:CONFIRMAR -Ref $env:GITHUB_REF -RefName $env:GITHUB_REF_NAME -Sha $env:GITHUB_SHA -GithubEnv $env:GITHUB_ENV -GithubOutput $env:GITHUB_OUTPUT
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
       - name: Restore travado pelo lockfile
@@ -62,21 +62,18 @@ jobs:
           dotnet restore ResetExplode.Tests/ResetExplode.Tests.csproj --locked-mode
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
+      - name: Auditoria de pacotes NuGet
+        shell: pwsh
+        run: |
+          pwsh -NoProfile -File ./scripts/distribuicao/auditoria-nuget.ps1
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
       - name: Testes (trava contra release com teste vermelho)
         shell: pwsh
         run: |
           dotnet test ResetExplode.Tests/ResetExplode.Tests.csproj -c Release -nologo --no-restore --logger "trx;LogFileName=testes.trx" --results-directory TestResults
           if ($LASTEXITCODE -ne 0) {
-            $trx = Get-ChildItem TestResults -Filter *.trx -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
-            if ($trx) {
-              [xml]$x = Get-Content $trx.FullName
-              $ns = @{ t = 'http://microsoft.com/schemas/VisualStudio/TeamTest/2010' }
-              Select-Xml -Xml $x -Namespace $ns -XPath "//t:UnitTestResult[@outcome='Failed']" | ForEach-Object {
-                $n = $_.Node
-                $msg = ($n.Output.ErrorInfo.Message -replace '\s+', ' ')
-                Write-Host "::error title=Teste falhou::$($n.testName) - $msg"
-              }
-            }
+            pwsh -NoProfile -File ./scripts/distribuicao/relatar-falhas-trx.ps1
             exit 1
           }
 
