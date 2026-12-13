@@ -429,7 +429,7 @@ public partial class MainWindow
     private void BuildOcGuide()
     {
         var (maker, model) = OcCheck.Motherboard();
-        var guide = OcGuide.Build(maker, model, _cpuName, GameCatalog.ShortCpuName(_cpuName));
+        var guide = OcGuideBuilder.Build(maker, model, _cpuName, GameCatalog.ShortCpuName(_cpuName));
         OcGuideTitle.Text = guide.Title;
         OcGuideIntro.Text = guide.Intro;
         OcGuide.ItemsSource = guide.Steps;
