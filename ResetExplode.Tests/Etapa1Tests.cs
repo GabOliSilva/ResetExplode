@@ -124,3 +124,40 @@ public sealed class HelperAllowlistTests
         Assert.Equal(expected, parsed != null);
     }
 }
+
+public sealed class HelperPipeTests
+{
+    private static readonly byte[] Key = new byte[32];
+
+    [Fact]
+    public void HandleFrame_PingAutenticado_RespondePong()
+    {
+        string frame = ResetExplode.Helper.HelperPipe.Sign(Key, "Ping") + " Ping";
+        Assert.Equal("pong", ResetExplode.Helper.HelperPipe.HandleFrame(Key, frame));
+    }
+
+    [Fact]
+    public void HandleFrame_HmacErrado_Rejeita()
+    {
+        string frame = new string('0', 64) + " Ping";
+        Assert.Equal("erro:hmac", ResetExplode.Helper.HelperPipe.HandleFrame(Key, frame));
+    }
+
+    [Fact]
+    public void HandleFrame_ForaDaAllowlist_Rejeita()
+    {
+        string frame = ResetExplode.Helper.HelperPipe.Sign(Key, "RunCommand:cmd") + " RunCommand:cmd";
+        Assert.Equal("erro:allowlist", ResetExplode.Helper.Helper.HelperPipe.HandleFrame(Key, frame));
+    }
+
+    [Fact]
+    public async Task Pipe_PingIdaEVolta()
+    {
+        string pipe = "ResetExplode.S46." + Guid.NewGuid().ToString("N");
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        Task<string> server = ResetExplode.Helper.HelperPipe.ServeOnceAsync(pipe, Key, cts.Token);
+        string reply = await ResetExplode.Helper.HelperPipe.SendAsync(pipe, Key, "Ping", cts.Token);
+        Assert.Equal("pong", reply);
+        Assert.Equal("pong", await server);
+    }
+}
