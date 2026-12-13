@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Net.NetworkInformation;
 using Xunit;
 
@@ -133,5 +133,31 @@ public sealed class NetworkTestTests : IDisposable
         var semMedir = Analyze(Pings(Ping(2), Ping(20)), down: null, netErr: "bloqueado");
         Assert.Equal(DiskVerdict.Warning, semMedir.Verdict);
         Assert.Contains("Não foi possível medir a velocidade", semMedir.Reasons);
+    }
+
+    [Fact]
+    public void Stat_EntradaDegeneradaNaoGeraPerdaNegativaNemNaN()
+    {
+        var stat = NetworkTest.Stat(null, null,
+            new List<double> { 10, double.NaN, -5, double.PositiveInfinity, 20 }, sent: 1);
+        Assert.Equal(2, stat.Sent);
+        Assert.Equal(0, stat.Lost);
+        Assert.Equal(15, stat.Avg);
+        Assert.Equal(0, stat.LossPct);
+        var vazio = NetworkTest.Stat("x", "y", null, sent: -3);
+        Assert.Equal(0, vazio.Sent);
+        Assert.False(vazio.Answered);
+    }
+
+    [Fact]
+    public void Analyze_SemMedicoesOuSoRoteadorNaoLancaNemDizEstavel()
+    {
+        var semNada = NetworkTest.Analyze(new List<NetworkTest.PingStat>(), null, null, null, null);
+        Assert.Equal("RUIM", semNada.Label);
+        var soRoteador = NetworkTest.Analyze(
+            new List<NetworkTest.PingStat> { NetworkTest.Stat("Roteador", "gw", new List<double> { 2, 3 }, 2) },
+            double.NaN, double.NaN, double.NaN, null);
+        Assert.Equal("RUIM", soRoteador.Label);
+        Assert.Contains("Nenhum dos servidores", soRoteador.Reasons);
     }
 }

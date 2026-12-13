@@ -23,8 +23,14 @@ public static class NetworkTest
             : $"média {Avg:0.#} ms · mín {Min:0.#} · máx {Max:0.#} · jitter {Jitter:0.#} ms · perda {LossPct:0.#}%";
     }
 
-    internal static PingStat Stat(string name, string address, List<double> rtts, int sent)
+    internal static PingStat Stat(string? name, string? address, List<double>? rtts, int sent)
     {
+        // RTT inválido (NaN/infinito/negativo) fora; enviados nunca menos
+        // que respondidos (perda negativa não existe).
+        rtts = (rtts ?? new()).Where(r => double.IsFinite(r) && r >= 0).ToList();
+        sent = Math.Max(Math.Max(0, sent), rtts.Count);
+        name ??= "";
+        address ??= "";
         if (rtts.Count == 0) return new PingStat(name, address, sent, sent, 0, 0, 0, 0);
         double jit = 0;
         for (int i = 1; i < rtts.Count; i++) jit += Math.Abs(rtts[i] - rtts[i - 1]);
@@ -128,11 +134,23 @@ public static class NetworkTest
         IReadOnlyList<PingStat> pings, double? dnsMs, double? down, double? loadedMs, string? netErr)
     {
         // Veredito a partir das medições já coletadas (sem rede): testável isolado.
+        // Entrada degenerada (sem medições, só roteador, NaN) não lança nem
+        // sai como "ESTÁVEL" por comparação falsa com NaN.
+        static double? Finite(double? value) =>
+            value is { } v && double.IsFinite(v) && v >= 0 ? v : null;
+        dnsMs = Finite(dnsMs);
+        down = Finite(down);
+        loadedMs = Finite(loadedMs);
+        pings = (pings ?? Array.Empty<PingStat>()).Where(p => p != null).ToList();
+        if (pings.Count == 0)
+            return (DiskVerdict.Critical, "RUIM",
+                "Nenhuma medição de rede foi coletada: sem acesso à internet ou ping bloqueado pela rede.");
         var gwS = pings[0];
         var net = pings.Skip(1).Where(p => p.Answered).ToList();
-        double netAvg = net.Count > 0 ? net.Average(p => p.Avg) : 0;
-        double netLoss = pings.Skip(1).Average(p => p.LossPct);
-        double netJit = net.Count > 0 ? net.Max(p => p.Jitter) : 0;
+        double netAvg = net.Count > 0 ? net.Average(p => Finite(p.Avg) ?? 0) : 0;
+        var internet = pings.Skip(1).ToList();
+        double netLoss = internet.Count > 0 ? internet.Average(p => Finite(p.LossPct) ?? 0) : 0;
+        double netJit = net.Count > 0 ? net.Max(p => Finite(p.Jitter) ?? 0) : 0;
         var warn = new List<string>();
         bool bad = false;
 
@@ -147,7 +165,7 @@ public static class NetworkTest
             if (netAvg > 80) warn.Add($"Latência alta até a internet ({netAvg:0} ms).{(lanBad ? "" : " O roteador responde bem, então o atraso vem do provedor.")}");
             if (netJit > 20) warn.Add($"O jitter está alto ({netJit:0} ms): a latência oscila, o que causa engasgos em jogos online.");
         }
-        if (loadedMs != null && net.Count > 0 && loadedMs - net.Min(p => p.Avg) > 100)
+        if (loadedMs != null && net.Count > 0 && loadedMs - net.Min(p => Finite(p.Avg) ?? 0) > 100)
             warn.Add($"A latência sobe para {loadedMs:0} ms quando a conexão está cheia (bufferbloat). Ative SQM/QoS no roteador ou limite a velocidade a ~90%.");
         if (dnsMs > 150) warn.Add($"O DNS demorou {dnsMs:0} ms. Trocar para 1.1.1.1 ou 8.8.8.8 pode acelerar o carregamento de sites.");
         if (down is < 10) warn.Add($"Download baixo ({down:0.#} Mbps) para jogos, streaming e atualizações.");
