@@ -47,7 +47,7 @@ public sealed class GpuBurn
     public void Start(GpuBurnSettings s)
     {
         if (Running) return;
-        _stop = false; _frames = 0; _seconds = 0; Fps = 0; Error = null; ClosedByUser = false;
+        _stop = false; _frames = 0; _presents = 0; _seconds = 0; Fps = 0; Error = null; ClosedByUser = false;
         _thread = new Thread(() => Run(s)) { IsBackground = true, Name = "GPU burn" };
         _thread.Start();
     }
@@ -61,10 +61,10 @@ public sealed class GpuBurn
     // ------------------------------------------------------------------ renderização
 
     [StructLayout(LayoutKind.Sequential)]
-    private struct Vertex { public Vector3 Pos; public Vector3 Normal; public Vector2 Uv; }
+    internal struct Vertex { public Vector3 Pos; public Vector3 Normal; public Vector2 Uv; }
 
     [StructLayout(LayoutKind.Sequential)]
-    private struct Constants
+    internal struct Constants
     {
         public Matrix4x4 World, ViewProj;
         public float Time, ShellCount, FurLength, Iterations;
@@ -126,6 +126,35 @@ float4 PS(PSIn i) : SV_TARGET
     return float4(c, c, c, lerp(1.0, 0.55, i.shell));     // pontas translúcidas
 }";
 
+
+    /// <summary>GPU escolhida: primeira cujo nome contém o pedido; senão a de mais VRAM dedicada.</summary>
+    internal static T? SelectAdapter<T>(IReadOnlyList<T> candidates, string? name, Func<T, string> description, Func<T, ulong> dedicatedVideoMemory)
+        where T : class =>
+        (string.IsNullOrEmpty(name) ? null : candidates.FirstOrDefault(a => description(a).Contains(name, StringComparison.OrdinalIgnoreCase)))
+        ?? candidates.OrderByDescending(dedicatedVideoMemory).FirstOrDefault();
+
+    /// <summary>MSAA efetivo: cai pela metade até o dispositivo aceitar; pedido inválido vira 1 (sem MSAA).</summary>
+    internal static int NormalizeMsaa(int requested, Func<int, uint> qualityLevels)
+    {
+        int msaa = Math.Max(1, requested);
+        while (msaa > 1 && qualityLevels(msaa) == 0) msaa /= 2;
+        return msaa;
+    }
+
+    /// <summary>Posição para centralizar a janela na tela, nunca negativa.</summary>
+    internal static int Centered(int screen, int window) => Math.Max(0, (screen - window) / 2);
+
+    internal enum WindowMessageAction { Pass, Ignore, Close }
+
+    /// <summary>ALT sozinho (menu) é ignorado para não pausar a renderização; fechar/ESC encerram.</summary>
+    internal static WindowMessageAction ClassifyMessage(uint msg, IntPtr wParam)
+    {
+        const uint WM_CLOSE = 0x0010, WM_KEYDOWN = 0x0100, WM_SYSCOMMAND = 0x0112;
+        if (msg == WM_SYSCOMMAND && ((long)wParam & 0xFFF0) == 0xF100) return WindowMessageAction.Ignore;
+        if (msg == WM_CLOSE || (msg == WM_KEYDOWN && wParam == (IntPtr)0x1B)) return WindowMessageAction.Close;
+        return WindowMessageAction.Pass;
+    }
+
     private void Run(GpuBurnSettings s)
     {
         IntPtr hwnd = IntPtr.Zero;
@@ -170,8 +199,8 @@ float4 PS(PSIn i) : SV_TARGET
                 var r = new RECT { Right = s.Width, Bottom = s.Height };
                 AdjustWindowRect(ref r, style, false);
                 w = r.Right - r.Left; h = r.Bottom - r.Top;
-                x = Math.Max(0, (GetSystemMetrics(0) - w) / 2);
-                y = Math.Max(0, (GetSystemMetrics(1) - h) / 2);
+                x = Centered(GetSystemMetrics(0), w);
+                y = Centered(GetSystemMetrics(1), h);
             }
             hwnd = CreateWindowExW(0, cls, "RESET EXPLODE · GPU burn", style, x, y, w, h,
                                    IntPtr.Zero, IntPtr.Zero, hInst, IntPtr.Zero);
@@ -185,9 +214,7 @@ float4 PS(PSIn i) : SV_TARGET
                 Keep(a);
                 if ((a.Description1.Flags & AdapterFlags.Software) == 0) candidates.Add(a);
             }
-            var adapter = candidates.FirstOrDefault(a => s.AdapterName.Length > 0 &&
-                              a.Description1.Description.Contains(s.AdapterName, StringComparison.OrdinalIgnoreCase))
-                          ?? candidates.OrderByDescending(a => a.Description1.DedicatedVideoMemory).FirstOrDefault()
+            var adapter = SelectAdapter(candidates, s.AdapterName, a => a.Description1.Description, a => a.Description1.DedicatedVideoMemory)
                           ?? throw new InvalidOperationException("Nenhuma GPU compatível com Direct3D 11.");
             AdapterUsed = adapter.Description1.Description;
 
@@ -196,8 +223,7 @@ float4 PS(PSIn i) : SV_TARGET
                                     out ID3D11Device device, out ID3D11DeviceContext ctx).CheckError();
             Keep(device); Keep(ctx);
 
-            int msaa = s.Msaa;
-            while (msaa > 1 && device.CheckMultisampleQualityLevels(Format.B8G8R8A8_UNorm, (uint)msaa) == 0) msaa /= 2;
+            int msaa = NormalizeMsaa(s.Msaa, m => device.CheckMultisampleQualityLevels(Format.B8G8R8A8_UNorm, (uint)m));
 
             bool tearing;
             using (var f5 = factory.QueryInterfaceOrNull<IDXGIFactory5>()) tearing = f5?.PresentAllowTearing ?? false;
@@ -352,7 +378,7 @@ float4 PS(PSIn i) : SV_TARGET
         }
     }
 
-    private static void BuildTorus(out Vertex[] vertices, out uint[] indices)
+    internal static void BuildTorus(out Vertex[] vertices, out uint[] indices)
     {
         const int seg = 160, sides = 64;
         const float R = 1f, r = 0.42f;
@@ -384,10 +410,9 @@ float4 PS(PSIn i) : SV_TARGET
 
     private IntPtr WindowProc(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam)
     {
-        const uint WM_CLOSE = 0x0010, WM_KEYDOWN = 0x0100, WM_SYSCOMMAND = 0x0112;
-        // ALT sozinho abriria o "modo menu" da janela, um loop modal que pausaria a renderização.
-        if (msg == WM_SYSCOMMAND && ((long)wParam & 0xFFF0) == 0xF100) return IntPtr.Zero; // SC_KEYMENU
-        if (msg == WM_CLOSE || (msg == WM_KEYDOWN && wParam == (IntPtr)0x1B)) // fechar ou ESC
+        var action = ClassifyMessage(msg, wParam);
+        if (action == WindowMessageAction.Ignore) return IntPtr.Zero;
+        if (action == WindowMessageAction.Close)
         {
             ClosedByUser = true;
             _stop = true;
@@ -436,3 +461,4 @@ float4 PS(PSIn i) : SV_TARGET
     [DllImport("user32.dll")] private static extern IntPtr LoadCursorW(IntPtr hInst, IntPtr name);
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr GetModuleHandleW(string? name);
 }
+
