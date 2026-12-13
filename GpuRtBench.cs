@@ -17,13 +17,16 @@ public sealed record RtPass(double AvgFps, double Low1Fps, int Frames);
 /// </summary>
 public sealed record GpuRtResult(IReadOnlyList<RtPass> Passes, int Width, int Height, string Preset, string Adapter, double GigaRaysPerSec)
 {
-    public double MedianFps => Median(Passes.Select(p => p.AvgFps));
-    public double MedianLow1 => Median(Passes.Select(p => p.Low1Fps));
+    private RtPass[] ValidPasses => Passes is null ? Array.Empty<RtPass>() : Passes.Where(p => p is not null).ToArray();
+    public double MedianFps => Median(ValidPasses.Select(p => p.AvgFps));
+    public double MedianLow1 => Median(ValidPasses.Select(p => p.Low1Fps));
     /// <summary>(maior − menor) ÷ mediana, em %.</summary>
-    public double VariationPct => Passes.Count < 2 || MedianFps <= 0 ? 0 : (Passes.Max(p => p.AvgFps) - Passes.Min(p => p.AvgFps)) / MedianFps * 100;
-    public bool Reliable => Passes.Count >= 3 && VariationPct < 3;
+    public double VariationPct => ValidPasses.Length < 2 || !(MedianFps > 0) ? 0
+        : (ValidPasses.Max(p => p.AvgFps) - ValidPasses.Min(p => p.AvgFps)) / MedianFps * 100;
+    /// <summary>Confiável: ao menos 3 passadas válidas, FPS positivo e variação menor que 3%.</summary>
+    public bool Reliable => ValidPasses.Length >= 3 && MedianFps > 0 && VariationPct < 3;
     /// <summary>Nota = FPS mediano × 10 (mesma escala da cena de jogo).</summary>
-    public double Score => MedianFps * 10;
+    public double Score => double.IsFinite(MedianFps) ? MedianFps * 10 : 0;
 
     private static double Median(IEnumerable<double> v)
     {
@@ -60,15 +63,24 @@ public sealed class GpuRtBench
     private WndProc? _wndProc;
     public void Cancel() => _stop = true;
 
-    private (uint Spp, uint Bounces) Quality => Preset switch
+    private (uint Spp, uint Bounces) Quality => QualityFor(Preset);
+
+    /// <summary>Amostras × rebatidas por preset; preset desconhecido cai no padrão "alta".</summary>
+    internal static (uint Spp, uint Bounces) QualityFor(string? preset) => preset switch
     {
         "normal" => (2u, 2u),
         "extrema" => (8u, 4u),
         _ => (4u, 3u),
     };
 
-    /// <summary>Raios por amostra: 1 de visibilidade/rebatida + 1 sombra + 1 oclusão por rebatida.</summary>
-    private double RaysPerPixel => Quality.Spp * Quality.Bounces * 3.0;
+    /// <summary>Raios por pixel: 1 de visibilidade/rebatida + 1 sombra + 1 oclusão por rebatida.</summary>
+    internal static double RaysPerPixelFor(string? preset)
+    {
+        var q = QualityFor(preset);
+        return q.Spp * q.Bounces * 3.0;
+    }
+
+    private double RaysPerPixel => RaysPerPixelFor(Preset);
 
     /// <summary>Verifica se a placa tem ray tracing por hardware (DXR 1.1). Retorna null se tiver, senão o motivo.</summary>
     public static string? CheckSupport(string adapterName)
@@ -713,10 +725,8 @@ void Main(uint3 id : SV_DispatchThreadID)
                 WaitGpu(fenceValue);
                 if (_stop) break;
                 if (warm) continue;
-                var sorted = frameTimes.OrderBy(x => x).ToArray();
-                double p99 = sorted.Length > 0 ? sorted[Math.Min(sorted.Length - 1, (int)(sorted.Length * 0.99))] : 0;
-                double sum = frameTimes.Sum() / 1000;
-                passes.Add(new RtPass(sum > 0 ? frameTimes.Count / sum : 0, p99 > 0 ? 1000 / p99 : 0, frameTimes.Count));
+                var (avgFps, low1Fps, measured) = GpuBenchStatistics.Summarize(frameTimes);
+                passes.Add(new RtPass(avgFps, low1Fps, measured));
             }
 
             if (_stop) { Cancelled = true; return null; }
@@ -774,3 +784,4 @@ void Main(uint3 id : SV_DispatchThreadID)
     [DllImport("user32.dll")] private static extern IntPtr LoadCursorW(IntPtr hInst, IntPtr name);
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr GetModuleHandleW(string? name);
 }
+
