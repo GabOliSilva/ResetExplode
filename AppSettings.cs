@@ -231,7 +231,7 @@ public sealed class AppSettings
     public void Save()
     {
         Directory.CreateDirectory(Folder);
-        string json = JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true });
+        string json = JsonSerializer.Serialize(this, JsonOptions.Indented);
         string temp = FilePath + ".tmp-" + Guid.NewGuid().ToString("N");
         try
         {
