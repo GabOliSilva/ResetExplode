@@ -167,9 +167,7 @@ public sealed class HelperPipeSecurityTests
     [Fact]
     public void MinimalSecurity_DaclMinimaComRotuloMedium()
     {
-        var security = global::ResetExplode.Helper.HelperPipe.MinimalSecurity();
-        string sddl = security.GetSecurityDescriptorSddlForm(
-            System.Security.AccessControl.AccessControlSections.All);
+        string sddl = global::ResetExplode.Helper.HelperPipe.MinimalSddl();
         Assert.Contains("(ML;;NW;;;ME)", sddl);
         Assert.DoesNotContain(";;;WD)", sddl); // Everyone
         Assert.DoesNotContain(";;;AU)", sddl); // Authenticated Users
