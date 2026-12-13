@@ -42,9 +42,11 @@ public sealed class HowManyFpsClient
         try
         {
             _cache = File.Exists(CachePath)
-                ? JsonSerializer.Deserialize<Dictionary<string, CacheEntry>>(File.ReadAllText(CachePath)) ?? new()
+                ? JsonSerializer.Deserialize<Dictionary<string, CacheEntry>>(LocalFiles.ReadTextCapped(CachePath, 1_000_000)) ?? new()
                 : new();
             // Entrada editada/corrompida não volta como estimativa válida.
+            foreach (string key in _cache.Skip(1000).Select(kv => kv.Key).ToList())
+                _cache.Remove(key);
             foreach (string key in _cache.Where(kv => kv.Value == null || !IsPlausible(kv.Value.AvgFps, kv.Value.Min1Fps))
                                          .Select(kv => kv.Key).ToList())
                 _cache.Remove(key);
