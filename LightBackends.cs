@@ -419,7 +419,7 @@ public sealed class RazerChromaBackend : ILightBackend
                 var json = StaticEffectJson(color);
                 using var r = await Http.PutAsync($"{uri}/{kind}", new StringContent(json, Encoding.UTF8, "application/json"));
             }
-            catch { Interlocked.Increment(ref _errors); }
+            catch (Exception ex) { Interlocked.Increment(ref _errors); AppLog.WarnOnce("integracao", "Falha ao enviar cor ao Razer Chroma.", ex); }
         });
         long now = Environment.TickCount64;
         if (HeartbeatDue(now, _lastBeat))

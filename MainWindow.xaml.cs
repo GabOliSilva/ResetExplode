@@ -511,7 +511,7 @@ public partial class MainWindow : Window
     private async Task DiffUsbAsync()
     {
         List<UsbDevice> list;
-        try { list = await Task.Run(UsbCleaner.List); } catch { return; }
+        try { list = await Task.Run(UsbCleaner.List); } catch (Exception ex) { AppLog.WarnOnce("usb", "Falha ao listar dispositivos USB para o aviso de mudança.", ex); return; }
         var diff = UsbChangeDiff.Diff(_usbPresent, list, DateTime.Now, _lastVolumeEvent);
         _usbPresent = diff.Present;
         if (PageMakerPorts.IsVisible) ScanUsb();

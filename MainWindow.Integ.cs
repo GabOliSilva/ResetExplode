@@ -175,7 +175,7 @@ public partial class MainWindow
             LightStatus.Text = IntegPresentation.CorsairConnectedText(
                 devs.Count, devs.Sum(d => d.LedCount));
         }
-        catch (Exception ex) { LightStatus.Text = "Falhou: " + ex.Message; }
+        catch (Exception ex) { AppLog.Warn("integracao", "Falha na ação de iluminação.", ex); LightStatus.Text = "Falhou: " + ex.Message; }
     }
 
     private async Task ConnectOrgbAsync()
@@ -190,7 +190,7 @@ public partial class MainWindow
             Diag("OpenRGB · " + status);
             foreach (var d in devs) Diag($"  {d.Name} · {d.Detail}");
         }
-        catch (Exception ex) { OrgbStatus.Text = "OpenRGB: falhou: " + ex.Message; }
+        catch (Exception ex) { AppLog.Warn("integracao", "Falha na ação do OpenRGB.", ex); OrgbStatus.Text = "OpenRGB: falhou: " + ex.Message; }
     }
 
     private async Task ConnectRazerAsync()
@@ -205,7 +205,7 @@ public partial class MainWindow
             RazerStatus.Text = "Razer Chroma: " + status;
             Diag("Razer Chroma · " + status);
         }
-        catch (Exception ex) { RazerStatus.Text = "Razer Chroma: falhou: " + ex.Message; }
+        catch (Exception ex) { AppLog.Warn("integracao", "Falha na ação do Razer Chroma.", ex); RazerStatus.Text = "Razer Chroma: falhou: " + ex.Message; }
     }
 
     private async void BtnLightConnect_Click(object sender, RoutedEventArgs e)
@@ -276,7 +276,7 @@ public partial class MainWindow
             await Task.Delay(4000);
             await ConnectAllAsync(anunciar: true);
         }
-        catch (Exception ex) { OrgbStatus.Text = "OpenRGB: não consegui abrir: " + ex.Message; AnnounceTerminal(OrgbStatus.Text); }
+        catch (Exception ex) { AppLog.Warn("integracao", "Falha ao abrir o OpenRGB.", ex); OrgbStatus.Text = "OpenRGB: não consegui abrir: " + ex.Message; AnnounceTerminal(OrgbStatus.Text); }
     }
 
     private async void BtnLightSdk_Click(object sender, RoutedEventArgs e)
@@ -298,7 +298,7 @@ public partial class MainWindow
             AnnounceTerminal(msg);
             BtnLightSdk.Visibility = Visibility.Collapsed;
         }
-        catch (Exception ex) { LightStatus.Text = "Não foi possível instalar o SDK: " + ex.Message; AnnounceTerminal(LightStatus.Text); return; }
+        catch (Exception ex) { AppLog.Warn("integracao", "Falha ao baixar/instalar o SDK Corsair.", ex); LightStatus.Text = "Não foi possível instalar o SDK: " + ex.Message; AnnounceTerminal(LightStatus.Text); return; }
         finally
         {
             _lightBusy = false;
