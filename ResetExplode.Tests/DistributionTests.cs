@@ -82,4 +82,15 @@ public sealed class DistributionTests
         Assert.Contains("NU1903", csproj);
         Assert.Contains("--vulnerable --include-transitive", Ler(".github", "workflows", "ci.yml"));
     }
+
+    [Fact]
+    public void Publicacao_BuildSemEscritaEReleaseSeparada()
+    {
+        string publicar = Ler(".github", "workflows", "publicar.yml");
+        // Só o job release escreve; build roda com leitura.
+        Assert.Equal(1, publicar.Split("contents: write").Length - 1);
+        Assert.Contains("needs: build", publicar);
+        Assert.Contains("pacotes-release", publicar);
+        Assert.Contains("Reconferir hashes antes de publicar", publicar);
+    }
 }
