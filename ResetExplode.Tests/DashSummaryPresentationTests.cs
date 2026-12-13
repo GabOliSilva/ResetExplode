@@ -1,0 +1,83 @@
+using System.Globalization;
+using Xunit;
+
+namespace ResetExplode.Tests;
+
+/// <summary>Blocos de nota e de saúde do painel.</summary>
+public sealed class DashSummaryPresentationTests
+{
+    private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
+    private static readonly DateTime Day = new(2026, 12, 13, 14, 5, 0);
+
+    [Fact]
+    public void BuildScores_ComHistorico()
+    {
+        var runs = new List<BenchRun>
+        {
+            new(Day, 21000, 2100, false, "CPU"),
+            new(Day.AddDays(-1), 20000, 2000, false, "CPU"),
+        };
+        var records = new List<BenchRecord>
+        {
+            new(Day, "gpu", 500, "500 pts · 120 FPS"),
+            new(Day, "sim", 300, "300 pts"),
+        };
+        var scores = DashSummaryPresentation.BuildScores(runs, records, Inv);
+        Assert.Equal("21,000", scores.Score);
+        Assert.Equal("pts · render multi-core · 13/12 14:05", scores.Subtitle);
+        Assert.Equal("▲ 1,000", scores.Delta);
+        Assert.Equal("2,100 pts", scores.Rows[0].Value);
+        Assert.Equal("500 pts", scores.Rows[1].Value);
+        Assert.Equal("300 pts", scores.Rows[2].Value);
+    }
+
+    [Fact]
+    public void BuildScores_QuedaESemHistorico()
+    {
+        var runs = new List<BenchRun>
+        {
+            new(Day, 19000, null, false, "CPU"),
+            new(Day.AddDays(-1), 20000, null, false, "CPU"),
+        };
+        Assert.Equal("▼ 1,000",
+                     DashSummaryPresentation.BuildScores(runs, new List<BenchRecord>(), Inv).Delta);
+
+        var empty = DashSummaryPresentation.BuildScores(
+            new List<BenchRun>(), new List<BenchRecord>(), Inv);
+        Assert.Equal("—", empty.Score);
+        Assert.Equal("", empty.Delta);
+        Assert.Equal("rode o RESET BENCH para ter uma nota", empty.Subtitle);
+        Assert.All(empty.Rows, r => Assert.Equal("—", r.Value));
+    }
+
+    [Fact]
+    public void BuildHealth_TudoCerto()
+    {
+        var list = DashSummaryPresentation.BuildHealth(
+            SensorMonitor.CpuSensorProblem.None, "",
+            new HardwareErrors(0, 0, null, null), true, true, 0);
+        Assert.Equal(5, list.Count);
+        Assert.All(list, item => Assert.True(item.Ok));
+    }
+
+    [Fact]
+    public void BuildHealth_ProblemasESemColeta()
+    {
+        var list = DashSummaryPresentation.BuildHealth(
+            SensorMonitor.CpuSensorProblem.NotElevated,
+            "Falta permissão de administrador. Abra como administrador.",
+            new HardwareErrors(2, 1, null, null), false, false, 3);
+        Assert.Equal(5, list.Count);
+        Assert.All(list, item => Assert.False(item.Ok));
+        Assert.Equal("Falta permissão de administrador.", list[0].Detail);
+        Assert.Equal("2 WHEA · 1 reinícios do driver em 7 dias.", list[1].Detail);
+        Assert.Equal("3 números presos por dispositivos antigos.", list[4].Detail);
+
+        // Sem coleta de sensores/ajustes/COM, só o item de erros aparece.
+        var partial = DashSummaryPresentation.BuildHealth(
+            null, null, new HardwareErrors(0, 0, null, "falhou"), null, null, null);
+        var only = Assert.Single(partial);
+        Assert.False(only.Ok);
+        Assert.Equal("Não foi possível ler o registro do Windows.", only.Detail);
+    }
+}
