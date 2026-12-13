@@ -13,10 +13,6 @@ namespace ResetExplode;
 public partial class MainWindow
 {
     public sealed record DashComponent(string Icon, string Name, string Model, string Temp, string Load, string Clock, string Power, string Target);
-    public sealed record DashEvent(string Icon, string Title, string Detail, string Value, DateTime At)
-    {
-        public string When => At.Date == DateTime.Today ? $"hoje {At:HH:mm}" : $"{At:dd/MM HH:mm}";
-    }
     public sealed record DashRingItem(Brush Swatch, string Label, string Value);
     public sealed record DashCheck(string Title, string Detail, bool Ok);
 
@@ -53,34 +49,12 @@ public partial class MainWindow
         if (PageDash.IsVisible) ShowEvents();
     }
 
-    /// <summary>Eventos já registrados antes desta sessão (resultados de benchmark e verificações salvos).</summary>
-    private IEnumerable<DashEvent> SavedEvents()
-    {
-        foreach (var r in _settings.BenchRuns)
-        {
-            if (r.Multi is double m) yield return new DashEvent("", "RESET BENCH", "Render · multi-core", $"{m:N0} pts", r.Date);
-            else if (r.Single is double s) yield return new DashEvent("", "RESET BENCH", "Render · single-core", $"{s:N0} pts", r.Date);
-        }
-        foreach (var r in _settings.BenchRecords)
-        {
-            var (icon, title) = r.Test switch
-            {
-                "gpu" => ("", "Cena de jogo (GPU)"),
-                "sim" => ("", "Simulação de jogo"),
-                "mem" => ("", "Memória e carregamento"),
-                "oc" => ("", "Verificação de estabilidade"),
-                "disk" => ("", "Benchmark de disco"),
-                _ => ("", r.Test)
-            };
-            string first = r.Summary.Split('·')[0].Trim();
-            string rest = r.Summary.Contains('·') ? r.Summary[(r.Summary.IndexOf('·') + 1)..].Trim() : "";
-            yield return new DashEvent(icon, title, rest, first, r.Date);
-        }
-    }
-
     private void ShowEvents()
     {
-        var list = _events.Concat(SavedEvents()).OrderByDescending(e => e.At).Take(4).ToList();
+        var saved = BenchEventPresentation.Saved(
+            _settings.BenchRuns, _settings.BenchRecords,
+            System.Globalization.CultureInfo.CurrentCulture);
+        var list = BenchEventPresentation.MergeTop(_events, saved);
         DashEvents.ItemsSource = list;
         DashEventsEmpty.Visibility = list.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
