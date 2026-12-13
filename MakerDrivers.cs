@@ -156,7 +156,7 @@ public static class MakerDrivers
     {
         var (code, xml) = await RunAsync("pnputil.exe", "/enum-drivers /format xml");
         var list = new List<SerialDriverPackage>();
-        if (code != 0 || !xml.TrimStart().StartsWith("<")) return list; // Windows sem /format xml (10 antigo): só não lista
+        if (code != 0 || !xml.TrimStart().StartsWith('<')) return list; // Windows sem /format xml (10 antigo): só não lista
         var used = new HashSet<string>(connected.Select(r => r.Inf ?? ""), StringComparer.OrdinalIgnoreCase);
         foreach (var d in XDocument.Parse(xml).Root?.Elements("Driver") ?? Enumerable.Empty<XElement>())
         {
