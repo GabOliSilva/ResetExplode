@@ -946,8 +946,25 @@ public partial class MainWindow : Window
     private bool RequireAdmin()
     {
         if (SensorMonitor.IsElevated) return true;
-        MessageBox.Show("Esta ação precisa do RESET EXPLODE aberto como administrador.", "RESET EXPLODE",
-                        MessageBoxButton.OK, MessageBoxImage.Warning);
+        MessageBoxResult answer = MessageBox.Show(
+            "Esta ação precisa de privilégios de administrador.\n\n" +
+            "O RESET EXPLODE normalmente roda sem elevação. Reabrir agora como administrador para executar esta ação?",
+            "RESET EXPLODE", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (answer == MessageBoxResult.Yes)
+        {
+            try
+            {
+                string exe = Environment.ProcessPath ?? throw new InvalidOperationException("Executável não localizado.");
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe) { UseShellExecute = true, Verb = "runas" });
+                Close();
+            }
+            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+            {
+                AppLog.Warn("privilegio", "Elevação recusada ou indisponível.", ex);
+                MessageBox.Show("Elevação cancelada. Nenhuma alteração foi feita.", "RESET EXPLODE",
+                                MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+        }
         return false;
     }
 
