@@ -13,7 +13,7 @@ on:
         type: string
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: publicar
@@ -21,6 +21,12 @@ concurrency:
 
 jobs:
   build:
+    # Build/teste/empacotamento sem permissão de escrita: quem publica é o
+    # job release, que só recebe os pacotes já conferidos.
+    permissions:
+      contents: read
+    outputs:
+      versao: ${{ steps.conferir.outputs.versao }}
     runs-on: windows-latest
     timeout-minutes: 60
     steps:
@@ -31,6 +37,7 @@ jobs:
           dotnet-version: '8.0.x'
 
       - name: Conferir confirmação, origem e versão
+        id: conferir
         shell: pwsh
         env:
           CONFIRMAR: ${{ inputs.confirmar }}
@@ -68,6 +75,7 @@ jobs:
             exit 1
           }
           "VERSAO=$versao" | Out-File $env:GITHUB_ENV -Encoding utf8 -Append
+          "versao=$versao" | Out-File $env:GITHUB_OUTPUT -Encoding utf8 -Append
           "CURTA=$curta" | Out-File $env:GITHUB_ENV -Encoding utf8 -Append
 
       - name: Testes (trava contra release com teste vermelho)
@@ -181,6 +189,58 @@ jobs:
             }
           }
           Write-Host "Pacotes, hashes, arquiteturas e versoes conferidos."
+
+      - name: Entregar pacotes conferidos ao job de release
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: pacotes-release
+          if-no-files-found: error
+          retention-days: 1
+          path: |
+            ResetExplode.zip
+            ResetExplode-x86.zip
+            dist/ResetExplode.exe
+            dist32/ResetExplode-x86.exe
+            SHA256SUMS.txt
+            NOTAS-RELEASE.md
+
+  release:
+    needs: build
+    permissions:
+      contents: write
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      VERSAO: ${{ needs.build.outputs.versao }}
+    steps:
+      - name: Baixar pacotes conferidos
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: pacotes-release
+
+      - name: Reconferir hashes antes de publicar
+        shell: pwsh
+        run: |
+          $caminhos = @{
+            "ResetExplode.exe" = "dist/ResetExplode.exe"
+            "ResetExplode-x86.exe" = "dist32/ResetExplode-x86.exe"
+            "ResetExplode.zip" = "ResetExplode.zip"
+            "ResetExplode-x86.zip" = "ResetExplode-x86.zip"
+          }
+          foreach ($linha in Get-Content SHA256SUMS.txt) {
+            $partes = $linha -split '  ', 2
+            $caminho = $caminhos[$partes[1]]
+            if (-not $caminho -or -not (Test-Path $caminho)) {
+              Write-Host "::error title=Pacote ausente::$($partes[1]) nao veio no artefato"
+              exit 1
+            }
+            $hash = (Get-FileHash $caminho -Algorithm SHA256).Hash.ToLower()
+            if ($hash -ne $partes[0]) {
+              Write-Host "::error title=Hash divergente::$($partes[1]) nao confere apos o download do artefato"
+              exit 1
+            }
+          }
+          Write-Host "Hashes reconferidos no job de release."
 
       - name: Atualizar release "latest"
         if: github.ref == 'refs/heads/main'
