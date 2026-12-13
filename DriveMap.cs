@@ -100,7 +100,7 @@ public static class DriveMap
                         diskOfPartition.TryGetValue(part, out var disk) && disks.TryGetValue(disk, out var info))
                         map[letter] = info;
         }
-        catch { }
+        catch (Exception ex) { AppLog.WarnOnce("discos", "Falha ao associar letras de unidade aos discos (WMI).", ex); }
         return map;
     }
 
