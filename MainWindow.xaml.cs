@@ -1008,7 +1008,7 @@ public partial class MainWindow : Window
     private CancellationTokenSource? _gameBenchCts;
     private System.Windows.Media.Imaging.WriteableBitmap? _simBitmap;
     private int[] _simPixels = Array.Empty<int>();
-    private const int SimView = 440;
+    private const int SimViewSize = 440;
 
     private bool AnyBenchRunning => BenchRunning || _gameBenchRunning;
 
@@ -1117,8 +1117,8 @@ public partial class MainWindow : Window
         if (simDecision == BenchStartDecision.Blocked) { SimStatus.Text = "Termine o outro teste antes."; return; }
 
         int secs = UiTagParsing.IntOr(CheckedTag(SimDurPanel), 20);
-        _simBitmap ??= new System.Windows.Media.Imaging.WriteableBitmap(SimView, SimView, 96, 96, PixelFormats.Bgra32, null);
-        if (_simPixels.Length == 0) _simPixels = new int[SimView * SimView];
+        _simBitmap ??= new System.Windows.Media.Imaging.WriteableBitmap(SimViewSize, SimViewSize, 96, 96, PixelFormats.Bgra32, null);
+        if (_simPixels.Length == 0) _simPixels = new int[SimViewSize * SimViewSize];
         SimImage.Source = _simBitmap;
         SimIdle.Visibility = Visibility.Collapsed;
 
@@ -1132,8 +1132,9 @@ public partial class MainWindow : Window
         {
             DrawSim(sim);
             SimProgress.ScaleX = sim.Progress;
-            if (sim.FramesDone > 0) SimStatus.Text = $"Simulando · {sim.Progress:P0}";
-            SimFpsNow.Text = sim.CurrentFps > 0 ? $"{sim.CurrentFps:0} FPS" : "";
+            if (sim.FramesDone > 0)
+                SimStatus.Text = SimView.RunningText(sim.Progress, CultureInfo.CurrentCulture);
+            SimFpsNow.Text = SimView.FpsText(sim.CurrentFps, CultureInfo.CurrentCulture);
         }, Dispatcher);
         timer.Start();
 
@@ -1154,16 +1155,10 @@ public partial class MainWindow : Window
     /// <summary>Vista de cima da batalha: time A em branco, time B em cinza.</summary>
     private void DrawSim(GameSimBench sim)
     {
-        Array.Fill(_simPixels, unchecked((int)0xFF050505));
-        float[] xs = sim.ViewX, ys = sim.ViewY; byte[] team = sim.ViewTeam;
-        float k = SimView / GameSimBench.World;
-        for (int i = 0; i < GameSimBench.Entities; i++)
-        {
-            int px = (int)(xs[i] * k), py = (int)(ys[i] * k);
-            if ((uint)px < SimView && (uint)py < SimView)
-                _simPixels[py * SimView + px] = team[i] == 0 ? unchecked((int)0xFFF5F5F5) : unchecked((int)0xFF5A5A5A);
-        }
-        _simBitmap!.WritePixels(new Int32Rect(0, 0, SimView, SimView), _simPixels, SimView * 4, 0);
+        SimView.Render(_simPixels, SimViewSize, GameSimBench.World,
+            sim.ViewX, sim.ViewY, sim.ViewTeam, GameSimBench.Entities);
+        _simBitmap!.WritePixels(new Int32Rect(0, 0, SimViewSize, SimViewSize),
+            _simPixels, SimViewSize * 4, 0);
     }
 
     // ----- Memória e carregamento -----
