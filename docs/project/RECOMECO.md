@@ -75,3 +75,27 @@ partição entre threads, métricas de carregamento).
 Pendente: validação visual/UAC no PC de Gabriel quando conveniente. Próximas frentes:
 seguir a modularização gradual nos módulos restantes com lógica pura, produto e distribuição
 manual verificável. Sem release automática.
+
+Modularização 39: planejamento da verificação de superfície (segmentos, blocos,
+progresso, faixas defeituosas). Modularização 40: regras puras da simulação de
+jogo (resumo, grade, partição, pontuação, campo de visão). Modularização 41:
+renderizador do RESET BENCH (blocos, sorteio determinístico, tone mapping;
+sem threads não roda, semente zero não trava). Modularização 42: stress de GPU
+(adaptador, MSAA, mensagens da janela, malha/layouts; contador de exibidos
+zera a cada início). Modularização 43: estatística compartilhada dos benchmarks
+de GPU e resultado de ray tracing confiável só com FPS positivo.
+Modularização 44: NVML/DXGI (versões, DLL ausente, feature level, layouts).
+Modularização 45: ponte iCUE (texto da estrutura, posições dos LEDs, cores).
+Modularização 46: matemática dos efeitos de luz fora da interface (HSV,
+matiz por carga/temperatura, respiração, suavização). Modularização 47: clock
+da CPU fora da interface (média dos núcleos trabalhando, Intel híbrido).
+Modularização 48: regras de segurança do stress fora da interface (limites,
+parada automática; NaN não passa). Modularização 49: leitura de tags da
+interface com padrão seguro e casamento de nome do adaptador. Modularização 50:
+apresentação da verificação de disco (selo/veredito/linhas). Modularização 51:
+cena da cena de jogo (terreno, árvore, 40 mil árvores, câmera).
+Modularização 52: cena de ray tracing (malhas, 4 mil objetos, paleta, layouts DXR).
+Pendente: validação visual/UAC no PC de Gabriel quando conveniente. Próximas
+frentes: seguir a modularização gradual (histórico de benchmarks/catálogo na
+interface, overlay, integração), produto e distribuição manual verificável.
+Sem release automática.
