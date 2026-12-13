@@ -1,4 +1,4 @@
-# RESET EXPLODE — v0.16
+﻿# RESET EXPLODE — v0.17
 
 > **Download oficial:** apenas em [github.com/GustavoReset/ResetExplode/releases](https://github.com/GustavoReset/ResetExplode/releases).
 > O app roda como administrador; não use versões baixadas de outros lugares.
