@@ -82,7 +82,7 @@ public partial class MainWindow
     {
         ThemeManager.Apply(!ThemeManager.IsLight);
         _settings.LightTheme = ThemeManager.IsLight;
-        try { _settings.Save(); } catch { }
+        try { _settings.Save(); } catch (Exception ex) { AppLog.Warn("config", "Falha ao salvar a preferência de tema.", ex); }
         UpdateThemeButton();
     }
 
