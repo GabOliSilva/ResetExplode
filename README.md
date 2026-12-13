@@ -182,7 +182,9 @@ PawnIO. Rode de novo após cada alteração no código.
 Nada é publicado automaticamente: push na `main` só roda o CI de build e testes.
 A release é gerada apenas quando alguém dispara manualmente o workflow
 `.github/workflows/publicar.yml` (aba *Actions*), que roda os testes antes de empacotar,
-gera os pacotes x64/x86 com `SHA256SUMS.txt` e recalcula os hashes antes de criar a release.
+gera os pacotes x64/x86 com `SHA256SUMS.txt`, recalcula os hashes antes de criar a release
+e anexa `sbom.spdx.json` (inventário de dependências) com atestação de proveniência do
+GitHub Actions, verificável com `gh attestation verify <arquivo> --repo GabOliSilva/ResetExplode`.
 Confira sempre o hash do arquivo baixado contra o `SHA256SUMS.txt` da mesma release.
 
 ## Observações
@@ -205,13 +207,14 @@ Confira sempre o hash do arquivo baixado contra o `SHA256SUMS.txt` da mesma rele
 - ✔ RESET MAKER: portas COM e drivers seriais CH340/CP210x/FTDI/Prolific/Arduino (v0.16)
 - ✔ Clock dos núcleos ativos, setores defeituosos, pacote x86 experimental e hashes de release (v0.17)
 - ✔ Elevação sob demanda com ações tipadas; histórico unificado e recomendações
+- ✔ Alertas de temperatura sustentada e de saúde de disco (com interruptor nas configurações)
 - ✔ Testes automatizados e CI; relatório em HTML/JSON/CSV sem nome da máquina
 
 ## Próximas ideias
 - Relatório com gráficos e comparação de benchmarks entre PCs (exportação/importação manual)
 - Leitura direta de SPD / Super I/O
 - RESET INTEGRAÇÃO: perfis salvos, efeitos por jogo, SDKs nativos da MSI/ASUS/Gigabyte se forem liberados
-- Alertas de temperatura, bateria e saúde de disco em segundo plano
+- Alertas de bateria em segundo plano
 - Distribuição portátil cada vez mais verificável por hash e proveniência gratuita (sem assinatura paga)
 
 ## Licença

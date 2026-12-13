@@ -1,4 +1,4 @@
-# Privacidade — RESET EXPLODE
+﻿# Privacidade — RESET EXPLODE
 
 O RESET EXPLODE **não tem telemetria, conta, anúncios nem coleta de uso**.
 Nada sai do seu PC por iniciativa do programa: todo contato de rede abaixo
@@ -11,10 +11,10 @@ serviço daquela ação.
 |---|---|---|
 | Estimativa de FPS (com chave configurada por você) | `howmanyfps.com` | Modelo de CPU e GPU, jogo, resolução, upscaling e a sua chave da API. Respostas ficam em cache local por 7 dias. |
 | Teste de rede | `speed.cloudflare.com` | Tráfego de medição (download/upload) e ping; nenhum dado do PC além do necessário para a conexão. |
-| Verificar/baixar driver de GPU | `gfwsl.geforce.com`, `download.nvidia.com`, `www.amd.com`, `drivers.amd.com` | Modelo da GPU na consulta; o download é do instalador oficial, com assinatura conferida antes de abrir. |
-| Baixar o SDK da Corsair (com confirmação) | `api.github.com`, `github.com` | Consulta da release oficial e download do pacote; a DLL só é instalada com assinatura válida da Corsair. |
+| Verificar/baixar driver de GPU | `gfwsl.geforce.com`, `download.nvidia.com`, `international.download.nvidia.com`, `us.download.nvidia.com`, `www.amd.com`, `drivers.amd.com` | Modelo da GPU na consulta; o download é do instalador oficial, com assinatura conferida antes de abrir. |
+| Baixar o SDK da Corsair (com confirmação) | `api.github.com`, `github.com`, `objects.githubusercontent.com` | Consulta da release oficial e download do pacote (o GitHub redireciona o arquivo para `objects.githubusercontent.com`); a DLL só é instalada com assinatura válida da Corsair. |
 | Instalar apps / PawnIO | winget (Microsoft) | O identificador do pacote escolhido; o winget baixa do fabricante e confere o arquivo. |
-| Páginas oficiais (drivers, suporte, OpenRGB) | Sites dos fabricantes (`nvidia.com`, `amd.com`, `intel.com`, `asus.com`, `msi.com`, `gigabyte.com`, `asrock.com`, `dell.com`, `lenovo.com`, `hp.com`, `acer.com`, `wch-ic.com`, `silabs.com`, `ftdichip.com`, `prolific.com.tw`, `arduino.cc`, `openrgb.org`) | Só abre o navegador no endereço oficial; nada é enviado pelo programa. |
+| Páginas oficiais (drivers, suporte, OpenRGB) | Sites dos fabricantes (`www.nvidia.com`, `www.amd.com`, `www.intel.com`, `www.asus.com`, `www.msi.com`, `www.gigabyte.com`, `www.asrock.com`, `www.dell.com`, `support.lenovo.com`, `support.hp.com`, `www.acer.com`, `www.wch-ic.com`, `www.silabs.com`, `ftdichip.com`, `www.prolific.com.tw`, `www.arduino.cc`, `openrgb.org`) | Só abre o navegador no endereço oficial; nada é enviado pelo programa. |
 | Iluminação Razer/OpenRGB | `localhost` (seu próprio PC) | Comandos de cor para o Razer Synapse/OpenRGB locais; não sai da máquina. |
 
 Como qualquer conexão, esses serviços enxergam o seu endereço IP ao
