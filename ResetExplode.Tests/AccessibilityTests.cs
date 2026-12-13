@@ -334,4 +334,20 @@ public sealed class AccessibilityTests
         Assert.Contains("DisableKeepingFocus(BtnAppsInstall)", apps);
         Assert.Contains("EnableRestoringFocus(BtnAppsInstall)", apps);
     }
+
+    [Fact]
+    public void Iluminacao_AnunciaConexaoControleEDesfecho()
+    {
+        // A página de iluminação não tinha nenhum anúncio: conexão,
+        // download do SDK, ativar/devolver controle e recusas eram só
+        // visuais. Anúncio só quando veio do clique, não da abertura.
+        string integ = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.Integ.cs"));
+        Assert.True(integ.Split("AnnounceTerminal(").Length - 1 >= 7,
+            "MainWindow.Integ.cs perdeu anúncio de desfecho");
+        Assert.True(integ.Split("AnnounceImmediate(").Length - 1 >= 4,
+            "MainWindow.Integ.cs perdeu anúncio imediato");
+        Assert.Contains("ConnectAllAsync(anunciar: true)", integ);
+        Assert.Contains("DisableKeepingFocus(BtnLightConnect)", integ);
+    }
 }

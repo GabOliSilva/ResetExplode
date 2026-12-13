@@ -85,18 +85,25 @@ public partial class MainWindow
 
     // ---------------- Conexões ----------------
 
-    private async Task ConnectAllAsync()
+    private async Task ConnectAllAsync(bool anunciar = false)
     {
         if (_lightBusy) return;
         _lightBusy = true;
-        BtnLightConnect.IsEnabled = false;
+        DisableKeepingFocus(BtnLightConnect);
         try
         {
             await Task.WhenAll(ConnectCorsairAsync(), ConnectOrgbAsync(), ConnectRazerAsync());
             RebuildLightList();
+            // Só anuncia quando veio do clique: a primeira abertura da aba
+            // conecta sozinha e não deve tagarelar na navegação.
+            if (anunciar) AnnounceTerminal(LightDevicesHint.Text);
         }
-        catch (Exception ex) { Diag("Falha geral: " + ex.Message); }
-        finally { _lightBusy = false; BtnLightConnect.IsEnabled = true; }
+        catch (Exception ex)
+        {
+            Diag("Falha geral: " + ex.Message);
+            if (anunciar) AnnounceTerminal("Falha ao conectar a iluminação: " + ex.Message);
+        }
+        finally { _lightBusy = false; EnableRestoringFocus(BtnLightConnect); }
     }
 
     private void RebuildLightList()
@@ -204,7 +211,8 @@ public partial class MainWindow
     private async void BtnLightConnect_Click(object sender, RoutedEventArgs e)
     {
         if (_lightRunning) StopLighting(true);
-        await ConnectAllAsync();
+        AnnounceImmediate("Conectando aos programas de iluminação…");
+        await ConnectAllAsync(anunciar: true);
     }
 
     private static string? FindOpenRgb()
@@ -243,6 +251,7 @@ public partial class MainWindow
             OrgbStatus.Text = abriu
                 ? "OpenRGB: abri o site openrgb.org no navegador. Baixe, descompacte (pode ser em Downloads ou Documentos), e volte aqui."
                 : "OpenRGB: não consegui abrir o navegador. Acesse openrgb.org, baixe, descompacte (pode ser em Downloads ou Documentos), e volte aqui.";
+            AnnounceTerminal(OrgbStatus.Text);
             return;
         }
         if (!IntegPresentation.IsStandardOpenRgbPath(exe,
@@ -255,6 +264,7 @@ public partial class MainWindow
             if (confirm != MessageBoxResult.Yes)
             {
                 OrgbStatus.Text = "OpenRGB: abertura cancelada. Se não foi você que baixou esse arquivo, apague a pasta.";
+                AnnounceTerminal(OrgbStatus.Text);
                 return;
             }
         }
@@ -262,10 +272,11 @@ public partial class MainWindow
         {
             Process.Start(new ProcessStartInfo(exe, "--server --startminimized") { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(exe)! });
             OrgbStatus.Text = "OpenRGB: abrindo o servidor…";
+            AnnounceImmediate(OrgbStatus.Text);
             await Task.Delay(4000);
-            await ConnectAllAsync();
+            await ConnectAllAsync(anunciar: true);
         }
-        catch (Exception ex) { OrgbStatus.Text = "OpenRGB: não consegui abrir: " + ex.Message; }
+        catch (Exception ex) { OrgbStatus.Text = "OpenRGB: não consegui abrir: " + ex.Message; AnnounceTerminal(OrgbStatus.Text); }
     }
 
     private async void BtnLightSdk_Click(object sender, RoutedEventArgs e)
@@ -277,31 +288,33 @@ public partial class MainWindow
         if (ok != MessageBoxResult.Yes) return;
 
         _lightBusy = true;
-        BtnLightSdk.IsEnabled = false;
-        BtnLightConnect.IsEnabled = false;
+        DisableKeepingFocus(BtnLightSdk);
+        DisableKeepingFocus(BtnLightConnect);
+        AnnounceImmediate("Baixando e instalando o SDK da Corsair…");
         try
         {
             string msg = await CorsairSdkInstaller.InstallAsync(t => Dispatcher.BeginInvoke(new Action(() => LightStatus.Text = t)));
             LightStatus.Text = msg;
+            AnnounceTerminal(msg);
             BtnLightSdk.Visibility = Visibility.Collapsed;
         }
-        catch (Exception ex) { LightStatus.Text = "Não foi possível instalar o SDK: " + ex.Message; return; }
+        catch (Exception ex) { LightStatus.Text = "Não foi possível instalar o SDK: " + ex.Message; AnnounceTerminal(LightStatus.Text); return; }
         finally
         {
             _lightBusy = false;
-            BtnLightSdk.IsEnabled = true;
-            BtnLightConnect.IsEnabled = true;
+            EnableRestoringFocus(BtnLightSdk);
+            EnableRestoringFocus(BtnLightConnect);
         }
-        await ConnectAllAsync();
+        await ConnectAllAsync(anunciar: true);
     }
 
     // ---------------- Controle ----------------
 
     private void BtnLightRun_Click(object sender, RoutedEventArgs e)
     {
-        if (_lightRunning) { StopLighting(true); return; }
+        if (_lightRunning) { StopLighting(true, anunciar: true); return; }
         var sel = _lightVms.Where(v => v.Selected && v.Device.LedCount > 0).ToList();
-        if (sel.Count == 0) { LightRunHint.Text = IntegPresentation.NoSelectionText; return; }
+        if (sel.Count == 0) { LightRunHint.Text = IntegPresentation.NoSelectionText; AnnounceImmediate(LightRunHint.Text); return; }
         LightRunHint.Text = "";
 
         var problems = new List<string>();
@@ -323,10 +336,11 @@ public partial class MainWindow
         _lightRunning = true;
         BtnLightRun.Content = "DEVOLVER AO ORIGINAL";
         LightRunHint.Text = IntegPresentation.RunHint(sel.Count, problems);
+        AnnounceTerminal(LightRunHint.Text);
         _lightTimer!.Start();
     }
 
-    private void StopLighting(bool release)
+    private void StopLighting(bool release, bool anunciar = false)
     {
         _lightTimer?.Stop();
         _lightRunning = false;
@@ -345,6 +359,7 @@ public partial class MainWindow
             catch (Exception ex) { AppLog.WarnOnce("integracao", "Falha ao encerrar a sessão de iluminação.", ex); }
         }
         LightRunHint.Text = IntegPresentation.ReleasedText;
+        if (anunciar) AnnounceTerminal(LightRunHint.Text);
     }
 
     private void ShutdownInteg()
