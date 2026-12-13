@@ -389,4 +389,19 @@ public sealed class AccessibilityTests
         Assert.True(maker.Split("AnnounceTerminal(").Length - 1 >= 9,
             "MainWindow.Maker.cs perdeu anúncio de desfecho");
     }
+
+    [Fact]
+    public void OverlayRelatorioEOtimizacao_Anunciam()
+    {
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string main = File.ReadAllText(Path.Combine(raiz, "MainWindow.xaml.cs"));
+        Assert.Contains("Overlay ligado.", main);
+        Assert.Contains("Overlay desligado.", main);
+        Assert.Contains("Otimização iniciada.", main);
+        Assert.Contains("AnnounceImmediate(StressHint.Text)", main);
+        Assert.Contains("Lista de programas atualizada", main);
+        string discos = File.ReadAllText(Path.Combine(raiz, "MainWindow.Disks.cs"));
+        Assert.Contains("Gerando o relatório…", discos);
+        Assert.Contains("AnnounceTerminal(SystemSub.Text)", discos);
+    }
 }

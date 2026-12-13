@@ -150,6 +150,7 @@ public partial class MainWindow
 
         DisableKeepingFocus(BtnReport);
         BtnReport.Content = "GERANDO…";
+        AnnounceImmediate("Gerando o relatório…");
         try
         {
             // Dados que vivem na interface são copiados aqui (thread da tela); a leitura dos discos roda em segundo plano.
@@ -180,6 +181,7 @@ public partial class MainWindow
             History.RecordSafe("relatorio", "Relatório exportado",
                 DiskPresentation.ReportHistoryDetail(ext), "sucesso");
             SystemSub.Text = $"Relatório salvo em {path}";
+            AnnounceTerminal(SystemSub.Text);
             try { Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }); } catch (Exception ex) { AppLog.Warn("discos", "Falha ao abrir o relatório exportado.", ex); }
         }
         catch (Exception ex)

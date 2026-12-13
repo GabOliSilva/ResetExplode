@@ -928,7 +928,11 @@ public partial class MainWindow : Window
         OptApps.ItemsSource = _apps;
     }
 
-    private void BtnRefreshApps_Click(object sender, RoutedEventArgs e) => RefreshApps();
+    private void BtnRefreshApps_Click(object sender, RoutedEventArgs e)
+    {
+        RefreshApps();
+        AnnounceTerminal($"Lista de programas atualizada: {_apps.Count} programa(s).");
+    }
 
     private async void BtnOptimize_Click(object sender, RoutedEventArgs e)
     {
@@ -941,6 +945,7 @@ public partial class MainWindow : Window
         BtnOptimize.Content = "OTIMIZANDO…";
         System.Windows.Automation.AutomationProperties.SetName(BtnOptimize, "OTIMIZANDO (otimização em andamento)");
         OptResult.Text = "";
+        AnnounceImmediate("Otimização iniciada.");
         var closeResult = await Task.Run(() => Optimizer.CloseApps(toClose));
         var mem = await Task.Run(Optimizer.CleanMemory); // depois de fechar, para contar a memória liberada por eles também
         EnableRestoringFocus(BtnOptimize);
@@ -1052,7 +1057,7 @@ public partial class MainWindow : Window
     private async void BtnUsbRemove_Click(object sender, RoutedEventArgs e)
     {
         var sel = _usb.Where(d => d.Selected && !d.Present).ToList();
-        if (sel.Count == 0) { UsbResult.Text = "Nenhum registro selecionado."; return; }
+        if (sel.Count == 0) { UsbResult.Text = "Nenhum registro selecionado."; AnnounceImmediate(UsbResult.Text); return; }
         if (!RequireAdmin(AdminAction.RemoveUsbGhosts)) return;
         var r = MessageBox.Show(
             UsbPresentation.RemoveConfirm(sel.Select(d => (d.Name, d.Port, d.Class)).ToList()),
@@ -1061,6 +1066,7 @@ public partial class MainWindow : Window
 
         DisableKeepingFocus(BtnUsbRemove);
         UsbResult.Text = "Removendo…";
+        AnnounceImmediate("Removendo registros USB selecionados…");
         try
         {
             var (removed, failed) = await Task.Run(() => UsbCleaner.Remove(sel.Select(d => d.InstanceId)));
@@ -1505,6 +1511,7 @@ public partial class MainWindow : Window
         if (WindowGeometry.IsHotkey(msg, wParam.ToInt32(), HotkeyId))
         {
             ChkOverlay.IsChecked = ChkOverlay.IsChecked != true;
+            AnnounceImmediate(ChkOverlay.IsChecked == true ? "Overlay ligado." : "Overlay desligado.");
             handled = true;
         }
         else if (WindowGeometry.IsDeviceChange(msg))
@@ -1631,10 +1638,10 @@ public partial class MainWindow : Window
     {
         StressHint.Text = "";
         bool cpu = ChkCpu.IsChecked == true, ram = ChkRam.IsChecked == true, gpu = ChkGpu.IsChecked == true;
-        if (!cpu && !ram && !gpu) { StressHint.Text = "Ative CPU, RAM ou GPU."; return; }
+        if (!cpu && !ram && !gpu) { StressHint.Text = "Ative CPU, RAM ou GPU."; AnnounceImmediate(StressHint.Text); return; }
 
         var input = StressRules.Validate(TempLimit.Text, GpuTempLimit.Text, TxtDuration.Text, gpu, CultureInfo.CurrentCulture);
-        if (input.Error != null) { StressHint.Text = input.Error; return; }
+        if (input.Error != null) { StressHint.Text = input.Error; AnnounceImmediate(StressHint.Text); return; }
         _tempLimit = input.CpuLimit;
         if (gpu) _gpuTempLimit = input.GpuLimit;
         double minutes = input.Minutes;
