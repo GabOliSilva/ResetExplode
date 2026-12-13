@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
@@ -303,7 +303,8 @@ public partial class MainWindow
         var errs = OcCheck.ErrorsSince(DateTime.Now.AddDays(-7));
         var gm = _tweaks.FirstOrDefault(t => t.Id == "gamemode");
         var dvr = _tweaks.FirstOrDefault(t => t.Id == "gamedvr");
-        try { gm?.Refresh(); dvr?.Refresh(); } catch { }
+        try { gm?.Refresh(); dvr?.Refresh(); }
+        catch (Exception ex) { AppLog.WarnOnce("interface", "Falha ao atualizar Game Mode/DVR no painel.", ex); }
 
         int? stuckCom = null;
         try
@@ -311,7 +312,7 @@ public partial class MainWindow
             var (reserved, inUse) = UsbCleaner.ComStatus();
             stuckCom = UsbPresentation.FreedNumbers(reserved, inUse).Count;
         }
-        catch { }
+        catch (Exception ex) { AppLog.WarnOnce("usb", "Falha ao contar números COM presos no painel.", ex); }
 
         _health = DashSummaryPresentation.BuildHealth(
             sensorProblem, sensorExplanation, errs, gm?.IsOn, dvr?.IsOn, stuckCom);
