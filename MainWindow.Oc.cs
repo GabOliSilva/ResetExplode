@@ -9,7 +9,6 @@ namespace ResetExplode;
 public partial class MainWindow
 {
 
-    private uint? _ocClockCap;
     private uint? _ocPendingCap;
     private CancellationTokenSource? _ocCts;
     private bool _ocRunning;
@@ -89,7 +88,7 @@ public partial class MainWindow
         if (ocGpu == IntPtr.Zero) return;
         OcGpuState.Text = OcPresentation.GpuStateText(
             Nvml.PowerLimitMw(ocGpu), Nvml.PowerDefaultMw(ocGpu),
-            _ocClockCap, Nvml.Clock(ocGpu, 0),
+            null, Nvml.Clock(ocGpu, 0), // teto contido/desativado: nenhum aplicado
             System.Globalization.CultureInfo.CurrentCulture);
     }
 
@@ -171,7 +170,7 @@ public partial class MainWindow
                 _gpuBenchActive = true;
                 using (ct.Register(gb.Cancel))
                 {
-                    GpuGameResult gpuGameResult = await Task.Factory.StartNew((Func<GpuGameResult>)gb.Run, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+                    GpuGameResult? gpuGameResult = await Task.Factory.StartNew((Func<GpuGameResult?>)gb.Run, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
                     if (gpuGameResult != null)
                     {
                         gpuScore = gpuGameResult.Score;
@@ -202,8 +201,6 @@ public partial class MainWindow
                     });
                 }
                 Stopwatch sw = Stopwatch.StartNew();
-                float cw = default(float);
-                float gw = default(float);
                 while (sw.Elapsed < duration && !ct.IsCancellationRequested)
                 {
                     await Task.Delay(1000);
