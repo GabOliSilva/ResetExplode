@@ -202,7 +202,9 @@ public static class GameLauncher
                 }
                 catch (Exception ex) { AppLog.Warn("jogos", "Falha ao identificar o processo do jogo ou aplicar a prioridade do perfil.", ex); }
                 status($"{g.Name} em execução" + (p.Priority != "normal" ? $" · prioridade {(p.Priority == "high" ? "alta" : "acima do normal")}" : "") + ".");
-                try { await game.WaitForExitAsync(ct); } catch (OperationCanceledException) { throw; } catch { }
+                try { await game.WaitForExitAsync(ct); }
+                catch (OperationCanceledException) { throw; }
+                catch (Exception ex) { AppLog.Warn("jogos", "Falha ao aguardar o encerramento do jogo.", ex); }
                 game.Dispose();
                 game = null;
                 // alguns jogos fecham um launcher e abrem o jogo de verdade: espera mais um pouco
@@ -222,7 +224,8 @@ public static class GameLauncher
             foreach (var (proc, close) in helpers)
             {
                 if (!close) continue;
-                try { if (!proc.HasExited) { proc.CloseMainWindow(); if (!proc.WaitForExit(1500)) proc.Kill(); } } catch { }
+                try { if (!proc.HasExited) { proc.CloseMainWindow(); if (!proc.WaitForExit(1500)) proc.Kill(); } }
+                catch (Exception ex) { AppLog.Warn("jogos", "Falha ao fechar um programa auxiliar do perfil.", ex); }
             }
         }
     }

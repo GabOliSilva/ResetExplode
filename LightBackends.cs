@@ -309,7 +309,7 @@ public sealed class OpenRgbBackend : ILightBackend
             if (mode == null) return;
             Write((uint)idx, UpdateMode, BuildModePayload(active, mode));
         }
-        catch { }
+        catch (Exception ex) { AppLog.WarnOnce("integracao", "Falha ao liberar um dispositivo no OpenRGB.", ex); }
     }
 
     public void EndSession() { }
