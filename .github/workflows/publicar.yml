@@ -3,9 +3,6 @@ name: Publicar
 # A cada push na main, gera o ResetExplode.exe e atualiza a release "latest" (sempre a versão mais nova).
 # Ao criar uma tag (ex.: v0.12), gera também uma release fixa dessa versão.
 on:
-  push:
-    branches: [main]
-    tags: ['v*']
   workflow_dispatch:
 
 permissions:
