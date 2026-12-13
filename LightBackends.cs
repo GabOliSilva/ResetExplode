@@ -31,9 +31,9 @@ public sealed class LightDevice
     public string Detail { get; init; } = "";
     /// <summary>Posição horizontal (0–1) de cada LED; o tamanho do vetor é a quantidade de LEDs.</summary>
     public double[] LedX { get; init; } = Array.Empty<double>();
-    public int LedCount => LedX.Length;
+    public int LedCount => LedX?.Length ?? 0;
     public object? Native { get; init; }
-    public string Key => Backend.Name + "|" + Id;
+    public string Key => (Backend?.Name ?? "") + "|" + Id;
 }
 
 // =====================================================================================================================
@@ -81,13 +81,71 @@ public sealed class OpenRgbBackend : ILightBackend
     private const uint ReqControllerCount = 0, ReqControllerData = 1, ReqProtocolVersion = 40, SetClientName = 50,
                        UpdateMode = 1101, UpdateLeds = 1050, SetCustomMode = 1100;
 
-    private void Write(uint dev, uint type, byte[] payload)
+    // ---------------- Protocolo puro (testável sem servidor) ----------------
+
+    internal static byte[] BuildHeader(uint dev, uint type, int payloadLength)
     {
         var h = new byte[16];
         "ORGB"u8.CopyTo(h);
         BitConverter.TryWriteBytes(h.AsSpan(4), dev);
         BitConverter.TryWriteBytes(h.AsSpan(8), type);
-        BitConverter.TryWriteBytes(h.AsSpan(12), (uint)payload.Length);
+        BitConverter.TryWriteBytes(h.AsSpan(12), (uint)Math.Max(0, payloadLength));
+        return h;
+    }
+
+    internal static bool TryParseHeader(ReadOnlySpan<byte> h, out uint dev, out uint type, out int size)
+    {
+        dev = 0; type = 0; size = 0;
+        if (h.Length < 16 || h[0] != 'O' || h[1] != 'R' || h[2] != 'G' || h[3] != 'B') return false;
+        dev = BitConverter.ToUInt32(h[4..]);
+        type = BitConverter.ToUInt32(h[8..]);
+        uint raw = BitConverter.ToUInt32(h[12..]);
+        if (raw > 4_000_000) return false;
+        size = (int)raw;
+        return true;
+    }
+
+    internal static bool TryReadUInt32(byte[]? data, out uint value)
+    {
+        value = 0;
+        if (data == null || data.Length < 4) return false;
+        value = BitConverter.ToUInt32(data, 0);
+        return true;
+    }
+
+    /// <summary>Versão negociada: no máximo 3; abaixo de 3 é antiga demais (devolve o valor para a mensagem).</summary>
+    internal static int NegotiateProtocol(uint server) => (int)Math.Min(3u, server);
+
+    internal static double[] LedPositions(int leds)
+    {
+        if (leds <= 0) return Array.Empty<double>();
+        var x = new double[leds];
+        for (int k = 0; k < leds; k++) x[k] = leds > 1 ? k / (double)(leds - 1) : 0;
+        return x;
+    }
+
+    internal static byte[] BuildLedPayload(ReadOnlySpan<(byte R, byte G, byte B)> colors, int ledCount)
+    {
+        int n = Math.Max(0, Math.Min(colors.Length, ledCount));
+        var p = new byte[6 + 4 * n];
+        BitConverter.TryWriteBytes(p.AsSpan(0), (uint)p.Length);
+        BitConverter.TryWriteBytes(p.AsSpan(4), (ushort)n);
+        for (int i = 0; i < n; i++) { p[6 + i * 4] = colors[i].R; p[7 + i * 4] = colors[i].G; p[8 + i * 4] = colors[i].B; }
+        return p;
+    }
+
+    internal static byte[] BuildModePayload(int active, byte[] mode)
+    {
+        var p = new byte[8 + mode.Length];
+        BitConverter.TryWriteBytes(p.AsSpan(0), (uint)p.Length);
+        BitConverter.TryWriteBytes(p.AsSpan(4), (uint)active);
+        mode.CopyTo(p, 8);
+        return p;
+    }
+
+    private void Write(uint dev, uint type, byte[] payload)
+    {
+        var h = BuildHeader(dev, type, payload.Length);
         _ns!.Write(h, 0, 16);
         if (payload.Length > 0) _ns.Write(payload, 0, payload.Length);
         _ns.Flush();
@@ -112,10 +170,8 @@ public sealed class OpenRgbBackend : ILightBackend
         for (int i = 0; i < 20; i++)
         {
             var h = ReadExact(16);
-            if (h[0] != 'O' || h[1] != 'R' || h[2] != 'G' || h[3] != 'B') throw new IOException("resposta inválida (não é o protocolo do OpenRGB)");
-            uint type = BitConverter.ToUInt32(h, 8);
-            int size = (int)BitConverter.ToUInt32(h, 12);
-            if (size < 0 || size > 4_000_000) throw new IOException("pacote grande demais");
+            if (!TryParseHeader(h, out _, out uint type, out int size))
+                throw new IOException("resposta inválida ou pacote grande demais (não é o protocolo do OpenRGB)");
             var data = size > 0 ? ReadExact(size) : Array.Empty<byte>();
             if (type == wanted) return data;
         }
@@ -126,19 +182,22 @@ public sealed class OpenRgbBackend : ILightBackend
     {
         int len = r.ReadUInt16();
         var b = r.ReadBytes(len);
+        if (b.Length < len) throw new EndOfStreamException("dados do controlador truncados");
         int n = b.Length;
         while (n > 0 && b[n - 1] == 0) n--;
         return Encoding.UTF8.GetString(b, 0, n);
     }
 
-    private (string Name, string Vendor, int Leds, int Active, byte[]? ModeBytes) Parse(byte[] data)
+    private (string Name, string Vendor, int Leds, int Active, byte[]? ModeBytes) Parse(byte[] data) => ParseControllerData(data, _proto);
+
+    internal static (string Name, string Vendor, int Leds, int Active, byte[]? ModeBytes) ParseControllerData(byte[] data, int proto)
     {
         using var ms = new MemoryStream(data);
         using var r = new BinaryReader(ms);
         r.ReadUInt32(); // tamanho
         r.ReadInt32();  // tipo do dispositivo
         string name = Str(r);
-        string vendor = _proto >= 1 ? Str(r) : "";
+        string vendor = proto >= 1 ? Str(r) : "";
         Str(r);                       // descrição
         Str(r); Str(r); Str(r);       // versão, serial, local
         int numModes = r.ReadUInt16();
@@ -149,10 +208,10 @@ public sealed class OpenRgbBackend : ILightBackend
             int start = (int)ms.Position;
             Str(r); r.ReadInt32(); r.ReadUInt32();                    // nome, valor, flags
             r.ReadUInt32(); r.ReadUInt32();                           // velocidade mín/máx
-            if (_proto >= 3) { r.ReadUInt32(); r.ReadUInt32(); }      // brilho mín/máx
+            if (proto >= 3) { r.ReadUInt32(); r.ReadUInt32(); }      // brilho mín/máx
             r.ReadUInt32(); r.ReadUInt32();                           // cores mín/máx
             r.ReadUInt32();                                           // velocidade
-            if (_proto >= 3) r.ReadUInt32();                          // brilho
+            if (proto >= 3) r.ReadUInt32();                          // brilho
             r.ReadUInt32(); r.ReadUInt32();                           // direção, modo de cor
             int nc = r.ReadUInt16();
             r.ReadBytes(nc * 4);
@@ -185,13 +244,18 @@ public sealed class OpenRgbBackend : ILightBackend
             Write(0, SetClientName, Encoding.ASCII.GetBytes("RESET EXPLODE\0"));
             Write(0, ReqProtocolVersion, BitConverter.GetBytes(3u));
             uint server;
-            try { server = BitConverter.ToUInt32(ReadType(ReqProtocolVersion), 0); }
+            try
+            {
+                if (!TryReadUInt32(ReadType(ReqProtocolVersion), out server)) throw new IOException("resposta curta");
+            }
             catch (IOException) { Shutdown(); return (list, "o OpenRGB é antigo demais (sem negociação de protocolo). Atualize para a versão 0.9 ou mais nova."); }
-            _proto = (int)Math.Min(3u, server);
+            _proto = NegotiateProtocol(server);
             if (_proto < 3) { Shutdown(); return (list, $"protocolo {_proto} do OpenRGB é antigo. Atualize para a versão 0.9 ou mais nova."); }
 
             Write(0, ReqControllerCount, Array.Empty<byte>());
-            int count = (int)BitConverter.ToUInt32(ReadType(ReqControllerCount), 0);
+            if (!TryReadUInt32(ReadType(ReqControllerCount), out uint countRaw) || countRaw > 1024)
+                throw new IOException("contagem de controladores inválida");
+            int count = (int)countRaw;
             _info.Clear();
             for (int i = 0; i < count; i++)
             {
@@ -200,8 +264,7 @@ public sealed class OpenRgbBackend : ILightBackend
                 if (leds <= 0) continue;
                 string id = $"{i}:{name}";
                 _info[id] = (i, active, modeBytes);
-                var x = new double[leds];
-                for (int k = 0; k < leds; k++) x[k] = leds > 1 ? k / (double)(leds - 1) : 0;
+                var x = LedPositions(leds);
                 list.Add(new LightDevice
                 {
                     Backend = this, Id = id, Name = name,
@@ -231,12 +294,7 @@ public sealed class OpenRgbBackend : ILightBackend
     {
         try
         {
-            int n = Math.Min(colors.Length, d.LedCount);
-            var p = new byte[6 + 4 * n];
-            BitConverter.TryWriteBytes(p.AsSpan(0), (uint)p.Length);
-            BitConverter.TryWriteBytes(p.AsSpan(4), (ushort)n);
-            for (int i = 0; i < n; i++) { p[6 + i * 4] = colors[i].R; p[7 + i * 4] = colors[i].G; p[8 + i * 4] = colors[i].B; }
-            Write((uint)_info[d.Id].Index, UpdateLeds, p);
+            Write((uint)_info[d.Id].Index, UpdateLeds, BuildLedPayload(colors, d.LedCount));
             return 0;
         }
         catch { return 1; }
@@ -249,11 +307,7 @@ public sealed class OpenRgbBackend : ILightBackend
         {
             var (idx, active, mode) = _info[d.Id];
             if (mode == null) return;
-            var p = new byte[8 + mode.Length];
-            BitConverter.TryWriteBytes(p.AsSpan(0), (uint)p.Length);
-            BitConverter.TryWriteBytes(p.AsSpan(4), (uint)active);
-            mode.CopyTo(p, 8);
-            Write((uint)idx, UpdateMode, p);
+            Write((uint)idx, UpdateMode, BuildModePayload(active, mode));
         }
         catch { }
     }
@@ -300,8 +354,7 @@ public sealed class RazerChromaBackend : ILightBackend
             category = "application",
         });
         using var resp = await Http.PostAsync("http://localhost:54235/razer/chromasdk", new StringContent(body, Encoding.UTF8, "application/json"));
-        using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
-        return doc.RootElement.TryGetProperty("uri", out var u) ? u.GetString() : null;
+        return ParseSessionUri(await resp.Content.ReadAsStringAsync());
     }
 
     public async Task<(List<LightDevice> Devices, string Status)> ConnectAsync()
@@ -325,28 +378,51 @@ public sealed class RazerChromaBackend : ILightBackend
 
     public int Acquire(LightDevice d, bool exclusive)
     {
-        if (_uri != null) return 0;
+        if (!string.IsNullOrEmpty(_uri)) return 0;
         try { _uri = Task.Run(InitAsync).GetAwaiter().GetResult(); } catch { _uri = null; }
         _lastBeat = Environment.TickCount64;
-        return _uri != null ? 0 : 1;
+        return string.IsNullOrEmpty(_uri) ? 1 : 0;
     }
+
+    // ---------------- Regras puras (testáveis sem Synapse) ----------------
+
+    /// <summary>Cor no formato BGR do Chroma.</summary>
+    internal static int ToBgr(byte r, byte g, byte b) => r | (g << 8) | (b << 16);
+
+    internal static string StaticEffectJson(int bgrColor) =>
+        "{\"effect\":\"CHROMA_STATIC\",\"param\":{\"color\":" + bgrColor + "}}";
+
+    internal static string? ParseSessionUri(string? json)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(json ?? "");
+            var root = doc.RootElement;
+            return root.ValueKind == JsonValueKind.Object
+                && root.TryGetProperty("uri", out var u) && u.ValueKind == JsonValueKind.String
+                    ? u.GetString() : null;
+        }
+        catch (JsonException) { return null; }
+    }
+
+    internal static bool HeartbeatDue(long nowMs, long lastBeatMs) => nowMs - lastBeatMs > 8000;
 
     public int Send(LightDevice d, ReadOnlySpan<(byte R, byte G, byte B)> colors)
     {
         if (_uri == null || colors.Length == 0) return 1;
-        int color = colors[0].R | (colors[0].G << 8) | (colors[0].B << 16); // Chroma usa BGR
+        int color = ToBgr(colors[0].R, colors[0].G, colors[0].B);
         string uri = _uri, kind = d.Id;
         _ = Task.Run(async () =>
         {
             try
             {
-                var json = "{\"effect\":\"CHROMA_STATIC\",\"param\":{\"color\":" + color + "}}";
+                var json = StaticEffectJson(color);
                 using var r = await Http.PutAsync($"{uri}/{kind}", new StringContent(json, Encoding.UTF8, "application/json"));
             }
             catch { Interlocked.Increment(ref _errors); }
         });
         long now = Environment.TickCount64;
-        if (now - _lastBeat > 8000)
+        if (HeartbeatDue(now, _lastBeat))
         {
             _lastBeat = now;
             _ = Task.Run(async () => { try { using var r = await Http.PutAsync(uri + "/heartbeat", new StringContent("")); } catch { } });
@@ -368,3 +444,4 @@ public sealed class RazerChromaBackend : ILightBackend
     public string ErrorText(int e) => e == 0 ? "ok" : "sessão do Razer Chroma indisponível";
     public void Shutdown() => EndSession();
 }
+
