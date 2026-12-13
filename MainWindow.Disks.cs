@@ -135,13 +135,15 @@ public partial class MainWindow
         var dlg = new Microsoft.Win32.SaveFileDialog
         {
             Title = "Exportar relatório",
-            Filter = "Relatório HTML (*.html)|*.html|Dados JSON (*.json)|*.json",
+            Filter = "Relatório HTML (*.html)|*.html|Dados JSON (*.json)|*.json|Sensores e benchmarks CSV (*.csv)|*.csv",
             DefaultExt = ".html",
             FileName = $"RESET-EXPLODE-relatorio-{DateTime.Now:yyyyMMdd-HHmm}",
         };
         if (dlg.ShowDialog(this) != true) return;
         string path = dlg.FileName;
-        bool json = string.Equals(Path.GetExtension(path), ".json", StringComparison.OrdinalIgnoreCase);
+        string ext = Path.GetExtension(path);
+        bool json = string.Equals(ext, ".json", StringComparison.OrdinalIgnoreCase);
+        bool csv = string.Equals(ext, ".csv", StringComparison.OrdinalIgnoreCase);
 
         BtnReport.IsEnabled = false;
         BtnReport.Content = "GERANDO…";
@@ -152,7 +154,7 @@ public partial class MainWindow
             var data = new ReportData
             {
                 Date = DateTime.Now,
-                Machine = Environment.MachineName,
+                Machine = "Computador",
                 AppVersion = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "",
                 LogoBase64 = LoadLogoBase64(),
                 System = (InfoCategories.ItemsSource as IEnumerable<InfoNode> ?? Enumerable.Empty<InfoNode>())
@@ -169,7 +171,7 @@ public partial class MainWindow
             if (_lastNet != null)
                 data.Network.AddRange(_lastNet.Select(d => new ReportDisk(d.Title, d.Meta, d.VerdictText, d.Reasons, d.Metrics)));
 
-            string text = json ? ReportBuilder.Json(data) : ReportBuilder.Html(data);
+            string text = csv ? ReportBuilder.Csv(data) : json ? ReportBuilder.Json(data) : ReportBuilder.Html(data);
             await File.WriteAllTextAsync(path, text, new UTF8Encoding(true));
 
             SystemSub.Text = $"Relatório salvo em {path}";

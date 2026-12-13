@@ -29,6 +29,11 @@ public partial class MainWindow
 
     private void InitOc()
     {
+        // Contenção: monitoramento e verificação permanecem; aplicar/restaurar
+        // potência e clock fica desativado até existir arquitetura segura própria.
+        OcPower.IsEnabled = false;
+        BtnOcApply.IsEnabled = false;
+        OcClockPanel.IsEnabled = false;
         nint ocGpu = OcGpu;
         OcGpuTitle.Text = ((_gpus.Count > 0) ? ("GPU · " + GameCatalog.ShortGpuName(_gpus[0].Name).ToUpperInvariant()) : "GPU");
         if (ocGpu == IntPtr.Zero)
@@ -145,92 +150,12 @@ public partial class MainWindow
         }
     }
 
-    private void BtnOcApply_Click(object sender, RoutedEventArgs e)
-    {
-        nint ocGpu = OcGpu;
-        if (ocGpu == IntPtr.Zero || !RequireAdmin())
-        {
-            return;
-        }
-        List<string> list = new List<string>();
-        int code = Nvml.SetPowerLimitMw(ocGpu, (uint)(OcPower.Value * 1000.0));
-        string text = Nvml.Explain(code);
-        list.Add((text != null) ? ("Energia: não aplicado (" + text + ").") : $"Energia: {OcPower.Value:0} W aplicado.");
-        uint? ocPendingCap = _ocPendingCap;
-        int code2;
-        if (ocPendingCap.HasValue)
-        {
-            uint valueOrDefault = ocPendingCap.GetValueOrDefault();
-            code2 = Nvml.LockGpuClocks(ocGpu, 210u, valueOrDefault);
-        }
-        else
-        {
-            code2 = Nvml.ResetGpuClocks(ocGpu);
-        }
-        string text2 = Nvml.Explain(code2);
-        if (text2 != null)
-        {
-            list.Add("Teto de clock: não aplicado (" + text2 + ").");
-        }
-        else
-        {
-            _ocClockCap = _ocPendingCap;
-            ocPendingCap = _ocClockCap;
-            object item;
-            if (ocPendingCap.HasValue)
-            {
-                uint valueOrDefault2 = ocPendingCap.GetValueOrDefault();
-                item = $"Teto de clock: {valueOrDefault2} MHz aplicado.";
-            }
-            else
-            {
-                item = "Teto de clock: removido.";
-            }
-            list.Add((string)item);
-        }
-        OcGpuResult.Text = string.Join(" ", list) + " Rode o verificador para confirmar a estabilidade.";
-        UpdateOcGpuState();
-    }
+    private void BtnOcApply_Click(object sender, RoutedEventArgs e) =>
+        OcGpuResult.Text = "Ajuste de potência/clock desativado nesta fase de contenção. " +
+                           "O monitoramento e o verificador de estabilidade continuam disponíveis.";
 
-    private void BtnOcReset_Click(object sender, RoutedEventArgs e)
-    {
-        nint ocGpu = OcGpu;
-        if (ocGpu == IntPtr.Zero || !RequireAdmin())
-        {
-            return;
-        }
-        uint? num = Nvml.PowerDefaultMw(ocGpu);
-        int num2;
-        if (num.HasValue)
-        {
-            uint valueOrDefault = num.GetValueOrDefault();
-            num2 = Nvml.SetPowerLimitMw(ocGpu, valueOrDefault);
-        }
-        else
-        {
-            num2 = 3;
-        }
-        int code = num2;
-        int num3 = Nvml.ResetGpuClocks(ocGpu);
-        num = Nvml.PowerDefaultMw(ocGpu);
-        if (num.HasValue)
-        {
-            uint valueOrDefault2 = num.GetValueOrDefault();
-            OcPower.Value = (double)valueOrDefault2 / 1000.0;
-        }
-        foreach (RadioButton item in OcClockPanel.Children.OfType<RadioButton>())
-        {
-            item.IsChecked = item.Content as string == "Sem teto";
-        }
-        if (num3 == 0)
-        {
-            _ocClockCap = null;
-        }
-        TextBlock ocGpuResult = OcGpuResult;
-        string text = Nvml.Explain(code) ?? Nvml.Explain(num3);
-        ocGpuResult.Text = ((text != null) ? ("Restauração parcial: " + text + ".") : "GPU de volta ao padrão de fábrica.");
-        UpdateOcGpuState();
-    }
+    private void BtnOcReset_Click(object sender, RoutedEventArgs e) =>
+        OcGpuResult.Text = "Nenhum ajuste é aplicado pelo RESET EXPLODE nesta fase; nada a restaurar por aqui.";
 
     private void UpdateRecentErrors()
     {

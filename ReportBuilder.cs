@@ -14,7 +14,7 @@ public sealed record ReportGpu(string Name, string Subtitle, List<ReportNode> Se
 public sealed class ReportData
 {
     public DateTime Date { get; init; } = DateTime.Now;
-    public string Machine { get; init; } = Environment.MachineName;
+    public string Machine { get; init; } = "Computador"; // anonimizado por padrão
     public string AppVersion { get; init; } = "";
     public string? LogoBase64 { get; init; }
     public List<ReportNode> System { get; init; } = new();
@@ -33,9 +33,24 @@ public static class ReportBuilder
     {
         string h = n.Header ?? "";
         // privacidade: o relatório costuma ser enviado a terceiros
-        if (h.Contains("série", StringComparison.OrdinalIgnoreCase) || h.Contains("serial", StringComparison.OrdinalIgnoreCase)) return null;
+        string[] sensitive = { "série", "serial", "uuid", "guid", "mac", "endereço físico", "ip local", "hostname", "nome do computador" };
+        if (sensitive.Any(k => h.Contains(k, StringComparison.OrdinalIgnoreCase))) return null;
         var kids = n.Children.Select(ToNode).Where(k => k != null).Cast<ReportNode>().ToList();
         return new ReportNode(h, string.IsNullOrEmpty(n.Value) ? null : n.Value, kids.Count > 0 ? kids : null);
+    }
+
+    public static string Csv(ReportData d)
+    {
+        static string Q(string? value) => "\"" + (value ?? "").Replace("\"", "\"\"") + "\"";
+        var sb = new StringBuilder();
+        sb.AppendLine("tipo,grupo,item,valor,minimo,maximo,data");
+        foreach (ReportSensor sensor in d.Sensors)
+            sb.AppendLine(string.Join(",", Q("sensor"), Q(sensor.Hardware), Q(sensor.Category + " · " + sensor.Name),
+                Q(sensor.Value), Q(sensor.Min), Q(sensor.Max), Q(d.Date.ToString("s"))));
+        foreach (ReportBench bench in d.Benchmarks)
+            sb.AppendLine(string.Join(",", Q("benchmark"), Q(bench.Test), Q(bench.Summary), Q(""), Q(""), Q(""),
+                Q(bench.Date.ToString("s"))));
+        return sb.ToString();
     }
 
     public static string Json(ReportData d) => JsonSerializer.Serialize(new
