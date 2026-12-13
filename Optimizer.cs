@@ -84,7 +84,7 @@ public static class Optimizer
                 if (!groups.TryGetValue(p.ProcessName, out var list)) groups[p.ProcessName] = list = new List<Process>();
                 list.Add(p);
             }
-            catch { }
+            catch { } // processo saiu no meio da enumeração: sonda por item
         }
 
         var result = new List<BackgroundApp>();
@@ -96,7 +96,7 @@ public static class Optimizer
             if (!hasWindow && !suggested) continue; // processos auxiliares sem janela ficam de fora
 
             string title = name, detail;
-            try { title = procs[0].MainModule?.FileVersionInfo.FileDescription is { Length: > 0 } d ? d : name; } catch { }
+            try { title = procs[0].MainModule?.FileVersionInfo.FileDescription is { Length: > 0 } d ? d : name; } catch { } // sem acesso ao módulo: fica o nome do processo
             detail = suggestedDetail ?? (hasWindow ? "Programa aberto" : "");
             if (procs.Count > 1) detail += $" · {procs.Count} processos";
             long mem = procs.Sum(p => { try { return p.WorkingSet64; } catch { return 0L; } });
@@ -158,7 +158,7 @@ public static class Optimizer
                 if (p.Id == self || p.Id <= 4) continue;
                 if (EmptyWorkingSet(p.Handle)) trimmed++;
             }
-            catch { }
+            catch { } // EmptyWorkingSet sem admin em processo alheio: o contador trimmed é o resultado
         }
 
         bool purged = false;
