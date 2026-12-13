@@ -1,3 +1,4 @@
+using System.Globalization;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -77,5 +78,34 @@ public sealed class BottleneckPresentationTests
         Assert.False(SearchFilter.TextMatches("nucleo", "Núcleo 3"));
         Assert.False(SearchFilter.TextMatches("gpu", null, null));
         Assert.True(SearchFilter.TextMatches("", null));
+    }
+
+    [Fact]
+    public void AlertaEJogoAoVivo()
+    {
+        var inv = CultureInfo.InvariantCulture;
+        Assert.True(BottleneckPresentation.IsAlert(Limiter.Cpu));
+        Assert.True(BottleneckPresentation.IsAlert(Limiter.Thermal));
+        Assert.False(BottleneckPresentation.IsAlert(Limiter.Gpu));
+        Assert.False(BottleneckPresentation.IsAlert(Limiter.Capped));
+        Assert.Equal("jogo.exe · 120 FPS · 1% low 90",
+            BottleneckPresentation.LiveGameText("jogo.exe", 120.4, 90.2, inv));
+        Assert.Contains("Nenhum jogo", BottleneckPresentation.LiveGameText(null, null, null, inv));
+    }
+
+    [Fact]
+    public void Sessao_StatusConclusaoETitulo()
+    {
+        var inv = CultureInfo.InvariantCulture;
+        Assert.Equal("Coletando… 0:30 de 1:00 · 12 amostras · jogo detectado: jogo.exe",
+            BottleneckPresentation.SessionStatus(
+                TimeSpan.FromSeconds(30), TimeSpan.FromMinutes(1), 12, "jogo.exe", inv));
+        Assert.Contains("abra o jogo agora", BottleneckPresentation.SessionStatus(
+            TimeSpan.Zero, TimeSpan.FromMinutes(1), 0, null, inv));
+        Assert.Equal("Análise concluída às 08:05 (12 amostras).",
+            BottleneckPresentation.SessionDoneText(new DateTime(2026, 12, 13, 8, 5, 0), 12, inv));
+        Assert.StartsWith("Resultado: ", BottleneckPresentation.ResultTitle(Limiter.Cpu));
+        Assert.Equal(("CPU · Ryzen 7", "GPU · RTX 4070"),
+            BottleneckPresentation.BalanceNames("Ryzen 7", "RTX 4070"));
     }
 }
