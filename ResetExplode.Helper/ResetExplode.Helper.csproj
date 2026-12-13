@@ -14,4 +14,8 @@
     <InternalsVisibleTo Include="ResetExplode.Tests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.6" />
+    <ProjectReference Include="..\ResetExplode.Core\ResetExplode.Core.csproj" />
+  </ItemGroup>
 </Project>
