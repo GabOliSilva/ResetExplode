@@ -1,12 +1,27 @@
-﻿# RESET EXPLODE — v0.17
+# RESET EXPLODE — v0.17
 
-> **Download oficial:** apenas em [github.com/GustavoReset/ResetExplode/releases](https://github.com/GustavoReset/ResetExplode/releases).
-> O app roda como administrador; não use versões baixadas de outros lugares.
+> **Projeto original:** RESET EXPLODE, de Gustavo — [github.com/GustavoReset/ResetExplode](https://github.com/GustavoReset/ResetExplode).
+> Este repositório é um fork de modernização; nenhuma release é publicada automaticamente a partir dele.
+> Não use versões baixadas de lugares desconhecidos: confira a origem e o `SHA256SUMS.txt` da release.
+>
+> **Privilégio:** o app abre **sem** administrador (`asInvoker`) e só pede elevação, com confirmação,
+> nas ações que realmente precisam (por exemplo, drivers seriais e alguns ajustes do Windows).
+> Nenhuma ação administrativa é executada automaticamente ao reabrir elevado: você repete a ação.
 >
 > **Contribuições:** este projeto não aceita pull requests. Fique à vontade para fazer um *fork* e modificar a sua própria cópia
 > (licença [MIT](LICENSE): mantenha o aviso de copyright).
 
-## Novidades da v0.16
+## Novidades da v0.17
+- **Clock da CPU** dos núcleos que estão trabalhando (Visão geral, overlay e RESET BENCH).
+- **Discos:** teste de setores defeituosos, só leitura (rápido ou completo), com cancelamento.
+- **Sistema:** data de instalação do Windows e bloco "Computador / notebook" (fabricante, modelo, família e SKU).
+- **Segurança:** `SECURITY.md` e `SHA256SUMS.txt` acompanhando os pacotes de release.
+- **Windows 32 bits:** pacote x86 experimental (sensores de CPU, ray tracing e iluminação Corsair podem não estar disponíveis).
+- **Modernização interna (fork):** fundação com testes automatizados e CI, contenção de falhas, elevação sob demanda
+  com ações tipadas, modularização gradual da lógica pura com testes, histórico unificado com recomendações e
+  distribuição manual verificável (testes antes de empacotar e hashes recalculados antes da release).
+
+### Novidades da v0.16
 - **Inicialização** (RESET FERRAMENTAS): veja, desative ou remova os programas que abrem junto com o Windows, com opção de desfazer.
 - **Instalar apps** (RESET FERRAMENTAS): Steam, Chrome, Discord, Lightshot, 7-Zip, WinRAR e VLC de uma vez depois de formatar, pelo winget.
 - **RESET MAKER** (nova categoria): Portas COM (fantasmas e números COM presos, que saiu de Otimização) e Drivers seriais
@@ -14,7 +29,7 @@
 - **Abertura mais rápida**: a janela aparece em ~0,5 s (antes ~4,6 s); o hardware é lido em paralelo, em segundo plano.
 - **Overlay corrigido**: fica por cima de jogos em janela sem borda como GTA V e Cyberpunk 2077 e segue o monitor do jogo.
 
-Detalhes em [NOVIDADES.md](NOVIDADES.md) (o mesmo texto vai nas notas da release).
+Detalhes em [NOVIDADES.md](NOVIDADES.md).
 
 App WPF (.NET 8) com:
 - **Informações do sistema** (categorias + detalhes): SO, placa-mãe/BIOS, CPU, RAM (por módulo), GPU, discos — via WMI.
@@ -92,8 +107,10 @@ App WPF (.NET 8) com:
 - **Saúde dos discos (S.M.A.R.T.)** (`DiskHealth.cs`, `MainWindow.Disks.cs`): página própria com um cartão por disco físico —
   veredito (Bom/Atenção/Ruim) com os motivos, temperatura, horas ligado, ciclos, desgaste do SSD, setores realocados, erros de leitura/escrita
   e previsão de falha. Fontes: Windows Storage (MSFT_PhysicalDisk, MSFT_StorageReliabilityCounter) e MSStorageDriver_FailurePredictStatus.
-- **Relatório exportável** (`ReportBuilder.cs`): botão **EXPORTAR RELATÓRIO** em Sistema. Gera um arquivo HTML (com a marca RESET) ou JSON
-  com as informações do sistema, RAM por módulo, discos e saúde dos discos.
+- **Relatório exportável** (`ReportBuilder.cs`): botão **EXPORTAR RELATÓRIO** em Sistema. Gera HTML (com a marca RESET), JSON ou CSV
+  com sistema, RAM por módulo, discos/saúde, energia, rede e benchmarks — sem o nome da máquina.
+- **Histórico e recomendações**: registros locais de benchmarks, relatórios, otimizações e testes, com recomendações
+  a partir do que foi medido (por exemplo, gargalo, saúde de disco e variação entre passadas).
 - **RAM detalhada**: resumo (capacidade, canais, tipo DDR4/DDR5/LPDDR5, velocidade) e, por módulo, fabricante, part number, formato,
   voltagem, clock configurado e localização do slot.
 - **Energia** (`BatteryInfo.cs`, `MainWindow.Net.cs`): bateria de notebook com desgaste (capacidade atual × de projeto), ciclos de carga, estado,
@@ -134,27 +151,36 @@ App WPF (.NET 8) com:
 - Sensores: [LibreHardwareMonitorLib](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) (MPL 2.0) — mantenha o aviso de licença ao distribuir.
 - Informações do sistema: WMI do Windows.
 - Medição de FPS: [TraceEvent](https://github.com/microsoft/perfview) (MIT), da Microsoft, para ler eventos ETW.
+- WMI e proteção de segredos locais: `System.Management` e `System.Security.Cryptography.ProtectedData` (Microsoft, MIT).
 - Renderização do stress de GPU: [Vortice.Windows](https://github.com/amerkoleci/Vortice.Windows) (MIT), bindings de Direct3D 11 para .NET. Direct3D 12 e DXC (compilador de shaders da Microsoft) também via Vortice, no teste de ray tracing.
 
 ## Requisitos
-- Windows 10/11
-- .NET 8 SDK (https://dotnet.microsoft.com/download)
-- Driver **PawnIO** (temperatura/consumo da CPU): `winget install namazso.PawnIO`
+Para **usar** o pacote publicado (`.exe` único, .NET embutido):
+- Windows 10/11 (x64; o pacote x86 é experimental e pode não ter sensores de CPU, ray tracing nem iluminação Corsair).
+- Driver **PawnIO** para temperatura/consumo da CPU: `winget install namazso.PawnIO`
   A LibreHardwareMonitorLib 0.9.6+ usa o PawnIO no lugar do antigo WinRing0, que o Windows Defender bloqueia.
+- O binário não tem assinatura digital paga, então o SmartScreen pode avisar na primeira abertura.
+  Antes de abrir, confira o hash no PowerShell e compare com o `SHA256SUMS.txt` da release:
+  `Get-FileHash .\ResetExplode.exe -Algorithm SHA256`
+
+Para **compilar** a partir do código:
+- .NET 8 SDK (https://dotnet.microsoft.com/download)
 
 ## Como rodar
 ```
 cd ResetExplode
 dotnet run
 ```
-O app pede privilégio de administrador (necessário para sensores de baixo nível).
+O app abre sem administrador e só pede elevação, com confirmação, nas ações que precisam.
 Para levar a outro PC: dê dois cliques em `publicar.bat`. Ele gera `..\ResetExplode-dist\ResetExplode.exe` (arquivo único, com o .NET embutido,
 sem caminhos do seu usuário) + `LEIA-ME.txt`. No outro PC só é preciso instalar o PawnIO. Rode de novo após cada alteração no código.
 
-### Baixar a versão mais recente
-A cada push na `main`, o GitHub Actions (`.github/workflows/publicar.yml`) gera o `ResetExplode.exe` e atualiza a release
-**latest** (aba *Releases* do repositório), com o `.exe` e um `.zip`. É só baixar de lá, sem compilar.
-Ao criar uma tag (`git tag v0.12` e `git push --tags`), também sai uma release fixa dessa versão.
+### Publicação (manual e verificável)
+Nada é publicado automaticamente: push na `main` só roda o CI de build e testes.
+A release é gerada apenas quando alguém dispara manualmente o workflow
+`.github/workflows/publicar.yml` (aba *Actions*), que roda os testes antes de empacotar,
+gera os pacotes x64/x86 com `SHA256SUMS.txt` e recalcula os hashes antes de criar a release.
+Confira sempre o hash do arquivo baixado contra o `SHA256SUMS.txt` da mesma release.
 
 ## Observações
 - Se algum sensor não aparecer, depende do suporte da biblioteca à sua placa-mãe.
@@ -174,14 +200,16 @@ Ao criar uma tag (`git tag v0.12` e `git push --tags`), também sai uma release 
 - ✔ Abertura rápida: janela na hora, hardware carregado em paralelo (v0.16)
 - ✔ Instalar apps essenciais pós-formatação pelo winget (v0.16)
 - ✔ RESET MAKER: portas COM e drivers seriais CH340/CP210x/FTDI/Prolific/Arduino (v0.16)
+- ✔ Clock dos núcleos ativos, setores defeituosos, pacote x86 experimental e hashes de release (v0.17)
+- ✔ Elevação sob demanda com ações tipadas; histórico unificado e recomendações
+- ✔ Testes automatizados e CI; relatório em HTML/JSON/CSV sem nome da máquina
 
 ## Próximas ideias
-- Relatório em CSV e com gráficos
-- Comparar resultados de benchmark entre PCs / histórico de relatórios
+- Relatório com gráficos e comparação de benchmarks entre PCs (exportação/importação manual)
 - Leitura direta de SPD / Super I/O
 - RESET INTEGRAÇÃO: perfis salvos, efeitos por jogo, SDKs nativos da MSI/ASUS/Gigabyte se forem liberados
 - Alertas de temperatura, bateria e saúde de disco em segundo plano
-- Versão com instalador e assinatura digital
+- Distribuição portátil cada vez mais verificável por hash e proveniência gratuita (sem assinatura paga)
 
 ## Licença
 
