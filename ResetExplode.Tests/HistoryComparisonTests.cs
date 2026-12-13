@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -193,5 +193,32 @@ public sealed class HistoryComparisonTests
         {
             if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
         }
+    }
+
+    [Fact]
+    public void Regressao_AnteriorMuitoAntigaNaoEhBase()
+    {
+        Assert.Null(HistoryComparison.WorstRegression(new[]
+        {
+            Bench("score:gpu", 1000, 400), Bench("score:gpu", 1000, 390),
+            Bench("score:gpu", 800, 0),
+        }, Now));
+    }
+
+    [Fact]
+    public void Median_SemOverflowNemNaN()
+    {
+        Assert.Equal(1e308, HistoryComparison.Median(new[] { 1e308, 1e308 }));
+        Assert.Equal(20, HistoryComparison.Median(new[] { 10.0, double.NaN, 30.0 }));
+        Assert.Equal(0, HistoryComparison.Median(null));
+    }
+
+    [Fact]
+    public void Truncate_NaoCortaEmojiAoMeio()
+    {
+        string text = new string('a', 119) + "\U0001F600" + "resto";
+        string cut = HistoryStore.Truncate(text, 120);
+        Assert.Equal(119, cut.Length);
+        Assert.False(char.IsHighSurrogate(cut[^1]));
     }
 }

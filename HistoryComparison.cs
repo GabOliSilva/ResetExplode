@@ -46,11 +46,14 @@ public static class HistoryComparison
         DateTimeOffset now = nowUtc.ToUniversalTime();
         var byKey = new Dictionary<string, List<(HistoryEvent Event, double Value)>>(
             StringComparer.OrdinalIgnoreCase);
-        foreach (HistoryEvent e in events)
+        foreach (HistoryEvent e in events ?? Array.Empty<HistoryEvent>())
         {
-            if (e.TimestampUtc > now.AddMinutes(5) || e.Metrics == null) continue;
+            if (e == null || e.TimestampUtc > now.AddMinutes(5) || e.Metrics == null) continue;
+            var seenInEvent = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach ((string key, double value) in e.Metrics)
             {
+                // "Multi" e "multi" no mesmo evento são uma medição só.
+                if (!seenInEvent.Add((key ?? "").Trim())) continue;
                 if (!IsPerformanceKey(key) || !double.IsFinite(value) || value <= 0) continue;
                 if (!byKey.TryGetValue(key, out var list))
                     byKey[key] = list = new List<(HistoryEvent, double)>();
@@ -64,7 +67,11 @@ public static class HistoryComparison
             var ordered = samples.OrderByDescending(s => s.Event.TimestampUtc).ToList();
             (HistoryEvent latest, double current) = ordered[0];
             if (latest.TimestampUtc < now.AddDays(-30)) continue;
-            var previous = ordered.Skip(1).Take(MaxPreviousSamples)
+            // Mediana de anos atrás não é base de regressão: anteriores
+            // precisam estar a até 180 dias da medição atual.
+            var previous = ordered.Skip(1)
+                .Where(s => s.Event.TimestampUtc >= latest.TimestampUtc.AddDays(-180))
+                .Take(MaxPreviousSamples)
                 .Select(s => s.Value).ToList();
             if (previous.Count < 2) continue;
             double median = Median(previous);
@@ -88,13 +95,15 @@ public static class HistoryComparison
                || (k.StartsWith("score:", StringComparison.OrdinalIgnoreCase) && k.Length > 6);
     }
 
-    internal static double Median(IReadOnlyList<double> values)
+    internal static double Median(IReadOnlyList<double>? values)
     {
-        if (values.Count == 0) return 0;
-        double[] sorted = values.OrderBy(v => v).ToArray();
+        double[] sorted = (values ?? Array.Empty<double>())
+            .Where(double.IsFinite).OrderBy(v => v).ToArray();
+        if (sorted.Length == 0) return 0;
         int mid = sorted.Length / 2;
+        // Metades separadas: (a+b)/2 transbordaria com valores enormes.
         return sorted.Length % 2 == 1
             ? sorted[mid]
-            : (sorted[mid - 1] + sorted[mid]) / 2.0;
+            : sorted[mid - 1] / 2.0 + sorted[mid] / 2.0;
     }
 }

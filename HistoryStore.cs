@@ -236,10 +236,15 @@ public sealed class HistoryStore
     private static string Normalize(string? value, HashSet<string> allowed, string fallback) =>
         value != null && allowed.Contains(value.Trim()) ? value.Trim().ToLowerInvariant() : fallback;
 
-    private static string Truncate(string? value, int max)
+    internal static string Truncate(string? value, int max)
     {
         string text = (value ?? "").Trim();
-        return text.Length <= max ? text : text[..max];
+        if (text.Length <= max) return text;
+        // Não cortar par de surrogates (emoji) ao meio: geraria Unicode
+        // inválido no JSON e na tela.
+        int cut = max;
+        if (cut > 0 && char.IsHighSurrogate(text[cut - 1])) cut--;
+        return text[..cut];
     }
 
     private static IReadOnlyDictionary<string, double> SanitizeMetrics(
