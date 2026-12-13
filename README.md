@@ -197,7 +197,7 @@ Confira sempre o hash do arquivo baixado contra o `SHA256SUMS.txt` da mesma rele
 - ✔ RESET OC (limite de energia, clock e verificação de estabilidade)
 - ✔ Energia (bateria e fonte) e Rede (latência, perda e velocidade)
 - ✔ RESET INTEGRAÇÃO: iluminação Corsair iCUE, OpenRGB (MSI/Gigabyte/ASUS) e Razer Chroma (primeira versão, em teste)
-- ✔ RESET DRIVER: inventário de drivers, NVIDIA (verifica a versão, baixa, confere a assinatura e abre o instalador), AMD/ASUS/MSI/Gigabyte pela página oficial, Windows Update e backup (`DriverManager.cs`, primeira versão, em teste)
+- ✔ RESET DRIVER: inventário de drivers, NVIDIA e AMD (verifica a versão, baixa do host oficial, confere a assinatura e abre o instalador), ASUS/MSI/Gigabyte pela página oficial, Windows Update e backup (`DriverManager.cs`, primeira versão, em teste)
 - ✔ RESET JOGOS: inicializador com detecção de jogos, perfil por jogo e opções de inicialização da Steam (primeira versão, em teste)
 - ✔ Inicialização do Windows: ativar, desativar e remover programas, com desfazer (v0.16)
 - ✔ Abertura rápida: janela na hora, hardware carregado em paralelo (v0.16)
