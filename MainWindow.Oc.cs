@@ -32,7 +32,7 @@ public partial class MainWindow
         // potência e clock fica desativado até existir arquitetura segura própria.
         OcPower.IsEnabled = false;
         BtnOcApply.IsEnabled = false;
-        OcClockPanel.IsEnabled = false;
+        SetEnabledKeepingFocus(OcClockPanel, false);
         nint ocGpu = OcGpu;
         OcGpuTitle.Text = OcPresentation.GpuTitle(
             _gpus.Count > 0 ? GameCatalog.ShortGpuName(_gpus[0].Name) : null);
@@ -145,7 +145,7 @@ public partial class MainWindow
         AnnounceImmediate("Verificação de estabilidade iniciada. O botão agora cancela a verificação.");
         BtnOcCheck.Style = (Style)FindResource("OutlineButton");
         OcVerdictCard.Visibility = Visibility.Collapsed;
-        OcTargetPanel.IsEnabled = OcDurPanel.IsEnabled = false;
+        SetEnabledKeepingFocus(OcTargetPanel, false); SetEnabledKeepingFocus(OcDurPanel, false);
         DateTime start = DateTime.Now;
         double? cpuScore = null;
         double? gpuScore = null;
@@ -240,7 +240,7 @@ public partial class MainWindow
         _ocRunning = false;
         SetActionState(BtnOcCheck, false, "INICIAR VERIFICAÇÃO", "INICIAR VERIFICAÇÃO de estabilidade", "CANCELAR", "CANCELAR verificação de estabilidade");
         BtnOcCheck.Style = (Style)FindResource("PrimaryButton");
-        OcTargetPanel.IsEnabled = OcDurPanel.IsEnabled = true;
+        SetEnabledKeepingFocus(OcTargetPanel, true); SetEnabledKeepingFocus(OcDurPanel, true);
         OcProgress.Value = AccessibleProgress.Percent(0.0);
         if (ct.IsCancellationRequested && fail == null)
         {
