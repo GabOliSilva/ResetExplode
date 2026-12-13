@@ -57,7 +57,7 @@ public sealed class GpuGameBench
         return h * (0.25f + 0.75f * valley * valley) - (1 - valley) * 4;
     }
 
-    private static float ValueNoise(float x, float z)
+    internal static float ValueNoise(float x, float z)
     {
         int xi = (int)MathF.Floor(x), zi = (int)MathF.Floor(z);
         float fx = x - xi, fz = z - zi;
@@ -66,7 +66,7 @@ public sealed class GpuGameBench
         return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
     }
 
-    private static float Hash(int x, int z)
+    internal static float Hash(int x, int z)
     {
         uint h = (uint)(x * 374761393 + z * 668265263);
         h = (h ^ (h >> 13)) * 1274126177u;
@@ -74,10 +74,10 @@ public sealed class GpuGameBench
     }
 
     [StructLayout(LayoutKind.Sequential)]
-    private struct Vertex { public Vector3 Pos; public Vector3 Normal; public float Mat; }
+    internal struct Vertex { public Vector3 Pos; public Vector3 Normal; public float Mat; }
 
     [StructLayout(LayoutKind.Sequential)]
-    private struct FrameCB
+    internal struct FrameCB
     {
         public Matrix4x4 ViewProj, LightViewProj, InvViewProj;
         public Vector3 CamPos; public float Time;
@@ -110,7 +110,7 @@ public sealed class GpuGameBench
     }
 
     /// <summary>Árvore low-poly: tronco (cilindro) + 3 cones de folhagem. Mat 1 = tronco, 2 = folhas.</summary>
-    private static (Vertex[] V, uint[] I) BuildTree()
+    internal static (Vertex[] V, uint[] I) BuildTree()
     {
         var v = new List<Vertex>(); var idx = new List<uint>();
         void Cone(float baseY, float height, float r0, float r1, int seg, float mat)
@@ -137,7 +137,7 @@ public sealed class GpuGameBench
         return (v.ToArray(), idx.ToArray());
     }
 
-    private static Vector4[] PlaceTrees()
+    internal static Vector4[] PlaceTrees()
     {
         var list = new List<Vector4>(TreeCount);
         uint s = 2024;
@@ -156,7 +156,7 @@ public sealed class GpuGameBench
     // Trajeto da câmera (Catmull-Rom fechado): sobe o vale por uma margem do rio e volta pela outra.
     private static readonly Vector2[] Path = BuildPath();
 
-    private static Vector2[] BuildPath()
+    internal static Vector2[] BuildPath()
     {
         var p = new List<Vector2>();
         for (int i = 0; i <= 6; i++) { float z = -330 + i * 110; p.Add(new(MathF.Sin(z * 0.007f) * 120 + 45, z)); }
@@ -164,7 +164,7 @@ public sealed class GpuGameBench
         return p.ToArray();
     }
 
-    private static Vector2 PathAt(float t)
+    internal static Vector2 PathAt(float t)
     {
         int n = Path.Length;
         float f = (t % 1 + 1) % 1 * n;
@@ -173,7 +173,7 @@ public sealed class GpuGameBench
         return 0.5f * (2 * p1 + (-p0 + p2) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (-p0 + 3 * p1 - 3 * p2 + p3) * u * u * u);
     }
 
-    private static float CamHeight(Vector2 p)
+    internal static float CamHeight(Vector2 p)
     {
         float h = WaterY;
         for (int dz = -2; dz <= 2; dz++)
