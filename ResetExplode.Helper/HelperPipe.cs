@@ -111,20 +111,70 @@ internal static class HelperPipe
         }
     }
 
-    /// <summary>Servidor de uma conexão: lê um frame, responde um frame, fecha.</summary>
-    internal static async Task<string> ServeOnceAsync(
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool GetNamedPipeClientProcessId(
+        SafePipeHandle pipe, out uint clientProcessId);
+
+    /// <summary>
+    /// Servidor de uma conexão: frame com prefixo de tamanho (4 bytes LE),
+    /// leitura exata, resposta no mesmo formato. Devolve também o PID do
+    /// cliente reportado pelo kernel — base da identidade do cliente
+    /// (handle retido + caminho/hash entram na variante real).
+    /// </summary>
+    internal static async Task<(string Reply, uint ClientPid)> ServeOnceAsync(
         string pipeName, byte[] key, CancellationToken cancellation)
     {
         using NamedPipeServerStream server = CreateServer(pipeName);
-
         await server.WaitForConnectionAsync(cancellation).ConfigureAwait(false);
-
+        uint clientPid = 0;
+        if (server.SafePipeHandle != null)
+            GetNamedPipeClientProcessId(server.SafePipeHandle, out clientPid);
         string? frame = await ReadFrameAsync(server, cancellation).ConfigureAwait(false);
         string reply = HandleFrame(key, frame);
-        byte[] bytes = Encoding.UTF8.GetBytes(reply + "\n");
-        await server.WriteAsync(bytes, cancellation).ConfigureAwait(false);
-        await server.FlushAsync(cancellation).ConfigureAwait(false);
-        return reply;
+        await WriteFrameAsync(server, reply, cancellation).ConfigureAwait(false);
+        return (reply, clientPid);
+    }
+
+    internal static async Task WriteFrameAsync(
+        Stream stream, string text, CancellationToken cancellation)
+    {
+        byte[] payload = Encoding.UTF8.GetBytes(text);
+        if (payload.Length > MaxFrameBytes)
+            throw new InvalidOperationException("Frame acima do limite.");
+        byte[] header = BitConverter.GetBytes(payload.Length);
+        await stream.WriteAsync(header, cancellation).ConfigureAwait(false);
+        await stream.WriteAsync(payload, cancellation).ConfigureAwait(false);
+        await stream.FlushAsync(cancellation).ConfigureAwait(false);
+    }
+
+    internal static async Task<string?> ReadFrameAsync(
+        Stream stream, CancellationToken cancellation)
+    {
+        byte[] header = new byte[4];
+        if (!await ReadExactAsync(stream, header, cancellation).ConfigureAwait(false))
+            return null;
+        int length = BitConverter.ToInt32(header, 0);
+        if (length <= 0 || length > MaxFrameBytes)
+            return null;
+        byte[] payload = new byte[length];
+        if (!await ReadExactAsync(stream, payload, cancellation).ConfigureAwait(false))
+            return null;
+        return Encoding.UTF8.GetString(payload);
+    }
+
+    private static async Task<bool> ReadExactAsync(
+        Stream stream, byte[] buffer, CancellationToken cancellation)
+    {
+        int offset = 0;
+        while (offset < buffer.Length)
+        {
+            int read = await stream.ReadAsync(
+                buffer.AsMemory(offset), cancellation).ConfigureAwait(false);
+            if (read <= 0)
+                return false;
+            offset += read;
+        }
+        return true;
     }
 
     internal static string HandleFrame(byte[] key, string? frame)
@@ -146,17 +196,6 @@ internal static class HelperPipe
             : "erro:nao-integrado";
     }
 
-    private static async Task<string?> ReadFrameAsync(
-        NamedPipeServerStream server, CancellationToken cancellation)
-    {
-        var buffer = new byte[MaxFrameBytes];
-        int read = await server.ReadAsync(buffer, cancellation).ConfigureAwait(false);
-        if (read <= 0)
-            return null;
-        string text = Encoding.UTF8.GetString(buffer, 0, read).Trim();
-        return text.Length == 0 ? null : text;
-    }
-
     /// <summary>Cliente mínimo para o experimento/testes.</summary>
     internal static async Task<string> SendAsync(
         string pipeName, byte[] key, string payload, CancellationToken cancellation)
@@ -164,12 +203,9 @@ internal static class HelperPipe
         using var client = new NamedPipeClientStream(
             ".", pipeName, PipeDirection.InOut, PipeOptions.Asynchronous);
         await client.ConnectAsync(cancellation).ConfigureAwait(false);
-        string frame = Sign(key, payload) + " " + payload + "\n";
-        byte[] bytes = Encoding.UTF8.GetBytes(frame);
-        await client.WriteAsync(bytes, cancellation).ConfigureAwait(false);
-        await client.FlushAsync(cancellation).ConfigureAwait(false);
-        var buffer = new byte[MaxFrameBytes];
-        int read = await client.ReadAsync(buffer, cancellation).ConfigureAwait(false);
-        return Encoding.UTF8.GetString(buffer, 0, read).Trim();
+        await WriteFrameAsync(client, Sign(key, payload) + " " + payload, cancellation)
+            .ConfigureAwait(false);
+        return await ReadFrameAsync(client, cancellation).ConfigureAwait(false)
+            ?? "erro:sem-resposta";
     }
 }
