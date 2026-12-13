@@ -38,6 +38,7 @@ public partial class MainWindow
 
     private CancellationTokenSource? _netCts;
     private bool _netRunning;
+    private int _netMilestone;
     private List<DiskHealthCard>? _lastNet;
 
     private async void BtnNetTest_Click(object sender, RoutedEventArgs e)
@@ -52,21 +53,24 @@ public partial class MainWindow
         SetActionState(BtnNetTest, true, "TESTAR", "TESTAR rede", "CANCELAR", "CANCELAR teste de rede");
         NetCards.ItemsSource = null;
         NetProgress.Value = AccessibleProgress.Percent(0);
+        _netMilestone = 0;
         try
         {
             var cards = await NetworkTest.Run((text, frac) => Dispatcher.BeginInvoke(new Action(() =>
             {
                 NetStatus.Text = text;
                 NetProgress.Value = AccessibleProgress.Percent(EnergyNetPresentation.ClampFraction(frac));
+                AnnounceProgress("Teste de rede", EnergyNetPresentation.ClampFraction(frac), ref _netMilestone);
             })), ct);
             _lastNet = cards;
             NetCards.ItemsSource = cards;
             NetStatus.Text = EnergyNetPresentation.NetCompleted(
                 DateTime.Now, System.Globalization.CultureInfo.CurrentCulture);
             NetProgress.Value = AccessibleProgress.Percent(1);
+            AnnounceTerminal("Teste de rede concluído.");
         }
-        catch (OperationCanceledException) { NetStatus.Text = "Teste cancelado."; NetProgress.Value = AccessibleProgress.Percent(0); }
-        catch (Exception ex) { NetStatus.Text = "Falhou: " + ex.Message; NetProgress.Value = AccessibleProgress.Percent(0); }
+        catch (OperationCanceledException) { NetStatus.Text = "Teste cancelado."; NetProgress.Value = AccessibleProgress.Percent(0); AnnounceTerminal("Teste de rede cancelado."); }
+        catch (Exception ex) { NetStatus.Text = "Falhou: " + ex.Message; NetProgress.Value = AccessibleProgress.Percent(0); AnnounceTerminal("Teste de rede falhou: " + ex.Message); }
         finally
         {
             _netRunning = false;
