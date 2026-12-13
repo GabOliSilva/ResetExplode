@@ -655,6 +655,26 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
 
+                        <TextBlock Text="ANTES / DEPOIS" Style="{StaticResource Label}"/>
+                        <TextBlock Text="Medição mais recente contra a mediana das anteriores comparáveis, com a direção de cada métrica."
+                                   Foreground="{DynamicResource Muted}" FontSize="12.5" TextWrapping="Wrap" Margin="0,0,0,12"/>
+                        <ItemsControl x:Name="ComparisonList" Margin="0,0,0,20">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource CardBorder}" Margin="0,0,0,10" Padding="18">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Direction}" Foreground="{DynamicResource Muted}"
+                                                       FontSize="10.5" FontWeight="Bold"/>
+                                            <TextBlock Text="{Binding Title}" Foreground="{DynamicResource Fg}"
+                                                       FontSize="15" FontWeight="SemiBold" Margin="0,4,0,4"/>
+                                            <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Muted}"
+                                                       FontSize="12.5" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
                         <TextBlock Text="EVENTOS RECENTES" Style="{StaticResource Label}"/>
                         <ItemsControl x:Name="HistoryList">
                             <ItemsControl.ItemTemplate>
