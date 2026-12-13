@@ -1017,12 +1017,12 @@ public partial class MainWindow : Window
     {
         if (BenchPanelRender == null) return; // durante InitializeComponent
         string test = (string)((FrameworkElement)sender).Tag;
-        BenchPanelRender.Visibility = test == "render" ? Visibility.Visible : Visibility.Collapsed;
-        BenchPanelGpu.Visibility = test == "gpu" ? Visibility.Visible : Visibility.Collapsed;
-        BenchPanelRt.Visibility = test == "rt" ? Visibility.Visible : Visibility.Collapsed;
-        BenchPanelSim.Visibility = test == "sim" ? Visibility.Visible : Visibility.Collapsed;
-        BenchPanelMem.Visibility = test == "mem" ? Visibility.Visible : Visibility.Collapsed;
-        BenchPanelDisk.Visibility = test == "disk" ? Visibility.Visible : Visibility.Collapsed;
+        BenchPanelRender.Visibility = WindowGeometry.BenchPanelVisible(test, "render") ? Visibility.Visible : Visibility.Collapsed;
+        BenchPanelGpu.Visibility = WindowGeometry.BenchPanelVisible(test, "gpu") ? Visibility.Visible : Visibility.Collapsed;
+        BenchPanelRt.Visibility = WindowGeometry.BenchPanelVisible(test, "rt") ? Visibility.Visible : Visibility.Collapsed;
+        BenchPanelSim.Visibility = WindowGeometry.BenchPanelVisible(test, "sim") ? Visibility.Visible : Visibility.Collapsed;
+        BenchPanelMem.Visibility = WindowGeometry.BenchPanelVisible(test, "mem") ? Visibility.Visible : Visibility.Collapsed;
+        BenchPanelDisk.Visibility = WindowGeometry.BenchPanelVisible(test, "disk") ? Visibility.Visible : Visibility.Collapsed;
         if (test == "disk") InitDiskBench();
         BenchSub.Text = BenchResultPresentation.Subtitle(test);
         UpdateGameBenchHistory();
@@ -1252,7 +1252,7 @@ public partial class MainWindow : Window
     /// </summary>
     private IntPtr MaximizeHook(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
-        if (msg != 0x0024) return IntPtr.Zero; // WM_GETMINMAXINFO
+        if (!WindowGeometry.IsGetMinMaxInfo(msg)) return IntPtr.Zero;
         try
         {
             var monitor = MonitorFromWindow(hwnd, 2); // MONITOR_DEFAULTTONEAREST
@@ -1260,8 +1260,10 @@ public partial class MainWindow : Window
             if (monitor != IntPtr.Zero && GetMonitorInfo(monitor, ref mi))
             {
                 var info = Marshal.PtrToStructure<MinMaxInfo>(lParam);
-                info.MaxPosition = new NativePoint { X = mi.Work.Left - mi.Monitor.Left, Y = mi.Work.Top - mi.Monitor.Top };
-                info.MaxSize = new NativePoint { X = mi.Work.Right - mi.Work.Left, Y = mi.Work.Bottom - mi.Work.Top };
+                var area = WindowGeometry.MaximizeArea(mi.Monitor.Left, mi.Monitor.Top,
+                    mi.Work.Left, mi.Work.Top, mi.Work.Right, mi.Work.Bottom);
+                info.MaxPosition = new NativePoint { X = area.X, Y = area.Y };
+                info.MaxSize = new NativePoint { X = area.Width, Y = area.Height };
                 Marshal.StructureToPtr(info, lParam, true);
                 handled = true;
             }
@@ -1272,12 +1274,12 @@ public partial class MainWindow : Window
 
     private IntPtr HotkeyHook(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
-        if (msg == 0x0312 && wParam.ToInt32() == HotkeyId) // WM_HOTKEY
+        if (WindowGeometry.IsHotkey(msg, wParam.ToInt32(), HotkeyId))
         {
             ChkOverlay.IsChecked = ChkOverlay.IsChecked != true;
             handled = true;
         }
-        else if (msg == 0x0219) // WM_DEVICECHANGE
+        else if (WindowGeometry.IsDeviceChange(msg))
             OnDeviceChange(wParam.ToInt32(), lParam);
         return IntPtr.Zero;
     }
