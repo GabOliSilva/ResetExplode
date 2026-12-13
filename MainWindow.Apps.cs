@@ -87,7 +87,7 @@ public partial class MainWindow
             AnnounceProgress("Instalação de aplicativos", AppsSelectionRules.ProgressFraction(done, sel.Count), ref appsMilestone);
         }
 
-        ProgressAnnouncer.Text = AppsSelectionRules.Summary(ok, sel.Count, failed, _appsStop);
+        AnnounceTerminal(AppsSelectionRules.Summary(ok, sel.Count, failed, _appsStop));
         AppInstaller.RefreshInstalled(_installApps);
         _appsBusy = false;
         SetActionState(BtnAppsInstall, false, "INSTALAR SELECIONADOS", "INSTALAR SELECIONADOS aplicativos", "PARAR", "PARAR instalação de aplicativos");
