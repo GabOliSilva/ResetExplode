@@ -57,9 +57,8 @@ internal static class Program
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         try
         {
-            var (reply, clientPid) = await HelperPipe.ServeOnceAsync(pipe, key, cts.Token)
+            var (reply, clientPid, identity) = await HelperPipe.ServeOnceAsync(pipe, key, cts.Token)
                 .ConfigureAwait(false);
-            ClientIdentity.Identity? identity = ClientIdentity.Resolve(clientPid);
             Log(logPath, $"resposta={reply} clientePid={clientPid} " +
                 $"clienteExe={identity?.ExecutablePath ?? "?"} clienteSha256={identity?.Sha256Hex ?? "?"}");
             return reply == "pong" ? 0 : 5;
