@@ -307,4 +307,31 @@ public sealed class AccessibilityTests
         Assert.True(launcher.Split("AnnounceTerminal(").Length - 1 >= 5,
             "MainWindow.Launcher.cs perdeu anúncio de desfecho");
     }
+
+    [Fact]
+    public void TarefasLongas_AnunciamInicioCancelamentoERecusa()
+    {
+        // Entre o clique e o primeiro marco (25%) não pode haver silêncio:
+        // início, cancelamento e recusa por outro teste são anunciados na
+        // hora, e o benchmark de disco ganhou marcos como os demais.
+        string raiz = GuardasContencaoTests.RaizPublica();
+        (string Arquivo, int Minimo)[] esperados =
+        {
+            ("MainWindow.xaml.cs", 10), ("MainWindow.Rt.cs", 4),
+            ("MainWindow.Net.cs", 3), ("MainWindow.Disks.cs", 4),
+            ("MainWindow.DiskScan.cs", 4), ("MainWindow.Oc.cs", 3),
+            ("MainWindow.Apps.cs", 3),
+        };
+        foreach (var (arquivo, minimo) in esperados)
+        {
+            string texto = File.ReadAllText(Path.Combine(raiz, arquivo));
+            Assert.True(texto.Split("AnnounceImmediate(").Length - 1 >= minimo,
+                $"{arquivo} perdeu anúncio imediato de início/cancelamento/recusa");
+        }
+        string discos = File.ReadAllText(Path.Combine(raiz, "MainWindow.Disks.cs"));
+        Assert.Contains("AnnounceProgress(\"Benchmark de disco\"", discos);
+        string apps = File.ReadAllText(Path.Combine(raiz, "MainWindow.Apps.cs"));
+        Assert.Contains("DisableKeepingFocus(BtnAppsInstall)", apps);
+        Assert.Contains("EnableRestoringFocus(BtnAppsInstall)", apps);
+    }
 }
