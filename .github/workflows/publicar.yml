@@ -24,7 +24,22 @@ jobs:
           dotnet-version: '8.0.x'
 
       - name: Testes (trava contra release com teste vermelho)
-        run: dotnet test ResetExplode.Tests/ResetExplode.Tests.csproj -c Release -nologo
+        shell: pwsh
+        run: |
+          dotnet test ResetExplode.Tests/ResetExplode.Tests.csproj -c Release -nologo --logger "trx;LogFileName=testes.trx" --results-directory TestResults
+          if ($LASTEXITCODE -ne 0) {
+            $trx = Get-ChildItem TestResults -Filter *.trx -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($trx) {
+              [xml]$x = Get-Content $trx.FullName
+              $ns = @{ t = 'http://microsoft.com/schemas/VisualStudio/TeamTest/2010' }
+              Select-Xml -Xml $x -Namespace $ns -XPath "//t:UnitTestResult[@outcome='Failed']" | ForEach-Object {
+                $n = $_.Node
+                $msg = ($n.Output.ErrorInfo.Message -replace '\s+', ' ')
+                Write-Host "::error title=Teste falhou::$($n.testName) - $msg"
+              }
+            }
+            exit 1
+          }
 
       - name: Publicar (arquivo único, com o .NET embutido)
         run: dotnet publish ResetExplode.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -o dist -nologo
@@ -45,6 +60,48 @@ jobs:
             (Get-FileHash $arquivo -Algorithm SHA256).Hash.ToLower() + "  " + $nome | Out-File SHA256SUMS.txt -Encoding ascii -Append
           }
 
+      - name: Verificar pacotes e hashes antes de publicar
+        shell: pwsh
+        run: |
+          # Nada vazio ou divergente chega à release: cada linha do
+          # SHA256SUMS.txt é recalculada e cada zip precisa conter o exe
+          # e o LEIA-ME.txt.
+          $esperados = @{}
+          foreach ($linha in Get-Content SHA256SUMS.txt) {
+            $partes = $linha -split '  ', 2
+            $esperados[$partes[1]] = $partes[0]
+          }
+          $caminhos = @{
+            "ResetExplode.exe" = "dist/ResetExplode.exe"
+            "ResetExplode-x86.exe" = "dist32/ResetExplode-x86.exe"
+            "ResetExplode.zip" = "ResetExplode.zip"
+            "ResetExplode-x86.zip" = "ResetExplode-x86.zip"
+          }
+          foreach ($nome in $caminhos.Keys) {
+            $caminho = $caminhos[$nome]
+            if (-not (Test-Path $caminho) -or (Get-Item $caminho).Length -eq 0) {
+              Write-Host "::error title=Pacote invalido::$caminho ausente ou vazio"
+              exit 1
+            }
+            $hash = (Get-FileHash $caminho -Algorithm SHA256).Hash.ToLower()
+            if ($esperados[$nome] -ne $hash) {
+              Write-Host "::error title=Hash divergente::$nome nao confere com SHA256SUMS.txt"
+              exit 1
+            }
+          }
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          foreach ($zip in @("ResetExplode.zip", "ResetExplode-x86.zip")) {
+            $arquivo = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path $zip))
+            try {
+              $nomes = $arquivo.Entries | ForEach-Object { $_.Name }
+              if (-not ($nomes -contains "LEIA-ME.txt") -or -not ($nomes -match '\.exe$')) {
+                Write-Host "::error title=Zip incompleto::$zip sem exe ou LEIA-ME.txt"
+                exit 1
+              }
+            } finally { $arquivo.Dispose() }
+          }
+          Write-Host "Pacotes e hashes conferidos."
+
       - name: Atualizar release "latest"
         if: startsWith(github.ref, 'refs/heads/')
         shell: pwsh
@@ -62,3 +119,4 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release create $env:GITHUB_REF_NAME ResetExplode.zip ResetExplode-x86.zip dist/ResetExplode.exe dist32/ResetExplode-x86.exe SHA256SUMS.txt --title "RESET EXPLODE $env:GITHUB_REF_NAME" --generate-notes --latest=false
+
