@@ -103,6 +103,7 @@ public partial class MainWindow
             DrvSet($"Pronto às {DateTime.Now:HH:mm:ss}.", 1);
             AnnounceTerminal("Verificação de drivers concluída.");
         }
+        catch (OperationCanceledException) { DrvSet("Cancelado.", 0); }
         catch (Exception ex) { AppLog.Warn("drivers", "Falha ao verificar drivers de GPU.", ex); DrvSet("Falhou: " + ex.Message, 0); AnnounceTerminal("Verificação de drivers falhou: " + ex.Message); }
         finally { DrvBusy(false); }
     }
@@ -144,6 +145,7 @@ public partial class MainWindow
             DrvSet(r, 1);
             AnnounceTerminal(r);
         }
+        catch (OperationCanceledException) { DrvSet("Cancelado.", 0); }
         catch (Exception ex) { AppLog.Warn("drivers", "Falha ao baixar/instalar driver de GPU.", ex); DrvSet("Falhou: " + ex.Message, 0); AnnounceTerminal("Instalação do driver falhou: " + ex.Message); }
         finally { DrvBusy(false); }
     }
@@ -201,6 +203,7 @@ public partial class MainWindow
             DrvSet(r, 1);
             AnnounceTerminal(r);
         }
+        catch (OperationCanceledException) { DrvSet("Cancelado.", 0); }
         catch (Exception ex) { AppLog.Warn("drivers", "Falha no backup de drivers.", ex); DrvSet("Falhou: " + ex.Message, 0); AnnounceTerminal("Backup de drivers falhou: " + ex.Message); }
         finally { DrvBusy(false); }
     }
