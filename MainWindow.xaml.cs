@@ -341,7 +341,7 @@ public partial class MainWindow : Window
         try
         {
             var list = await Task.Run(UsbCleaner.List);
-            _usbPresent = list.Where(d => d.Present).GroupBy(d => d.InstanceId).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+            _usbPresent = UsbChangeDiff.PresentMap(list);
         }
         catch { }
     }
@@ -354,7 +354,7 @@ public partial class MainWindow : Window
             Marshal.ReadInt32(lParam, 4) == DBT_DEVTYP_VOLUME)
         {
             int mask = Marshal.ReadInt32(lParam, 12); // DEV_BROADCAST_VOLUME.dbcv_unitmask: bit 0 = A:
-            var letters = Enumerable.Range(0, 26).Where(i => (mask & (1 << i)) != 0).Select(i => $"{(char)('A' + i)}:").ToList();
+            var letters = UsbChangeDiff.LettersFromMask(mask);
             _lastVolumeEvent = DateTime.Now;
             OnVolumes(letters, ev == DBT_DEVICEARRIVAL);
         }
@@ -402,30 +402,12 @@ public partial class MainWindow : Window
     {
         List<UsbDevice> list;
         try { list = await Task.Run(UsbCleaner.List); } catch { return; }
-        var present = list.Where(d => d.Present).GroupBy(d => d.InstanceId)
-                          .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
-        var added = present.Values.Where(d => !_usbPresent.ContainsKey(d.InstanceId)).ToList();
-        var removed = _usbPresent.Values.Where(d => !present.ContainsKey(d.InstanceId)).ToList();
-        _usbPresent = present;
+        var diff = UsbChangeDiff.Diff(_usbPresent, list, DateTime.Now, _lastVolumeEvent);
+        _usbPresent = diff.Present;
         if (PageMakerPorts.IsVisible) ScanUsb();
         if (PageMakerDrv.IsVisible) RefreshMakerDevices(); // placa plugada/removida: atualiza o diagnóstico
-
-        // Pendrives já geram aviso de unidade: não repete com o nome genérico "armazenamento em massa".
-        bool volumeJustNow = (DateTime.Now - _lastVolumeEvent).TotalSeconds < 4;
-        static bool Storage(UsbDevice d) => d.Name.Contains("Mass Storage", StringComparison.OrdinalIgnoreCase) ||
-                                            d.Name.Contains("Armazenamento", StringComparison.OrdinalIgnoreCase);
-        // Um dispositivo composto (ex.: Arduino Leonardo) gera vários registros: anuncia o mais descritivo.
-        static UsbDevice? Best(List<UsbDevice> l) =>
-            l.FirstOrDefault(d => d.Port != null) ?? l.FirstOrDefault(d => d.Maker != null) ??
-            l.FirstOrDefault(d => !d.Name.Contains("Composite", StringComparison.OrdinalIgnoreCase) &&
-                                  !d.Name.Contains("Hub", StringComparison.OrdinalIgnoreCase)) ?? l.FirstOrDefault();
-
-        added = added.Where(d => !Storage(d)).ToList();
-        removed = removed.Where(d => !Storage(d)).ToList();
-        if (!volumeJustNow && Best(added) is { } a)
-            Toast("Dispositivo USB conectado", a.Name + (a.Maker != null && !a.Name.Contains(a.Maker) ? $" · {a.Maker}" : ""), "");
-        else if (!volumeJustNow && Best(removed) is { } r)
-            Toast("Dispositivo USB desconectado", r.Name, "");
+        if (diff.ToastTitle != null && diff.ToastText != null)
+            Toast(diff.ToastTitle, diff.ToastText, "");
     }
 
     // ---------------- Placa de vídeo ----------------
