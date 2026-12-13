@@ -100,9 +100,12 @@ public partial class MainWindow
 
     private void RebuildLightList()
     {
-        var keep = _lightVms.Where(v => !v.Selected).Select(v => v.Device.Key).ToHashSet();
-        _lightVms = _devsByBackend.Values.SelectMany(x => x)
-            .Select(d => new LightDeviceVm { Device = d, Selected = !keep.Contains(d.Key) }).ToList();
+        var devices = _devsByBackend.Values.SelectMany(x => x).ToList();
+        var selected = IntegPresentation.SelectedAfterRebuild(
+            _lightVms.Select(v => (v.Device.Key, v.Selected)),
+            devices.Select(d => d.Key).ToList());
+        _lightVms = devices
+            .Select((d, i) => new LightDeviceVm { Device = d, Selected = selected[i] }).ToList();
         LightDevices.ItemsSource = _lightVms;
         LightDevicesHint.Text = IntegPresentation.DevicesHint(
             _lightVms.Count, _lightVms.Sum(v => v.Device.LedCount));
@@ -207,22 +210,18 @@ public partial class MainWindow
     {
         try
         {
-            var dirs = new List<string>
-            {
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "OpenRGB"),
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "OpenRGB"),
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "OpenRGB"),
-            };
-            foreach (var baseDir in new[] { Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) + "\\Downloads",
-                                            Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory) })
-            {
-                if (!Directory.Exists(baseDir)) continue;
-                foreach (var sub in Directory.GetDirectories(baseDir, "OpenRGB*"))
-                {
-                    dirs.Add(sub);
-                    dirs.AddRange(Directory.GetDirectories(sub));
-                }
-            }
+            static List<(string, IReadOnlyList<string>)> FoundIn(string baseDir) =>
+                Directory.Exists(baseDir)
+                    ? Directory.GetDirectories(baseDir, "OpenRGB*")
+                        .Select(sub => (sub, (IReadOnlyList<string>)Directory.GetDirectories(sub)))
+                        .ToList()
+                    : new List<(string, IReadOnlyList<string>)>();
+            var dirs = IntegPresentation.OpenRgbCandidateDirs(
+                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                FoundIn(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) + "\\Downloads"),
+                FoundIn(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory)));
             foreach (var d in dirs)
             {
                 string exe = Path.Combine(d, "OpenRGB.exe");
@@ -355,12 +354,8 @@ public partial class MainWindow
 
     // ---------------- Efeitos ----------------
 
-    private float? GpuTemperature()
-    {
-        var r = _monitor.Rows.Where(x => (x.HardwareType is HardwareType.GpuNvidia or HardwareType.GpuAmd or HardwareType.GpuIntel)
-                                         && x.Type == SensorType.Temperature && x.RawValue is > 0).ToList();
-        return (r.FirstOrDefault(x => x.Name.Contains("Core")) ?? r.FirstOrDefault())?.RawValue;
-    }
+    private float? GpuTemperature() =>
+        IntegPresentation.PickGpuTemperature(_monitor.Rows);
 
     /// <summary>Valor ao vivo que dirige o efeito (temperatura ou carga), já suavizado. Null se o sensor não responde.</summary>
     private float? LiveValue()
