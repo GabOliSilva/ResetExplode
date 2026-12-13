@@ -598,6 +598,8 @@
                                    Style="{StaticResource Sub}" TextWrapping="Wrap"/>
                         <CheckBox x:Name="ChkThermalAlerts" Content="Alertas de temperatura sustentada (CPU 95 °C / GPU 88 °C por 30 s)"
                                   Margin="0,10,0,0" Click="ThermalAlerts_Changed"/>
+                        <CheckBox x:Name="ChkBatteryAlerts" Content="Alertas de bateria (carga baixa fora da tomada e desgaste)"
+                                  Margin="0,6,0,0" Click="BatteryAlerts_Changed"/>
                         <TextBlock x:Name="HistorySummary" Foreground="{DynamicResource Muted}" FontSize="13" AutomationProperties.LiveSetting="Polite"
                                    TextWrapping="Wrap" Margin="0,14,0,14"/>
                         <WrapPanel Margin="0,0,0,16">
