@@ -1,10 +1,16 @@
 name: Publicar
 
 # Publicação MANUAL (workflow_dispatch): nada é publicado automaticamente.
-# Rodando a partir de uma branch (ex.: main), gera o ResetExplode.exe e atualiza a release "latest".
-# Rodando a partir de uma tag (ex.: v0.18), gera a release fixa dessa versão.
+# Rodando a partir da branch main, gera o ResetExplode.exe e atualiza a release "latest".
+# Rodando a partir de uma tag da versão (ex.: v0.17 ou v0.17.0), gera a release fixa dessa versão.
+# Qualquer outra branch é recusada, e é preciso digitar PUBLICAR para confirmar.
 on:
   workflow_dispatch:
+    inputs:
+      confirmar:
+        description: 'Digite PUBLICAR para confirmar a publicação manual'
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -22,6 +28,33 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
+
+      - name: Conferir confirmação, origem e versão
+        shell: pwsh
+        env:
+          CONFIRMAR: ${{ inputs.confirmar }}
+        run: |
+          if ($env:CONFIRMAR -ne "PUBLICAR") {
+            Write-Host "::error title=Confirmacao ausente::Digite PUBLICAR no campo de confirmacao para publicar."
+            exit 1
+          }
+          $versao = ([xml](Get-Content ResetExplode.csproj)).Project.PropertyGroup.Version |
+            Where-Object { $_ } | Select-Object -First 1
+          if (-not $versao) { Write-Host "::error title=Versao ausente::Version nao encontrada no csproj."; exit 1 }
+          $curta = ($versao -split '\.')[0..1] -join '.'
+          if ($env:GITHUB_REF -eq "refs/heads/main") {
+            Write-Host "Publicando latest a partir da main, versao $versao, commit $env:GITHUB_SHA."
+          } elseif ($env:GITHUB_REF -like "refs/tags/*") {
+            if ($env:GITHUB_REF_NAME -ne "v$versao" -and $env:GITHUB_REF_NAME -ne "v$curta") {
+              Write-Host "::error title=Tag divergente::Tag $env:GITHUB_REF_NAME nao bate com a versao $versao do csproj."
+              exit 1
+            }
+            Write-Host "Publicando a tag $env:GITHUB_REF_NAME, versao $versao, commit $env:GITHUB_SHA."
+          } else {
+            Write-Host "::error title=Origem recusada::Publique apenas a partir da main ou de uma tag da versao (atual: $env:GITHUB_REF)."
+            exit 1
+          }
+          "VERSAO=$versao" | Out-File $env:GITHUB_ENV -Encoding utf8 -Append
 
       - name: Testes (trava contra release com teste vermelho)
         shell: pwsh
@@ -51,9 +84,13 @@ jobs:
         shell: pwsh
         run: |
           Copy-Item LEIA-ME.txt dist/LEIA-ME.txt
-          Compress-Archive -Path dist/ResetExplode.exe, dist/LEIA-ME.txt -DestinationPath ResetExplode.zip
+          Copy-Item LICENSE dist/LICENSE.txt
+          Compress-Archive -Path dist/ResetExplode.exe, dist/LEIA-ME.txt, dist/LICENSE.txt -DestinationPath ResetExplode.zip
           Copy-Item dist32/ResetExplode.exe dist32/ResetExplode-x86.exe
-          Compress-Archive -Path dist32/ResetExplode-x86.exe, dist/LEIA-ME.txt -DestinationPath ResetExplode-x86.zip
+          Compress-Archive -Path dist32/ResetExplode-x86.exe, dist/LEIA-ME.txt, dist/LICENSE.txt -DestinationPath ResetExplode-x86.zip
+          # Notas da release com versão e commit, para conferir a origem do pacote.
+          $cabecalho = "Versao $env:VERSAO - commit $env:GITHUB_SHA`nConfira o download com o SHA256SUMS.txt desta release (Get-FileHash no PowerShell).`n`n"
+          ($cabecalho + (Get-Content NOVIDADES.md -Raw)) | Out-File NOTAS-RELEASE.md -Encoding utf8
           # SHA-256 de cada arquivo publicado (exes e zips), para conferir o download (veja SECURITY.md)
           foreach ($arquivo in @("dist/ResetExplode.exe", "dist32/ResetExplode-x86.exe", "ResetExplode.zip", "ResetExplode-x86.zip")) {
             $nome = Split-Path $arquivo -Leaf
@@ -93,24 +130,38 @@ jobs:
           foreach ($zip in @("ResetExplode.zip", "ResetExplode-x86.zip")) {
             $arquivo = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path $zip))
             try {
-              $nomes = $arquivo.Entries | ForEach-Object { $_.Name }
-              if (-not ($nomes -contains "LEIA-ME.txt") -or -not ($nomes -match '\.exe$')) {
-                Write-Host "::error title=Zip incompleto::$zip sem exe ou LEIA-ME.txt"
+              $nomes = @($arquivo.Entries | ForEach-Object { $_.Name })
+              $exeEsperado = if ($zip -like "*x86*") { "ResetExplode-x86.exe" } else { "ResetExplode.exe" }
+              $esperadosZip = @($exeEsperado, "LEIA-ME.txt", "LICENSE.txt")
+              if ($nomes.Count -ne $esperadosZip.Count -or
+                  @($esperadosZip | Where-Object { $nomes -notcontains $_ }).Count -gt 0) {
+                Write-Host "::error title=Zip incompleto::$zip contem $($nomes -join ', '); esperado $($esperadosZip -join ', ')"
                 exit 1
               }
             } finally { $arquivo.Dispose() }
           }
-          Write-Host "Pacotes e hashes conferidos."
+          # Arquitetura do executavel (PE): x64 = 0x8664, x86 = 0x14c.
+          foreach ($par in @(@("dist/ResetExplode.exe", 0x8664), @("dist32/ResetExplode-x86.exe", 0x14c))) {
+            $bytes = [System.IO.File]::ReadAllBytes((Resolve-Path $par[0]))
+            $pe = [System.BitConverter]::ToInt32($bytes, 0x3c)
+            $maquina = [System.BitConverter]::ToUInt16($bytes, $pe + 4)
+            if ($maquina -ne $par[1]) {
+              Write-Host "::error title=Arquitetura divergente::$($par[0]) maquina 0x$($maquina.ToString('x')), esperado 0x$($par[1].ToString('x'))"
+              exit 1
+            }
+          }
+          Write-Host "Pacotes, hashes e arquiteturas conferidos."
 
       - name: Atualizar release "latest"
-        if: startsWith(github.ref, 'refs/heads/')
+        if: github.ref == 'refs/heads/main'
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          $sha = "$env:GITHUB_SHA".Substring(0, 7)
-          gh release delete latest --cleanup-tag --yes
-          gh release create latest ResetExplode.zip ResetExplode-x86.zip dist/ResetExplode.exe dist32/ResetExplode-x86.exe SHA256SUMS.txt --target $env:GITHUB_SHA --latest --title "RESET EXPLODE (versão mais recente)" --notes-file NOVIDADES.md
+          gh release view latest --json tagName | Out-Null
+          if ($LASTEXITCODE -eq 0) { gh release delete latest --cleanup-tag --yes }
+          else { Write-Host "Sem release latest anterior para remover." }
+          gh release create latest ResetExplode.zip ResetExplode-x86.zip dist/ResetExplode.exe dist32/ResetExplode-x86.exe SHA256SUMS.txt --target $env:GITHUB_SHA --latest --title "RESET EXPLODE $env:VERSAO (versão mais recente)" --notes-file NOTAS-RELEASE.md
 
       - name: Release da versão (tag)
         if: startsWith(github.ref, 'refs/tags/')
@@ -118,5 +169,5 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create $env:GITHUB_REF_NAME ResetExplode.zip ResetExplode-x86.zip dist/ResetExplode.exe dist32/ResetExplode-x86.exe SHA256SUMS.txt --title "RESET EXPLODE $env:GITHUB_REF_NAME" --generate-notes --latest=false
+          gh release create $env:GITHUB_REF_NAME ResetExplode.zip ResetExplode-x86.zip dist/ResetExplode.exe dist32/ResetExplode-x86.exe SHA256SUMS.txt --title "RESET EXPLODE $env:GITHUB_REF_NAME" --notes-file NOTAS-RELEASE.md --latest=false
 
