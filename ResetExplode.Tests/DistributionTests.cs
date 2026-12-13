@@ -121,6 +121,48 @@ public sealed class DistributionTests
     }
 
     [Fact]
+    public void DriversEmbutidos_ManifestoConfereComOsArquivos()
+    {
+        // Manifesto SHA-256 dos 41 arquivos de driver: trocar, corromper,
+        // acrescentar ou remover qualquer arquivo sem atualizar o
+        // manifesto quebra o CI. Só .inf/.cat/.sys/.dll podem embarcar.
+        string pasta = Path.Combine(Raiz, "Drivers");
+        var esperado = File.ReadAllLines(Path.Combine(pasta, "SHA256SUMS.txt"))
+            .Where(l => l.Trim().Length > 0)
+            .Select(l => l.Split("  ", 2))
+            .ToDictionary(p => p[1], p => p[0]);
+        var arquivos = Directory.GetFiles(pasta, "*", SearchOption.AllDirectories)
+            .Select(f => Path.GetRelativePath(pasta, f).Replace('\\', '/'))
+            .Where(f => f is not ("LEIA-ME.md" or "SHA256SUMS.txt"))
+            .ToArray();
+        Assert.Equal(esperado.Keys.OrderBy(k => k), arquivos.OrderBy(k => k));
+        foreach (string rel in arquivos)
+        {
+            Assert.Contains(Path.GetExtension(rel).ToLowerInvariant(),
+                new[] { ".inf", ".cat", ".sys", ".dll" });
+            using var sha = System.Security.Cryptography.SHA256.Create();
+            using var fs = File.OpenRead(Path.Combine(pasta, rel));
+            string hash = Convert.ToHexString(sha.ComputeHash(fs)).ToLowerInvariant();
+            Assert.Equal(esperado[rel], hash);
+        }
+    }
+
+    [Fact]
+    public void DriversEmbutidos_QuatroChipsComInfEVersao()
+    {
+        // Se o LogicalName do csproj divergir do prefixo Drivers/, o chip
+        // some da tela em silêncio: aqui os 4 pacotes precisam aparecer.
+        var bundled = MakerDrivers.Bundled(Array.Empty<SerialDriverPackage>());
+        Assert.Equal(4, bundled.Count);
+        foreach (var b in bundled)
+        {
+            Assert.NotEmpty(b.Files);
+            Assert.Contains(".inf", b.Files, StringComparison.OrdinalIgnoreCase);
+            Assert.NotEmpty(b.Version);
+        }
+    }
+
+    [Fact]
     public void Publicacao_AtestaProvenienciaNoJobRelease()
     {
         string publicar = Ler(".github", "workflows", "publicar.yml");

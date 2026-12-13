@@ -22,5 +22,8 @@ SHA-256 dos arquivos baixados:
 Do pacote CP210x ficaram só o `.inf`, o `.cat` e os `.sys` por arquitetura; do FTDI, só `.inf`, `.cat`, `.sys` e `.dll`
 (sem os `.lib`/`.h` de desenvolvimento). Nenhum arquivo foi alterado, então as assinaturas continuam válidas.
 
-Para incluir outro chip (ex.: Prolific): crie a pasta com os arquivos do pacote oficial (sem o instalador `.exe`)
-e confira se `MakerDrivers.Chips` aponta para ela no campo `Bundle`. O `.csproj` embute tudo em `Drivers\` automaticamente.
+Para incluir outro chip (ex.: Prolific): crie a pasta com os arquivos do pacote oficial (sem o instalador `.exe`),
+confira se `MakerDrivers.Chips` aponta para ela no campo `Bundle` e regenere `SHA256SUMS.txt` nesta pasta
+(um SHA-256 por arquivo, caminho relativo com `/`): o CI confere o manifesto contra os arquivos e reprova
+qualquer troca, acréscimo ou remoção sem atualização. O `.csproj` embute tudo em `Drivers\` automaticamente
+(exceto `.md`/`.txt`, então o manifesto não embarca).
