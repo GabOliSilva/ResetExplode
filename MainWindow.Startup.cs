@@ -29,33 +29,30 @@ public partial class MainWindow
     {
         if (sender is not CheckBox { Tag: StartupEntry item } box) return;
         bool turnOn = box.IsChecked == true;
-        if (item.Machine && !RequireAdmin(AdminAction.ToggleMachineStartup)) { box.IsChecked = item.Enabled; return; }
+        if (StartupPresentation.NeedsAdmin(item.Machine) && !RequireAdmin(AdminAction.ToggleMachineStartup)) { box.IsChecked = item.Enabled; return; }
         try
         {
             StartupManager.SetEnabled(item, turnOn);
             StartupResult.Text = StartupPresentation.ToggleResult(item.Name, turnOn);
         }
-        catch (Exception ex) { StartupResult.Text = $"{item.Name}: falhou ({ex.Message})."; }
+        catch (Exception ex) { StartupResult.Text = StartupPresentation.ToggleFailed(item.Name, ex.Message); }
         ScanStartup();
     }
 
     private void StartupRemove_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not FrameworkElement { Tag: StartupEntry item }) return;
-        if (item.Machine && !RequireAdmin(AdminAction.RemoveMachineStartup)) return;
-        var r = MessageBox.Show($"Remover \"{item.Name}\" da inicialização do Windows?\n\n{item.Command}\n\n" +
-                                "O programa continua instalado, só deixa de abrir sozinho. " +
-                                "Dá para desfazer em \"Restaurar removidos\".\n\n" +
-                                "Se só quiser testar, prefira desligar o interruptor.",
+        if (StartupPresentation.NeedsAdmin(item.Machine) && !RequireAdmin(AdminAction.RemoveMachineStartup)) return;
+        var r = MessageBox.Show(StartupPresentation.RemoveConfirm(item.Name, item.Command),
                                 "Inicialização", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (r != MessageBoxResult.Yes) return;
         try
         {
             _settings.StartupRemoved.Add(StartupManager.Remove(item));
             _settings.Save();
-            StartupResult.Text = $"{item.Name} removido da inicialização.";
+            StartupResult.Text = StartupPresentation.RemoveResult(item.Name);
         }
-        catch (Exception ex) { StartupResult.Text = $"{item.Name}: não foi possível remover ({ex.Message})."; }
+        catch (Exception ex) { StartupResult.Text = StartupPresentation.RemoveFailed(item.Name, ex.Message); }
         ScanStartup();
     }
 
@@ -63,10 +60,8 @@ public partial class MainWindow
     {
         var removed = _settings.StartupRemoved;
         if (removed.Count == 0) return;
-        if (removed.Any(b => b.Machine) && !RequireAdmin(AdminAction.RestoreMachineStartup)) return;
-        string names = string.Join("\n", removed.Take(12).Select(b => $"  • {b.Name}"))
-                       + (removed.Count > 12 ? $"\n  … e mais {removed.Count - 12}" : "");
-        var r = MessageBox.Show($"Devolver {removed.Count} programas à inicialização do Windows?\n\n{names}",
+        if (StartupPresentation.RestoreNeedsAdmin(removed.Select(b => b.Machine)) && !RequireAdmin(AdminAction.RestoreMachineStartup)) return;
+        var r = MessageBox.Show(StartupPresentation.RestoreConfirm(removed.Select(b => b.Name).ToList()),
                                 "Inicialização", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (r != MessageBoxResult.Yes) return;
 
@@ -77,7 +72,7 @@ public partial class MainWindow
             catch (Exception ex) { failed.Add($"{b.Name} ({ex.Message})"); }
         }
         _settings.Save();
-        StartupResult.Text = failed.Count == 0 ? "Programas restaurados." : $"Não restaurados: {string.Join("; ", failed)}";
+        StartupResult.Text = StartupPresentation.RestoreResult(failed);
         ScanStartup();
     }
 }
