@@ -50,7 +50,7 @@ public partial class MainWindow
     private async void BtnAppsInstall_Click(object sender, RoutedEventArgs e)
     {
         if (_installApps == null) return;
-        if (_appsBusy) { _appsStop = true; BtnAppsInstall.IsEnabled = false; AppsStatus.Text = AppsSelectionRules.StoppingText; return; }
+        if (_appsBusy) { _appsStop = true; BtnAppsInstall.IsEnabled = false; System.Windows.Automation.AutomationProperties.SetName(BtnAppsInstall, "PARANDO instalação de aplicativos"); AppsStatus.Text = AppsSelectionRules.StoppingText; return; }
 
         var sel = _installApps.Where(a => AppsSelectionRules.InQueue(a.Selected, a.Installed)).ToList();
         if (sel.Count == 0) { AppsStatus.Text = AppsSelectionRules.NoneSelectedText; return; }
