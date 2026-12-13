@@ -593,7 +593,7 @@ public partial class MainWindow : Window
         foreach (var rb in OvCornerPanel.Children.OfType<RadioButton>())
             rb.IsChecked = (string)rb.Tag == _settings.OverlayCorner;
         foreach (var rb in OvScalePanel.Children.OfType<RadioButton>())
-            rb.IsChecked = Math.Abs(double.Parse((string)rb.Tag, CultureInfo.InvariantCulture) - _settings.OverlayScale) < 0.01;
+            rb.IsChecked = Math.Abs(UiTagParsing.DoubleOr(rb.Tag as string, -1) - _settings.OverlayScale) < 0.01;
         BuildOverlayPicker();
         _overlayReady = true;
         UpdateOverlayStatus(null);
@@ -661,7 +661,7 @@ public partial class MainWindow : Window
             BnSessionStatus.Text = "Análise cancelada.";
             return;
         }
-        int minutes = int.Parse(CheckedTag(BnDurationPanel) ?? "1");
+        int minutes = UiTagParsing.IntOr(CheckedTag(BnDurationPanel), 1);
         _bnSession = new BottleneckSession { Duration = TimeSpan.FromMinutes(minutes) };
         BnResult.Visibility = Visibility.Collapsed;
         BtnBnSession.Content = "CANCELAR";
@@ -1165,11 +1165,11 @@ public partial class MainWindow : Window
         if (_gameBenchRunning) { _gpuBench?.Cancel(); return; }
         if (AnyBenchRunning || TestRunning) { GbStatus.Text = "Termine o outro teste antes."; return; }
 
-        var size = (CheckedTag(GbResPanel) ?? "1920x1080").Split('x').Select(int.Parse).ToArray();
-        int secs = int.Parse(CheckedTag(GbDurPanel) ?? "60");
+        var size = UiTagParsing.Resolution(CheckedTag(GbResPanel), 1920, 1080);
+        int secs = UiTagParsing.IntOr(CheckedTag(GbDurPanel), 60);
         _gpuBench = new GpuGameBench
         {
-            Width = size[0], Height = size[1], Duration = TimeSpan.FromSeconds(secs),
+            Width = size.Width, Height = size.Height, Duration = TimeSpan.FromSeconds(secs),
             AdapterName = _gpus.Count > 0 ? _gpus[0].Name : ""
         };
         SetGameBenchRunning(BtnGpuBench, true);
@@ -1179,7 +1179,7 @@ public partial class MainWindow : Window
         {
             GbFpsNow.Text = bench.CurrentFps > 0 ? $"{bench.CurrentFps:0}" : "—";
             GbProgress.ScaleX = bench.Progress;
-            GbStatus.Text = $"Rodando · {size[0]}x{size[1]} · {bench.Progress:P0}";
+            GbStatus.Text = $"Rodando · {size.Width}x{size.Height} · {bench.Progress:P0}";
         }, Dispatcher);
         timer.Start();
         _gpuBenchActive = true;
@@ -1221,7 +1221,7 @@ public partial class MainWindow : Window
         if (_gameBenchRunning) { _gameBenchCts?.Cancel(); return; }
         if (AnyBenchRunning || TestRunning) { SimStatus.Text = "Termine o outro teste antes."; return; }
 
-        int secs = int.Parse(CheckedTag(SimDurPanel) ?? "20");
+        int secs = UiTagParsing.IntOr(CheckedTag(SimDurPanel), 20);
         _simBitmap ??= new System.Windows.Media.Imaging.WriteableBitmap(SimView, SimView, 96, 96, PixelFormats.Bgra32, null);
         if (_simPixels.Length == 0) _simPixels = new int[SimView * SimView];
         SimImage.Source = _simBitmap;
@@ -1417,7 +1417,7 @@ public partial class MainWindow : Window
     {
         if (!_overlayReady) return;
         _settings.OverlayCorner = CheckedTag(OvCornerPanel) ?? "TL";
-        _settings.OverlayScale = double.Parse(CheckedTag(OvScalePanel) ?? "1", CultureInfo.InvariantCulture);
+        _settings.OverlayScale = UiTagParsing.DoubleOr(CheckedTag(OvScalePanel), 1);
         _settings.Save();
         ApplyOverlayOptions();
     }
@@ -1543,7 +1543,7 @@ public partial class MainWindow : Window
             if (r != MessageBoxResult.Yes) return;
         }
 
-        double fraction = double.Parse(CheckedTag(RamFractionPanel) ?? "0.6", CultureInfo.InvariantCulture);
+        double fraction = UiTagParsing.DoubleOr(CheckedTag(RamFractionPanel), 0.6);
 
         _stressDuration = TimeSpan.FromMinutes(minutes);
         _stressStart = DateTime.Now;
@@ -1558,14 +1558,14 @@ public partial class MainWindow : Window
         if (gpu)
         {
             string res = CheckedTag(GpuResPanel) ?? "1920x1080";
-            int msaa = int.Parse(CheckedTag(GpuMsaaPanel) ?? "4");
-            var intensity = (CheckedTag(GpuIntensityPanel) ?? "128,48").Split(',').Select(int.Parse).ToArray();
+            int msaa = UiTagParsing.IntOr(CheckedTag(GpuMsaaPanel), 4);
+            var intensity = UiTagParsing.Pair(CheckedTag(GpuIntensityPanel), 128, 48);
             bool full = res == "full";
-            var size = full ? new[] { 0, 0 } : res.Split('x').Select(int.Parse).ToArray();
+            var size = full ? (Width: 0, Height: 0) : UiTagParsing.Resolution(res, 1920, 1080);
             _burn.Start(new GpuBurnSettings
             {
-                Fullscreen = full, Width = size[0], Height = size[1], Msaa = msaa,
-                Shells = intensity[0], Iterations = intensity[1],
+                Fullscreen = full, Width = size.Width, Height = size.Height, Msaa = msaa,
+                Shells = intensity.First, Iterations = intensity.Second,
                 AdapterName = _gpus.Count > 0 ? _gpus[0].Name : ""
             });
             _gpuBurnOn = true;
