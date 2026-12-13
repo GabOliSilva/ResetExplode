@@ -20,16 +20,14 @@ public sealed class StressTester
     /// <param name="ramFraction">Fração da memória livre a usar (0.1 a 0.9).</param>
     public void Start(bool cpu, bool ram, double ramFraction = 0.6)
     {
-        if (Running) return;
+        if (Running || (!cpu && !ram)) return;
         _cts = new CancellationTokenSource();
         var token = _cts.Token;
         Interlocked.Exchange(ref _memErrors, 0);
         Interlocked.Exchange(ref _memPasses, 0);
         MemoryAllocatedBytes = 0;
 
-        int cpuThreads = Environment.ProcessorCount;
-        // Com RAM ativa, reserva um thread para o worker de memória.
-        if (cpu && ram && cpuThreads > 1) cpuThreads--;
+        int cpuThreads = CpuThreadCount(cpu, ram, Environment.ProcessorCount);
 
         if (cpu)
             for (int i = 0; i < cpuThreads; i++)
@@ -40,9 +38,7 @@ public sealed class StressTester
 
         if (ram)
         {
-            long bytes = (long)(FreePhysicalMemory() * Math.Clamp(ramFraction, 0.1, 0.9));
-            // Versão de 32 bits: o processo só enxerga ~2 GB de memória; passar disso derrubaria o programa.
-            if (!Environment.Is64BitProcess) bytes = Math.Min(bytes, 1L << 30);
+            long bytes = RamBytes(FreePhysicalMemory(), ramFraction, Environment.Is64BitProcess);
             MemoryAllocatedBytes = bytes;
             StartThread(() => RamWorker(token, bytes), "Stress RAM");
         }
@@ -101,7 +97,7 @@ public sealed class StressTester
             long allocated = 0;
             try
             {
-                while (allocated + chunkLongs * 8L <= totalBytes && !token.IsCancellationRequested)
+                while (chunks.Count < RamBlockCount(totalBytes) && !token.IsCancellationRequested)
                 {
                     chunks.Add(new long[chunkLongs]);
                     allocated += chunkLongs * 8L;
@@ -121,14 +117,12 @@ public sealed class StressTester
                 long pattern = unchecked((long)(pass * 0x9E3779B97F4A7C15UL));
                 foreach (var c in chunks)
                 {
-                    for (int i = 0; i < c.Length; i++) c[i] = pattern ^ i;
+                    FillPattern(c, pattern);
                     if (token.IsCancellationRequested) return;
                 }
                 foreach (var c in chunks)
                 {
-                    long errs = 0;
-                    for (int i = 0; i < c.Length; i++)
-                        if (c[i] != (pattern ^ i)) errs++;
+                    long errs = CountPatternErrors(c, pattern);
                     if (errs > 0) Interlocked.Add(ref _memErrors, errs);
                     if (token.IsCancellationRequested) return;
                 }
@@ -151,5 +145,40 @@ public sealed class StressTester
         }
         catch { }
         return 1L << 30;
+    }
+
+    // ---------------- Regras puras (testáveis sem gerar carga) ----------------
+
+    /// <summary>Threads de CPU; com RAM ativa, reserva um para o worker de memória.</summary>
+    internal static int CpuThreadCount(bool cpu, bool ram, int processorCount)
+    {
+        if (!cpu || processorCount <= 0) return 0;
+        return ram && processorCount > 1 ? processorCount - 1 : processorCount;
+    }
+
+    /// <summary>Bytes de RAM a alocar: fração limitada a 0,1–0,9 (NaN usa o padrão 0,6) e teto de 1 GiB em 32 bits.</summary>
+    internal static long RamBytes(long freeBytes, double ramFraction, bool is64Bit)
+    {
+        if (freeBytes <= 0) return 0;
+        double fraction = double.IsFinite(ramFraction) ? Math.Clamp(ramFraction, 0.1, 0.9) : 0.6;
+        long bytes = (long)(freeBytes * fraction);
+        return is64Bit ? bytes : Math.Min(bytes, 1L << 30);
+    }
+
+    /// <summary>Blocos de 128 MiB que cabem no total pedido.</summary>
+    internal static long RamBlockCount(long totalBytes) =>
+        totalBytes <= 0 ? 0 : totalBytes / (128L << 20);
+
+    internal static void FillPattern(long[] chunk, long pattern)
+    {
+        for (int i = 0; i < chunk.Length; i++) chunk[i] = pattern ^ i;
+    }
+
+    internal static long CountPatternErrors(long[] chunk, long pattern)
+    {
+        long errs = 0;
+        for (int i = 0; i < chunk.Length; i++)
+            if (chunk[i] != (pattern ^ i)) errs++;
+        return errs;
     }
 }
