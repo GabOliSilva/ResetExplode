@@ -286,11 +286,6 @@ public static class DiskHealth
         };
     }
 
-    internal static string FmtSize(long b)
-    {
-        double v = b; string[] u = { "B", "KB", "MB", "GB", "TB" }; int i = 0;
-        while (v >= 1000 && i < u.Length - 1) { v /= 1000; i++; }
-        return b > 0 ? $"{v:0.#} {u[i]}" : "";
-    }
+    internal static string FmtSize(long b) => ByteSize.Decimal(b);
 }
 
