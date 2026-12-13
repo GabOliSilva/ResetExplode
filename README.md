@@ -1,4 +1,4 @@
-# RESET EXPLODE — v0.17
+﻿# RESET EXPLODE — v0.17
 
 > **Projeto original:** RESET EXPLODE, de Gustavo — [github.com/GustavoReset/ResetExplode](https://github.com/GustavoReset/ResetExplode).
 > Este repositório é um fork de modernização; nenhuma release é publicada automaticamente a partir dele.
@@ -173,7 +173,7 @@ dotnet run
 ```
 O app abre sem administrador e só pede elevação, com confirmação, nas ações que precisam.
 Para levar a outro PC: dê dois cliques em `publicar.bat`. Ele gera `..\ResetExplode-dist\` com o executável
-(arquivo único, com o .NET embutido), `LEIA-ME.txt`, `LICENSE.txt` e `SHA256SUMS.txt` — o mesmo conteúdo do
+(arquivo único, com o .NET embutido), `LEIA-ME.txt`, `LICENSE.txt`, `THIRD-PARTY-NOTICES.txt` e `SHA256SUMS.txt` — o mesmo conteúdo do
 pacote da release. Com `publicar.bat x86`, gera `ResetExplode-x86.exe`. No outro PC só é preciso instalar o
 PawnIO. Rode de novo após cada alteração no código.
 
