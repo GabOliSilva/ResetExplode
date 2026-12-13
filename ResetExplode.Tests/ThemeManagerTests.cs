@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Xml.Linq;
 using System.Windows.Media;
 using Xunit;
 
@@ -67,6 +68,49 @@ public sealed class ThemeManagerTests
         // Texto secundário também precisa ser legível sobre o fundo.
         Assert.True(Contrast(Parse(byKey["Muted"].Dark), Parse(byKey["Bg"].Dark)) >= 4.5);
         Assert.True(Contrast(Parse(byKey["Muted"].Light), Parse(byKey["Bg"].Light)) >= 4.5);
+    }
+
+    [Fact]
+    public void Palette_TextosTemContrasteAASobreTodasAsSuperficies()
+    {
+        var byKey = ThemeManager.Palette
+            .Where(p => p.Key is string)
+            .ToDictionary(p => (string)p.Key);
+        // Texto principal, secundário e apagado sobre fundo, painel, cartão
+        // e hover, nos dois modos: WCAG AA para texto normal pede 4.5:1.
+        foreach (string text in new[] { "Fg", "Muted", "Faint" })
+        foreach (string surface in new[] { "Bg", "Panel", "Card", "Hover" })
+        {
+            Assert.True(Contrast(Parse(byKey[text].Dark), Parse(byKey[surface].Dark)) >= 4.5,
+                $"{text} escuro sobre {surface}");
+            Assert.True(Contrast(Parse(byKey[text].Light), Parse(byKey[surface].Light)) >= 4.5,
+                $"{text} claro sobre {surface}");
+        }
+        // Texto sobre botão primário (Ink sobre Fg) também.
+        Assert.True(Contrast(Parse(byKey["Ink"].Dark), Parse(byKey["Fg"].Dark)) >= 4.5);
+        Assert.True(Contrast(Parse(byKey["Ink"].Light), Parse(byKey["Fg"].Light)) >= 4.5);
+    }
+
+    [Fact]
+    public void Palette_XamlConfereComOPadraoEscuro()
+    {
+        // A paleta vive duplicada (Theme.xaml e ThemeManager.Palette): sem
+        // esta guarda, o XAML pode divergir em silêncio do que é testado.
+        string raiz = GuardasContencaoTests.RaizPublica();
+        XDocument theme = XDocument.Load(Path.Combine(raiz, "Theme.xaml"));
+        XNamespace xaml = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
+        XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+        var brushes = theme.Descendants(xaml + "SolidColorBrush")
+            .Where(e => e.Attribute(x + "Key")?.Value is string)
+            .ToDictionary(
+                e => e.Attribute(x + "Key")!.Value,
+                e => e.Attribute("Color")!.Value);
+        foreach ((object key, string dark, _) in ThemeManager.Palette)
+        {
+            if (key is not string name) continue;
+            Assert.True(brushes.TryGetValue(name, out string? color), name);
+            Assert.Equal(dark, color, ignoreCase: true);
+        }
     }
 
     [Fact]
