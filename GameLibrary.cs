@@ -190,7 +190,7 @@ public static class SteamInfo
             if (p != null) p = Path.GetFullPath(p.Replace('/', '\\'));
             if (p != null && Directory.Exists(p)) return p;
         }
-        catch { }
+        catch (Exception ex) { AppLog.WarnOnce("jogos", "Falha ao ler o caminho da Steam no registro.", ex); }
         string def = @"C:\Program Files (x86)\Steam";
         return Directory.Exists(def) ? def : null;
     }
@@ -212,7 +212,7 @@ public static class SteamInfo
                     }
             }
         }
-        catch { }
+        catch (Exception ex) { AppLog.WarnOnce("jogos", "Falha ao ler as pastas de biblioteca da Steam.", ex); }
         return list;
     }
 
@@ -248,7 +248,11 @@ public static class SteamInfo
             if (f == null) return null;
             return AppsNode(Vdf.Parse(File.ReadAllText(f)), false)?.Child(appId)?.Get("LaunchOptions");
         }
-        catch { return null; }
+        catch (Exception ex)
+        {
+            AppLog.WarnOnce("jogos", "Falha ao ler as opções de inicialização da Steam.", ex);
+            return null;
+        }
     }
 
     /// <summary>Grava as opções de inicialização do jogo. A Steam precisa estar fechada (senão ela sobrescreve ao sair). Devolve null se deu certo, ou o erro.</summary>
@@ -275,7 +279,8 @@ public static class SteamInfo
     {
         string? steam = SteamPath();
         if (steam == null) return false;
-        try { Process.Start(new ProcessStartInfo(Path.Combine(steam, "steam.exe"), "-shutdown") { UseShellExecute = true }); } catch { }
+        try { Process.Start(new ProcessStartInfo(Path.Combine(steam, "steam.exe"), "-shutdown") { UseShellExecute = true }); }
+        catch (Exception ex) { AppLog.Warn("jogos", "Falha ao pedir o fechamento da Steam.", ex); }
         for (int i = 0; i < 50 && IsRunning; i++) await Task.Delay(500);
         return !IsRunning;
     }
