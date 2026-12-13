@@ -1,0 +1,25 @@
+namespace ResetExplode;
+
+/// <summary>
+/// Formatação de tamanho em bytes, com a escala explícita no nome para não
+/// trocar as duas semânticas que o app usa: binária (1024, espaço livre de
+/// unidade) e decimal (1000, capacidade nominal do disco).
+/// </summary>
+internal static class ByteSize
+{
+    private static readonly string[] Units = { "B", "KB", "MB", "GB", "TB" };
+
+    /// <summary>Escala binária: 1024 B = 1 KB. Zero e negativo viram "0 B"/valor em B.</summary>
+    internal static string Binary(long bytes) => Format(bytes, 1024);
+
+    /// <summary>Escala decimal: 1000 B = 1 KB. Sem tamanho (≤ 0) vira texto vazio.</summary>
+    internal static string Decimal(long bytes) => bytes > 0 ? Format(bytes, 1000) : "";
+
+    private static string Format(long bytes, double step)
+    {
+        double value = bytes;
+        int unit = 0;
+        while (value >= step && unit < Units.Length - 1) { value /= step; unit++; }
+        return $"{value:0.#} {Units[unit]}";
+    }
+}
