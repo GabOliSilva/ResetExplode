@@ -17,7 +17,7 @@ public sealed class DriveCard
     public long Free { get; init; }
     public bool Removable { get; init; }
 
-    public double UsedFraction => Total > 0 ? (double)(Total - Free) / Total : 0;
+    public double UsedFraction => Total > 0 ? Math.Clamp((double)(Total - Free) / Total, 0, 1) : 0;
     public string UsedPercent => $"{UsedFraction:P0}";
     public string Title => string.IsNullOrWhiteSpace(Label) ? Letter : $"{Letter}  {Label}";
     public string Sizes => $"{Fmt(Total - Free)} usados · {Fmt(Free)} livres de {Fmt(Total)}";
@@ -62,16 +62,8 @@ public static class DriveMap
                 if (!d.IsReady) continue;
                 string letter = d.Name.TrimEnd('\\');
                 disks.TryGetValue(letter, out var disk);
-                bool usb = disk.Bus?.Equals("USB", StringComparison.OrdinalIgnoreCase) == true;
-                string kind = d.DriveType switch
-                {
-                    DriveType.Removable => "Removível",
-                    DriveType.Fixed when usb => "Externo (USB)",
-                    DriveType.Fixed => "Interno",
-                    DriveType.Network => "Rede",
-                    DriveType.CDRom => "Óptico",
-                    _ => d.DriveType.ToString()
-                };
+                bool usb = IsUsbBus(disk.Bus);
+                string kind = KindFor(d.DriveType, usb);
                 list.Add(new DriveCard
                 {
                     Letter = letter, Label = d.VolumeLabel, Kind = kind, FileSystem = d.DriveFormat,
@@ -117,10 +109,26 @@ public static class DriveMap
         return map;
     }
 
+    /// <summary>Barramento USB pelo texto do WMI, sem depender de maiúsculas.</summary>
+    internal static bool IsUsbBus(string? bus) =>
+        bus?.Equals("USB", StringComparison.OrdinalIgnoreCase) == true;
+
+    /// <summary>Texto do tipo da unidade: disco fixo em barramento USB é externo, não interno.</summary>
+    internal static string KindFor(DriveType type, bool usb) => type switch
+    {
+        DriveType.Removable => "Removível",
+        DriveType.Fixed when usb => "Externo (USB)",
+        DriveType.Fixed => "Interno",
+        DriveType.Network => "Rede",
+        DriveType.CDRom => "Óptico",
+        _ => type.ToString()
+    };
+
     /// <summary>Referência WMI → valor de DeviceID: ...Win32_DiskDrive.DeviceID="\\\\.\\PHYSICALDRIVE0" → \\.\PHYSICALDRIVE0.</summary>
-    private static string? RefId(object? reference)
+    internal static string? RefId(object? reference)
     {
         var m = System.Text.RegularExpressions.Regex.Match(reference?.ToString() ?? "", "DeviceID=\"(.*)\"");
         return m.Success ? m.Groups[1].Value.Replace("\\\\", "\\") : null;
     }
 }
+
