@@ -86,6 +86,47 @@ public sealed class AccessibilityTests
     }
 
     [Fact]
+    public void ControlesDeLinha_TemNomeComOItem()
+    {
+        XDocument main = Load("MainWindow.xaml");
+        // Interruptor sem texto visível precisa dizer de qual item é.
+        foreach (XElement check in main.Descendants(Xaml + "CheckBox")
+                     .Where(e => e.Attribute("Content") == null))
+        {
+            string? name = AccessibleName(check);
+            Assert.False(string.IsNullOrWhiteSpace(name), check.ToString());
+            Assert.Contains("Binding", name);
+        }
+        // Botões repetidos por linha nomeiam o item, começando pelo verbo.
+        foreach (XElement button in main.Descendants(Xaml + "Button")
+                     .Where(e => (string?)e.Attribute("Content") is
+                         "REMOVER" or "INSTALAR" or "REINSTALAR" or "PÁGINA OFICIAL"))
+        {
+            string? name = AccessibleName(button);
+            Assert.False(string.IsNullOrWhiteSpace(name), button.ToString());
+            Assert.Contains("Binding", name);
+            Assert.StartsWith((string)button.Attribute("Content")!, name);
+        }
+    }
+
+    [Fact]
+    public void AcoesGenericasRepetidas_TemNomeContextual()
+    {
+        XDocument main = Load("MainWindow.xaml");
+        foreach (XElement button in main.Descendants(Xaml + "Button")
+                     .Where(e => (string?)e.Attribute("Content") is
+                         "INICIAR" or "ATUALIZAR" or "VERIFICAR" or "APLICAR"
+                         or "PROCURAR" or "INSTALAR TODOS"))
+        {
+            string? name = AccessibleName(button);
+            Assert.False(string.IsNullOrWhiteSpace(name), button.ToString());
+            Assert.StartsWith((string)button.Attribute("Content")!, name);
+            Assert.True(name!.Length > ((string)button.Attribute("Content")!).Length,
+                "nome precisa do contexto: " + name);
+        }
+    }
+
+    [Fact]
     public void EstilosPrincipais_MostramFocoDoTeclado()
     {
         string theme = File.ReadAllText(
