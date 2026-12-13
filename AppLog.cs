@@ -19,6 +19,20 @@ public static class AppLog
     public static void Warn(string area, string message, Exception? ex = null) => Write("WARN", area, message, ex);
     public static void Error(string area, string message, Exception? ex = null) => Write("ERROR", area, message, ex);
 
+    /// <summary>
+    /// Uma entrada = uma linha: quebras de linha da área/mensagem/exceção viram espaço,
+    /// para o log continuar legível e pesquisável linha a linha.
+    /// </summary>
+    internal static string FormatLine(DateTimeOffset when, string level, string? area, string? message, Exception? ex)
+    {
+        static string OneLine(string? text) =>
+            string.IsNullOrEmpty(text) ? "" : text.Replace('\r', ' ').Replace('\n', ' ').Trim();
+        string line = $"{when:yyyy-MM-ddTHH:mm:ss.fffzzz} [{OneLine(level)}] [{OneLine(area)}] {OneLine(message)}";
+        if (ex != null)
+            line += $" | {ex.GetType().Name}: {OneLine(ex.Message)}";
+        return line;
+    }
+
     private static void Write(string level, string area, string message, Exception? ex)
     {
         try
@@ -32,9 +46,7 @@ public static class AppLog
                     if (File.Exists(old)) File.Delete(old);
                     File.Move(FilePath, old);
                 }
-                string line = $"{DateTimeOffset.Now:yyyy-MM-ddTHH:mm:ss.fffzzz} [{level}] [{area}] {message}";
-                if (ex != null)
-                    line += $" | {ex.GetType().Name}: {ex.Message}";
+                string line = FormatLine(DateTimeOffset.Now, level, area, message, ex);
                 File.AppendAllText(FilePath, line + Environment.NewLine, Encoding.UTF8);
             }
         }
@@ -44,3 +56,4 @@ public static class AppLog
         }
     }
 }
+
