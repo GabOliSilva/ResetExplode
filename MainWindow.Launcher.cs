@@ -198,7 +198,7 @@ public partial class MainWindow
         };
         if (dlg.ShowDialog(this) != true) return;
         _lp.ExePath = dlg.FileName;
-        try { _settings.Save(); } catch { }
+        try { _settings.Save(); } catch (Exception ex) { AppLog.Warn("config", "Falha ao salvar o executável escolhido do jogo.", ex); }
         await ShowExeAsync(_lg, _lp);
     }
 
@@ -210,7 +210,7 @@ public partial class MainWindow
         var dlg = new OpenFileDialog { Filter = "Programas e scripts|*.exe;*.bat;*.cmd;*.lnk", Title = "Programa para abrir junto com o jogo" };
         if (dlg.ShowDialog(this) != true) return;
         _lp.Helpers.Add(new HelperProgram { Path = dlg.FileName, CloseWithGame = LHelperClose.IsChecked == true });
-        try { _settings.Save(); } catch { }
+        try { _settings.Save(); } catch (Exception ex) { AppLog.Warn("config", "Falha ao salvar o programa auxiliar adicionado.", ex); }
         LHelpers.ItemsSource = null;
         LHelpers.ItemsSource = _lp.Helpers;
     }
@@ -219,7 +219,7 @@ public partial class MainWindow
     {
         if (_lp == null || ((FrameworkElement)sender).Tag is not HelperProgram h) return;
         _lp.Helpers.Remove(h);
-        try { _settings.Save(); } catch { }
+        try { _settings.Save(); } catch (Exception ex) { AppLog.Warn("config", "Falha ao salvar a remoção do programa auxiliar.", ex); }
         LHelpers.ItemsSource = null;
         LHelpers.ItemsSource = _lp.Helpers;
     }
@@ -271,7 +271,7 @@ public partial class MainWindow
                     if (LauncherPresentation.ExeChanged(p.ExePath, exe))
                     {
                         p.ExePath = exe;
-                        try { _settings.Save(); } catch { }
+                        try { _settings.Save(); } catch (Exception ex) { AppLog.Warn("config", "Falha ao salvar o executável detectado do jogo.", ex); }
                         if (_lg == g) LExeText.Text = LauncherPresentation.ExeText(exe, detected: false);
                     }
                 })),
