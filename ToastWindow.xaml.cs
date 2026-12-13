@@ -38,8 +38,7 @@ public partial class ToastWindow : Window
     private void Place()
     {
         var wa = SystemParameters.WorkArea;
-        Left = wa.Right - ActualWidth - 16;
-        Top = wa.Bottom - ActualHeight - 16;
+        (Left, Top) = OverlayPlacement.Toast(wa.Right, wa.Bottom, ActualWidth, ActualHeight);
     }
 
     private void Fade(double to, Action? done)
