@@ -164,14 +164,20 @@ public partial class MainWindow : Window
         };
         Closed += (_, _) =>
         {
+            // Fechar cancela tudo: continuação de tarefa longa não pode
+            // escrever na janela fechada nem gravar histórico depois.
             _timer.Stop(); _overlayTimer?.Stop();
-            _stress.Stop(); _burn.Stop(); _benchCts?.Cancel();
+            _benchTimer?.Stop(); _usbDebounce?.Stop();
+            _stress.Stop(); _burn.Stop();
+            _benchCts?.Cancel(); _gameBenchCts?.Cancel();
+            _netCts?.Cancel(); _ocCts?.Cancel(); _drvCts?.Cancel();
+            _gameFetch?.Cancel(); _launchCts?.Cancel();
+            _gpuBench?.Cancel(); _rtBench?.Cancel();
             _overlay?.Close();
             _toast?.Close();
             _frames.Dispose();
             UnregisterHotKey(new System.Windows.Interop.WindowInteropHelper(this).Handle, HotkeyId);
             ShutdownInteg();
-            _launchCts?.Cancel();
             _monitor.Dispose();
         };
     }
