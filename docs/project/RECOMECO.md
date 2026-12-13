@@ -58,3 +58,20 @@ Modularização 27: regras puras do cliente HowManyFPS (chave/validade do cache,
 Pendente: validação visual/UAC no PC de Gabriel quando conveniente. Próximas frentes: seguir a
 modularização gradual nos módulos restantes com lógica pura (ex.: biblioteca de jogos, drivers,
 sensores), produto e distribuição manual verificável. Sem release automática.
+
+Modularização 28: regras puras da biblioteca de jogos (flags/filtro Steam, URIs Epic/Ubisoft,
+ordenação). Modularização 29: seleção/diagnóstico dos sensores da CPU. Modularização 30:
+instalador de apps via winget (argumentos, códigos de saída, já instalado). Modularização 31:
+drivers (comparação de versões por partes, inventário, detecção de GPU, páginas AMD/NVIDIA/
+placa-mãe, Windows Update). Modularização 32: benchmark de disco (nota, elegibilidade,
+métricas sem infinito, validações). Modularização 33: teste de estresse (threads/RAM/padrão;
+início vazio não roda). Modularização 34: formatadores e estimativas de RAM tolerantes a
+valores ruins do WMI (tipo com fallback legado, EXPO/XMP, canais). Modularização 35:
+informações da GPU (PerfCap, PNP, VRAM nominal, banda, DirectX, guardas de nulo).
+Modularização 36: instalador do SDK Corsair (release, escolha da DLL, cabeçalho, assinante;
+zip corrompido tenta o próximo candidato). Modularização 37: protocolo OpenRGB e regras
+Razer Chroma sob teste. Modularização 38: benchmark de memória (cadeia de latência,
+partição entre threads, métricas de carregamento).
+Pendente: validação visual/UAC no PC de Gabriel quando conveniente. Próximas frentes:
+seguir a modularização gradual nos módulos restantes com lógica pura, produto e distribuição
+manual verificável. Sem release automática.
