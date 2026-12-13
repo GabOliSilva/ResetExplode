@@ -28,7 +28,7 @@ internal static class DiskPresentation
         var list = roots?.Where(r => !string.IsNullOrEmpty(r)).ToList() ?? new List<string>();
         if (list.Count == 0) return null;
         if (!string.IsNullOrEmpty(keep) && list.Contains(keep)) return keep;
-        return list.FirstOrDefault(r => r.StartsWith("C", StringComparison.OrdinalIgnoreCase)) ?? list[0];
+        return list.FirstOrDefault(r => r.StartsWith('C', StringComparison.OrdinalIgnoreCase)) ?? list[0];
     }
 
     /// <summary>Linhas do resultado do benchmark de disco (rótulo, valor, dica).</summary>
