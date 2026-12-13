@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -119,5 +119,37 @@ public sealed class AppSettingsTests
         Assert.False(profile.GpuHigh);
         Assert.False(profile.DisableFso);
         Assert.Empty(profile.Helpers);
+    }
+
+    [Fact]
+    public void Sanitize_JsonEditadoAMaoNaoEspalhaNuloNemValorAbsurdo()
+    {
+        var settings = System.Text.Json.JsonSerializer.Deserialize<AppSettings>("""
+            {
+              "BenchRuns": null,
+              "BenchRecords": [null, {"Date":"2026-12-13T00:00:00","Test":null,"Score":10,"Summary":null}],
+              "GameProfiles": {"jogo": null, "outro": {"Priority":"turbo","Hz":-5,"Helpers":null,"Extra":null}},
+              "CustomGames": [null, {"Name":null,"Exe":null,"Args":null}],
+              "StartupRemoved": null,
+              "TweakBackup": null,
+              "OverlayCorner": "MEIO",
+              "OverlayScale": -3,
+              "OverlayItems": ["fps", null, "", "fps"]
+            }
+            """)!.Sanitize();
+        Assert.Empty(settings.BenchRuns);
+        Assert.Single(settings.BenchRecords);
+        Assert.Equal("", settings.BenchRecords[0].Test);
+        Assert.Single(settings.GameProfiles);
+        Assert.Equal("normal", settings.GameProfiles["outro"].Priority);
+        Assert.Equal(0, settings.GameProfiles["outro"].Hz);
+        Assert.Empty(settings.GameProfiles["outro"].Helpers);
+        Assert.Single(settings.CustomGames);
+        Assert.Equal("", settings.CustomGames[0].Exe);
+        Assert.Empty(settings.StartupRemoved);
+        Assert.Empty(settings.TweakBackup);
+        Assert.Equal("TL", settings.OverlayCorner);
+        Assert.Equal(0.5, settings.OverlayScale);
+        Assert.Equal(new[] { "fps" }, settings.OverlayItems);
     }
 }
