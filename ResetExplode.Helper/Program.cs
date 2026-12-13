@@ -14,8 +14,8 @@ internal static class Program
 {
     private static async Task<int> Main(string[] args)
     {
-        if (args.Length == 3 && args[0] == "serve")
-            return await ServeAsync(args[1], args[2]).ConfigureAwait(false);
+        if (args.Length is 3 or 4 && args[0] == "serve")
+            return await ServeAsync(args[1], args[2], args.Length == 4 ? args[3] : null).ConfigureAwait(false);
         if (args.Length == 4 && args[0] == "client")
             return await ClientAsync(args[1], args[2], args[3]).ConfigureAwait(false);
         if (args.Length != 1)
@@ -44,7 +44,7 @@ internal static class Program
         return new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
     }
 
-    private static async Task<int> ServeAsync(string pipe, string keyHex)
+    private static async Task<int> ServeAsync(string pipe, string keyHex, string? logPath)
     {
         byte[] key;
         try { key = Convert.FromHexString(keyHex); }
@@ -53,22 +53,29 @@ internal static class Program
             Console.Error.WriteLine("Chave inválida.");
             return 2;
         }
-        Console.WriteLine($"serve pid={Environment.ProcessId} elevado={IsElevated()} pipe={pipe}");
+        Log(logPath, $"serve pid={Environment.ProcessId} elevado={IsElevated()} pipe={pipe}");
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         try
         {
             var (reply, clientPid) = await HelperPipe.ServeOnceAsync(pipe, key, cts.Token)
                 .ConfigureAwait(false);
             ClientIdentity.Identity? identity = ClientIdentity.Resolve(clientPid);
-            Console.WriteLine($"resposta={reply} clientePid={clientPid} " +
+            Log(logPath, $"resposta={reply} clientePid={clientPid} " +
                 $"clienteExe={identity?.ExecutablePath ?? "?"} clienteSha256={identity?.Sha256Hex ?? "?"}");
             return reply == "pong" ? 0 : 5;
         }
         catch (OperationCanceledException)
         {
-            Console.Error.WriteLine("serve timeout: nenhum cliente conectou em 30s.");
+            Log(logPath, "serve timeout: nenhum cliente conectou em 30s.");
             return 6;
         }
+    }
+
+    private static void Log(string? logPath, string line)
+    {
+        Console.WriteLine(line);
+        if (logPath != null)
+            File.AppendAllText(logPath, line + Environment.NewLine);
     }
 
     private static async Task<int> ClientAsync(string pipe, string keyHex, string payload)
