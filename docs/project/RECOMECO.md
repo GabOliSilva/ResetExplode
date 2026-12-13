@@ -186,3 +186,20 @@ attestation de proveniência no job de release (build somente leitura).
 Acessibilidade 04: nomes/ajuda de listas e tabela de sensores. Entregas
 nos PRs #164–#169, CI verde antes da integração, sem release publicada.
 Pendente: validação no PC de Gabriel e primeira publicação manual.
+
+Acessibilidade 05–07: as 10 barras de progresso viraram ProgressBar
+consultável (nome + percentual), nome do botão acompanha o estado
+(INICIAR/PARAR/CANCELAR), gráficos restantes nomeados, foco visível em
+listas/tabela e nomes dos botões dinâmicos. Produto 16: docs sincronizados
+e inventário de hosts exato no PRIVACY.md com trava endurecida.
+Distribuição 14–17: restore travado também na publicação, fonte NuGet
+única, auditoria fail-closed, modo simular (dry-run) do publicar e
+lockfile cobrindo RIDs/arquivo único. A simulação foi executada e ficou
+verde (build, pacotes, hashes, SBOM; release pulado), depois de revelar e
+corrigir dois NU1004. Qualidade 01: ByteSize único e código morto fora.
+Produto 17: programa não fecha sem administrador nem por falha inesperada
+(contenção global, tick contido, elevação opt-in dos sensores da CPU e
+espera do mutex no relançamento), após validação no PC de Gabriel.
+Entregas nos PRs #171–#180, CI verde antes da integração, sem release.
+Pendente: revalidação no PC de Gabriel (abertura sem admin, elevação dos
+sensores, Narrador/teclado) e a primeira publicação manual, decisão dele.
