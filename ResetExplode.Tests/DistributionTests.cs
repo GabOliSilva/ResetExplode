@@ -63,7 +63,7 @@ public sealed class DistributionTests
         string publicar = File.ReadAllText(
             Path.Combine(Raiz, ".github", "workflows", "publicar.yml"));
         Assert.Contains("Copy-Item THIRD-PARTY-NOTICES.txt", publicar);
-        Assert.Contains("\"THIRD-PARTY-NOTICES.txt\"", publicar);
+        Assert.Contains("\"THIRD-PARTY-NOTICES.txt\"", Ler("scripts", "distribuicao", "verificar-pacotes.ps1"));
         Assert.Contains("\"PRIVACY.md\")", Ler("scripts", "distribuicao", "verificar-pacotes.ps1"));
 
         string bat = File.ReadAllText(Path.Combine(Raiz, "publicar.bat"));
@@ -146,7 +146,7 @@ public sealed class DistributionTests
         Assert.Contains("runtime.win-*", publicar);
         Assert.Contains("SPDXRef-Package-RESET-EXPLODE", publicar);
         Assert.Contains("DEPENDS_ON", publicar);
-        Assert.Contains("Select-Object -Unique", publicar);
+        Assert.Contains("Select-Object -Unique", Ler("scripts", "distribuicao", "verificar-pacotes.ps1"));
     }
 
     [Fact]
@@ -225,8 +225,8 @@ public sealed class DistributionTests
         Assert.Contains("delete-asset $env:GITHUB_REF_NAME", publicar);
         // SBOM descreve o runtime .NET embutido (deps.json dos publishes),
         // nao so os pacotes NuGet do lockfile.
-        Assert.Contains("runtimepack.Microsoft.NETCore.App", publicar);
-        Assert.Contains("runtimepack.Microsoft.WindowsDesktop.App", publicar);
+        Assert.Contains("runtimepack.Microsoft.NETCore.App", Ler("scripts", "distribuicao", "verificar-pacotes.ps1"));
+        Assert.Contains("runtimepack.Microsoft.WindowsDesktop.App", Ler("scripts", "distribuicao", "verificar-pacotes.ps1"));
         Assert.Contains("ResetExplode.deps.json", publicar);
         Assert.Contains("win-x(64|86)", publicar);
         // Inventario de privacidade viaja dentro dos zips.
