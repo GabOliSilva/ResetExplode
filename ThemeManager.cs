@@ -28,6 +28,12 @@ public static class ThemeManager
         ("ThumbBrush", "#2E2E2E", "#CFCFCF"),
         ("ThumbHover", "#6A6A6A", "#A5A5A5"),
         ("ThumbDrag", "#9A9A9A", "#7A7A7A"),
+        ("Accent", "#7DB4FF", "#005FCC"),
+        ("AccentInk", "#001A33", "#FFFFFF"),
+        ("Success", "#6EE7A8", "#067647"),
+        ("Warning", "#FFD166", "#8A5A00"),
+        ("GlassTop", "#141A24", "#FFFFFF"),
+        ("GlassBottom", "#0B0F16", "#F4F7FC"),
         (SystemColors.ControlBrushKey, "#000000", "#FFFFFF"),
         (SystemColors.HighlightBrushKey, "#181818", "#E4E4E4"),
         (SystemColors.InactiveSelectionHighlightBrushKey, "#181818", "#E4E4E4"),
@@ -43,7 +49,11 @@ public static class ThemeManager
             var brush = new SolidColorBrush(color);
             brush.Freeze();
             res[key] = brush; // o XAML usa DynamicResource: trocar o pincel atualiza todos os controles na hora
+            if (key is "GlassTop" or "GlassBottom")
+                res[key + "Color"] = color;
         }
+        res["GlowColor"] = (Color)ColorConverter.ConvertFromString(
+            light ? "#1A005FCC" : "#2E2D4D73");
     }
 }
 

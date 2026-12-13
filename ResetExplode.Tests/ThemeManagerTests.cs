@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Xml.Linq;
 using System.Windows.Media;
 using Xunit;
@@ -121,5 +121,23 @@ public sealed class ThemeManagerTests
             .ToDictionary(p => (string)p.Key);
         Assert.True(Luminance(Parse(byKey["Bg"].Light)) > Luminance(Parse(byKey["Bg"].Dark)));
         Assert.True(Luminance(Parse(byKey["Fg"].Dark)) > Luminance(Parse(byKey["Fg"].Light)));
+    }
+
+    [Fact]
+    public void Palette_AcentoEStatusTemContrasteAA()
+    {
+        var byKey = ThemeManager.Palette
+            .Where(p => p.Key is string)
+            .ToDictionary(p => (string)p.Key);
+        foreach (string text in new[] { "Accent", "Success", "Warning", "Fg", "Muted" })
+        foreach (string surface in new[] { "Bg", "Card", "GlassTop", "GlassBottom" })
+        {
+            Assert.True(Contrast(Parse(byKey[text].Dark), Parse(byKey[surface].Dark)) >= 4.5,
+                $"{text} escuro sobre {surface}");
+            Assert.True(Contrast(Parse(byKey[text].Light), Parse(byKey[surface].Light)) >= 4.5,
+                $"{text} claro sobre {surface}");
+        }
+        Assert.True(Contrast(Parse(byKey["AccentInk"].Dark), Parse(byKey["Accent"].Dark)) >= 4.5);
+        Assert.True(Contrast(Parse(byKey["AccentInk"].Light), Parse(byKey["Accent"].Light)) >= 4.5);
     }
 }
