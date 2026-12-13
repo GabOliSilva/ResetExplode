@@ -1,4 +1,4 @@
-namespace ResetExplode;
+﻿namespace ResetExplode;
 
 /// <summary>
 /// Progresso acessível: converte a fração interna (0–1) das tarefas longas
@@ -16,4 +16,12 @@ internal static class AccessibleProgress
         if (double.IsNegativeInfinity(fraction)) return 0;
         return Math.Clamp(fraction, 0, 1) * 100;
     }
+
+    /// <summary>
+    /// Nome acessível do botão de ação conforme o estado: parado anuncia o
+    /// início, rodando anuncia a parada. Sem isso o leitor de tela dizia
+    /// "INICIAR" durante a execução, quando o botão já era PARAR/CANCELAR.
+    /// </summary>
+    internal static string ActionName(string startName, string stopName, bool running) =>
+        running ? stopName : startName;
 }
