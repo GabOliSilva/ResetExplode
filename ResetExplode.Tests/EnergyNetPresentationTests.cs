@@ -1,0 +1,45 @@
+using System.Globalization;
+using Xunit;
+
+namespace ResetExplode.Tests;
+
+/// <summary>Apresentação pura de Energia, Rede e tema.</summary>
+public sealed class EnergyNetPresentationTests
+{
+    private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
+    private static readonly DateTime When = new(2026, 12, 13, 8, 5, 9);
+
+    [Fact]
+    public void Energia_BateriaEStatus()
+    {
+        Assert.False(EnergyNetPresentation.HasBattery(0));
+        Assert.False(EnergyNetPresentation.HasBattery(1));
+        Assert.True(EnergyNetPresentation.HasBattery(2));
+        Assert.Equal("Nenhuma bateria (PC de mesa) · lido às 08:05:09",
+            EnergyNetPresentation.EnergyStatus(1, When, Inv));
+        Assert.Equal("Bateria detectada · lido às 08:05:09",
+            EnergyNetPresentation.EnergyStatus(3, When, Inv));
+    }
+
+    [Fact]
+    public void Rede_ProgressoEConclusao()
+    {
+        Assert.Equal(0, EnergyNetPresentation.ClampFraction(double.NaN));
+        Assert.Equal(0, EnergyNetPresentation.ClampFraction(-0.5));
+        Assert.Equal(1, EnergyNetPresentation.ClampFraction(1.5));
+        Assert.Equal(0.5, EnergyNetPresentation.ClampFraction(0.5));
+        Assert.Equal("Concluído às 08:05:09. O resultado entra no relatório exportado.",
+            EnergyNetPresentation.NetCompleted(When, Inv));
+    }
+
+    [Fact]
+    public void Tema_IconeDicaELogoApontamParaODestino()
+    {
+        Assert.Equal("\uE708", EnergyNetPresentation.ThemeIcon(true));
+        Assert.Equal("\uE706", EnergyNetPresentation.ThemeIcon(false));
+        Assert.Equal("Modo escuro", EnergyNetPresentation.ThemeTooltip(true));
+        Assert.Equal("Modo claro", EnergyNetPresentation.ThemeTooltip(false));
+        Assert.EndsWith("logo-dark.png", EnergyNetPresentation.ThemeLogoUri(true));
+        Assert.EndsWith("/logo.png", EnergyNetPresentation.ThemeLogoUri(false));
+    }
+}

@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Threading;
 
 namespace ResetExplode;
@@ -21,8 +21,8 @@ public partial class MainWindow
             var sensors = _monitor.Rows.ToList();
             var cards = await Task.Run(() => BatteryInfo.Read(sensors));
             EnergyCards.ItemsSource = cards;
-            bool hasBattery = cards.Count > 1;
-            EnergyStatus.Text = (hasBattery ? "Bateria detectada" : "Nenhuma bateria (PC de mesa)") + $" · lido às {DateTime.Now:HH:mm:ss}";
+            EnergyStatus.Text = EnergyNetPresentation.EnergyStatus(
+                cards.Count, DateTime.Now, System.Globalization.CultureInfo.CurrentCulture);
         }
         catch (Exception ex) { EnergyStatus.Text = "Falhou: " + ex.Message; }
         finally
@@ -56,11 +56,12 @@ public partial class MainWindow
             var cards = await NetworkTest.Run((text, frac) => Dispatcher.BeginInvoke(new Action(() =>
             {
                 NetStatus.Text = text;
-                NetProgress.ScaleX = Math.Clamp(frac, 0, 1);
+                NetProgress.ScaleX = EnergyNetPresentation.ClampFraction(frac);
             })), ct);
             _lastNet = cards;
             NetCards.ItemsSource = cards;
-            NetStatus.Text = $"Concluído às {DateTime.Now:HH:mm:ss}. O resultado entra no relatório exportado.";
+            NetStatus.Text = EnergyNetPresentation.NetCompleted(
+                DateTime.Now, System.Globalization.CultureInfo.CurrentCulture);
             NetProgress.ScaleX = 1;
         }
         catch (OperationCanceledException) { NetStatus.Text = "Teste cancelado."; NetProgress.ScaleX = 0; }
@@ -88,9 +89,9 @@ public partial class MainWindow
     private void UpdateThemeButton()
     {
         bool light = ThemeManager.IsLight;
-        BtnTheme.Content = light ? "\uE708" : "\uE706";
-        BtnTheme.ToolTip = light ? "Modo escuro" : "Modo claro";
+        BtnTheme.Content = EnergyNetPresentation.ThemeIcon(light);
+        BtnTheme.ToolTip = EnergyNetPresentation.ThemeTooltip(light);
         TitleLogo.Source = new System.Windows.Media.Imaging.BitmapImage(
-            new Uri(light ? "pack://application:,,,/Assets/logo-dark.png" : "pack://application:,,,/Assets/logo.png"));
+            new Uri(EnergyNetPresentation.ThemeLogoUri(light)));
     }
 }

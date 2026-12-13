@@ -1,0 +1,37 @@
+using System.Globalization;
+
+namespace ResetExplode;
+
+/// <summary>
+/// Apresentação pura das páginas Energia e Rede e do botão de tema.
+/// Sem UI: a janela coleta e atribui os textos/valores retornados.
+/// </summary>
+internal static class EnergyNetPresentation
+{
+    /// <summary>Há bateria quando há mais de um cartão (o primeiro é a fonte).</summary>
+    internal static bool HasBattery(int cardCount) => cardCount > 1;
+
+    /// <summary>Status da leitura de energia com o horário.</summary>
+    internal static string EnergyStatus(int cardCount, DateTime when, CultureInfo culture) =>
+        (HasBattery(cardCount) ? "Bateria detectada" : "Nenhuma bateria (PC de mesa)") +
+        $" · lido às {when.ToString("HH:mm:ss", culture)}";
+
+    /// <summary>Fração de progresso limitada a 0–1 (NaN vira 0).</summary>
+    internal static double ClampFraction(double fraction) =>
+        double.IsNaN(fraction) ? 0 : Math.Clamp(fraction, 0, 1);
+
+    /// <summary>Status de conclusão do teste de rede com o horário.</summary>
+    internal static string NetCompleted(DateTime when, CultureInfo culture) =>
+        $"Concluído às {when.ToString("HH:mm:ss", culture)}. O resultado entra no relatório exportado.";
+
+    /// <summary>Ícone do botão de tema: mostra o modo para onde o clique leva.</summary>
+    internal static string ThemeIcon(bool light) => light ? "\uE708" : "\uE706";
+
+    /// <summary>Dica do botão de tema: o modo para onde o clique leva.</summary>
+    internal static string ThemeTooltip(bool light) => light ? "Modo escuro" : "Modo claro";
+
+    /// <summary>Logo conforme o tema (escuro sobre fundo claro e vice-versa).</summary>
+    internal static string ThemeLogoUri(bool light) => light
+        ? "pack://application:,,,/Assets/logo-dark.png"
+        : "pack://application:,,,/Assets/logo.png";
+}
