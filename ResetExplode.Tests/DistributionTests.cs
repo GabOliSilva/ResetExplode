@@ -207,7 +207,12 @@ public sealed class DistributionTests
         string bat = Ler("publicar.bat");
         Assert.Contains("Uso: publicar.bat", bat);
         Assert.DoesNotContain("(ResetExplode.exe ResetExplode-x86.exe", bat);
-        Assert.Contains("iCUESDK.x64_2019.dll) do del", bat);
+        Assert.Contains("taskkill /f /im %EXE%", bat);
+        Assert.DoesNotContain("taskkill /f /im ResetExplode-x86.exe", bat);
+        Assert.Contains("nao roda testes nem gera zip/SBOM", bat);
+        string atributos = Ler(".gitattributes");
+        Assert.Contains("*.bat text eol=crlf", atributos);
+        Assert.Contains("*.ps1 text eol=crlf", atributos);
         Assert.Contains("sem zip nem SBOM", bat);
     }
 

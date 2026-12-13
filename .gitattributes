@@ -1,2 +1,5 @@
 # Drivers embutidos: nunca converter fins de linha (o .cat assina o conteúdo exato de .inf/.sys/.dll)
 Drivers/** -text
+# Scripts Windows: CRLF no checkout (cmd.exe/powershell 5.1), LF no repositorio
+*.bat text eol=crlf
+*.ps1 text eol=crlf
