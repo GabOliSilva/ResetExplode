@@ -178,7 +178,10 @@ public static class NetworkTest
         return (verdict, label, reasons);
     }
 
-    public static async Task<List<DiskHealthCard>> Run(Action<string, double> progress, CancellationToken ct)
+    /// <summary>Cartões da sessão + evento numérico para o histórico local.</summary>
+    internal sealed record Result(List<DiskHealthCard> Cards, NetworkHistory.Event History);
+
+    internal static async Task<Result> Run(Action<string, double> progress, CancellationToken ct)
     {
         progress("Procurando a conexão ativa…", 0.02);
         NetworkInterface? nic = null;
@@ -193,11 +196,11 @@ public static class NetworkTest
         }
         catch (Exception ex) { AppLog.Warn("rede", "Falha ao enumerar adaptadores de rede; o teste pode concluir sem conexão.", ex); }
         if (nic == null)
-            return new() { new DiskHealthCard
+            return new Result(new() { new DiskHealthCard
             {
                 Title = "Sem conexão", Meta = "Nenhum adaptador conectado com gateway", Verdict = DiskVerdict.Critical, Label = "SEM REDE",
                 Reasons = "O Windows não encontrou uma conexão ativa com acesso ao roteador. Verifique o cabo, o Wi-Fi ou o adaptador.",
-            } };
+            } }, NetworkHistory.NoConnection());
 
         var props = nic.GetIPProperties();
         var gw = props.GatewayAddresses.First(g => g.Address.AddressFamily == AddressFamily.InterNetwork && !g.Address.Equals(IPAddress.Any)).Address;
@@ -263,12 +266,12 @@ public static class NetworkTest
         m.Add(new("IP / Gateway / DNS", $"{ip} / {gw} / {dns}"));
 
         progress("Concluído", 1);
-        return new() { new DiskHealthCard
+        return new Result(new() { new DiskHealthCard
         {
             Title = "Diagnóstico de rede",
             Meta = $"{AdapterType(nic.NetworkInterfaceType)} · testado às {DateTime.Now:HH:mm:ss}",
             Verdict = verdict, Label = label, Reasons = reasons, Metrics = m,
-        } };
+        } }, NetworkHistory.Build(pings, dnsMs, down, up, loadedMs, label));
     }
 }
 

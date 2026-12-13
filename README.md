@@ -219,7 +219,7 @@ release que você baixou.
 - ✔ Saúde dos discos (S.M.A.R.T.)
 - ✔ Relatório exportável (HTML/JSON/CSV)
 - ✔ RESET OC (limite de energia, clock e verificação de estabilidade)
-- ✔ Energia (bateria e fonte) e Rede (latência, perda e velocidade)
+- ✔ Energia (bateria e fonte) e Rede (latência, perda e velocidade, com histórico numérico local)
 - ✔ RESET INTEGRAÇÃO: iluminação Corsair iCUE, OpenRGB (MSI/Gigabyte/ASUS) e Razer Chroma (primeira versão, em teste)
 - ✔ RESET DRIVER: inventário de drivers, NVIDIA e AMD (verifica a versão, baixa do host oficial, confere a assinatura e abre o instalador), ASUS/MSI/Gigabyte pela página oficial, Windows Update e backup (`DriverManager.cs`, primeira versão, em teste)
 - ✔ RESET JOGOS: inicializador com detecção de jogos, perfil por jogo e opções de inicialização da Steam (primeira versão, em teste)
