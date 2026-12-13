@@ -11,6 +11,10 @@
     <AssemblyName>ResetExplode</AssemblyName>
     <Product>RESET EXPLODE</Product>
     <Version>0.17.0</Version>
+    <AssemblyVersion>$(Version).0</AssemblyVersion>
+    <FileVersion>$(Version).0</FileVersion>
+    <InformationalVersion>$(Version)</InformationalVersion>
+    <Description>Diagnóstico, monitoramento, benchmark e otimização para Windows</Description>
     <!-- Sempre otimizado: o RESET BENCH e os stress tests precisam do JIT otimizado também em Debug -->
     <Optimize>true</Optimize>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
