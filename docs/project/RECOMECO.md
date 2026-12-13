@@ -1,13 +1,19 @@
 ﻿# Recomeço — fundação profissional
 
-> **Estado atual (2026-12-13):** entregas até o PR #218 (Qualidade 14)
-> integradas com CI verde e simulação de publicação verde; sem release.
+> **Estado atual (2026-12-13):** entregas até o PR #240 integradas com CI
+> verde e simulações de publicação verdes (sem publicar); sem release.
+> SBOM cobre pacotes NuGet, runtime .NET embutido e os 41 drivers, com
+> licença/supplier e validação estrutural. Scripts de distribuição
+> testáveis com fixtures no CI (conferir origem, auditoria NuGet também
+> na publicação por tag, relato de falhas TRX).
 > **Pendências:** checks secundários no PC de Gabriel (histórico/
 > recomendações, relatório anonimizado, OC travado, overlay, Narrador/
-> teclado, publicar.bat local) e a primeira publicação manual (decisão dele).
-> **Próxima frente:** SBOM dos drivers embutidos, observabilidade restante
-> e produto/integrações, sempre verificando branches, PRs, CI e tarefas
-> antes de cada entrega.
+> teclado/foco, publicar.bat local), consentimento de escrita no Linear
+> e a primeira publicação manual (decisão dele, inclusive o número da
+> versão da primeira release do fork).
+> **Próxima frente:** extrair o restante do PowerShell do publicar.yml
+> para scripts testáveis, revisão pré-publicação e produto, sempre
+> verificando branches, PRs, CI e tarefas antes de cada entrega.
 
 Base limpa: main do fork, sem reaproveitar branches ou decisões anteriores.
 Regras do proprietário: executar autonomamente, parar só quando pertinente e
