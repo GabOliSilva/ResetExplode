@@ -72,4 +72,14 @@ public sealed class DistributionTests
         Assert.Contains("package-ecosystem: \"nuget\"", dep);
         Assert.Contains("package-ecosystem: \"github-actions\"", dep);
     }
+
+    [Fact]
+    public void AuditoriaNuGetAtivaNoProjetoENoCi()
+    {
+        string csproj = Ler("ResetExplode.csproj");
+        Assert.Contains("<NuGetAudit>true</NuGetAudit>", csproj);
+        Assert.Contains("<NuGetAuditMode>all</NuGetAuditMode>", csproj);
+        Assert.Contains("NU1903", csproj);
+        Assert.Contains("--vulnerable --include-transitive", Ler(".github", "workflows", "ci.yml"));
+    }
 }
