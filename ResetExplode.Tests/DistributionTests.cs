@@ -216,6 +216,11 @@ public sealed class DistributionTests
         Assert.Contains("ja aponta para este commit; conferindo e reparando", publicar);
         Assert.Contains("delete-asset latest", publicar);
         Assert.Contains("delete-asset $env:GITHUB_REF_NAME", publicar);
+        // SBOM descreve o runtime .NET embutido (deps.json dos publishes),
+        // nao so os pacotes NuGet do lockfile.
+        Assert.Contains("runtimepack.Microsoft.NETCore.App", publicar);
+        Assert.Contains("runtimepack.Microsoft.WindowsDesktop.App", publicar);
+        Assert.Contains("ResetExplode.deps.json", publicar);
         Assert.Contains("git/ref/tags/$env:GITHUB_REF_NAME", publicar);
         Assert.Contains("targetCommitish", publicar);
         Assert.Contains("upload $env:GITHUB_REF_NAME", publicar);
