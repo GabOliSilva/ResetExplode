@@ -8,8 +8,9 @@ public partial class MainWindow
 {
     private async void BtnDiskScan_Click(object sender, RoutedEventArgs e)
     {
-        if (_gameBenchRunning) { _gameBenchCts?.Cancel(); return; }
-        if (AnyBenchRunning || TestRunning) { DiskStatus.Text = "Termine o outro teste antes."; return; }
+        var scanDecision = BenchGuardRules.Decide(_gameBenchRunning, BenchRunning, TestRunning);
+        if (scanDecision == BenchStartDecision.CancelOwn) { _gameBenchCts?.Cancel(); return; }
+        if (scanDecision == BenchStartDecision.Blocked) { DiskStatus.Text = "Termine o outro teste antes."; return; }
 
         var options = DiskScanPresentation.Options(
             CheckedTag(DiskDrivePanel), CheckedTag(DiskScanPanel));

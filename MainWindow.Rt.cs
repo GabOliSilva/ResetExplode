@@ -18,8 +18,9 @@ public partial class MainWindow
 
     private async void BtnRtBench_Click(object sender, RoutedEventArgs e)
     {
-        if (_gameBenchRunning) { _rtBench?.Cancel(); return; }
-        if (AnyBenchRunning || TestRunning) { RtStatus.Text = "Termine o outro teste antes."; return; }
+        var rtDecision = BenchGuardRules.Decide(_gameBenchRunning, BenchRunning, TestRunning);
+        if (rtDecision == BenchStartDecision.CancelOwn) { _rtBench?.Cancel(); return; }
+        if (rtDecision == BenchStartDecision.Blocked) { RtStatus.Text = "Termine o outro teste antes."; return; }
 
         string adapterName = _gpus.Count > 0 ? _gpus[0].Name : "";
         RtStatus.Text = "Verificando suporte a ray tracing…";

@@ -122,12 +122,13 @@ public partial class MainWindow
 
     private async void BtnOcCheck_Click(object sender, RoutedEventArgs e)
     {
-        if (_ocRunning)
+        var ocDecision = BenchGuardRules.Decide(_ocRunning, AnyBenchRunning, TestRunning);
+        if (ocDecision == BenchStartDecision.CancelOwn)
         {
             _ocCts?.Cancel();
             return;
         }
-        if (TestRunning || AnyBenchRunning)
+        if (ocDecision == BenchStartDecision.Blocked)
         {
             OcStatus.Text = "Termine o outro teste antes.";
             return;

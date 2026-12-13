@@ -66,8 +66,9 @@ public partial class MainWindow
 
     private async void BtnDiskBench_Click(object sender, RoutedEventArgs e)
     {
-        if (_gameBenchRunning) { _gameBenchCts?.Cancel(); return; }
-        if (AnyBenchRunning || TestRunning) { DiskStatus.Text = "Termine o outro teste antes."; return; }
+        var diskDecision = BenchGuardRules.Decide(_gameBenchRunning, BenchRunning, TestRunning);
+        if (diskDecision == BenchStartDecision.CancelOwn) { _gameBenchCts?.Cancel(); return; }
+        if (diskDecision == BenchStartDecision.Blocked) { DiskStatus.Text = "Termine o outro teste antes."; return; }
 
         string root = CheckedTag(DiskDrivePanel) ?? "";
         if (root.Length == 0) { DiskStatus.Text = "Escolha uma unidade."; return; }

@@ -661,8 +661,9 @@ public partial class MainWindow : Window
 
     private async void BtnBench_Click(object sender, RoutedEventArgs e)
     {
-        if (BenchRunning) { _benchCts!.Cancel(); return; }
-        if (TestRunning || _gameBenchRunning) { BenchHint.Text = "Pare o outro teste antes de rodar o benchmark."; return; }
+        var benchDecision = BenchGuardRules.Decide(BenchRunning, _gameBenchRunning, TestRunning);
+        if (benchDecision == BenchStartDecision.CancelOwn) { _benchCts!.Cancel(); return; }
+        if (benchDecision == BenchStartDecision.Blocked) { BenchHint.Text = "Pare o outro teste antes de rodar o benchmark."; return; }
 
         string mode = CheckedTag(BenchModePanel) ?? "both";
         bool sustained = CheckedTag(BenchDurationPanel) == "10";
@@ -1062,8 +1063,9 @@ public partial class MainWindow : Window
 
     private async void BtnGpuBench_Click(object sender, RoutedEventArgs e)
     {
-        if (_gameBenchRunning) { _gpuBench?.Cancel(); return; }
-        if (AnyBenchRunning || TestRunning) { GbStatus.Text = "Termine o outro teste antes."; return; }
+        var gbDecision = BenchGuardRules.Decide(_gameBenchRunning, BenchRunning, TestRunning);
+        if (gbDecision == BenchStartDecision.CancelOwn) { _gpuBench?.Cancel(); return; }
+        if (gbDecision == BenchStartDecision.Blocked) { GbStatus.Text = "Termine o outro teste antes."; return; }
 
         var size = UiTagParsing.Resolution(CheckedTag(GbResPanel), 1920, 1080);
         int secs = UiTagParsing.IntOr(CheckedTag(GbDurPanel), 60);
@@ -1112,8 +1114,9 @@ public partial class MainWindow : Window
 
     private async void BtnSimBench_Click(object sender, RoutedEventArgs e)
     {
-        if (_gameBenchRunning) { _gameBenchCts?.Cancel(); return; }
-        if (AnyBenchRunning || TestRunning) { SimStatus.Text = "Termine o outro teste antes."; return; }
+        var simDecision = BenchGuardRules.Decide(_gameBenchRunning, BenchRunning, TestRunning);
+        if (simDecision == BenchStartDecision.CancelOwn) { _gameBenchCts?.Cancel(); return; }
+        if (simDecision == BenchStartDecision.Blocked) { SimStatus.Text = "Termine o outro teste antes."; return; }
 
         int secs = UiTagParsing.IntOr(CheckedTag(SimDurPanel), 20);
         _simBitmap ??= new System.Windows.Media.Imaging.WriteableBitmap(SimView, SimView, 96, 96, PixelFormats.Bgra32, null);
@@ -1169,8 +1172,9 @@ public partial class MainWindow : Window
 
     private async void BtnMemBench_Click(object sender, RoutedEventArgs e)
     {
-        if (_gameBenchRunning) { _gameBenchCts?.Cancel(); return; }
-        if (AnyBenchRunning || TestRunning) { MemStatus.Text = "Termine o outro teste antes."; return; }
+        var memDecision = BenchGuardRules.Decide(_gameBenchRunning, BenchRunning, TestRunning);
+        if (memDecision == BenchStartDecision.CancelOwn) { _gameBenchCts?.Cancel(); return; }
+        if (memDecision == BenchStartDecision.Blocked) { MemStatus.Text = "Termine o outro teste antes."; return; }
 
         _gameBenchCts = new CancellationTokenSource();
         var ct = _gameBenchCts.Token;
