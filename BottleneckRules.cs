@@ -53,6 +53,10 @@ public static class BottleneckRules
     /// <summary>Equilíbrio teórico pelo desempenho relativo (GPU: RTX 4070 = 100; CPU: Ryzen 7 7700X = 100).</summary>
     public static (double Ratio, string Text) Balance(double gpuIdx, double cpuIdx)
     {
+        // Índice inválido não vira "GPU muito forte/fraca" por divisão por
+        // zero ou NaN caindo no último ramo.
+        if (!double.IsFinite(gpuIdx) || !double.IsFinite(cpuIdx) || gpuIdx <= 0 || cpuIdx <= 0)
+            return (0, "Sem índice de desempenho para comparar CPU e GPU nesta máquina.");
         double ratio = gpuIdx / cpuIdx;
         string text = ratio switch
         {
@@ -79,11 +83,18 @@ public sealed record LoadSample(
     /// </summary>
     public Limiter Classify()
     {
-        if (VramPct >= BottleneckRules.VramFullPct) return Limiter.Vram;
-        if (GpuThermalCap || CpuTemp >= BottleneckRules.CpuThermalTempC) return Limiter.Thermal;
-        if (GpuLoad >= BottleneckRules.GpuSaturatedPct) return Limiter.Gpu;
-        if (CpuMaxCore >= BottleneckRules.CpuSaturatedPct || CpuTotal >= BottleneckRules.CpuSaturatedPct) return Limiter.Cpu;
-        if (RamPct >= BottleneckRules.RamFullPct) return Limiter.Ram;
+        // Leitura não finita (NaN/infinito de sensor) nunca dispara regra.
+        static bool AtLeast(double? value, double threshold) =>
+            value is { } v && double.IsFinite(v) && v >= threshold;
+        static bool AtLeastF(float? value, float threshold) =>
+            value is { } v && float.IsFinite(v) && v >= threshold;
+        if (AtLeast(VramPct, BottleneckRules.VramFullPct)) return Limiter.Vram;
+        if (GpuThermalCap || AtLeastF(CpuTemp, BottleneckRules.CpuThermalTempC)) return Limiter.Thermal;
+        if (AtLeastF(GpuLoad, BottleneckRules.GpuSaturatedPct)) return Limiter.Gpu;
+        // GPU saturada já saiu acima; GPU sem leitura não impede o diagnóstico de CPU.
+        if (AtLeastF(CpuMaxCore, BottleneckRules.CpuSaturatedPct)
+            || AtLeastF(CpuTotal, BottleneckRules.CpuSaturatedPct)) return Limiter.Cpu;
+        if (AtLeastF(RamPct, BottleneckRules.RamFullPct)) return Limiter.Ram;
         return Limiter.Capped;
     }
 
@@ -92,13 +103,24 @@ public sealed record LoadSample(
 /// <summary>Acumula amostras durante uma sessão de jogo e produz o relatório.</summary>
 public sealed class BottleneckSession
 {
+    /// <summary>Teto de amostras guardadas (1/s: duas horas); sessão longa
+    /// mantém as mais recentes em vez de crescer sem limite.</summary>
+    internal const int MaxSamples = 7200;
+
     private readonly List<(LoadSample Sample, Limiter Limiter)> _samples = new();
+    private readonly long _startTimestamp = System.Diagnostics.Stopwatch.GetTimestamp();
     public DateTime Start { get; } = DateTime.Now;
     public TimeSpan Duration { get; init; }
     public int Count => _samples.Count;
-    public bool Done => DateTime.Now - Start >= Duration;
+    // Relógio monotônico: mudança de hora/fuso não encerra nem prorroga a sessão.
+    public bool Done => System.Diagnostics.Stopwatch.GetElapsedTime(_startTimestamp) >= Duration;
 
-    public void Add(LoadSample s) => _samples.Add((s, s.Classify()));
+    public void Add(LoadSample? s)
+    {
+        if (s == null) return;
+        if (_samples.Count >= MaxSamples) _samples.RemoveAt(0);
+        _samples.Add((s, s.Classify()));
+    }
 
     public IReadOnlyList<(Limiter Limiter, double Pct)> Distribution() =>
         _samples.GroupBy(x => x.Limiter)
@@ -111,20 +133,20 @@ public sealed class BottleneckSession
     {
         get
         {
-            var f = _samples.Where(x => x.Sample.Fps > 0).Select(x => x.Sample.Fps!.Value).ToList();
+            var f = _samples.Where(x => x.Sample.Fps is { } fps && double.IsFinite(fps) && fps > 0).Select(x => x.Sample.Fps!.Value).ToList();
             return f.Count > 0 ? f.Average() : null;
         }
     }
 
     public double? Avg(Func<LoadSample, float?> sel)
     {
-        var v = _samples.Select(x => sel(x.Sample)).Where(x => x != null).Select(x => (double)x!.Value).ToList();
+        var v = _samples.Select(x => sel(x.Sample)).Where(x => x is { } f && float.IsFinite(f)).Select(x => (double)x!.Value).ToList();
         return v.Count > 0 ? v.Average() : null;
     }
 
     public double? Max(Func<LoadSample, double?> sel)
     {
-        var v = _samples.Select(x => sel(x.Sample)).Where(x => x != null).Select(x => x!.Value).ToList();
+        var v = _samples.Select(x => sel(x.Sample)).Where(x => x is { } d && double.IsFinite(d)).Select(x => x!.Value).ToList();
         return v.Count > 0 ? v.Max() : null;
     }
 }
