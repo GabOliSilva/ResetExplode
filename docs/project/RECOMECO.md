@@ -18,3 +18,18 @@ continua manual (`workflow_dispatch`), agora com trava de testes antes de empaco
 com hash dos exes e dos zips. Documentação de privilégio alinhada ao asInvoker (SECURITY.md e LEIA-ME.txt).
 Pendente: validação visual/UAC no PC de Gabriel quando conveniente. Próximas frentes: seguir a
 modularização gradual nos módulos restantes com lógica pura, histórico/recomendações e produto.
+
+Modularização 07: testes do relatório (filtro de privacidade, CSV/JSON, escape HTML, selos).
+Modularização 08: testes das configurações (padrões, JSON ida e volta, chave de API só protegida).
+Modularização 09: `DriveMap` sob teste (ocupação limitada a 0–1, tipo por barramento — fixo em USB é
+externo — e parse das referências WMI); o CI passou a anotar nome/mensagem de cada teste que falhar.
+Modularização 10: `GameCatalog` aprofundado (índices de GPU/CPU com chave mais longa, fatores de
+resolução/preset/upscaling, estimativa por teto) e nomes de hardware ausentes tolerados.
+Modularização 11: recomendações aprofundadas (janelas de 7/14/30 dias, página por categoria) e
+tolerância a campos nulos do histórico. Modularização 12: leitura do histórico saneada com as
+mesmas regras da escrita (nulos, categoria/severidade, métricas, Id repetido mantém o mais recente).
+Modularização 13: `GameRow`/`InfoNode` sob teste; FPS não finito vira "sem medição".
+Distribuição 02: publicação manual verifica pacotes e recalcula o `SHA256SUMS.txt` antes da release.
+Pendente: validação visual/UAC no PC de Gabriel quando conveniente. Próximas frentes: seguir a
+modularização gradual nos módulos restantes com lógica pura (ex.: temas, bateria, rede), produto e
+distribuição manual verificável. Sem release automática.
