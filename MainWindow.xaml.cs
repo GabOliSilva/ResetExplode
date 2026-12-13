@@ -667,9 +667,9 @@ public partial class MainWindow : Window
         if (benchDecision == BenchStartDecision.CancelOwn) { _benchCts!.Cancel(); return; }
         if (benchDecision == BenchStartDecision.Blocked) { BenchHint.Text = "Pare o outro teste antes de rodar o benchmark."; return; }
 
-        string mode = CheckedTag(BenchModePanel) ?? "both";
-        bool sustained = CheckedTag(BenchDurationPanel) == "10";
-        var minDuration = sustained ? TimeSpan.FromMinutes(10) : TimeSpan.Zero;
+        var plan = BenchCpuRules.PlanFor(CheckedTag(BenchModePanel), CheckedTag(BenchDurationPanel));
+        bool sustained = plan.Sustained;
+        var minDuration = plan.MinDuration;
         int threads = Environment.ProcessorCount;
 
         _benchCts = new CancellationTokenSource();
@@ -688,14 +688,14 @@ public partial class MainWindow : Window
         double? mt = null, st = null;
         try
         {
-            if (mode is "mt" or "both")
+            if (plan.RunMulti)
             {
                 _benchPhase = $"Multi-core · {threads} threads";
                 _benchPhaseStart = DateTime.Now;
                 var r = await Task.Run(() => _bench.Run(threads, minDuration, ct), ct);
                 if (!ct.IsCancellationRequested) { mt = r.Score; BenchMt.Text = BenchCpuPresentation.ScoreText(r.Score, CultureInfo.CurrentCulture); }
             }
-            if (!ct.IsCancellationRequested && mode is "st" or "both")
+            if (!ct.IsCancellationRequested && plan.RunSingle)
             {
                 _benchPhase = "Single-core · 1 thread";
                 _benchPhaseStart = DateTime.Now;
@@ -732,7 +732,7 @@ public partial class MainWindow : Window
                 ["single"] = st ?? 0,
             });
         AddEvent("\ue8b9", "RESET BENCH", "Render de CPU", BenchCpuPresentation.EventValue(mt, st, CultureInfo.CurrentCulture));
-        if (_settings.BenchRuns.Count > 10) _settings.BenchRuns.RemoveRange(10, _settings.BenchRuns.Count - 10);
+        BenchCpuRules.Trim(_settings.BenchRuns);
         _settings.Save();
         UpdateBenchHistory();
     }
