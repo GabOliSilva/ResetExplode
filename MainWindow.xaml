@@ -121,7 +121,7 @@
             <!-- ===== Barra de título (marca + página atual + botões da janela) ===== -->
             <StackPanel Grid.ColumnSpan="2" Orientation="Horizontal" Margin="30,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center">
                 <Image x:Name="TitleLogo" Source="Assets/logo.png" Width="22" Height="22" Margin="0,0,12,0" VerticalAlignment="Center"
-                       RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.IsControlElement="False" AutomationProperties.IsContentElement="False"/>
+                       RenderOptions.BitmapScalingMode="HighQuality"/>
                 <TextBlock Text="RESET" FontWeight="Bold" FontSize="13" VerticalAlignment="Center"/>
                 <TextBlock Text=" EXPLODE" FontWeight="Light" FontSize="13" VerticalAlignment="Center"/>
                 <TextBlock x:Name="TitlePage" Foreground="{DynamicResource Faint}" FontSize="13" Margin="16,0,0,0" VerticalAlignment="Center"/>
