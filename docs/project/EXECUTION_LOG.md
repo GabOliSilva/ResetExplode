@@ -1,0 +1,28 @@
+# Registro de execução — RESET EXPLODE 2.0
+
+## 12–13/12/2026 — base anterior ao Prompt Master
+
+- Auditoria inicial e profissionalização em branches/PRs Draft empilhados no
+  fork autorizado, sem merge em `main`, publicação ou custo.
+- Entregas verificadas por CI Windows e, nos gates aplicáveis, no PC de Gabriel:
+  fail-closed/persistência, NVML somente leitura, .NET 10, Helper tipado,
+  pipe S4.6 cross-elevation, App `asInvoker`, sensores reais no dashboard,
+  monitoramento contínuo, design inicial, Core/SQLite/CSV e guardas I-1/I-3.
+- Limitações declaradas permanecem no roadmap: identidade sem hash esperado,
+  chave no argv, XAML grande, contenção de carga não comprovada, revogação
+  WinVerifyTrust, catches legados, CI de release, I-7 e migrações ao Helper.
+
+## 13/12/2026 — Prompt Master e pré-execução
+
+- Prompt Master recebido e adotado como governança do projeto.
+- Conferidos estado Git local, remotes, branches, PRs Draft #1–#14, última CI,
+  `LICENSE` MIT, projetos .NET, dependências, workflows e identidade Git local.
+- Divergência encontrada e corrigida localmente: o remote de escrita apontava
+  para o repositório original. Passou a apontar exclusivamente para
+  `GabOliSilva/ResetExplode`; o original ficou como upstream somente leitura,
+  com push desabilitado. Nenhum push ao original foi feito.
+- Identidade Git local configurada sem dado pessoal: `Muse <muse@local>`.
+- Criados/atualizados `AGENTS.md`, roadmap, estado, registro e rastreabilidade
+  das invariantes. Contador do novo ciclo iniciado em 0/4.
+- Workflow legado de release identificado como risco de merge em `main`; segue
+  proibido mergear/publicar sem autorização e endurecimento prévio.
