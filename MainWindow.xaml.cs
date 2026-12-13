@@ -206,10 +206,21 @@ public partial class MainWindow : Window
         };
     }
 
-    private void BtnFixCpuSensors_Click(object sender, RoutedEventArgs e)
+    private async void BtnFixCpuSensors_Click(object sender, RoutedEventArgs e)
     {
         var p = _monitor.DiagnoseCpuSensors();
         string why = SensorMonitor.Explain(p);
+        if (p == SensorMonitor.CpuSensorProblem.NotElevated)
+        {
+            // App sem elevacao (I-1): quem le e o Helper elevado sob demanda.
+            using var cts = new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(30));
+            string? resposta = await HelperClient.RequestAsync("ReadCpuSensors", cts.Token);
+            MessageBox.Show(resposta == null
+                ? "O Helper nao respondeu (UAC recusado ou Helper ausente). Sensores seguem indisponiveis, sem inventar valor."
+                : "Sensores da CPU via Helper:\n\n" + resposta.Replace(";", "\n"),
+                "RESET EXPLODE", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
         if (p != SensorMonitor.CpuSensorProblem.PawnIOMissing)
         {
             MessageBox.Show(why, "RESET EXPLODE", MessageBoxButton.OK, MessageBoxImage.Information);
