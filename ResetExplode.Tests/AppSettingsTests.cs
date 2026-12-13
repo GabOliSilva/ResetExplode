@@ -1,0 +1,123 @@
+using System.Text.Json;
+using Xunit;
+
+namespace ResetExplode.Tests;
+
+/// <summary>
+/// Configurações do usuário: padrões seguros, ida e volta em JSON (o mesmo
+/// formato do settings.json) e a chave da API nunca gravada em texto puro.
+/// Nenhum teste toca a pasta real de configurações.
+/// </summary>
+public sealed class AppSettingsTests
+{
+    [Fact]
+    public void Padroes_SaoOsEsperados()
+    {
+        var settings = new AppSettings();
+        Assert.Equal("TL", settings.OverlayCorner);
+        Assert.Equal(1.0, settings.OverlayScale);
+        Assert.Null(settings.OverlayItems); // null = itens padrão do catálogo
+        Assert.False(settings.LightTheme);
+        Assert.Empty(settings.BenchRuns);
+        Assert.Empty(settings.BenchRecords);
+        Assert.Empty(settings.TweakBackup);
+        Assert.Empty(settings.GameProfiles);
+        Assert.Empty(settings.CustomGames);
+        Assert.Null(settings.HowManyFpsKey);
+        Assert.Null(settings.LoadWarning);
+    }
+
+    [Fact]
+    public void Json_IdaEVolta_PreservaPreferenciasEPerfis()
+    {
+        var settings = new AppSettings
+        {
+            LightTheme = true,
+            OverlayCorner = "BR",
+            OverlayScale = 1.5,
+            OverlayItems = new List<string> { "fps", "gpu_temp" },
+        };
+        settings.TweakBackup["hags"] = "1";
+        settings.TweakBackup["novo"] = null;
+        settings.GameProfiles["730"] = new GameProfile
+        {
+            Priority = "high",
+            WinMode = "borderless",
+            Hz = 240,
+            Helpers = new List<HelperProgram> { new() { Path = @"C:\Ferramentas\monitor.exe", Args = "--min" } },
+        };
+        settings.CustomGames.Add(new CustomGame { Name = "Meu jogo", Exe = @"D:\Jogos\jogo.exe", Args = "-windowed" });
+        settings.BenchRecords.Add(new BenchRecord(new DateTime(2026, 12, 13), "gpu", 123.5, "resumo"));
+
+        var restored = JsonSerializer.Deserialize<AppSettings>(JsonSerializer.Serialize(settings));
+        Assert.NotNull(restored);
+        Assert.True(restored!.LightTheme);
+        Assert.Equal("BR", restored.OverlayCorner);
+        Assert.Equal(1.5, restored.OverlayScale);
+        Assert.Equal(new[] { "fps", "gpu_temp" }, restored.OverlayItems);
+        Assert.Equal("1", restored.TweakBackup["hags"]);
+        Assert.Null(restored.TweakBackup["novo"]);
+        var profile = restored.GameProfiles["730"];
+        Assert.Equal("high", profile.Priority);
+        Assert.Equal(240, profile.Hz);
+        Assert.Equal(@"C:\Ferramentas\monitor.exe", profile.Helpers[0].Path);
+        Assert.Equal("Meu jogo", restored.CustomGames[0].Name);
+        Assert.Equal(123.5, restored.BenchRecords[0].Score);
+    }
+
+    [Fact]
+    public void ChaveDaApi_NuncaVaiEmTextoPuroParaOJson()
+    {
+        var settings = new AppSettings { HowManyFpsKey = "  chave-secreta-de-teste  " };
+        Assert.NotNull(settings.HowManyFpsKeyProtected);
+        Assert.Equal("chave-secreta-de-teste", settings.HowManyFpsKey); // espaços aparados, DPAPI ida e volta
+
+        string json = JsonSerializer.Serialize(settings);
+        Assert.DoesNotContain("chave-secreta-de-teste", json);
+        Assert.Contains("HowManyFpsKeyProtected", json);
+
+        var restored = JsonSerializer.Deserialize<AppSettings>(json);
+        Assert.Equal("chave-secreta-de-teste", restored!.HowManyFpsKey);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void ChaveDaApi_VaziaLimpaAProtegida(string? value)
+    {
+        var settings = new AppSettings { HowManyFpsKey = "abc" };
+        settings.HowManyFpsKey = value;
+        Assert.Null(settings.HowManyFpsKeyProtected);
+        Assert.Null(settings.HowManyFpsKey);
+    }
+
+    [Fact]
+    public void ChaveProtegidaCorrompida_LeComoAusente()
+    {
+        var settings = new AppSettings { HowManyFpsKeyProtected = "não-é-base64!!!" };
+        Assert.Null(settings.HowManyFpsKey);
+    }
+
+    [Fact]
+    public void HelperProgram_DisplayMostraArquivoEArgumentos()
+    {
+        Assert.Equal("monitor.exe", new HelperProgram { Path = @"C:\Ferramentas\monitor.exe" }.Display);
+        Assert.Equal("monitor.exe --min", new HelperProgram { Path = @"C:\Ferramentas\monitor.exe", Args = "--min" }.Display);
+        Assert.True(new HelperProgram().CloseWithGame);
+    }
+
+    [Fact]
+    public void GameProfile_PadroesNaoAlteramOJogo()
+    {
+        var profile = new GameProfile();
+        Assert.Equal("normal", profile.Priority);
+        Assert.Equal("default", profile.WinMode);
+        Assert.Equal("default", profile.Res);
+        Assert.Equal(0, profile.Hz);
+        Assert.False(profile.HighPerfPlan);
+        Assert.False(profile.GpuHigh);
+        Assert.False(profile.DisableFso);
+        Assert.Empty(profile.Helpers);
+    }
+}
