@@ -1,0 +1,116 @@
+using Xunit;
+
+namespace ResetExplode.Tests;
+
+/// <summary>
+/// Ajustes do Windows: catálogo íntegro, selos, quando restaurar exige
+/// administrador e a restauração em lote com ajustes falsos.
+/// Não lê nem grava o registro (All() só monta a lista).
+/// </summary>
+public sealed class WindowsTweaksTests
+{
+    [Fact]
+    public void All_IdsUnicosETextosPresentes()
+    {
+        var all = WindowsTweaks.All();
+        Assert.NotEmpty(all);
+        Assert.Equal(all.Count, all.Select(t => t.Id).Distinct().Count());
+        Assert.All(all, t =>
+        {
+            Assert.False(string.IsNullOrWhiteSpace(t.Id));
+            Assert.False(string.IsNullOrWhiteSpace(t.Title));
+            Assert.False(string.IsNullOrWhiteSpace(t.Description));
+            Assert.False(string.IsNullOrWhiteSpace(t.Effect));
+        });
+    }
+
+    [Fact]
+    public void All_HagsExigeAdminEReiniciar()
+    {
+        var hags = WindowsTweaks.All().Single(t => t.Id == "hags");
+        Assert.True(hags.NeedsAdmin);
+        Assert.True(hags.NeedsRestart);
+        Assert.Equal("REQUER ADMINISTRADOR · REQUER REINICIAR", hags.Badge);
+    }
+
+    [Theory]
+    [InlineData(false, false, "")]
+    [InlineData(true, false, "REQUER ADMINISTRADOR")]
+    [InlineData(false, true, "REQUER REINICIAR")]
+    [InlineData(true, true, "REQUER ADMINISTRADOR · REQUER REINICIAR")]
+    public void Badge_CombinaSelos(bool admin, bool restart, string expected) =>
+        Assert.Equal(expected, new Tweak { NeedsAdmin = admin, NeedsRestart = restart }.Badge);
+
+    [Fact]
+    public void RestoreNeedsAdmin_SoSeAjusteAdminFoiAlterado()
+    {
+        var tweaks = new[]
+        {
+            new Tweak { Id = "hags", NeedsAdmin = true },
+            new Tweak { Id = "gamemode" },
+        };
+        var settings = new AppSettings();
+        Assert.False(WindowsTweaks.RestoreNeedsAdmin(tweaks, settings));
+
+        settings.TweakBackup["gamemode"] = "1";
+        Assert.False(WindowsTweaks.RestoreNeedsAdmin(tweaks, settings));
+
+        settings.TweakBackup["hags"] = "1";
+        Assert.True(WindowsTweaks.RestoreNeedsAdmin(tweaks, settings));
+    }
+
+    [Fact]
+    public void RestoreAll_SucessoLimpaBackupESalva()
+    {
+        var settings = new AppSettings();
+        settings.TweakBackup["a"] = "1";
+        var restored = new List<string>();
+        var tweaks = new[]
+        {
+            new Tweak { Id = "a", Title = "A", Restore = _ => restored.Add("a") },
+            new Tweak { Id = "b", Title = "B", Restore = _ => restored.Add("b") },
+        };
+        bool saved = false;
+        var result = WindowsTweaks.RestoreAll(tweaks, settings, _ => saved = true);
+
+        Assert.True(result.FullSuccess);
+        Assert.Equal(new[] { "a", "b" }, result.Restored);
+        Assert.Equal(new[] { "a", "b" }, restored);
+        Assert.Empty(settings.TweakBackup);
+        Assert.True(saved);
+    }
+
+    [Fact]
+    public void RestoreAll_FalhaParcialPreservaBackup()
+    {
+        var settings = new AppSettings();
+        settings.TweakBackup["a"] = "1";
+        var tweaks = new[]
+        {
+            new Tweak { Id = "a", Title = "Ajuste A", Restore = _ => { } },
+            new Tweak { Id = "b", Title = "Ajuste B", Restore = _ => throw new InvalidOperationException("sem permissão") },
+        };
+        var result = WindowsTweaks.RestoreAll(tweaks, settings, _ => { });
+
+        Assert.False(result.FullSuccess);
+        Assert.Equal(new[] { "a" }, result.Restored);
+        Assert.Equal(new[] { "Ajuste B: sem permissão" }, result.Failed);
+        Assert.Equal("1", settings.TweakBackup["a"]);
+    }
+
+    [Fact]
+    public void Tweak_RefreshUsaLeituraENotifica()
+    {
+        var tweak = new Tweak { Read = () => true };
+        var notified = new List<string?>();
+        tweak.PropertyChanged += (_, e) => notified.Add(e.PropertyName);
+        tweak.Refresh();
+        Assert.True(tweak.IsOn);
+        Assert.Contains(nameof(Tweak.IsOn), notified);
+
+        // Leitura desconhecida (null) vira desligado, nunca exceção.
+        var unknown = new Tweak { Read = () => null, IsOn = true };
+        unknown.Refresh();
+        Assert.False(unknown.IsOn);
+    }
+}
