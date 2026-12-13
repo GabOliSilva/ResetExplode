@@ -84,3 +84,30 @@ public sealed class RestoreAllTests
         Assert.True(settings.TweakBackup.ContainsKey("x"));
     }
 }
+
+public sealed class GuardasContencaoTests
+{
+    private static string Raiz()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir != null && !File.Exists(Path.Combine(dir.FullName, "Nvml.cs")))
+            dir = dir.Parent;
+        return dir?.FullName ?? throw new InvalidOperationException("Raiz não encontrada.");
+    }
+
+    [Fact]
+    public void Nvml_NaoDeclaraEscritaDeHardware()
+    {
+        string fonte = File.ReadAllText(Path.Combine(Raiz(), "Nvml.cs"));
+        Assert.DoesNotContain("nvmlDeviceSet", fonte);
+        Assert.DoesNotContain("nvmlDeviceReset", fonte);
+    }
+
+    [Fact]
+    public void Corsair_DllSemAssinatura_NaoEhAceita()
+    {
+        string fonte = File.ReadAllText(Path.Combine(Raiz(), "CorsairSdkInstaller.cs"));
+        Assert.DoesNotContain("0x800B0100", fonte);
+        Assert.Contains("WTD_REVOKE_WHOLECHAIN", fonte);
+    }
+}

@@ -106,7 +106,7 @@ public static class CorsairSdkInstaller
         return outPath;
     }
 
-    /// <summary>Confere o arquivo; lança exceção se for inválido ou de outro fabricante, e devolve o aviso quando não tem assinatura.</summary>
+    /// <summary>Confere o arquivo; lança exceção se for inválido, não assinado ou de outro fabricante.</summary>
     private static string Verify(string path)
     {
         var fi = new FileInfo(path);
@@ -115,8 +115,7 @@ public static class CorsairSdkInstaller
             if (fs.ReadByte() != 'M' || fs.ReadByte() != 'Z') throw new InvalidOperationException("O arquivo extraído não é uma DLL do Windows.");
 
         int trust = WinVerifyTrustFile(path);
-        if (trust == unchecked((int)0x800B0100)) return "Aviso: a DLL não tem assinatura digital (origem: repositório oficial da Corsair no GitHub).";
-        if (trust != 0) throw new InvalidOperationException($"A assinatura digital da DLL é inválida (0x{trust:X8}). O arquivo foi descartado.");
+        if (trust != 0) throw new InvalidOperationException($"A assinatura digital da DLL é inválida ou ausente (0x{trust:X8}). O arquivo foi descartado.");
 
         string signer = "";
         try
@@ -174,11 +173,11 @@ public static class CorsairSdkInstaller
             var data = new WINTRUST_DATA
             {
                 dwUIChoice = 2,          // WTD_UI_NONE
-                fdwRevocationChecks = 0, // WTD_REVOKE_NONE
+                fdwRevocationChecks = 1, // WTD_REVOKE_WHOLECHAIN
                 dwUnionChoice = 1,       // WTD_CHOICE_FILE
                 pFile = pFile,
                 dwStateAction = 0,       // WTD_STATEACTION_IGNORE
-                dwProvFlags = 0x10,      // WTD_REVOCATION_CHECK_NONE
+                dwProvFlags = 0x40,      // WTD_REVOCATION_CHECK_CHAIN_EXCLUDE_ROOT
             };
             data.cbStruct = (uint)Marshal.SizeOf<WINTRUST_DATA>();
             return WinVerifyTrust(new IntPtr(-1), new Guid("00AAC56B-CD44-11d0-8CC2-00C04FC295EE"), ref data);
