@@ -17,27 +17,27 @@ public sealed class BatteryInfoTests : IDisposable
     public void Dispose() => CultureInfo.CurrentCulture = _previous;
 
     [Theory]
-    [InlineData(3, "Chumbo-ácido")]
-    [InlineData(4, "NiCd")]
-    [InlineData(5, "NiMH")]
-    [InlineData(6, "Íon-lítio")]
-    [InlineData(7, "Zinco-ar")]
-    [InlineData(8, "Polímero de lítio")]
-    [InlineData(1, "—")]
+    [InlineData(3L, "Chumbo-ácido")]
+    [InlineData(4L, "NiCd")]
+    [InlineData(5L, "NiMH")]
+    [InlineData(6L, "Íon-lítio")]
+    [InlineData(7L, "Zinco-ar")]
+    [InlineData(8L, "Polímero de lítio")]
+    [InlineData(1L, "—")]
     [InlineData(null, "—")]
     public void ChemistryName_TabelaWmi(long? code, string expected) =>
         Assert.Equal(expected, BatteryInfo.ChemistryName(code));
 
     [Theory]
-    [InlineData(1, "Descarregando")]
-    [InlineData(2, "Na tomada")]
-    [InlineData(3, "Totalmente carregada")]
-    [InlineData(4, "Carga baixa")]
-    [InlineData(5, "Carga crítica")]
-    [InlineData(6, "Carregando")]
-    [InlineData(9, "Carregando")]
-    [InlineData(11, "Parcialmente carregada")]
-    [InlineData(10, "—")]
+    [InlineData(1L, "Descarregando")]
+    [InlineData(2L, "Na tomada")]
+    [InlineData(3L, "Totalmente carregada")]
+    [InlineData(4L, "Carga baixa")]
+    [InlineData(5L, "Carga crítica")]
+    [InlineData(6L, "Carregando")]
+    [InlineData(9L, "Carregando")]
+    [InlineData(11L, "Parcialmente carregada")]
+    [InlineData(10L, "—")]
     [InlineData(null, "—")]
     public void StatusName_TabelaWmi(long? code, string expected) =>
         Assert.Equal(expected, BatteryInfo.StatusName(code));
@@ -83,12 +83,12 @@ public sealed class BatteryInfoTests : IDisposable
     }
 
     [Theory]
-    [InlineData(125, false, "2h 05min")]
-    [InlineData(60, false, "1h 00min")]
-    [InlineData(45, false, "0h 45min")]
-    [InlineData(125, true, null)]          // na tomada não estima autonomia
-    [InlineData(71582788, false, null)]    // sentinela de desconhecido do WMI
-    [InlineData(0, false, null)]
+    [InlineData(125L, false, "2h 05min")]
+    [InlineData(60L, false, "1h 00min")]
+    [InlineData(45L, false, "0h 45min")]
+    [InlineData(125L, true, null)]          // na tomada não estima autonomia
+    [InlineData(71582788L, false, null)]    // sentinela de desconhecido do WMI
+    [InlineData(0L, false, null)]
     [InlineData(null, false, null)]
     public void RuntimeText_AutonomiaESentinela(long? minutes, bool onAc, string? expected) =>
         Assert.Equal(expected, BatteryInfo.RuntimeText(minutes, onAc));
