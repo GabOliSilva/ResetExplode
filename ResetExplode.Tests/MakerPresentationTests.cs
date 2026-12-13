@@ -73,4 +73,23 @@ public sealed class MakerPresentationTests
         Assert.Equal("Instalado.", MakerPresentation.IdeInstallResult(false, true, "Instalado."));
         Assert.Equal("", MakerPresentation.IdeInstallResult(false, false, null));
     }
+
+    [Fact]
+    public void PortaoDaIde()
+    {
+        Assert.Equal(MakerPresentation.IdeGate.NoWinget,
+            MakerPresentation.Gate(false, true, true));
+        Assert.Equal(MakerPresentation.IdeGate.IdeRunning,
+            MakerPresentation.Gate(true, true, false));
+        Assert.Equal(MakerPresentation.IdeGate.Install,
+            MakerPresentation.Gate(true, false, false));
+        Assert.Equal(MakerPresentation.IdeGate.Upgrade,
+            MakerPresentation.Gate(true, false, true));
+        Assert.Contains("winget", MakerPresentation.IdeGateText(
+            MakerPresentation.IdeGate.NoWinget));
+        Assert.Contains("Feche a Arduino IDE", MakerPresentation.IdeGateText(
+            MakerPresentation.IdeGate.IdeRunning));
+        Assert.Equal("", MakerPresentation.IdeGateText(
+            MakerPresentation.IdeGate.Install));
+    }
 }
