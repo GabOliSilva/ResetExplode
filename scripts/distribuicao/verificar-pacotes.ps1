@@ -1,0 +1,110 @@
+# Verificação dos pacotes antes de publicar: conteúdo exato dos zips,
+# arquitetura PE (com assinaturas MZ/PE), versão gravada nos exes e
+# estrutura do SBOM. Extraído do publicar.yml para ser testável com
+# fixtures (testar-verificar-pacotes.ps1). Hashes ficam no hashes.ps1.
+param(
+  [Parameter(Mandatory = $true)][string]$Versao,
+  [string]$Raiz = ".",
+  [int]$MinDrivers = 41,
+  # Fixture com PE falso não tem FileVersion: só os testes usam isto.
+  [switch]$PularVersaoExe
+)
+
+$ErrorActionPreference = "Stop"
+function Falhar([string]$Titulo, [string]$Mensagem) {
+  Write-Host "::error title=$Titulo::$Mensagem"
+  exit 1
+}
+function Caminho([string]$Relativo) { Join-Path $Raiz $Relativo }
+
+# Zips: conjunto exato de entradas na raiz do zip (pasta interna reprova;
+# antes só o Name era conferido e "pasta/ResetExplode.exe" passava).
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+foreach ($zip in @("ResetExplode.zip", "ResetExplode-x86.zip")) {
+  $arquivo = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path (Caminho $zip)))
+  try {
+    $nomes = @($arquivo.Entries | ForEach-Object { $_.FullName })
+    $exeEsperado = if ($zip -like "*x86*") { "ResetExplode-x86.exe" } else { "ResetExplode.exe" }
+    $esperadosZip = @($exeEsperado, "LEIA-ME.txt", "LICENSE.txt", "THIRD-PARTY-NOTICES.txt", "PRIVACY.md")
+    if ($nomes.Count -ne $esperadosZip.Count -or
+        @($esperadosZip | Where-Object { $nomes -notcontains $_ }).Count -gt 0) {
+      Falhar "Zip incompleto" "$zip contem $($nomes -join ', '); esperado $($esperadosZip -join ', ')"
+    }
+  } finally { $arquivo.Dispose() }
+}
+
+# Arquitetura do executável (PE): x64 = 0x8664, x86 = 0x14c, com as
+# assinaturas MZ e PE conferidas (antes qualquer arquivo com os bytes
+# certos no offset passava).
+foreach ($par in @(@("dist/ResetExplode.exe", 0x8664), @("dist32/ResetExplode-x86.exe", 0x14c))) {
+  $bytes = [System.IO.File]::ReadAllBytes((Resolve-Path (Caminho $par[0])))
+  if ($bytes.Length -lt 0x40 -or $bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) {
+    Falhar "Executavel invalido" "$($par[0]) sem assinatura MZ"
+  }
+  $pe = [System.BitConverter]::ToInt32($bytes, 0x3c)
+  if ($pe -lt 0 -or $pe + 6 -gt $bytes.Length -or
+      $bytes[$pe] -ne 0x50 -or $bytes[$pe + 1] -ne 0x45 -or
+      $bytes[$pe + 2] -ne 0 -or $bytes[$pe + 3] -ne 0) {
+    Falhar "Executavel invalido" "$($par[0]) sem assinatura PE"
+  }
+  $maquina = [System.BitConverter]::ToUInt16($bytes, $pe + 4)
+  if ($maquina -ne $par[1]) {
+    Falhar "Arquitetura divergente" "$($par[0]) maquina 0x$($maquina.ToString('x')), esperado 0x$($par[1].ToString('x'))"
+  }
+}
+
+# Versão gravada nos executáveis precisa bater com a do csproj, com
+# fronteira de ponto (0.17.0 casa 0.17.0.0, não 0.17.01).
+if (-not $PularVersaoExe) {
+  foreach ($exe in @("dist/ResetExplode.exe", "dist32/ResetExplode-x86.exe")) {
+    $fileVersion = (Get-Item (Caminho $exe)).VersionInfo.FileVersion
+    if (-not $fileVersion -or
+        ($fileVersion -ne $Versao -and -not $fileVersion.StartsWith($Versao + "."))) {
+      Falhar "Versao do exe divergente" "$exe FileVersion '$fileVersion', esperado $Versao"
+    }
+  }
+}
+
+# SBOM precisa ser JSON SPDX legível, com pacotes descritos.
+$sbom = Get-Content (Caminho "sbom.spdx.json") -Raw | ConvertFrom-Json
+$idsSbom = @($sbom.packages | ForEach-Object { $_.SPDXID })
+$idsUnicos = @($idsSbom | Select-Object -Unique)
+$idsArquivos = @($sbom.files | ForEach-Object { $_.SPDXID })
+$idsTodos = $idsSbom + $idsArquivos
+$refsQuebradas = @($sbom.relationships | Where-Object {
+  $idsTodos -notcontains $_.spdxElementId -or $idsTodos -notcontains $_.relatedSpdxElement })
+$nomesSbom = @($sbom.packages | ForEach-Object { $_.name })
+$temRuntime = @($nomesSbom | Where-Object { $_ -like "runtimepack.Microsoft.NETCore.App.*" }).Count -gt 0 -and
+  @($nomesSbom | Where-Object { $_ -like "runtimepack.Microsoft.WindowsDesktop.App.*" }).Count -gt 0
+$idsArquivosUnicos = @($idsArquivos | Select-Object -Unique)
+$idsTodosUnicos = @($idsTodos | Select-Object -Unique)
+$checksumsRuins = @()
+foreach ($pacote in @($sbom.packages)) {
+  if (-not $pacote.downloadLocation -or -not $pacote.versionInfo -or
+      -not $pacote.licenseConcluded -or -not $pacote.supplier) { $checksumsRuins += $pacote.name; continue }
+  if ($pacote.downloadLocation -like "https://api.nuget.org/*") {
+    $purl = @($pacote.externalRefs | Where-Object { $_.referenceType -eq "purl" })
+    $sha512 = @($pacote.checksums | Where-Object {
+      $_.algorithm -eq "SHA512" -and $_.checksumValue -match "^[0-9a-f]{128}$" })
+    if ($purl.Count -ne 1 -or $sha512.Count -ne 1) { $checksumsRuins += $pacote.name }
+  }
+}
+foreach ($arquivoSbom in @($sbom.files)) {
+  $sha256 = @($arquivoSbom.checksums | Where-Object {
+    $_.algorithm -eq "SHA256" -and $_.checksumValue -match "^[0-9a-f]{64}$" })
+  if (-not $arquivoSbom.fileName -or $sha256.Count -ne 1 -or
+      -not $arquivoSbom.licenseConcluded) { $checksumsRuins += $arquivoSbom.SPDXID }
+}
+if ($idsArquivos.Count -lt $MinDrivers -or -not $temRuntime -or
+    $sbom.spdxVersion -ne "SPDX-2.3" -or @($sbom.packages).Count -le 1 -or
+    $idsUnicos.Count -ne $idsSbom.Count -or
+    $idsArquivosUnicos.Count -ne $idsArquivos.Count -or
+    $idsTodosUnicos.Count -ne $idsTodos.Count -or
+    $checksumsRuins.Count -gt 0 -or
+    $sbom.documentNamespace -notlike "https://github.com/GabOliSilva/ResetExplode/sbom/*" -or
+    @($sbom.hasDescribes) -notcontains "SPDXRef-Package-RESET-EXPLODE" -or
+    $refsQuebradas.Count -gt 0) {
+  Falhar "SBOM invalido" "sbom.spdx.json sem drivers embutidos, sem runtime, sem SPDX-2.3, com SPDXID duplicado, checksum/campo invalido ($($checksumsRuins -join ', ')), namespace divergente, sem pacote-raiz ou com relacao quebrada"
+}
+Write-Host "Pacotes, arquiteturas, versoes e SBOM conferidos."
+exit 0
