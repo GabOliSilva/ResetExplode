@@ -30,7 +30,7 @@ Os dados do programa ficam em `%AppData%\ResetExplode` (pasta do seu usuário):
   backups para desfazer ajustes/inicialização e a chave da API HowManyFPS
   **cifrada com DPAPI** (só o seu usuário do Windows lê; nunca em texto puro).
 - `history.json` — histórico local de eventos (benchmarks, diagnósticos,
-  otimizações, relatórios, alertas), sem nome da máquina, séries ou caminhos.
+  otimizações, relatórios, alertas), sem nome da máquina; o diagnóstico de rede grava só números e veredito, sem IP local, gateway, DNS ou adaptador, séries ou caminhos.
 - `fps-cache.json` — respostas da estimativa de FPS (7 dias).
 - `logs\reset-explode.log` — log de diagnóstico local, com rotação por tamanho.
 - `DriversSeriais\`, `Startup\` — backups para desfazer remoções.
