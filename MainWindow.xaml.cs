@@ -1693,51 +1693,45 @@ public partial class MainWindow : Window
     {
         TempChart.Children.Clear();
         double w = TempChart.ActualWidth, h = TempChart.ActualHeight;
-        if (w < 50 || h < 40) return;
-
-        const double left = 36, top = 6, bottom = 6;
-        double plotW = w - left, plotH = h - top - bottom;
-        double yMin = 20, yMax = Math.Max(110, Math.Max(_tempLimit, _gpuTempLimit) + 10);
-        double Y(double v) => top + plotH * (1 - (Math.Clamp(v, yMin, yMax) - yMin) / (yMax - yMin));
+        var layout = ChartGeometry.Temperature(
+            w, h, _tempLimit, _gpuTempLimit, _tempHistory, _gpuTempHistory, HistoryLength);
+        if (layout == null) return;
+        double left = layout.Left;
 
         var gridBrush = (Brush)FindResource("Line");
-        for (double v = yMin; v <= yMax; v += 20)
+        foreach (var (v, y) in layout.Ticks)
         {
-            TempChart.Children.Add(new Line { X1 = left, X2 = w, Y1 = Y(v), Y2 = Y(v), Stroke = gridBrush });
+            TempChart.Children.Add(new Line { X1 = left, X2 = w, Y1 = y, Y2 = y, Stroke = gridBrush });
             var lbl = new TextBlock { Text = $"{v:0}°", FontSize = 10, Foreground = (Brush)FindResource("Faint"),
                                       FontFamily = (FontFamily)FindResource("Mono") };
-            Canvas.SetLeft(lbl, 0); Canvas.SetTop(lbl, Y(v) - 7);
+            Canvas.SetLeft(lbl, 0); Canvas.SetTop(lbl, y - 7);
             TempChart.Children.Add(lbl);
         }
 
-        void LimitLine(double v, Brush b) => TempChart.Children.Add(new Line
+        void LimitLine(double y, Brush b) => TempChart.Children.Add(new Line
         {
-            X1 = left, X2 = w, Y1 = Y(v), Y2 = Y(v),
+            X1 = left, X2 = w, Y1 = y, Y2 = y,
             Stroke = b, StrokeThickness = 1, StrokeDashArray = new DoubleCollection { 4, 3 }
         });
-        LimitLine(_tempLimit, Muted);
-        if (ChkGpu.IsChecked == true) LimitLine(_gpuTempLimit, (Brush)FindResource("Faint"));
+        LimitLine(layout.CpuLimitY, Muted);
+        if (ChkGpu.IsChecked == true) LimitLine(layout.GpuLimitY, (Brush)FindResource("Faint"));
 
-        double step = plotW / (HistoryLength - 1);
-        void Series(List<double> data, Brush stroke, bool fill)
+        void Series(IReadOnlyList<(double X, double Y)> points, Brush stroke, bool fill)
         {
-            if (data.Count < 2) return;
-            int offset = HistoryLength - data.Count; // alinha à direita
+            if (points.Count < 2) return;
             var line = new Polyline { Stroke = stroke, StrokeThickness = 1.6, StrokeLineJoin = PenLineJoin.Round };
-            for (int i = 0; i < data.Count; i++)
-                line.Points.Add(new Point(left + (offset + i) * step, Y(data[i])));
+            foreach (var p in points) line.Points.Add(new Point(p.X, p.Y));
             if (fill)
             {
                 var area = new Polygon { Fill = new SolidColorBrush(Color.FromArgb(0x16, ((SolidColorBrush)FindResource("Fg")).Color.R, ((SolidColorBrush)FindResource("Fg")).Color.G, ((SolidColorBrush)FindResource("Fg")).Color.B)) };
                 foreach (var p in line.Points) area.Points.Add(p);
-                area.Points.Add(new Point(line.Points[^1].X, top + plotH));
-                area.Points.Add(new Point(line.Points[0].X, top + plotH));
+                area.Points.Add(new Point(line.Points[^1].X, layout.Top + layout.PlotHeight));
+                area.Points.Add(new Point(line.Points[0].X, layout.Top + layout.PlotHeight));
                 TempChart.Children.Add(area);
             }
             TempChart.Children.Add(line);
         }
-        Series(_gpuTempHistory, Muted, fill: false);
-        Series(_tempHistory, Fg, fill: true);
+        Series(layout.Gpu, Muted, fill: false);
+        Series(layout.Cpu, Fg, fill: true);
     }
 }
-
