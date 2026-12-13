@@ -3,5 +3,11 @@
     <LangVersion>latest</LangVersion>
     <Deterministic>true</Deterministic>
     <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
+    <!-- Endurecimento gradual: código inalcançável/não usado, async sem
+         await e chamada async sem await viram erro no app e nos testes.
+         O csproj do app acrescenta NU1901-NU1904 (auditoria) sobre esta
+         lista. TreatWarningsAsErrors geral entra depois, com o inventário
+         de analyzers Recommended revisado regra a regra. -->
+    <WarningsAsErrors>$(WarningsAsErrors);CS0162;CS0168;CS0169;CS0219;CS0414;CS0649;CS1998;CS4014</WarningsAsErrors>
   </PropertyGroup>
 </Project>
