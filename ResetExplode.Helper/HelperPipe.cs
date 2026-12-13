@@ -194,9 +194,12 @@ internal static class HelperPipe
         HelperRequest? request = HelperRequestParser.Parse(payload);
         if (request == null)
             return "erro:allowlist";
-        return request.Operation == HelperOperation.Ping
-            ? "pong"
-            : "erro:nao-integrado";
+        return request.Operation switch
+        {
+            HelperOperation.Ping => "pong",
+            HelperOperation.ReadCpuSensors => CpuSensors.Serialize(CpuSensors.Read()),
+            _ => "erro:nao-integrado",
+        };
     }
 
     /// <summary>Cliente mínimo para o experimento/testes.</summary>
