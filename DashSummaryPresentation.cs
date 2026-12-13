@@ -3,7 +3,11 @@
 namespace ResetExplode;
 
 /// <summary>Item da lista de verificação de saúde do PC no painel.</summary>
-public sealed record DashCheck(string Title, string Detail, bool Ok);
+public sealed record DashCheck(string Title, string Detail, bool Ok)
+{
+    /// <summary>Estado em palavra: glifo e cor sozinhos não chegam ao leitor de tela nem a quem não distingue as cores.</summary>
+    public string StatusText => Ok ? "OK" : "ATENÇÃO";
+}
 
 /// <summary>
 /// Apresentação pura dos blocos de nota e de saúde do painel. Sem UI: a
