@@ -1,0 +1,74 @@
+using Xunit;
+
+namespace ResetExplode.Tests;
+
+public sealed class FrameStatisticsTests
+{
+    private static double[] Every(double stepMs, int count, double startMs = 0) =>
+        Enumerable.Range(0, count).Select(i => startMs + i * stepMs).ToArray();
+
+    [Fact]
+    public void Compute_RitmoEstavel_FpsFrametimeELowCoincidem()
+    {
+        // 101 apresentações a cada 10 ms = 100 FPS exatos por 1 s.
+        var stats = FrameStatistics.Compute(42, "jogo", Every(10, 101));
+        Assert.NotNull(stats);
+        Assert.Equal(42, stats!.ProcessId);
+        Assert.Equal("jogo", stats.ProcessName);
+        Assert.Equal(100, stats.Fps, precision: 6);
+        Assert.Equal(10, stats.FrameTimeMs, precision: 6);
+        Assert.Equal(100, stats.Low1Fps, precision: 6);
+        Assert.Equal(100, stats.RecentFrameTimes.Count);
+        Assert.All(stats.RecentFrameTimes, t => Assert.Equal(10, t, precision: 6));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void Compute_MenosDeTresApresentacoes_RetornaNull(int count)
+    {
+        Assert.Null(FrameStatistics.Compute(1, "jogo", Every(10, count)));
+    }
+
+    [Fact]
+    public void Compute_FpsUsaSoOUltimoSegundo()
+    {
+        // Uma apresentação antiga (5 s antes) não entra no FPS do último segundo.
+        double[] ts = new[] { 0.0 }.Concat(Every(10, 101, startMs: 5000)).ToArray();
+        var stats = FrameStatistics.Compute(1, "jogo", ts);
+        Assert.NotNull(stats);
+        Assert.Equal(100, stats!.Fps, precision: 6);
+    }
+
+    [Fact]
+    public void Compute_Low1_RefletePercentil99DoFrametime()
+    {
+        // 197 intervalos de 10 ms e 2 travadas de 100 ms: o percentil 99 cai nas travadas.
+        var ts = new List<double> { 0 };
+        for (int i = 0; i < 197; i++) ts.Add(ts[^1] + 10);
+        ts.Add(ts[^1] + 100);
+        ts.Add(ts[^1] + 100);
+        var stats = FrameStatistics.Compute(1, "jogo", ts);
+        Assert.NotNull(stats);
+        Assert.Equal(10, stats!.Low1Fps, precision: 6);
+    }
+
+    [Fact]
+    public void Compute_RecentesLimitadosAosUltimos120()
+    {
+        var stats = FrameStatistics.Compute(1, "jogo", Every(10, 301));
+        Assert.NotNull(stats);
+        Assert.Equal(FrameStatistics.RecentCount, stats!.RecentFrameTimes.Count);
+    }
+
+    [Fact]
+    public void Compute_InstantesIguais_NaoDividePorZero()
+    {
+        var stats = FrameStatistics.Compute(1, "jogo", new double[] { 100, 100, 100 });
+        Assert.NotNull(stats);
+        Assert.Equal(0, stats!.Fps);
+        Assert.Equal(0, stats.FrameTimeMs);
+        Assert.Equal(0, stats.Low1Fps);
+    }
+}
