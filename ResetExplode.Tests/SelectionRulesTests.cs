@@ -59,4 +59,17 @@ public sealed class SelectionRulesTests
         Assert.Equal("1 de 3 instalados. Falharam: A, B (veja o motivo na lista). Instalação interrompida.",
                      AppsSelectionRules.Summary(1, 3, new List<string> { "A", "B" }, true));
     }
+
+    [Fact]
+    public void FilaEProgresso()
+    {
+        Assert.True(AppsSelectionRules.SelectAll(false));
+        Assert.False(AppsSelectionRules.SelectAll(true));
+        Assert.True(AppsSelectionRules.InQueue(true, false));
+        Assert.False(AppsSelectionRules.InQueue(true, true));
+        Assert.Contains("2 de 5", AppsSelectionRules.InstallingStatus("App", 2, 5));
+        Assert.Equal(0.4, AppsSelectionRules.ProgressFraction(2, 5));
+        Assert.Equal(0, AppsSelectionRules.ProgressFraction(0, 0));
+    }
 }
+
