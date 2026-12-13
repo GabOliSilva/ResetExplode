@@ -230,7 +230,7 @@ public static class CorsairSdkInstaller
             signer = new X509Certificate2(cert).Subject;
 #pragma warning restore SYSLIB0057
         }
-        catch { }
+        catch (Exception ex) { AppLog.Warn("integracao", "Falha ao ler o certificado da DLL do SDK Corsair.", ex); }
         if (!SignerMatches(signer, "Corsair"))
             throw new InvalidOperationException($"A DLL está assinada por outro fabricante ({signer}). O arquivo foi descartado.");
         return "Assinatura digital da Corsair válida.";
