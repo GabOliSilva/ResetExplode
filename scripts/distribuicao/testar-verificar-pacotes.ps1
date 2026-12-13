@@ -120,6 +120,13 @@ Caso "sbom id duplicado recusa" 1 $p
 Novo-Sbom (Join-Path $p "sbom.spdx.json") $null
 Caso "restaurado aceita" 0 $p
 
+# Exe do zip divergente do avulso (mesma arquitetura, byte trocado)
+$bytes = [System.IO.File]::ReadAllBytes((Join-Path $p "dist/ResetExplode.exe"))
+$bytes[400] = 0xFF; [System.IO.File]::WriteAllBytes((Join-Path $p "dist/ResetExplode.exe"), $bytes)
+Caso "exe do zip divergente recusa" 1 $p
+Novo-Pe (Join-Path $p "dist/ResetExplode.exe") 0x8664
+Caso "exe restaurado aceita" 0 $p
+
 Remove-Item $p -Recurse -Force -ErrorAction SilentlyContinue
 if ($falhas -gt 0) { Write-Host "$falhas fixture(s) falharam."; exit 1 }
 Write-Host "Todas as fixtures de verificar-pacotes passaram."

@@ -48,7 +48,13 @@ Caso "novidades divergentes recusa" 1 @{ Modo = "simular"; Confirmar = "SIMULAR"
 $readmeRuim = Nova-Fixture "0.17.0" "## Novidades da v0.17" "# RESET EXPLODE"
 Caso "readme sem versao recusa" 1 @{ Modo = "simular"; Confirmar = "SIMULAR"; Ref = "refs/heads/main"; Raiz = $readmeRuim }
 
-foreach ($pasta in @($boa, $novidadesRuins, $readmeRuim)) {
+$readme170 = Nova-Fixture "0.17.0" "## Novidades da v0.17" "# RESET EXPLODE v0.170"
+Caso "readme v0.170 recusa" 1 @{ Modo = "simular"; Confirmar = "SIMULAR"; Ref = "refs/heads/main"; Raiz = $readme170 }
+
+$readmeCompleto = Nova-Fixture "0.17.0" "## Novidades da v0.17" "# RESET EXPLODE v0.17.0"
+Caso "readme v0.17.0 aceita" 0 @{ Modo = "simular"; Confirmar = "SIMULAR"; Ref = "refs/heads/main"; Raiz = $readmeCompleto }
+
+foreach ($pasta in @($boa, $novidadesRuins, $readmeRuim, $readme170, $readmeCompleto)) {
   Remove-Item $pasta -Recurse -Force -ErrorAction SilentlyContinue
 }
 if ($falhas -gt 0) { Write-Host "$falhas fixture(s) falharam."; exit 1 }

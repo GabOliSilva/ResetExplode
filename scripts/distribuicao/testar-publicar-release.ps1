@@ -19,7 +19,7 @@ function Contar([string]$nome) {
 if ($chamada -like "release view latest*") {
   $n = Contar "view-latest"
   if ($cenario -eq "latest-erro") { Write-Error "erro de rede"; $global:LASTEXITCODE = 1; return }
-  if ($cenario -eq "latest-sem-release" -and $n -eq 1) {
+  if (($cenario -eq "latest-sem-release" -or $cenario -eq "latest-orfa-erro") -and $n -eq 1) {
     Write-Error "release not found"; $global:LASTEXITCODE = 1; return
   }
   if ($cenario -eq "latest-mesmo-commit" -and $n -eq 1) {
@@ -28,6 +28,7 @@ if ($chamada -like "release view latest*") {
   Write-Output "{`"targetCommitish`":`"abc123`",$assets}"; $global:LASTEXITCODE = 0; return
 }
 if ($chamada -like "api repos/*/git/ref/tags/latest*") {
+  if ($cenario -eq "latest-orfa-erro") { Write-Error "erro de rede"; $global:LASTEXITCODE = 1; return }
   Write-Error "not found"; $global:LASTEXITCODE = 1; return
 }
 if ($chamada -like "api repos/*/git/ref/tags/v0.17*") {
@@ -72,7 +73,8 @@ function Caso([string]$Nome, [string]$Cenario, [string]$Modo, [int]$Esperado,
 Caso "latest sem release cria" "latest-sem-release" "latest" 0 "release create latest" "release delete latest"
 Caso "latest mesmo commit repara" "latest-mesmo-commit" "latest" 0 "release upload latest" "release create latest"
 Caso "latest erro de api nao vira sem release" "latest-erro" "latest" 1 "" "release create latest"
-Caso "tag nova cria" "tag-nova" "tag" 0 "release create v0.17" "release upload v0.17"
+Caso "latest tag orfa erro de api recusa" "latest-orfa-erro" "latest" 1 "" "release create latest"
+Caso "tag nova cria com verify-tag" "tag-nova" "tag" 0 "--verify-tag" "release upload v0.17"
 Caso "tag existente repara" "tag-existe" "tag" 0 "release upload v0.17" "release create v0.17"
 Caso "tag movida recusa" "tag-movida" "tag" 1 "" "release create v0.17"
 
