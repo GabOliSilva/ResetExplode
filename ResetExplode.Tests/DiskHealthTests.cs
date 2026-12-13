@@ -31,7 +31,7 @@ public sealed class DiskHealthTests : IDisposable
     }
 
     [Fact]
-    public void Classify_SemDados_E USB_SemDados()
+    public void Classify_SemDadosEUsbSemDados()
     {
         Assert.Equal(DiskVerdict.Unknown,
             Classify(health: 5, predictFail: null, wear: null, temp: null, anyData: false).Verdict);
