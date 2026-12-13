@@ -124,11 +124,13 @@ public partial class MainWindow
         if (ocDecision == BenchStartDecision.CancelOwn)
         {
             _ocCts?.Cancel();
+            AnnounceImmediate("Cancelando a verificação de estabilidade…");
             return;
         }
         if (ocDecision == BenchStartDecision.Blocked)
         {
             OcStatus.Text = "Termine o outro teste antes.";
+            AnnounceImmediate(OcStatus.Text);
             return;
         }
         var (cpu, gpu) = OcPresentation.TargetSelection(CheckedTag(OcTargetPanel) ?? "cpu");
@@ -140,6 +142,7 @@ public partial class MainWindow
         _ocRunning = true;
         _ocMilestone = 0;
         SetActionState(BtnOcCheck, true, "INICIAR VERIFICAÇÃO", "INICIAR VERIFICAÇÃO de estabilidade", "CANCELAR", "CANCELAR verificação de estabilidade");
+        AnnounceImmediate("Verificação de estabilidade iniciada. O botão agora cancela a verificação.");
         BtnOcCheck.Style = (Style)FindResource("OutlineButton");
         OcVerdictCard.Visibility = Visibility.Collapsed;
         OcTargetPanel.IsEnabled = OcDurPanel.IsEnabled = false;

@@ -20,13 +20,14 @@ public partial class MainWindow
     private async void BtnRtBench_Click(object sender, RoutedEventArgs e)
     {
         var rtDecision = BenchGuardRules.Decide(_gameBenchRunning, BenchRunning, TestRunning);
-        if (rtDecision == BenchStartDecision.CancelOwn) { _rtBench?.Cancel(); return; }
-        if (rtDecision == BenchStartDecision.Blocked) { RtStatus.Text = "Termine o outro teste antes."; return; }
+        if (rtDecision == BenchStartDecision.CancelOwn) { _rtBench?.Cancel(); AnnounceImmediate("Cancelando o benchmark de ray tracing…"); return; }
+        if (rtDecision == BenchStartDecision.Blocked) { RtStatus.Text = "Termine o outro teste antes."; AnnounceImmediate(RtStatus.Text); return; }
 
         string adapterName = _gpus.Count > 0 ? _gpus[0].Name : "";
         RtStatus.Text = "Verificando suporte a ray tracing…";
+        AnnounceImmediate(RtStatus.Text);
         string? why = await Task.Run(() => GpuRtBench.CheckSupport(adapterName));
-        if (why != null) { RtStatus.Text = why; return; }
+        if (why != null) { RtStatus.Text = why; AnnounceImmediate(why); return; }
 
         var size = UiTagParsing.Resolution(CheckedTag(RtResPanel), 2560, 1440);
         var config = RtPresentation.FromTags(CheckedTag(RtPresetPanel), CheckedTag(RtModePanel));
@@ -38,6 +39,7 @@ public partial class MainWindow
         };
         var bench = _rtBench;
         SetGameBenchRunning(BtnRtBench, true);
+        AnnounceImmediate("Benchmark de ray tracing iniciado. O botão agora cancela o teste.");
         _rtMilestone = 0;
         RtResult.ItemsSource = null;
         RtVerdict.Text = "";

@@ -14,6 +14,7 @@ public partial class MainWindow
     // ================= Saúde dos discos =================
 
     private bool _diskHealthBusy;
+    private int _diskBenchMilestone;
 
     private async Task RefreshDiskHealthAsync()
     {
@@ -70,18 +71,20 @@ public partial class MainWindow
     private async void BtnDiskBench_Click(object sender, RoutedEventArgs e)
     {
         var diskDecision = BenchGuardRules.Decide(_gameBenchRunning, BenchRunning, TestRunning);
-        if (diskDecision == BenchStartDecision.CancelOwn) { _gameBenchCts?.Cancel(); return; }
-        if (diskDecision == BenchStartDecision.Blocked) { DiskStatus.Text = "Termine o outro teste antes."; return; }
+        if (diskDecision == BenchStartDecision.CancelOwn) { _gameBenchCts?.Cancel(); AnnounceImmediate("Cancelando o benchmark de disco…"); return; }
+        if (diskDecision == BenchStartDecision.Blocked) { DiskStatus.Text = "Termine o outro teste antes."; AnnounceImmediate(DiskStatus.Text); return; }
 
         var request = DiskPresentation.RequestBench(
             CheckedTag(DiskDrivePanel), CheckedTag(DiskSizePanel));
-        if (request.Error != null) { DiskStatus.Text = request.Error; return; }
+        if (request.Error != null) { DiskStatus.Text = request.Error; AnnounceImmediate(request.Error); return; }
         string root = request.Root;
         long fileMb = request.FileMb;
 
         _gameBenchCts = new CancellationTokenSource();
         var ct = _gameBenchCts.Token;
         SetGameBenchRunning(BtnDiskBench, true);
+        AnnounceImmediate("Benchmark de disco iniciado. O botão agora cancela o teste.");
+        _diskBenchMilestone = 0;
         System.Windows.Automation.AutomationProperties.SetName(DiskProgress, AccessibleProgress.ProgressName("disco-benchmark"));
         BtnDiskScan.IsEnabled = false;
         DiskDrivePanel.IsEnabled = DiskSizePanel.IsEnabled = false;
@@ -91,6 +94,7 @@ public partial class MainWindow
         {
             DiskStatus.Text = progress.Phase;
             DiskProgress.Value = AccessibleProgress.Percent(progress.Frac);
+            AnnounceProgress("Benchmark de disco", progress.Frac, ref _diskBenchMilestone);
         }, Dispatcher);
         timer.Start();
 

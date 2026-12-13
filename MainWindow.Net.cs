@@ -44,13 +44,14 @@ public partial class MainWindow
     private async void BtnNetTest_Click(object sender, RoutedEventArgs e)
     {
         var netDecision = BenchGuardRules.Decide(_netRunning, AnyBenchRunning, TestRunning);
-        if (netDecision == BenchStartDecision.CancelOwn) { _netCts?.Cancel(); return; }
-        if (netDecision == BenchStartDecision.Blocked) { NetStatus.Text = "Termine o outro teste antes."; return; }
+        if (netDecision == BenchStartDecision.CancelOwn) { _netCts?.Cancel(); AnnounceImmediate("Cancelando o teste de rede…"); return; }
+        if (netDecision == BenchStartDecision.Blocked) { NetStatus.Text = "Termine o outro teste antes."; AnnounceImmediate(NetStatus.Text); return; }
 
         _netRunning = true;
         _netCts = new CancellationTokenSource();
         var ct = _netCts.Token;
         SetActionState(BtnNetTest, true, "TESTAR", "TESTAR rede", "CANCELAR", "CANCELAR teste de rede");
+        AnnounceImmediate("Teste de rede iniciado. O botão agora cancela o teste.");
         NetCards.ItemsSource = null;
         NetProgress.Value = AccessibleProgress.Percent(0);
         _netMilestone = 0;
