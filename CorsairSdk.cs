@@ -270,7 +270,8 @@ public sealed unsafe class CorsairSdk : IDisposable
 
     public void Disconnect()
     {
-        try { _disconnect?.Invoke(); } catch { }
+        try { _disconnect?.Invoke(); }
+        catch (Exception ex) { AppLog.WarnOnce("integracao", "Falha ao desconectar do iCUE.", ex); }
         State = 1;
     }
 

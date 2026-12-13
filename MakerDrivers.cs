@@ -265,7 +265,8 @@ public static class MakerDrivers
             await src.CopyToAsync(dst);
         }
         var (code, output) = await RunAsync("pnputil.exe", $"/add-driver \"{Path.Combine(dir, "*.inf")}\" /subdirs /install");
-        try { Directory.Delete(dir, true); } catch { }
+        try { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
+        catch (Exception ex) { AppLog.Warn("maker", "Não foi possível apagar os drivers temporários após o pnputil.", ex); }
         return code switch
         {
             0 => $"Driver do {c.Name} instalado.",

@@ -118,7 +118,11 @@ public static class CorsairSdkInstaller
             }
             throw new InvalidOperationException($"Não achei o {DllName} dentro da última release ({tag}). Baixe o SDK manualmente em github.com/{Repo}/releases.");
         }
-        finally { try { Directory.Delete(tmpDir, true); } catch { } }
+        finally
+        {
+            try { if (Directory.Exists(tmpDir)) Directory.Delete(tmpDir, true); }
+            catch (Exception ex) { AppLog.Warn("integracao", "Não foi possível apagar a pasta temporária do SDK Corsair.", ex); }
+        }
     }
 
     /// <summary>Release do GitHub: tag e candidatos .zip (SDK primeiro, código-fonte por último). Tolera JSON malformado.</summary>

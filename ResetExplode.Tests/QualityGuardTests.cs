@@ -27,7 +27,7 @@ public sealed class QualityGuardTests
     {
         int total = Fontes().Sum(f =>
             Regex.Matches(File.ReadAllText(f), @"catch\s*\{\s*\}").Count);
-        Assert.True(total <= 26, $"catch silencioso cresceu para {total} (teto 26)");
+        Assert.True(total <= 13, $"catch silencioso cresceu para {total} (teto 13)");
     }
 
     [Fact]
@@ -45,6 +45,15 @@ public sealed class QualityGuardTests
             ("LightBackends.cs", "Falha ao enviar cores ao OpenRGB"),
             ("LightBackends.cs", "Falha ao abrir sessão Razer Chroma"),
             ("AppInstaller.cs", "encerrar o winget após o cancelamento"),
+            ("DiskBench.cs", "Nenhuma unidade pôde ser lida"),
+            ("DiskBench.cs", "apagar o arquivo de teste do benchmark de disco"),
+            ("MemoryBench.cs", "apagar a pasta de teste do benchmark de memória"),
+            ("MakerDrivers.cs", "apagar os drivers temporários após o pnputil"),
+            ("CorsairSdkInstaller.cs", "apagar a pasta temporária do SDK Corsair"),
+            ("LightBackends.cs", "Falha ao encerrar a sessão Razer Chroma"),
+            ("CorsairSdk.cs", "Falha ao desconectar do iCUE"),
+            ("GpuRtBench.cs", "drenar a fila da GPU no benchmark RT"),
+            ("MainWindow.Integ.cs", "parar a iluminação no fechamento"),
         };
         foreach (var (arquivo, trecho) in esperados)
             Assert.Contains(trecho, File.ReadAllText(

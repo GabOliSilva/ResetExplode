@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using Vortice.Direct3D;
@@ -742,7 +742,8 @@ void Main(uint3 id : SV_DispatchThreadID)
         }
         finally
         {
-            try { if (queue != null && fence != null) { queue.Signal(fence, ++fenceValue); WaitGpu(fenceValue); } } catch { }
+            try { if (queue != null && fence != null) { queue.Signal(fence, ++fenceValue); WaitGpu(fenceValue); } }
+            catch (Exception ex) { AppLog.WarnOnce("gpu", "Falha ao drenar a fila da GPU no benchmark RT.", ex); }
             for (int i = keep.Count - 1; i >= 0; i--) try { keep[i].Dispose(); } catch { }
             fenceEvent.Dispose();
             if (hwnd != IntPtr.Zero) DestroyWindow(hwnd);

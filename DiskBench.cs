@@ -28,6 +28,7 @@ public static class DiskBench
     public static List<(string Root, string Text)> Drives()
     {
         var list = new List<(string, string)>();
+        Exception? lastError = null;
         foreach (var d in DriveInfo.GetDrives())
         {
             try
@@ -35,8 +36,12 @@ public static class DiskBench
                 if (!DriveEligible(d.DriveType, d.IsReady, d.TotalFreeSpace)) continue;
                 list.Add((d.Name, DriveLabel(d.Name, d.VolumeLabel)));
             }
-            catch { }
+            catch (Exception ex) { lastError = ex; }
         }
+        // Unidade isolada que some é sonda legítima; lista vazia com erro
+        // em todas precisa de pista no log.
+        if (list.Count == 0 && lastError != null)
+            AppLog.WarnOnce("discos", "Nenhuma unidade pôde ser lida para o benchmark de disco.", lastError);
         return list;
     }
 
@@ -102,8 +107,10 @@ public static class DiskBench
         finally
         {
             NativeMemory.AlignedFree(seqMem);
-            try { File.Delete(path); } catch { }
-            try { Directory.Delete(dir); } catch { }
+            try { if (File.Exists(path)) File.Delete(path); }
+            catch (Exception ex) { AppLog.Warn("discos", "Não foi possível apagar o arquivo de teste do benchmark de disco.", ex); }
+            try { if (Directory.Exists(dir)) Directory.Delete(dir); }
+            catch (Exception ex) { AppLog.Warn("discos", "Não foi possível apagar a pasta de teste do benchmark de disco.", ex); }
         }
     }
 
