@@ -30,6 +30,49 @@ Bibliotecas incluídas no executável
   pela Microsoft.
   https://github.com/dotnet/runtime
 
+Dependências transitivas incluídas no executável
+------------------------------------------------
+Pacotes que acompanham as bibliotecas acima (versões resolvidas no
+packages.lock.json; a lista completa com hashes está no sbom.spdx.json
+da release). Licenças predominantes por família: Microsoft/.NET e
+Vortice/SharpGen sob MIT; Blacktempel (BlackSharp.Core, DiskInfoToolkit,
+RAMSPDToolkit-NDD) sob Mozilla Public License 2.0; HidSharp sob Apache
+License 2.0; Mono.Posix.NETStandard sob MIT (projeto Mono). Cada pacote
+mantém a licença e os avisos do respectivo autor:
+- BlackSharp.Core 1.0.7
+- DiskInfoToolkit 1.1.2
+- HidSharp 2.6.4
+- Microsoft.Diagnostics.NETCore.Client 0.2.510501
+- Microsoft.Extensions.DependencyInjection 6.0.0
+- Microsoft.Extensions.DependencyInjection.Abstractions 6.0.0
+- Microsoft.Extensions.Logging 6.0.0
+- Microsoft.Extensions.Logging.Abstractions 6.0.0
+- Microsoft.Extensions.Options 6.0.0
+- Microsoft.Extensions.Primitives 6.0.0
+- Microsoft.NETCore.Platforms 5.0.0
+- Microsoft.Win32.Registry 5.0.0
+- Mono.Posix.NETStandard 1.0.0
+- RAMSPDToolkit-NDD 1.4.2
+- SharpGen.Runtime 2.4.2-beta
+- SharpGen.Runtime.COM 2.4.2-beta
+- System.CodeDom 10.0.2
+- System.Collections.Immutable 9.0.8
+- System.Diagnostics.DiagnosticSource 6.0.0
+- System.IO.Pipelines 9.0.8
+- System.IO.Ports 10.0.3
+- System.Reflection.Metadata 9.0.8
+- System.Reflection.TypeExtensions 4.7.0
+- System.Runtime.CompilerServices.Unsafe 6.1.2
+- System.Security.AccessControl 5.0.0
+- System.Security.Principal.Windows 5.0.0
+- System.Text.Encodings.Web 9.0.8
+- System.Text.Json 9.0.8
+- System.Threading.AccessControl 10.0.3
+- Vortice.DXGI 3.8.3
+- Vortice.DirectX 3.8.3
+- Vortice.Dxc.Native 1.0.5
+- Vortice.Mathematics 2.1.0
+
 Drivers seriais oficiais embutidos (RESET MAKER)
 ------------------------------------------------
 Pacotes oficiais, sem modificação, com a assinatura original de cada
