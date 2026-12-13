@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Windows;
 
 namespace ResetExplode;
@@ -22,7 +22,7 @@ public partial class MainWindow
     private void DrvSet(string text, double? frac = null)
     {
         DrvStatus.Text = text;
-        if (frac.HasValue) DrvProgress.ScaleX = DriverPresentation.ClampFraction(frac.Value);
+        if (frac.HasValue) DrvProgress.Value = AccessibleProgress.Percent(DriverPresentation.ClampFraction(frac.Value));
     }
 
     private void DrvBusy(bool busy)
