@@ -61,7 +61,7 @@ internal static class Program
                 .ConfigureAwait(false);
             Log(logPath, $"resposta={reply} clientePid={clientPid} " +
                 $"clienteExe={identity?.ExecutablePath ?? "?"} clienteSha256={identity?.Sha256Hex ?? "?"}");
-            return reply == "pong" ? 0 : 5;
+            return reply.StartsWith("erro:") ? 5 : 0;
         }
         catch (OperationCanceledException)
         {
