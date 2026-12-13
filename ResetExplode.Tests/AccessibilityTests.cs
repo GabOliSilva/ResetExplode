@@ -404,4 +404,31 @@ public sealed class AccessibilityTests
         Assert.Contains("Gerando o relatório…", discos);
         Assert.Contains("AnnounceTerminal(SystemSub.Text)", discos);
     }
+
+    [Fact]
+    public void BotaoFocado_NaoDesabilitaDireto()
+    {
+        // Desabilitar direto o botão clicado derruba o foco de teclado:
+        // o caminho é DisableKeepingFocus/EnableRestoringFocus. Restam só
+        // exceções auditadas: botão vizinho durante o teste, sem unidade
+        // elegível e contenção do OC.
+        string raiz = GuardasContencaoTests.RaizPublica();
+        var permitidos = new HashSet<string>
+        {
+            "MainWindow.DiskScan.cs:BtnDiskBench",
+            "MainWindow.Disks.cs:BtnDiskBench",
+            "MainWindow.Disks.cs:BtnDiskScan",
+            "MainWindow.Oc.cs:BtnOcApply",
+        };
+        foreach (string arquivo in Directory.GetFiles(raiz, "MainWindow*.cs"))
+            foreach (string linha in File.ReadLines(arquivo))
+            {
+                var m = System.Text.RegularExpressions.Regex.Match(
+                    linha, @"(Btn\w+)\.IsEnabled = false");
+                if (!m.Success) continue;
+                string chave = $"{Path.GetFileName(arquivo)}:{m.Groups[1].Value}";
+                Assert.True(permitidos.Contains(chave),
+                    $"{chave} desabilita direto; use DisableKeepingFocus");
+            }
+    }
 }
