@@ -457,7 +457,8 @@ public partial class MainWindow : Window
         _gpuName = _gpus.Count > 0 ? _gpus[0].Name : "";
         _gpuIdx = GameCatalog.GpuPerf(_gpuName) ?? 50;
         _cpuIdx = GameCatalog.CpuPerf(_cpuName) ?? 80;
-        GamesSub.Text = $"FPS esperado no seu PC · {GameCatalog.ShortGpuName(_gpuName)} · {GameCatalog.ShortCpuName(_cpuName)}";
+        GamesSub.Text = GamePresentation.Subtitle(
+            GameCatalog.ShortGpuName(_gpuName), GameCatalog.ShortCpuName(_cpuName));
 
         _fpsApi.ApiKey = _settings.HowManyFpsKey;
         if (_fpsApi.Configured) ApiKeyBox.Password = _settings.HowManyFpsKey;
@@ -501,32 +502,20 @@ public partial class MainWindow : Window
         foreach (var row in _gameRows)
         {
             var est = GameCatalog.Estimate(row.Game, _gpuIdx, _cpuIdx, res, preset, up);
-            string limiter = est.Limiter switch
-            {
-                Bottleneck.Cpu => "gargalo: CPU",
-                Bottleneck.Gpu => "gargalo: GPU",
-                Bottleneck.Engine => $"trava do jogo em {row.Game.EngineCap:0} FPS",
-                _ => ""
-            };
+            string limiter = GamePresentation.LimiterText(
+                est.Limiter, row.Game.EngineCap, CultureInfo.CurrentCulture);
             row.Set(est.Avg, 0, "ESTIMATIVA", limiter);
         }
 
         _gameFetch?.Cancel();
+        var source = GamePresentation.SourceFor(_fpsApi.Configured);
+        GameSourceTitle.Text = source.Title;
+        GameSourceText.Text = source.Text;
+        BtnApiKey.Content = source.Button;
         if (_fpsApi.Configured)
         {
-            GameSourceTitle.Text = "Fonte: HowManyFPS (dados reais)";
-            GameSourceText.Text = "FPS médio e 1% low medidos em sessões reais de jogo. Respostas ficam em cache por 7 dias. " +
-                                  "A API usa as configurações gráficas dela; \"Gráficos\" vale só para a estimativa.";
-            BtnApiKey.Content = "ATUALIZAR CHAVE";
             _gameFetch = new CancellationTokenSource();
             _ = FetchGamesAsync(res, up, _gameFetch.Token);
-        }
-        else
-        {
-            GameSourceTitle.Text = "Fonte: estimativa local (aproximada)";
-            GameSourceText.Text = "Calculada a partir do desempenho relativo da sua GPU e CPU. Para FPS medido em jogo, " +
-                                  "peça uma chave da API em info@howmanyfps.com e cole ao lado.";
-            BtnApiKey.Content = "SALVAR CHAVE";
         }
     }
 
@@ -547,15 +536,15 @@ public partial class MainWindow : Window
             catch (Exception ex)
             {
                 row.Set(row.Fps, 0, "ESTIMATIVA", $"API: {ex.Message}");
-                if (ex.Message.Contains("chave") || ex.Message.Contains("cota"))
+                if (GamePresentation.IsFatalApiError(ex.Message))
                 {
-                    GameSourceText.Text = $"A API recusou a consulta ({ex.Message}). Mostrando a estimativa local.";
+                    GameSourceText.Text = GamePresentation.ApiRefusedText(ex.Message);
                     return; // não adianta insistir nos outros jogos
                 }
             }
         }
         if (!ct.IsCancellationRequested)
-            GameSourceText.Text = $"{ok} de {_gameRows.Count} jogos com dados da HowManyFPS; os demais usam a estimativa local.";
+            GameSourceText.Text = GamePresentation.FetchSummary(ok, _gameRows.Count);
     }
 
     // ---------------- Gargalo ----------------
