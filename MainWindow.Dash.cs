@@ -25,8 +25,8 @@ public partial class MainWindow
 
     // ---------------- coleta (a cada segundo, mesmo com a página fechada) ----------------
 
-    private float? MainGpuLoad() => _gpus.Count == 0 ? null :
-        _monitor.Rows.FirstOrDefault(r => r.Hardware == _gpus[0].Name && r.Type == SensorType.Load && r.Name == "GPU Core")?.RawValue;
+    private float? MainGpuLoad() =>
+        MainGpuSensorRules.CoreLoad(_monitor.Rows, _gpus.Count > 0 ? _gpus[0].Name : null);
 
     private (float? Active, float? Max) CpuClockStats() => CpuClockMath.Stats(_monitor.Rows);
 
@@ -145,18 +145,16 @@ public partial class MainWindow
         string metric = CheckedTag(DashMetricPanel) ?? "temp";
         Func<DashSample, float?> cpu = metric switch { "load" => s => s.CpuL, "power" => s => s.CpuW, _ => s => s.CpuT };
         Func<DashSample, float?> gpu = metric switch { "load" => s => s.GpuL, "power" => s => s.GpuW, _ => s => s.GpuT };
-        string unit = DashChartMath.Unit(metric);
-        string name = DashChartMath.Name(metric);
         var data = _dash.Skip(Math.Max(0, _dash.Count - range)).ToList();
 
         // Cabeçalho: valor atual grande + variação no período (como o par e a cotação da referência).
-        float? cNow = data.Count > 0 ? cpu(data[^1]) : null, gNow = data.Count > 0 ? gpu(data[^1]) : null;
-        DashChartLabel.Text = $"CPU · {name}";
-        DashChartValue.Text = cNow is float cv ? $"{cv:0.#}{unit}" : "—";
-        DashChartValue2.Text = gNow is float gv ? $"{gv:0.#}{unit}" : "—";
-        var firstC = data.Select(cpu).FirstOrDefault(v => v != null);
-        DashChartDelta.Text = DashChartMath.DeltaText(
-            cNow, firstC, metric, range, System.Globalization.CultureInfo.CurrentCulture);
+        var header = DashChartMath.Header(
+            data.Select(cpu).ToList(), data.Select(gpu).ToList(), metric, range,
+            System.Globalization.CultureInfo.CurrentCulture);
+        DashChartLabel.Text = header.Label;
+        DashChartValue.Text = header.CpuValue;
+        DashChartValue2.Text = header.GpuValue;
+        DashChartDelta.Text = header.Delta;
 
         var all = data.SelectMany(s => new[] { cpu(s), gpu(s) }).Where(v => v != null).Select(v => (double)v!.Value).ToList();
         var scale = DashChartMath.ScaleFor(metric, all);
@@ -174,7 +172,7 @@ public partial class MainWindow
         {
             double v = DashChartMath.GridValue(scale, k), y = Y(v);
             DashChart.Children.Add(new Line { X1 = left, X2 = w, Y1 = y, Y2 = y, Stroke = (Brush)FindResource("Line"), StrokeDashArray = new DoubleCollection { 5, 5 } });
-            var lbl = new TextBlock { Text = $"{v:0}{unit.Trim()}", FontSize = 11, Foreground = faint, FontFamily = mono };
+            var lbl = new TextBlock { Text = DashChartMath.GridLabel(v, metric, System.Globalization.CultureInfo.CurrentCulture), FontSize = 11, Foreground = faint, FontFamily = mono };
             Canvas.SetLeft(lbl, 0); Canvas.SetTop(lbl, y - 8);
             DashChart.Children.Add(lbl);
         }
@@ -184,7 +182,7 @@ public partial class MainWindow
         {
             var t = new TextBlock { Text = xs[k], FontSize = 11, Foreground = faint };
             t.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-            Canvas.SetLeft(t, Math.Clamp(left + plotW * k / 2 - t.DesiredSize.Width / 2, left, w - t.DesiredSize.Width));
+            Canvas.SetLeft(t, DashChartMath.TimeLabelLeft(left, plotW, k, t.DesiredSize.Width, w));
             Canvas.SetTop(t, h - 16);
             DashChart.Children.Add(t);
         }
@@ -225,8 +223,10 @@ public partial class MainWindow
             Child = new TextBlock { Text = DashChartValue.Text, FontFamily = mono, FontWeight = FontWeights.SemiBold, Foreground = fg }
         };
         bubble.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-        Canvas.SetLeft(bubble, Math.Max(left, last.X - bubble.DesiredSize.Width - 10));
-        Canvas.SetTop(bubble, Math.Clamp(last.Y - bubble.DesiredSize.Height - 10, 0, h - bubble.DesiredSize.Height));
+        var bubblePos = DashChartMath.BubblePos(last.X, last.Y,
+            bubble.DesiredSize.Width, bubble.DesiredSize.Height, left, h);
+        Canvas.SetLeft(bubble, bubblePos.Left);
+        Canvas.SetTop(bubble, bubblePos.Top);
         DashChart.Children.Add(bubble);
     }
 
