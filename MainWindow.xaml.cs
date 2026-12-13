@@ -761,6 +761,7 @@ public partial class MainWindow : Window
     }
 
     private bool BenchRunning => _benchCts != null;
+    private int _benchMilestone, _gbMilestone, _simMilestone, _memMilestone;
 
     private async void BtnBench_Click(object sender, RoutedEventArgs e)
     {
@@ -792,6 +793,7 @@ public partial class MainWindow : Window
             if (plan.RunMulti)
             {
                 _benchPhase = $"Multi-core · {threads} threads";
+                _benchMilestone = 0;
                 _benchPhaseStart = DateTime.Now;
                 var r = await Task.Run(() => _bench.Run(threads, minDuration, ct), ct);
                 if (!ct.IsCancellationRequested) { mt = r.Score; BenchMt.Text = BenchCpuPresentation.ScoreText(r.Score, CultureInfo.CurrentCulture); }
@@ -799,6 +801,7 @@ public partial class MainWindow : Window
             if (!ct.IsCancellationRequested && plan.RunSingle)
             {
                 _benchPhase = "Single-core · 1 thread";
+                _benchMilestone = 0;
                 _benchPhaseStart = DateTime.Now;
                 var r = await Task.Run(() => _bench.Run(1, minDuration, ct), ct);
                 if (!ct.IsCancellationRequested) { st = r.Score; BenchSt.Text = BenchCpuPresentation.ScoreText(r.Score, CultureInfo.CurrentCulture); }
@@ -819,9 +822,11 @@ public partial class MainWindow : Window
         if (cancelled)
         {
             BenchStatus.Text = "Cancelado";
+            AnnounceTerminal("Benchmark de CPU cancelado.");
             return;
         }
         BenchStatus.Text = BenchCpuPresentation.CompletedText(total, CultureInfo.CurrentCulture);
+        AnnounceTerminal(BenchStatus.Text);
         BenchRatio.Text = BenchCpuPresentation.RatioText(
             mt, st, threads, Environment.ProcessorCount, CultureInfo.CurrentCulture);
 
@@ -860,6 +865,7 @@ public partial class MainWindow : Window
         {
             double frac = BenchCpuPresentation.Fraction(_bench.BucketsDone, _bench.BucketsTotal);
             BenchProgress.Value = AccessibleProgress.Percent(frac);
+            AnnounceProgress("Benchmark de CPU", frac, ref _benchMilestone);
             BenchStatus.Text = BenchCpuPresentation.StatusText(
                 _benchPhase, frac, DateTime.Now - _benchPhaseStart, CultureInfo.CurrentCulture);
             BenchElapsed.Text = BenchCpuPresentation.ElapsedText(
@@ -1261,12 +1267,14 @@ public partial class MainWindow : Window
             AdapterName = _gpus.Count > 0 ? _gpus[0].Name : ""
         };
         SetGameBenchRunning(BtnGpuBench, true);
+        _gbMilestone = 0;
         GbResult.ItemsSource = null;
         var bench = _gpuBench;
         var timer = new DispatcherTimer(TimeSpan.FromMilliseconds(250), DispatcherPriority.Normal, (_, _) =>
         {
             GbFpsNow.Text = BenchResultPresentation.FpsNow(bench.CurrentFps, CultureInfo.CurrentCulture);
             GbProgress.Value = AccessibleProgress.Percent(bench.Progress);
+            AnnounceProgress("Benchmark de GPU", bench.Progress, ref _gbMilestone);
             GbStatus.Text = BenchResultPresentation.GpuRunning(
                 size.Width, size.Height, bench.Progress, CultureInfo.CurrentCulture);
         }, Dispatcher);
@@ -1289,9 +1297,11 @@ public partial class MainWindow : Window
         if (r == null)
         {
             GbStatus.Text = BenchResultPresentation.FailureText(bench.Cancelled, bench.Error);
+            AnnounceTerminal(GbStatus.Text);
             return;
         }
         GbStatus.Text = $"Concluído · {r.Adapter}";
+        AnnounceTerminal("Benchmark de GPU concluído.");
         GbResult.ItemsSource = BenchResultPresentation.GpuRows(r, CultureInfo.CurrentCulture);
         SaveBenchRecord("gpu", r.Score, BenchResultPresentation.GpuSummary(r, CultureInfo.CurrentCulture));
     }
@@ -1314,12 +1324,14 @@ public partial class MainWindow : Window
         _gameBenchCts = new CancellationTokenSource();
         var ct = _gameBenchCts.Token;
         SetGameBenchRunning(BtnSimBench, true);
+        _simMilestone = 0;
         SimResult.ItemsSource = null;
         SimStatus.Text = "Aquecendo (2 s)…";
         var timer = new DispatcherTimer(TimeSpan.FromMilliseconds(100), DispatcherPriority.Render, (_, _) =>
         {
             DrawSim(sim);
             SimProgress.Value = AccessibleProgress.Percent(sim.Progress);
+            AnnounceProgress("Simulação de jogo", sim.Progress, ref _simMilestone);
             if (sim.FramesDone > 0)
                 SimStatus.Text = SimView.RunningText(sim.Progress, CultureInfo.CurrentCulture);
             SimFpsNow.Text = SimView.FpsText(sim.CurrentFps, CultureInfo.CurrentCulture);
@@ -1332,9 +1344,10 @@ public partial class MainWindow : Window
         SetGameBenchRunning(BtnSimBench, false);
         SimProgress.Value = AccessibleProgress.Percent(0);
         SimFpsNow.Text = "";
-        if (cancelled) { SimStatus.Text = "Cancelado"; return; }
+        if (cancelled) { SimStatus.Text = "Cancelado"; AnnounceTerminal("Simulação de jogo cancelada."); return; }
 
         SimStatus.Text = BenchResultPresentation.SimCompleted(r, CultureInfo.CurrentCulture);
+        AnnounceTerminal(SimStatus.Text);
         SimResult.ItemsSource = BenchResultPresentation.SimRows(
             r, GameSimBench.Entities, CultureInfo.CurrentCulture);
         SaveBenchRecord("sim", r.Score, BenchResultPresentation.SimSummary(r, CultureInfo.CurrentCulture));
@@ -1360,6 +1373,7 @@ public partial class MainWindow : Window
         _gameBenchCts = new CancellationTokenSource();
         var ct = _gameBenchCts.Token;
         SetGameBenchRunning(BtnMemBench, true);
+        _memMilestone = 0;
         var rows = new List<MemRow>();
         void Show() => MemResult.ItemsSource = rows.ToList();
         (string Phase, double Frac) progress = ("", 0);
@@ -1367,6 +1381,7 @@ public partial class MainWindow : Window
         {
             MemStatus.Text = progress.Phase;
             MemProgress.Value = AccessibleProgress.Percent(progress.Frac);
+            AnnounceProgress("Benchmark de memória", progress.Frac, ref _memMilestone);
         }, Dispatcher);
         timer.Start();
 
@@ -1393,12 +1408,13 @@ public partial class MainWindow : Window
             Show();
 
             MemStatus.Text = "Concluído · arquivos de teste apagados";
+            AnnounceTerminal("Benchmark de memória concluído.");
             // Nota para a barra do histórico: mais rápido = maior (inverso da latência × velocidade de carga).
             SaveBenchRecord("mem", BenchResultPresentation.MemScore(lat, load.MapLoadSeconds),
                             BenchResultPresentation.MemSummary(lat, bw.Read, load.MapLoadSeconds, CultureInfo.CurrentCulture));
         }
-        catch (OperationCanceledException) { MemStatus.Text = "Cancelado (arquivos de teste apagados)"; }
-        catch (Exception ex) { MemStatus.Text = $"Falhou: {ex.Message}"; }
+        catch (OperationCanceledException) { MemStatus.Text = "Cancelado (arquivos de teste apagados)"; AnnounceTerminal("Benchmark de memória cancelado."); }
+        catch (Exception ex) { MemStatus.Text = $"Falhou: {ex.Message}"; AnnounceTerminal("Benchmark de memória falhou: " + ex.Message); }
         finally
         {
             timer.Stop();
