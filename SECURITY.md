@@ -21,15 +21,19 @@ Inclua, se possível: versão do programa, passos para reproduzir, o impacto que
 
 ## O que esperar
 
-- Confirmamos o recebimento em até **7 dias**.
-- Avaliamos e respondemos com um plano em até **30 dias**.
+- Procuramos confirmar o recebimento em até **7 dias**.
+- Procuramos avaliar e responder com um plano em até **30 dias**.
+  É um projeto mantido por uma pessoa, sem equipe de suporte: os prazos
+  são meta de boa-fé, não compromisso contratual.
 - Quando a correção sair, publicamos uma nova versão e damos o crédito a você (se quiser).
 
 ## Versões que recebem correções
 
-Apenas a **versão mais recente** publicada em [Releases](../../releases/latest).
-Releases fixas de tag são retratos históricos e não recebem correção
-retroativa: a correção sai numa nova versão mais recente.
+Apenas a **versão mais recente** publicada na página de Releases deste
+repositório. Enquanto a primeira release deste fork não sai, a correção
+entra direto no código-fonte (branch `main`). Releases fixas de tag são
+retratos históricos e não recebem correção retroativa: a correção sai
+numa nova versão mais recente.
 
 ## Sobre alertas de antivírus
 

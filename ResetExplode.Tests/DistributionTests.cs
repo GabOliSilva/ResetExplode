@@ -430,4 +430,21 @@ public sealed class DistributionTests
         int atestacao = publicar.IndexOf("attest-build-provenance@", StringComparison.Ordinal);
         Assert.True(publicar.IndexOf("NOTAS-RELEASE.md", atestacao, StringComparison.Ordinal) > atestacao);
     }
+
+    [Fact]
+    public void SegurancaESuporte_HonestosPreRelease()
+    {
+        // Sem release publicada ainda, o SECURITY não pode apontar para
+        // releases/latest como se existisse, nem prometer SLA de equipe.
+        string security = Ler("SECURITY.md");
+        Assert.DoesNotContain("releases/latest", security);
+        Assert.Contains("meta de boa-fé", security);
+        Assert.Contains("Report a vulnerability", security);
+        string bug = Ler(".github", "ISSUE_TEMPLATE", "bug.yml");
+        Assert.Contains("Relatar um problema", bug);
+        Assert.Contains("Não inclua dados pessoais", bug);
+        string config = Ler(".github", "ISSUE_TEMPLATE", "config.yml");
+        Assert.Contains("blank_issues_enabled: false", config);
+        Assert.Contains("security/advisories/new", config);
+    }
 }
