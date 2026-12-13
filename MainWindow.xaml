@@ -1599,6 +1599,10 @@
                                     <TextBlock x:Name="BnResultSummary" Foreground="{DynamicResource Muted}" Margin="0,4,0,14" TextWrapping="Wrap"/>
                                     <ItemsControl x:Name="BnDistribution" ItemTemplate="{StaticResource Meter}"/>
                                     <TextBlock x:Name="BnResultAdvice" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                    <Button Style="{StaticResource OutlineButton}" Content="EXPORTAR SESSÃO (CSV)"
+                                            AutomationProperties.Name="EXPORTAR SESSÃO de gargalo em CSV sem nome de processo"
+                                            Padding="16,8" Margin="0,14,0,0" HorizontalAlignment="Left"
+                                            Click="BtnBnExportCsv_Click"/>
                                 </StackPanel>
                             </StackPanel>
                         </Border>
