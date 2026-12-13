@@ -8,7 +8,8 @@ namespace ResetExplode;
 public partial class MainWindow
 {
     private HashSet<string>? _ovShow;
-    private HashSet<string> OvShow => _ovShow ??= _settings.OverlayItems is { } l ? l.ToHashSet() : OverlayMetrics.Defaults();
+    private HashSet<string> OvShow => _ovShow ??=
+        DashOverlayRules.InitialSelection(_settings.OverlayItems, OverlayMetrics.Defaults);
 
     /// <summary>Cria as caixas de seleção da aba Overlay, agrupadas por componente.</summary>
     private void BuildOverlayPicker()
@@ -52,25 +53,28 @@ public partial class MainWindow
 
     // ------------------------------------------------------------------ leitura dos sensores
 
-    private SensorRow? GpuRow(SensorType type, string name, bool startsWith = false) =>
-        _gpus.Count == 0 ? null : _monitor.Rows.FirstOrDefault(r => r.Hardware == _gpus[0].Name && r.Type == type &&
-                                                                   (startsWith ? r.Name.StartsWith(name) : r.Name == name) && r.RawValue != null);
+    private float? GpuRowValue(SensorType type, string name, bool startsWith = false) =>
+        _gpus.Count == 0 ? null : DashOverlayRules.PickGpuSensor(
+            _monitor.Rows.Select(r => (r.Hardware, r.Type.ToString(), r.Name, r.RawValue)),
+            _gpus[0].Name, type.ToString(), name, startsWith);
 
     private uint? MainGpuClock(int nvmlType, string lhmName)
     {
-        if (_gpus.Count > 0 && _gpus[0].NvmlHandle != IntPtr.Zero && Nvml.Clock(_gpus[0].NvmlHandle, nvmlType) is uint c) return c;
-        return GpuRow(SensorType.Clock, lhmName)?.RawValue is float v && v > 0 ? (uint)v : null;
+        uint? nvml = _gpus.Count > 0 && _gpus[0].NvmlHandle != IntPtr.Zero
+            ? Nvml.Clock(_gpus[0].NvmlHandle, nvmlType) : null;
+        return DashOverlayRules.ClockFallback(nvml, GpuRowValue(SensorType.Clock, lhmName));
     }
 
     /// <summary>VRAM usada e total em GB: NVML quando disponível, senão LibreHardwareMonitor (MB).</summary>
     private (double Used, double Total)? MainGpuVram()
     {
         if (_gpus.Count == 0) return null;
-        if (_gpus[0].NvmlHandle != IntPtr.Zero && Nvml.MemoryInfo(_gpus[0].NvmlHandle) is Nvml.Memory m && m.Total > 0)
-            return (m.Used / 1073741824.0, m.Total / 1073741824.0);
-        if (GpuRow(SensorType.SmallData, "GPU Memory Used")?.RawValue is float u && GpuRow(SensorType.SmallData, "GPU Memory Total")?.RawValue is float t && t > 0)
-            return (u / 1024.0, t / 1024.0);
-        return null;
+        if (_gpus[0].NvmlHandle != IntPtr.Zero && Nvml.MemoryInfo(_gpus[0].NvmlHandle) is Nvml.Memory m
+            && DashOverlayRules.VramFromNvml(m.Used, m.Total) is { } nvmlVram)
+            return nvmlVram;
+        return DashOverlayRules.VramFromLhm(
+            GpuRowValue(SensorType.SmallData, "GPU Memory Used"),
+            GpuRowValue(SensorType.SmallData, "GPU Memory Total"));
     }
 
     private (float? Avg, float? Max) CpuClocks() => CpuClockStats();
@@ -84,7 +88,7 @@ public partial class MainWindow
         var (avg, max) = CpuClocks();
         var (total, availB) = Optimizer.MemoryStatus();
         float? Row(SensorType type, string name, bool startsWith = false) =>
-            GpuRow(type, name, startsWith)?.RawValue;
+            GpuRowValue(type, name, startsWith);
 
         var snapshot = new OverlaySnapshot(
             GpuLoad: s.GpuLoad, GpuTemp: s.GpuTemp,
@@ -100,7 +104,7 @@ public partial class MainWindow
             VramTemp: show.Contains("vram_temp") ? Row(SensorType.Temperature, "GPU Memory") : null,
             CpuTotal: s.CpuTotal, CpuMaxCore: s.CpuMaxCore, CpuTemp: s.CpuTemp,
             CpuClockAvgMhz: avg, CpuClockMaxMhz: max, CpuPowerW: _monitor.CpuPower,
-            RamUsedGb: total > 0 ? (total - availB) / 1073741824.0 : null,
+            RamUsedGb: DashOverlayRules.RamUsedGb(total, availB),
             RamPct: s.RamPct);
         return OverlayLines.Build(show, snapshot);
     }
