@@ -178,3 +178,11 @@ disco crítico no histórico com deduplicação de 24 h. Entregas nos PRs
 Pendente: validação visual/UAC, Narrador/teclado e alertas em hardware
 real no PC de Gabriel quando conveniente, e a primeira publicação manual
 com as travas novas. Sem release automática.
+
+Produto 15: README/SECURITY precisos sobre AMD e correções em releases de
+tag. Distribuição 10–13: workflow manual de lockfile, lockfile NuGet
+versionado com restore travado no CI, SBOM SPDX gerado do lockfile e
+attestation de proveniência no job de release (build somente leitura).
+Acessibilidade 04: nomes/ajuda de listas e tabela de sensores. Entregas
+nos PRs #164–#169, CI verde antes da integração, sem release publicada.
+Pendente: validação no PC de Gabriel e primeira publicação manual.
