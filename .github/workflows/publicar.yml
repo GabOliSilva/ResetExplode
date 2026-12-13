@@ -51,43 +51,8 @@ jobs:
           CONFIRMAR: ${{ inputs.confirmar }}
           MODO: ${{ inputs.modo }}
         run: |
-          $esperado = if ($env:MODO -eq "publicar") { "PUBLICAR" } else { "SIMULAR" }
-          if ($env:CONFIRMAR -ne $esperado) {
-            Write-Host "::error title=Confirmacao ausente::Digite $esperado no campo de confirmacao (modo $env:MODO)."
-            exit 1
-          }
-          Write-Host "Modo: $env:MODO" 
-          $versao = ([xml](Get-Content ResetExplode.csproj)).Project.PropertyGroup.Version |
-            Where-Object { $_ } | Select-Object -First 1
-          if (-not $versao) { Write-Host "::error title=Versao ausente::Version nao encontrada no csproj."; exit 1 }
-          $curta = ($versao -split '\.')[0..1] -join '.'
-          if ($env:GITHUB_REF -eq "refs/heads/main") {
-            Write-Host "Publicando latest a partir da main, versao $versao, commit $env:GITHUB_SHA."
-          } elseif ($env:GITHUB_REF -like "refs/tags/*") {
-            if ($env:GITHUB_REF_NAME -ne "v$versao" -and $env:GITHUB_REF_NAME -ne "v$curta") {
-              Write-Host "::error title=Tag divergente::Tag $env:GITHUB_REF_NAME nao bate com a versao $versao do csproj."
-              exit 1
-            }
-            Write-Host "Publicando a tag $env:GITHUB_REF_NAME, versao $versao, commit $env:GITHUB_SHA."
-          } else {
-            Write-Host "::error title=Origem recusada::Publique apenas a partir da main ou de uma tag da versao (atual: $env:GITHUB_REF)."
-            exit 1
-          }
-          # Trava de identidade: NOVIDADES e README precisam falar da mesma
-          # versão do csproj, para a release não sair com notas de outra.
-          $primeiraNovidade = (Get-Content NOVIDADES.md -TotalCount 1).Trim()
-          if ($primeiraNovidade -ne "## Novidades da v$curta") {
-            Write-Host "::error title=Novidades divergentes::Primeira secao do NOVIDADES.md e '$primeiraNovidade', esperado '## Novidades da v$curta'."
-            exit 1
-          }
-          $tituloReadme = (Get-Content README.md -TotalCount 1).Trim()
-          if ($tituloReadme -notlike "*v$curta*") {
-            Write-Host "::error title=README divergente::Titulo do README e '$tituloReadme', sem a versao v$curta."
-            exit 1
-          }
-          "VERSAO=$versao" | Out-File $env:GITHUB_ENV -Encoding utf8 -Append
-          "versao=$versao" | Out-File $env:GITHUB_OUTPUT -Encoding utf8 -Append
-          "CURTA=$curta" | Out-File $env:GITHUB_ENV -Encoding utf8 -Append
+          ./scripts/distribuicao/conferir-origem.ps1 -Modo $env:MODO -Confirmar $env:CONFIRMAR -Ref $env:GITHUB_REF -RefName $env:GITHUB_REF_NAME -Sha $env:GITHUB_SHA -GithubEnv $env:GITHUB_ENV -GithubOutput $env:GITHUB_OUTPUT
+          if ($LASTEXITCODE -ne 0) { exit 1 }
 
       - name: Restore travado pelo lockfile
         shell: pwsh
