@@ -112,4 +112,13 @@ public sealed class DistributionTests
         Assert.Contains("SPDX-2.3", publicar);
         Assert.Contains("packages.lock.json", publicar);
     }
+
+    [Fact]
+    public void Publicacao_AtestaProvenienciaNoJobRelease()
+    {
+        string publicar = Ler(".github", "workflows", "publicar.yml");
+        Assert.Contains("attest-build-provenance@", publicar);
+        Assert.Contains("attestations: write", publicar);
+        Assert.Contains("id-token: write", publicar);
+    }
 }
