@@ -203,3 +203,27 @@ espera do mutex no relançamento), após validação no PC de Gabriel.
 Entregas nos PRs #171–#180, CI verde antes da integração, sem release.
 Pendente: revalidação no PC de Gabriel (abertura sem admin, elevação dos
 sensores, Narrador/teclado) e a primeira publicação manual, decisão dele.
+
+Qualidade 06–11: falhas que eram engolidas em silêncio passaram a deixar
+registro no log local (salvamento de configuração/tema/perfil com aviso
+único por sessão, perfil de jogo e plano de energia, S.M.A.R.T./letras de
+unidade, adaptadores/DNS, certificado ilegível distinguido de assinante
+errado, clique sem efeito, fontes de inicialização/apps e cache de FPS);
+o teto de catch silencioso caiu de 90 para 68, sempre baixando no mesmo
+PR. Acessibilidade 10–11: nome acessível segue a tarefa (benchmark de CPU
+não se chama mais GPU; barras de disco/drivers por operação; OTIMIZANDO,
+PARANDO e contagem no restaurar removidos) e o desfecho de tarefa longa
+(conclusão, cancelamento, falha) é anunciado na região ao vivo, com marcos
+também no teste de rede. Distribuição 19–22: SBOM sem duplicados das
+seções por RID (41 pacotes, pacote-raiz e relações DEPENDS_ON, validado
+no modo simular verde), manifesto SHA-256 dos 41 drivers embutidos
+conferido no CI com os 4 chips visíveis ao Bundled, release conferida e
+reparável (erro não vira ausência, tag órfã fora, mesmo commit é no-op,
+pós-publicação confere alvo e assets, tag parcial reparada com --clobber)
+e publicar.bat honesto (argumento validado, outra arquitetura intacta,
+DLL iCUE só no x64). Entregas nos PRs #191–#202, CI verde antes de cada
+integração, sem release publicada.
+Pendente: checks secundários no PC de Gabriel (histórico/recomendações,
+relatório anonimizado, OC travado com monitoramento vivo, overlay,
+Narrador/teclado, publicar.bat local) e a primeira publicação manual,
+decisão dele. Sem release automática.
