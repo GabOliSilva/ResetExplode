@@ -404,17 +404,11 @@ public partial class MainWindow
         var (cr, cg, cb) = _lightColor;
 
         (byte, byte, byte)? live = null;
-        if (_effect is "cpu" or "gpu" or "load")
+        if (LightFrame.IsLiveEffect(_effect))
         {
-            float? v = LiveValue();
-            if (v == null) { LightLive.Text = "Sensor indisponível."; live = (0, 0, 40); }
-            else
-            {
-                double hue;
-                if (_effect == "load") { hue = LightEffects.HueForLoad(v.Value); LightLive.Text = $"CPU {v:0}% de carga"; }
-                else { hue = LightEffects.HueForTemperature(v.Value); LightLive.Text = $"{(_effect == "cpu" ? "CPU" : "GPU")} {v:0} °C"; }
-                live = LightEffects.Hsv(hue, 1, 1);
-            }
+            var (color, text) = LightFrame.Live(_effect, LiveValue());
+            live = color;
+            LightLive.Text = text;
         }
         else LightLive.Text = "";
 
@@ -426,35 +420,14 @@ public partial class MainWindow
             if (d.Backend == _corsair && (_cue == null || _cue.State != 6)) continue;
 
             bool have = _lightLast.TryGetValue(d.Key, out var last);
-            if (have && now - last.At < d.Backend.MinIntervalMs) continue;
+            if (LightFrame.IsThrottled(have, now - last.At, d.Backend.MinIntervalMs)) continue;
 
             var cols = new (byte, byte, byte)[d.LedCount];
             for (int i = 0; i < cols.Length; i++)
-            {
-                (byte R, byte G, byte B) c;
-                switch (_effect)
-                {
-                    case "breath":
-                        c = LightEffects.Scale((cr, cg, cb), LightEffects.BreathFactor(t, speed));
-                        break;
-                    case "rainbow":
-                        c = LightEffects.Hsv(LightEffects.RainbowHue(d.LedX[i], t, speed), 1, 1);
-                        break;
-                    case "cpu": case "gpu": case "load":
-                        c = live ?? (0, 0, 0);
-                        break;
-                    case "off":
-                        c = (0, 0, 0);
-                        break;
-                    default:
-                        c = (cr, cg, cb);
-                        break;
-                }
-                cols[i] = LightEffects.Scale(c, bright);
-            }
+                cols[i] = LightFrame.ColorFor(_effect, (cr, cg, cb), live, d.LedX[i], t, speed, bright);
 
             // só reenvia se mudou (ou a cada 2 s, para o fabricante não retomar as luzes)
-            if (have && now - last.At < 2000 && last.Colors.AsSpan().SequenceEqual(cols)) continue;
+            if (have && LightFrame.IsDuplicateWithinWindow(have, now - last.At, last.Colors.AsSpan().SequenceEqual(cols))) continue;
             int err = d.Backend.Send(d, cols);
             _lightLast[d.Key] = (cols, now);
             if (!_lightErrByDevice.TryGetValue(d.Key, out int prevErr) || prevErr != err)
