@@ -166,7 +166,7 @@ foreach ($nome in $diretos) {
     }
   }
 }
-$raiz = [ordered]@{
+$pacoteRaiz = [ordered]@{
   name = "RESET EXPLODE"
   SPDXID = "SPDXRef-Package-RESET-EXPLODE"
   versionInfo = $Versao
@@ -186,7 +186,7 @@ $sbom = [ordered]@{
     created = $Agora
     creators = @("Tool: ResetExplode-publicar")
   }
-  packages = @($raiz) + $pacotes
+  packages = @($pacoteRaiz) + $pacotes
   files = $arquivosSbom
   relationships = $relacoes
   hasDescribes = @("SPDXRef-Package-RESET-EXPLODE")
