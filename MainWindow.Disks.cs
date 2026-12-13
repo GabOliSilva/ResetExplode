@@ -29,6 +29,9 @@ public partial class MainWindow
             int bad = DiskPresentation.BadCount(cards.Select(c => c.Verdict));
             DiskHealthStatus.Text = DiskPresentation.HealthStatus(
                 cards.Count, bad, DateTime.Now, System.Globalization.CultureInfo.CurrentCulture);
+            DiskAlerts.RecordCritical(cards, History.QuerySafe(take: HistoryStore.MaxEvents),
+                DateTimeOffset.UtcNow,
+                (title, summary) => History.RecordSafe("diagnostico", title, summary, "erro"));
         }
         catch (Exception ex) { DiskHealthStatus.Text = "Falhou: " + ex.Message; }
         finally
