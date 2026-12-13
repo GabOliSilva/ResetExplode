@@ -33,11 +33,11 @@ public partial class MainWindow
         _drvBusy = busy;
         var buttons = DriverPresentation.Buttons(
             busy, _drvGpus.Any(g => g.CanAutoInstall), _drvWu.Count);
-        BtnDrvScan.IsEnabled = buttons.Scan;
-        BtnDrvBackup.IsEnabled = buttons.Backup;
-        BtnDrvWuSearch.IsEnabled = buttons.WuSearch;
-        BtnDrvInstall.IsEnabled = buttons.Install;
-        BtnDrvWuInstall.IsEnabled = buttons.WuInstall;
+        SetEnabledKeepingFocus(BtnDrvScan, buttons.Scan);
+        SetEnabledKeepingFocus(BtnDrvBackup, buttons.Backup);
+        SetEnabledKeepingFocus(BtnDrvWuSearch, buttons.WuSearch);
+        SetEnabledKeepingFocus(BtnDrvInstall, buttons.Install);
+        SetEnabledKeepingFocus(BtnDrvWuInstall, buttons.WuInstall);
     }
 
     private async void BtnDrvScan_Click(object sender, RoutedEventArgs e)
