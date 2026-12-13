@@ -8,7 +8,9 @@ public sealed class SensorMonitor : IDisposable
 {
     private readonly Computer _computer;
     private readonly Dictionary<string, SensorRow> _index = new();
+    private readonly object _gate = new();
     private volatile bool _open;
+    private bool _disposed;
 
     public ObservableCollection<SensorRow> Rows { get; } = new();
     public bool IsOpen => _open;
@@ -28,7 +30,17 @@ public sealed class SensorMonitor : IDisposable
     }
 
     /// <summary>Detecta o hardware (leva de 0,5 a alguns segundos) fora da thread da janela. Até terminar, Refresh não faz nada.</summary>
-    public Task OpenAsync() => Task.Run(() => { _computer.Open(); _open = true; });
+    public Task OpenAsync() => Task.Run(() =>
+    {
+        _computer.Open();
+        lock (_gate)
+        {
+            // Fechar durante a detecção não pode deixar o driver aberto:
+            // se já houve Dispose, fecha na hora em vez de marcar aberto.
+            if (_disposed) { _computer.Close(); return; }
+            _open = true;
+        }
+    });
 
     public void Refresh()
     {
@@ -137,7 +149,12 @@ public sealed class SensorMonitor : IDisposable
 
     public void Dispose()
     {
-        if (_open) _computer.Close();
+        lock (_gate)
+        {
+            if (_disposed) return;
+            _disposed = true;
+            if (_open) { _open = false; _computer.Close(); }
+        }
     }
 }
 
