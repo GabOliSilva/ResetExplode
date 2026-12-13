@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Windows;
@@ -757,6 +757,12 @@ public partial class MainWindow : Window
                               $"({Environment.ProcessorCount / 2} núcleos com SMT costumam render 8–12x).";
 
         _settings.BenchRuns.Insert(0, new BenchRun(DateTime.Now, mt, st, sustained, GameCatalog.ShortCpuName(_cpuName)));
+        History.RecordSafe("benchmark", "Render de CPU", sustained ? "Teste sustentado concluído." : "Benchmark concluído.", "sucesso",
+            new Dictionary<string, double>
+            {
+                ["multi"] = mt ?? 0,
+                ["single"] = st ?? 0,
+            });
         AddEvent("", "RESET BENCH", "Render de CPU", mt is double mte ? $"{mte:N0} pts" : st is double ste ? $"{ste:N0} pts" : "");
         if (_settings.BenchRuns.Count > 10) _settings.BenchRuns.RemoveRange(10, _settings.BenchRuns.Count - 10);
         _settings.Save();
@@ -889,6 +895,13 @@ public partial class MainWindow : Window
     {
         if (sender is not CheckBox { Tag: Tweak t } box) return;
         bool turnOn = box.IsChecked == true;
+        if (t.NeedsAdmin && !RequireAdmin())
+        {
+            t.Refresh();
+            t.Status = "Requer administrador: nenhuma alteração foi feita.";
+            box.IsChecked = t.IsOn;
+            return;
+        }
         try
         {
             t.Write(turnOn, _settings);
@@ -1036,11 +1049,20 @@ public partial class MainWindow : Window
                             MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
+        if (WindowsTweaks.RestoreNeedsAdmin(_tweaks, _settings) && !RequireAdmin()) return;
         var r = MessageBox.Show("Voltar todos os ajustes do Windows para como estavam antes do RESET EXPLODE alterá-los?",
                                 "RESET OTIMIZA", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (r != MessageBoxResult.Yes) return;
         bool restart = _tweaks.Any(t => t.NeedsRestart && _settings.TweakBackup.ContainsKey(t.Id));
         WindowsTweaks.RestoreResult result = WindowsTweaks.RestoreAll(_tweaks, _settings);
+        History.RecordSafe("otimizacao", "Restauração de ajustes",
+            result.FullSuccess ? "Todos os ajustes foram restaurados." : "Restauração parcial; backup preservado.",
+            result.FullSuccess ? "sucesso" : "aviso",
+            new Dictionary<string, double>
+            {
+                ["restaurados"] = result.Restored.Count,
+                ["falhas"] = result.Failed.Count,
+            });
         foreach (var t in _tweaks)
         {
             t.Refresh();
@@ -1093,6 +1115,8 @@ public partial class MainWindow : Window
     {
         AddEvent("", "Benchmark concluído", summary, "");
         _settings.BenchRecords.Insert(0, new BenchRecord(DateTime.Now, test, score, summary));
+        History.RecordSafe("benchmark", "Benchmark " + test, summary, "sucesso",
+            new Dictionary<string, double> { ["score"] = score });
         // Mantém os 10 mais recentes de cada teste.
         _settings.BenchRecords = _settings.BenchRecords.GroupBy(r => r.Test).SelectMany(g => g.Take(10))
                                           .OrderByDescending(r => r.Date).ToList();

@@ -137,4 +137,20 @@ public sealed class PrivilegioTests
         Assert.Contains("asInvoker", manifest);
         Assert.DoesNotContain("requireAdministrator", manifest);
     }
+
+    [Fact]
+    public void Ajustes_SomenteHagsExigeAdministrador()
+    {
+        string[] admin = WindowsTweaks.All().Where(t => t.NeedsAdmin).Select(t => t.Id).ToArray();
+        Assert.Equal(new[] { "hags" }, admin);
+    }
+
+    [Fact]
+    public void RestoreNeedsAdmin_SoQuandoAjusteAdminFoiAlterado()
+    {
+        var settings = new AppSettings();
+        Assert.False(WindowsTweaks.RestoreNeedsAdmin(WindowsTweaks.All(), settings));
+        settings.TweakBackup["hags"] = "1";
+        Assert.True(WindowsTweaks.RestoreNeedsAdmin(WindowsTweaks.All(), settings));
+    }
 }
