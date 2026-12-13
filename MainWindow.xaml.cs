@@ -257,7 +257,6 @@ public partial class MainWindow : Window
         var item = (FrameworkElement)sender;
         string page = (string)item.Tag;
         ShowPage(page);
-        if (page == "PageStress") UpdateStressHardware();
 
         // Abre a categoria da página (ex.: quando o painel pula direto para o Benchmark)
         // e mostra "CATEGORIA · página" na barra de título.
@@ -273,28 +272,32 @@ public partial class MainWindow : Window
         TitlePage.Text = name;
 
         // Algumas páginas carregam dados só quando abertas.
-        switch (page)
-        {
-            case "PageDash": UpdateDashboard(); break;
-            case "PageHistory": RefreshHistory(); break;
-            case "PageDisks": RefreshDiskHealth(); break;
-            case "PageEnergy": RefreshEnergy(); break;
-            case "PageOc": UpdateOcGpuState(); UpdateRecentErrors(); break;
-            case "PageInteg": InitInteg(); break;
-            case "PageLauncher": InitLauncher(); break;
-            case "PageDriver": InitDriver(); break;
-            case "PageStartup": ScanStartup(); break;
-            case "PageApps": InitApps(); break;
-            case "PageMakerPorts": ScanUsb(); break;
-            case "PageMakerDrv": InitMakerDrivers(); break;
-            case "PageOptimize": InitOptimize(); break;
-        }
+        foreach (var action in NavigationRules.OnOpen(page))
+            switch (action)
+            {
+                case PageOpenAction.Dashboard: UpdateDashboard(); break;
+                case PageOpenAction.History: RefreshHistory(); break;
+                case PageOpenAction.DiskHealth: RefreshDiskHealth(); break;
+                case PageOpenAction.Energy: RefreshEnergy(); break;
+                case PageOpenAction.OcGpuState: UpdateOcGpuState(); break;
+                case PageOpenAction.RecentErrors: UpdateRecentErrors(); break;
+                case PageOpenAction.Integ: InitInteg(); break;
+                case PageOpenAction.Launcher: InitLauncher(); break;
+                case PageOpenAction.Driver: InitDriver(); break;
+                case PageOpenAction.Startup: ScanStartup(); break;
+                case PageOpenAction.Apps: InitApps(); break;
+                case PageOpenAction.UsbScan: ScanUsb(); break;
+                case PageOpenAction.MakerDrivers: InitMakerDrivers(); break;
+                case PageOpenAction.Optimize: InitOptimize(); break;
+                case PageOpenAction.StressHardware: UpdateStressHardware(); break;
+            }
     }
 
     private void ShowPage(string name)
     {
         foreach (var p in new FrameworkElement[] { PageDash, PageHistory, PageSystem, PageSensors, PageGpu, PageGames, PageBottleneck, PageOverlay, PageBench, PageOptimize, PageOc, PageInteg, PageLauncher, PageDriver, PageStartup, PageApps, PageMakerPorts, PageMakerDrv, PageDisks, PageEnergy, PageNet, PageStress })
-            p.Visibility = p.Name == name ? Visibility.Visible : Visibility.Collapsed;
+            p.Visibility = NavigationRules.IsVisible(p.Name, name)
+                ? Visibility.Visible : Visibility.Collapsed;
     }
 
     // ---------------- Sistema ----------------
