@@ -141,18 +141,43 @@ jobs:
           }
           ($cabecalho + $atual.Trim() + "`n") | Out-File NOTAS-RELEASE.md -Encoding utf8
           # SBOM SPDX gerado do lockfile versionado: pacotes NuGet diretos
-          # e transitivos com versao resolvida e hash de conteudo.
+          # e transitivos com versao resolvida e hash de conteudo. As
+          # secoes por RID repetem pacotes: deduplica por nome+versao,
+          # fora a ferramenta de build (ILLink) e os runtime packs de
+          # outros sistemas, que nao embarcam nos executaveis Windows.
           $lock = Get-Content packages.lock.json -Raw | ConvertFrom-Json
+          $vistos = @{}
           $pacotes = @()
+          $relacoes = @()
+          $diretos = @()
           foreach ($tfm in $lock.dependencies.PSObject.Properties) {
             foreach ($dep in $tfm.Value.PSObject.Properties) {
               $info = $dep.Value
+              if ($dep.Name -eq "Microsoft.NET.ILLink.Tasks") { continue }
+              if ($dep.Name -like "runtime.*" -and $dep.Name -notlike "runtime.win-*") { continue }
+              $chave = "$($dep.Name)@$($info.resolved)"
+              if ($info.type -eq "Direct" -and $diretos -notcontains $dep.Name) { $diretos += $dep.Name }
+              if ($info.dependencies) {
+                foreach ($filho in $info.dependencies.PSObject.Properties) {
+                  $rel = "$($dep.Name)->$($filho.Name)"
+                  if (-not $vistos.ContainsKey("rel:$rel")) {
+                    $vistos["rel:$rel"] = $true
+                    $relacoes += [ordered]@{
+                      spdxElementId = "SPDXRef-Package-" + ($dep.Name -replace '[^A-Za-z0-9.-]', '-')
+                      relationshipType = "DEPENDS_ON"
+                      relatedSpdxElement = "SPDXRef-Package-" + ($filho.Name -replace '[^A-Za-z0-9.-]', '-')
+                    }
+                  }
+                }
+              }
+              if ($vistos.ContainsKey($chave)) { continue }
+              $vistos[$chave] = $true
               $hex = -join ([Convert]::FromBase64String($info.contentHash) | ForEach-Object { $_.ToString('x2') })
               $pacotes += [ordered]@{
                 name = $dep.Name
                 SPDXID = "SPDXRef-Package-" + ($dep.Name -replace '[^A-Za-z0-9.-]', '-')
                 versionInfo = $info.resolved
-                downloadLocation = "NOASSERTION"
+                downloadLocation = "https://api.nuget.org/v3-flatcontainer/" + $dep.Name.ToLower() + "/" + $info.resolved + "/" + $dep.Name.ToLower() + "." + $info.resolved + ".nupkg"
                 filesAnalyzed = $false
                 checksums = @([ordered]@{ algorithm = "SHA512"; checksumValue = $hex })
                 externalRefs = @([ordered]@{
@@ -162,6 +187,29 @@ jobs:
                 })
               }
             }
+          }
+          # Relacoes so para pacotes presentes no SBOM (filho excluido
+          # acima nao pode ser referenciado).
+          $ids = @($pacotes | ForEach-Object { $_.SPDXID })
+          $relacoes = @($relacoes | Where-Object { $ids -contains $_.relatedSpdxElement -and $ids -contains $_.spdxElementId })
+          foreach ($nome in $diretos) {
+            $id = "SPDXRef-Package-" + ($nome -replace '[^A-Za-z0-9.-]', '-')
+            if ($ids -contains $id) {
+              $relacoes += [ordered]@{
+                spdxElementId = "SPDXRef-Package-RESET-EXPLODE"
+                relationshipType = "DEPENDS_ON"
+                relatedSpdxElement = $id
+              }
+            }
+          }
+          $raiz = [ordered]@{
+            name = "RESET EXPLODE"
+            SPDXID = "SPDXRef-Package-RESET-EXPLODE"
+            versionInfo = $env:VERSAO
+            downloadLocation = "NOASSERTION"
+            filesAnalyzed = $false
+            licenseConcluded = "MIT"
+            copyrightText = "NOASSERTION"
           }
           $sbom = [ordered]@{
             spdxVersion = "SPDX-2.3"
@@ -173,8 +221,9 @@ jobs:
               created = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
               creators = @("Tool: ResetExplode-publicar")
             }
-            packages = $pacotes
-            hasDescribes = @($pacotes | ForEach-Object { $_.SPDXID })
+            packages = @($raiz) + $pacotes
+            relationships = $relacoes
+            hasDescribes = @("SPDXRef-Package-RESET-EXPLODE")
           }
           $sbom | ConvertTo-Json -Depth 8 | Out-File sbom.spdx.json -Encoding utf8
           # SHA-256 de cada arquivo publicado (exes e zips), para conferir o download (veja SECURITY.md)
@@ -247,9 +296,15 @@ jobs:
           }
           # SBOM precisa ser JSON SPDX legível, com pacotes descritos.
           $sbom = Get-Content sbom.spdx.json -Raw | ConvertFrom-Json
-          if ($sbom.spdxVersion -ne "SPDX-2.3" -or @($sbom.packages).Count -eq 0 -or
-              @($sbom.hasDescribes).Count -ne @($sbom.packages).Count) {
-            Write-Host "::error title=SBOM invalido::sbom.spdx.json sem versao SPDX-2.3 ou sem pacotes descritos"
+          $idsSbom = @($sbom.packages | ForEach-Object { $_.SPDXID })
+          $idsUnicos = @($idsSbom | Select-Object -Unique)
+          $refsQuebradas = @($sbom.relationships | Where-Object {
+            $idsSbom -notcontains $_.spdxElementId -or $idsSbom -notcontains $_.relatedSpdxElement })
+          if ($sbom.spdxVersion -ne "SPDX-2.3" -or @($sbom.packages).Count -le 1 -or
+              $idsUnicos.Count -ne $idsSbom.Count -or
+              @($sbom.hasDescribes) -notcontains "SPDXRef-Package-RESET-EXPLODE" -or
+              $refsQuebradas.Count -gt 0) {
+            Write-Host "::error title=SBOM invalido::sbom.spdx.json sem SPDX-2.3, com SPDXID duplicado, sem pacote-raiz ou com relacao quebrada"
             exit 1
           }
           Write-Host "Pacotes, hashes, arquiteturas, versoes e SBOM conferidos." 
