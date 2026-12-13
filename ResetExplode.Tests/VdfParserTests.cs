@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -159,5 +159,24 @@ public sealed class VdfParserTests
     public void Parse_ChaveSemValor_ViraTextoVazio()
     {
         Assert.Equal("", Vdf.Parse("\"chave\"").Get("chave"));
+    }
+
+    [Fact]
+    public void Parse_AninhamentoAbsurdoNaoDerrubaNemTrava()
+    {
+        string fundo = string.Concat(Enumerable.Repeat("\"a\" { ", 10_000))
+            + "\"x\" \"1\""
+            + string.Concat(Enumerable.Repeat(" }", 10_000));
+        VdfNode root = Vdf.Parse("\"raiz\" { \"antes\" \"ok\" " + fundo + " \"depois\" \"fim\" }");
+        Assert.Equal("ok", root.Child("raiz")!.Get("antes"));
+        Assert.Equal("fim", root.Child("raiz")!.Get("depois"));
+        // Serializar a árvore truncada também não recursa sem limite.
+        Assert.Contains("antes", Vdf.Serialize(root));
+    }
+
+    [Fact]
+    public void Parse_NuloViraVazio()
+    {
+        Assert.Empty(Vdf.Parse(null!).Items);
     }
 }

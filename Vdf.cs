@@ -39,13 +39,18 @@ public sealed class VdfNode
 
 public static class Vdf
 {
+    // Arquivo corrompido/malicioso com milhares de "{" derrubava o processo
+    // com stack overflow (não capturável). Profundidade real da Steam é
+    // pequena; acima do limite o bloco é pulado e o restante segue legível.
+    internal const int MaxDepth = 64;
+
     public static VdfNode Parse(string text)
     {
         int i = 0;
-        return Block(text, ref i);
+        return Block(text ?? "", ref i, 0);
     }
 
-    private static VdfNode Block(string s, ref int i)
+    private static VdfNode Block(string s, ref int i, int depth)
     {
         var node = new VdfNode();
         while (true)
@@ -56,13 +61,35 @@ public static class Vdf
             if (i < s.Length && s[i] == '{')
             {
                 i++;
-                node.Items.Add(new(key, Block(s, ref i)));
+                if (depth >= MaxDepth) SkipBlock(s, ref i);
+                else node.Items.Add(new(key, Block(s, ref i, depth + 1)));
             }
             else
             {
                 string? val = Token(s, ref i, out _);
                 node.Items.Add(new(key, val ?? ""));
             }
+        }
+    }
+
+    // Pula um bloco balanceado sem recursão, respeitando aspas/escapes.
+    private static void SkipBlock(string s, ref int i)
+    {
+        int level = 1;
+        while (i < s.Length && level > 0)
+        {
+            char c = s[i++];
+            if (c == '"')
+            {
+                while (i < s.Length && s[i] != '"')
+                {
+                    if (s[i] == '\\' && i + 1 < s.Length) i++;
+                    i++;
+                }
+                if (i < s.Length) i++;
+            }
+            else if (c == '{') level++;
+            else if (c == '}') level--;
         }
     }
 
@@ -118,6 +145,7 @@ public static class Vdf
 
     private static void Write(StringBuilder sb, VdfNode n, int depth)
     {
+        if (depth > MaxDepth) return;
         string ind = new('\t', depth);
         foreach (var (k, v) in n.Items)
         {
