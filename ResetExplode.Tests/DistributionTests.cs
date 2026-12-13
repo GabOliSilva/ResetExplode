@@ -312,4 +312,40 @@ public sealed class DistributionTests
         Assert.Contains("[0-9a-f]{64}", publicar);
         Assert.Contains("documentNamespace -notlike", publicar);
     }
+
+    [Fact]
+    public void MapaDeLicencas_CobreLockfileEDrivers()
+    {
+        // SBOM com licenca/supplier: mapa curado precisa cobrir exatamente
+        // os pacotes que embarcam e as pastas de drivers embutidos.
+        using var mapa = System.Text.Json.JsonDocument.Parse(
+            Ler("scripts", "distribuicao", "licencas.json"));
+        var noMapa = mapa.RootElement.GetProperty("packages")
+            .EnumerateObject().Select(p => p.Name).ToHashSet();
+        foreach (var pacote in mapa.RootElement.GetProperty("packages").EnumerateObject())
+        {
+            Assert.False(string.IsNullOrWhiteSpace(
+                pacote.Value.GetProperty("licenseConcluded").GetString()), pacote.Name);
+            Assert.False(string.IsNullOrWhiteSpace(
+                pacote.Value.GetProperty("supplier").GetString()), pacote.Name);
+        }
+        using var lockDoc = System.Text.Json.JsonDocument.Parse(Ler("packages.lock.json"));
+        var noLock = new HashSet<string>();
+        foreach (var tfm in lockDoc.RootElement.GetProperty("dependencies").EnumerateObject())
+            foreach (var dep in tfm.Value.EnumerateObject())
+            {
+                if (dep.Name == "Microsoft.NET.ILLink.Tasks") continue;
+                if (dep.Name.StartsWith("runtime.") && !dep.Name.StartsWith("runtime.win-")) continue;
+                noLock.Add(dep.Name);
+            }
+        Assert.Equal(noLock.OrderBy(n => n), noMapa.OrderBy(n => n));
+        var pastas = File.ReadAllLines(Path.Combine(Raiz, "Drivers", "SHA256SUMS.txt"))
+            .Select(l => l.Split("  ", 2)[1].Split('/')[0]).Distinct().OrderBy(n => n);
+        var driversNoMapa = mapa.RootElement.GetProperty("drivers")
+            .EnumerateObject().Select(p => p.Name).OrderBy(n => n);
+        Assert.Equal(pastas, driversNoMapa);
+        string publicar = Ler(".github", "workflows", "publicar.yml");
+        Assert.Contains("scripts/distribuicao/licencas.json", publicar);
+        Assert.Contains("licenseConcluded = $licenca.licenseConcluded", publicar);
+    }
 }
