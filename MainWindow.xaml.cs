@@ -96,8 +96,8 @@ public partial class MainWindow : Window
         StatusText.Text = "Detectando o hardware…";
 
         InitBench();
-        SnapshotUsb();
-        RefreshDrives();
+        _ = SnapshotUsbAsync();
+        _ = RefreshDrivesAsync();
         TitlePage.Text = "Visão geral";
         UpdateDashboard();
 
@@ -307,8 +307,8 @@ public partial class MainWindow : Window
             {
                 case PageOpenAction.Dashboard: UpdateDashboard(); break;
                 case PageOpenAction.History: RefreshHistory(); break;
-                case PageOpenAction.DiskHealth: RefreshDiskHealth(); break;
-                case PageOpenAction.Energy: RefreshEnergy(); break;
+                case PageOpenAction.DiskHealth: _ = RefreshDiskHealthAsync(); break;
+                case PageOpenAction.Energy: _ = RefreshEnergyAsync(); break;
                 case PageOpenAction.OcGpuState: UpdateOcGpuState(); break;
                 case PageOpenAction.RecentErrors: UpdateRecentErrors(); break;
                 case PageOpenAction.Integ: InitInteg(); break;
@@ -339,7 +339,7 @@ public partial class MainWindow : Window
         InfoDetails.ItemsSource = node.Children;
         bool storage = node.Header == "Armazenamento";
         DrivesPanel.Visibility = storage ? Visibility.Visible : Visibility.Collapsed;
-        if (storage) RefreshDrives();
+        if (storage) _ = RefreshDrivesAsync();
     }
 
     // ---------------- Unidades e dispositivos conectados ----------------
@@ -376,13 +376,17 @@ public partial class MainWindow : Window
         }
     }
 
-    private async void RefreshDrives()
+    private async Task RefreshDrivesAsync()
     {
-        _drives = await Task.Run(DriveMap.Read);
-        DriveCards.ItemsSource = _drives;
-        long total = _drives.Sum(d => d.Total), free = _drives.Sum(d => d.Free);
-        DrivesSummary.Text = ShellPresentation.DrivesSummary(
-            _drives.Count, DriveCard.Fmt(free), DriveCard.Fmt(total));
+        try
+        {
+            _drives = await Task.Run(DriveMap.Read);
+            DriveCards.ItemsSource = _drives;
+            long total = _drives.Sum(d => d.Total), free = _drives.Sum(d => d.Free);
+            DrivesSummary.Text = ShellPresentation.DrivesSummary(
+                _drives.Count, DriveCard.Fmt(free), DriveCard.Fmt(total));
+        }
+        catch (Exception ex) { AppLog.Warn("discos", "Falha ao atualizar os cartões de disco.", ex); }
     }
 
     private void Toast(string title, string text, string icon)
@@ -392,7 +396,7 @@ public partial class MainWindow : Window
         _toast.Notify(title, text, icon);
     }
 
-    private async void SnapshotUsb()
+    private async Task SnapshotUsbAsync()
     {
         try
         {
@@ -415,7 +419,7 @@ public partial class MainWindow : Window
             int mask = Marshal.ReadInt32(lParam, 12); // DEV_BROADCAST_VOLUME.dbcv_unitmask: bit 0 = A:
             var letters = UsbChangeDiff.LettersFromMask(mask);
             _lastVolumeEvent = DateTime.Now;
-            OnVolumes(letters, action == DeviceChangeAction.VolumeArrived);
+            _ = OnVolumesAsync(letters, action == DeviceChangeAction.VolumeArrived);
         }
         else if (action == DeviceChangeAction.DevicesChanged)
         {
@@ -423,15 +427,17 @@ public partial class MainWindow : Window
             _usbDebounce ??= new DispatcherTimer(TimeSpan.FromMilliseconds(1500), DispatcherPriority.Normal, (_, _) =>
             {
                 _usbDebounce!.Stop();
-                DiffUsb();
+                _ = DiffUsbAsync();
             }, Dispatcher);
             _usbDebounce.Stop();
             _usbDebounce.Start();
         }
     }
 
-    private async void OnVolumes(List<string> letters, bool arrived)
+    private async Task OnVolumesAsync(List<string> letters, bool arrived)
     {
+      try
+      {
         if (arrived) await Task.Delay(800); // o sistema de arquivos leva um instante para montar
         var before = _drives;
         var now = await Task.Run(DriveMap.Read);
@@ -458,10 +464,12 @@ public partial class MainWindow : Window
             await Task.Run(() => SystemInfoCollector.RefreshDisks(storage));
             if (InfoCategories.SelectedItem == storage) { InfoDetails.ItemsSource = null; InfoDetails.ItemsSource = storage.Children; }
         }
-        if (DrivesPanel.IsVisible) RefreshDrives();
+        if (DrivesPanel.IsVisible) await RefreshDrivesAsync();
+      }
+      catch (Exception ex) { AppLog.Warn("discos", "Falha ao tratar mudança de volume.", ex); }
     }
 
-    private async void DiffUsb()
+    private async Task DiffUsbAsync()
     {
         List<UsbDevice> list;
         try { list = await Task.Run(UsbCleaner.List); } catch { return; }

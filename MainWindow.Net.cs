@@ -10,7 +10,7 @@ public partial class MainWindow
 
     private bool _energyBusy;
 
-    private async void RefreshEnergy()
+    private async Task RefreshEnergyAsync()
     {
         if (_energyBusy) return;
         _energyBusy = true;
@@ -32,7 +32,7 @@ public partial class MainWindow
         }
     }
 
-    private void BtnEnergyRefresh_Click(object sender, RoutedEventArgs e) => RefreshEnergy();
+    private void BtnEnergyRefresh_Click(object sender, RoutedEventArgs e) => _ = RefreshEnergyAsync();
 
     // ================= Rede =================
 

@@ -15,7 +15,7 @@ public partial class MainWindow
 
     private bool _diskHealthBusy;
 
-    private async void RefreshDiskHealth()
+    private async Task RefreshDiskHealthAsync()
     {
         if (_diskHealthBusy) return;
         _diskHealthBusy = true;
@@ -41,7 +41,7 @@ public partial class MainWindow
         }
     }
 
-    private void BtnDiskRefresh_Click(object sender, RoutedEventArgs e) => RefreshDiskHealth();
+    private void BtnDiskRefresh_Click(object sender, RoutedEventArgs e) => _ = RefreshDiskHealthAsync();
 
     // ================= Benchmark de disco =================
 
