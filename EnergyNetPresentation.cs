@@ -30,6 +30,14 @@ internal static class EnergyNetPresentation
     /// <summary>Dica do botão de tema: o modo para onde o clique leva.</summary>
     internal static string ThemeTooltip(bool light) => light ? "Modo escuro" : "Modo claro";
 
+    /// <summary>Nome acessível do botão de tema: diz a ação, não só "alternar".</summary>
+    internal static string ThemeAccessibleName(bool light) =>
+        light ? "Usar tema escuro" : "Usar tema claro";
+
+    /// <summary>Nome acessível de maximizar/restaurar conforme o estado da janela.</summary>
+    internal static string MaximizeAccessibleName(bool maximized) =>
+        maximized ? "Restaurar janela" : "Maximizar janela";
+
     /// <summary>Logo conforme o tema (escuro sobre fundo claro e vice-versa).</summary>
     internal static string ThemeLogoUri(bool light) => light
         ? "pack://application:,,,/Assets/logo-dark.png"

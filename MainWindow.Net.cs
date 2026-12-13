@@ -92,6 +92,8 @@ public partial class MainWindow
         bool light = ThemeManager.IsLight;
         BtnTheme.Content = EnergyNetPresentation.ThemeIcon(light);
         BtnTheme.ToolTip = EnergyNetPresentation.ThemeTooltip(light);
+        System.Windows.Automation.AutomationProperties.SetName(
+            BtnTheme, EnergyNetPresentation.ThemeAccessibleName(light));
         TitleLogo.Source = new System.Windows.Media.Imaging.BitmapImage(
             new Uri(EnergyNetPresentation.ThemeLogoUri(light)));
     }
