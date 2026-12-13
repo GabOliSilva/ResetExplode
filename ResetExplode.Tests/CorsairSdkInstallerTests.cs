@@ -16,11 +16,12 @@ public sealed class CorsairSdkInstallerTests
     public void ParseRelease_OrdenaSdkAntesDoZipball()
     {
         string json = """
-            {"tag_name":"v4.0","zipball_url":"https://example.com/src.zip","assets":[
-              {"name":"docs.zip","browser_download_url":"https://example.com/docs.zip"},
-              {"name":"cue-sdk.zip","browser_download_url":"https://example.com/sdk.zip"},
-              {"name":"setup.exe","browser_download_url":"https://example.com/setup.exe"},
-              {"name":"inseguro.zip","browser_download_url":"http://example.com/x.zip"}]}
+            {"tag_name":"v4.0","zipball_url":"https://github.com/CorsairOfficial/cue-sdk/zipball/v4.0","assets":[
+              {"name":"docs.zip","browser_download_url":"https://github.com/CorsairOfficial/cue-sdk/releases/download/v4.0/docs.zip"},
+              {"name":"cue-sdk.zip","browser_download_url":"https://github.com/CorsairOfficial/cue-sdk/releases/download/v4.0/sdk.zip"},
+              {"name":"setup.exe","browser_download_url":"https://github.com/CorsairOfficial/cue-sdk/releases/download/v4.0/setup.exe"},
+              {"name":"inseguro.zip","browser_download_url":"http://github.com/x.zip"},
+              {"name":"falso.zip","browser_download_url":"https://github.com.exemplo.com/x.zip"}]}
             """;
         var (tag, candidates) = CorsairSdkInstaller.ParseRelease(json);
         Assert.Equal("v4.0", tag);
