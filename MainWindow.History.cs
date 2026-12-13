@@ -13,6 +13,7 @@ public partial class MainWindow
         IReadOnlyList<HistoryEvent> all = History.QuerySafe(take: HistoryStore.MaxEvents);
         IReadOnlyList<HistoryEvent> shown = HistoryPresentation.Filter(all, _historyCategory);
 
+        ChkThermalAlerts.IsChecked = _settings.ThermalAlertsEnabled;
         HistorySummary.Text = HistoryPresentation.Summary(
             all.Count, shown.Count, _historyCategory, History.LoadWarningSafe);
         HistoryList.ItemsSource = HistoryPresentation.Rows(shown);
@@ -27,6 +28,13 @@ public partial class MainWindow
     }
 
     private void BtnHistoryRefresh_Click(object sender, RoutedEventArgs e) => RefreshHistory();
+
+    private void ThermalAlerts_Changed(object sender, RoutedEventArgs e)
+    {
+        _settings.ThermalAlertsEnabled = ChkThermalAlerts.IsChecked == true;
+        _settings.Save();
+        if (!_settings.ThermalAlertsEnabled) _thermalAlerts.Reset();
+    }
 
     private void RecommendationAction_Click(object sender, RoutedEventArgs e)
     {
