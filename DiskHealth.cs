@@ -161,7 +161,7 @@ public static class DiskHealth
         return raws.Values.OrderBy(r => r.Index).Select(ToCard).ToList();
     }
 
-    private static double? Num(object? v)
+    internal static double? Num(object? v)
     {
         if (v == null) return null;
         try
@@ -185,12 +185,12 @@ public static class DiskHealth
         var diskOfPart = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         using (var s = new ManagementObjectSearcher("SELECT Antecedent, Dependent FROM Win32_DiskDriveToDiskPartition"))
             foreach (ManagementObject a in s.Get())
-                if (RefId(a["Antecedent"]) is string disk && RefId(a["Dependent"]) is string part) diskOfPart[part] = disk;
+                if (DriveMap.RefId(a["Antecedent"]) is string disk && DriveMap.RefId(a["Dependent"]) is string part) diskOfPart[part] = disk;
 
         var letters = new Dictionary<int, List<string>>();
         using (var s = new ManagementObjectSearcher("SELECT Antecedent, Dependent FROM Win32_LogicalDiskToPartition"))
             foreach (ManagementObject a in s.Get())
-                if (RefId(a["Antecedent"]) is string part && RefId(a["Dependent"]) is string letter &&
+                if (DriveMap.RefId(a["Antecedent"]) is string part && DriveMap.RefId(a["Dependent"]) is string letter &&
                     diskOfPart.TryGetValue(part, out var disk))
                 {
                     var m = Regex.Match(disk, @"PHYSICALDRIVE(\d+)", RegexOptions.IgnoreCase);
@@ -203,37 +203,37 @@ public static class DiskHealth
             if (raws.TryGetValue(kv.Key, out var r)) r.Letters = string.Join(" ", kv.Value.Distinct().OrderBy(x => x));
     }
 
-    private static string? RefId(object? reference)
-    {
-        var m = Regex.Match(reference?.ToString() ?? "", "DeviceID=\"(.*)\"");
-        return m.Success ? m.Groups[1].Value.Replace("\\\\", "\\") : null;
-    }
 
-    private static DiskHealthCard ToCard(Raw r)
+    /// <summary>
+    /// Veredito de saúde a partir das leituras já coletadas (sem WMI):
+    /// falha prevista do S.M.A.R.T. e saúde do Windows, desgaste do SSD,
+    /// temperatura (limiares diferentes para SSD e HDD) e erros não
+    /// corrigidos. Sem nenhum dado, o veredito é "sem dados".
+    /// </summary>
+    internal static (DiskVerdict Verdict, string Reasons) Classify(
+        int health, bool? predictFail, double? wear, double? temp, bool isSsd, bool isUsb,
+        long? readErrUncorrected, long? writeErrUncorrected, bool anyData)
     {
-        bool isSsd = r.Media == "SSD" || r.Bus == "NVMe";
-        bool isUsb = r.Bus == "USB";
         var crit = new List<string>();
         var warn = new List<string>();
-        bool anyData = r.Health != 5 || r.PredictFail != null || r.Wear != null || r.Temp != null || r.PowerOnHours != null;
 
-        if (r.PredictFail == true) crit.Add("O próprio disco avisa (S.M.A.R.T.) que deve falhar em breve. Faça backup agora.");
-        if (r.Health == 2) crit.Add("O Windows classifica o disco como NÃO saudável.");
-        else if (r.Health == 1) warn.Add("O Windows classifica a saúde do disco como \"atenção\".");
+        if (predictFail == true) crit.Add("O próprio disco avisa (S.M.A.R.T.) que deve falhar em breve. Faça backup agora.");
+        if (health == 2) crit.Add("O Windows classifica o disco como NÃO saudável.");
+        else if (health == 1) warn.Add("O Windows classifica a saúde do disco como \"atenção\".");
 
-        if (r.Wear is double w)
+        if (wear is double w)
         {
             if (w >= 95) crit.Add($"Desgaste de {w:0}%: o SSD está no fim da vida útil. Troque e faça backup.");
             else if (w >= 80) warn.Add($"Desgaste de {w:0}%: o SSD já gastou boa parte da vida útil. Planeje a troca.");
         }
-        if (r.Temp is double t)
+        if (temp is double t)
         {
             double okMax = isSsd ? 70 : 55, critMax = isSsd ? 85 : 65;
             if (t >= critMax) crit.Add($"Temperatura de {t:0} °C é muito alta para este disco.");
             else if (t >= okMax) warn.Add($"Temperatura de {t:0} °C está alta. Melhore a ventilação.");
         }
-        if (r.ReadErrUncorrected > 0 || r.WriteErrUncorrected > 0)
-            warn.Add($"Erros não corrigidos: {r.ReadErrUncorrected ?? 0} de leitura e {r.WriteErrUncorrected ?? 0} de escrita.");
+        if (readErrUncorrected > 0 || writeErrUncorrected > 0)
+            warn.Add($"Erros não corrigidos: {readErrUncorrected ?? 0} de leitura e {writeErrUncorrected ?? 0} de escrita.");
 
         DiskVerdict v = crit.Count > 0 ? DiskVerdict.Critical
                       : warn.Count > 0 ? DiskVerdict.Warning
@@ -244,6 +244,17 @@ public static class DiskHealth
             reasons.Add(v == DiskVerdict.Good
                 ? "Nenhum problema encontrado nas leituras disponíveis."
                 : "Este disco não informa dados de saúde (comum em pendrives e alguns HDs externos).");
+
+        return (isUsb && !anyData ? DiskVerdict.Unknown : v, string.Join(" ", reasons));
+    }
+
+    private static DiskHealthCard ToCard(Raw r)
+    {
+        bool isSsd = r.Media == "SSD" || r.Bus == "NVMe";
+        bool isUsb = r.Bus == "USB";
+        bool anyData = r.Health != 5 || r.PredictFail != null || r.Wear != null || r.Temp != null || r.PowerOnHours != null;
+        var (verdict, reasons) = Classify(r.Health, r.PredictFail, r.Wear, r.Temp, isSsd, isUsb,
+            r.ReadErrUncorrected, r.WriteErrUncorrected, anyData);
 
         string kind = r.Media.Length > 0 ? r.Media : (isSsd ? "SSD" : "");
         var meta = new[] { kind, r.Bus, FmtSize(r.Size), r.Letters.Length > 0 ? "Unidades: " + r.Letters : "" }
@@ -269,16 +280,17 @@ public static class DiskHealth
             Title = r.Model,
             Meta = string.Join(" · ", meta),
             Serial = r.Serial,
-            Verdict = isUsb && !anyData ? DiskVerdict.Unknown : v,
-            Reasons = string.Join(" ", reasons),
+            Verdict = verdict,
+            Reasons = reasons,
             Metrics = metrics,
         };
     }
 
-    private static string FmtSize(long b)
+    internal static string FmtSize(long b)
     {
         double v = b; string[] u = { "B", "KB", "MB", "GB", "TB" }; int i = 0;
         while (v >= 1000 && i < u.Length - 1) { v /= 1000; i++; }
         return b > 0 ? $"{v:0.#} {u[i]}" : "";
     }
 }
+
