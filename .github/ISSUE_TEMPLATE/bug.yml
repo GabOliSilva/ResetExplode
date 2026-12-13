@@ -1,0 +1,56 @@
+name: Relatar um problema
+description: Algo não funcionou como esperado no RESET EXPLODE
+title: "[Problema] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado pelo relato. Não inclua dados pessoais, seriais, logs
+        completos nem capturas com informações do seu PC que você não
+        queira públicas. Vulnerabilidade de segurança não vai aqui:
+        use a aba Security (veja o SECURITY.md).
+  - type: input
+    id: versao
+    attributes:
+      label: Versão do programa
+      description: Aparece no menu lateral (ex.: v0.17) ou "compilado da main".
+    validations:
+      required: true
+  - type: dropdown
+    id: pagina
+    attributes:
+      label: Em qual página aconteceu?
+      options:
+        - Visão geral
+        - Histórico
+        - Sistema / Sensores / Placa de vídeo
+        - Discos / Energia / Rede
+        - Jogos / Gargalo / Overlay
+        - Benchmark / Stress test / Overclock
+        - Otimização / Inicialização / Instalar apps
+        - Drivers / Integração
+        - Maker (portas COM / drivers seriais)
+        - Outra
+    validations:
+      required: true
+  - type: textarea
+    id: esperado
+    attributes:
+      label: O que você esperava que acontecesse?
+    validations:
+      required: true
+  - type: textarea
+    id: aconteceu
+    attributes:
+      label: O que aconteceu?
+      description: Mensagem de erro exata, se houver.
+    validations:
+      required: true
+  - type: textarea
+    id: passos
+    attributes:
+      label: Como reproduzir?
+      description: Passos, na ordem, desde abrir o programa.
+    validations:
+      required: true
