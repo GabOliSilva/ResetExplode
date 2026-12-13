@@ -200,7 +200,9 @@ public partial class MainWindow : Window
     {
         if (!_monitor.IsOpen) return; // ainda detectando: não acusar falta de sensor antes da hora
         var p = _monitor.DiagnoseCpuSensors();
-        CpuSensorWarn.Visibility = p == SensorMonitor.CpuSensorProblem.None ? Visibility.Collapsed : Visibility.Visible;
+        bool viaHelper = _helperCpuTemp != null;
+        CpuSensorWarn.Visibility = p == SensorMonitor.CpuSensorProblem.None || viaHelper
+            ? Visibility.Collapsed : Visibility.Visible;
         CpuSensorWarnText.Text = p switch
         {
             SensorMonitor.CpuSensorProblem.NotElevated => "Sem permissão de administrador.",
@@ -1641,9 +1643,9 @@ public partial class MainWindow : Window
 
     private void UpdateStressPanel()
     {
-        float? temp = _monitor.CpuTemperature;
+        float? temp = CpuTempEfetiva;
         float? load = _monitor.CpuLoad;
-        float? power = _monitor.CpuPower;
+        float? power = CpuPowerEfetiva;
         float? gTemp = MainGpuTemp();
         float? gPower = MainGpuPower();
 
