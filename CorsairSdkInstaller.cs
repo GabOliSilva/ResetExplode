@@ -10,7 +10,7 @@ namespace ResetExplode;
 /// <summary>
 /// Baixa o SDK oficial da Corsair (github.com/CorsairOfficial/cue-sdk, última release) e extrai SOMENTE o iCUESDK.x64_2019.dll
 /// para %AppData%\ResetExplode. Só roda quando o usuário confirma. A assinatura digital da DLL é verificada pelo Windows:
-/// assinatura inválida ou de outro fabricante apaga o arquivo e cancela; sem assinatura gera só um aviso.
+/// assinatura inválida, ausente ou de outro fabricante cancela a instalação.
 /// </summary>
 public static class CorsairSdkInstaller
 {
@@ -33,22 +33,7 @@ public static class CorsairSdkInstaller
     public static async Task<string> InstallAsync(Action<string> progress, CancellationToken ct = default)
     {
         progress("Consultando a última versão do SDK no GitHub…");
-        using var doc = JsonDocument.Parse(await Http.GetStringAsync($"https://api.github.com/repos/{Repo}/releases/latest", ct));
-        var root = doc.RootElement;
-        string tag = root.TryGetProperty("tag_name", out var t) ? t.GetString() ?? "?" : "?";
-
-        // Candidatos: anexos .zip da release (preferindo os que citam o SDK) e, por último, o código-fonte da versão.
-        var urls = new List<(string Name, string Url)>();
-        if (root.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
-            foreach (var a in assets.EnumerateArray())
-            {
-                string name = a.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
-                string url = a.TryGetProperty("browser_download_url", out var u) ? u.GetString() ?? "" : "";
-                if (name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) && url.StartsWith("https://")) urls.Add((name, url));
-            }
-        urls = urls.OrderByDescending(x => x.Name.Contains("sdk", StringComparison.OrdinalIgnoreCase)).ToList();
-        if (root.TryGetProperty("zipball_url", out var z) && z.GetString() is string zip && zip.StartsWith("https://"))
-            urls.Add(("código-fonte " + tag, zip));
+        var (tag, urls) = ParseRelease(await Http.GetStringAsync($"https://api.github.com/repos/{Repo}/releases/latest", ct));
         if (urls.Count == 0) throw new InvalidOperationException("A release não tem nenhum arquivo .zip para baixar.");
 
         string tmpDir = Path.Combine(Path.GetTempPath(), "ResetExplode-cue-" + Guid.NewGuid().ToString("N"));
@@ -74,12 +59,14 @@ public static class CorsairSdkInstaller
                         if (done - lastReport > 1_000_000)
                         {
                             lastReport = done;
-                            progress(total > 0 ? $"Baixando {name}… {done / 1_048_576.0:0.0} de {total / 1_048_576.0:0.0} MB" : $"Baixando {name}… {done / 1_048_576.0:0.0} MB");
+                            progress(FormatDownloadProgress(name, done, total));
                         }
                     }
                 }
 
-                string? extracted = ExtractDll(zipPath, tmpDir);
+                string? extracted;
+                try { extracted = ExtractDll(zipPath, tmpDir); }
+                catch (InvalidDataException) { continue; } // pacote corrompido: tenta o próximo candidato
                 if (extracted == null) continue; // não está neste pacote: tenta o próximo
 
                 progress("Verificando a assinatura digital…");
@@ -93,13 +80,69 @@ public static class CorsairSdkInstaller
         finally { try { Directory.Delete(tmpDir, true); } catch { } }
     }
 
+    /// <summary>Release do GitHub: tag e candidatos .zip (SDK primeiro, código-fonte por último). Tolera JSON malformado.</summary>
+    internal static (string Tag, List<(string Name, string Url)> Candidates) ParseRelease(string? json)
+    {
+        var urls = new List<(string Name, string Url)>();
+        string tag = "?";
+        try
+        {
+            using var doc = JsonDocument.Parse(json ?? "");
+            var root = doc.RootElement;
+            if (root.ValueKind != JsonValueKind.Object) return (tag, urls);
+            static string? Str(JsonElement obj, string name) =>
+                obj.ValueKind == JsonValueKind.Object
+                && obj.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String
+                    ? v.GetString() : null;
+            tag = Str(root, "tag_name") ?? "?";
+            if (root.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
+                foreach (var a in assets.EnumerateArray())
+                {
+                    string name = Str(a, "name") ?? "";
+                    string url = Str(a, "browser_download_url") ?? "";
+                    if (name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)
+                        && url.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+                        urls.Add((name, url));
+                }
+            urls = urls.OrderByDescending(x => x.Name.Contains("sdk", StringComparison.OrdinalIgnoreCase)).ToList();
+            string? zip = Str(root, "zipball_url");
+            if (zip != null && zip.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
+                && !urls.Any(u => u.Url == zip))
+                urls.Add(("código-fonte " + tag, zip));
+        }
+        catch (JsonException) { }
+        return (tag, urls);
+    }
+
+    /// <summary>Escolhe a entrada da DLL no zip, preferindo x64/redist. Devolve o caminho completo ou nulo.</summary>
+    internal static string? SelectDllEntry(IEnumerable<string> fullNames) =>
+        fullNames
+            .Where(f => string.Equals(Path.GetFileName(f), DllName, StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(f => f.Contains("x64", StringComparison.OrdinalIgnoreCase)
+                                 && f.Contains("redist", StringComparison.OrdinalIgnoreCase))
+            .FirstOrDefault();
+
+    /// <summary>Cabeçalho mínimo de uma DLL do Windows: tamanho plausível e magic MZ.</summary>
+    internal static bool CheckDllHeader(long length, ReadOnlySpan<byte> firstBytes) =>
+        length >= 100_000 && firstBytes.Length >= 2 && firstBytes[0] == 'M' && firstBytes[1] == 'Z';
+
+    /// <summary>Assinante esperado no subject do certificado (palavra, não substring solta).</summary>
+    internal static bool SignerMatches(string? signer, string publisher) =>
+        !string.IsNullOrWhiteSpace(signer)
+        && System.Text.RegularExpressions.Regex.IsMatch(signer,
+            @"(?<![A-Za-z])" + System.Text.RegularExpressions.Regex.Escape(publisher) + @"(?![A-Za-z])",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+    internal static string FormatDownloadProgress(string name, long done, long total) =>
+        total > 0
+            ? $"Baixando {name}… {done / 1_048_576.0:0.0} de {total / 1_048_576.0:0.0} MB"
+            : $"Baixando {name}… {done / 1_048_576.0:0.0} MB";
+
     private static string? ExtractDll(string zipPath, string tmpDir)
     {
         using var zip = ZipFile.OpenRead(zipPath);
-        var entry = zip.Entries
-            .Where(e => string.Equals(e.Name, DllName, StringComparison.OrdinalIgnoreCase))
-            .OrderByDescending(e => e.FullName.Contains("x64", StringComparison.OrdinalIgnoreCase) && e.FullName.Contains("redist", StringComparison.OrdinalIgnoreCase))
-            .FirstOrDefault();
+        string? chosen = SelectDllEntry(zip.Entries.Select(e => e.FullName));
+        var entry = chosen == null ? null : zip.Entries.First(e => e.FullName == chosen);
         if (entry == null) return null;
         string outPath = Path.Combine(tmpDir, DllName);
         entry.ExtractToFile(outPath, true); // só esta DLL é extraída; nenhum outro arquivo do pacote toca o disco
@@ -111,8 +154,9 @@ public static class CorsairSdkInstaller
     {
         var fi = new FileInfo(path);
         if (fi.Length < 100_000) throw new InvalidOperationException("O arquivo extraído é pequeno demais para ser a DLL do SDK.");
-        using (var fs = File.OpenRead(path))
-            if (fs.ReadByte() != 'M' || fs.ReadByte() != 'Z') throw new InvalidOperationException("O arquivo extraído não é uma DLL do Windows.");
+        Span<byte> header = stackalloc byte[2];
+        using (var fs = File.OpenRead(path)) _ = fs.Read(header);
+        if (!CheckDllHeader(fi.Length, header)) throw new InvalidOperationException("O arquivo extraído não é uma DLL do Windows.");
 
         int trust = WinVerifyTrustFile(path);
         if (trust != 0) throw new InvalidOperationException($"A assinatura digital da DLL é inválida ou ausente (0x{trust:X8}). O arquivo foi descartado.");
@@ -126,7 +170,7 @@ public static class CorsairSdkInstaller
 #pragma warning restore SYSLIB0057
         }
         catch { }
-        if (!signer.Contains("Corsair", StringComparison.OrdinalIgnoreCase))
+        if (!SignerMatches(signer, "Corsair"))
             throw new InvalidOperationException($"A DLL está assinada por outro fabricante ({signer}). O arquivo foi descartado.");
         return "Assinatura digital da Corsair válida.";
     }
@@ -189,3 +233,4 @@ public static class CorsairSdkInstaller
         }
     }
 }
+
