@@ -190,7 +190,7 @@ Confira sempre o hash do arquivo baixado contra o `SHA256SUMS.txt` da mesma rele
 - ✔ Stress test com limite de temperatura (CPU, RAM, GPU)
 - ✔ Benchmarks: CPU, GPU, simulação, memória e **disco**
 - ✔ Saúde dos discos (S.M.A.R.T.)
-- ✔ Relatório exportável (HTML/JSON)
+- ✔ Relatório exportável (HTML/JSON/CSV)
 - ✔ RESET OC (limite de energia, clock e verificação de estabilidade)
 - ✔ Energia (bateria e fonte) e Rede (latência, perda e velocidade)
 - ✔ RESET INTEGRAÇÃO: iluminação Corsair iCUE, OpenRGB (MSI/Gigabyte/ASUS) e Razer Chroma (primeira versão, em teste)
