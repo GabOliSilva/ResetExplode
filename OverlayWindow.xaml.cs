@@ -62,10 +62,9 @@ public partial class OverlayWindow : Window
 
         // Tudo em pixels do mesmo sistema de coordenadas (GetMonitorInfo e GetWindowRect), sem conversão de DPI.
         int w = wr.Right - wr.Left, h = wr.Bottom - wr.Top;
-        int m = (int)Math.Round(12 * VisualTreeHelper.GetDpi(this).DpiScaleX);
+        int m = OverlayPlacement.Margin(VisualTreeHelper.GetDpi(this).DpiScaleX);
         var r = mi.rcMonitor;
-        int x = Corner.EndsWith("R") ? r.Right - w - m : r.Left + m;
-        int y = Corner.StartsWith("B") ? r.Bottom - h - m : r.Top + m;
+        var (x, y) = OverlayPlacement.Corner(Corner, r.Left, r.Top, r.Right, r.Bottom, w, h, m);
         SetWindowPos(_hwnd, HWND_TOPMOST, x, y, 0, 0, SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
     }
 
@@ -74,7 +73,7 @@ public partial class OverlayWindow : Window
     {
         if (fg == IntPtr.Zero) return;
         GetWindowThreadProcessId(fg, out uint pid);
-        if (pid == (uint)Environment.ProcessId) return;
+        if (!OverlayPlacement.ShouldTrack(true, pid, Environment.ProcessId)) return;
         _monitor = MonitorFromWindow(fg, MONITOR_DEFAULTTONEAREST);
     }
 
@@ -89,35 +88,22 @@ public partial class OverlayWindow : Window
     public void Update(FrameStats? f, IReadOnlyList<OverlayLine> lines, IReadOnlySet<string> show, string? extra)
     {
         static Visibility V(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
-        bool fps = show.Contains("fps"), ft = show.Contains("frametime");
-        OFpsRow.Visibility = V(fps || ft);
-        OFps.Visibility = OFpsUnit.Visibility = V(fps);
-        OFrameTime.Visibility = V(ft);
-        OFrameTime.Margin = new Thickness(fps ? 12 : 0, 0, 0, fps ? 4 : 0);
-        OLow.Visibility = V(show.Contains("low1"));
-        OGraph.Visibility = V(show.Contains("graph"));
-
-        if (f != null)
-        {
-            OFps.Text = $"{f.Fps:0}";
-            OFrameTime.Text = $"{f.FrameTimeMs:0.0} ms";
-            OLow.Text = $"1% low {f.Low1Fps:0}";
-        }
-        else
-        {
-            OFps.Text = "—";
-            OFrameTime.Text = fps ? "" : "— ms";
-            OLow.Text = "aguardando jogo";
-        }
-        // Rodapé: nome do jogo e/ou hora.
-        var foot = new List<string>();
-        if (show.Contains("game") && f != null) foot.Add(f.ProcessName);
-        if (extra != null) foot.Add(extra);
-        OGame.Text = string.Join("  ·  ", foot);
-        OGame.Visibility = V(foot.Count > 0);
+        var view = OverlayPlacement.BuildView(f, lines.Count, show, extra,
+            System.Globalization.CultureInfo.CurrentCulture);
+        OFpsRow.Visibility = V(view.FpsRow);
+        OFps.Visibility = OFpsUnit.Visibility = V(view.Fps);
+        OFrameTime.Visibility = V(view.FrameTime);
+        OFrameTime.Margin = new Thickness(view.FrameTimeMarginLeft, 0, 0, view.FrameTimeMarginBottom);
+        OLow.Visibility = V(view.Low);
+        OGraph.Visibility = V(view.Graph);
+        OFps.Text = view.FpsText;
+        OFrameTime.Text = view.FrameTimeText;
+        OLow.Text = view.LowText;
+        OGame.Text = view.Footer;
+        OGame.Visibility = V(view.FooterVisible);
 
         ORows.ItemsSource = lines;
-        ORows.Visibility = V(lines.Count > 0);
+        ORows.Visibility = V(view.RowsVisible);
         if (OGraph.Visibility == Visibility.Visible) DrawGraph(f?.RecentFrameTimes);
     }
 
