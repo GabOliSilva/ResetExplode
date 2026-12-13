@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -19,9 +19,10 @@ public sealed class ExternalProcessTests
     public async Task RunAsync_LimitaSaidaGuardada()
     {
         ExternalProcessResult result = await ExternalProcess.RunAsync(
-            "powershell.exe",
-            "-NoProfile -NonInteractive -Command \"[Console]::Out.Write('x' * 5000)\"",
+            "cmd.exe",
+            "/c for /L %i in (1,1,200) do @echo xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
             TimeSpan.FromSeconds(10), maxOutputChars: 100);
+        Assert.Equal(0, result.ExitCode);
         Assert.Equal(100, result.Output.Length);
         Assert.True(result.Truncated);
     }
