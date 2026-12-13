@@ -162,5 +162,8 @@ public sealed class DistributionTests
         string lockfile = Ler("packages.lock.json");
         Assert.Contains("net8.0-windows7.0/win-x64", lockfile);
         Assert.Contains("net8.0-windows7.0/win-x86", lockfile);
+        // Arquivo único declarado: ILLink.Tasks implícito consta no lockfile.
+        Assert.Contains("<PublishSingleFile>true</PublishSingleFile>", Ler("ResetExplode.csproj"));
+        Assert.Contains("Microsoft.NET.ILLink.Tasks", lockfile);
     }
 }
