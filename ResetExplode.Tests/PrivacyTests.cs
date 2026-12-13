@@ -1,4 +1,4 @@
-using System.Text.RegularExpressions;
+﻿using System.Text.RegularExpressions;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -50,21 +50,18 @@ public sealed class PrivacyTests
         var hosts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (string file in Directory.GetFiles(raiz, "*.cs"))
         {
-            string source = File.ReadAllText(file);
+            // Ponto escapado em regex do código (drivers\.amd\.com) é o
+            // mesmo host: normaliza antes de capturar.
+            string source = File.ReadAllText(file).Replace(@"\.", ".");
             foreach (Match m in Regex.Matches(source, @"https?://([a-z0-9.-]+)"))
-                hosts.Add(m.Groups[1].Value.ToLowerInvariant());
+                hosts.Add(m.Groups[1].Value.TrimEnd('.').ToLowerInvariant());
         }
         Assert.NotEmpty(hosts);
+        // Host exato: subdomínio novo (ex.: outro host de download) precisa
+        // entrar no inventário, não basta o domínio pai já constar.
         foreach (string host in hosts)
-        {
-            string[] labels = host.Split('.');
-            string domain = labels.Length >= 2
-                ? string.Join(".", labels[^2], labels[^1])
-                : host;
             Assert.True(
-                privacy.Contains(host, StringComparison.OrdinalIgnoreCase)
-                || privacy.Contains(domain, StringComparison.OrdinalIgnoreCase),
+                privacy.Contains("`" + host + "`", StringComparison.OrdinalIgnoreCase),
                 $"host {host} fora do PRIVACY.md");
-        }
     }
 }
