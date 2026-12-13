@@ -37,19 +37,14 @@ public partial class MainWindow
 
     private void SaveOverlayItems()
     {
-        _settings.OverlayItems = OverlayMetrics.All.Select(m => m.Key).Where(OvShow.Contains).ToList();
+        _settings.OverlayItems = OverlayLines.OrderedSelection(OvShow);
         _settings.Save();
         UpdateOverlay();
     }
 
     private void OvPreset_Click(object sender, RoutedEventArgs e)
     {
-        var keys = (string)((FrameworkElement)sender).Tag switch
-        {
-            "all" => OverlayMetrics.All.Select(m => m.Key).ToHashSet(),
-            "min" => new HashSet<string> { "fps", "frametime", "low1" },
-            _ => OverlayMetrics.Defaults(),
-        };
+        var keys = OverlayLines.Preset((string)((FrameworkElement)sender).Tag);
         _ovShow = keys;
         SaveOverlayItems();
         BuildOverlayPicker();
@@ -80,52 +75,33 @@ public partial class MainWindow
 
     private (float? Avg, float? Max) CpuClocks() => CpuClockStats();
 
-    /// <summary>Monta as linhas GPU / VRAM / CPU / RAM só com o que foi escolhido; linha vazia não aparece.</summary>
+    /// <summary>Coleta as leituras escolhidas e delega a montagem das linhas ao módulo puro.</summary>
     private List<OverlayLine> BuildOverlayLines(FrameStats? f)
     {
         var show = OvShow;
         var s = BottleneckAnalyzer.Sample(_monitor, _gpus.FirstOrDefault(), f);
-        var lines = new List<OverlayLine>();
-        string T(float? v) => v is float x ? $"{x:0} °C" : "—";
-        string P(double? v) => v is double x ? $"{x:0}%" : "—";
-        void Line(string label, List<string> parts) { if (parts.Count > 0) lines.Add(new OverlayLine(label, string.Join("  ", parts))); }
-
-        var gpu = new List<string>();
-        if (show.Contains("gpu_load")) gpu.Add(P(s.GpuLoad));
-        if (show.Contains("gpu_temp")) gpu.Add(T(s.GpuTemp));
-        if (show.Contains("gpu_hotspot")) gpu.Add("HS " + T(GpuRow(SensorType.Temperature, "GPU Hot Spot")?.RawValue));
-        if (show.Contains("gpu_clock")) gpu.Add(MainGpuClock(Nvml.ClockGraphics, "GPU Core") is uint c ? $"{c} MHz" : "— MHz");
-        if (show.Contains("gpu_memclock")) gpu.Add(MainGpuClock(Nvml.ClockMem, "GPU Memory") is uint mc ? $"mem {mc} MHz" : "mem —");
-        if (show.Contains("gpu_power")) gpu.Add(MainGpuPower() is float w ? $"{w:0} W" : "— W");
-        if (show.Contains("gpu_volt")) gpu.Add(GpuRow(SensorType.Voltage, "GPU Core")?.RawValue is float v ? $"{v:0.000} V" : "— V");
-        if (show.Contains("gpu_fan"))
-            gpu.Add(GpuRow(SensorType.Fan, "GPU Fan", true)?.RawValue is float rpm && rpm > 0 ? $"{rpm:0} RPM"
-                  : GpuRow(SensorType.Control, "GPU Fan", true)?.RawValue is float pct ? $"fan {pct:0}%" : "fan —");
-        if (show.Contains("gpu_perfcap") && MainGpuPerfCap() is { Length: > 0 } cap) gpu.Add(cap);
-        Line("GPU", gpu);
-
-        var vram = new List<string>();
         var vr = MainGpuVram();
-        if (show.Contains("vram_used")) vram.Add(vr is { } a ? $"{a.Used:0.0} GB" : "—");
-        if (show.Contains("vram_pct")) vram.Add(P(s.VramPct));
-        if (show.Contains("vram_temp")) vram.Add(T(GpuRow(SensorType.Temperature, "GPU Memory")?.RawValue));
-        Line("VRAM", vram);
-
-        var cpu = new List<string>();
         var (avg, max) = CpuClocks();
-        if (show.Contains("cpu_load")) cpu.Add(P(s.CpuTotal));
-        if (show.Contains("cpu_maxcore")) cpu.Add(s.CpuMaxCore is float mx ? $"núcleo {mx:0}%" : "núcleo —");
-        if (show.Contains("cpu_temp")) cpu.Add(T(s.CpuTemp));
-        if (show.Contains("cpu_clock")) cpu.Add(avg is float ca ? $"{ca / 1000:0.00} GHz" : "— GHz");
-        if (show.Contains("cpu_clockmax")) cpu.Add(max is float cm ? $"pico {cm / 1000:0.00} GHz" : "pico —");
-        if (show.Contains("cpu_power")) cpu.Add(_monitor.CpuPower is float cw && cw > 0 ? $"{cw:0} W" : "— W"); // 0 = sem leitura (precisa de administrador)
-        Line("CPU", cpu);
-
-        var ram = new List<string>();
         var (total, availB) = Optimizer.MemoryStatus();
-        if (show.Contains("ram_used")) ram.Add(total > 0 ? $"{(total - availB) / 1073741824.0:0.0} GB" : "—");
-        if (show.Contains("ram_pct")) ram.Add(P(s.RamPct));
-        Line("RAM", ram);
-        return lines;
+        float? Row(SensorType type, string name, bool startsWith = false) =>
+            GpuRow(type, name, startsWith)?.RawValue;
+
+        var snapshot = new OverlaySnapshot(
+            GpuLoad: s.GpuLoad, GpuTemp: s.GpuTemp,
+            GpuHotspot: show.Contains("gpu_hotspot") ? Row(SensorType.Temperature, "GPU Hot Spot") : null,
+            GpuClockMhz: show.Contains("gpu_clock") ? MainGpuClock(Nvml.ClockGraphics, "GPU Core") : null,
+            GpuMemClockMhz: show.Contains("gpu_memclock") ? MainGpuClock(Nvml.ClockMem, "GPU Memory") : null,
+            GpuPowerW: show.Contains("gpu_power") ? MainGpuPower() : null,
+            GpuVoltage: show.Contains("gpu_volt") ? Row(SensorType.Voltage, "GPU Core") : null,
+            GpuFanRpm: show.Contains("gpu_fan") ? Row(SensorType.Fan, "GPU Fan", true) : null,
+            GpuFanPct: show.Contains("gpu_fan") ? Row(SensorType.Control, "GPU Fan", true) : null,
+            GpuPerfCap: show.Contains("gpu_perfcap") ? MainGpuPerfCap() : null,
+            VramUsedGb: vr?.Used, VramPct: s.VramPct,
+            VramTemp: show.Contains("vram_temp") ? Row(SensorType.Temperature, "GPU Memory") : null,
+            CpuTotal: s.CpuTotal, CpuMaxCore: s.CpuMaxCore, CpuTemp: s.CpuTemp,
+            CpuClockAvgMhz: avg, CpuClockMaxMhz: max, CpuPowerW: _monitor.CpuPower,
+            RamUsedGb: total > 0 ? (total - availB) / 1073741824.0 : null,
+            RamPct: s.RamPct);
+        return OverlayLines.Build(show, snapshot);
     }
 }
