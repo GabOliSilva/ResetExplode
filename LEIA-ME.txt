@@ -1,4 +1,4 @@
-RESET EXPLODE
+﻿RESET EXPLODE
 =============
 
 Ferramenta de diagnóstico de hardware: informações do sistema, sensores, placa de vídeo,
@@ -28,7 +28,8 @@ COMO USAR
       Get-FileHash .\ResetExplode.exe -Algorithm SHA256
   (na versão 32 bits, troque por ResetExplode-x86.exe) e compare o resultado com a
   linha correspondente no SHA256SUMS.txt. Se não bater, não execute: baixe de novo
-  da página oficial de releases.
+  da página oficial de releases. A release também traz sbom.spdx.json (inventário
+  de dependências) e atestação de proveniência do GitHub Actions.
 - Abra o ResetExplode.exe (ou ResetExplode-x86.exe). Na primeira vez ele demora
   alguns segundos para iniciar.
 - Se o Windows mostrar "O Windows protegeu o computador", clique em "Mais informações"
