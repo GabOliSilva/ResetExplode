@@ -11,13 +11,13 @@ $badKey = -join ((1..32) | ForEach-Object { '00' })
 function Cenario($nome, $payload, $chave) {
     $pipe = 'ResetExplode.S46.' + [guid]::NewGuid().ToString('N')
     "=== $nome ===" | Tee-Object -FilePath $log -Append
-    $srv = Start-Process $helper -ArgumentList @('serve', $pipe, $key) -Verb RunAs -PassThru `
-        -RedirectStandardOutput "$env:TEMP\s46-srv.txt" -RedirectStandardError "$env:TEMP\s46-srv-err.txt"
-    Start-Sleep -Seconds 2
+    $srvLog = "$env:TEMP\s46-srv.txt"
+    Remove-Item $srvLog -ErrorAction SilentlyContinue
+    $srv = Start-Process $helper -ArgumentList @('serve', $pipe, $key, $srvLog) -Verb RunAs -PassThru
+    Start-Sleep -Seconds 3
     & $helper client $pipe $chave $payload 2>&1 | Tee-Object -FilePath $log -Append
     $srv.WaitForExit(35000) | Out-Null
-    Get-Content "$env:TEMP\s46-srv.txt" -ErrorAction SilentlyContinue | Tee-Object -FilePath $log -Append
-    Get-Content "$env:TEMP\s46-srv-err.txt" -ErrorAction SilentlyContinue | Tee-Object -FilePath $log -Append
+    Get-Content $srvLog -ErrorAction SilentlyContinue | Tee-Object -FilePath $log -Append
 }
 
 "Gate S4.6 cross-elevation - $(Get-Date -Format o) - usuario=$env:USERNAME" | Tee-Object -FilePath $log
