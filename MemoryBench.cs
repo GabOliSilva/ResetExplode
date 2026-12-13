@@ -29,25 +29,21 @@ public static class MemoryBench
     public static double MeasureLatencyNs(CancellationToken ct)
     {
         int n = (int)(LatencyBytes / sizeof(long));
-        var next = new long[n];
-        // Saltos de 64 bytes (linhas de cache diferentes) em ordem aleatória determinística.
-        int lines = n / 8;
-        var order = new int[lines];
-        for (int i = 0; i < lines; i++) order[i] = i;
-        var rng = new Random(42);
-        for (int i = lines - 1; i > 0; i--) { int j = rng.Next(i); (order[i], order[j]) = (order[j], order[i]); }
-        for (int i = 0; i < lines; i++) next[order[i] * 8] = order[(i + 1) % lines] * 8;
+        var next = BuildLatencyChain(n / 8, seed: 42);
 
         long p = 0;
         for (int i = 0; i < 200_000; i++) p = next[p]; // aquece TLB/páginas
         const int steps = 20_000_000;
+        int executed = 0;
         var sw = Stopwatch.StartNew();
         for (int i = 0; i < steps; i++)
         {
             p = next[p];
+            executed++;
             if ((i & 0xFFFFF) == 0 && ct.IsCancellationRequested) break;
         }
-        double ns = sw.Elapsed.TotalMilliseconds * 1e6 / steps;
+        ct.ThrowIfCancellationRequested();
+        double ns = LatencyNs(sw.Elapsed.TotalMilliseconds, executed);
         GC.KeepAlive(p);
         return ns;
     }
@@ -59,7 +55,7 @@ public static class MemoryBench
         int n = (int)(BandwidthBytes / sizeof(long));
         var src = new long[n];
         var dst = new long[n];
-        Parallel.For(0, threads, t => { int per = n / threads; Array.Fill(src, t + 1, t * per, per); });
+        Parallel.For(0, threads, t => { var (start, length) = Partition(n, threads, t); Array.Fill(src, t + 1, start, length); });
 
         double bestRead = 0, bestCopy = 0;
         for (int rep = 0; rep < 3 && !ct.IsCancellationRequested; rep++)
@@ -68,22 +64,24 @@ public static class MemoryBench
             long total = 0;
             Parallel.For(0, threads, () => 0L, (t, _, acc) =>
             {
-                int per = n / threads;
-                var span = new ReadOnlySpan<long>(src, t * per, per);
+                var (start, length) = Partition(n, threads, t);
+                var span = new ReadOnlySpan<long>(src, start, length);
                 long s0 = 0, s1 = 0, s2 = 0, s3 = 0;
-                for (int i = 0; i + 3 < span.Length; i += 4) { s0 += span[i]; s1 += span[i + 1]; s2 += span[i + 2]; s3 += span[i + 3]; }
+                int i = 0;
+                for (; i + 3 < span.Length; i += 4) { s0 += span[i]; s1 += span[i + 1]; s2 += span[i + 2]; s3 += span[i + 3]; }
+                for (; i < span.Length; i++) s0 += span[i];
                 return acc + s0 + s1 + s2 + s3;
             }, acc => Interlocked.Add(ref total, acc));
-            bestRead = Math.Max(bestRead, BandwidthBytes / sw.Elapsed.TotalSeconds / 1e9);
+            bestRead = Math.Max(bestRead, BandwidthGBs(BandwidthBytes, sw.Elapsed.TotalSeconds));
 
             sw.Restart();
             Parallel.For(0, threads, t =>
             {
-                int per = n / threads;
-                Array.Copy(src, t * per, dst, t * per, per);
+                var (start, length) = Partition(n, threads, t);
+                Array.Copy(src, start, dst, start, length);
             });
             // Cópia lê e escreve: conta os dois sentidos, como os benchmarks de memória fazem.
-            bestCopy = Math.Max(bestCopy, 2.0 * BandwidthBytes / sw.Elapsed.TotalSeconds / 1e9);
+            bestCopy = Math.Max(bestCopy, BandwidthGBs(BandwidthBytes, sw.Elapsed.TotalSeconds, multiplier: 2));
         }
         return (bestRead, bestCopy);
     }
@@ -114,7 +112,7 @@ public static class MemoryBench
                 }
             for (int i = 0; i < AssetCount && !ct.IsCancellationRequested; i++)
             {
-                File.WriteAllBytes(Path.Combine(dir, $"asset{i:D4}.dat"), block.AsSpan(0, AssetBytes).ToArray());
+                File.WriteAllBytes(Path.Combine(dir, AssetName(i)), block.AsSpan(0, AssetBytes).ToArray());
                 if (i % 50 == 0) progress("Preparando arquivos de teste", (PackBytes + (double)i * AssetBytes) / (PackBytes + (long)AssetCount * AssetBytes));
             }
             ct.ThrowIfCancellationRequested();
@@ -135,7 +133,7 @@ public static class MemoryBench
                             RandomAccess.Read(h, buf, off);
                             progress("Lendo pacote do mapa", off / (double)PackBytes);
                         }
-                    seqMBs = PackBytes / 1048576.0 / sw.Elapsed.TotalSeconds;
+                    seqMBs = RateMBs(PackBytes, sw.Elapsed.TotalSeconds);
 
                     // 3) Muitos arquivos pequenos (texturas, sons, scripts): abrir + ler + fechar, com 8 threads
                     //    como as engines modernas. Antes, uma passada não medida: o antivírus escaneia cada arquivo
@@ -146,9 +144,8 @@ public static class MemoryBench
                     progress("Lendo assets pequenos (8 threads)", 0.5);
                     ReadAssets(dir, 8, ct);
                     double secs = sw.Elapsed.TotalSeconds;
-                    double mapSeconds = PackBytes / 1048576.0 / seqMBs + secs;
-                    smallMBs = (double)AssetCount * AssetBytes / 1048576.0 / secs;
-                    filesPerSec = AssetCount / secs;
+                    (double mapSeconds, smallMBs, filesPerSec) =
+                        LoadingMetrics(PackBytes / 1048576.0, seqMBs, AssetCount, AssetBytes, secs);
                     ct.ThrowIfCancellationRequested();
                     return new LoadResult(seqMBs, smallMBs, filesPerSec, mapSeconds, drive);
                 }
@@ -171,12 +168,62 @@ public static class MemoryBench
                 var buf = new Span<byte>(mem, AssetBytes);
                 for (int i = t; i < AssetCount && !ct.IsCancellationRequested; i += threads)
                 {
-                    using var h = File.OpenHandle(Path.Combine(dir, $"asset{i:D4}.dat"), FileMode.Open, FileAccess.Read,
+                    using var h = File.OpenHandle(Path.Combine(dir, AssetName(i)), FileMode.Open, FileAccess.Read,
                                                   FileShare.Read, (FileOptions)FILE_FLAG_NO_BUFFERING);
                     RandomAccess.Read(h, buf, 0);
                 }
             }
             finally { NativeMemory.AlignedFree(mem); }
         });
+    }
+
+    // ---------------- Regras puras (testáveis sem medir) ----------------
+
+    /// <summary>Cadeia de latência: permutação de Sattolo sobre linhas de 64 bytes = um único ciclo.</summary>
+    internal static long[] BuildLatencyChain(int lines, int seed)
+    {
+        if (lines <= 0) return Array.Empty<long>();
+        var next = new long[lines * 8];
+        var order = new int[lines];
+        for (int i = 0; i < lines; i++) order[i] = i;
+        var rng = new Random(seed);
+        for (int i = lines - 1; i > 0; i--) { int j = rng.Next(i); (order[i], order[j]) = (order[j], order[i]); }
+        for (int i = 0; i < lines; i++) next[order[i] * 8] = order[(i + 1) % lines] * 8;
+        return next;
+    }
+
+    internal static double LatencyNs(double elapsedMs, long executedSteps) =>
+        executedSteps > 0 && elapsedMs > 0 && double.IsFinite(elapsedMs)
+            ? elapsedMs * 1e6 / executedSteps : 0;
+
+    /// <summary>Fatia da thread t cobrindo todos os elementos (o resto vai para as primeiras).</summary>
+    internal static (int Start, int Length) Partition(int n, int threads, int t)
+    {
+        if (n <= 0 || threads <= 0 || t < 0 || t >= threads) return (0, 0);
+        int per = n / threads, remainder = n % threads;
+        int start = t * per + Math.Min(t, remainder);
+        int length = per + (t < remainder ? 1 : 0);
+        return (start, length);
+    }
+
+    internal static double BandwidthGBs(long bytes, double seconds, double multiplier = 1) =>
+        bytes > 0 && seconds > 0 && double.IsFinite(seconds)
+            ? multiplier * bytes / seconds / 1e9 : 0;
+
+    internal static double RateMBs(long bytes, double seconds) =>
+        bytes > 0 && seconds > 0 && double.IsFinite(seconds)
+            ? bytes / 1048576.0 / seconds : 0;
+
+    internal static string AssetName(int i) => $"asset{i:D4}.dat";
+
+    /// <summary>Métricas do carregamento de mapa, sem divisão por zero.</summary>
+    internal static (double MapSeconds, double SmallMBs, double FilesPerSec) LoadingMetrics(
+        double packMB, double seqMBs, int assetCount, int assetBytes, double assetSeconds)
+    {
+        double packSeconds = seqMBs > 0 && double.IsFinite(seqMBs) ? packMB / seqMBs : 0;
+        double secs = assetSeconds > 0 && double.IsFinite(assetSeconds) ? assetSeconds : 0;
+        double smallMBs = secs > 0 ? (double)assetCount * assetBytes / 1048576.0 / secs : 0;
+        double filesPerSec = secs > 0 ? assetCount / secs : 0;
+        return (packSeconds + secs, smallMBs, filesPerSec);
     }
 }
