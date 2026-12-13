@@ -190,24 +190,9 @@ public partial class MainWindow
         }
     }
 
-    private List<ReportBench> BuildBenchList()
-    {
-        string TestName(string t) => t switch
-        {
-            "gpu" => "Cena de jogo (GPU)", "sim" => "Simulação de jogo (CPU)", "mem" => "Memória e carregamento",
-            "disk" => "Disco", "oc" => "RESET OC (estabilidade)", _ => t
-        };
-        var list = _settings.BenchRecords.Select(r => new ReportBench(r.Date, TestName(r.Test), r.Summary)).ToList();
-        foreach (var r in _settings.BenchRuns)
-        {
-            var parts = new List<string>();
-            if (r.Multi is double mt) parts.Add($"multi-core {mt:N0} pts");
-            if (r.Single is double st) parts.Add($"single-core {st:N0} pts");
-            if (r.Sustained) parts.Add("sustentado");
-            list.Add(new ReportBench(r.Date, "Render (CPU)", string.Join(" · ", parts) + (string.IsNullOrEmpty(r.Cpu) ? "" : $" · {r.Cpu}")));
-        }
-        return list.OrderByDescending(b => b.Date).ToList();
-    }
+    private List<ReportBench> BuildBenchList() =>
+        ReportBenchPresentation.Build(_settings.BenchRecords, _settings.BenchRuns,
+                                      System.Globalization.CultureInfo.CurrentCulture);
 
     private static string? LoadLogoBase64()
     {
