@@ -158,9 +158,10 @@ public sealed class HelperPipeTests
         var server = global::ResetExplode.Helper.HelperPipe.ServeOnceAsync(pipe, Key, cts.Token);
         string reply = await global::ResetExplode.Helper.HelperPipe.SendAsync(pipe, Key, "Ping", cts.Token);
         Assert.Equal("pong", reply);
-        var (serverReply, clientPid) = await server;
+        var (serverReply, clientPid, identity) = await server;
         Assert.Equal("pong", serverReply);
         Assert.Equal((uint)Environment.ProcessId, clientPid);
+        Assert.NotNull(identity);
     }
 }
 
