@@ -33,4 +33,27 @@ internal static class AppsSelectionRules
         $"{ok} de {total} instalados." +
         (failed.Count > 0 ? $" Falharam: {string.Join(", ", failed)} (veja o motivo na lista)." : "") +
         (stopped ? " Instalação interrompida." : "");
+
+    /// <summary>"Todos": marca só o que ainda não está instalado.</summary>
+    internal static bool SelectAll(bool installed) => !installed;
+
+    /// <summary>Fila instalável: marcado e ainda não instalado.</summary>
+    internal static bool InQueue(bool selected, bool installed) =>
+        selected && !installed;
+
+    internal const string StoppingText = "Parando depois do app atual…";
+    internal const string NoneSelectedText = "Nenhum app selecionado.";
+    internal const string CompressorConflictText =
+        "WinRAR e 7-Zip fazem a mesma coisa. Instalar os dois mesmo assim?";
+    internal const string QueuedText = "Na fila.";
+    internal const string InstallingText = "Instalando…";
+    internal const string StoppedText = "Não instalado (parado).";
+
+    /// <summary>Status enquanto instala um app da fila.</summary>
+    internal static string InstallingStatus(string name, int position, int total) =>
+        $"Instalando {name} ({position} de {total})… baixando do site oficial, pode levar alguns minutos.";
+
+    /// <summary>Fração de progresso da fila.</summary>
+    internal static double ProgressFraction(int done, int total) =>
+        total > 0 ? (double)done / total : 0;
 }

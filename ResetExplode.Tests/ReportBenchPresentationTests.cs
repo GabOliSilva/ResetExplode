@@ -58,4 +58,29 @@ public sealed class ReportBenchPresentationTests
         Assert.Equal("Spotify: desativado. Vale na próxima inicialização do Windows.",
                      StartupPresentation.ToggleResult("Spotify", false));
     }
+
+    [Fact]
+    public void Startup_AdminConfirmacoesEResultados()
+    {
+        Assert.True(StartupPresentation.NeedsAdmin(true));
+        Assert.False(StartupPresentation.NeedsAdmin(false));
+        Assert.True(StartupPresentation.RestoreNeedsAdmin(new[] { false, true }));
+        Assert.False(StartupPresentation.RestoreNeedsAdmin(new[] { false, false }));
+        string confirm = StartupPresentation.RemoveConfirm("App", "app.exe");
+        Assert.Contains("Remover \"App\"", confirm);
+        Assert.Contains("app.exe", confirm);
+        Assert.Equal("App removido da inicialização.", StartupPresentation.RemoveResult("App"));
+        Assert.Contains("não foi possível remover", StartupPresentation.RemoveFailed("App", "x"));
+        Assert.Equal("App: falhou (x).", StartupPresentation.ToggleFailed("App", "x"));
+        var names = Enumerable.Range(1, 15).Select(i => $"App{i}").ToList();
+        string restore = StartupPresentation.RestoreConfirm(names);
+        Assert.Contains("Devolver 15 programas", restore);
+        Assert.Contains("… e mais 3", restore);
+        Assert.DoesNotContain("App13", restore);
+        Assert.Equal("Programas restaurados.",
+                     StartupPresentation.RestoreResult(new List<string>()));
+        Assert.Equal("Não restaurados: A; B",
+                     StartupPresentation.RestoreResult(new List<string> { "A", "B" }));
+    }
 }
+
