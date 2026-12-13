@@ -182,8 +182,8 @@ public partial class MainWindow
         string metric = CheckedTag(DashMetricPanel) ?? "temp";
         Func<DashSample, float?> cpu = metric switch { "load" => s => s.CpuL, "power" => s => s.CpuW, _ => s => s.CpuT };
         Func<DashSample, float?> gpu = metric switch { "load" => s => s.GpuL, "power" => s => s.GpuW, _ => s => s.GpuT };
-        string unit = metric switch { "load" => " %", "power" => " W", _ => " °C" };
-        string name = metric switch { "load" => "CARGA", "power" => "CONSUMO", _ => "TEMPERATURA" };
+        string unit = DashChartMath.Unit(metric);
+        string name = DashChartMath.Name(metric);
         var data = _dash.Skip(Math.Max(0, _dash.Count - range)).ToList();
 
         // Cabeçalho: valor atual grande + variação no período (como o par e a cotação da referência).
@@ -192,22 +192,15 @@ public partial class MainWindow
         DashChartValue.Text = cNow is float cv ? $"{cv:0.#}{unit}" : "—";
         DashChartValue2.Text = gNow is float gv ? $"{gv:0.#}{unit}" : "—";
         var firstC = data.Select(cpu).FirstOrDefault(v => v != null);
-        DashChartDelta.Text = cNow is float a && firstC is float b
-            ? $"{(a - b >= 0 ? "+" : "")}{a - b:0.#}{unit} em {(range >= 60 ? $"{range / 60} min" : $"{range} s")}"
-            : cNow == null && metric != "load" ? "sem leitura da CPU (veja o aviso no menu)" : "coletando…";
+        DashChartDelta.Text = DashChartMath.DeltaText(
+            cNow, firstC, metric, range, System.Globalization.CultureInfo.CurrentCulture);
 
         var all = data.SelectMany(s => new[] { cpu(s), gpu(s) }).Where(v => v != null).Select(v => (double)v!.Value).ToList();
-        double yMin = metric == "temp" ? 20 : 0;
-        double yMax = metric switch
-        {
-            "load" => 100,
-            "power" => Math.Max(50, all.Count > 0 ? all.Max() * 1.2 : 50),
-            _ => Math.Max(90, all.Count > 0 ? all.Max() + 5 : 90)
-        };
+        var scale = DashChartMath.ScaleFor(metric, all);
         const double left = 48, bottom = 22, top = 8;
         double plotW = w - left, plotH = h - top - bottom;
-        double X(int i) => left + plotW * i / Math.Max(1, range - 1) + plotW * (range - data.Count) / Math.Max(1, range - 1);
-        double Y(double v) => top + plotH * (1 - (Math.Clamp(v, yMin, yMax) - yMin) / (yMax - yMin));
+        double X(int i) => DashChartMath.X(i, data.Count, range, left, plotW);
+        double Y(double v) => DashChartMath.Y(v, scale, top, plotH);
 
         var fg = (SolidColorBrush)FindResource("Fg");
         var faint = (Brush)FindResource("Faint");
@@ -216,14 +209,14 @@ public partial class MainWindow
         // Grade tracejada horizontal + rótulos (como na referência)
         for (int k = 0; k <= 2; k++)
         {
-            double v = yMin + (yMax - yMin) * k / 2, y = Y(v);
+            double v = DashChartMath.GridValue(scale, k), y = Y(v);
             DashChart.Children.Add(new Line { X1 = left, X2 = w, Y1 = y, Y2 = y, Stroke = (Brush)FindResource("Line"), StrokeDashArray = new DoubleCollection { 5, 5 } });
             var lbl = new TextBlock { Text = $"{v:0}{unit.Trim()}", FontSize = 11, Foreground = faint, FontFamily = mono };
             Canvas.SetLeft(lbl, 0); Canvas.SetTop(lbl, y - 8);
             DashChart.Children.Add(lbl);
         }
         // Eixo de tempo
-        string[] xs = { range >= 60 ? $"-{range / 60} min" : $"-{range} s", range >= 120 ? $"-{range / 120} min" : $"-{range / 2} s", "agora" };
+        string[] xs = DashChartMath.TimeLabels(range);
         for (int k = 0; k < 3; k++)
         {
             var t = new TextBlock { Text = xs[k], FontSize = 11, Foreground = faint };
@@ -279,10 +272,10 @@ public partial class MainWindow
     private void UpdateDashRings()
     {
         var (total, avail) = Optimizer.MemoryStatus();
-        double ram = total > 0 ? (double)(total - avail) / total : 0;
+        double ram = DashChartMath.UsageFraction(total - avail, total);
         double? vram = null;
         if (_gpus.Count > 0 && _gpus[0].NvmlHandle != IntPtr.Zero && Nvml.MemoryInfo(_gpus[0].NvmlHandle) is Nvml.Memory m && m.Total > 0)
-            vram = (double)m.Used / m.Total;
+            vram = DashChartMath.UsageFraction(m.Used, m.Total);
         var c0 = _drives.FirstOrDefault(d => d.Letter.StartsWith("C", StringComparison.OrdinalIgnoreCase));
 
         DashMemHero.Text = total > 0 ? $"{(total - avail) / 1073741824.0:0.0} GB" : "—";
@@ -318,11 +311,9 @@ public partial class MainWindow
 
     private static Geometry RingArc(double frac, double cx, double cy, double r)
     {
-        frac = Math.Clamp(frac, 0, 0.9999);
-        if (frac <= 0.001) return Geometry.Empty;
-        double a = frac * 2 * Math.PI;
+        if (DashChartMath.RingArcEnd(frac, cx, cy, r) is not { } end) return Geometry.Empty;
         var fig = new PathFigure { StartPoint = new Point(cx, cy - r) };
-        fig.Segments.Add(new ArcSegment(new Point(cx + r * Math.Sin(a), cy - r * Math.Cos(a)), new Size(r, r), 0, frac > 0.5, SweepDirection.Clockwise, true));
+        fig.Segments.Add(new ArcSegment(new Point(end.EndX, end.EndY), new Size(r, r), 0, end.LargeArc, SweepDirection.Clockwise, true));
         var g = new PathGeometry(new[] { fig });
         g.Freeze();
         return g;

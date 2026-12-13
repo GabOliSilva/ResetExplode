@@ -1,0 +1,112 @@
+using System.Globalization;
+using Xunit;
+
+namespace ResetExplode.Tests;
+
+/// <summary>Matemática do gráfico do painel e dos anéis de uso.</summary>
+public sealed class DashChartMathTests
+{
+    [Fact]
+    public void ScaleFor_PorMetrica()
+    {
+        Assert.Equal(new DashChartMath.Scale(20, 90),
+                     DashChartMath.ScaleFor("temp", Array.Empty<double>()));
+        Assert.Equal(new DashChartMath.Scale(20, 105),
+                     DashChartMath.ScaleFor("temp", new[] { 60.0, 100.0 }));
+        Assert.Equal(new DashChartMath.Scale(0, 100),
+                     DashChartMath.ScaleFor("load", new[] { 250.0 }));
+        Assert.Equal(new DashChartMath.Scale(0, 50),
+                     DashChartMath.ScaleFor("power", Array.Empty<double>()));
+        Assert.Equal(new DashChartMath.Scale(0, 120),
+                     DashChartMath.ScaleFor("power", new[] { 100.0 }));
+        // Leitura não finita não contamina a escala.
+        Assert.Equal(new DashChartMath.Scale(20, 90),
+                     DashChartMath.ScaleFor("temp", new[] { double.NaN, double.PositiveInfinity }));
+    }
+
+    [Fact]
+    public void UnitEName_PadraoTemperatura()
+    {
+        Assert.Equal(" °C", DashChartMath.Unit("temp"));
+        Assert.Equal(" %", DashChartMath.Unit("load"));
+        Assert.Equal(" W", DashChartMath.Unit("power"));
+        Assert.Equal("TEMPERATURA", DashChartMath.Name(null));
+        Assert.Equal("CARGA", DashChartMath.Name("load"));
+        Assert.Equal("CONSUMO", DashChartMath.Name("power"));
+    }
+
+    [Fact]
+    public void X_JanelaParcialAlinhadaADireita()
+    {
+        // Janela cheia: primeiro na esquerda, último na direita.
+        Assert.Equal(48, DashChartMath.X(0, 300, 300, 48, 598), precision: 9);
+        Assert.Equal(646, DashChartMath.X(299, 300, 300, 48, 598), precision: 9);
+        // Janela parcial: última amostra continua na borda direita.
+        Assert.Equal(646, DashChartMath.X(99, 100, 300, 48, 598), precision: 9);
+        Assert.True(DashChartMath.X(0, 100, 300, 48, 598) > 48);
+    }
+
+    [Fact]
+    public void Y_ClampENaoFinito()
+    {
+        var scale = new DashChartMath.Scale(20, 90);
+        Assert.Equal(8, DashChartMath.Y(90, scale, 8, 140), precision: 9);       // topo
+        Assert.Equal(148, DashChartMath.Y(20, scale, 8, 140), precision: 9);     // base
+        Assert.Equal(78, DashChartMath.Y(55, scale, 8, 140), precision: 9);      // meio
+        Assert.Equal(8, DashChartMath.Y(500, scale, 8, 140), precision: 9);      // clamp
+        Assert.Equal(148, DashChartMath.Y(-10, scale, 8, 140), precision: 9);
+        Assert.Equal(148, DashChartMath.Y(double.NaN, scale, 8, 140), precision: 9);
+    }
+
+    [Fact]
+    public void GridValueE_TimeLabels()
+    {
+        var scale = new DashChartMath.Scale(20, 90);
+        Assert.Equal(new[] { 20.0, 55.0, 90.0 },
+                     new[] { 0, 1, 2 }.Select(k => DashChartMath.GridValue(scale, k)));
+        Assert.Equal(new[] { "-5 min", "-2 min", "agora" }, DashChartMath.TimeLabels(300));
+        Assert.Equal(new[] { "-1 min", "-30 s", "agora" }, DashChartMath.TimeLabels(60));
+        Assert.Equal(new[] { "-30 s", "-15 s", "agora" }, DashChartMath.TimeLabels(30));
+    }
+
+    [Fact]
+    public void DeltaText_VariacaoEEstados()
+    {
+        var inv = CultureInfo.InvariantCulture;
+        Assert.Equal("+3.5 °C em 5 min", DashChartMath.DeltaText(73.5f, 70, "temp", 300, inv));
+        Assert.Equal("-2 % em 30 s", DashChartMath.DeltaText(40, 42, "load", 30, inv));
+        Assert.Equal("sem leitura da CPU (veja o aviso no menu)",
+                     DashChartMath.DeltaText(null, null, "temp", 300, inv));
+        Assert.Equal("coletando…", DashChartMath.DeltaText(null, null, "load", 300, inv));
+        Assert.Equal("coletando…", DashChartMath.DeltaText(70, null, "temp", 300, inv));
+    }
+
+    [Theory]
+    [InlineData(50, 100, 0.5)]
+    [InlineData(150, 100, 1.0)]
+    [InlineData(-10, 100, 0.0)]
+    [InlineData(50, 0, 0.0)]
+    [InlineData(double.NaN, 100, 0.0)]
+    public void UsageFraction_Guardas(double used, double total, double expected) =>
+        Assert.Equal(expected, DashChartMath.UsageFraction(used, total));
+
+    [Fact]
+    public void RingArcEnd_PontosEArcoMaior()
+    {
+        Assert.Null(DashChartMath.RingArcEnd(0, 100, 100, 50));
+        Assert.Null(DashChartMath.RingArcEnd(double.NaN, 100, 100, 50));
+        var quarter = DashChartMath.RingArcEnd(0.25, 100, 100, 50)!.Value;
+        Assert.Equal(150, quarter.EndX, precision: 9);
+        Assert.Equal(100, quarter.EndY, precision: 9);
+        Assert.False(quarter.LargeArc);
+        var half = DashChartMath.RingArcEnd(0.5, 100, 100, 50)!.Value;
+        Assert.Equal(100, half.EndX, precision: 9);
+        Assert.Equal(150, half.EndY, precision: 9);
+        Assert.False(half.LargeArc);
+        Assert.True(DashChartMath.RingArcEnd(0.75, 100, 100, 50)!.Value.LargeArc);
+        // 100% para em 99,99%: ponto perto do topo, sem fechar o arco.
+        var full = DashChartMath.RingArcEnd(1, 100, 100, 50)!.Value;
+        Assert.True(full.LargeArc);
+        Assert.Equal(50, full.EndY, precision: 2);
+    }
+}
