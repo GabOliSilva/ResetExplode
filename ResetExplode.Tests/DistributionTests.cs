@@ -93,4 +93,14 @@ public sealed class DistributionTests
         Assert.Contains("pacotes-release", publicar);
         Assert.Contains("Reconferir hashes antes de publicar", publicar);
     }
+
+    [Fact]
+    public void LockfileNuGetVersionadoERestoreTravadoNoCi()
+    {
+        Assert.Contains("RestorePackagesWithLockFile", Ler("ResetExplode.csproj"));
+        Assert.Contains("RestorePackagesWithLockFile", Ler("ResetExplode.Tests", "ResetExplode.Tests.csproj"));
+        Assert.Contains("\"LibreHardwareMonitorLib\"", Ler("packages.lock.json"));
+        Assert.Contains("\"xunit\"", Ler("ResetExplode.Tests", "packages.lock.json"));
+        Assert.Contains("--locked-mode", Ler(".github", "workflows", "ci.yml"));
+    }
 }
