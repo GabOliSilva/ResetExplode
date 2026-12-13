@@ -112,4 +112,15 @@ public sealed class ReportBuilderTests
         };
         Assert.Contains(badge, ReportBuilder.Html(data));
     }
+
+    [Fact]
+    public void Render_DespachaPorFormato()
+    {
+        var data = new ReportData { AppVersion = "0.17.0" };
+        Assert.StartsWith("tipo,grupo", ReportBuilder.Render("csv", data));
+        Assert.Contains("versao_do_programa", ReportBuilder.Render("json", data));
+        Assert.Contains("<html", ReportBuilder.Render("html", data));
+        Assert.Contains("<html", ReportBuilder.Render("desconhecido", data));
+        Assert.Contains("<html", ReportBuilder.Render(null, data));
+    }
 }
