@@ -242,4 +242,28 @@ public sealed class HistoryComparisonTests
         Assert.Equal(119, cut.Length);
         Assert.False(char.IsHighSurrogate(cut[^1]));
     }
+
+    [Fact]
+    public void CompareAll_RedeDiscoEJogoComDirecao()
+    {
+        var events = new[]
+        {
+            Bench("rede:internet-ping-ms", 40, 6, "Diagnóstico de rede", "diagnostico"),
+            Bench("rede:internet-ping-ms", 20, 0, "Diagnóstico de rede", "diagnostico"),
+            Bench("disco:c:leitura-seq-mbps", 3000, 6, "Benchmark disk"),
+            Bench("disco:c:leitura-seq-mbps", 3300, 0, "Benchmark disk"),
+            Bench("jogo:fps-media", 60, 6, "Sessão de jogo", "jogo"),
+            Bench("jogo:fps-media", 66, 0, "Sessão de jogo", "jogo"),
+            Bench("jogo:uso-gpu-media-pct", 90, 6, "Sessão de jogo", "jogo"),
+            Bench("jogo:uso-gpu-media-pct", 99, 0, "Sessão de jogo", "jogo"),
+        };
+        var all = HistoryComparison.CompareAll(events, Now);
+        Assert.Equal(3, all.Count);
+        MetricComparison ping = all.Single(c => c.Key == "rede:internet-ping-ms");
+        Assert.True(ping.LowerIsBetter);
+        Assert.Equal(-50, ping.DeltaPercent, precision: 6);
+        Assert.False(all.Single(c => c.Key.StartsWith("disco:")).LowerIsBetter);
+        var rows = HistoryPresentation.ComparisonRows(all, Inv);
+        Assert.Contains(rows, r => r.Direction.Contains("Menor é melhor · melhorou"));
+    }
 }
