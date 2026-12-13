@@ -9,7 +9,7 @@ public sealed record DiskBenchResult(string Drive, long FileMb, double SeqReadMB
                                      double ReadIopsQ8)
 {
     /// <summary>Nota só para a barra do histórico: sequencial pesa em cópia/carregamento, 4K em abrir programas e sistema.</summary>
-    public double Score => (SeqReadMBs + SeqWriteMBs) / 2 + (ReadIopsQ1 + WriteIopsQ1) / 200.0 + ReadIopsQ8 / 2000.0;
+    public double Score => DiskBench.ScoreOf(SeqReadMBs, SeqWriteMBs, ReadIopsQ1, WriteIopsQ1, ReadIopsQ8);
 }
 
 /// <summary>
@@ -32,10 +32,8 @@ public static class DiskBench
         {
             try
             {
-                if (!d.IsReady || (d.DriveType != DriveType.Fixed && d.DriveType != DriveType.Removable)) continue;
-                if (d.TotalFreeSpace < 1536L << 20) continue;
-                string label = string.IsNullOrWhiteSpace(d.VolumeLabel) ? "" : $" {d.VolumeLabel}";
-                list.Add((d.Name, $"{d.Name.TrimEnd('\\')}{label}"));
+                if (!DriveEligible(d.DriveType, d.IsReady, d.TotalFreeSpace)) continue;
+                list.Add((d.Name, DriveLabel(d.Name, d.VolumeLabel)));
             }
             catch { }
         }
@@ -44,6 +42,9 @@ public static class DiskBench
 
     public static unsafe DiskBenchResult Run(string driveRoot, long fileMb, Action<string, double> progress, CancellationToken ct)
     {
+        if (string.IsNullOrWhiteSpace(driveRoot)) throw new ArgumentException("Unidade não informada.", nameof(driveRoot));
+        if (fileMb <= 0) throw new ArgumentOutOfRangeException(nameof(fileMb), "O arquivo de teste precisa ter tamanho positivo.");
+        ArgumentNullException.ThrowIfNull(progress);
         long fileBytes = fileMb << 20;
         var di = new DriveInfo(driveRoot);
         if (di.TotalFreeSpace < fileBytes + (512L << 20))
@@ -70,7 +71,7 @@ public static class DiskBench
                 RandomAccess.Write(h, seq, off);
                 progress("Escrita sequencial (1 MB)", 0.00 + 0.25 * off / fileBytes);
             }
-            double seqWrite = fileMb / sw.Elapsed.TotalSeconds;
+            double seqWrite = ThroughputMBs(fileMb, sw.Elapsed.TotalSeconds);
 
             // ---------- Sequencial: leitura ----------
             sw.Restart();
@@ -80,7 +81,7 @@ public static class DiskBench
                 RandomAccess.Read(h, seq, off);
                 progress("Leitura sequencial (1 MB)", 0.25 + 0.25 * off / fileBytes);
             }
-            double seqRead = fileMb / sw.Elapsed.TotalSeconds;
+            double seqRead = ThroughputMBs(fileMb, sw.Elapsed.TotalSeconds);
 
             long slots = fileBytes / Small;
 
@@ -126,8 +127,8 @@ public static class DiskBench
             progress(phase, start + span * Math.Min(1, sw.Elapsed.TotalSeconds / RandomSeconds));
         }
         double secs = sw.Elapsed.TotalSeconds;
-        latencyUs = secs / ops * 1e6;
-        return ops / secs;
+        latencyUs = LatencyUs(secs, ops);
+        return Iops(ops, secs);
     }
 
     private static unsafe double ParallelRead(Microsoft.Win32.SafeHandles.SafeFileHandle h, long slots, int threads,
@@ -163,6 +164,38 @@ public static class DiskBench
         while (!Task.WaitAll(tasks, 150))
             progress("Leitura 4 KB aleatória (8 em paralelo)", 0.80 + 0.19 * Math.Min(1, sw.Elapsed.TotalSeconds / RandomSeconds));
         ct.ThrowIfCancellationRequested();
-        return total / sw.Elapsed.TotalSeconds;
+        return Iops(total, sw.Elapsed.TotalSeconds);
     }
+
+    // ---------------- Regras puras (testáveis sem disco) ----------------
+
+    /// <summary>Nota do histórico; valores não finitos/negativos contam como zero.</summary>
+    internal static double ScoreOf(double seqRead, double seqWrite, double readIopsQ1, double writeIopsQ1, double readIopsQ8)
+    {
+        static double Clean(double v) => double.IsFinite(v) && v > 0 ? v : 0;
+        return (Clean(seqRead) + Clean(seqWrite)) / 2
+             + (Clean(readIopsQ1) + Clean(writeIopsQ1)) / 200.0
+             + Clean(readIopsQ8) / 2000.0;
+    }
+
+    /// <summary>Unidade testável: fixa/removível, pronta e com 1,5 GiB livres.</summary>
+    internal static bool DriveEligible(DriveType type, bool isReady, long freeBytes) =>
+        isReady && type is DriveType.Fixed or DriveType.Removable && freeBytes >= (1536L << 20);
+
+    internal static string DriveLabel(string? root, string? volumeLabel)
+    {
+        string name = (root ?? "").TrimEnd('\\');
+        if (string.IsNullOrWhiteSpace(volumeLabel)) return name;
+        return name.Length == 0 ? volumeLabel.Trim() : $"{name} {volumeLabel.Trim()}";
+    }
+
+    /// <summary>MB/s sem infinito: tempo zero/negativo ou tamanho inválido vira zero.</summary>
+    internal static double ThroughputMBs(double fileMb, double seconds) =>
+        fileMb > 0 && seconds > 0 && double.IsFinite(seconds) ? fileMb / seconds : 0;
+
+    internal static double Iops(long ops, double seconds) =>
+        ops > 0 && seconds > 0 && double.IsFinite(seconds) ? ops / seconds : 0;
+
+    internal static double LatencyUs(double seconds, long ops) =>
+        ops > 0 && seconds > 0 && double.IsFinite(seconds) ? seconds / ops * 1e6 : 0;
 }
