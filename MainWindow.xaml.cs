@@ -791,13 +791,13 @@ public partial class MainWindow : Window
         if (BenchRunning)
         {
             double frac = BenchCpuPresentation.Fraction(_bench.BucketsDone, _bench.BucketsTotal);
-            BenchProgress.ScaleX = frac;
+            BenchProgress.Value = AccessibleProgress.Percent(frac);
             BenchStatus.Text = BenchCpuPresentation.StatusText(
                 _benchPhase, frac, DateTime.Now - _benchPhaseStart, CultureInfo.CurrentCulture);
             BenchElapsed.Text = BenchCpuPresentation.ElapsedText(
                 DateTime.Now - _benchStart, CultureInfo.CurrentCulture);
         }
-        else BenchProgress.ScaleX = 0;
+        else BenchProgress.Value = AccessibleProgress.Percent(0);
     }
 
     /// <summary>Temperatura, clock médio dos núcleos e consumo da CPU (atualizado junto com os sensores).</summary>
@@ -1129,7 +1129,7 @@ public partial class MainWindow : Window
         var timer = new DispatcherTimer(TimeSpan.FromMilliseconds(250), DispatcherPriority.Normal, (_, _) =>
         {
             GbFpsNow.Text = BenchResultPresentation.FpsNow(bench.CurrentFps, CultureInfo.CurrentCulture);
-            GbProgress.ScaleX = bench.Progress;
+            GbProgress.Value = AccessibleProgress.Percent(bench.Progress);
             GbStatus.Text = BenchResultPresentation.GpuRunning(
                 size.Width, size.Height, bench.Progress, CultureInfo.CurrentCulture);
         }, Dispatcher);
@@ -1146,7 +1146,7 @@ public partial class MainWindow : Window
         if (overlayWasOn) ChkOverlay.IsChecked = true;
         GbGpuNow.Text = "—";
         SetGameBenchRunning(BtnGpuBench, false);
-        GbProgress.ScaleX = 0;
+        GbProgress.Value = AccessibleProgress.Percent(0);
         GbFpsNow.Text = "—";
 
         if (r == null)
@@ -1182,7 +1182,7 @@ public partial class MainWindow : Window
         var timer = new DispatcherTimer(TimeSpan.FromMilliseconds(100), DispatcherPriority.Render, (_, _) =>
         {
             DrawSim(sim);
-            SimProgress.ScaleX = sim.Progress;
+            SimProgress.Value = AccessibleProgress.Percent(sim.Progress);
             if (sim.FramesDone > 0)
                 SimStatus.Text = SimView.RunningText(sim.Progress, CultureInfo.CurrentCulture);
             SimFpsNow.Text = SimView.FpsText(sim.CurrentFps, CultureInfo.CurrentCulture);
@@ -1193,7 +1193,7 @@ public partial class MainWindow : Window
         timer.Stop();
         bool cancelled = ct.IsCancellationRequested;
         SetGameBenchRunning(BtnSimBench, false);
-        SimProgress.ScaleX = 0;
+        SimProgress.Value = AccessibleProgress.Percent(0);
         SimFpsNow.Text = "";
         if (cancelled) { SimStatus.Text = "Cancelado"; return; }
 
@@ -1229,7 +1229,7 @@ public partial class MainWindow : Window
         var timer = new DispatcherTimer(TimeSpan.FromMilliseconds(150), DispatcherPriority.Normal, (_, _) =>
         {
             MemStatus.Text = progress.Phase;
-            MemProgress.ScaleX = progress.Frac;
+            MemProgress.Value = AccessibleProgress.Percent(progress.Frac);
         }, Dispatcher);
         timer.Start();
 
@@ -1265,7 +1265,7 @@ public partial class MainWindow : Window
         finally
         {
             timer.Stop();
-            MemProgress.ScaleX = 0;
+            MemProgress.Value = AccessibleProgress.Percent(0);
             SetGameBenchRunning(BtnMemBench, false);
         }
     }
