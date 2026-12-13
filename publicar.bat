@@ -1,4 +1,4 @@
-@echo off
+﻿@echo off
 rem Gera o RESET EXPLODE pronto para levar a outro PC (nao precisa instalar o .NET la).
 rem Saida: ..\ResetExplode-dist\ com o .exe, LEIA-ME.txt, LICENSE.txt, THIRD-PARTY-NOTICES.txt e SHA256SUMS.txt
 rem (mesmo conteudo do pacote da release). Sempre recompila do zero.
@@ -12,8 +12,11 @@ echo Gerando %EXE% a partir do codigo atual ...
 rmdir /s /q obj\Release >nul 2>&1
 rem Remove apenas as saidas conhecidas, para nao reaproveitar residuo antigo.
 if not exist "..\ResetExplode-dist" mkdir "..\ResetExplode-dist"
+if errorlevel 1 (echo FALHOU ao criar a pasta ResetExplode-dist & pause & exit /b 1)
 for %%F in (ResetExplode.exe ResetExplode-x86.exe LEIA-ME.txt LICENSE.txt THIRD-PARTY-NOTICES.txt SHA256SUMS.txt) do del /q "..\ResetExplode-dist\%%F" >nul 2>&1
-dotnet publish -c Release -r %RID% --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:ContinuousIntegrationBuild=true -o "..\ResetExplode-dist" -nologo -v q
+dotnet restore ResetExplode.csproj --locked-mode -nologo -v q
+if errorlevel 1 (echo FALHOU no restore travado pelo lockfile. & pause & exit /b 1)
+dotnet publish -c Release -r %RID% --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:ContinuousIntegrationBuild=true -p:RestoreLockedMode=true -o "..\ResetExplode-dist" -nologo -v q
 if errorlevel 1 (
     echo.
     echo FALHOU. Veja os erros acima. O .exe antigo NAO foi atualizado.
@@ -21,14 +24,16 @@ if errorlevel 1 (
     exit /b 1
 )
 if /i "%EXE%"=="ResetExplode-x86.exe" ren "..\ResetExplode-dist\ResetExplode.exe" ResetExplode-x86.exe
+if errorlevel 1 (echo FALHOU ao renomear o executavel x86 & pause & exit /b 1)
 copy /y "LEIA-ME.txt" "..\ResetExplode-dist\LEIA-ME.txt" >nul
 if errorlevel 1 (echo FALHOU ao copiar LEIA-ME.txt & pause & exit /b 1)
 copy /y "LICENSE" "..\ResetExplode-dist\LICENSE.txt" >nul
 if errorlevel 1 (echo FALHOU ao copiar LICENSE & pause & exit /b 1)
 copy /y "THIRD-PARTY-NOTICES.txt" "..\ResetExplode-dist\THIRD-PARTY-NOTICES.txt" >nul
 if errorlevel 1 (echo FALHOU ao copiar THIRD-PARTY-NOTICES.txt & pause & exit /b 1)
-powershell -NoProfile -Command "$d='..\ResetExplode-dist'; foreach ($n in @('%EXE%','LEIA-ME.txt','LICENSE.txt','THIRD-PARTY-NOTICES.txt')) { $h=(Get-FileHash (Join-Path $d $n) -Algorithm SHA256).Hash.ToLower(); \"$h  $n\" | Out-File (Join-Path $d 'SHA256SUMS.txt') -Encoding ascii -Append }"
-if errorlevel 1 (echo FALHOU ao gerar SHA256SUMS.txt & pause & exit /b 1)
+rem Gera e reconfere os hashes; residuo desconhecido na pasta reprova.
+powershell -NoProfile -Command "$d='..\ResetExplode-dist'; $esperados=@('%EXE%','LEIA-ME.txt','LICENSE.txt','THIRD-PARTY-NOTICES.txt'); if (Test-Path (Join-Path $d 'iCUESDK.x64_2019.dll')) { $esperados += 'iCUESDK.x64_2019.dll' }; $extras=Get-ChildItem $d -File | Where-Object { $esperados -notcontains $_.Name }; if ($extras) { Write-Host ('Residuo desconhecido em ResetExplode-dist: ' + ($extras.Name -join ', ')); exit 1 }; foreach ($n in $esperados) { $f=Join-Path $d $n; if (-not (Test-Path $f) -or (Get-Item $f).Length -eq 0) { Write-Host ('Ausente ou vazio: ' + $n); exit 1 } }; $linhas=foreach ($n in $esperados) { (Get-FileHash (Join-Path $d $n) -Algorithm SHA256).Hash.ToLower() + '  ' + $n }; $linhas | Out-File (Join-Path $d 'SHA256SUMS.txt') -Encoding ascii; foreach ($linha in Get-Content (Join-Path $d 'SHA256SUMS.txt')) { $p=$linha -split '  ',2; if ((Get-FileHash (Join-Path $d $p[1]) -Algorithm SHA256).Hash.ToLower() -ne $p[0]) { Write-Host ('Hash divergente: ' + $p[1]); exit 1 } }"
+if errorlevel 1 (echo FALHOU ao gerar ou conferir SHA256SUMS.txt & pause & exit /b 1)
 echo.
 echo Pronto: %~dp0..\ResetExplode-dist
 for %%F in ("..\ResetExplode-dist\%EXE%") do echo Arquivo gerado em %%~tF (confira se e de agora^)

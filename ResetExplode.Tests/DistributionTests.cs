@@ -166,4 +166,14 @@ public sealed class DistributionTests
         Assert.Contains("<PublishSingleFile>true</PublishSingleFile>", Ler("ResetExplode.csproj"));
         Assert.Contains("Microsoft.NET.ILLink.Tasks", lockfile);
     }
+
+    [Fact]
+    public void PublicarBat_ParidadeComRelease()
+    {
+        string bat = Ler("publicar.bat");
+        Assert.Contains("--locked-mode", bat);
+        Assert.Contains("-p:RestoreLockedMode=true", bat);
+        Assert.Contains("Residuo desconhecido", bat);
+        Assert.Contains("Hash divergente", bat);
+    }
 }
