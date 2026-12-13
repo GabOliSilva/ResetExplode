@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -70,5 +70,13 @@ public sealed class MemoryBenchTests
         Assert.Equal(500, files);
         var zero = MemoryBench.LoadingMetrics(512, 0, 1000, 64 << 10, 0);
         Assert.Equal((0, 0, 0), zero);
+    }
+
+    [Fact]
+    public void Banda_PreCanceladaLancaSemMedir()
+    {
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+        Assert.Throws<OperationCanceledException>(() => MemoryBench.MeasureBandwidth(cts.Token));
     }
 }
