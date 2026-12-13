@@ -1,0 +1,93 @@
+namespace ResetExplode;
+
+/// <summary>
+/// Apresentação pura da aba RESET MAKER: textos de status, confirmações e
+/// resumos. Sem UI: a janela coleta dispositivos/processos e atribui os
+/// textos retornados.
+/// </summary>
+internal static class MakerPresentation
+{
+    /// <summary>Resumo da varredura de placas/conversores conectados.</summary>
+    internal static string ScanStatus(int total, int bad)
+    {
+        if (total <= 0) return "Nenhuma placa conectada agora. Os drivers instalados aparecem abaixo.";
+        int problems = Math.Clamp(bad, 0, total);
+        return problems == 0
+            ? $"{total} conectados, todos funcionando."
+            : $"{problems} de {total} com problema: veja a orientação em cada um.";
+    }
+
+    /// <summary>Linha da Arduino IDE instalada (ou não) e se está aberta.</summary>
+    internal static string IdeLine(string? version, bool running) =>
+        string.IsNullOrWhiteSpace(version)
+            ? "Arduino IDE não instalada."
+            : $"Arduino IDE {version.Trim()} instalada{(running ? " · aberta agora" : "")}.";
+
+    /// <summary>Rótulo do botão da IDE conforme já esteja instalada.</summary>
+    internal static string IdeButton(string? version) =>
+        string.IsNullOrWhiteSpace(version) ? "INSTALAR A IDE" : "ATUALIZAR A IDE";
+
+    /// <summary>Nomes distintos, na ordem de aparição, sem vazios.</summary>
+    internal static List<string> DistinctNames(IEnumerable<string?>? names)
+    {
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var result = new List<string>();
+        if (names == null) return result;
+        foreach (string? name in names)
+        {
+            if (string.IsNullOrWhiteSpace(name)) continue;
+            string trimmed = name.Trim();
+            if (seen.Add(trimmed)) result.Add(trimmed);
+        }
+        return result;
+    }
+
+    /// <summary>Linha dos programas que podem estar prendendo portas COM.</summary>
+    internal static string HoldersLine(IEnumerable<string?>? processNames)
+    {
+        var names = DistinctNames(processNames);
+        return names.Count == 0
+            ? "Nenhum programa conhecido prendendo portas COM agora."
+            : "Podem estar prendendo a porta: " + string.Join(", ", names) + ".";
+    }
+
+    /// <summary>Confirmação para fechar os programas que prendem portas COM.</summary>
+    internal static string HoldersConfirm(IEnumerable<string?>? processNames) =>
+        "Fechar estes programas? Trabalho não salvo neles pode ser perdido.\n\n" +
+        string.Join("\n", DistinctNames(processNames).Select(n => "  • " + n));
+
+    /// <summary>Resultado do fechamento dos programas que prendiam portas.</summary>
+    internal static string ClosedText(int closed) =>
+        closed == 1 ? "1 programa fechado. Tente o upload de novo."
+                    : $"{Math.Max(0, closed)} programas fechados. Tente o upload de novo.";
+
+    /// <summary>
+    /// Resumo da instalação dos drivers embutidos: omite os chips que não
+    /// estão incluídos no pacote e entradas vazias.
+    /// </summary>
+    internal static string BundledSummary(IEnumerable<string?>? results) =>
+        results == null ? "" : string.Join(" ", results
+            .Where(r => !string.IsNullOrWhiteSpace(r) && !r!.Contains("não está incluído"))
+            .Select(r => r!.Trim()));
+
+    /// <summary>Confirmação de remoção de um pacote de driver do Windows.</summary>
+    internal static string RemovePackageConfirm(string? title, string? publishedName, bool inUse) =>
+        $"Remover o driver {title} ({publishedName}) do Windows?\n\n" +
+        (inUse ? "Ele está EM USO por uma placa conectada: o Windows troca para outra versão guardada, " +
+                 "ou a placa fica sem driver se esta for a única.\n\n" : "") +
+        "Um backup é feito antes; dá para desfazer em \"Restaurar removidos\".";
+
+    /// <summary>Texto de progresso da instalação/atualização da IDE.</summary>
+    internal static string IdeProgress(bool installed) =>
+        installed ? "Atualizando a Arduino IDE… (pode levar alguns minutos)"
+                  : "Instalando a Arduino IDE… (pode levar alguns minutos)";
+
+    /// <summary>
+    /// Resultado da IDE via winget: "upgrade" sem versão nova responde com
+    /// sucesso e mensagem diferente de "Instalado.".
+    /// </summary>
+    internal static string IdeInstallResult(bool installed, bool ok, string? message) =>
+        installed && ok && message != "Instalado."
+            ? "A IDE já está na versão mais recente."
+            : message ?? "";
+}
