@@ -295,8 +295,26 @@ public static class SteamInfo
             var apps = AppsNode(root, true)!;
             var app = apps.GetOrAddChild(appId);
             if (string.IsNullOrWhiteSpace(options)) app.Remove("LaunchOptions"); else app.Set("LaunchOptions", options.Trim());
-            File.Copy(f, f + ".resetexplode.bak", true); // cópia de segurança do arquivo original
-            File.WriteAllText(f, Vdf.Serialize(root), new System.Text.UTF8Encoding(false));
+            string backup = f + ".resetexplode.bak";
+            if (!File.Exists(backup))
+                File.Copy(f, backup, overwrite: false); // preserva o original da primeira gravação
+            string temp = f + ".tmp-" + Guid.NewGuid().ToString("N");
+            try
+            {
+                using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                {
+                    byte[] bytes = new System.Text.UTF8Encoding(false).GetBytes(Vdf.Serialize(root));
+                    stream.Write(bytes, 0, bytes.Length);
+                    stream.Flush(flushToDisk: true);
+                }
+                if (IsRunning)
+                    return "A Steam abriu durante a gravação. Feche-a e tente de novo; nada foi alterado.";
+                File.Move(temp, f, overwrite: true);
+            }
+            finally
+            {
+                if (File.Exists(temp)) File.Delete(temp);
+            }
             return null;
         }
         catch (Exception ex) { return "Não consegui gravar: " + ex.Message; }

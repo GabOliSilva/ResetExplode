@@ -334,6 +334,9 @@ public sealed class RazerChromaBackend : ILightBackend
     private string? _uri;
     private long _lastBeat;
     private int _errors;
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, int> _pending = new();
+    private int _workerRunning;
+    private int _heartbeatRunning;
 
     private static readonly (string Key, string Name)[] Kinds =
     {
@@ -384,10 +387,14 @@ public sealed class RazerChromaBackend : ILightBackend
 
     public int Acquire(LightDevice d, bool exclusive)
     {
-        if (!string.IsNullOrEmpty(_uri)) return 0;
-        try { _uri = Task.Run(InitAsync).GetAwaiter().GetResult(); } catch (Exception ex) { _uri = null; AppLog.WarnOnce("integracao", "Falha ao abrir sessão Razer Chroma.", ex); }
+        // Sessão nasce no ConnectAsync; aqui nada bloqueia a thread da UI.
+        if (string.IsNullOrEmpty(_uri))
+        {
+            AppLog.WarnOnce("integracao", "Falha ao abrir sessão Razer Chroma.");
+            return 1;
+        }
         _lastBeat = Environment.TickCount64;
-        return string.IsNullOrEmpty(_uri) ? 1 : 0;
+        return 0;
     }
 
     // ---------------- Regras puras (testáveis sem Synapse) ----------------
@@ -404,40 +411,91 @@ public sealed class RazerChromaBackend : ILightBackend
         {
             using var doc = JsonDocument.Parse(json ?? "");
             var root = doc.RootElement;
-            return root.ValueKind == JsonValueKind.Object
-                && root.TryGetProperty("uri", out var u) && u.ValueKind == JsonValueKind.String
-                    ? u.GetString() : null;
+            if (root.ValueKind != JsonValueKind.Object
+                || !root.TryGetProperty("uri", out var u)
+                || u.ValueKind != JsonValueKind.String)
+                return null;
+            string? uri = u.GetString();
+            return IsAllowedSessionUri(uri) ? uri!.TrimEnd('/') : null;
         }
         catch (JsonException) { return null; }
     }
 
     internal static bool HeartbeatDue(long nowMs, long lastBeatMs) => nowMs - lastBeatMs > 8000;
 
+    /// <summary>Sessão só pode apontar para loopback HTTP, sem credencial/query.</summary>
+    internal static bool IsAllowedSessionUri(string? value) =>
+        Uri.TryCreate(value, UriKind.Absolute, out Uri? uri)
+        && uri.Scheme == Uri.UriSchemeHttp
+        && string.IsNullOrEmpty(uri.UserInfo)
+        && string.IsNullOrEmpty(uri.Query)
+        && string.IsNullOrEmpty(uri.Fragment)
+        && uri.Port is >= 1024 and <= 65535
+        && (uri.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase)
+            || uri.Host == "127.0.0.1" || uri.Host == "::1");
+
     public int Send(LightDevice d, ReadOnlySpan<(byte R, byte G, byte B)> colors)
     {
         if (_uri == null || colors.Length == 0) return 1;
-        int color = ToBgr(colors[0].R, colors[0].G, colors[0].B);
-        string uri = _uri, kind = d.Id;
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                var json = StaticEffectJson(color);
-                using var r = await Http.PutAsync($"{uri}/{kind}", new StringContent(json, Encoding.UTF8, "application/json"));
-            }
-            catch (Exception ex) { Interlocked.Increment(ref _errors); AppLog.WarnOnce("integracao", "Falha ao enviar cor ao Razer Chroma.", ex); }
-        });
+        // Coalescing: última cor de cada categoria vence, um worker só.
+        _pending[d.Id] = ToBgr(colors[0].R, colors[0].G, colors[0].B);
+        if (Interlocked.Exchange(ref _workerRunning, 1) == 0)
+            _ = Task.Run(DrainPendingAsync);
         long now = Environment.TickCount64;
-        if (HeartbeatDue(now, _lastBeat))
+        if (HeartbeatDue(now, _lastBeat)
+            && Interlocked.Exchange(ref _heartbeatRunning, 1) == 0)
         {
             _lastBeat = now;
+            string uri = _uri;
             _ = Task.Run(async () =>
             {
-                try { using var r = await Http.PutAsync(uri + "/heartbeat", new StringContent("")); }
+                try
+                {
+                    using var req = new HttpRequestMessage(HttpMethod.Put, uri + "/heartbeat")
+                    { Content = new StringContent("") };
+                    using var r = await Http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead);
+                }
                 catch (Exception ex) { AppLog.WarnOnce("integracao", "Falha no heartbeat do Razer Synapse.", ex); }
+                finally { Interlocked.Exchange(ref _heartbeatRunning, 0); }
             });
         }
         return 0;
+    }
+
+    private async Task DrainPendingAsync()
+    {
+        try
+        {
+            while (_uri is { } uri && !_pending.IsEmpty)
+            {
+                foreach (string kind in _pending.Keys.ToArray())
+                {
+                    if (!_pending.TryRemove(kind, out int color)) continue;
+                    try
+                    {
+                        using var req = new HttpRequestMessage(HttpMethod.Put, $"{uri}/{kind}")
+                        {
+                            Content = new StringContent(
+                                StaticEffectJson(color), Encoding.UTF8, "application/json"),
+                        };
+                        using var r = await Http.SendAsync(
+                            req, HttpCompletionOption.ResponseHeadersRead);
+                    }
+                    catch (Exception ex)
+                    {
+                        Interlocked.Increment(ref _errors);
+                        AppLog.WarnOnce("integracao", "Falha ao enviar cor ao Razer Chroma.", ex);
+                    }
+                }
+            }
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _workerRunning, 0);
+            if (!_pending.IsEmpty && _uri != null
+                && Interlocked.Exchange(ref _workerRunning, 1) == 0)
+                _ = Task.Run(DrainPendingAsync);
+        }
     }
 
     public void Release(LightDevice d) { }

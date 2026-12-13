@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -118,6 +118,11 @@ public sealed class LightBackendsTests
         Assert.Null(RazerChromaBackend.ParseSessionUri("[]"));
         Assert.Null(RazerChromaBackend.ParseSessionUri("lixo"));
         Assert.Null(RazerChromaBackend.ParseSessionUri(null));
+        Assert.Null(RazerChromaBackend.ParseSessionUri("{\"uri\":\"http://example.com:54236/x\"}"));
+        Assert.Null(RazerChromaBackend.ParseSessionUri("{\"uri\":\"https://localhost:54236/x\"}"));
+        Assert.Null(RazerChromaBackend.ParseSessionUri("{\"uri\":\"http://user@localhost:54236/x\"}"));
+        Assert.Equal("http://127.0.0.1:54236/razer/chromasdk/1",
+            RazerChromaBackend.ParseSessionUri("{\"uri\":\"http://127.0.0.1:54236/razer/chromasdk/1/\"}"));
         Assert.False(RazerChromaBackend.HeartbeatDue(8000, 0));
         Assert.True(RazerChromaBackend.HeartbeatDue(8001, 0));
         Assert.False(RazerChromaBackend.HeartbeatDue(0, 1000));
