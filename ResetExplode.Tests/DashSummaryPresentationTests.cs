@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -79,5 +79,16 @@ public sealed class DashSummaryPresentationTests
         var only = Assert.Single(partial);
         Assert.False(only.Ok);
         Assert.Equal("Não foi possível ler o registro do Windows.", only.Detail);
+    }
+
+    [Fact]
+    public void StatusText_PalavraDeEstado()
+    {
+        Assert.Equal("OK", new DashCheck("t", "d", true).StatusText);
+        Assert.Equal("ATENÇÃO", new DashCheck("t", "d", false).StatusText);
+        string xaml = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.xaml"));
+        Assert.Contains("{Binding StatusText}", xaml);
+        Assert.Contains("Lista de verificação da saúde do PC", xaml);
     }
 }
