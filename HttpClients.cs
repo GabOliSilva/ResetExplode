@@ -18,7 +18,7 @@ internal static class HttpClients
         string? userAgent = null,
         bool allowAutoRedirect = true,
         string? accept = null) =>
-        new(CreateHandler(allowAutoRedirect)) { Timeout = timeout }
+        new HttpClient(CreateHandler(allowAutoRedirect)) { Timeout = timeout }
             .WithHeaders(userAgent, accept);
 
     internal static SocketsHttpHandler CreateHandler(bool allowAutoRedirect) => new()
