@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -22,9 +22,9 @@ public sealed class BottleneckPresentationTests
     public void Meter_LeituraAusenteEClamp()
     {
         Assert.Equal(("Carga", "—", 0.0),
-                     (BottleneckPresentation.Meter("Carga", null).Label,
-                      BottleneckPresentation.Meter("Carga", null).Value,
-                      BottleneckPresentation.Meter("Carga", null).Fraction));
+                     (BottleneckPresentation.Meter("Carga", (double?)null).Label,
+                      BottleneckPresentation.Meter("Carga", (double?)null).Value,
+                      BottleneckPresentation.Meter("Carga", (double?)null).Fraction));
         var over = BottleneckPresentation.Meter("Carga", 150);
         Assert.Equal("150 %", over.Value);
         Assert.Equal(1.0, over.Fraction);
