@@ -437,10 +437,9 @@ public partial class MainWindow : Window
         // Barra lateral: GPU principal (dedicada = primeira da lista).
         if (_gpus.Count > 0)
         {
-            var load = _monitor.Rows.FirstOrDefault(r => r.Hardware == _gpus[0].Name && r.Type == SensorType.Load
-                                                         && r.Name == "GPU Core");
             (SideGpuTemp.Text, SideGpuLoad.Text) = ShellPresentation.SideGpu(
-                MainGpuTemp(), load?.RawValue, CultureInfo.CurrentCulture);
+                MainGpuTemp(), MainGpuSensorRules.CoreLoad(_monitor.Rows, _gpus[0].Name),
+                CultureInfo.CurrentCulture);
         }
         if (_gpu != null && PageGpu.IsVisible) GpuExtras.ItemsSource = _gpu.LiveExtras();
     }
@@ -1515,27 +1514,20 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Temperatura do núcleo da GPU principal (dedicada).</summary>
-    private float? MainGpuTemp()
-    {
-        if (_gpus.Count == 0) return null;
-        var temps = _monitor.Rows.Where(r => r.Hardware == _gpus[0].Name && r.Type == SensorType.Temperature).ToList();
-        return (temps.FirstOrDefault(r => r.Name == "GPU Core") ?? temps.FirstOrDefault())?.RawValue;
-    }
+    private float? MainGpuTemp() =>
+        MainGpuSensorRules.Temp(_monitor.Rows, _gpus.Count > 0 ? _gpus[0].Name : null);
 
     /// <summary>Consumo da GPU principal: NVML quando disponível, senão LibreHardwareMonitor.</summary>
     private float? MainGpuPower()
     {
         if (_gpus.Count == 0) return null;
         var g = _gpus[0];
-        if (g.NvmlHandle != IntPtr.Zero && Nvml.PowerUsageMw(g.NvmlHandle) is uint mw) return mw / 1000f;
-        return _monitor.Rows.FirstOrDefault(r => r.Hardware == g.Name && r.Type == SensorType.Power)?.RawValue;
+        uint? nvmlMw = g.NvmlHandle != IntPtr.Zero ? Nvml.PowerUsageMw(g.NvmlHandle) : null;
+        return MainGpuSensorRules.Power(nvmlMw, _monitor.Rows, g.Name);
     }
 
-    private string MainGpuPerfCap()
-    {
-        if (_gpus.Count == 0) return "";
-        return _gpus[0].LiveExtras().FirstOrDefault(kv => kv.Key.StartsWith("PerfCap")).Value ?? "";
-    }
+    private string MainGpuPerfCap() =>
+        _gpus.Count == 0 ? "" : MainGpuSensorRules.PerfCap(_gpus[0].LiveExtras());
 
     private void UpdateStressPanel()
     {
