@@ -55,11 +55,12 @@ public partial class MainWindow
 
     private void ApplyGameFilter()
     {
-        string q = LGameSearch.Text.Trim();
-        string? keep = _lg?.Key;
-        var list = _libGames.Where(g => SearchFilter.TextMatches(q, g.Name)).ToList();
+        var (indices, selected) = LauncherPresentation.FilterGames(
+            _libGames.Select(g => (g.Key, g.Name)).ToList(), LGameSearch.Text, _lg?.Key);
+        var list = indices.Select(i => _libGames[i]).ToList();
         LGameList.ItemsSource = list;
-        if (keep != null) LGameList.SelectedItem = list.FirstOrDefault(g => g.Key == keep);
+        if (_lg != null)
+            LGameList.SelectedItem = selected >= 0 ? list[selected] : null;
     }
 
     private void LGameSearch_Changed(object sender, TextChangedEventArgs e)
@@ -81,7 +82,13 @@ public partial class MainWindow
             _settings.Save();
         }
         await ScanGamesAsync();
-        LGameList.SelectedItem = (LGameList.ItemsSource as IEnumerable<LibGame>)?.FirstOrDefault(g => g.Store == "Manual" && g.Id == dlg.FileName);
+        if (LGameList.ItemsSource is IEnumerable<LibGame> shown)
+        {
+            var list = shown.ToList();
+            int index = LauncherPresentation.ManualGameIndex(
+                list.Select(g => (g.Store, g.Id)).ToList(), dlg.FileName);
+            LGameList.SelectedItem = index >= 0 ? list[index] : null;
+        }
     }
 
     // ---------------- Perfil ----------------
@@ -89,8 +96,9 @@ public partial class MainWindow
     private static void SetChip(Panel panel, string tag)
     {
         var chips = panel.Children.OfType<RadioButton>().ToList();
-        var hit = chips.FirstOrDefault(c => (string)c.Tag == tag) ?? chips.FirstOrDefault();
-        if (hit != null) hit.IsChecked = true;
+        int index = LauncherPresentation.ChipIndex(
+            chips.Select(c => c.Tag as string).ToList(), tag);
+        if (index >= 0) chips[index].IsChecked = true;
     }
 
     private async void LGameList_Changed(object sender, SelectionChangedEventArgs e)
