@@ -33,14 +33,24 @@ public sealed class GpuDriverStatus
     public string SizeText { get; set; } = "";
     public string OfficialPage { get; set; } = "";
     public string Message { get; set; } = "";
-    public bool CanAutoInstall => Vendor is "NVIDIA" or "AMD" && DownloadUrl.Length > 0;
+    public bool CanAutoInstall => Vendor is "NVIDIA" or "AMD" && !string.IsNullOrEmpty(DownloadUrl);
     public bool UpdateAvailable =>
-        Vendor == "NVIDIA" && Latest.Length > 0 && Installed.Length > 0 && CompareVersions(Latest, Installed) > 0;
+        Vendor == "NVIDIA" && !string.IsNullOrEmpty(Latest) && !string.IsNullOrEmpty(Installed)
+        && CompareVersions(Latest, Installed) > 0;
 
-    public static int CompareVersions(string a, string b)
+    /// <summary>Compara versões por partes numéricas (546.10 &gt; 546.9; 24.10.1 &gt; 24.9.2). Nulo/ilegível vale 0.</summary>
+    public static int CompareVersions(string? a, string? b)
     {
-        static double V(string s) => double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out var d) ? d : 0;
-        return V(a).CompareTo(V(b));
+        static long[] Parts(string? s) => (s ?? "").Split('.')
+            .Select(part => long.TryParse(part.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) && n > 0 ? n : 0)
+            .ToArray();
+        var pa = Parts(a); var pb = Parts(b);
+        for (int i = 0; i < Math.Max(pa.Length, pb.Length); i++)
+        {
+            long x = i < pa.Length ? pa[i] : 0, y = i < pb.Length ? pb[i] : 0;
+            if (x != y) return x.CompareTo(y);
+        }
+        return 0;
     }
 }
 
@@ -99,12 +109,9 @@ public static class DriverManager
             foreach (ManagementObject o in s.Get())
             {
                 string name = Str(o, "DeviceName") ?? "";
-                if (name.Length == 0) continue;
                 string cls = Str(o, "DeviceClass") ?? "";
                 string maker = Str(o, "Manufacturer") ?? "";
-                bool main = cls is "DISPLAY" or "NET" or "MEDIA" or "BLUETOOTH" or "HDC" or "SCSIADAPTER" or "USB" or "SYSTEM";
-                if (maker.StartsWith("Microsoft", StringComparison.OrdinalIgnoreCase) && cls is not ("DISPLAY" or "NET" or "MEDIA")) continue;
-                if (!main) continue;
+                if (!ShouldInclude(name, cls, maker)) continue;
                 list.Add(new DriverRow
                 {
                     Device = name, Class = cls, Vendor = maker,
@@ -120,15 +127,47 @@ public static class DriverManager
     }
 
     /// <summary>"31.0.15.4601" (NVIDIA) vira "546.01".</summary>
-    public static string NvidiaFriendly(string wmiVersion)
+    public static string NvidiaFriendly(string? wmiVersion)
     {
+        if (string.IsNullOrEmpty(wmiVersion)) return "";
         var p = wmiVersion.Split('.');
-        if (p.Length != 4) return wmiVersion;
+        if (p.Length != 4 || p.Any(part => part.Length == 0 || !part.All(char.IsDigit))) return wmiVersion;
         string digits = p[2] + p[3];
         if (digits.Length < 5) return wmiVersion;
         digits = digits[^5..];
         return digits[..3] + "." + digits[3..];
     }
+
+    /// <summary>Regra pura do inventário: classes principais; genéricos Microsoft só vídeo/rede/áudio.</summary>
+    internal static bool ShouldInclude(string? name, string? cls, string? maker)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return false;
+        string c = (cls ?? "").Trim().ToUpperInvariant();
+        bool main = c is "DISPLAY" or "NET" or "MEDIA" or "BLUETOOTH" or "HDC" or "SCSIADAPTER" or "USB" or "SYSTEM";
+        if (!main) return false;
+        bool microsoft = (maker ?? "").StartsWith("Microsoft", StringComparison.OrdinalIgnoreCase);
+        return !microsoft || c is "DISPLAY" or "NET" or "MEDIA";
+    }
+
+    /// <summary>Regra pura: fabricante da GPU pelo nome/compatibilidade do WMI.</summary>
+    internal static string DetectVendor(string? makerAndName)
+    {
+        string m = makerAndName ?? "";
+        if (m.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase)) return "NVIDIA";
+        if (m.Contains("AMD", StringComparison.OrdinalIgnoreCase)
+            || m.Contains("Radeon", StringComparison.OrdinalIgnoreCase)
+            || m.Contains("Advanced Micro", StringComparison.OrdinalIgnoreCase)) return "AMD";
+        if (m.Contains("Intel", StringComparison.OrdinalIgnoreCase)) return "Intel";
+        return "";
+    }
+
+    internal static string OfficialPageFor(string? vendor) => vendor switch
+    {
+        "NVIDIA" => "https://www.nvidia.com/Download/index.aspx",
+        "AMD" => "https://www.amd.com/en/support/download/drivers.html",
+        "Intel" => "https://www.intel.com/content/www/us/en/download-center/home.html",
+        _ => "",
+    };
 
     // ------------------------------------------------------------------ GPU
 
@@ -144,23 +183,9 @@ public static class DriverManager
                 string maker = (Str(o, "AdapterCompatibility") ?? "") + " " + name;
                 string ver = Str(o, "DriverVersion") ?? "";
                 if (name.Length == 0 || name.Contains("Microsoft Basic", StringComparison.OrdinalIgnoreCase)) continue;
-                var g = new GpuDriverStatus { GpuName = name };
-                if (maker.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase))
-                {
-                    g.Vendor = "NVIDIA"; g.Installed = NvidiaFriendly(ver);
-                    g.OfficialPage = "https://www.nvidia.com/Download/index.aspx";
-                }
-                else if (maker.Contains("AMD", StringComparison.OrdinalIgnoreCase) || maker.Contains("Radeon", StringComparison.OrdinalIgnoreCase) || maker.Contains("Advanced Micro", StringComparison.OrdinalIgnoreCase))
-                {
-                    g.Vendor = "AMD"; g.Installed = ver;
-                    g.OfficialPage = "https://www.amd.com/en/support/download/drivers.html";
-                }
-                else if (maker.Contains("Intel", StringComparison.OrdinalIgnoreCase))
-                {
-                    g.Vendor = "Intel"; g.Installed = ver;
-                    g.OfficialPage = "https://www.intel.com/content/www/us/en/download-center/home.html";
-                }
-                else { g.Vendor = ""; g.Installed = ver; }
+                var g = new GpuDriverStatus { GpuName = name, Vendor = DetectVendor(maker) };
+                g.Installed = g.Vendor == "NVIDIA" ? NvidiaFriendly(ver) : ver;
+                g.OfficialPage = OfficialPageFor(g.Vendor);
                 list.Add(g);
                 o.Dispose();
             }
@@ -198,6 +223,76 @@ public static class DriverManager
     }
 
 
+    /// <summary>Página oficial AMD do modelo RX detectado; nulo se não reconhecer.</summary>
+    internal static string? AmdSupportPage(string? gpuName)
+    {
+        var m = Regex.Match(gpuName ?? "", @"RX\s*(\d{4})(?!\d)\s*(XTX|XT|GRE|M)?", RegexOptions.IgnoreCase);
+        if (!m.Success) return null;
+        int n = int.Parse(m.Groups[1].Value);
+        string fam = $"radeon-rx-{n / 1000}000-series";
+        string suffix = m.Groups[2].Success ? "-" + m.Groups[2].Value.ToLowerInvariant() : "";
+        return $"https://www.amd.com/en/support/downloads/drivers.html/graphics/radeon-rx/{fam}/amd-radeon-rx-{n}{suffix}.html";
+    }
+
+    /// <summary>Link do instalador AMD no HTML, preferindo o de Windows 11.</summary>
+    internal static string? ExtractAmdInstaller(string? html)
+    {
+        if (string.IsNullOrEmpty(html)) return null;
+        var hit = Regex.Match(html, @"https://drivers\.amd\.com/drivers/[^""'\s<>\\]*win11[^""'\s<>\\]*\.exe", RegexOptions.IgnoreCase);
+        if (!hit.Success) hit = Regex.Match(html, @"https://drivers\.amd\.com/drivers/[^""'\s<>\\]*\.exe", RegexOptions.IgnoreCase);
+        return hit.Success ? hit.Value : null;
+    }
+
+    /// <summary>Versão Adrenalin a partir do nome do instalador (edition-x.y.z).</summary>
+    internal static string AmdVersionFromUrl(string? url)
+    {
+        if (string.IsNullOrEmpty(url)) return "";
+        var v = Regex.Match(url, @"edition-(\d+(?:\.\d+)*)", RegexOptions.IgnoreCase);
+        return v.Success ? v.Groups[1].Value : Path.GetFileNameWithoutExtension(url);
+    }
+
+    internal static bool IsMobileGpu(string? gpuName) =>
+        Regex.IsMatch(gpuName ?? "", @"Laptop|Max-Q|Mobile|Notebook", RegexOptions.IgnoreCase);
+
+    /// <summary>Série NVIDIA do modelo (para a base de drivers); nulo se não reconhecer.</summary>
+    internal static string? NvidiaSeries(string? gpuName)
+    {
+        var m = Regex.Match(gpuName ?? "", @"(RTX|GTX|GT)\s*(\d{3,4})", RegexOptions.IgnoreCase);
+        if (!m.Success) return null;
+        string prefix = m.Groups[1].Value.ToUpperInvariant();
+        int n = int.Parse(m.Groups[2].Value);
+        if (prefix == "RTX") return $"RTX {n / 100} Series";
+        if (n >= 1600 && n < 1700) return "16 Series";
+        if (n >= 1000 && n < 1100) return "10 Series";
+        if (n >= 900 && n < 1000) return "900 Series";
+        if (n >= 700 && n < 800) return "700 Series";
+        return $"{n / 100 * 100} Series";
+    }
+
+    /// <summary>Marca e página de suporte da placa-mãe a partir dos nomes do WMI.</summary>
+    internal static (string Brand, string SupportUrl) ClassifyBoard(string? maker, string? systemMaker, string? model, string? systemModel)
+    {
+        string all = (maker ?? "") + " " + (systemMaker ?? "");
+        string chosen = !string.IsNullOrEmpty(model) && !(model ?? "").Contains("Default", StringComparison.OrdinalIgnoreCase)
+            ? model! : systemModel ?? "";
+        string q = Uri.EscapeDataString(chosen);
+        bool Has(string t) => all.Contains(t, StringComparison.OrdinalIgnoreCase);
+        if (Has("ASUS")) return ("ASUS", "https://www.asus.com/support/download-center/");
+        if (Has("Micro-Star") || Has("MSI")) return ("MSI", "https://www.msi.com/search/" + q);
+        if (Has("GIGABYTE")) return ("Gigabyte", "https://www.gigabyte.com/Support");
+        if (Has("ASRock")) return ("ASRock", "https://www.asrock.com/support/index.asp");
+        if (Has("Dell")) return ("Dell", "https://www.dell.com/support/home/");
+        if (Has("LENOVO")) return ("Lenovo", "https://support.lenovo.com/");
+        if (Has("Hewlett") || Regex.IsMatch(all, @"\bHP\b", RegexOptions.IgnoreCase)) return ("HP", "https://support.hp.com/");
+        if (Has("Acer")) return ("Acer", "https://www.acer.com/support");
+        return ("", "");
+    }
+
+    /// <summary>Texto do resultado do Windows Update (2/3 = sucesso).</summary>
+    internal static string FormatWuResult(int code, bool reboot) =>
+        (code is 2 or 3 ? "Instalação concluída." : $"Instalação terminou com código {code}.")
+        + (reboot ? " Reinicie o PC para finalizar." : "");
+
     /// <summary>
     /// AMD não tem API de versão: abre a página oficial do modelo (a URL segue um padrão) e procura o link direto do instalador.
     /// Se o site mudar ou bloquear, cai para abrir a página manualmente.
@@ -207,23 +302,17 @@ public static class DriverManager
         g.Latest = ""; g.DownloadUrl = ""; g.SizeText = "";
         try
         {
-            var m = Regex.Match(g.GpuName, @"RX\s*(\d{4})\s*(XTX|XT|GRE|M)?", RegexOptions.IgnoreCase);
-            if (!m.Success) { g.Message = "AMD: modelo não reconhecido para consulta automática. Use a página oficial."; return; }
-            int n = int.Parse(m.Groups[1].Value);
-            string fam = $"radeon-rx-{n / 1000}000-series";
-            string suffix = m.Groups[2].Success ? "-" + m.Groups[2].Value.ToLowerInvariant() : "";
-            string page = $"https://www.amd.com/en/support/downloads/drivers.html/graphics/radeon-rx/{fam}/amd-radeon-rx-{n}{suffix}.html";
+            string? page = AmdSupportPage(g.GpuName);
+            if (page == null) { g.Message = "AMD: modelo não reconhecido para consulta automática. Use a página oficial."; return; }
             g.OfficialPage = page;
             using var req = new HttpRequestMessage(HttpMethod.Get, page);
             req.Headers.Referrer = new Uri("https://www.amd.com/");
             using var resp = await Http.SendAsync(req, ct);
             string html = await resp.Content.ReadAsStringAsync(ct);
-            var hit = Regex.Match(html, @"https://drivers\.amd\.com/drivers/[^""'\s<>\\]*win11[^""'\s<>\\]*\.exe", RegexOptions.IgnoreCase);
-            if (!hit.Success) hit = Regex.Match(html, @"https://drivers\.amd\.com/drivers/[^""'\s<>\\]*\.exe", RegexOptions.IgnoreCase);
-            if (!hit.Success) { g.Message = "AMD: o site não devolveu o link do instalador (pode estar protegido). Abra a página oficial do seu modelo."; return; }
-            g.DownloadUrl = hit.Value;
-            var v = Regex.Match(hit.Value, @"edition-([\d.]+)", RegexOptions.IgnoreCase);
-            g.Latest = v.Success ? v.Groups[1].Value : Path.GetFileNameWithoutExtension(hit.Value);
+            string? hit = ExtractAmdInstaller(html);
+            if (hit == null) { g.Message = "AMD: o site não devolveu o link do instalador (pode estar protegido). Abra a página oficial do seu modelo."; return; }
+            g.DownloadUrl = hit;
+            g.Latest = AmdVersionFromUrl(hit);
             g.Message = $"AMD Software Adrenalin {g.Latest} disponível para o seu modelo. Compare com a versão mostrada no AMD Software (o Windows mostra {g.Installed}).";
         }
         catch (OperationCanceledException) { throw; }
@@ -252,20 +341,10 @@ public static class DriverManager
     /// <summary>Descobre os códigos de série (psid) e produto (pfid) da placa na base de drivers da NVIDIA.</summary>
     private static async Task<(int psid, int pfid)> ResolveNvidiaIdsAsync(string gpuName, CancellationToken ct)
     {
-        bool mobile = Regex.IsMatch(gpuName, @"Laptop|Max-Q|Mobile|Notebook", RegexOptions.IgnoreCase);
+        bool mobile = IsMobileGpu(gpuName);
         var m = Regex.Match(gpuName, @"(RTX|GTX|GT)\s*(\d{3,4})", RegexOptions.IgnoreCase);
-        if (!m.Success) throw new InvalidOperationException("Modelo de placa não reconhecido: " + gpuName);
-        string prefix = m.Groups[1].Value.ToUpperInvariant();
-        int n = int.Parse(m.Groups[2].Value);
-
-        string series;
-        if (prefix == "RTX") series = $"RTX {n / 100} Series";
-        else if (n >= 1600 && n < 1700) series = "16 Series";
-        else if (n >= 1000 && n < 1100) series = "10 Series";
-        else if (n >= 900 && n < 1000) series = "900 Series";
-        else if (n >= 700 && n < 800) series = "700 Series";
-        else series = $"{n / 100 * 100} Series";
-        if (prefix == "RTX" && n >= 2000) series = $"RTX {n / 100} Series";
+        string? series = NvidiaSeries(gpuName);
+        if (!m.Success || series == null) throw new InvalidOperationException("Modelo de placa não reconhecido: " + gpuName);
 
         string xml = await Http.GetStringAsync("https://www.nvidia.com/Download/API/lookupValueSearch.aspx?TypeID=2&ParentID=1", ct);
         var seriesList = XDocument.Parse(xml).Descendants("LookupValue")
@@ -376,20 +455,7 @@ public static class DriverManager
             using (var s = new ManagementObjectSearcher("SELECT Manufacturer, Model FROM Win32_ComputerSystem"))
                 foreach (ManagementObject o in s.Get()) { sys = Str(o, "Manufacturer") ?? ""; sysModel = Str(o, "Model") ?? ""; break; }
 
-            string all = b.Maker + " " + sys;
-            string q = Uri.EscapeDataString(b.Model.Length > 0 && !b.Model.Contains("Default", StringComparison.OrdinalIgnoreCase) ? b.Model : sysModel);
-            if (all.Contains("ASUS", StringComparison.OrdinalIgnoreCase))
-            { b.Brand = "ASUS"; b.SupportUrl = "https://www.asus.com/support/download-center/"; }
-            else if (all.Contains("Micro-Star", StringComparison.OrdinalIgnoreCase) || all.Contains("MSI", StringComparison.OrdinalIgnoreCase))
-            { b.Brand = "MSI"; b.SupportUrl = "https://www.msi.com/search/" + q; }
-            else if (all.Contains("GIGABYTE", StringComparison.OrdinalIgnoreCase))
-            { b.Brand = "Gigabyte"; b.SupportUrl = "https://www.gigabyte.com/Support"; }
-            else if (all.Contains("ASRock", StringComparison.OrdinalIgnoreCase))
-            { b.Brand = "ASRock"; b.SupportUrl = "https://www.asrock.com/support/index.asp"; }
-            else if (all.Contains("Dell", StringComparison.OrdinalIgnoreCase)) { b.Brand = "Dell"; b.SupportUrl = "https://www.dell.com/support/home/"; }
-            else if (all.Contains("LENOVO", StringComparison.OrdinalIgnoreCase)) { b.Brand = "Lenovo"; b.SupportUrl = "https://support.lenovo.com/"; }
-            else if (all.Contains("HP", StringComparison.OrdinalIgnoreCase) || all.Contains("Hewlett", StringComparison.OrdinalIgnoreCase)) { b.Brand = "HP"; b.SupportUrl = "https://support.hp.com/"; }
-            else if (all.Contains("Acer", StringComparison.OrdinalIgnoreCase)) { b.Brand = "Acer"; b.SupportUrl = "https://www.acer.com/support"; }
+            (b.Brand, b.SupportUrl) = ClassifyBoard(b.Maker, sys, b.Model, sysModel);
             if (b.Maker.Length == 0) b.Maker = sys;
             if (b.Model.Length == 0) b.Model = sysModel;
         }
@@ -428,8 +494,7 @@ public static class DriverManager
         dynamic res = inst.Install();
         int code = (int)res.ResultCode; // 2 = sucesso, 3 = sucesso com erros
         bool reboot = (bool)res.RebootRequired;
-        string r = code is 2 or 3 ? "Instalação concluída." : $"Instalação terminou com código {code}.";
-        return r + (reboot ? " Reinicie o PC para finalizar." : "");
+        return FormatWuResult(code, reboot);
     });
 
     // ------------------------------------------------------------------ Backup
@@ -452,3 +517,4 @@ public static class DriverManager
         return folders > 0 ? $"{folders} drivers salvos em {dir}" : "Nada foi exportado (execute o programa como administrador).";
     }
 }
+
