@@ -62,7 +62,8 @@ public sealed class DistributionTests
     {
         string publicar = File.ReadAllText(
             Path.Combine(Raiz, ".github", "workflows", "publicar.yml"));
-        Assert.Contains("Copy-Item THIRD-PARTY-NOTICES.txt", publicar);
+        Assert.Contains("montar-pacotes.ps1", publicar);
+        Assert.Contains("THIRD-PARTY-NOTICES.txt", Ler("scripts", "distribuicao", "montar-pacotes.ps1"));
         Assert.Contains("\"THIRD-PARTY-NOTICES.txt\"", Ler("scripts", "distribuicao", "verificar-pacotes.ps1"));
         Assert.Contains("\"PRIVACY.md\")", Ler("scripts", "distribuicao", "verificar-pacotes.ps1"));
 
@@ -230,7 +231,7 @@ public sealed class DistributionTests
         Assert.Contains("ResetExplode.deps.json", publicar);
         Assert.Contains("win-x(64|86)", publicar);
         // Inventario de privacidade viaja dentro dos zips.
-        Assert.Contains("dist/PRIVACY.md", publicar);
+        Assert.Contains("PRIVACY.md", Ler("scripts", "distribuicao", "montar-pacotes.ps1"));
         // SBOM lista os drivers seriais embutidos com hash do manifesto.
         Assert.Contains("Drivers/SHA256SUMS.txt", publicar);
         Assert.Contains("CONTAINS", publicar);
