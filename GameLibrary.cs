@@ -26,10 +26,10 @@ public static class GameLibrary
     public static List<LibGame> Scan(IEnumerable<CustomGame> custom)
     {
         var all = new List<LibGame>();
-        try { all.AddRange(Steam()); } catch { }
-        try { all.AddRange(Epic()); } catch { }
-        try { all.AddRange(Gog()); } catch { }
-        try { all.AddRange(Ubisoft()); } catch { }
+        try { all.AddRange(Steam()); } catch (Exception ex) { AppLog.Warn("jogos", "Falha ao ler a biblioteca Steam.", ex); }
+        try { all.AddRange(Epic()); } catch (Exception ex) { AppLog.Warn("jogos", "Falha ao ler a biblioteca Epic.", ex); }
+        try { all.AddRange(Gog()); } catch (Exception ex) { AppLog.Warn("jogos", "Falha ao ler a biblioteca Gog.", ex); }
+        try { all.AddRange(Ubisoft()); } catch (Exception ex) { AppLog.Warn("jogos", "Falha ao ler a biblioteca Ubisoft.", ex); }
         foreach (var c in custom)
         {
             if (!File.Exists(c.Exe)) continue;

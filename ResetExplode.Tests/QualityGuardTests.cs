@@ -1,4 +1,4 @@
-using System.Text.RegularExpressions;
+﻿using System.Text.RegularExpressions;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -27,6 +27,6 @@ public sealed class QualityGuardTests
     {
         int total = Fontes().Sum(f =>
             Regex.Matches(File.ReadAllText(f), @"catch\s*\{\s*\}").Count);
-        Assert.True(total <= 99, $"catch silencioso cresceu para {total} (teto 99)");
+        Assert.True(total <= 93, $"catch silencioso cresceu para {total} (teto 93)");
     }
 }
