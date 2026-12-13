@@ -40,3 +40,11 @@ dotnet_diagnostic.CA1805.severity = error
 [ResetExplode.Tests/**.cs]
 dotnet_diagnostic.CA1707.severity = none
 dotnet_diagnostic.CA1861.severity = suggestion
+
+# Catraca lote B: char em vez de string de 1 caractere (ordinal) e
+# JsonSerializerOptions cacheado (JsonOptions compartilhado).
+[*.cs]
+dotnet_diagnostic.CA1865.severity = error
+dotnet_diagnostic.CA1847.severity = error
+dotnet_diagnostic.CA1867.severity = error
+dotnet_diagnostic.CA1869.severity = error
