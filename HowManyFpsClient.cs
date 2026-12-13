@@ -18,7 +18,10 @@ public sealed class HowManyFpsClient
     private static string CachePath => Path.Combine(AppSettings.Folder, "fps-cache.json");
 
     // Compartilhado: HttpClient por instância esgota sockets em uso repetido.
-    private static readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(15) };
+    // Sem redirect: a chave vai em x-api-key e o handler padrão levaria
+    // esse cabeçalho para o destino de um redirect entre hosts.
+    private static readonly HttpClient _http = HttpClients.Create(
+        TimeSpan.FromSeconds(15), allowAutoRedirect: false);
     private readonly Dictionary<string, CacheEntry> _cache;
     private readonly object _gate = new();
 
@@ -119,6 +122,7 @@ public sealed class HowManyFpsClient
         401 or 403 => "chave recusada pela API",
         404 => "jogo ou hardware não encontrado na base",
         429 => "cota de requisições esgotada",
+        >= 300 and < 400 => "redirecionamento recusado para proteger a chave da API",
         _ => $"HTTP {statusCode}",
     };
 
