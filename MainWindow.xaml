@@ -128,10 +128,11 @@
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right"
                         WindowChrome.IsHitTestVisibleInChrome="True">
-                <Button x:Name="BtnTheme" Style="{StaticResource CaptionButton}" Content="&#xE706;" Click="Theme_Click" ToolTip="Modo claro"/>
-                <Button Style="{StaticResource CaptionButton}" Content="&#xE921;" Click="Min_Click" ToolTip="Minimizar"/>
-                <Button x:Name="BtnMax" Style="{StaticResource CaptionButton}" Content="&#xE922;" Click="Max_Click" ToolTip="Maximizar"/>
-                <Button Style="{StaticResource CloseButton}" Content="&#xE8BB;" Click="Close_Click" ToolTip="Fechar"/>
+                <Button x:Name="BtnTheme" Style="{StaticResource CaptionButton}" Content="&#xE706;" Click="Theme_Click" ToolTip="Modo claro"
+                        AutomationProperties.Name="Alternar tema claro ou escuro"/>
+                <Button Style="{StaticResource CaptionButton}" Content="&#xE921;" Click="Min_Click" ToolTip="Minimizar" AutomationProperties.Name="Minimizar janela"/>
+                <Button x:Name="BtnMax" Style="{StaticResource CaptionButton}" Content="&#xE922;" Click="Max_Click" ToolTip="Maximizar" AutomationProperties.Name="Maximizar ou restaurar janela"/>
+                <Button Style="{StaticResource CloseButton}" Content="&#xE8BB;" Click="Close_Click" ToolTip="Fechar" AutomationProperties.Name="Fechar janela"/>
             </StackPanel>
 
             <!-- ===== Menu lateral por categorias (painel arredondado, sempre visível) ===== -->
@@ -370,7 +371,9 @@
                                             <RadioButton Style="{StaticResource Chip}" GroupName="DashMetric" Content="Consumo" Tag="power" Checked="DashOption_Checked"/>
                                         </StackPanel>
                                     </Grid>
-                                    <Canvas x:Name="DashChart" Height="210" ClipToBounds="True" SizeChanged="DashChart_SizeChanged"/>
+                                    <Canvas x:Name="DashChart" Height="210" ClipToBounds="True" SizeChanged="DashChart_SizeChanged"
+                                            AutomationProperties.Name="Gráfico de temperatura, carga ou consumo da CPU e da GPU"
+                                            AutomationProperties.HelpText="Os valores atuais e a variação estão nos textos acima do gráfico."/>
                                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                                         <Rectangle Width="14" Height="2" Fill="{DynamicResource Fg}" VerticalAlignment="Center" Margin="0,0,6,0"/>
                                         <TextBlock Text="CPU" Foreground="{DynamicResource Muted}" FontSize="11" Margin="0,0,16,0"/>
@@ -462,7 +465,8 @@
                                                     <TextBlock Grid.Column="3" Text="{Binding Clock}" FontFamily="{StaticResource Mono}" Foreground="{DynamicResource Muted}" VerticalAlignment="Center"/>
                                                     <TextBlock Grid.Column="4" Text="{Binding Power}" FontFamily="{StaticResource Mono}" Foreground="{DynamicResource Muted}" VerticalAlignment="Center"/>
                                                     <Button Grid.Column="5" Style="{StaticResource CaptionButton}" Width="30" Height="30" Content="&#xE72A;"
-                                                            HorizontalAlignment="Right" Tag="{Binding Target}" Click="DashGo_Click" ToolTip="Abrir detalhes"/>
+                                                            HorizontalAlignment="Right" Tag="{Binding Target}" Click="DashGo_Click" ToolTip="Abrir detalhes"
+                                                            AutomationProperties.Name="{Binding Name, StringFormat=Abrir detalhes de {0}}"/>
                                                 </Grid>
                                             </Border>
                                         </DataTemplate>
@@ -487,7 +491,9 @@
                                     <TextBlock Text="MEMÓRIA E DISCO" Style="{StaticResource Label}" Margin="0,0,0,4"/>
                                     <TextBlock x:Name="DashMemHero" Text="—" Style="{StaticResource Hero}" FontFamily="{StaticResource Mono}" FontSize="28"/>
                                     <TextBlock x:Name="DashMemSub" Foreground="{DynamicResource Faint}" FontSize="11" Margin="0,2,0,8"/>
-                                    <Canvas x:Name="DashRings" Width="190" Height="190" HorizontalAlignment="Center" Margin="0,4,0,8"/>
+                                    <Canvas x:Name="DashRings" Width="190" Height="190" HorizontalAlignment="Center" Margin="0,4,0,8"
+                                            AutomationProperties.Name="Anéis de uso de memória e disco"
+                                            AutomationProperties.HelpText="Os percentuais estão na legenda abaixo dos anéis."/>
                                     <ItemsControl x:Name="DashRingLegend">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
@@ -587,7 +593,7 @@
                         <TextBlock Text="HISTÓRICO E RECOMENDAÇÕES" Style="{StaticResource H1}"/>
                         <TextBlock Text="Eventos locais do RESET EXPLODE e próximos passos derivados somente desses registros. Sem telemetria externa."
                                    Style="{StaticResource Sub}" TextWrapping="Wrap"/>
-                        <TextBlock x:Name="HistorySummary" Foreground="{DynamicResource Muted}" FontSize="13"
+                        <TextBlock x:Name="HistorySummary" Foreground="{DynamicResource Muted}" FontSize="13" AutomationProperties.LiveSetting="Polite"
                                    TextWrapping="Wrap" Margin="0,14,0,14"/>
                         <WrapPanel Margin="0,0,0,16">
                             <Button Style="{StaticResource OutlineButton}" Content="TODOS" Tag="" Padding="16,8" Margin="0,0,8,8" Click="HistoryFilter_Click"/>
@@ -1049,22 +1055,22 @@
                                     <WrapPanel x:Name="LightSwatches" Width="360"/>
                                 </StackPanel>
                                 <Grid Margin="0,0,0,2"><TextBlock Text="VERMELHO" Style="{StaticResource Label}"/></Grid>
-                                <Slider x:Name="LightR" Minimum="0" Maximum="255" Value="255" ValueChanged="LightColor_Changed"/>
+                                <Slider x:Name="LightR" AutomationProperties.Name="Vermelho da cor da iluminação" Minimum="0" Maximum="255" Value="255" ValueChanged="LightColor_Changed"/>
                                 <Grid Margin="0,8,0,2"><TextBlock Text="VERDE" Style="{StaticResource Label}"/></Grid>
-                                <Slider x:Name="LightG" Minimum="0" Maximum="255" Value="255" ValueChanged="LightColor_Changed"/>
+                                <Slider x:Name="LightG" AutomationProperties.Name="Verde da cor da iluminação" Minimum="0" Maximum="255" Value="255" ValueChanged="LightColor_Changed"/>
                                 <Grid Margin="0,8,0,2"><TextBlock Text="AZUL" Style="{StaticResource Label}"/></Grid>
-                                <Slider x:Name="LightB" Minimum="0" Maximum="255" Value="255" ValueChanged="LightColor_Changed"/>
+                                <Slider x:Name="LightB" AutomationProperties.Name="Azul da cor da iluminação" Minimum="0" Maximum="255" Value="255" ValueChanged="LightColor_Changed"/>
 
                                 <Grid Margin="0,16,0,2">
                                     <TextBlock Text="BRILHO" Style="{StaticResource Label}"/>
                                     <TextBlock x:Name="LightBrightText" FontFamily="{StaticResource Mono}" HorizontalAlignment="Right"/>
                                 </Grid>
-                                <Slider x:Name="LightBright" Minimum="0" Maximum="100" Value="100" ValueChanged="LightColor_Changed"/>
+                                <Slider x:Name="LightBright" AutomationProperties.Name="Brilho da iluminação" Minimum="0" Maximum="100" Value="100" ValueChanged="LightColor_Changed"/>
                                 <Grid Margin="0,8,0,2">
                                     <TextBlock Text="VELOCIDADE (RESPIRAÇÃO E ARCO-ÍRIS)" Style="{StaticResource Label}"/>
                                     <TextBlock x:Name="LightSpeedText" FontFamily="{StaticResource Mono}" HorizontalAlignment="Right"/>
                                 </Grid>
-                                <Slider x:Name="LightSpeed" Minimum="1" Maximum="10" Value="5" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="LightColor_Changed"/>
+                                <Slider x:Name="LightSpeed" AutomationProperties.Name="Velocidade da respiração e do arco-íris" Minimum="1" Maximum="10" Value="5" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="LightColor_Changed"/>
 
                                 <CheckBox x:Name="LightExclusive" Content="Controle exclusivo (Corsair: se não mudar nada, desmarque e tente de novo)" IsChecked="True" Margin="0,16,0,0"/>
 
@@ -1080,7 +1086,7 @@
                         <Border Style="{StaticResource CardBorder}" Margin="0,0,0,14">
                             <StackPanel>
                                 <TextBlock Text="DIAGNÓSTICO" Style="{StaticResource Label}"/>
-                                <TextBox x:Name="LightDiag" IsReadOnly="True" FontFamily="{StaticResource Mono}" FontSize="11" TextWrapping="Wrap"
+                                <TextBox x:Name="LightDiag" AutomationProperties.Name="Diagnóstico da iluminação" IsReadOnly="True" FontFamily="{StaticResource Mono}" FontSize="11" TextWrapping="Wrap"
                                          MinHeight="90" MaxHeight="260" VerticalScrollBarVisibility="Auto" AcceptsReturn="True"/>
                                 <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap" Margin="0,6,0,0">
                                     Se as luzes não mudarem, copie este quadro e me envie.
@@ -1110,7 +1116,7 @@
                             <TextBlock x:Name="LGameCount" Text="Procurando seus jogos…" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
                         </StackPanel>
                         <StackPanel Grid.Row="1" Margin="0,0,0,10">
-                            <TextBox x:Name="LGameSearch" Tag="Buscar jogo…" TextChanged="LGameSearch_Changed" Margin="0,0,0,8"/>
+                            <TextBox x:Name="LGameSearch" AutomationProperties.Name="Buscar jogo na biblioteca" Tag="Buscar jogo…" TextChanged="LGameSearch_Changed" Margin="0,0,0,8"/>
                             <WrapPanel>
                                 <Button x:Name="BtnScanGames" Style="{StaticResource OutlineButton}" Content="ATUALIZAR LISTA" Padding="14,8" Margin="0,0,8,0" Click="BtnScanGames_Click"/>
                                 <Button Style="{StaticResource OutlineButton}" Content="+ ADICIONAR .EXE" Padding="14,8" Click="BtnAddExe_Click"/>
@@ -1202,7 +1208,7 @@
                                     <RadioButton Style="{StaticResource Chip}" GroupName="LStyle" Content="Unreal" Tag="unreal" Checked="LProfile_Changed"/>
                                 </WrapPanel>
                                     <TextBlock Text="Extras" Foreground="{DynamicResource Muted}" FontSize="12"/>
-                                    <TextBox x:Name="LExtra" Tag="ex.: -novid -high +fps_max 0" Margin="0,4,0,8" TextChanged="LExtra_Changed"/>
+                                    <TextBox x:Name="LExtra" AutomationProperties.Name="Argumentos extras de inicialização do jogo" AutomationProperties.HelpText="Exemplo: -novid -high +fps_max 0" Tag="ex.: -novid -high +fps_max 0" Margin="0,4,0,8" TextChanged="LExtra_Changed"/>
                                     <WrapPanel x:Name="LExtraPresets" Margin="0,0,0,12"/>
                                     <TextBlock Text="LINHA FINAL" Style="{StaticResource Label}"/>
                                     <TextBlock x:Name="LPreview" FontFamily="{StaticResource Mono}" TextWrapping="Wrap" Margin="0,4,0,10"/>
@@ -1256,7 +1262,7 @@
                             <TextBlock Text="Sensores" Style="{StaticResource H1}"/>
                             <TextBlock x:Name="StatusText" Text="Lendo sensores…" Style="{StaticResource Sub}"/>
                         </StackPanel>
-                        <TextBox x:Name="SensorSearch" Width="260" HorizontalAlignment="Right" VerticalAlignment="Center"
+                        <TextBox x:Name="SensorSearch" AutomationProperties.Name="Buscar sensor ou hardware" Width="260" HorizontalAlignment="Right" VerticalAlignment="Center"
                                  Tag="Buscar sensor ou hardware…" TextChanged="SensorSearch_Changed"/>
                     </Grid>
                     <WrapPanel x:Name="CategoryChips" Grid.Row="1" Margin="0,0,0,14"/>
@@ -1372,7 +1378,7 @@
                             <TextBlock Text="Jogos" Style="{StaticResource H1}"/>
                             <TextBlock x:Name="GamesSub" Text="FPS esperado no seu PC" Style="{StaticResource Sub}"/>
                         </StackPanel>
-                        <TextBox x:Name="GameSearch" Width="260" HorizontalAlignment="Right" VerticalAlignment="Center"
+                        <TextBox x:Name="GameSearch" AutomationProperties.Name="Buscar jogo" Width="260" HorizontalAlignment="Right" VerticalAlignment="Center"
                                  Tag="Buscar jogo…" TextChanged="GameSearch_Changed"/>
                     </Grid>
 
@@ -1420,7 +1426,7 @@
                             </StackPanel>
                             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
                                 <Grid Width="240" Margin="0,0,8,0">
-                                    <PasswordBox x:Name="ApiKeyBox" ToolTip="Chave da API HowManyFPS" PasswordChanged="ApiKeyBox_Changed"/>
+                                    <PasswordBox x:Name="ApiKeyBox" AutomationProperties.Name="Chave da API HowManyFPS" AutomationProperties.HelpText="A chave fica protegida neste usuário do Windows e nunca é gravada em texto puro." ToolTip="Chave da API HowManyFPS" PasswordChanged="ApiKeyBox_Changed"/>
                                     <TextBlock x:Name="ApiKeyHint" Text="Chave da API HowManyFPS" Foreground="{DynamicResource Faint}"
                                                Margin="11,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
                                 </Grid>
@@ -2647,7 +2653,7 @@
                                     <TextBlock Text="LIMITE DE ENERGIA" Style="{StaticResource Label}"/>
                                     <TextBlock x:Name="OcPowerValue" FontFamily="{StaticResource Mono}" HorizontalAlignment="Right"/>
                                 </Grid>
-                                <Slider x:Name="OcPower" Minimum="175" Maximum="300" Value="250" TickFrequency="5"
+                                <Slider x:Name="OcPower" AutomationProperties.Name="Limite de energia da GPU em watts" Minimum="175" Maximum="300" Value="250" TickFrequency="5"
                                         IsSnapToTickEnabled="True" ValueChanged="OcPower_Changed"/>
                                 <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap" Margin="0,6,0,16">
                                     Mais energia = clocks mais altos sustentados (e mais calor). Menos energia = PC mais frio e silencioso.
@@ -2684,7 +2690,7 @@
                                 </TextBlock>
 
                                 <TextBlock Text="CONFIGURAÇÃO TESTADA" Style="{StaticResource Label}"/>
-                                <TextBox x:Name="OcLabel" Tag="ex.: PBO + Curve Optimizer -15, GPU 220 W" Margin="0,0,0,12"/>
+                                <TextBox x:Name="OcLabel" AutomationProperties.Name="Configuração testada" AutomationProperties.HelpText="Exemplo: PBO + Curve Optimizer -15, GPU 220 W" Tag="ex.: PBO + Curve Optimizer -15, GPU 220 W" Margin="0,0,0,12"/>
 
                                 <WrapPanel>
                                     <StackPanel Margin="0,0,36,0">
@@ -2829,15 +2835,15 @@
                                 </StackPanel>
                                 <StackPanel Margin="0,0,20,0">
                                     <TextBlock Text="LIMITE CPU °C" Style="{StaticResource Label}"/>
-                                    <TextBox x:Name="TempLimit" Text="90" Width="80"/>
+                                    <TextBox x:Name="TempLimit" AutomationProperties.Name="Limite de temperatura da CPU em graus Celsius" Text="90" Width="80"/>
                                 </StackPanel>
                                 <StackPanel Margin="0,0,20,0">
                                     <TextBlock Text="LIMITE GPU °C" Style="{StaticResource Label}"/>
-                                    <TextBox x:Name="GpuTempLimit" Text="85" Width="80" IsEnabled="False"/>
+                                    <TextBox x:Name="GpuTempLimit" AutomationProperties.Name="Limite de temperatura da GPU em graus Celsius" Text="85" Width="80" IsEnabled="False"/>
                                 </StackPanel>
                                 <StackPanel Margin="0,0,20,0">
                                     <TextBlock Text="DURAÇÃO (MIN)" Style="{StaticResource Label}"/>
-                                    <TextBox x:Name="TxtDuration" Text="10" Width="80" Tag="0 = ∞"/>
+                                    <TextBox x:Name="TxtDuration" AutomationProperties.Name="Duração do teste de estresse em minutos" AutomationProperties.HelpText="Use 0 para duração sem limite." Text="10" Width="80" Tag="0 = ∞"/>
                                 </StackPanel>
                             </WrapPanel>
 
@@ -2983,7 +2989,7 @@
                             <TextBlock DockPanel.Dock="Top" Text="REGISTRO" Style="{StaticResource Label}"/>
                             <TextBlock x:Name="StressHw" DockPanel.Dock="Top" Foreground="{DynamicResource Muted}" FontSize="12"
                                        TextWrapping="Wrap" Margin="0,0,0,8"/>
-                            <ListBox x:Name="StressLog" FontFamily="{StaticResource Mono}" FontSize="12"
+                            <ListBox x:Name="StressLog" AutomationProperties.Name="Registro do teste de estresse" AutomationProperties.LiveSetting="Polite" FontFamily="{StaticResource Mono}" FontSize="12"
                                      Foreground="{DynamicResource Muted}" ItemContainerStyle="{StaticResource PlainItem}"/>
                         </DockPanel>
                     </Border>

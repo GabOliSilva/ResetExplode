@@ -1,0 +1,121 @@
+using System.Xml.Linq;
+using Xunit;
+
+namespace ResetExplode.Tests;
+
+/// <summary>
+/// Acessibilidade da interface (leitor de tela e teclado): controles só com
+/// ícone, campos sem rótulo visível e controles deslizantes precisam de nome
+/// acessível; avisos e registros dinâmicos são regiões ao vivo educadas; os
+/// estilos principais mostram o foco do teclado. Guarda estática sobre o
+/// XAML, no mesmo estilo das guardas de contenção: não exige abrir a janela.
+/// </summary>
+public sealed class AccessibilityTests
+{
+    private static readonly XNamespace Xaml = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
+    private static readonly XNamespace X = "http://schemas.microsoft.com/winfx/2006/xaml";
+
+    private static XDocument Load(string file) =>
+        XDocument.Load(Path.Combine(GuardasContencaoTests.RaizPublica(), file));
+
+    private static XElement ByName(XDocument doc, string name) =>
+        doc.Descendants().Single(e => (string?)e.Attribute(X + "Name") == name);
+
+    private static string? AccessibleName(XElement element) =>
+        (string?)element.Attribute("AutomationProperties.Name");
+
+    [Fact]
+    public void BotoesSoComIcone_TemNomeAcessivel()
+    {
+        XDocument main = Load("MainWindow.xaml");
+        // Botões da barra de título: o conteúdo é um glifo, sem texto.
+        foreach (string name in new[] { "BtnTheme", "BtnMax" })
+            Assert.False(string.IsNullOrWhiteSpace(AccessibleName(ByName(main, name))), name);
+        string[] captionNames = main.Descendants(Xaml + "Button")
+            .Select(AccessibleName)
+            .Where(n => n != null)
+            .Cast<string>()
+            .ToArray();
+        Assert.Contains("Minimizar janela", captionNames);
+        Assert.Contains("Fechar janela", captionNames);
+        // Botão de detalhes do painel nomeia o componente da linha.
+        Assert.Contains(captionNames, n => n.Contains("Abrir detalhes de"));
+    }
+
+    [Fact]
+    public void CamposESliders_TemNomeAcessivel()
+    {
+        XDocument main = Load("MainWindow.xaml");
+        foreach (string name in new[]
+                 {
+                     "LightR", "LightG", "LightB", "LightBright", "LightSpeed",
+                     "LightDiag", "LGameSearch", "LExtra", "SensorSearch",
+                     "GameSearch", "ApiKeyBox", "OcPower", "OcLabel",
+                     "TempLimit", "GpuTempLimit", "TxtDuration", "StressLog",
+                 })
+            Assert.False(string.IsNullOrWhiteSpace(AccessibleName(ByName(main, name))), name);
+    }
+
+    [Fact]
+    public void Graficos_TemNomeEExplicacaoAcessiveis()
+    {
+        XDocument main = Load("MainWindow.xaml");
+        foreach (string name in new[] { "DashChart", "DashRings" })
+        {
+            XElement canvas = ByName(main, name);
+            Assert.False(string.IsNullOrWhiteSpace(AccessibleName(canvas)), name);
+            Assert.False(string.IsNullOrWhiteSpace(
+                (string?)canvas.Attribute("AutomationProperties.HelpText")), name);
+        }
+    }
+
+    [Fact]
+    public void AvisosDinamicos_SaoRegioesAoVivoEducadas()
+    {
+        XDocument main = Load("MainWindow.xaml");
+        Assert.Equal("Polite",
+            (string?)ByName(main, "HistorySummary").Attribute("AutomationProperties.LiveSetting"));
+        Assert.Equal("Polite",
+            (string?)ByName(main, "StressLog").Attribute("AutomationProperties.LiveSetting"));
+
+        XDocument toast = Load("ToastWindow.xaml");
+        Assert.Contains(toast.Descendants(),
+            e => (string?)e.Attribute("AutomationProperties.LiveSetting") == "Polite");
+        // O glifo do aviso não ganha nome próprio: título e texto já dizem tudo.
+        Assert.Null(AccessibleName(ByName(toast, "TIcon")));
+    }
+
+    [Fact]
+    public void EstilosPrincipais_MostramFocoDoTeclado()
+    {
+        string theme = File.ReadAllText(
+            Path.Combine(GuardasContencaoTests.RaizPublica(), "Theme.xaml"));
+        XDocument doc = XDocument.Parse(theme);
+        foreach (string key in new[]
+                 {
+                     "PrimaryButton", "CaptionButton", "CloseButton", "NavItem",
+                     "NavGroup", "TopTab", "Chip",
+                 })
+        {
+            XElement style = doc.Descendants(Xaml + "Style")
+                .Single(e => (string?)e.Attribute(X + "Key") == key);
+            Assert.Contains(style.Descendants(Xaml + "Trigger"),
+                t => (string?)t.Attribute("Property") == "IsKeyboardFocused");
+        }
+        // Interruptor, campo de texto, senha e slider são estilos implícitos.
+        foreach (string target in new[] { "CheckBox", "TextBox", "PasswordBox", "Slider" })
+        {
+            XElement style = doc.Descendants(Xaml + "Style")
+                .Single(e => (string?)e.Attribute("TargetType") == target);
+            Assert.Contains(style.Descendants(Xaml + "Trigger"),
+                t => (string?)t.Attribute("Property") == "IsKeyboardFocused");
+        }
+        // Grupo do menu lateral precisa ser alcançável por teclado para
+        // expandir/recolher; Focusable=False o tirava da navegação.
+        XElement navGroup = doc.Descendants(Xaml + "Style")
+            .Single(e => (string?)e.Attribute(X + "Key") == "NavGroup");
+        Assert.DoesNotContain(navGroup.Elements(Xaml + "Setter"),
+            s => (string?)s.Attribute("Property") == "Focusable"
+                 && (string?)s.Attribute("Value") == "False");
+    }
+}
