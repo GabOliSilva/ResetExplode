@@ -142,14 +142,12 @@ public partial class MainWindow
         BtnOcCheck.Content = "CANCELAR";
         BtnOcCheck.Style = (Style)FindResource("OutlineButton");
         OcVerdictCard.Visibility = Visibility.Collapsed;
-        StackPanel ocTargetPanel = OcTargetPanel;
-        flag = (OcDurPanel.IsEnabled = false);
-        ocTargetPanel.IsEnabled = flag;
+        OcTargetPanel.IsEnabled = OcDurPanel.IsEnabled = false;
         DateTime start = DateTime.Now;
         double? cpuScore = null;
         double? gpuScore = null;
         var stats = new OcRunStats();
-        string fail = null;
+        string? fail = null;
         StressTester stress = new StressTester();
         GpuBurn burn = new GpuBurn();
         try
@@ -240,9 +238,7 @@ public partial class MainWindow
         _ocRunning = false;
         BtnOcCheck.Content = "INICIAR VERIFICAÇÃO";
         BtnOcCheck.Style = (Style)FindResource("PrimaryButton");
-        StackPanel ocTargetPanel2 = OcTargetPanel;
-        flag = (OcDurPanel.IsEnabled = true);
-        ocTargetPanel2.IsEnabled = flag;
+        OcTargetPanel.IsEnabled = OcDurPanel.IsEnabled = true;
         OcProgress.ScaleX = 0.0;
         if (ct.IsCancellationRequested && fail == null)
         {
