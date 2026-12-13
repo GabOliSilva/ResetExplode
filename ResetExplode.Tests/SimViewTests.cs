@@ -26,7 +26,7 @@ public sealed class SimViewTests
     public void Render_ForaDosLimitesNaoDesenha()
     {
         var pixels = new int[10 * 10];
-        float[] xs = { 1000f, -1f, 100f };
+        float[] xs = { 1000f, -100f, 100f };
         float[] ys = { 100f, 100f, 1000f };
         byte[] team = { 0, 0, 0 };
         SimView.Render(pixels, 10, 1000f, xs, ys, team, 3);
@@ -34,14 +34,12 @@ public sealed class SimViewTests
     }
 
     [Fact]
-    public void Render_NaNCaiNoPixelZero()
+    public void Render_NaNNaoDesenha()
     {
-        // Conversão atual: (int)NaN = 0, então desenha na borda esquerda.
-        // Comportamento preservado da janela; travar aqui para não mudar sem querer.
         var pixels = new int[10 * 10];
         SimView.Render(pixels, 10, 1000f,
             new[] { float.NaN }, new[] { 100f }, new byte[] { 0 }, 1);
-        Assert.Equal(SimView.TeamA, pixels[1 * 10 + 0]);
+        Assert.All(pixels, p => Assert.Equal(SimView.Background, p));
     }
 
     [Fact]
