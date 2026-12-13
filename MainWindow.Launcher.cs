@@ -38,9 +38,7 @@ public partial class MainWindow
             };
             b.Click += (_, _) =>
             {
-                string t = (string)b.Tag;
-                if (!LExtra.Text.Contains(t, StringComparison.OrdinalIgnoreCase))
-                    LExtra.Text = (LExtra.Text.Trim() + " " + t).Trim();
+                LExtra.Text = LaunchExtraArgs.AppendToken(LExtra.Text, (string)b.Tag);
             };
             LExtraPresets.Children.Add(b);
         }
@@ -71,7 +69,7 @@ public partial class MainWindow
     {
         string q = LGameSearch.Text.Trim();
         string? keep = _lg?.Key;
-        var list = _libGames.Where(g => q.Length == 0 || g.Name.Contains(q, StringComparison.CurrentCultureIgnoreCase)).ToList();
+        var list = _libGames.Where(g => SearchFilter.TextMatches(q, g.Name)).ToList();
         LGameList.ItemsSource = list;
         if (keep != null) LGameList.SelectedItem = list.FirstOrDefault(g => g.Key == keep);
     }
