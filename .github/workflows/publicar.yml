@@ -188,10 +188,48 @@ jobs:
               }
             }
           }
+          # Runtime .NET embutido (self-contained): nao esta no lockfile,
+          # mas e o maior componente dos executaveis. A versao resolvida
+          # vem do deps.json de cada publish (x64 e x86).
+          $runtimePacks = @{}
+          foreach ($depsPath in @("dist/ResetExplode.deps.json", "dist32/ResetExplode.deps.json")) {
+            if (-not (Test-Path $depsPath)) {
+              Write-Host "::error title=SBOM sem runtime::$depsPath nao encontrado para descrever o runtime embutido"
+              exit 1
+            }
+            $deps = Get-Content $depsPath -Raw | ConvertFrom-Json
+            foreach ($lib in $deps.libraries.PSObject.Properties) {
+              if ($lib.Name -like "runtimepack.*") { $runtimePacks[$lib.Name] = $true }
+            }
+          }
+          if ($runtimePacks.Count -eq 0) {
+            Write-Host "::error title=SBOM sem runtime::Nenhum runtimepack no deps.json dos publishes"
+            exit 1
+          }
+          foreach ($chave in @($runtimePacks.Keys | Sort-Object)) {
+            $nomePack, $versaoPack = $chave -split '/', 2
+            $pacotes += [ordered]@{
+              name = $nomePack
+              SPDXID = "SPDXRef-Package-" + ($nomePack -replace '[^A-Za-z0-9.-]', '-')
+              versionInfo = $versaoPack
+              downloadLocation = "NOASSERTION"
+              filesAnalyzed = $false
+              licenseConcluded = "MIT"
+              copyrightText = "NOASSERTION"
+            }
+          }
           # Relacoes so para pacotes presentes no SBOM (filho excluido
           # acima nao pode ser referenciado).
           $ids = @($pacotes | ForEach-Object { $_.SPDXID })
           $relacoes = @($relacoes | Where-Object { $ids -contains $_.relatedSpdxElement -and $ids -contains $_.spdxElementId })
+          foreach ($chave in @($runtimePacks.Keys | Sort-Object)) {
+            $nomePack = ($chave -split '/', 2)[0]
+            $relacoes += [ordered]@{
+              spdxElementId = "SPDXRef-Package-RESET-EXPLODE"
+              relationshipType = "DEPENDS_ON"
+              relatedSpdxElement = "SPDXRef-Package-" + ($nomePack -replace '[^A-Za-z0-9.-]', '-')
+            }
+          }
           foreach ($nome in $diretos) {
             $id = "SPDXRef-Package-" + ($nome -replace '[^A-Za-z0-9.-]', '-')
             if ($ids -contains $id) {
@@ -300,11 +338,15 @@ jobs:
           $idsUnicos = @($idsSbom | Select-Object -Unique)
           $refsQuebradas = @($sbom.relationships | Where-Object {
             $idsSbom -notcontains $_.spdxElementId -or $idsSbom -notcontains $_.relatedSpdxElement })
-          if ($sbom.spdxVersion -ne "SPDX-2.3" -or @($sbom.packages).Count -le 1 -or
+          $nomesSbom = @($sbom.packages | ForEach-Object { $_.name })
+          $temRuntime = @($nomesSbom | Where-Object { $_ -like "runtimepack.Microsoft.NETCore.App.*" }).Count -gt 0 -and
+            @($nomesSbom | Where-Object { $_ -like "runtimepack.Microsoft.WindowsDesktop.App.*" }).Count -gt 0
+          if (-not $temRuntime -or
+              $sbom.spdxVersion -ne "SPDX-2.3" -or @($sbom.packages).Count -le 1 -or
               $idsUnicos.Count -ne $idsSbom.Count -or
               @($sbom.hasDescribes) -notcontains "SPDXRef-Package-RESET-EXPLODE" -or
               $refsQuebradas.Count -gt 0) {
-            Write-Host "::error title=SBOM invalido::sbom.spdx.json sem SPDX-2.3, com SPDXID duplicado, sem pacote-raiz ou com relacao quebrada"
+            Write-Host "::error title=SBOM invalido::sbom.spdx.json sem runtime embutido, sem SPDX-2.3, com SPDXID duplicado, sem pacote-raiz ou com relacao quebrada"
             exit 1
           }
           Write-Host "Pacotes, hashes, arquiteturas, versoes e SBOM conferidos." 
