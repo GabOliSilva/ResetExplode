@@ -114,11 +114,9 @@ public partial class MainWindow
             OcCheck.ErrorsSince(DateTime.Now.AddDays(-7.0)));
     }
 
-    private void UpdateOcHistory()
-    {
-        List<BenchRecord> source = _settings.BenchRecords.Where((BenchRecord r) => r.Test == "oc").ToList();
-        OcHistory.ItemsSource = source.Select((BenchRecord r) => new MeterItem($"{r.Date:dd/MM HH:mm}", r.Summary, r.Score)).ToList();
-    }
+    private void UpdateOcHistory() =>
+        OcHistory.ItemsSource = OcPresentation.HistoryItems(
+            _settings.BenchRecords, System.Globalization.CultureInfo.CurrentCulture);
 
     private async void BtnOcCheck_Click(object sender, RoutedEventArgs e)
     {
@@ -168,7 +166,7 @@ public partial class MainWindow
                 GpuGameBench gb = new GpuGameBench
                 {
                     Duration = TimeSpan.FromSeconds(30.0),
-                    AdapterName = ((_gpus.Count > 0) ? _gpus[0].Name : "")
+                    AdapterName = OcPresentation.AdapterName(_gpus.Count > 0 ? _gpus[0].Name : null)
                 };
                 _gpuBenchActive = true;
                 using (ct.Register(gb.Cancel))
@@ -180,7 +178,7 @@ public partial class MainWindow
                     }
                     else if (!gb.Cancelled)
                     {
-                        fail = "a cena de GPU falhou (" + gb.Error + ")";
+                        fail = OcPresentation.GpuSceneFailure(gb.Error);
                     }
                 }
                 _gpuBenchActive = false;
@@ -200,7 +198,7 @@ public partial class MainWindow
                         Msaa = 4,
                         Shells = 128,
                         Iterations = 48,
-                        AdapterName = ((_gpus.Count > 0) ? _gpus[0].Name : "")
+                        AdapterName = OcPresentation.AdapterName(_gpus.Count > 0 ? _gpus[0].Name : null)
                     });
                 }
                 Stopwatch sw = Stopwatch.StartNew();
@@ -218,7 +216,7 @@ public partial class MainWindow
                         stats.MaxCpu, stats.MaxGpu,
                         System.Globalization.CultureInfo.CurrentCulture);
                     // Erros de hardware só são lidos a cada 5 s (registro de eventos é caro).
-                    HardwareErrors? hardwareErrors = (int)sw.Elapsed.TotalSeconds % 5 == 0
+                    HardwareErrors? hardwareErrors = OcPresentation.ShouldPollHardware(sw.Elapsed)
                         ? OcCheck.ErrorsSince(start) : null;
                     fail = OcStabilityRules.EvaluateFailure(
                         cpu, gpu, cpuTemperature, num, stress.MemoryErrors,
