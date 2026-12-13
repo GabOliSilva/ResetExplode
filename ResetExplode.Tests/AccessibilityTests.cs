@@ -160,4 +160,11 @@ public sealed class AccessibilityTests
             s => (string?)s.Attribute("Property") == "Focusable"
                  && (string?)s.Attribute("Value") == "False");
     }
+
+    [Fact]
+    public void JanelaDeclaraIdiomaPtBr()
+    {
+        XNamespace xml = "http://www.w3.org/XML/1998/namespace";
+        Assert.Equal("pt-BR", (string?)Load("MainWindow.xaml").Root!.Attribute(xml + "lang"));
+    }
 }
