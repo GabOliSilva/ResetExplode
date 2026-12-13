@@ -167,4 +167,13 @@ public sealed class AccessibilityTests
         XNamespace xml = "http://www.w3.org/XML/1998/namespace";
         Assert.Equal("pt-BR", (string?)Load("MainWindow.xaml").Root!.Attribute(xml + "lang"));
     }
+
+    [Fact]
+    public void ListasETabelaDeSensoresTemNomeAcessivel()
+    {
+        XDocument main = Load("MainWindow.xaml");
+        Assert.Equal("Categorias de informações do sistema", AccessibleName(ByName(main, "InfoCategories")));
+        Assert.Equal("Jogos da biblioteca", AccessibleName(ByName(main, "LGameList")));
+        Assert.Equal("Tabela de sensores", AccessibleName(ByName(main, "SensorGrid")));
+    }
 }
