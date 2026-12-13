@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Windows;
@@ -1023,8 +1023,16 @@ public partial class MainWindow : Window
                                 "RESET OTIMIZA", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (r != MessageBoxResult.Yes) return;
         bool restart = _tweaks.Any(t => t.NeedsRestart && _settings.TweakBackup.ContainsKey(t.Id));
-        WindowsTweaks.RestoreAll(_tweaks, _settings);
-        foreach (var t in _tweaks) { t.Refresh(); t.Status = "Restaurado."; }
+        WindowsTweaks.RestoreResult result = WindowsTweaks.RestoreAll(_tweaks, _settings);
+        foreach (var t in _tweaks)
+        {
+            t.Refresh();
+            t.Status = result.FullSuccess ? "Restaurado." : "Verifique a restauração.";
+        }
+        if (!result.FullSuccess)
+            MessageBox.Show("Nem todos os ajustes puderam ser restaurados. O backup foi preservado.\n\n" +
+                            string.Join("\n", result.Failed),
+                            "RESET OTIMIZA", MessageBoxButton.OK, MessageBoxImage.Warning);
         if (restart) MessageBox.Show("Alguns ajustes só voltam ao original depois de reiniciar o PC.", "RESET OTIMIZA");
     }
 

@@ -65,3 +65,22 @@ public sealed class BottleneckTests
         Assert.Equal(Limiter.Capped, sample.Classify());
     }
 }
+
+public sealed class RestoreAllTests
+{
+    [Fact]
+    public void RestoreAll_FalhaParcial_PreservaBackup()
+    {
+        var settings = new AppSettings();
+        settings.TweakBackup["x"] = "original";
+        var tweak = new Tweak
+        {
+            Id = "x",
+            Title = "Teste",
+            Restore = _ => throw new InvalidOperationException("falha simulada"),
+        };
+        WindowsTweaks.RestoreResult result = WindowsTweaks.RestoreAll(new[] { tweak }, settings, _ => { });
+        Assert.False(result.FullSuccess);
+        Assert.True(settings.TweakBackup.ContainsKey("x"));
+    }
+}

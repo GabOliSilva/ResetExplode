@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
@@ -134,12 +134,33 @@ public static class WindowsTweaks
     };
 
     /// <summary>Desfaz tudo que foi alterado pelo app (valores guardados antes da primeira alteração).</summary>
-    public static void RestoreAll(IEnumerable<Tweak> tweaks, AppSettings s)
+    public sealed record RestoreResult(IReadOnlyList<string> Restored, IReadOnlyList<string> Failed)
     {
-        foreach (var t in tweaks)
-            try { t.Restore(s); } catch { }
-        s.TweakBackup.Clear();
-        s.Save();
+        public bool FullSuccess => Failed.Count == 0;
+    }
+
+    public static RestoreResult RestoreAll(IEnumerable<Tweak> tweaks, AppSettings s, Action<AppSettings>? save = null)
+    {
+        var restored = new List<string>();
+        var failed = new List<string>();
+        foreach (Tweak tweak in tweaks)
+        {
+            try
+            {
+                tweak.Restore(s);
+                restored.Add(tweak.Id);
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                failed.Add($"{tweak.Title}: {ex.Message}");
+            }
+        }
+        if (failed.Count == 0)
+            s.TweakBackup.Clear();
+        // Em falha parcial o backup inteiro é preservado: apagar só parte dele
+        // exigiria mapear cada chave ao tweak e poderia perder o valor original.
+        (save ?? (settings => settings.Save()))(s);
+        return new RestoreResult(restored, failed);
     }
 
     // ------------------------------------------------------------------ registro

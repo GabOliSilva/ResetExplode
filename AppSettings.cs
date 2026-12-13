@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -97,20 +97,75 @@ public sealed class AppSettings
         }
     }
 
+    /// <summary>Aviso de recuperação/perda ao carregar; a interface deve mostrá-lo.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? LoadWarning { get; private set; }
+
     public static AppSettings Load()
     {
+        if (!File.Exists(FilePath))
+            return new AppSettings();
         try
         {
-            if (File.Exists(FilePath))
-                return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath)) ?? new AppSettings();
+            return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath))
+                ?? throw new JsonException("Configurações vazias.");
         }
-        catch { }
-        return new AppSettings();
+        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
+        {
+            string backup = FilePath + ".bak";
+            try
+            {
+                if (File.Exists(backup) &&
+                    JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(backup)) is AppSettings recuperado)
+                {
+                    recuperado.LoadWarning =
+                        "As configurações estavam corrompidas e foram recuperadas da cópia de segurança.";
+                    return recuperado;
+                }
+            }
+            catch (Exception backupEx) when (backupEx is JsonException or IOException or UnauthorizedAccessException)
+            {
+                // Cai para preservar o arquivo corrompido abaixo.
+            }
+            try
+            {
+                File.Copy(FilePath,
+                    FilePath + ".corrompido-" + DateTime.Now.ToString("yyyyMMdd-HHmmss"), overwrite: false);
+            }
+            catch (Exception copyEx) when (copyEx is IOException or UnauthorizedAccessException)
+            {
+                // O aviso abaixo continua obrigatório mesmo sem preservar cópia.
+            }
+            return new AppSettings
+            {
+                LoadWarning = "As configurações estavam corrompidas e não puderam ser recuperadas. " +
+                              "Uma cópia foi preservada para diagnóstico quando possível.",
+            };
+        }
     }
 
     public void Save()
     {
         Directory.CreateDirectory(Folder);
-        File.WriteAllText(FilePath, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+        string json = JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true });
+        string temp = FilePath + ".tmp-" + Guid.NewGuid().ToString("N");
+        try
+        {
+            using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                byte[] bytes = Encoding.UTF8.GetBytes(json);
+                stream.Write(bytes, 0, bytes.Length);
+                stream.Flush(flushToDisk: true);
+            }
+            if (File.Exists(FilePath))
+                File.Replace(temp, FilePath, FilePath + ".bak", ignoreMetadataErrors: true);
+            else
+                File.Move(temp, FilePath);
+        }
+        finally
+        {
+            if (File.Exists(temp))
+                File.Delete(temp);
+        }
     }
 }
