@@ -121,6 +121,8 @@ public sealed class DistributionTests
         Assert.Equal(1, publicar.Split("contents: write").Length - 1);
         Assert.Contains("needs: build", publicar);
         Assert.Contains("pacotes-release", publicar);
+        Assert.Contains("simulacao-release:", publicar);
+        Assert.Contains("if: inputs.modo == 'simular'", publicar);
         Assert.Contains("Reconferir hashes antes de publicar", publicar);
     }
 
