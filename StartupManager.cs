@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.IO;
 using Microsoft.Win32;
 
@@ -72,7 +72,7 @@ public static class StartupManager
                 });
             }
         }
-        catch { }
+        catch (Exception ex) { AppLog.Warn("inicializacao", "Falha ao ler uma fonte de programas da inicialização (registro).", ex); }
     }
 
     private static void ReadFolder(List<StartupEntry> list, string folder, bool machine, string source)
@@ -95,7 +95,7 @@ public static class StartupManager
                 });
             }
         }
-        catch { }
+        catch (Exception ex) { AppLog.Warn("inicializacao", "Falha ao ler uma fonte de programas da inicialização (pasta).", ex); }
     }
 
     // ----- ativar / desativar (StartupApproved, como o Gerenciador de Tarefas) -----

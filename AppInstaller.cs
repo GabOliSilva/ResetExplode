@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.CompilerServices;
@@ -79,7 +79,7 @@ public static class AppInstaller
                     if (k?.GetValue("DisplayName") is string n && !string.IsNullOrWhiteSpace(n)) names.Add(n.Trim());
                 }
             }
-            catch { }
+            catch (Exception ex) { AppLog.Warn("apps", "Falha ao ler aplicativos instalados de uma fonte do registro.", ex); }
         }
         return names;
     }
