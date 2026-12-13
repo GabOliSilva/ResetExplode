@@ -206,7 +206,18 @@ internal static class HelperPipe
             }
             if (frame == null)
                 return atendidas;
-            string reply = HandleFrame(key, frame);
+            Task<string> leitura = Task.Run(() => HandleFrame(key, frame), cancellation);
+            Task concluida = await Task.WhenAny(
+                leitura, Task.Delay(TimeSpan.FromSeconds(10), cancellation)).ConfigureAwait(false);
+            if (concluida != leitura)
+            {
+                // Leitura sincrona travada nao pode manter Helper elevado orfao:
+                // responde erro explicito e encerra a sessao/processo.
+                await WriteFrameAsync(server, "erro:sensores:timeout", cancellation)
+                    .ConfigureAwait(false);
+                return atendidas;
+            }
+            string reply = await leitura.ConfigureAwait(false);
             await WriteFrameAsync(server, reply, cancellation).ConfigureAwait(false);
             atendidas++;
         }
@@ -226,12 +237,20 @@ internal static class HelperPipe
         HelperRequest? request = HelperRequestParser.Parse(payload);
         if (request == null)
             return "erro:allowlist";
-        return request.Operation switch
+        if (request.Operation == HelperOperation.Ping)
+            return "pong";
+        if (request.Operation != HelperOperation.ReadCpuSensors)
+            return "erro:nao-integrado";
+        try
         {
-            HelperOperation.Ping => "pong",
-            HelperOperation.ReadCpuSensors => CpuSensors.Serialize(CpuSensors.Read()),
-            _ => "erro:nao-integrado",
-        };
+            return CpuSensors.Serialize(CpuSensors.Read());
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // Falha de leitura vira resposta explicita com o tipo do erro e nao
+            // mata a sessao silenciosamente; o App limpa a leitura e degrada.
+            return "erro:sensores:" + ex.GetType().Name;
+        }
     }
 
     /// <summary>Cliente mínimo para o experimento/testes.</summary>

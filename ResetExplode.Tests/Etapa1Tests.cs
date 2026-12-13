@@ -327,3 +327,63 @@ public sealed class RelatorioCsvTests
         Assert.Contains("cpu.temp;;C;nao", csv);
     }
 }
+
+public sealed class HelperSensorReadingTests
+{
+    [Fact]
+    public void Parse_IndisponivelLimpaValorAnterior()
+    {
+        long agora = System.Diagnostics.Stopwatch.GetTimestamp();
+        var leitura = global::ResetExplode.HelperSensorReading.Parse(
+            "cpu.core.tdie=indisponivelC;cpu.package=indisponivelW", agora);
+        Assert.NotNull(leitura);
+        Assert.Null(leitura!.TemperaturaFresca(agora));
+        Assert.Null(leitura.PotenciaFresca(agora));
+    }
+
+    [Fact]
+    public void LeituraAntiga_ExpiraENaoViraAtual()
+    {
+        long agora = System.Diagnostics.Stopwatch.GetTimestamp();
+        var leitura = global::ResetExplode.HelperSensorReading.Parse(
+            "cpu.core.tdie=57.1C;cpu.package=32.8W", agora);
+        Assert.NotNull(leitura);
+        Assert.Equal(57.1f, leitura!.TemperaturaFresca(agora));
+        long depois = agora + 7 * System.Diagnostics.Stopwatch.Frequency;
+        Assert.Null(leitura.TemperaturaFresca(depois));
+        Assert.Null(leitura.PotenciaFresca(depois));
+    }
+
+    [Fact]
+    public void Parse_ErroDoHelperNaoViraLeitura()
+    {
+        Assert.Null(global::ResetExplode.HelperSensorReading.Parse(
+            "erro:sensores", System.Diagnostics.Stopwatch.GetTimestamp()));
+    }
+}
+
+
+public sealed class HelperSensorReadingIntelTests
+{
+    [Fact]
+    public void PackageTemperaturaEPotencia_NaoConfundeUnidade()
+    {
+        long agora = System.Diagnostics.Stopwatch.GetTimestamp();
+        var leitura = global::ResetExplode.HelperSensorReading.Parse(
+            "cpu.package=61.0C;cpu.package=65.0W", agora);
+        Assert.NotNull(leitura);
+        Assert.Equal(61.0f, leitura!.TemperaturaFresca(agora));
+        Assert.Equal(65.0f, leitura.PotenciaFresca(agora));
+    }
+
+    [Fact]
+    public void ValoresNaoFisicos_ViramIndisponiveis()
+    {
+        long agora = System.Diagnostics.Stopwatch.GetTimestamp();
+        var leitura = global::ResetExplode.HelperSensorReading.Parse(
+            "cpu.core.tdie=NaNC;cpu.package=0W", agora);
+        Assert.NotNull(leitura);
+        Assert.Null(leitura!.TemperaturaFresca(agora));
+        Assert.Null(leitura.PotenciaFresca(agora));
+    }
+}

@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Windows;
@@ -14,10 +14,14 @@ namespace ResetExplode;
 public partial class MainWindow : Window
 {
     private readonly SensorMonitor _monitor;
-    private float? _helperCpuTemp;
-    private float? _helperCpuPower;
-    private float? CpuTempEfetiva => _monitor.CpuTemperature ?? _helperCpuTemp;
-    private float? CpuPowerEfetiva => _monitor.CpuPower ?? _helperCpuPower;
+    private HelperSession? _helperSession;
+    private HelperSensorReading? _helperReading;
+    private bool _monitorandoHelper;
+    private bool _corrigindoSensores;
+    private float? CpuTempEfetiva => _monitor.CpuTemperature ??
+        _helperReading?.TemperaturaFresca(System.Diagnostics.Stopwatch.GetTimestamp());
+    private float? CpuPowerEfetiva => _monitor.CpuPower ??
+        _helperReading?.PotenciaFresca(System.Diagnostics.Stopwatch.GetTimestamp());
     private readonly DispatcherTimer _timer;
     private readonly ICollectionView _view;
     private string? _category;   // filtro por chip (null = todos)
@@ -139,6 +143,8 @@ public partial class MainWindow : Window
             UnregisterHotKey(new System.Windows.Interop.WindowInteropHelper(this).Handle, HotkeyId);
             ShutdownInteg();
             _launchCts?.Cancel();
+            _helperSession?.Dispose();
+            _helperSession = null;
             _monitor.Dispose();
         };
     }
@@ -200,7 +206,7 @@ public partial class MainWindow : Window
     {
         if (!_monitor.IsOpen) return; // ainda detectando: não acusar falta de sensor antes da hora
         var p = _monitor.DiagnoseCpuSensors();
-        bool viaHelper = _helperCpuTemp != null;
+        bool viaHelper = _helperReading?.TemperaturaFresca(System.Diagnostics.Stopwatch.GetTimestamp()) != null;
         CpuSensorWarn.Visibility = p == SensorMonitor.CpuSensorProblem.None || viaHelper
             ? Visibility.Collapsed : Visibility.Visible;
         CpuSensorWarnText.Text = p switch
@@ -212,35 +218,105 @@ public partial class MainWindow : Window
         };
     }
 
+    private bool AplicarSensoresHelper(string resposta)
+    {
+        _helperReading = HelperSensorReading.Parse(resposta, System.Diagnostics.Stopwatch.GetTimestamp());
+        return _helperReading != null;
+    }
+
+    private async Task MonitorarHelperAsync(HelperSession sessao)
+    {
+        if (_monitorandoHelper)
+            return;
+        _monitorandoHelper = true;
+        try
+        {
+            while (ReferenceEquals(_helperSession, sessao))
+            {
+                await Task.Delay(TimeSpan.FromSeconds(2));
+                try
+                {
+                    using var cts = new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(10));
+                    string? resposta = await sessao.RequestAsync("ReadCpuSensors", cts.Token);
+                    if (resposta == null || !AplicarSensoresHelper(resposta))
+                        break;
+                    UpdateCpuSensorWarning();
+                    UpdateDashComponents();
+                }
+                catch (Exception ex) when (ex is System.IO.IOException
+                    or OperationCanceledException or ObjectDisposedException)
+                {
+                    break;
+                }
+            }
+        }
+        finally
+        {
+            _monitorandoHelper = false;
+            bool encerrado = await sessao.DisposeAsync();
+            if (ReferenceEquals(_helperSession, sessao))
+            {
+                _helperSession = null;
+                _helperReading = null;
+                UpdateCpuSensorWarning();
+                UpdateDashComponents();
+                if (!encerrado)
+                    StatusText.Text = "Helper encerrando; sensores indisponiveis ate nova leitura.";
+            }
+        }
+    }
+
     private async void BtnFixCpuSensors_Click(object sender, RoutedEventArgs e)
     {
         var p = _monitor.DiagnoseCpuSensors();
         string why = SensorMonitor.Explain(p);
         if (p == SensorMonitor.CpuSensorProblem.NotElevated)
         {
-            // App sem elevacao (I-1): quem le e o Helper elevado sob demanda.
-            using var cts = new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(30));
-            string? resposta = await HelperClient.RequestAsync("ReadCpuSensors", cts.Token);
-            if (resposta == null)
+            if (_corrigindoSensores || _monitorandoHelper)
+                return;
+            _corrigindoSensores = true;
+            try
             {
-                MessageBox.Show("O Helper nao respondeu (UAC recusado ou Helper ausente). Sensores seguem indisponiveis, sem inventar valor.",
+                using var cts = new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(30));
+                _helperSession ??= await HelperSession.StartAsync(cts.Token);
+                HelperSession? sessao = _helperSession;
+                string? resposta = sessao == null
+                    ? null
+                    : await sessao.RequestAsync("ReadCpuSensors", cts.Token);
+                if (sessao == null || resposta == null || !AplicarSensoresHelper(resposta))
+                {
+                    if (sessao != null && ReferenceEquals(_helperSession, sessao))
+                        _helperSession = null;
+                    if (sessao != null) await sessao.DisposeAsync();
+                    _helperReading = null;
+                    UpdateCpuSensorWarning();
+                    MessageBox.Show("O Helper nao respondeu (UAC recusado ou Helper ausente). Sensores seguem indisponiveis, sem inventar valor.",
+                        "RESET EXPLODE", MessageBoxButton.OK, MessageBoxImage.Information);
+                    return;
+                }
+                UpdateCpuSensorWarning();
+                UpdateDashComponents();
+                _ = MonitorarHelperAsync(sessao);
+                return;
+            }
+            catch (Exception ex) when (ex is System.IO.IOException
+                or OperationCanceledException or ObjectDisposedException)
+            {
+                HelperSession? sessao = _helperSession;
+                _helperSession = null;
+                _helperReading = null;
+                if (sessao != null)
+                    await sessao.DisposeAsync();
+                UpdateCpuSensorWarning();
+                UpdateDashComponents();
+                MessageBox.Show("O Helper nao respondeu. Sensores seguem indisponiveis, sem inventar valor.",
                     "RESET EXPLODE", MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
-            foreach (string item in resposta.Split(';'))
+            finally
             {
-                string[] kv = item.Split('=', 2);
-                if (kv.Length != 2) continue;
-                string numero = kv[1].TrimEnd('C', 'W', '%');
-                if (!float.TryParse(numero, System.Globalization.NumberStyles.Float,
-                        System.Globalization.CultureInfo.InvariantCulture, out float valor))
-                    continue;
-                if (kv[0].Contains("tdie") || kv[0].Contains("tctl")) _helperCpuTemp = valor;
-                if (kv[0].Contains("package")) _helperCpuPower = valor;
+                _corrigindoSensores = false;
             }
-            CpuSensorWarn.Visibility = Visibility.Collapsed;
-            UpdateDashComponents();
-            return;
         }
         if (p != SensorMonitor.CpuSensorProblem.PawnIOMissing)
         {
