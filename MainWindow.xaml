@@ -120,7 +120,7 @@
 
             <!-- ===== Barra de título (marca + página atual + botões da janela) ===== -->
             <StackPanel Grid.ColumnSpan="2" Orientation="Horizontal" Margin="30,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center">
-                <Image x:Name="TitleLogo" Source="Assets/logo.png" Width="22" Height="22" Margin="0,0,12,0" VerticalAlignment="Center"
+                <Image x:Name="TitleLogo" Source="Assets/logo.png" Width="22" Height="22" Margin="0,0,12,0" VerticalAlignment="Center" AutomationProperties.Name="" AutomationProperties.HelpText="Logotipo decorativo do RESET EXPLODE"
                        RenderOptions.BitmapScalingMode="HighQuality"/>
                 <TextBlock Text="RESET" FontWeight="Bold" FontSize="13" VerticalAlignment="Center"/>
                 <TextBlock Text=" EXPLODE" FontWeight="Light" FontSize="13" VerticalAlignment="Center"/>
@@ -1701,7 +1701,7 @@
                                     <Viewbox Stretch="Uniform">
                                         <Grid Width="960" Height="540">
                                             <Image x:Name="BenchImage" Width="960" Height="540" RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="Cena do benchmark de CPU" AutomationProperties.HelpText="O estado e o resultado aparecem no texto abaixo da cena."/>
-                                            <Canvas x:Name="BenchBuckets" Width="960" Height="540"/>
+                                            <Canvas x:Name="BenchBuckets" Width="960" Height="540" AutomationProperties.Name="Gráfico de distribuição de frametime do benchmark de CPU" AutomationProperties.HelpText="Os valores do benchmark estão nos textos acima do gráfico."/>
                                             <TextBlock x:Name="BenchIdle" Text="Pressione INICIAR para renderizar a cena"
                                                        Foreground="{DynamicResource Faint}" FontSize="22" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                         </Grid>
