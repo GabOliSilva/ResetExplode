@@ -87,7 +87,7 @@ public sealed class RestoreAllTests
 
 public sealed class GuardasContencaoTests
 {
-    private static string Raiz()
+    public static string RaizPublica()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir != null && !File.Exists(Path.Combine(dir.FullName, "Nvml.cs")))
@@ -98,7 +98,7 @@ public sealed class GuardasContencaoTests
     [Fact]
     public void Nvml_NaoDeclaraEscritaDeHardware()
     {
-        string fonte = File.ReadAllText(Path.Combine(Raiz(), "Nvml.cs"));
+        string fonte = File.ReadAllText(Path.Combine(RaizPublica(), "Nvml.cs"));
         Assert.DoesNotContain("nvmlDeviceSet", fonte);
         Assert.DoesNotContain("nvmlDeviceReset", fonte);
     }
@@ -106,7 +106,7 @@ public sealed class GuardasContencaoTests
     [Fact]
     public void Corsair_DllSemAssinatura_NaoEhAceita()
     {
-        string fonte = File.ReadAllText(Path.Combine(Raiz(), "CorsairSdkInstaller.cs"));
+        string fonte = File.ReadAllText(Path.Combine(RaizPublica(), "CorsairSdkInstaller.cs"));
         Assert.DoesNotContain("0x800B0100", fonte);
         Assert.Contains("WTD_REVOKE_WHOLECHAIN", fonte);
     }
@@ -124,5 +124,17 @@ public sealed class RelatorioTests
         Assert.Equal("Computador", data.Machine);
         Assert.Contains("sensor", ReportBuilder.Csv(data));
         Assert.DoesNotContain(Environment.MachineName, ReportBuilder.Json(data));
+    }
+}
+
+public sealed class PrivilegioTests
+{
+    [Fact]
+    public void Manifest_AppPrincipalSemAdministrador()
+    {
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string manifest = File.ReadAllText(Path.Combine(raiz, "app.manifest"));
+        Assert.Contains("asInvoker", manifest);
+        Assert.DoesNotContain("requireAdministrator", manifest);
     }
 }
