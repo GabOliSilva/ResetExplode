@@ -99,3 +99,24 @@ Pendente: validação visual/UAC no PC de Gabriel quando conveniente. Próximas
 frentes: seguir a modularização gradual (histórico de benchmarks/catálogo na
 interface, overlay, integração), produto e distribuição manual verificável.
 Sem release automática.
+
+Modularização 53: apresentação do histórico fora da janela (filtro, resumo,
+linhas, navegação das recomendações com guarda). Modularização 54: linhas do
+overlay como função pura a partir de um snapshot de leituras, com
+predefinições e seleção ordenada. Modularização 55: histórico de benchmarks
+(CPU, por teste e ray tracing comparável só no mesmo preset+resolução) e
+corte de 10 registros por teste; fração da barra sem NaN. Modularização 56:
+diff de dispositivos USB (entrou/saiu, composto, supressão por evento de
+volume) com correções de caixa do InstanceId e relógio. Modularização 57:
+regras de falha do verificador de estabilidade OC na ordem de prioridade.
+Modularização 58: quadro de iluminação (cor por efeito, sensor ao vivo) e
+política de reenvio. Modularização 59: matemática do gráfico e dos anéis do
+painel, sem coordenadas NaN. Modularização 60: eventos recentes do painel
+(salvos + sessão). Modularização 61: geometria dos gráficos de temperatura e
+de frametime. Modularização 62: apresentação do gargalo (equilíbrio
+logarítmico, medidores, sessão) e filtro de busca ordinal. Modularização 63:
+argumentos extras do launcher por tokens e regras de seleção de apps.
+Modularização 64: benchmarks do relatório e textos da inicialização.
+Pendente: validação visual/UAC no PC de Gabriel quando conveniente. Próximas
+frentes: produto (guia de OC, páginas restantes), distribuição manual
+verificável e validação no PC. Sem release automática.
