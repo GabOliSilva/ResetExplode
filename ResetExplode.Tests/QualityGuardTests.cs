@@ -222,4 +222,19 @@ public sealed class QualityGuardTests
         Assert.Contains("session.Source.AllEvents -= OnEvent", frame);
         Assert.Contains("_thread?.Join(TimeSpan.FromSeconds(2))", frame);
     }
+
+    [Fact]
+    public void ParadaDeStress_RespeitaTimeoutDoJoin()
+    {
+        // Join ignorado liberava Start com thread antiga viva; coleta
+        // concorrente de discos/bateria podia aplicar resultado velho.
+        string raiz = GuardasContencaoTests.RaizPublica();
+        Assert.Contains("allJoined &= t.Join(2000)",
+            File.ReadAllText(Path.Combine(raiz, "StressTester.cs")));
+        Assert.Contains("if (_thread.Join(3000)) _thread = null;",
+            File.ReadAllText(Path.Combine(raiz, "GpuBurn.cs")));
+        string janela = File.ReadAllText(Path.Combine(raiz, "MainWindow.xaml.cs"));
+        Assert.Contains("generation != _drivesGeneration", janela);
+        Assert.Contains("if (_batteryBusy) return;", janela);
+    }
 }
