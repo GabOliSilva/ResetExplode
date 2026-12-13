@@ -262,3 +262,30 @@ public sealed class CpuSensorsTests
         Assert.Contains("cpu.power=65.0W", texto);
     }
 }
+
+public sealed class GuardasTests
+{
+    private static string Raiz()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir != null && !File.Exists(Path.Combine(dir.FullName, "Nvml.cs")))
+            dir = dir.Parent;
+        return dir?.FullName ?? throw new InvalidOperationException("Raiz nao encontrada.");
+    }
+
+    [Fact]
+    public void Nvml_SemEscritaDeHardware_I3()
+    {
+        string fonte = File.ReadAllText(Path.Combine(Raiz(), "Nvml.cs"));
+        Assert.DoesNotContain("nvmlDeviceSet", fonte);
+        Assert.DoesNotContain("nvmlDeviceReset", fonte);
+    }
+
+    [Fact]
+    public void App_AsInvoker_I1()
+    {
+        string manifesto = File.ReadAllText(Path.Combine(Raiz(), "app.manifest"));
+        Assert.Contains("asInvoker", manifesto);
+        Assert.DoesNotContain("requireAdministrator", manifesto);
+    }
+}
