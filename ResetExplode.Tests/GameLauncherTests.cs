@@ -1,0 +1,73 @@
+using Xunit;
+
+namespace ResetExplode.Tests;
+
+/// <summary>
+/// Lançador de jogos: montagem dos argumentos por engine e escolha do
+/// executável principal na pasta. Não inicia jogo nem grava o registro.
+/// </summary>
+public sealed class GameLauncherTests
+{
+    [Theory]
+    [InlineData("unity", "full", "1920x1080", 0, "-screen-fullscreen 1 -screen-width 1920 -screen-height 1080")]
+    [InlineData("unity", "window", "default", 0, "-screen-fullscreen 0")]
+    [InlineData("unity", "borderless", "1280x720", 0, "-popupwindow -screen-width 1280 -screen-height 720")]
+    [InlineData("unreal", "full", "2560x1440", 0, "-fullscreen -ResX=2560 -ResY=1440")]
+    [InlineData("unreal", "borderless", "default", 0, "-windowed")]
+    [InlineData("source", "full", "1920x1080", 240, "-fullscreen -w 1920 -h 1080 -freq 240")]
+    [InlineData("source", "borderless", "default", 0, "-windowed -noborder")]
+    [InlineData("source", "default", "default", 0, "")]
+    public void BuildArgs_PorEngine(string style, string winMode, string res, int hz, string expected)
+    {
+        var profile = new GameProfile { Style = style, WinMode = winMode, Res = res, Hz = hz };
+        Assert.Equal(expected, GameLauncher.BuildArgs(profile));
+    }
+
+    [Fact]
+    public void BuildArgs_ResolucaoInvalidaIgnoradaEExtraAnexado()
+    {
+        var profile = new GameProfile
+        {
+            Style = "source", WinMode = "full", Res = "1920X1080", Extra = "  -novid  ",
+        };
+        // "1920X1080" (X maiúsculo) não casa com o padrão: resolução fica de fora, sem quebrar.
+        Assert.Equal("-fullscreen -novid", GameLauncher.BuildArgs(profile));
+    }
+
+    [Fact]
+    public void FindMainExe_PrefereNomeParecidoComOJogo()
+    {
+        string dir = Directory.CreateDirectory(
+            Path.Combine(Path.GetTempPath(), "reset-explode-test-" + Guid.NewGuid().ToString("N"))).FullName;
+        try
+        {
+            File.WriteAllBytes(Path.Combine(dir, "MeuJogo.exe"), new byte[10]);
+            File.WriteAllBytes(Path.Combine(dir, "outro.exe"), new byte[10000]);
+            File.WriteAllBytes(Path.Combine(dir, "unins000.exe"), new byte[20000]);
+            Assert.Equal(Path.Combine(dir, "MeuJogo.exe"), GameLauncher.FindMainExe(dir, "Meu Jogo"));
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Fact]
+    public void FindMainExe_SemParecidoPegaOMaiorEIgorandoAuxiliares()
+    {
+        string dir = Directory.CreateDirectory(
+            Path.Combine(Path.GetTempPath(), "reset-explode-test-" + Guid.NewGuid().ToString("N"))).FullName;
+        try
+        {
+            File.WriteAllBytes(Path.Combine(dir, "pequeno.exe"), new byte[10]);
+            File.WriteAllBytes(Path.Combine(dir, "grande.exe"), new byte[5000]);
+            File.WriteAllBytes(Path.Combine(dir, "EasyAntiCheat.exe"), new byte[9000]);
+            Assert.Equal(Path.Combine(dir, "grande.exe"), GameLauncher.FindMainExe(dir, "Jogo Sem Relação"));
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Fact]
+    public void FindMainExe_PastaInexistenteOuVaziaRetornaNulo()
+    {
+        Assert.Null(GameLauncher.FindMainExe(
+            Path.Combine(Path.GetTempPath(), "reset-explode-nao-existe-" + Guid.NewGuid().ToString("N")), "Jogo"));
+    }
+}
