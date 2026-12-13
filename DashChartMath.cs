@@ -1,0 +1,115 @@
+using System.Globalization;
+
+namespace ResetExplode;
+
+/// <summary>
+/// Matemática pura do gráfico do painel e dos anéis concêntricos: escala,
+/// coordenadas, rótulos de tempo, variação no período e fim do arco.
+/// Sem UI: a janela só desenha com os números retornados. Valores não
+/// finitos de sensor são ignorados na escala e caem na base do gráfico.
+/// </summary>
+internal static class DashChartMath
+{
+    /// <summary>Escala vertical do gráfico.</summary>
+    internal readonly record struct Scale(double YMin, double YMax);
+
+    /// <summary>Unidade exibida da métrica ("temp" é o padrão).</summary>
+    internal static string Unit(string? metric) => metric switch
+    {
+        "load" => " %",
+        "power" => " W",
+        _ => " °C",
+    };
+
+    /// <summary>Nome exibido da métrica ("temp" é o padrão).</summary>
+    internal static string Name(string? metric) => metric switch
+    {
+        "load" => "CARGA",
+        "power" => "CONSUMO",
+        _ => "TEMPERATURA",
+    };
+
+    /// <summary>
+    /// Escala por métrica: temperatura de 20 até pelo menos 90 (ou maior
+    /// leitura + 5), carga fixa 0–100, consumo até pelo menos 50 W (ou
+    /// maior leitura × 1,2).
+    /// </summary>
+    internal static Scale ScaleFor(string? metric, IReadOnlyList<double> values)
+    {
+        double? max = values.Where(double.IsFinite).Select(v => (double?)v).Max();
+        return metric switch
+        {
+            "load" => new Scale(0, 100),
+            "power" => new Scale(0, Math.Max(50, max is double p ? p * 1.2 : 50)),
+            _ => new Scale(20, Math.Max(90, max is double t ? t + 5 : 90)),
+        };
+    }
+
+    /// <summary>
+    /// X da amostra i: janela parcial alinhada à direita (a amostra mais
+    /// recente fica sempre na borda direita do gráfico).
+    /// </summary>
+    internal static double X(int index, int count, int range, double left, double plotWidth)
+    {
+        double step = plotWidth / Math.Max(1, range - 1);
+        return left + step * index + step * (range - count);
+    }
+
+    /// <summary>Y de um valor, limitado à escala; não finito cai na base.</summary>
+    internal static double Y(double value, Scale scale, double top, double plotHeight)
+    {
+        double v = double.IsFinite(value) ? Math.Clamp(value, scale.YMin, scale.YMax) : scale.YMin;
+        return top + plotHeight * (1 - (v - scale.YMin) / (scale.YMax - scale.YMin));
+    }
+
+    /// <summary>Valor da linha de grade k (0, 1 ou 2): base, meio e topo.</summary>
+    internal static double GridValue(Scale scale, int k) =>
+        scale.YMin + (scale.YMax - scale.YMin) * k / 2;
+
+    /// <summary>Rótulos do eixo de tempo: início, meio e "agora".</summary>
+    internal static string[] TimeLabels(int range) => new[]
+    {
+        range >= 60 ? $"-{range / 60} min" : $"-{range} s",
+        range >= 120 ? $"-{range / 120} min" : $"-{range / 2} s",
+        "agora",
+    };
+
+    /// <summary>
+    /// Variação da CPU no período ("+3,5 °C em 5 min") ou o estado da coleta
+    /// quando ainda não há leitura comparável.
+    /// </summary>
+    internal static string DeltaText(float? current, float? first, string? metric,
+                                     int range, CultureInfo culture)
+    {
+        if (current is float a && first is float b)
+        {
+            string delta = (a - b).ToString("0.#", culture);
+            string period = range >= 60 ? $"{range / 60} min" : $"{range} s";
+            return $"{(a - b >= 0 ? "+" : "")}{delta}{Unit(metric)} em {period}";
+        }
+        return current == null && metric != "load"
+            ? "sem leitura da CPU (veja o aviso no menu)"
+            : "coletando…";
+    }
+
+    /// <summary>Fração de uso 0..1 a partir de usado/total; total inválido rende 0.</summary>
+    internal static double UsageFraction(double used, double total) =>
+        double.IsFinite(used) && double.IsFinite(total) && total > 0
+            ? Math.Clamp(used / total, 0, 1)
+            : 0;
+
+    /// <summary>
+    /// Ponto final e arco maior do anel de uso (começa no topo, sentido
+    /// horário). Fração até 0,1% não desenha arco; 100% para em 99,99%
+    /// para o arco não fechar sobre si mesmo.
+    /// </summary>
+    internal static (double EndX, double EndY, bool LargeArc)? RingArcEnd(
+        double frac, double cx, double cy, double r)
+    {
+        if (!double.IsFinite(frac)) return null;
+        frac = Math.Clamp(frac, 0, 0.9999);
+        if (frac <= 0.001) return null;
+        double a = frac * 2 * Math.PI;
+        return (cx + r * Math.Sin(a), cy - r * Math.Cos(a), frac > 0.5);
+    }
+}
