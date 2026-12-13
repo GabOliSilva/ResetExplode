@@ -1,0 +1,65 @@
+# Fixtures do montar-pacotes.ps1: zips com conjunto exato, notas só da
+# seção atual e recusas (documento/exe ausente, seção de outra versão).
+# Roda no CI.
+$ErrorActionPreference = "Stop"
+$script = Join-Path $PSScriptRoot "montar-pacotes.ps1"
+$falhas = 0
+
+function Nova-Fixture([string]$Novidades) {
+  $pasta = Join-Path ([System.IO.Path]::GetTempPath()) ("re-mont-" + [guid]::NewGuid().ToString("N"))
+  New-Item -ItemType Directory -Path (Join-Path $pasta "dist") -Force | Out-Null
+  New-Item -ItemType Directory -Path (Join-Path $pasta "dist32") -Force | Out-Null
+  "exe64" | Out-File (Join-Path $pasta "dist/ResetExplode.exe") -Encoding ascii
+  "exe86" | Out-File (Join-Path $pasta "dist32/ResetExplode.exe") -Encoding ascii
+  foreach ($doc in @("LEIA-ME.txt", "LICENSE", "THIRD-PARTY-NOTICES.txt", "PRIVACY.md")) {
+    "doc $doc" | Out-File (Join-Path $pasta $doc) -Encoding ascii
+  }
+  $Novidades | Out-File (Join-Path $pasta "NOVIDADES.md") -Encoding utf8
+  return $pasta
+}
+
+function Caso([string]$Nome, [int]$Esperado, [string]$Pasta) {
+  $saida = & pwsh -NoProfile -File $script -Versao "0.17.0" -Curta "0.17" `
+    -Sha "abc123" -Raiz $Pasta 2>&1 | Out-String
+  if ($LASTEXITCODE -ne $Esperado) {
+    Write-Host "::error title=Fixture falhou::$Nome - esperado exit $Esperado, veio $LASTEXITCODE. Saida: $saida"
+    $script:falhas++
+  } else { Write-Host "OK $Nome (exit $Esperado)" }
+}
+
+$novidades = "## Novidades da v0.17`n`n- item atual`n`n## Novidades da v0.16`n`n- item antigo`n"
+$p = Nova-Fixture $novidades
+Caso "montar aceita" 0 $p
+Caso "montar de novo aceita (Force)" 0 $p
+$notas = Get-Content (Join-Path $p "NOTAS-RELEASE.md") -Raw
+if ($notas -notmatch "item atual" -or $notas -match "item antigo" -or
+    $notas -notmatch "Versao 0\.17\.0 - commit abc123") {
+  Write-Host "::error title=Fixture falhou::notas incorretas: $notas"
+  $falhas++
+} else { Write-Host "OK notas so da secao atual" }
+
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$zip = [System.IO.Compression.ZipFile]::OpenRead((Join-Path $p "ResetExplode-x86.zip"))
+try {
+  $nomes = @($zip.Entries | ForEach-Object { $_.FullName } | Sort-Object)
+  $esperado = @("LEIA-ME.txt", "LICENSE.txt", "PRIVACY.md", "ResetExplode-x86.exe", "THIRD-PARTY-NOTICES.txt") | Sort-Object
+  if (($nomes -join ",") -ne ($esperado -join ",")) {
+    Write-Host "::error title=Fixture falhou::zip x86 contem $($nomes -join ', ')"
+    $falhas++
+  } else { Write-Host "OK zip x86 com conjunto exato" }
+} finally { $zip.Dispose() }
+Remove-Item $p -Recurse -Force -ErrorAction SilentlyContinue
+
+# Seção da v0.170 não pode satisfazer a v0.17.
+$p2 = Nova-Fixture "## Novidades da v0.170`n`n- outra versao`n"
+Caso "secao v0.170 nao casa v0.17" 1 $p2
+Remove-Item $p2 -Recurse -Force -ErrorAction SilentlyContinue
+
+$p3 = Nova-Fixture $novidades
+Remove-Item (Join-Path $p3 "PRIVACY.md")
+Caso "documento ausente recusa" 1 $p3
+Remove-Item $p3 -Recurse -Force -ErrorAction SilentlyContinue
+
+if ($falhas -gt 0) { Write-Host "$falhas fixture(s) falharam."; exit 1 }
+Write-Host "Todas as fixtures de montar-pacotes passaram."
+exit 0
