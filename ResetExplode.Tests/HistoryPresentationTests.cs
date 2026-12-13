@@ -1,0 +1,75 @@
+using Xunit;
+
+namespace ResetExplode.Tests;
+
+/// <summary>Apresentação do histórico: filtro, resumo, linhas e navegação.</summary>
+public sealed class HistoryPresentationTests
+{
+    private static HistoryEvent Ev(string category, string title = "t", string severity = "info") =>
+        new(Guid.NewGuid().ToString("N"),
+            new DateTimeOffset(2026, 12, 13, 12, 30, 0, TimeSpan.Zero),
+            category, title, "resumo", severity,
+            new Dictionary<string, double>());
+
+    [Fact]
+    public void Filter_SemCategoria_MostraAteOLimite()
+    {
+        var all = Enumerable.Range(0, 150).Select(_ => Ev("benchmark")).ToList();
+        Assert.Equal(HistoryPresentation.MaxShown, HistoryPresentation.Filter(all, null).Count);
+        Assert.Equal(HistoryPresentation.MaxShown, HistoryPresentation.Filter(all, "  ").Count);
+    }
+
+    [Fact]
+    public void Filter_Categoria_IgnoraCaixaEEspacos()
+    {
+        var all = new List<HistoryEvent> { Ev("Benchmark"), Ev("jogo"), Ev("BENCHMARK") };
+        var shown = HistoryPresentation.Filter(all, " benchmark ");
+        Assert.Equal(2, shown.Count);
+        Assert.All(shown, e => Assert.Equal("benchmark", e.Category, ignoreCase: true));
+    }
+
+    [Fact]
+    public void Filter_CategoriaSemEventos_Vazio()
+    {
+        var all = new List<HistoryEvent> { Ev("jogo") };
+        Assert.Empty(HistoryPresentation.Filter(all, "relatorio"));
+        Assert.Empty(HistoryPresentation.Filter(new List<HistoryEvent>(), null));
+    }
+
+    [Fact]
+    public void Summary_Textos()
+    {
+        Assert.StartsWith("Nenhum evento registrado ainda.",
+                          HistoryPresentation.Summary(0, 0, null, null));
+        Assert.Equal("12 evento(s) no histórico local · mostrando 12 mais recente(s).",
+                     HistoryPresentation.Summary(12, 12, null, null));
+        Assert.Equal("12 evento(s) no histórico local · mostrando 3 mais recente(s) da categoria jogo.",
+                     HistoryPresentation.Summary(12, 3, "jogo", null));
+        Assert.EndsWith(" aviso de leitura",
+                        HistoryPresentation.Summary(1, 1, null, "aviso de leitura"));
+        // Aviso vazio não deixa espaço sobrando no fim.
+        Assert.Equal("1 evento(s) no histórico local · mostrando 1 mais recente(s).",
+                     HistoryPresentation.Summary(1, 1, null, ""));
+    }
+
+    [Fact]
+    public void Rows_HeadlineECampos()
+    {
+        var rows = HistoryPresentation.Rows(new List<HistoryEvent> { Ev("jogo", "Sessão", "aviso") });
+        var row = Assert.Single(rows);
+        Assert.Equal("Sessão", row.Title);
+        Assert.Equal("resumo", row.Summary);
+        Assert.EndsWith("· JOGO · AVISO", row.Headline);
+        Assert.Matches(@"^\d{2}/\d{2}/\d{4} \d{2}:\d{2}$", row.When);
+    }
+
+    [Theory]
+    [InlineData("PageDash", "NavDash")]
+    [InlineData("PageMakerPorts", "NavMakerPorts")]
+    [InlineData("Page", null)]
+    [InlineData("Dash", null)]
+    [InlineData("", null)]
+    [InlineData(null, null)]
+    public void NavNameFor_PadraoPage(string? page, string? expected) =>
+        Assert.Equal(expected, HistoryPresentation.NavNameFor(page));
+}
