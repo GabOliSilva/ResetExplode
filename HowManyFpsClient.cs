@@ -41,7 +41,7 @@ public sealed class HowManyFpsClient
                 ? JsonSerializer.Deserialize<Dictionary<string, CacheEntry>>(File.ReadAllText(CachePath)) ?? new()
                 : new();
         }
-        catch { _cache = new(); }
+        catch (Exception ex) { _cache = new(); AppLog.Warn("jogos", "Cache de FPS ilegível; começando vazio.", ex); }
     }
 
     /// <summary>Consulta (ou devolve do cache). Lança exceção com mensagem legível em caso de erro.</summary>

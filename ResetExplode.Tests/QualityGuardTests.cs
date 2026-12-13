@@ -27,6 +27,27 @@ public sealed class QualityGuardTests
     {
         int total = Fontes().Sum(f =>
             Regex.Matches(File.ReadAllText(f), @"catch\s*\{\s*\}").Count);
-        Assert.True(total <= 27, $"catch silencioso cresceu para {total} (teto 27)");
+        Assert.True(total <= 26, $"catch silencioso cresceu para {total} (teto 26)");
+    }
+
+    [Fact]
+    public void FalhaRealMascarada_DeixaRegistro()
+    {
+        // Falhas que antes sumiam sem pista (cache corrompido, JSON da
+        // release, fluxo de rede morto, sessão de iluminação, winget órfão
+        // após cancelamento) precisam continuar deixando registro.
+        (string Arquivo, string Trecho)[] esperados =
+        {
+            ("HowManyFpsClient.cs", "Cache de FPS ilegível"),
+            ("CorsairSdkInstaller.cs", "release do SDK Corsair ilegível"),
+            ("NetworkTest.cs", "Um fluxo do teste de velocidade falhou"),
+            ("LightBackends.cs", "Falha ao assumir dispositivo no OpenRGB"),
+            ("LightBackends.cs", "Falha ao enviar cores ao OpenRGB"),
+            ("LightBackends.cs", "Falha ao abrir sessão Razer Chroma"),
+            ("AppInstaller.cs", "encerrar o winget após o cancelamento"),
+        };
+        foreach (var (arquivo, trecho) in esperados)
+            Assert.Contains(trecho, File.ReadAllText(
+                Path.Combine(GuardasContencaoTests.RaizPublica(), arquivo)));
     }
 }

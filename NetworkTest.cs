@@ -75,7 +75,7 @@ public static class NetworkTest
                 }
             }
             catch (OperationCanceledException) { }
-            catch (HttpRequestException) { }
+            catch (HttpRequestException ex) { AppLog.WarnOnce("rede", "Um fluxo do teste de velocidade falhou; resultado parcial.", ex); }
         })).ToArray();
         await Task.WhenAll(tasks);
         ct.ThrowIfCancellationRequested();
@@ -103,7 +103,7 @@ public static class NetworkTest
                 }
             }
             catch (OperationCanceledException) { }
-            catch (HttpRequestException) { }
+            catch (HttpRequestException ex) { AppLog.WarnOnce("rede", "Um fluxo do teste de velocidade falhou; resultado parcial.", ex); }
         })).ToArray();
         await Task.WhenAll(tasks);
         ct.ThrowIfCancellationRequested();
