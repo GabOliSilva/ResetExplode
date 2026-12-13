@@ -1,0 +1,108 @@
+using System.Globalization;
+
+namespace ResetExplode;
+
+/// <summary>
+/// Regras puras do painel (Visão geral) e da coleta do overlay: buffers
+/// limitados, formatação, textos de RAM/disco/anéis, seleção inicial do
+/// overlay, seleção de sensor da GPU e fallbacks de clock/VRAM. Sem UI.
+/// </summary>
+internal static class DashOverlayRules
+{
+    /// <summary>Adiciona mantendo no máximo <paramref name="max"/> itens (remove o mais antigo).</summary>
+    internal static void AddBounded<T>(List<T> list, T item, int max)
+    {
+        list.Add(item);
+        while (list.Count > max) list.RemoveAt(0);
+    }
+
+    /// <summary>Insere no topo mantendo no máximo <paramref name="max"/> itens.</summary>
+    internal static void InsertBounded<T>(List<T> list, T item, int max)
+    {
+        list.Insert(0, item);
+        while (list.Count > max) list.RemoveAt(list.Count - 1);
+    }
+
+    /// <summary>Valor formatado com unidade (— sem leitura).</summary>
+    internal static string FormatValue(float? value, string format, string unit, CultureInfo culture) =>
+        value is float v ? v.ToString(format, culture) + unit : "—";
+
+    /// <summary>Modelo da RAM na tabela de componentes.</summary>
+    internal static string RamModel(long totalBytes, CultureInfo culture) =>
+        $"{(totalBytes / 1073741824.0).ToString("0", culture)} GB instalados";
+
+    /// <summary>Carga da RAM em % (— sem total).</summary>
+    internal static string RamLoadText(long usedBytes, long totalBytes, CultureInfo culture) =>
+        totalBytes > 0 ? ((double)usedBytes / totalBytes).ToString("P0", culture) : "—";
+
+    /// <summary>RAM em uso em GB com uma casa.</summary>
+    internal static string RamUsedText(long usedBytes, CultureInfo culture) =>
+        $"{(usedBytes / 1073741824.0).ToString("0.0", culture)} GB";
+
+    /// <summary>Modelo do disco: nome físico ou tipo.</summary>
+    internal static string DiskModel(string? disk, string kind) =>
+        !string.IsNullOrEmpty(disk) ? disk : kind;
+
+    /// <summary>Texto de memória em destaque nos anéis.</summary>
+    internal static (string Hero, string Sub) MemHero(
+        long totalBytes, long availableBytes, CultureInfo culture) =>
+        totalBytes > 0
+            ? (RamUsedText(totalBytes - availableBytes, culture),
+               $"de RAM em uso · {(totalBytes / 1073741824.0).ToString("0", culture)} GB instalados")
+            : ("—", "");
+
+    /// <summary>Raio do anel concêntrico pela posição.</summary>
+    internal static double RingRadius(int index) => 86 - index * 22;
+
+    /// <summary>Percentual formatado dos anéis/legenda.</summary>
+    internal static string PercentText(double fraction, CultureInfo culture) =>
+        fraction.ToString("P0", culture);
+
+    /// <summary>Saúde do PC deve atualizar? Completo ou depois de 60 s.</summary>
+    internal static bool HealthDue(bool full, DateTime lastAt, DateTime now) =>
+        full || (now - lastAt).TotalSeconds > 60;
+
+    /// <summary>Intervalo do gráfico em segundos (padrão 300).</summary>
+    internal static int RangeSeconds(string? tag) =>
+        int.TryParse(tag, out int range) && range > 0 ? range : 300;
+
+    /// <summary>
+    /// Seleção inicial do overlay: lista salva vira conjunto (cópia); nula
+    /// usa os padrões; lista vazia significa nada marcado.
+    /// </summary>
+    internal static HashSet<string> InitialSelection(
+        IReadOnlyList<string>? saved, Func<HashSet<string>> defaults) =>
+        saved != null ? saved.ToHashSet() : defaults();
+
+    /// <summary>
+    /// Sensor da GPU principal: hardware, tipo, nome exato ou prefixo e
+    /// valor presente. Retorna o valor da primeira linha que casa.
+    /// </summary>
+    internal static float? PickGpuSensor(
+        IEnumerable<(string Hardware, string Type, string Name, float? Value)> rows,
+        string gpuName, string type, string name, bool startsWith = false)
+    {
+        foreach (var r in rows)
+        {
+            if (r.Hardware != gpuName || r.Type != type || r.Value == null) continue;
+            if (startsWith ? r.Name.StartsWith(name) : r.Name == name) return r.Value;
+        }
+        return null;
+    }
+
+    /// <summary>Clock da GPU: NVML primeiro; senão LHM positivo truncado.</summary>
+    internal static uint? ClockFallback(uint? nvmlClock, float? lhmClock) =>
+        nvmlClock ?? (lhmClock is float v && v > 0 ? (uint)v : null);
+
+    /// <summary>VRAM pela NVML (bytes → GB), só com total positivo.</summary>
+    internal static (double Used, double Total)? VramFromNvml(ulong usedBytes, ulong totalBytes) =>
+        totalBytes > 0 ? (usedBytes / 1073741824.0, totalBytes / 1073741824.0) : null;
+
+    /// <summary>VRAM pelo LHM (MB → GB), só com total positivo.</summary>
+    internal static (double Used, double Total)? VramFromLhm(float? usedMb, float? totalMb) =>
+        usedMb is float u && totalMb is float t && t > 0 ? (u / 1024.0, t / 1024.0) : null;
+
+    /// <summary>RAM em uso em GB para o overlay (null sem total).</summary>
+    internal static double? RamUsedGb(long totalBytes, long availableBytes) =>
+        totalBytes > 0 ? (totalBytes - availableBytes) / 1073741824.0 : null;
+}
