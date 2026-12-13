@@ -25,9 +25,14 @@ public sealed class QualityGuardTests
     [Fact]
     public void CatchSilencioso_NaoCresce()
     {
+        // Conta toda grafia de silêncio: catch nu, tipado vazio e só com
+        // comentário. O restante é sonda/dispose/cancelamento legítimo e
+        // documentado no código; falha nova precisa de log ou tratamento.
         int total = Fontes().Sum(f =>
-            Regex.Matches(File.ReadAllText(f), @"catch\s*\{\s*\}").Count);
-        Assert.True(total <= 13, $"catch silencioso cresceu para {total} (teto 13)");
+            Regex.Matches(File.ReadAllText(f),
+                @"catch\s*(\([^)]*\))?(\s*when\s*\([^)]*\))?\s*\{\s*(//[^\n]*|/\*.*?\*/)?\s*\}",
+                RegexOptions.Singleline).Count);
+        Assert.True(total <= 21, $"catch silencioso cresceu para {total} (teto 21)");
     }
 
     [Fact]
