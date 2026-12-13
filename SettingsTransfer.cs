@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 
 namespace ResetExplode;
 
@@ -138,11 +138,7 @@ internal static class SettingsTransfer
                 overlayItens = FilterOverlayItems(safe.OverlayItems),
             },
             perfisDeJogo = profiles,
-        }, new JsonSerializerOptions
-        {
-            WriteIndented = true,
-            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-        });
+        }, JsonOptions.IndentedRelaxed);
     }
 
     /// <summary>

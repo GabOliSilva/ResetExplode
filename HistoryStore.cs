@@ -109,7 +109,7 @@ public sealed class HistoryStore
         {
             return JsonSerializer.Serialize(
                 new HistoryFile(SchemaVersion, _events),
-                new JsonSerializerOptions { WriteIndented = true });
+                JsonOptions.Indented);
         }
     }
 
@@ -329,7 +329,7 @@ public sealed class HistoryStore
         if (!string.IsNullOrEmpty(folder)) Directory.CreateDirectory(folder);
         string json = JsonSerializer.Serialize(
             new HistoryFile(SchemaVersion, _events),
-            new JsonSerializerOptions { WriteIndented = true });
+            JsonOptions.Indented);
         string temp = _filePath + ".tmp-" + Guid.NewGuid().ToString("N");
         try
         {

@@ -114,7 +114,7 @@ public partial class MainWindow
                          DashOverlayRules.RamLoadText((long)used, total, culture), "—",
                          DashOverlayRules.RamUsedText((long)used, culture), "PageSystem"));
         }
-        if (_drives.FirstOrDefault(d => d.Letter.StartsWith("C", StringComparison.OrdinalIgnoreCase)) is { } c0)
+        if (_drives.FirstOrDefault(d => (d.Letter.StartsWith('C') || d.Letter.StartsWith('c'))) is { } c0)
             rows.Add(new("", $"Disco {c0.Letter}", DashOverlayRules.DiskModel(c0.Disk, c0.Kind), "—", c0.UsedPercent, "—",
                          $"{DriveCard.Fmt(c0.Free)} livres", "PageDisks"));
         DashComponents.ItemsSource = rows;
@@ -239,7 +239,7 @@ public partial class MainWindow
         double? vram = null;
         if (_gpus.Count > 0 && _gpus[0].NvmlHandle != IntPtr.Zero && Nvml.MemoryInfo(_gpus[0].NvmlHandle) is Nvml.Memory m && m.Total > 0)
             vram = DashChartMath.UsageFraction(m.Used, m.Total);
-        var c0 = _drives.FirstOrDefault(d => d.Letter.StartsWith("C", StringComparison.OrdinalIgnoreCase));
+        var c0 = _drives.FirstOrDefault(d => (d.Letter.StartsWith('C') || d.Letter.StartsWith('c')));
 
         (DashMemHero.Text, DashMemSub.Text) = DashOverlayRules.MemHero(
             total, avail, System.Globalization.CultureInfo.CurrentCulture);

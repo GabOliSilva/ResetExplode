@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 
 namespace ResetExplode;
 
@@ -19,8 +19,8 @@ internal static class OverlayPlacement
         string? corner, int left, int top, int right, int bottom,
         int width, int height, int margin)
     {
-        int x = corner != null && corner.EndsWith("R") ? right - width - margin : left + margin;
-        int y = corner != null && corner.StartsWith("B") ? bottom - height - margin : top + margin;
+        int x = corner != null && corner.EndsWith('R') ? right - width - margin : left + margin;
+        int y = corner != null && corner.StartsWith('B') ? bottom - height - margin : top + margin;
         return (x, y);
     }
 
