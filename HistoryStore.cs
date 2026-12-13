@@ -161,7 +161,7 @@ public sealed class HistoryStore
             }
             catch (Exception backupEx) when (backupEx is JsonException or IOException or UnauthorizedAccessException or InvalidDataException)
             {
-                // Preserva o principal abaixo.
+                AppLog.Warn("historico", "A cópia de segurança do histórico também estava ilegível.", backupEx);
             }
             try
             {
