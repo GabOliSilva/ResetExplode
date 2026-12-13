@@ -174,6 +174,8 @@ public partial class MainWindow
             string text = csv ? ReportBuilder.Csv(data) : json ? ReportBuilder.Json(data) : ReportBuilder.Html(data);
             await File.WriteAllTextAsync(path, text, new UTF8Encoding(true));
 
+            History.RecordSafe("relatorio", "Relatório exportado",
+                "Formato " + ext.TrimStart('.').ToUpperInvariant() + " gerado sem nome da máquina.", "sucesso");
             SystemSub.Text = $"Relatório salvo em {path}";
             try { Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }); } catch { }
         }
