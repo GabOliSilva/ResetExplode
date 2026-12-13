@@ -203,3 +203,22 @@ public sealed class ClientIdentityTests
             null, "C:\\app.exe", new string('0', 64)));
     }
 }
+
+public sealed class MedicaoTests
+{
+    [Fact]
+    public void Indisponivel_NuncaEhZero()
+    {
+        var m = global::ResetExplode.Core.Medicao.Indisponivel("cpu.temp", "C", "helper");
+        Assert.Null(m.Valor);
+        Assert.False(m.Disponivel);
+        Assert.True(m.Valida());
+    }
+
+    [Fact]
+    public void DeValor_Valida()
+    {
+        var m = global::ResetExplode.Core.Medicao.DeValor("cpu.temp", 61.5, "C", "helper");
+        Assert.True(m.Valida());
+    }
+}
