@@ -64,27 +64,29 @@ public sealed class SensorMonitor : IDisposable
     }
 
     /// <summary>Temperatura principal da CPU: Package (Intel) / Tctl-Tdie (AMD), senão a maior entre os núcleos.</summary>
-    public float? CpuTemperature
+    public float? CpuTemperature => SelectCpuTemperature(Rows);
+
+    /// <summary>Regra pura: Package/Tctl/Tdie primeiro; senão a maior temperatura válida da CPU.</summary>
+    internal static float? SelectCpuTemperature(IEnumerable<SensorRow> rows)
     {
-        get
-        {
-            var temps = Rows.Where(r => r.HardwareType == HardwareType.Cpu
-                                     && r.Type == SensorType.Temperature
-                                     && r.RawValue is > 0).ToList();
-            var main = temps.FirstOrDefault(r => r.Name.Contains("Package") || r.Name.Contains("Tctl") || r.Name.Contains("Tdie"));
-            return main?.RawValue ?? temps.Max(r => r.RawValue);
-        }
+        var temps = rows.Where(r => r.HardwareType == HardwareType.Cpu
+                                 && r.Type == SensorType.Temperature
+                                 && r.RawValue is > 0).ToList();
+        var main = temps.FirstOrDefault(r => r.Name.Contains("Package") || r.Name.Contains("Tctl") || r.Name.Contains("Tdie"));
+        return main?.RawValue ?? temps.Max(r => r.RawValue);
     }
 
+    /// <summary>Regra pura: primeiro sensor da CPU com o tipo e trecho de nome pedidos.</summary>
+    internal static float? SelectCpuSensor(IEnumerable<SensorRow> rows, SensorType type, string namePart, bool exact = false) =>
+        rows.FirstOrDefault(r => r.HardwareType == HardwareType.Cpu
+                              && r.Type == type
+                              && (exact ? r.Name == namePart : r.Name.Contains(namePart)))?.RawValue;
+
     /// <summary>Carga total da CPU em %.</summary>
-    public float? CpuLoad => Rows.FirstOrDefault(r => r.HardwareType == HardwareType.Cpu
-                                                   && r.Type == SensorType.Load
-                                                   && r.Name == "CPU Total")?.RawValue;
+    public float? CpuLoad => SelectCpuSensor(Rows, SensorType.Load, "CPU Total", exact: true);
 
     /// <summary>Consumo do pacote da CPU em W.</summary>
-    public float? CpuPower => Rows.FirstOrDefault(r => r.HardwareType == HardwareType.Cpu
-                                                    && r.Type == SensorType.Power
-                                                    && r.Name.Contains("Package"))?.RawValue;
+    public float? CpuPower => SelectCpuSensor(Rows, SensorType.Power, "Package");
 
     /// <summary>
     /// Driver PawnIO (necessário para temperatura/consumo da CPU via MSR/SMN).
@@ -107,11 +109,15 @@ public sealed class SensorMonitor : IDisposable
     public enum CpuSensorProblem { None, NotElevated, PawnIOMissing, ReadFailed }
 
     /// <summary>Por que a temperatura/consumo da CPU não aparecem (o motivo mais provável primeiro).</summary>
-    public CpuSensorProblem DiagnoseCpuSensors()
+    public CpuSensorProblem DiagnoseCpuSensors() =>
+        Diagnose(CpuTemperature, IsElevated, IsPawnIOInstalled);
+
+    /// <summary>Regra pura do diagnóstico: motivo mais provável primeiro.</summary>
+    internal static CpuSensorProblem Diagnose(float? cpuTemperature, bool isElevated, bool pawnIoInstalled)
     {
-        if (CpuTemperature != null) return CpuSensorProblem.None;
-        if (!IsElevated) return CpuSensorProblem.NotElevated;
-        if (!IsPawnIOInstalled) return CpuSensorProblem.PawnIOMissing;
+        if (cpuTemperature != null) return CpuSensorProblem.None;
+        if (!isElevated) return CpuSensorProblem.NotElevated;
+        if (!pawnIoInstalled) return CpuSensorProblem.PawnIOMissing;
         return CpuSensorProblem.ReadFailed;
     }
 
@@ -134,3 +140,4 @@ public sealed class SensorMonitor : IDisposable
         if (_open) _computer.Close();
     }
 }
+
