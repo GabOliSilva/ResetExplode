@@ -1,5 +1,12 @@
 # Recomeço — fundação profissional
 
+> **Estado atual (2026-12-13):** modularização gradual até a 101, Produto 12 e
+> Distribuição 05 integrados com CI verde; sem release automática.
+> **Pendências:** validação visual/UAC no PC de Gabriel quando conveniente e a
+> primeira publicação manual com as travas novas (decisão dele).
+> **Próxima frente:** resíduos da janela principal/produto, sempre verificando
+> branches, PRs, CI e tarefas antes de cada entrega.
+
 Base limpa: main do fork, sem reaproveitar branches ou decisões anteriores.
 Regras do proprietário: executar autonomamente, parar só quando pertinente e
 não utilizar nem envolver nada pago no projeto.
@@ -131,5 +138,24 @@ Produto 08: README alinhado ao privilégio sob demanda, publicação manual,
 requisitos, SmartScreen e conferência SHA256. Distribuição 03: publicação
 manual com confirmação digitada, trava de branch/tag × versão, licença nos
 pacotes e verificação de conteúdo/arquitetura antes da release.
+Pendente: validação visual/UAC no PC de Gabriel quando conveniente e a
+primeira publicação manual com as travas novas. Sem release automática.
+
+Modularização 87–101: geometria/mensagens da janela, exclusão mútua dos
+testes pesados (9 pontos), histórico circular do stress, seleção de sensores
+da GPU principal, classificação do WM_DEVICECHANGE, plano do render de CPU,
+seleção conectados/fantasmas USB, vista da simulação, cabeçalho/rótulos do
+gráfico do painel, candidatos do OpenRGB/temperatura/seleção da integração,
+filtro e chips do launcher, histórico/cadência da verificação de OC, portões
+de Drivers/Maker, pedido de benchmark de disco e despacho do relatório, e
+mapa de navegação das 22 páginas — sempre lógica pura com testes e
+comportamento preservado (endurecimentos declarados nos PRs: tag de chip
+nula e tamanho de arquivo de teste malformado). Produto 11: CI também em
+push na main (como o README afirma), com limite de tempo e TRX em falha.
+Produto 12: LEIA-ME com o escopo atual, hash antes do SmartScreen e canal de
+segurança do fork separado do projeto original. Distribuição 04: identidade
+de versão nos executáveis, trava NOVIDADES/README × versão, notas só da
+versão atual e conferência de FileVersion. Distribuição 05: `publicar.bat`
+em paridade com a release (x86 nomeado, LICENSE, SHA256SUMS).
 Pendente: validação visual/UAC no PC de Gabriel quando conveniente e a
 primeira publicação manual com as travas novas. Sem release automática.
