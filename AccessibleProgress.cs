@@ -66,6 +66,14 @@ internal static class AccessibleProgress
     internal static bool NeedsClear(string? previous, string? next) =>
         !string.IsNullOrEmpty(next) && string.Equals(previous, next, StringComparison.Ordinal);
 
+    /// <summary>
+    /// Desabilitar o controle focado derruba o foco de teclado para a
+    /// janela e ele não volta ao reabilitar: quem desabilitou com foco
+    /// dentro deve devolver o foco ao reabilitar.
+    /// </summary>
+    internal static bool ShouldRestoreFocus(bool wasFocusedWhenDisabled, bool nowEnabled) =>
+        wasFocusedWhenDisabled && nowEnabled;
+
     /// <summary>Texto do anúncio de marco, ex.: "Instalação de aplicativos: 50% concluído."</summary>
     internal static string AnnouncementText(string task, double fraction) =>
         $"{task}: {Milestone(fraction)}% concluído.";
