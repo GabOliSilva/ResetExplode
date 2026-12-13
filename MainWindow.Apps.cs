@@ -31,7 +31,7 @@ public partial class MainWindow
     private void BtnAppsAll_Click(object sender, RoutedEventArgs e)
     {
         if (_installApps == null || _appsBusy) return;
-        foreach (var a in _installApps) a.Selected = !a.Installed;
+        foreach (var a in _installApps) a.Selected = AppsSelectionRules.SelectAll(a.Installed);
     }
 
     private void BtnAppsNone_Click(object sender, RoutedEventArgs e)
@@ -50,29 +50,29 @@ public partial class MainWindow
     private async void BtnAppsInstall_Click(object sender, RoutedEventArgs e)
     {
         if (_installApps == null) return;
-        if (_appsBusy) { _appsStop = true; BtnAppsInstall.IsEnabled = false; AppsStatus.Text = "Parando depois do app atual…"; return; }
+        if (_appsBusy) { _appsStop = true; BtnAppsInstall.IsEnabled = false; AppsStatus.Text = AppsSelectionRules.StoppingText; return; }
 
-        var sel = _installApps.Where(a => a.Selected && !a.Installed).ToList();
-        if (sel.Count == 0) { AppsStatus.Text = "Nenhum app selecionado."; return; }
+        var sel = _installApps.Where(a => AppsSelectionRules.InQueue(a.Selected, a.Installed)).ToList();
+        if (sel.Count == 0) { AppsStatus.Text = AppsSelectionRules.NoneSelectedText; return; }
         if (AppsSelectionRules.HasCompressorConflict(sel.Select(a => a.WingetId)))
         {
-            var r = MessageBox.Show("WinRAR e 7-Zip fazem a mesma coisa. Instalar os dois mesmo assim?", "Instalar apps",
+            var r = MessageBox.Show(AppsSelectionRules.CompressorConflictText, "Instalar apps",
                                     MessageBoxButton.YesNo, MessageBoxImage.Question);
             if (r != MessageBoxResult.Yes) return;
         }
 
         _appsBusy = true; _appsStop = false;
         BtnAppsInstall.Content = "PARAR";
-        foreach (var a in sel) a.Status = "Na fila.";
+        foreach (var a in sel) a.Status = AppsSelectionRules.QueuedText;
         int ok = 0, done = 0;
         var failed = new List<string>();
         AppsProgress.ScaleX = 0;
 
         foreach (var app in sel)
         {
-            if (_appsStop) { app.Status = "Não instalado (parado)."; continue; }
-            AppsStatus.Text = $"Instalando {app.Name} ({done + 1} de {sel.Count})… baixando do site oficial, pode levar alguns minutos.";
-            app.Status = "Instalando…";
+            if (_appsStop) { app.Status = AppsSelectionRules.StoppedText; continue; }
+            AppsStatus.Text = AppsSelectionRules.InstallingStatus(app.Name, done + 1, sel.Count);
+            app.Status = AppsSelectionRules.InstallingText;
             try
             {
                 var (success, msg) = await AppInstaller.InstallAsync(app, CancellationToken.None);
@@ -82,7 +82,7 @@ public partial class MainWindow
             }
             catch (Exception ex) { app.Status = $"Falhou: {ex.Message}"; failed.Add(app.Name); }
             done++;
-            AppsProgress.ScaleX = (double)done / sel.Count;
+            AppsProgress.ScaleX = AppsSelectionRules.ProgressFraction(done, sel.Count);
         }
 
         AppInstaller.RefreshInstalled(_installApps);
