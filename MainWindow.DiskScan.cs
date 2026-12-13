@@ -10,18 +10,19 @@ public partial class MainWindow
     private async void BtnDiskScan_Click(object sender, RoutedEventArgs e)
     {
         var scanDecision = BenchGuardRules.Decide(_gameBenchRunning, BenchRunning, TestRunning);
-        if (scanDecision == BenchStartDecision.CancelOwn) { _gameBenchCts?.Cancel(); return; }
-        if (scanDecision == BenchStartDecision.Blocked) { DiskStatus.Text = "Termine o outro teste antes."; return; }
+        if (scanDecision == BenchStartDecision.CancelOwn) { _gameBenchCts?.Cancel(); AnnounceImmediate("Cancelando a verificação de superfície do disco…"); return; }
+        if (scanDecision == BenchStartDecision.Blocked) { DiskStatus.Text = "Termine o outro teste antes."; AnnounceImmediate(DiskStatus.Text); return; }
 
         var options = DiskScanPresentation.Options(
             CheckedTag(DiskDrivePanel), CheckedTag(DiskScanPanel));
-        if (options.Error != null) { DiskStatus.Text = options.Error; return; }
+        if (options.Error != null) { DiskStatus.Text = options.Error; AnnounceImmediate(options.Error); return; }
         string root = options.Root!;
         bool full = options.Full;
 
         _gameBenchCts = new CancellationTokenSource();
         var ct = _gameBenchCts.Token;
         SetGameBenchRunning(BtnDiskScan, true);
+        AnnounceImmediate("Verificação de superfície do disco iniciada. O botão agora cancela o teste.");
         System.Windows.Automation.AutomationProperties.SetName(DiskProgress, AccessibleProgress.ProgressName("disco-superficie"));
         BtnDiskBench.IsEnabled = false;
         DiskDrivePanel.IsEnabled = DiskSizePanel.IsEnabled = DiskScanPanel.IsEnabled = false;
