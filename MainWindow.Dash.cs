@@ -34,8 +34,9 @@ public partial class MainWindow
 
     private void CollectDashSample()
     {
-        _dash.Add(new DashSample(_monitor.CpuTemperature, MainGpuTemp(), _monitor.CpuLoad, MainGpuLoad(), _monitor.CpuPower, MainGpuPower()));
-        if (_dash.Count > DashMax) _dash.RemoveAt(0);
+        DashOverlayRules.AddBounded(_dash, new DashSample(
+            _monitor.CpuTemperature, MainGpuTemp(), _monitor.CpuLoad,
+            MainGpuLoad(), _monitor.CpuPower, MainGpuPower()), DashMax);
         if (PageDash.IsVisible) UpdateDashboard(full: false);
     }
 
@@ -43,8 +44,8 @@ public partial class MainWindow
 
     private void AddEvent(string icon, string title, string detail, string value)
     {
-        _events.Insert(0, new DashEvent(icon, title, detail, value, DateTime.Now));
-        if (_events.Count > 30) _events.RemoveAt(_events.Count - 1);
+        DashOverlayRules.InsertBounded(_events,
+            new DashEvent(icon, title, detail, value, DateTime.Now), 30);
         if (PageDash.IsVisible) ShowEvents();
     }
 
@@ -82,10 +83,12 @@ public partial class MainWindow
             UpdateDashScores();
             ShowEvents();
         }
-        if (full || (DateTime.Now - _healthAt).TotalSeconds > 60) UpdateDashHealth();
+        if (DashOverlayRules.HealthDue(full, _healthAt, DateTime.Now)) UpdateDashHealth();
     }
 
-    private static string F(float? v, string fmt, string unit) => v is float x ? x.ToString(fmt) + unit : "—";
+    private static string F(float? v, string fmt, string unit) =>
+        DashOverlayRules.FormatValue(v, fmt, unit,
+            System.Globalization.CultureInfo.CurrentCulture);
 
     private void UpdateDashComponents()
     {
@@ -106,11 +109,13 @@ public partial class MainWindow
         if (total > 0)
         {
             double used = total - avail;
-            rows.Add(new("", "Memória RAM", $"{total / 1073741824.0:0} GB instalados", "—", $"{used / total:P0}", "—",
-                         $"{used / 1073741824.0:0.0} GB", "PageSystem"));
+            var culture = System.Globalization.CultureInfo.CurrentCulture;
+            rows.Add(new("\ue7f8", "Memória RAM", DashOverlayRules.RamModel(total, culture), "—",
+                         DashOverlayRules.RamLoadText((long)used, total, culture), "—",
+                         DashOverlayRules.RamUsedText((long)used, culture), "PageSystem"));
         }
         if (_drives.FirstOrDefault(d => d.Letter.StartsWith("C", StringComparison.OrdinalIgnoreCase)) is { } c0)
-            rows.Add(new("", $"Disco {c0.Letter}", c0.Disk.Length > 0 ? c0.Disk : c0.Kind, "—", c0.UsedPercent, "—",
+            rows.Add(new("", $"Disco {c0.Letter}", DashOverlayRules.DiskModel(c0.Disk, c0.Kind), "—", c0.UsedPercent, "—",
                          $"{DriveCard.Fmt(c0.Free)} livres", "PageDisks"));
         DashComponents.ItemsSource = rows;
     }
@@ -136,7 +141,7 @@ public partial class MainWindow
         double w = DashChart.ActualWidth, h = DashChart.ActualHeight;
         if (w < 80 || h < 60) return;
 
-        int range = int.Parse(CheckedTag(DashRangePanel) ?? "300");
+        int range = DashOverlayRules.RangeSeconds(CheckedTag(DashRangePanel));
         string metric = CheckedTag(DashMetricPanel) ?? "temp";
         Func<DashSample, float?> cpu = metric switch { "load" => s => s.CpuL, "power" => s => s.CpuW, _ => s => s.CpuT };
         Func<DashSample, float?> gpu = metric switch { "load" => s => s.GpuL, "power" => s => s.GpuW, _ => s => s.GpuT };
@@ -236,8 +241,8 @@ public partial class MainWindow
             vram = DashChartMath.UsageFraction(m.Used, m.Total);
         var c0 = _drives.FirstOrDefault(d => d.Letter.StartsWith("C", StringComparison.OrdinalIgnoreCase));
 
-        DashMemHero.Text = total > 0 ? $"{(total - avail) / 1073741824.0:0.0} GB" : "—";
-        DashMemSub.Text = total > 0 ? $"de RAM em uso · {total / 1073741824.0:0} GB instalados" : "";
+        (DashMemHero.Text, DashMemSub.Text) = DashOverlayRules.MemHero(
+            total, avail, System.Globalization.CultureInfo.CurrentCulture);
 
         Brush fg = (Brush)FindResource("Fg"), muted = (Brush)FindResource("Muted"), faint = (Brush)FindResource("Faint");
         var rings = new List<(double Frac, Brush Brush, string Label)> { (ram, fg, "RAM") };
@@ -248,7 +253,7 @@ public partial class MainWindow
         double cx = DashRings.Width / 2, cy = DashRings.Height / 2;
         for (int i = 0; i < rings.Count; i++)
         {
-            double r = 86 - i * 22;
+            double r = DashOverlayRules.RingRadius(i);
             DashRings.Children.Add(new Ellipse
             {
                 Width = r * 2, Height = r * 2, Stroke = (Brush)FindResource("Line"), StrokeThickness = 12,
@@ -258,13 +263,16 @@ public partial class MainWindow
                                  StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round };
             DashRings.Children.Add(arc);
         }
-        var center = new TextBlock { Text = $"{ram:P0}", FontFamily = (FontFamily)FindResource("Mono"), FontSize = 16, FontWeight = FontWeights.SemiBold,
+        var center = new TextBlock { Text = DashOverlayRules.PercentText(
+            ram, System.Globalization.CultureInfo.CurrentCulture), FontFamily = (FontFamily)FindResource("Mono"), FontSize = 16, FontWeight = FontWeights.SemiBold,
                                      Foreground = fg };
         center.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
         Canvas.SetLeft(center, cx - center.DesiredSize.Width / 2); Canvas.SetTop(center, cy - center.DesiredSize.Height / 2);
         DashRings.Children.Add(center);
 
-        DashRingLegend.ItemsSource = rings.Select(r => new DashRingItem(r.Brush, r.Label, $"{r.Frac:P0}")).ToList();
+        DashRingLegend.ItemsSource = rings.Select(r => new DashRingItem(r.Brush, r.Label,
+            DashOverlayRules.PercentText(r.Frac,
+                System.Globalization.CultureInfo.CurrentCulture))).ToList();
     }
 
     private static Geometry RingArc(double frac, double cx, double cy, double r)
@@ -301,7 +309,7 @@ public partial class MainWindow
         try
         {
             var (reserved, inUse) = UsbCleaner.ComStatus();
-            stuckCom = reserved.Except(inUse).Count();
+            stuckCom = UsbPresentation.FreedNumbers(reserved, inUse).Count;
         }
         catch { }
 
