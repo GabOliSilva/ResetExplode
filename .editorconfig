@@ -2,13 +2,17 @@ root = true
 
 [*]
 charset = utf-8
-end_of_line = crlf
+# O repositório inteiro está em LF; declarar CRLF geraria ruído em massa
+# ao ligar qualquer verificação de formatação.
+end_of_line = lf
 insert_final_newline = true
 trim_trailing_whitespace = true
 
 [*.cs]
 indent_style = space
 indent_size = 4
+# Catch genérico é a contenção deliberada do app (falha nunca derruba,
+# sempre deixa AppLog); a regra fica como sugestão, não erro.
 dotnet_diagnostic.CA1031.severity = suggestion
 
 [*.xaml]
