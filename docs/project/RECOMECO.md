@@ -1,11 +1,13 @@
-# Recomeço — fundação profissional
+﻿# Recomeço — fundação profissional
 
-> **Estado atual (2026-12-13):** modularização gradual até a 101, Produto 12 e
-> Distribuição 05 integrados com CI verde; sem release automática.
-> **Pendências:** validação visual/UAC no PC de Gabriel quando conveniente e a
-> primeira publicação manual com as travas novas (decisão dele).
-> **Próxima frente:** resíduos da janela principal/produto, sempre verificando
-> branches, PRs, CI e tarefas antes de cada entrega.
+> **Estado atual (2026-12-13):** entregas até o PR #210 (Acessibilidade 16,
+> Qualidade 12) integradas com CI verde; sem release automática.
+> **Pendências:** checks secundários no PC de Gabriel (histórico/
+> recomendações, relatório anonimizado, OC travado, overlay, Narrador/
+> teclado, publicar.bat local) e a primeira publicação manual (decisão dele).
+> **Próxima frente:** distribuição verificável (idempotência da release
+> `latest`, SBOM com runtime) e produto, sempre verificando branches, PRs,
+> CI e tarefas antes de cada entrega.
 
 Base limpa: main do fork, sem reaproveitar branches ou decisões anteriores.
 Regras do proprietário: executar autonomamente, parar só quando pertinente e
@@ -227,3 +229,13 @@ Pendente: checks secundários no PC de Gabriel (histórico/recomendações,
 relatório anonimizado, OC travado com monitoramento vivo, overlay,
 Narrador/teclado, publicar.bat local) e a primeira publicação manual,
 decisão dele. Sem release automática.
+
+Acessibilidade 12–16: marcos e desfecho anunciados em todas as tarefas
+longas (benchmarks, OC/RT, drivers GPU/WU/backup, drivers seriais e IDE,
+gargalo com fração real do tempo, USB/COM e jogos), com guardas estáticas
+por arquivo. Qualidade 12: falhas reais restantes deixam registro (GPU,
+bateria WMI, jogo ignorado por loja, ponto de restauração, licença do
+Windows Update, inicialização removida, COM preso); instalador rejeitado só
+é dado como descartado se foi apagado de fato; limpeza de cache da Arduino
+IDE conta itens não apagados. Teto de catch silencioso: 55. Entregas nos
+PRs #203–#210, CI verde antes da integração, sem release publicada.
