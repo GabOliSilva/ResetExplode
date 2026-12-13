@@ -1,0 +1,117 @@
+using Xunit;
+
+namespace ResetExplode.Tests;
+
+/// <summary>
+/// RESET MAKER: catálogo de chips USB-seriais, reconhecimento por VID e
+/// diagnóstico pelos códigos de problema do Gerenciador de Dispositivos.
+/// Não enumera dispositivos nem instala driver algum.
+/// </summary>
+public sealed class MakerDriversTests
+{
+    [Fact]
+    public void Chips_VidsUnicosEntreFamilias()
+    {
+        var vids = MakerDrivers.Chips.SelectMany(c => c.Vids).ToArray();
+        Assert.Equal(vids.Length, vids.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.All(vids, v => Assert.Equal(4, v.Length));
+    }
+
+    [Fact]
+    public void Chips_InfsProvidersEUrlOficial()
+    {
+        Assert.All(MakerDrivers.Chips, chip =>
+        {
+            Assert.False(string.IsNullOrWhiteSpace(chip.Name));
+            Assert.NotEmpty(chip.Infs);
+            Assert.All(chip.Infs, inf => Assert.EndsWith(".inf", inf, StringComparison.OrdinalIgnoreCase));
+            Assert.NotEmpty(chip.Providers);
+            Assert.StartsWith("https://", chip.OfficialUrl);
+        });
+    }
+
+    [Theory]
+    [InlineData("1A86", "CH340/CH341")]
+    [InlineData("1a86", "CH340/CH341")]
+    [InlineData(" 10C4 ", "CP210x")]
+    [InlineData("0403", "FTDI")]
+    [InlineData("067B", "Prolific PL2303")]
+    [InlineData("2341", "Arduino")]
+    [InlineData("2A03", "Arduino")]
+    public void ChipByVid_ReconheceFamilias(string vid, string name) =>
+        Assert.Equal(name, MakerDrivers.ChipByVid(vid)?.Name);
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("FFFF")]
+    [InlineData("303A")] // Espressif: conhecido no USB, mas sem driver serial no catálogo
+    public void ChipByVid_DesconhecidoRetornaNulo(string? vid) =>
+        Assert.Null(MakerDrivers.ChipByVid(vid));
+
+    private static UsbDevice Device(uint? problem, string? port = "COM3", string? pid = "7523") =>
+        new() { Name = "USB-SERIAL", Port = port, Problem = problem, Pid = pid, Vid = "1A86" };
+
+    [Fact]
+    public void Diagnose_SemProblemaFuncionando()
+    {
+        var chip = MakerDrivers.ChipByVid("1A86")!;
+        var (ok, verdict, advice) = MakerDrivers.Diagnose(Device(null), chip);
+        Assert.True(ok);
+        Assert.Equal("Funcionando na COM3", verdict);
+        Assert.Equal("", advice);
+
+        var semPorta = MakerDrivers.Diagnose(Device(null, port: null), chip);
+        Assert.True(semPorta.Ok);
+        Assert.Equal("Funcionando", semPorta.Verdict);
+    }
+
+    [Theory]
+    [InlineData(28u, "Sem driver (código 28)")]
+    [InlineData(10u, "O dispositivo não inicia (código 10)")]
+    [InlineData(43u, "O Windows parou o dispositivo (código 43)")]
+    [InlineData(22u, "Dispositivo desativado (código 22)")]
+    [InlineData(99u, "Problema no driver (código 99)")]
+    public void Diagnose_CodigosConhecidos(uint problem, string verdict)
+    {
+        var chip = MakerDrivers.ChipByVid("1A86")!;
+        var result = MakerDrivers.Diagnose(Device(problem), chip);
+        Assert.False(result.Ok);
+        Assert.Equal(verdict, result.Verdict);
+        Assert.False(string.IsNullOrWhiteSpace(result.Advice));
+    }
+
+    [Fact]
+    public void Diagnose_FtdiPidZeroEhFalsificadoTravado()
+    {
+        var chip = MakerDrivers.ChipByVid("0403")!;
+        var result = MakerDrivers.Diagnose(Device(null, pid: "0000"), chip);
+        Assert.False(result.Ok);
+        Assert.Contains("falsificado", result.Verdict);
+    }
+
+    [Fact]
+    public void Linhas_FormatacaoDeEstadoEDetalhe()
+    {
+        var chip = MakerDrivers.ChipByVid("1A86")!;
+        var row = new SerialDeviceRow
+        {
+            Device = new UsbDevice { Name = "CH340", Port = "COM5", Vid = "1A86", Pid = "7523" },
+            Chip = chip, Ok = true,
+        };
+        Assert.Equal("FUNCIONANDO", row.State);
+        Assert.Equal("COM5 · CH340/CH341 · VID 1A86 PID 7523", row.Detail);
+
+        var bundled = new BundledDriver { Chip = chip, Version = "3.9", Date = "2024", Files = "4 arquivos", Installed = true };
+        Assert.Equal("CH340/CH341 · versão 3.9", bundled.Title);
+        Assert.Equal("JÁ INSTALADO", bundled.State);
+
+        var package = new SerialDriverPackage
+        {
+            Chip = chip, Provider = "wch.cn", Version = "3.9",
+            OriginalName = "ch341ser.inf", PublishedName = "oem12.inf", Date = "01/01/2024", InUse = true,
+        };
+        Assert.Equal("ch341ser.inf → oem12.inf · 01/01/2024 · EM USO", package.Detail);
+    }
+}
