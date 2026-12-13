@@ -1,4 +1,4 @@
-using System.Management;
+﻿using System.Management;
 
 namespace ResetExplode;
 
@@ -143,7 +143,7 @@ public sealed class StressTester
             foreach (ManagementObject mo in s.Get())
                 return Convert.ToInt64(mo["FreePhysicalMemory"]) * 1024; // vem em KB
         }
-        catch { }
+        catch (Exception ex) { AppLog.WarnOnce("sistema", "Falha ao ler a RAM livre para dimensionar o stress test.", ex); }
         return 1L << 30;
     }
 
