@@ -1,0 +1,36 @@
+name: Gerar lockfile NuGet
+
+# Manual: gera packages.lock.json dos dois projetos e entrega como
+# artefato para ser revisado e versionado. Não publica nada.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lockfile:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+        with:
+          dotnet-version: 8.0.x
+      - name: Gerar lockfiles
+        shell: pwsh
+        run: |
+          dotnet restore ResetExplode.csproj -p:RestorePackagesWithLockFile=true --force-evaluate
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          dotnet restore ResetExplode.Tests/ResetExplode.Tests.csproj -p:RestorePackagesWithLockFile=true --force-evaluate
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Get-ChildItem -Recurse -Filter packages.lock.json | ForEach-Object { Write-Host $_.FullName }
+      - name: Entregar lockfiles
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: packages-lock
+          if-no-files-found: error
+          retention-days: 1
+          path: |
+            packages.lock.json
+            ResetExplode.Tests/packages.lock.json
