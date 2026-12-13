@@ -16,6 +16,7 @@
 - **Discos:** teste de setores defeituosos, só leitura (rápido ou completo), com cancelamento.
 - **Sistema:** data de instalação do Windows e bloco "Computador / notebook" (fabricante, modelo, família e SKU).
 - **Segurança:** `SECURITY.md` e `SHA256SUMS.txt` acompanhando os pacotes de release.
+- **Privacidade:** sem telemetria; contatos de rede só sob ação do usuário e dados locais em `%AppData%\ResetExplode` — inventário completo em `PRIVACY.md`.
 - **Windows 32 bits:** pacote x86 experimental (sensores de CPU, ray tracing e iluminação Corsair podem não estar disponíveis).
 - **Modernização interna (fork):** fundação com testes automatizados e CI, contenção de falhas, elevação sob demanda
   com ações tipadas, modularização gradual da lógica pura com testes, histórico unificado com recomendações e

@@ -35,3 +35,7 @@ O executável ainda **não é assinado digitalmente** e usa funções administra
 sistema), o que pode gerar falsos positivos em alguns antivírus. Para conferir o arquivo que você baixou, compare o hash
 SHA-256 do arquivo baixado (`Get-FileHash .\ResetExplode.exe` ou `Get-FileHash .\ResetExplode.zip`) com o
 `SHA256SUMS.txt` anexado à release, que traz o hash dos exes e dos zips. O código-fonte completo está neste repositório.
+
+## Privacidade
+
+Sem telemetria nem conta: os contatos de rede e os dados locais estão inventariados em [PRIVACY.md](PRIVACY.md).
