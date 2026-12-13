@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -37,8 +37,8 @@ public sealed class ReportBuilderTests
         var report = ReportBuilder.ToNode(root);
         Assert.NotNull(report);
         Assert.Equal(new[] { "Fabricante", "Rede" }, report!.Children!.Select(c => c.Name).ToArray());
-        Assert.Equal("ASUS", report.Children[0].Value);
-        Assert.Equal(new[] { "Velocidade" }, report.Children[1].Children!.Select(c => c.Name).ToArray());
+        Assert.Equal("ASUS", report.Children![0].Value);
+        Assert.Equal(new[] { "Velocidade" }, report.Children![1].Children!.Select(c => c.Name).ToArray());
     }
 
     [Fact]
