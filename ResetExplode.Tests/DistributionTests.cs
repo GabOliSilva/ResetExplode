@@ -300,4 +300,16 @@ public sealed class DistributionTests
         Assert.Contains("download separado, não vem", leiaMe);
         Assert.Contains("gh attestation verify", leiaMe);
     }
+
+    [Fact]
+    public void Publicacao_ValidaSbomAlemDoBasico()
+    {
+        string publicar = Ler(".github", "workflows", "publicar.yml");
+        Assert.Contains("idsArquivosUnicos", publicar);
+        Assert.Contains("idsTodosUnicos", publicar);
+        Assert.Contains("checksumsRuins", publicar);
+        Assert.Contains("[0-9a-f]{128}", publicar);
+        Assert.Contains("[0-9a-f]{64}", publicar);
+        Assert.Contains("documentNamespace -notlike", publicar);
+    }
 }
