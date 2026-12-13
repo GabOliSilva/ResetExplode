@@ -339,16 +339,9 @@ public static class MakerDrivers
 
     private static async Task<(int Code, string Output)> RunAsync(string exe, string args)
     {
-        var psi = new ProcessStartInfo(exe, args)
-        {
-            UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
-            StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8,
-        };
-        using var p = Process.Start(psi) ?? throw new InvalidOperationException($"Não foi possível iniciar {exe}.");
-        var o = p.StandardOutput.ReadToEndAsync();
-        var e = p.StandardError.ReadToEndAsync();
-        await p.WaitForExitAsync();
-        return (p.ExitCode, await o + await e);
+        ExternalProcessResult result = await ExternalProcess.RunAsync(
+            exe, args, TimeSpan.FromMinutes(10), maxOutputChars: 2_000_000);
+        return (result.ExitCode, result.Output + result.Error);
     }
 
     private static string LastLine(string s) =>

@@ -487,13 +487,13 @@ public static class DriverManager
     {
         try
         {
-            var psi = new ProcessStartInfo("powershell.exe",
-                "-NoProfile -NonInteractive -Command \"Checkpoint-Computer -Description 'RESET EXPLODE - antes do driver' -RestorePointType MODIFY_SETTINGS -ErrorAction Stop\"")
-            { UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true, RedirectStandardOutput = true };
-            using var p = Process.Start(psi)!;
-            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
-            await p.WaitForExitAsync(cts.Token);
-            return p.ExitCode == 0 ? "Ponto de restauração criado." : "Ponto de restauração não criado (proteção do sistema desligada ou já criado hoje).";
+            ExternalProcessResult result = await ExternalProcess.RunAsync(
+                "powershell.exe",
+                "-NoProfile -NonInteractive -Command \"Checkpoint-Computer -Description 'RESET EXPLODE - antes do driver' -RestorePointType MODIFY_SETTINGS -ErrorAction Stop\"",
+                TimeSpan.FromSeconds(60));
+            return result.ExitCode == 0 && !result.TimedOut
+                ? "Ponto de restauração criado."
+                : "Ponto de restauração não criado (proteção do sistema desligada ou já criado hoje).";
         }
         catch (Exception ex)
         {
@@ -573,14 +573,17 @@ public static class DriverManager
         string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
                                   "ResetExplode-Drivers", DateTime.Now.ToString("yyyyMMdd-HHmm"));
         Directory.CreateDirectory(dir);
-        var psi = new ProcessStartInfo("pnputil.exe", $"/export-driver * \"{dir}\"")
-        { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true };
-        using var p = Process.Start(psi)!;
         int n = 0;
-        string? line;
-        while ((line = await p.StandardOutput.ReadLineAsync(ct)) != null)
-            if (line.Contains(".inf", StringComparison.OrdinalIgnoreCase)) progress($"Exportando drivers… {++n}");
-        await p.WaitForExitAsync(ct);
+        ExternalProcessResult result = await ExternalProcess.RunAsync(
+            "pnputil.exe", $"/export-driver * \"{dir}\"",
+            TimeSpan.FromMinutes(30), ct, maxOutputChars: 500_000,
+            onOutputLine: line =>
+            {
+                if (line.Contains(".inf", StringComparison.OrdinalIgnoreCase))
+                    progress($"Exportando drivers… {++n}");
+            });
+        if (result.TimedOut)
+            return "A exportação de drivers demorou demais e foi encerrada.";
         int folders = Directory.GetDirectories(dir).Length;
         return folders > 0 ? $"{folders} drivers salvos em {dir}" : "Nada foi exportado (execute o programa como administrador).";
     }
