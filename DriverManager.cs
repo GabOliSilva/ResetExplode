@@ -453,12 +453,15 @@ public static class DriverManager
             }
         }
 
+        ct.ThrowIfCancellationRequested();
         progress("Conferindo a assinatura digital…", 1);
         VerifyPublisher(file, g.Vendor == "AMD" ? "Advanced Micro Devices" : "NVIDIA");
 
         progress("Criando ponto de restauração (se o Windows permitir)…", 1);
         string restore = await TryRestorePointAsync();
 
+        // Cancelar/fechar durante verificação ou restauração não abre o instalador.
+        ct.ThrowIfCancellationRequested();
         Process.Start(new ProcessStartInfo(file) { UseShellExecute = true, WorkingDirectory = folder });
         return $"Instalador {g.Latest} aberto (assinatura {g.Vendor} válida). {restore} Siga o instalador; a tela pode piscar durante a instalação.";
     }
