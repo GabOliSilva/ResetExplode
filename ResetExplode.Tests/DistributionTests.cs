@@ -172,6 +172,21 @@ public sealed class DistributionTests
     }
 
     [Fact]
+    public void Publicacao_ReleaseConferidaEReparavel()
+    {
+        string publicar = Ler(".github", "workflows", "publicar.yml");
+        // Erro de consulta nao vira "sem release anterior"; tag orfa fora;
+        // mesmo commit vira no-op; pos-publicacao confere alvo e assets;
+        // release de tag parcial e reparada com upload --clobber.
+        Assert.Contains("release not found", publicar);
+        Assert.Contains("git/refs/tags/latest", publicar);
+        Assert.Contains("ja aponta para este commit", publicar);
+        Assert.Contains("targetCommitish", publicar);
+        Assert.Contains("upload $env:GITHUB_REF_NAME", publicar);
+        Assert.Contains("--clobber", publicar);
+    }
+
+    [Fact]
     public void RestoreTravadoEFonteUnicaEmTodosOsWorkflows()
     {
         foreach (string nome in new[] { "ci.yml", "publicar.yml", "lockfile.yml" })
