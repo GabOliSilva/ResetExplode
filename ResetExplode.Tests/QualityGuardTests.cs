@@ -147,4 +147,33 @@ public sealed class QualityGuardTests
         Assert.Contains("Verificação de estabilidade falhou.", oc);
         Assert.Contains("Falha ao ler erros de hardware após a verificação.", oc);
     }
+
+    [Fact]
+    public void FecharJanela_CancelaTodasAsTarefas()
+    {
+        // O fechamento é o único ponto de encerramento das tarefas longas:
+        // cada CTS/bench/timer precisa ser cancelado/parado ali, e driver
+        // cancelado não pode aparecer como "Falhou".
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string janela = File.ReadAllText(Path.Combine(raiz, "MainWindow.xaml.cs"));
+        int inicio = janela.IndexOf("Closed += (_, _) =>", StringComparison.Ordinal);
+        Assert.True(inicio >= 0, "handler Closed sumiu");
+        string fechamento = janela[inicio..janela.IndexOf("};", inicio, StringComparison.Ordinal)];
+        foreach (string trecho in new[]
+        {
+            "_benchCts?.Cancel()", "_gameBenchCts?.Cancel()", "_netCts?.Cancel()",
+            "_ocCts?.Cancel()", "_drvCts?.Cancel()", "_gameFetch?.Cancel()",
+            "_launchCts?.Cancel()", "_gpuBench?.Cancel()", "_rtBench?.Cancel()",
+            "_benchTimer?.Stop()", "_usbDebounce?.Stop()",
+        })
+            Assert.Contains(trecho, fechamento);
+        string driver = File.ReadAllText(Path.Combine(raiz, "MainWindow.Driver.cs"));
+        Assert.True(Regex.Matches(driver, "catch \\(OperationCanceledException\\)").Count >= 3,
+            "handlers de driver precisam tratar cancelamento sem mascarar como falha");
+        string manager = File.ReadAllText(Path.Combine(raiz, "DriverManager.cs"));
+        int checagem = manager.LastIndexOf("ct.ThrowIfCancellationRequested();", StringComparison.Ordinal);
+        int abertura = manager.IndexOf("Process.Start(new ProcessStartInfo(file)", StringComparison.Ordinal);
+        Assert.True(checagem >= 0 && abertura > checagem,
+            "instalador de driver só abre após checar cancelamento");
+    }
 }
