@@ -11,7 +11,9 @@ public static class ThemeManager
 {
     public static bool IsLight { get; private set; }
 
-    private static readonly (object Key, string Dark, string Light)[] Palette =
+    // Interna para teste: a paleta precisa ter chaves únicas, hex válidos e
+    // contraste de leitura nos dois modos (ver ThemeManagerTests).
+    internal static readonly (object Key, string Dark, string Light)[] Palette =
     {
         ("Bg", "#000000", "#FFFFFF"),
         ("Panel", "#080808", "#F2F2F2"),
@@ -44,3 +46,4 @@ public static class ThemeManager
         }
     }
 }
+
