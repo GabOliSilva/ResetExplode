@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 
 namespace ResetExplode;
 
@@ -94,10 +94,21 @@ internal static class DashSummaryPresentation
         return list;
     }
 
-    /// <summary>Primeira frase de uma explicação, com ponto final.</summary>
+    /// <summary>
+    /// Primeira frase de uma explicação, com ponto final. Ponto entre
+    /// dígitos é decimal/versão (42.1 °C, v0.17), não fim de frase.
+    /// </summary>
     internal static string FirstSentence(string? text)
     {
         if (string.IsNullOrWhiteSpace(text)) return "";
-        return text.Split('.')[0].Trim() + ".";
+        string t = text.Trim();
+        for (int i = 0; i < t.Length; i++)
+        {
+            if (t[i] != '.') continue;
+            bool decimalOuVersao = i > 0 && i + 1 < t.Length
+                && char.IsDigit(t[i - 1]) && char.IsDigit(t[i + 1]);
+            if (!decimalOuVersao) return t[..i].Trim() + ".";
+        }
+        return t + ".";
     }
 }
