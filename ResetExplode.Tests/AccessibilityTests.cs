@@ -292,4 +292,19 @@ public sealed class AccessibilityTests
         Assert.True(maker.Split("AnnounceTerminal(").Length - 1 >= 6,
             "MainWindow.Maker.cs perdeu anúncio de desfecho");
     }
+
+    [Fact]
+    public void GargaloUsbLauncher_AnunciamDesfecho()
+    {
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string main = File.ReadAllText(Path.Combine(raiz, "MainWindow.xaml.cs"));
+        string launcher = File.ReadAllText(Path.Combine(raiz, "MainWindow.Launcher.cs"));
+        Assert.Contains("AnnounceProgress(\"Análise de gargalo\"", main);
+        Assert.Contains("AnnounceTerminal(\"Análise de gargalo cancelada.\")", main);
+        Assert.Contains("Análise de gargalo concluída.", main);
+        Assert.True(main.Split("AnnounceTerminal(UsbResult.Text)").Length - 1 >= 4,
+            "ações USB/COM perderam anúncio de desfecho");
+        Assert.True(launcher.Split("AnnounceTerminal(").Length - 1 >= 5,
+            "MainWindow.Launcher.cs perdeu anúncio de desfecho");
+    }
 }

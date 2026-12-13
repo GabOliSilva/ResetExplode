@@ -44,6 +44,7 @@ public partial class MainWindow : Window
     // Gargalo + overlay
     private readonly FrameMonitor _frames = new();
     private BottleneckSession? _bnSession;
+    private int _bnMilestone;
     private double _balanceRatio = 1;
     private OverlayWindow? _overlay;
     private DispatcherTimer? _overlayTimer;
@@ -708,6 +709,8 @@ public partial class MainWindow : Window
             BnSessionStatus.Text = BottleneckPresentation.SessionStatus(
                 el, _bnSession.Duration, _bnSession.Count, frames?.ProcessName,
                 CultureInfo.CurrentCulture);
+            AnnounceProgress("Análise de gargalo",
+                el.TotalSeconds / _bnSession.Duration.TotalSeconds, ref _bnMilestone);
             if (_bnSession.Done) FinishBottleneckSession();
         }
     }
@@ -720,10 +723,12 @@ public partial class MainWindow : Window
             SetActionState(BtnBnSession, false, "INICIAR ANÁLISE", "INICIAR ANÁLISE de gargalo", "CANCELAR", "CANCELAR análise de gargalo");
             BtnBnSession.Style = (Style)FindResource("PrimaryButton");
             BnSessionStatus.Text = "Análise cancelada.";
+            AnnounceTerminal("Análise de gargalo cancelada.");
             return;
         }
         int minutes = UiTagParsing.IntOr(CheckedTag(BnDurationPanel), 1);
         _bnSession = new BottleneckSession { Duration = TimeSpan.FromMinutes(minutes) };
+        _bnMilestone = 0;
         BnResult.Visibility = Visibility.Collapsed;
         SetActionState(BtnBnSession, true, "INICIAR ANÁLISE", "INICIAR ANÁLISE de gargalo", "CANCELAR", "CANCELAR análise de gargalo");
         BtnBnSession.Style = (Style)FindResource("OutlineButton");
@@ -747,6 +752,7 @@ public partial class MainWindow : Window
         BnDistribution.ItemsSource = BottleneckPresentation.DistributionMeters(sess.Distribution());
         BnResultAdvice.Text = BottleneckAnalyzer.Advice(main);
         BnResult.Visibility = Visibility.Visible;
+        AnnounceTerminal($"Análise de gargalo concluída. {BnResultTitle.Text}. {BnResultSummary.Text}");
     }
 
     // ---------------- RESET BENCH ----------------
@@ -1051,9 +1057,14 @@ public partial class MainWindow : Window
 
         DisableKeepingFocus(BtnUsbRemove);
         UsbResult.Text = "Removendo…";
-        var (removed, failed) = await Task.Run(() => UsbCleaner.Remove(sel.Select(d => d.InstanceId)));
+        try
+        {
+            var (removed, failed) = await Task.Run(() => UsbCleaner.Remove(sel.Select(d => d.InstanceId)));
+            UsbResult.Text = UsbPresentation.RemoveResult(removed, failed);
+        }
+        catch (Exception ex) { UsbResult.Text = $"Falhou: {ex.Message}"; }
         EnableRestoringFocus(BtnUsbRemove);
-        UsbResult.Text = UsbPresentation.RemoveResult(removed, failed);
+        AnnounceTerminal(UsbResult.Text);
         ScanUsb();
     }
 
@@ -1062,7 +1073,7 @@ public partial class MainWindow : Window
         if (!RequireAdmin(AdminAction.FreeComNumbers)) return;
         var (reserved, inUse) = UsbCleaner.ComStatus();
         var freed = UsbPresentation.FreedNumbers(reserved, inUse);
-        if (freed.Count == 0) { UsbResult.Text = "Nenhum número COM preso: todos os reservados estão em uso."; return; }
+        if (freed.Count == 0) { UsbResult.Text = "Nenhum número COM preso: todos os reservados estão em uso."; AnnounceTerminal(UsbResult.Text); return; }
         var r = MessageBox.Show(UsbPresentation.FreeComConfirm(freed, inUse),
                                 "RESET MAKER", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (r != MessageBoxResult.Yes) return;
@@ -1074,6 +1085,7 @@ public partial class MainWindow : Window
             UsbResult.Text = UsbPresentation.FreedText(freed);
         }
         catch (Exception ex) { UsbResult.Text = $"Falhou: {ex.Message}"; }
+        AnnounceTerminal(UsbResult.Text);
         ScanUsb();
     }
 
@@ -1088,6 +1100,7 @@ public partial class MainWindow : Window
             UsbResult.Text = "Reservas de números COM restauradas para como estavam.";
         }
         catch (Exception ex) { UsbResult.Text = $"Falhou: {ex.Message}"; }
+        AnnounceTerminal(UsbResult.Text);
         ScanUsb();
     }
 

@@ -49,8 +49,9 @@ public partial class MainWindow
             _libGames = await Task.Run(() => GameLibrary.Scan(custom));
             ApplyGameFilter();
             LGameCount.Text = LauncherPresentation.ScanSummary(_libGames.Select(g => g.Store));
+            AnnounceTerminal("Busca de jogos concluída. " + LGameCount.Text);
         }
-        catch (Exception ex) { LGameCount.Text = "Falhou: " + ex.Message; }
+        catch (Exception ex) { LGameCount.Text = "Falhou: " + ex.Message; AnnounceTerminal("Busca de jogos falhou: " + ex.Message); }
         finally { BtnScanGames.IsEnabled = true; }
     }
 
@@ -247,10 +248,11 @@ public partial class MainWindow
                     "RESET JOGOS · Steam", MessageBoxButton.YesNo, MessageBoxImage.Question);
                 if (ask != MessageBoxResult.Yes) return;
                 LStatus.Text = "Fechando a Steam…";
-                if (!await SteamInfo.ShutdownAsync()) { LStatus.Text = "A Steam não fechou. Feche-a manualmente e tente de novo."; return; }
+                if (!await SteamInfo.ShutdownAsync()) { LStatus.Text = "A Steam não fechou. Feche-a manualmente e tente de novo."; AnnounceTerminal(LStatus.Text); return; }
             }
             string? err = await Task.Run(() => SteamInfo.SetLaunchOptions(g.Id, opts));
             LStatus.Text = LauncherPresentation.SteamAppliedText(err, opts);
+            AnnounceTerminal(LStatus.Text);
             LSteamNow.Text = LauncherPresentation.SteamNowText(SteamInfo.GetLaunchOptions(g.Id));
         }
         finally { BtnSteamApply.IsEnabled = true; }
@@ -267,10 +269,11 @@ public partial class MainWindow
 
         _launchCts = new CancellationTokenSource();
         BtnPlay.Content = "PARAR ACOMPANHAMENTO";
+        string ultimoStatus = "";
         try
         {
             await GameLauncher.RunAsync(g, p,
-                t => Dispatcher.BeginInvoke(new Action(() => LStatus.Text = t)),
+                t => { ultimoStatus = t; Dispatcher.BeginInvoke(new Action(() => LStatus.Text = t)); },
                 exe => Dispatcher.BeginInvoke(new Action(() =>
                 {
                     if (LauncherPresentation.ExeChanged(p.ExePath, exe))
@@ -281,6 +284,8 @@ public partial class MainWindow
                     }
                 })),
                 _launchCts.Token);
+            // Só o desfecho é falado; estados intermediários inundariam o leitor.
+            AnnounceTerminal(ultimoStatus);
         }
         finally
         {
