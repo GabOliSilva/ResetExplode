@@ -48,9 +48,9 @@ public sealed class GameCatalogTests
 public sealed class BottleneckTests
 {
     [Theory]
-    [InlineData(99, null, null, Limiter.Vram)]
-    [InlineData(null, 96, null, Limiter.Thermal)]
-    [InlineData(null, null, 95, Limiter.Gpu)]
+    [InlineData(99.0, null, null, Limiter.Vram)]
+    [InlineData(null, 96f, null, Limiter.Thermal)]
+    [InlineData(null, null, 95f, Limiter.Gpu)]
     public void Classify_PriorizaLimitesCriticos(
         double? vram, float? cpuTemp, float? gpuLoad, Limiter expected)
     {
