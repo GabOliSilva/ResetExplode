@@ -699,14 +699,14 @@ public partial class MainWindow : Window
                 _benchPhase = $"Multi-core · {threads} threads";
                 _benchPhaseStart = DateTime.Now;
                 var r = await Task.Run(() => _bench.Run(threads, minDuration, ct), ct);
-                if (!ct.IsCancellationRequested) { mt = r.Score; BenchMt.Text = $"{r.Score:N0}"; }
+                if (!ct.IsCancellationRequested) { mt = r.Score; BenchMt.Text = BenchCpuPresentation.ScoreText(r.Score, CultureInfo.CurrentCulture); }
             }
             if (!ct.IsCancellationRequested && mode is "st" or "both")
             {
                 _benchPhase = "Single-core · 1 thread";
                 _benchPhaseStart = DateTime.Now;
                 var r = await Task.Run(() => _bench.Run(1, minDuration, ct), ct);
-                if (!ct.IsCancellationRequested) { st = r.Score; BenchSt.Text = $"{r.Score:N0}"; }
+                if (!ct.IsCancellationRequested) { st = r.Score; BenchSt.Text = BenchCpuPresentation.ScoreText(r.Score, CultureInfo.CurrentCulture); }
             }
         }
         catch (OperationCanceledException) { }
@@ -726,19 +726,18 @@ public partial class MainWindow : Window
             BenchStatus.Text = "Cancelado";
             return;
         }
-        BenchStatus.Text = $"Concluído em {total:m\\:ss}";
-        if (mt is double m && st is double s)
-            BenchRatio.Text = $"Multi ÷ single: {m / s:0.0}x com {threads} threads " +
-                              $"({Environment.ProcessorCount / 2} núcleos com SMT costumam render 8–12x).";
+        BenchStatus.Text = BenchCpuPresentation.CompletedText(total, CultureInfo.CurrentCulture);
+        BenchRatio.Text = BenchCpuPresentation.RatioText(
+            mt, st, threads, Environment.ProcessorCount, CultureInfo.CurrentCulture);
 
         _settings.BenchRuns.Insert(0, new BenchRun(DateTime.Now, mt, st, sustained, GameCatalog.ShortCpuName(_cpuName)));
-        History.RecordSafe("benchmark", "Render de CPU", sustained ? "Teste sustentado concluído." : "Benchmark concluído.", "sucesso",
+        History.RecordSafe("benchmark", "Render de CPU", BenchCpuPresentation.HistoryDetail(sustained), "sucesso",
             new Dictionary<string, double>
             {
                 ["multi"] = mt ?? 0,
                 ["single"] = st ?? 0,
             });
-        AddEvent("", "RESET BENCH", "Render de CPU", mt is double mte ? $"{mte:N0} pts" : st is double ste ? $"{ste:N0} pts" : "");
+        AddEvent("\ue239", "RESET BENCH", "Render de CPU", BenchCpuPresentation.EventValue(mt, st, CultureInfo.CurrentCulture));
         if (_settings.BenchRuns.Count > 10) _settings.BenchRuns.RemoveRange(10, _settings.BenchRuns.Count - 10);
         _settings.Save();
         UpdateBenchHistory();
@@ -763,13 +762,12 @@ public partial class MainWindow : Window
 
         if (BenchRunning)
         {
-            double frac = _bench.BucketsTotal > 0 ? (double)_bench.BucketsDone / _bench.BucketsTotal : 0;
+            double frac = BenchCpuPresentation.Fraction(_bench.BucketsDone, _bench.BucketsTotal);
             BenchProgress.ScaleX = frac;
-            // Tempo restante da passada atual, pela velocidade até agora (só depois de 3% para não oscilar).
-            var phaseElapsed = DateTime.Now - _benchPhaseStart;
-            string eta = frac >= 0.03 ? $" · faltam ~{TimeSpan.FromSeconds(phaseElapsed.TotalSeconds * (1 - frac) / frac):m\\:ss}" : "";
-            BenchStatus.Text = $"{_benchPhase} · {frac:P0}{eta}";
-            BenchElapsed.Text = (DateTime.Now - _benchStart).ToString(@"mm\:ss");
+            BenchStatus.Text = BenchCpuPresentation.StatusText(
+                _benchPhase, frac, DateTime.Now - _benchPhaseStart, CultureInfo.CurrentCulture);
+            BenchElapsed.Text = BenchCpuPresentation.ElapsedText(
+                DateTime.Now - _benchStart, CultureInfo.CurrentCulture);
         }
         else BenchProgress.ScaleX = 0;
     }
@@ -777,16 +775,10 @@ public partial class MainWindow : Window
     /// <summary>Temperatura, clock médio dos núcleos e consumo da CPU (atualizado junto com os sensores).</summary>
     private void UpdateBenchLive()
     {
-        float? clockActive = CpuClockStats().Active;
-        BenchLive.ItemsSource = new[]
-        {
-            new KeyValuePair<string, string>("CPU", GameCatalog.ShortCpuName(_cpuName)),
-            new KeyValuePair<string, string>("Threads", $"{Environment.ProcessorCount}"),
-            new KeyValuePair<string, string>("Temperatura", _monitor.CpuTemperature is float t ? $"{t:0.#} °C" : "—"),
-            new KeyValuePair<string, string>("Clock (núcleos ativos)", clockActive is float ca ? $"{ca:0} MHz" : "—"),
-            new KeyValuePair<string, string>("Consumo", _monitor.CpuPower is float p ? $"{p:0.#} W" : "—"),
-            new KeyValuePair<string, string>("Carga", _monitor.CpuLoad is float l ? $"{l:0} %" : "—"),
-        };
+        BenchLive.ItemsSource = BenchCpuPresentation.LiveRows(
+            GameCatalog.ShortCpuName(_cpuName), Environment.ProcessorCount,
+            _monitor.CpuTemperature, CpuClockStats().Active,
+            _monitor.CpuPower, _monitor.CpuLoad, CultureInfo.CurrentCulture);
     }
 
     private void UpdateBenchHistory()
