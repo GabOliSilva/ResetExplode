@@ -25,6 +25,9 @@ public partial class MainWindow
         if (frac.HasValue) DrvProgress.Value = AccessibleProgress.Percent(DriverPresentation.ClampFraction(frac.Value));
     }
 
+    private void DrvProgressName(string task) =>
+        System.Windows.Automation.AutomationProperties.SetName(DrvProgress, AccessibleProgress.ProgressName(task));
+
     private void DrvBusy(bool busy)
     {
         _drvBusy = busy;
@@ -41,6 +44,7 @@ public partial class MainWindow
     {
         if (_drvBusy) return;
         DrvBusy(true);
+        DrvProgressName("drivers-verificar");
         _drvCts = new CancellationTokenSource();
         try
         {
@@ -109,6 +113,7 @@ public partial class MainWindow
         if (MessageBox.Show(this, msg, "RESET DRIVER", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
 
         DrvBusy(true);
+        DrvProgressName("drivers-instalar");
         _drvCts = new CancellationTokenSource();
         try
         {
@@ -123,6 +128,7 @@ public partial class MainWindow
     {
         if (_drvBusy) return;
         DrvBusy(true);
+        DrvProgressName("drivers-wu-buscar");
         DrvSet("Procurando drivers no Windows Update (pode levar 1 minuto)…", 0.3);
         try
         {
@@ -142,6 +148,7 @@ public partial class MainWindow
         if (MessageBox.Show(this, DriverPresentation.WuInstallConfirm(_drvWu.Count), "RESET DRIVER",
                 MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
         DrvBusy(true);
+        DrvProgressName("drivers-wu-instalar");
         try
         {
             string r = await DriverManager.InstallWindowsUpdateAsync(_drvWu, t => Dispatcher.BeginInvoke(new Action(() => DrvSet(t, 0.5))));
@@ -157,6 +164,7 @@ public partial class MainWindow
     {
         if (_drvBusy) return;
         DrvBusy(true);
+        DrvProgressName("drivers-backup");
         _drvCts = new CancellationTokenSource();
         try
         {
