@@ -6,17 +6,17 @@ namespace ResetExplode.Tests;
 public sealed class BenchGuardRulesTests
 {
     [Theory]
-    [InlineData(false, false, false, BenchStartDecision.Start)]
-    [InlineData(false, true, false, BenchStartDecision.Blocked)]
-    [InlineData(false, false, true, BenchStartDecision.Blocked)]
-    [InlineData(false, true, true, BenchStartDecision.Blocked)]
-    [InlineData(true, false, false, BenchStartDecision.CancelOwn)]
-    [InlineData(true, true, false, BenchStartDecision.CancelOwn)]
-    [InlineData(true, false, true, BenchStartDecision.CancelOwn)]
-    [InlineData(true, true, true, BenchStartDecision.CancelOwn)]
+    [InlineData(false, false, false, 0)]
+    [InlineData(false, true, false, 2)]
+    [InlineData(false, false, true, 2)]
+    [InlineData(false, true, true, 2)]
+    [InlineData(true, false, false, 1)]
+    [InlineData(true, true, false, 1)]
+    [InlineData(true, false, true, 1)]
+    [InlineData(true, true, true, 1)]
     public void Decide_MatrizCompleta(bool own, bool other, bool stress,
-        BenchStartDecision expected) =>
-        Assert.Equal(expected, BenchGuardRules.Decide(own, other, stress));
+        int expected) =>
+        Assert.Equal(expected, (int)BenchGuardRules.Decide(own, other, stress));
 
     [Fact]
     public void IsBlocked_SoComTesteRodando()
