@@ -1,0 +1,93 @@
+using System.Globalization;
+using Xunit;
+
+namespace ResetExplode.Tests;
+
+/// <summary>Apresentação pura da aba RESET OC.</summary>
+public sealed class OcPresentationTests
+{
+    private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
+
+    [Fact]
+    public void TituloPresetsEEstado()
+    {
+        Assert.Equal("GPU", OcPresentation.GpuTitle(null));
+        Assert.Equal("GPU · RTX 4070", OcPresentation.GpuTitle("RTX 4070"));
+        var presets = OcPresentation.ClockPresets(3000);
+        Assert.Equal(4, presets.Count);
+        Assert.Null(presets[0].Cap);
+        Assert.Equal((uint)2700, presets[1].Cap);
+        Assert.Equal((uint)2200, presets[3].Cap);
+        // Máximo baixo não transborda para um teto gigante.
+        Assert.Equal((uint)0, OcPresentation.ClockPresets(500)[3].Cap);
+        Assert.Equal("250 W", OcPresentation.FormatWattsMw(250000, Inv));
+        Assert.Equal("—", OcPresentation.FormatWattsMw(null, Inv));
+        string state = OcPresentation.GpuStateText(250000, 220000, null, 2800, Inv);
+        Assert.Contains("atual 250 W (padrão 220 W)", state);
+        Assert.Contains("teto de clock: nenhum", state);
+        Assert.Contains("clock máximo atual: 2800 MHz", state);
+        Assert.Equal("250 W", OcPresentation.PowerValueText(250.4, Inv));
+    }
+
+    [Fact]
+    public void ErrosRecentesEEntradas()
+    {
+        Assert.Contains("Não foi possível ler",
+            OcPresentation.RecentErrorsText(new HardwareErrors(0, 0, null, "acesso negado")));
+        Assert.Contains("Nenhum erro",
+            OcPresentation.RecentErrorsText(new HardwareErrors(0, 0, null, null)));
+        string text = OcPresentation.RecentErrorsText(new HardwareErrors(2, 1, "ontem", null));
+        Assert.Contains("2 erros WHEA · 1 reinícios", text);
+        Assert.Contains("Último: ontem", text);
+        Assert.Equal((true, false), OcPresentation.TargetSelection("cpu"));
+        Assert.Equal((false, true), OcPresentation.TargetSelection("gpu"));
+        Assert.Equal((true, true), OcPresentation.TargetSelection("both"));
+        Assert.Equal((false, false), OcPresentation.TargetSelection(null));
+        Assert.Equal(15, OcPresentation.DurationMinutes(null));
+        Assert.Equal(15, OcPresentation.DurationMinutes("abc"));
+        Assert.Equal(30, OcPresentation.DurationMinutes("30"));
+        Assert.Equal("sem descrição", OcPresentation.NormalizeLabel("  "));
+        Assert.Equal("PBO -20", OcPresentation.NormalizeLabel(" PBO -20 "));
+    }
+
+    [Fact]
+    public void StatusVereditoEResultado()
+    {
+        string status = OcPresentation.StressStatus(true, true,
+            TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(15), 85, 0, Inv);
+        Assert.Contains("Stress CPU + RAM + GPU · 05:00 de 15:00", status);
+        Assert.Contains("máx. CPU 85 °C · máx. GPU —", status);
+        Assert.Equal(0.5, OcPresentation.ProgressRatio(
+            TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(10)));
+        Assert.Equal(0, OcPresentation.ProgressRatio(TimeSpan.Zero, TimeSpan.Zero));
+        Assert.Equal("Concluído em 15:00.",
+            OcPresentation.CompletedText(TimeSpan.FromMinutes(15), Inv));
+        Assert.Equal("ESTÁVEL", OcPresentation.VerdictTitle(true));
+        Assert.Equal("INSTÁVEL", OcPresentation.VerdictTitle(false));
+        Assert.Contains("Nenhum erro em 15 min",
+            OcPresentation.VerdictWhy(true, TimeSpan.FromMinutes(15), null, Inv));
+        Assert.Contains("Motivo: erro WHEA.",
+            OcPresentation.VerdictWhy(false, TimeSpan.FromMinutes(15), "erro WHEA", Inv));
+        var rows = OcPresentation.ResultRows("PBO -20", 21000, null, 85, 0,
+            120, null, new HardwareErrors(0, 0, null, null), Inv);
+        Assert.Equal(5, rows.Count);
+        Assert.Equal("21,000 pts", rows[1].Value);
+        Assert.Equal("estável · PBO -20 · CPU 21,000",
+            OcPresentation.Summary(true, "PBO -20", 21000, null, Inv));
+        Assert.Equal(1.0, OcPresentation.RecordScore(true));
+        Assert.Equal(0.15, OcPresentation.RecordScore(false));
+        Assert.Equal("aviso", OcPresentation.HistoryOutcome(false));
+    }
+
+    [Fact]
+    public void RunStats_MaximasEMediasPorAlvo()
+    {
+        var stats = new OcRunStats();
+        stats.Add(cpu: true, gpu: false, 80, 70, 100, 200);
+        stats.Add(cpu: true, gpu: false, 85, 75, 120, 220);
+        Assert.Equal(85, stats.MaxCpu);
+        Assert.Equal(75, stats.MaxGpu); // temperatura acumula mesmo sem alvo GPU
+        Assert.Equal(110, stats.AvgCpuW);
+        Assert.Null(stats.AvgGpuW); // potência só do alvo testado
+    }
+}
