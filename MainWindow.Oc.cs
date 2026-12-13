@@ -344,8 +344,9 @@ public partial class MainWindow
             OcStatus.Text = "Verificação cancelada.";
             return;
         }
+        HardwareErrors hardwareErrors2 = OcCheck.ErrorsSince(start);
         if (fail == null)
-            fail = OcStabilityRules.HardwareFailure(OcCheck.ErrorsSince(start));
+            fail = OcStabilityRules.HardwareFailure(hardwareErrors2);
         bool flag4 = fail == null;
         OcStatus.Text = $"Concluído em {DateTime.Now - start:mm\\:ss}.";
         OcVerdict.Text = (flag4 ? "ESTÁVEL" : "INSTÁVEL");
