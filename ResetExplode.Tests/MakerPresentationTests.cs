@@ -1,0 +1,76 @@
+using Xunit;
+
+namespace ResetExplode.Tests;
+
+/// <summary>Apresentação pura da aba RESET MAKER.</summary>
+public sealed class MakerPresentationTests
+{
+    [Fact]
+    public void ScanStatus_SemPlacasETodasBoasEComProblema()
+    {
+        Assert.Equal("Nenhuma placa conectada agora. Os drivers instalados aparecem abaixo.",
+            MakerPresentation.ScanStatus(0, 0));
+        Assert.Equal("3 conectados, todos funcionando.", MakerPresentation.ScanStatus(3, 0));
+        Assert.Equal("1 de 3 com problema: veja a orientação em cada um.",
+            MakerPresentation.ScanStatus(3, 1));
+        // Contagem inconsistente não vaza para a tela.
+        Assert.Equal("3 de 3 com problema: veja a orientação em cada um.",
+            MakerPresentation.ScanStatus(3, 9));
+    }
+
+    [Fact]
+    public void Ide_LinhaEBotao()
+    {
+        Assert.Equal("Arduino IDE não instalada.", MakerPresentation.IdeLine(null, false));
+        Assert.Equal("Arduino IDE não instalada.", MakerPresentation.IdeLine("  ", true));
+        Assert.Equal("Arduino IDE 2.3.4 instalada.", MakerPresentation.IdeLine("2.3.4", false));
+        Assert.Equal("Arduino IDE 2.3.4 instalada · aberta agora.",
+            MakerPresentation.IdeLine(" 2.3.4 ", true));
+        Assert.Equal("INSTALAR A IDE", MakerPresentation.IdeButton(null));
+        Assert.Equal("ATUALIZAR A IDE", MakerPresentation.IdeButton("2.3.4"));
+    }
+
+    [Fact]
+    public void Holders_DistintosSemCaixaDuplicada()
+    {
+        Assert.Equal("Nenhum programa conhecido prendendo portas COM agora.",
+            MakerPresentation.HoldersLine(null));
+        Assert.Equal("Podem estar prendendo a porta: arduino, putty.",
+            MakerPresentation.HoldersLine(new string?[] { "arduino", "Arduino", " putty ", "", null }));
+        Assert.Equal("Fechar estes programas? Trabalho não salvo neles pode ser perdido.\n\n  • arduino\n  • putty",
+            MakerPresentation.HoldersConfirm(new[] { "arduino", "putty", "arduino" }));
+        Assert.Equal("1 programa fechado. Tente o upload de novo.", MakerPresentation.ClosedText(1));
+        Assert.Equal("2 programas fechados. Tente o upload de novo.", MakerPresentation.ClosedText(2));
+        Assert.Equal("0 programas fechados. Tente o upload de novo.", MakerPresentation.ClosedText(-1));
+    }
+
+    [Fact]
+    public void BundledSummary_OmiteNaoIncluidosEVazios()
+    {
+        Assert.Equal("", MakerPresentation.BundledSummary(null));
+        Assert.Equal("CH340 instalado. FTDI instalado.", MakerPresentation.BundledSummary(
+            new string?[] { "CH340 instalado.", "CP210x não está incluído neste pacote.", "", null, " FTDI instalado. " }));
+    }
+
+    [Fact]
+    public void RemovePackageConfirm_ComESemUso()
+    {
+        Assert.Contains("EM USO", MakerPresentation.RemovePackageConfirm("CH340 · WCH 3.8", "oem12.inf", true));
+        string livre = MakerPresentation.RemovePackageConfirm("CH340 · WCH 3.8", "oem12.inf", false);
+        Assert.DoesNotContain("EM USO", livre);
+        Assert.Contains("oem12.inf", livre);
+        Assert.Contains("Restaurar removidos", livre);
+    }
+
+    [Fact]
+    public void Ide_ProgressoEResultado()
+    {
+        Assert.StartsWith("Instalando", MakerPresentation.IdeProgress(false));
+        Assert.StartsWith("Atualizando", MakerPresentation.IdeProgress(true));
+        Assert.Equal("A IDE já está na versão mais recente.",
+            MakerPresentation.IdeInstallResult(true, true, "Nada para atualizar."));
+        Assert.Equal("Instalado.", MakerPresentation.IdeInstallResult(true, true, "Instalado."));
+        Assert.Equal("Instalado.", MakerPresentation.IdeInstallResult(false, true, "Instalado."));
+        Assert.Equal("", MakerPresentation.IdeInstallResult(false, false, null));
+    }
+}
