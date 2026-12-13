@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -34,10 +34,11 @@ public partial class MainWindow
         BtnOcApply.IsEnabled = false;
         OcClockPanel.IsEnabled = false;
         nint ocGpu = OcGpu;
-        OcGpuTitle.Text = ((_gpus.Count > 0) ? ("GPU · " + GameCatalog.ShortGpuName(_gpus[0].Name).ToUpperInvariant()) : "GPU");
+        OcGpuTitle.Text = OcPresentation.GpuTitle(
+            _gpus.Count > 0 ? GameCatalog.ShortGpuName(_gpus[0].Name) : null);
         if (ocGpu == IntPtr.Zero)
         {
-            OcGpuState.Text = "Ajustes disponíveis só para placas NVIDIA (via driver oficial).";
+            OcGpuState.Text = OcPresentation.NoNvidiaText;
             Slider ocPower = OcPower;
             bool isEnabled = (BtnOcApply.IsEnabled = false);
             ocPower.IsEnabled = isEnabled;
@@ -57,11 +58,9 @@ public partial class MainWindow
                 uint valueOrDefault2 = num.GetValueOrDefault();
                 OcPower.Value = (double)valueOrDefault2 / 1000.0;
             }
-            uint valueOrDefault3 = Nvml.MaxClock(ocGpu, 0).GetValueOrDefault(3000u);
-            Chip("Sem teto", null, on: true);
-            Chip($"Leve · {valueOrDefault3 - 300} MHz", valueOrDefault3 - 300, on: false);
-            Chip($"Equilibrado · {valueOrDefault3 - 500} MHz", valueOrDefault3 - 500, on: false);
-            Chip($"Econômico · {valueOrDefault3 - 800} MHz", valueOrDefault3 - 800, on: false);
+            uint maxClock = Nvml.MaxClock(ocGpu, 0).GetValueOrDefault(3000u);
+            foreach (var (label, cap) in OcPresentation.ClockPresets(maxClock))
+                Chip(label, cap, on: cap == null);
             UpdateOcGpuState();
         }
         BuildOcGuide();
@@ -87,79 +86,32 @@ public partial class MainWindow
     private void UpdateOcGpuState()
     {
         nint ocGpu = OcGpu;
-        if (ocGpu != IntPtr.Zero)
-        {
-            uint? num = Nvml.PowerLimitMw(ocGpu);
-            object obj;
-            if (num.HasValue)
-            {
-                uint valueOrDefault = num.GetValueOrDefault();
-                obj = $"{(double)valueOrDefault / 1000.0:0} W";
-            }
-            else
-            {
-                obj = "—";
-            }
-            string value = (string)obj;
-            num = Nvml.PowerDefaultMw(ocGpu);
-            object obj2;
-            if (num.HasValue)
-            {
-                uint valueOrDefault2 = num.GetValueOrDefault();
-                obj2 = $"{(double)valueOrDefault2 / 1000.0:0} W";
-            }
-            else
-            {
-                obj2 = "—";
-            }
-            string value2 = (string)obj2;
-            TextBlock ocGpuState = OcGpuState;
-            string obj3 = $"Limite de energia atual {value} (padrão {value2}) · teto de clock: ";
-            num = _ocClockCap;
-            object obj4;
-            if (num.HasValue)
-            {
-                uint valueOrDefault3 = num.GetValueOrDefault();
-                obj4 = $"{valueOrDefault3} MHz";
-            }
-            else
-            {
-                obj4 = "nenhum";
-            }
-            num = Nvml.Clock(ocGpu, 0);
-            object obj5;
-            if (num.HasValue)
-            {
-                uint valueOrDefault4 = num.GetValueOrDefault();
-                obj5 = $"{valueOrDefault4} MHz";
-            }
-            else
-            {
-                obj5 = "—";
-            }
-            ocGpuState.Text = obj3 + (string?)obj4 + " · clock máximo atual: " + (string?)obj5;
-        }
+        if (ocGpu == IntPtr.Zero) return;
+        OcGpuState.Text = OcPresentation.GpuStateText(
+            Nvml.PowerLimitMw(ocGpu), Nvml.PowerDefaultMw(ocGpu),
+            _ocClockCap, Nvml.Clock(ocGpu, 0),
+            System.Globalization.CultureInfo.CurrentCulture);
     }
 
     private void OcPower_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
         if (OcPowerValue != null)
         {
-            OcPowerValue.Text = $"{OcPower.Value:0} W";
+            OcPowerValue.Text = OcPresentation.PowerValueText(
+                OcPower.Value, System.Globalization.CultureInfo.CurrentCulture);
         }
     }
 
     private void BtnOcApply_Click(object sender, RoutedEventArgs e) =>
-        OcGpuResult.Text = "Ajuste de potência/clock desativado nesta fase de contenção. " +
-                           "O monitoramento e o verificador de estabilidade continuam disponíveis.";
+        OcGpuResult.Text = OcPresentation.ApplyBlockedText;
 
     private void BtnOcReset_Click(object sender, RoutedEventArgs e) =>
-        OcGpuResult.Text = "Nenhum ajuste é aplicado pelo RESET EXPLODE nesta fase; nada a restaurar por aqui.";
+        OcGpuResult.Text = OcPresentation.ResetBlockedText;
 
     private void UpdateRecentErrors()
     {
-        HardwareErrors hardwareErrors = OcCheck.ErrorsSince(DateTime.Now.AddDays(-7.0));
-        OcRecentErrors.Text = ((hardwareErrors.Error != null) ? ("Não foi possível ler o registro: " + hardwareErrors.Error) : ((hardwareErrors.Total == 0) ? "Nenhum erro de hardware nem reinício do driver de vídeo nos últimos 7 dias." : $"Últimos 7 dias: {hardwareErrors.Whea} erros WHEA · {hardwareErrors.GpuResets} reinícios do driver de vídeo.\nÚltimo: {hardwareErrors.LastDetail}"));
+        OcRecentErrors.Text = OcPresentation.RecentErrorsText(
+            OcCheck.ErrorsSince(DateTime.Now.AddDays(-7.0)));
     }
 
     private void UpdateOcHistory()
@@ -180,32 +132,22 @@ public partial class MainWindow
             OcStatus.Text = "Termine o outro teste antes.";
             return;
         }
-        string text = CheckedTag(OcTargetPanel) ?? "cpu";
-        bool flag = ((text == "cpu" || text == "both") ? true : false);
-        bool cpu = flag;
-        flag = ((text == "gpu" || text == "both") ? true : false);
-        bool gpu = flag;
-        TimeSpan duration = TimeSpan.FromMinutes(int.Parse(CheckedTag(OcDurPanel) ?? "15"));
-        string label = ((OcLabel.Text.Trim().Length > 0) ? OcLabel.Text.Trim() : "sem descrição");
+        var (cpu, gpu) = OcPresentation.TargetSelection(CheckedTag(OcTargetPanel) ?? "cpu");
+        TimeSpan duration = TimeSpan.FromMinutes(
+            OcPresentation.DurationMinutes(CheckedTag(OcDurPanel)));
+        string label = OcPresentation.NormalizeLabel(OcLabel.Text);
         _ocCts = new CancellationTokenSource();
         CancellationToken ct = _ocCts.Token;
         _ocRunning = true;
         BtnOcCheck.Content = "CANCELAR";
         BtnOcCheck.Style = (Style)FindResource("OutlineButton");
         OcVerdictCard.Visibility = Visibility.Collapsed;
-        StackPanel ocTargetPanel = OcTargetPanel;
-        flag = (OcDurPanel.IsEnabled = false);
-        ocTargetPanel.IsEnabled = flag;
+        OcTargetPanel.IsEnabled = OcDurPanel.IsEnabled = false;
         DateTime start = DateTime.Now;
         double? cpuScore = null;
         double? gpuScore = null;
-        float maxCpu = 0f;
-        float maxGpu = 0f;
-        double sumCpuW = 0.0;
-        double sumGpuW = 0.0;
-        int nCpuW = 0;
-        int nGpuW = 0;
-        string fail = null;
+        var stats = new OcRunStats();
+        string? fail = null;
         StressTester stress = new StressTester();
         GpuBurn burn = new GpuBurn();
         try
@@ -268,50 +210,12 @@ public partial class MainWindow
                     await Task.Delay(1000);
                     float? cpuTemperature = _monitor.CpuTemperature;
                     float? num = MainGpuTemp();
-                    if (cpuTemperature.HasValue)
-                    {
-                        float valueOrDefault = cpuTemperature.GetValueOrDefault();
-                        maxCpu = Math.Max(maxCpu, valueOrDefault);
-                    }
-                    if (num.HasValue)
-                    {
-                        float valueOrDefault2 = num.GetValueOrDefault();
-                        maxGpu = Math.Max(maxGpu, valueOrDefault2);
-                    }
-                    float? cpuPower = _monitor.CpuPower;
-                    int num2;
-                    if (cpuPower.HasValue)
-                    {
-                        cw = cpuPower.GetValueOrDefault();
-                        num2 = 1;
-                    }
-                    else
-                    {
-                        num2 = 0;
-                    }
-                    if (((uint)num2 & (cpu ? 1u : 0u)) != 0)
-                    {
-                        sumCpuW += (double)cw;
-                        nCpuW++;
-                    }
-                    cpuPower = MainGpuPower();
-                    int num3;
-                    if (cpuPower.HasValue)
-                    {
-                        gw = cpuPower.GetValueOrDefault();
-                        num3 = 1;
-                    }
-                    else
-                    {
-                        num3 = 0;
-                    }
-                    if (((uint)num3 & (gpu ? 1u : 0u)) != 0)
-                    {
-                        sumGpuW += (double)gw;
-                        nGpuW++;
-                    }
-                    OcProgress.ScaleX = sw.Elapsed / duration;
-                    OcStatus.Text = $"Stress {((cpu && gpu) ? "CPU + RAM + GPU" : (cpu ? "CPU + RAM" : "GPU"))} · {sw.Elapsed:mm\\:ss} de {duration:mm\\:ss} · máx. CPU {((maxCpu > 0f) ? $"{maxCpu:0} °C" : "—")} · máx. GPU {((maxGpu > 0f) ? $"{maxGpu:0} °C" : "—")}";
+                    stats.Add(cpu, gpu, cpuTemperature, num,
+                              _monitor.CpuPower, MainGpuPower());
+                    OcProgress.ScaleX = OcPresentation.ProgressRatio(sw.Elapsed, duration);
+                    OcStatus.Text = OcPresentation.StressStatus(cpu, gpu, sw.Elapsed, duration,
+                        stats.MaxCpu, stats.MaxGpu,
+                        System.Globalization.CultureInfo.CurrentCulture);
                     // Erros de hardware só são lidos a cada 5 s (registro de eventos é caro).
                     HardwareErrors? hardwareErrors = (int)sw.Elapsed.TotalSeconds % 5 == 0
                         ? OcCheck.ErrorsSince(start) : null;
@@ -334,9 +238,7 @@ public partial class MainWindow
         _ocRunning = false;
         BtnOcCheck.Content = "INICIAR VERIFICAÇÃO";
         BtnOcCheck.Style = (Style)FindResource("PrimaryButton");
-        StackPanel ocTargetPanel2 = OcTargetPanel;
-        flag = (OcDurPanel.IsEnabled = true);
-        ocTargetPanel2.IsEnabled = flag;
+        OcTargetPanel.IsEnabled = OcDurPanel.IsEnabled = true;
         OcProgress.ScaleX = 0.0;
         if (ct.IsCancellationRequested && fail == null)
         {
@@ -347,80 +249,24 @@ public partial class MainWindow
         if (fail == null)
             fail = OcStabilityRules.HardwareFailure(hardwareErrors2);
         bool flag4 = fail == null;
-        OcStatus.Text = $"Concluído em {DateTime.Now - start:mm\\:ss}.";
-        OcVerdict.Text = (flag4 ? "ESTÁVEL" : "INSTÁVEL");
-        OcVerdictWhy.Text = (flag4 ? $"Nenhum erro em {duration.TotalMinutes:0} min de stress. Para Curve Optimizer, use o PC normalmente por um dia e confira os erros recentes." : ("Motivo: " + fail + ". Volte um passo no ajuste e teste de novo."));
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+        OcStatus.Text = OcPresentation.CompletedText(DateTime.Now - start, culture);
+        OcVerdict.Text = OcPresentation.VerdictTitle(flag4);
+        OcVerdictWhy.Text = OcPresentation.VerdictWhy(flag4, duration, fail, culture);
         OcVerdictCard.Background = (flag4 ? Card : Fg);
         TextBlock ocVerdict = OcVerdict;
         Brush foreground = (OcVerdictWhy.Foreground = (flag4 ? Fg : Ink));
         ocVerdict.Foreground = foreground;
-        List<KeyValuePair<string, string>> list = new List<KeyValuePair<string, string>>
-        {
-            new KeyValuePair<string, string>("Configuração", label)
-        };
-        if (cpuScore.HasValue)
-        {
-            double valueOrDefault3 = cpuScore.GetValueOrDefault();
-            list.Add(new KeyValuePair<string, string>("Nota CPU (render)", $"{valueOrDefault3:N0} pts"));
-        }
-        if (gpuScore.HasValue)
-        {
-            double valueOrDefault4 = gpuScore.GetValueOrDefault();
-            list.Add(new KeyValuePair<string, string>("Nota GPU (cena)", $"{valueOrDefault4:N0} pts"));
-        }
-        if (maxCpu > 0f)
-        {
-            list.Add(new KeyValuePair<string, string>("Temp. máx. CPU", $"{maxCpu:0} °C"));
-        }
-        if (maxGpu > 0f)
-        {
-            list.Add(new KeyValuePair<string, string>("Temp. máx. GPU", $"{maxGpu:0} °C"));
-        }
-        if (nCpuW > 0)
-        {
-            list.Add(new KeyValuePair<string, string>("Consumo médio CPU", $"{sumCpuW / (double)nCpuW:0} W"));
-        }
-        if (nGpuW > 0)
-        {
-            list.Add(new KeyValuePair<string, string>("Consumo médio GPU", $"{sumGpuW / (double)nGpuW:0} W"));
-        }
-        list.Add(new KeyValuePair<string, string>("Erros WHEA / resets de vídeo", $"{hardwareErrors2.Whea} / {hardwareErrors2.GpuResets}"));
-        OcResult.ItemsSource = list;
+        OcResult.ItemsSource = OcPresentation.ResultRows(label, cpuScore, gpuScore,
+            stats.MaxCpu, stats.MaxGpu, stats.AvgCpuW, stats.AvgGpuW,
+            hardwareErrors2, culture);
         OcResult.Foreground = (flag4 ? Fg : Ink);
         OcVerdictCard.Visibility = Visibility.Visible;
-        string[] obj = new string[5]
-        {
-            flag4 ? "estável" : "INSTÁVEL",
-            " · ",
-            label,
-            null,
-            null
-        };
-        object obj2;
-        if (cpuScore.HasValue)
-        {
-            double valueOrDefault5 = cpuScore.GetValueOrDefault();
-            obj2 = $" · CPU {valueOrDefault5:N0}";
-        }
-        else
-        {
-            obj2 = "";
-        }
-        obj[3] = (string)obj2;
-        object obj3;
-        if (gpuScore.HasValue)
-        {
-            double valueOrDefault6 = gpuScore.GetValueOrDefault();
-            obj3 = $" · GPU {valueOrDefault6:N0}";
-        }
-        else
-        {
-            obj3 = "";
-        }
-        obj[4] = (string)obj3;
-        string summary = string.Concat(obj);
-        _settings.BenchRecords.Insert(0, new BenchRecord(DateTime.Now, "oc", flag4 ? 1.0 : 0.15, summary));
-        History.RecordSafe("diagnostico", "Verificador de estabilidade", summary, flag4 ? "sucesso" : "aviso");
+        string summary = OcPresentation.Summary(flag4, label, cpuScore, gpuScore, culture);
+        _settings.BenchRecords.Insert(0, new BenchRecord(
+            DateTime.Now, "oc", OcPresentation.RecordScore(flag4), summary));
+        History.RecordSafe("diagnostico", "Verificador de estabilidade", summary,
+                           OcPresentation.HistoryOutcome(flag4));
         _settings.Save();
         UpdateOcHistory();
         UpdateRecentErrors();
