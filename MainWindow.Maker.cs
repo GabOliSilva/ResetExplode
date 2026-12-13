@@ -35,6 +35,7 @@ public partial class MainWindow
         MakerBusy(false);
         int bad = _makerDevices.Count(d => !d.Ok);
         MakerStatus.Text = MakerPresentation.ScanStatus(_makerDevices.Count, bad);
+        AnnounceTerminal(MakerStatus.Text);
     }
 
     private void RefreshMakerDevices()
@@ -72,6 +73,7 @@ public partial class MainWindow
         MakerBusy(true, $"Reinstalando {row.Name}…");
         try { MakerStatus.Text = await MakerDrivers.ReinstallAsync(row.Device); }
         catch (Exception ex) { MakerStatus.Text = $"Falhou: {ex.Message}"; }
+        AnnounceTerminal(MakerStatus.Text);
         await Task.Delay(1500); // dá tempo do Windows terminar a instalação antes de reler
         RefreshMakerDevices();
         MakerBusy(false);
@@ -111,6 +113,7 @@ public partial class MainWindow
         RefreshMakerDevices();
         await RefreshMakerPackagesAsync();
         MakerBusy(false, MakerPresentation.BundledSummary(results));
+        AnnounceTerminal(MakerStatus.Text);
     }
 
     private async void MakerRemovePackage_Click(object sender, RoutedEventArgs e)
@@ -123,6 +126,7 @@ public partial class MainWindow
         MakerBusy(true, $"Removendo {p.Title}…");
         try { MakerStatus.Text = await MakerDrivers.RemovePackageAsync(p); }
         catch (Exception ex) { MakerStatus.Text = $"Falhou: {ex.Message}"; }
+        AnnounceTerminal(MakerStatus.Text);
         await Task.Delay(1000);
         RefreshMakerDevices();
         await RefreshMakerPackagesAsync();
@@ -138,6 +142,7 @@ public partial class MainWindow
         MakerBusy(true, "Restaurando drivers…");
         try { MakerStatus.Text = await MakerDrivers.RestoreBackupsAsync(); }
         catch (Exception ex) { MakerStatus.Text = $"Falhou: {ex.Message}"; }
+        AnnounceTerminal(MakerStatus.Text);
         RefreshMakerDevices();
         await RefreshMakerPackagesAsync();
         MakerBusy(false);
@@ -163,6 +168,7 @@ public partial class MainWindow
             MakerIdeResult.Text = MakerPresentation.IdeInstallResult(installed, ok, msg);
         }
         catch (Exception ex) { MakerIdeResult.Text = $"Falhou: {ex.Message}"; }
+        AnnounceTerminal(MakerIdeResult.Text);
         RefreshMakerIde();
         MakerBusy(false);
     }
