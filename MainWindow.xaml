@@ -118,6 +118,17 @@
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 
+            <!-- Brilho radial contido atrás do conteúdo; decorativo e sem
+                 interceptar mouse/teclado. -->
+            <Border Grid.RowSpan="2" Grid.ColumnSpan="2" IsHitTestVisible="False">
+                <Border.Background>
+                    <RadialGradientBrush Center="0.82,0.08" GradientOrigin="0.82,0.08" RadiusX="0.65" RadiusY="0.55">
+                        <GradientStop Offset="0" Color="{DynamicResource GlowColor}"/>
+                        <GradientStop Offset="1" Color="#00000000"/>
+                    </RadialGradientBrush>
+                </Border.Background>
+            </Border>
+
             <!-- ===== Barra de título (marca + página atual + botões da janela) ===== -->
             <StackPanel Grid.ColumnSpan="2" Orientation="Horizontal" Margin="30,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center">
                 <Image x:Name="TitleLogo" Source="Assets/logo.png" Width="22" Height="22" Margin="0,0,12,0" VerticalAlignment="Center" AutomationProperties.Name="" AutomationProperties.HelpText="Logotipo decorativo do RESET EXPLODE"
@@ -153,7 +164,7 @@
                                         Click="BtnFixCpuSensors_Click"/>
                             </StackPanel>
                         </Border>
-                        <Border Background="{DynamicResource Card}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="14" Padding="14,10">
+                        <Border Style="{StaticResource GlassCard}" CornerRadius="14" Padding="14,10">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="46"/>
@@ -348,7 +359,7 @@
                                 <ColumnDefinition Width="330"/>
                             </Grid.ColumnDefinitions>
 
-                            <Border Style="{StaticResource CardBorder}" Padding="24,20">
+                            <Border Style="{StaticResource GlassCard}" Padding="24,20">
                                 <StackPanel>
                                     <Grid>
                                         <StackPanel>
@@ -387,7 +398,7 @@
                             </Border>
 
                             <!-- Desempenho (como o "Total Balance" da referência) -->
-                            <Border Grid.Column="2" Style="{StaticResource CardBorder}" Padding="22,20">
+                            <Border Grid.Column="2" Style="{StaticResource GlassCard}" Padding="22,20">
                                 <DockPanel>
                                     <Button DockPanel.Dock="Bottom" Style="{StaticResource PrimaryButton}" Content="RODAR BENCHMARK" Margin="0,14,0,0"
                                             Padding="20,13" Click="DashBench_Click"/>
