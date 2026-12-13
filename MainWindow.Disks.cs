@@ -168,6 +168,9 @@ public partial class MainWindow
                          g.Sections.Select(ReportBuilder.ToNode).Where(n => n != null).Cast<ReportNode>().ToList())).ToList(),
                 Sensors = sensorsSnapshot.Select(s => new ReportSensor(s.Hardware, s.Category, s.Name, s.Value, s.Min, s.Max)).ToList(),
                 Benchmarks = BuildBenchList(),
+                Comparisons = HistoryComparison.CompareAll(
+                    History.QuerySafe(take: HistoryStore.MaxEvents),
+                    DateTimeOffset.UtcNow).ToList(),
             };
             var disks = await Task.Run(() => DiskHealth.Read(sensorsSnapshot));
             data.Disks.AddRange(disks.Select(d => new ReportDisk(d.Title, d.Meta, d.VerdictText, d.Reasons, d.Metrics)));
