@@ -103,7 +103,7 @@ public partial class MainWindow
             DrvSet($"Pronto às {DateTime.Now:HH:mm:ss}.", 1);
             AnnounceTerminal("Verificação de drivers concluída.");
         }
-        catch (Exception ex) { DrvSet("Falhou: " + ex.Message, 0); AnnounceTerminal("Verificação de drivers falhou: " + ex.Message); }
+        catch (Exception ex) { AppLog.Warn("drivers", "Falha ao verificar drivers de GPU.", ex); DrvSet("Falhou: " + ex.Message, 0); AnnounceTerminal("Verificação de drivers falhou: " + ex.Message); }
         finally { DrvBusy(false); }
     }
 
@@ -144,7 +144,7 @@ public partial class MainWindow
             DrvSet(r, 1);
             AnnounceTerminal(r);
         }
-        catch (Exception ex) { DrvSet("Falhou: " + ex.Message, 0); AnnounceTerminal("Instalação do driver falhou: " + ex.Message); }
+        catch (Exception ex) { AppLog.Warn("drivers", "Falha ao baixar/instalar driver de GPU.", ex); DrvSet("Falhou: " + ex.Message, 0); AnnounceTerminal("Instalação do driver falhou: " + ex.Message); }
         finally { DrvBusy(false); }
     }
 
@@ -164,7 +164,7 @@ public partial class MainWindow
             DrvSet(DriverPresentation.WuFoundText(_drvWu.Count), 1);
             AnnounceTerminal(DrvStatus.Text);
         }
-        catch (Exception ex) { DrvWuList.Text = "Falhou: " + ex.Message; DrvSet("Falhou: " + ex.Message, 0); AnnounceTerminal("Busca no Windows Update falhou: " + ex.Message); }
+        catch (Exception ex) { AppLog.Warn("drivers", "Falha ao buscar drivers no Windows Update.", ex); DrvWuList.Text = "Falhou: " + ex.Message; DrvSet("Falhou: " + ex.Message, 0); AnnounceTerminal("Busca no Windows Update falhou: " + ex.Message); }
         finally { DrvBusy(false); }
     }
 
@@ -184,7 +184,7 @@ public partial class MainWindow
             DrvWuList.Text = r;
             AnnounceTerminal(r);
         }
-        catch (Exception ex) { DrvSet("Falhou: " + ex.Message, 0); AnnounceTerminal("Instalação pelo Windows Update falhou: " + ex.Message); }
+        catch (Exception ex) { AppLog.Warn("drivers", "Falha ao instalar drivers pelo Windows Update.", ex); DrvSet("Falhou: " + ex.Message, 0); AnnounceTerminal("Instalação pelo Windows Update falhou: " + ex.Message); }
         finally { DrvBusy(false); }
     }
 
@@ -201,7 +201,7 @@ public partial class MainWindow
             DrvSet(r, 1);
             AnnounceTerminal(r);
         }
-        catch (Exception ex) { DrvSet("Falhou: " + ex.Message, 0); AnnounceTerminal("Backup de drivers falhou: " + ex.Message); }
+        catch (Exception ex) { AppLog.Warn("drivers", "Falha no backup de drivers.", ex); DrvSet("Falhou: " + ex.Message, 0); AnnounceTerminal("Backup de drivers falhou: " + ex.Message); }
         finally { DrvBusy(false); }
     }
 }
