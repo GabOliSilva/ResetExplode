@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Microsoft.Diagnostics.Tracing;
 using Microsoft.Diagnostics.Tracing.Session;
@@ -102,6 +102,7 @@ public sealed class FrameMonitor : IDisposable
 
     public void Dispose()
     {
+        // Encerramento ETW no Dispose: sessão já morta não é falha nova.
         try { _session?.Source.StopProcessing(); } catch { }
         _session?.Dispose();
         _session = null;

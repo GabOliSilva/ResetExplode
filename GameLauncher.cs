@@ -124,7 +124,7 @@ public static class GameLauncher
                     ((exe != null && path.Equals(exe, StringComparison.OrdinalIgnoreCase)) || path.StartsWith(dir.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase)))
                 { found = pr; keep = true; }
             }
-            catch { }
+            catch { } // sonda por processo: acesso negado é esperado na maioria
             if (!keep) pr.Dispose();
         }
         return found;
