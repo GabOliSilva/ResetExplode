@@ -49,4 +49,21 @@ public sealed class DiskScanPresentationTests : IDisposable
         Assert.Equal("500 MB/s", rows[4].Value);
         Assert.Contains("10%", DiskScanPresentation.Rows(r, full: false)[3].Hint);
     }
+
+    [Fact]
+    public void OpcoesEStatusFinal()
+    {
+        Assert.Equal("Escolha uma unidade.", DiskScanPresentation.Options(null, "full").Error);
+        Assert.Equal("Escolha uma unidade.", DiskScanPresentation.Options("", null).Error);
+        var rapido = DiskScanPresentation.Options("C:\\", "quick");
+        Assert.Equal("C:\\", rapido.Root);
+        Assert.False(rapido.Full);
+        Assert.True(DiskScanPresentation.Options("C:\\", "full").Full);
+        Assert.False(DiskScanPresentation.Options("C:\\", "FULL").Full);
+        Assert.Equal("Concluído em C: · Nenhum setor ruim encontrado.",
+            DiskScanPresentation.FinalStatus(false, "C:", "Nenhum setor ruim encontrado."));
+        Assert.StartsWith("Cancelado em D:", DiskScanPresentation.FinalStatus(true, "D:", "x"));
+        Assert.Equal("Falhou: causa", DiskScanPresentation.FailureStatus(
+            new AggregateException(new InvalidOperationException("causa"))));
+    }
 }

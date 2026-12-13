@@ -31,4 +31,18 @@ internal static class DiskScanPresentation
             ("Lido", $"{r.ScannedBytes / 1073741824.0:0.0} GB", full ? "Volume inteiro." : "Amostra de cerca de 10% do volume (modo rápido)."),
             ("Velocidade média", $"{r.AvgMBs:N0} MB/s", "Quedas fortes no meio da varredura indicam região com problema."),
         };
+
+    /// <summary>Opções da varredura a partir das tags: raiz vazia é erro; só "full" é completo.</summary>
+    internal static (string? Root, bool Full, string? Error) Options(string? rootTag, string? modeTag) =>
+        string.IsNullOrEmpty(rootTag)
+            ? (null, false, "Escolha uma unidade.")
+            : (rootTag, modeTag == "full", null);
+
+    /// <summary>Status final da varredura com o veredito.</summary>
+    internal static string FinalStatus(bool cancelled, string drive, string verdict) =>
+        (cancelled ? "Cancelado" : "Concluído") + $" em {drive} · {verdict}";
+
+    /// <summary>Status de falha com a mensagem da causa raiz.</summary>
+    internal static string FailureStatus(Exception ex) =>
+        $"Falhou: {((ex as AggregateException)?.InnerException ?? ex).Message}";
 }

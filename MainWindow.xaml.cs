@@ -728,7 +728,7 @@ public partial class MainWindow : Window
                 ["multi"] = mt ?? 0,
                 ["single"] = st ?? 0,
             });
-        AddEvent("\ue239", "RESET BENCH", "Render de CPU", BenchCpuPresentation.EventValue(mt, st, CultureInfo.CurrentCulture));
+        AddEvent("\ue8b9", "RESET BENCH", "Render de CPU", BenchCpuPresentation.EventValue(mt, st, CultureInfo.CurrentCulture));
         if (_settings.BenchRuns.Count > 10) _settings.BenchRuns.RemoveRange(10, _settings.BenchRuns.Count - 10);
         _settings.Save();
         UpdateBenchHistory();
