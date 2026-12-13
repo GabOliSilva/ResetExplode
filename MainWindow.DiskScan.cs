@@ -22,6 +22,7 @@ public partial class MainWindow
         _gameBenchCts = new CancellationTokenSource();
         var ct = _gameBenchCts.Token;
         SetGameBenchRunning(BtnDiskScan, true);
+        System.Windows.Automation.AutomationProperties.SetName(DiskProgress, AccessibleProgress.ProgressName("disco-superficie"));
         BtnDiskBench.IsEnabled = false;
         DiskDrivePanel.IsEnabled = DiskSizePanel.IsEnabled = DiskScanPanel.IsEnabled = false;
         DiskResult.ItemsSource = null;
