@@ -1,4 +1,4 @@
-using System.Diagnostics.Eventing.Reader;
+﻿using System.Diagnostics.Eventing.Reader;
 using System.Management;
 
 namespace ResetExplode;
@@ -65,7 +65,7 @@ public static class OcCheck
             foreach (ManagementObject mo in s.Get())
                 return (mo["Manufacturer"]?.ToString()?.Trim() ?? "", mo["Product"]?.ToString()?.Trim() ?? "");
         }
-        catch { }
+        catch (Exception ex) { AppLog.WarnOnce("sistema", "Falha ao identificar a placa-mãe para o guia de OC.", ex); }
         return ("", "");
     }
 }

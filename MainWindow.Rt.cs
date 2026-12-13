@@ -89,7 +89,7 @@ public partial class MainWindow
                 if (mo["Name"] is string n && UiTagParsing.AdapterNameMatches(adapter, n))
                     return mo["DriverVersion"]?.ToString() ?? "";
         }
-        catch { }
+        catch (Exception ex) { AppLog.WarnOnce("gpu", "Falha ao ler a versão do driver para o benchmark RT.", ex); }
         return "";
     }
 }

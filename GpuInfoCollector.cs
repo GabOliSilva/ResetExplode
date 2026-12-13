@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Management;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
@@ -277,7 +277,7 @@ public static class GpuInfoCollector
                 foreach (var p in props)
                     if (p["KeyName"] is string k) dict[k] = p["Data"];
         }
-        catch { }
+        catch (Exception ex) { AppLog.WarnOnce("gpu", "Falha ao ler propriedades da GPU.", ex); }
         return dict;
     }
 
@@ -293,7 +293,7 @@ public static class GpuInfoCollector
             foreach (var n in key.GetValueNames())
                 if (n.StartsWith("HardwareInformation.") && key.GetValue(n) is object v) dict[n] = v;
         }
-        catch { }
+        catch (Exception ex) { AppLog.WarnOnce("gpu", "Falha ao ler o registro da GPU.", ex); }
         return dict;
     }
 
@@ -357,7 +357,7 @@ public static class GpuInfoCollector
                     ? "WHQL (Microsoft)" : $"Assinado · {signer}";
             }
         }
-        catch { }
+        catch (Exception ex) { AppLog.WarnOnce("gpu", "Falha ao ler o assinante do driver da GPU.", ex); }
         return "—";
     }
 

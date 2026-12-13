@@ -1,4 +1,4 @@
-using System.Runtime.InteropServices;
+﻿using System.Runtime.InteropServices;
 
 namespace ResetExplode;
 
@@ -25,7 +25,7 @@ internal static class Dxgi
             }
             Marshal.ReleaseComObject(factory);
         }
-        catch { }
+        catch (Exception ex) { AppLog.WarnOnce("gpu", "Falha ao listar adaptadores DXGI.", ex); }
         return list;
     }
 
@@ -44,7 +44,7 @@ internal static class Dxgi
             foreach (var (level, name) in levels)
                 if (succeeds(level)) return name;
         }
-        catch { }
+        catch (Exception ex) { AppLog.WarnOnce("gpu", "Falha ao detectar o feature level DirectX.", ex); }
         return null;
     }
 

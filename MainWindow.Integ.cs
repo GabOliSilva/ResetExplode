@@ -229,7 +229,7 @@ public partial class MainWindow
                 if (File.Exists(exe)) return exe;
             }
         }
-        catch { }
+        catch (Exception ex) { AppLog.WarnOnce("integracao", "Falha ao procurar o OpenRGB instalado.", ex); }
         return null;
     }
 
