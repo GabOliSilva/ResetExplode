@@ -4,7 +4,7 @@ using LibreHardwareMonitor.Hardware;
 namespace ResetExplode;
 
 /// <summary>Linha do painel de sensores, com notificação de mudança para a UI.</summary>
-public class SensorRow : INotifyPropertyChanged
+public sealed class SensorRow : INotifyPropertyChanged
 {
     public string Id { get; init; } = "";
     public string Hardware { get; init; } = "";
