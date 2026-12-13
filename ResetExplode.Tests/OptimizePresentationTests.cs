@@ -15,7 +15,7 @@ public sealed class OptimizePresentationTests
         Assert.Null(OptimizePresentation.RamStatus(0, 0, Inv));
         var status = OptimizePresentation.RamStatus(16 * Gb, 4 * Gb, Inv);
         Assert.NotNull(status);
-        Assert.Equal("12.0 de 16.0 GB · 75%", status!.Value.Text);
+        Assert.Equal("12.0 de 16.0 GB · 75 %", status!.Value.Text);
         Assert.Equal(0.75, status.Value.Fraction);
     }
 
