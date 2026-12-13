@@ -600,6 +600,21 @@
                                   Margin="0,10,0,0" Click="ThermalAlerts_Changed"/>
                         <CheckBox x:Name="ChkBatteryAlerts" Content="Alertas de bateria (carga baixa fora da tomada e desgaste)"
                                   Margin="0,6,0,0" Click="BatteryAlerts_Changed"/>
+                        <Border Style="{StaticResource CardBorder}" Margin="0,16,0,0" Padding="18">
+                            <StackPanel>
+                                <TextBlock Text="PREFERÊNCIAS TRANSFERÍVEIS" Style="{StaticResource Label}"/>
+                                <TextBlock Text="Leve tema, alertas, overlay e opções dos perfis de jogo para outra instalação. A chave da API, backups de restauração, caminhos de executáveis, programas auxiliares e argumentos extras nunca entram no arquivo."
+                                           Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
+                                <WrapPanel Margin="0,12,0,0">
+                                    <Button Style="{StaticResource OutlineButton}" Content="EXPORTAR PREFERÊNCIAS"
+                                            AutomationProperties.Name="EXPORTAR PREFERÊNCIAS em JSON sem segredos nem caminhos"
+                                            Padding="16,8" Margin="0,0,8,8" Click="BtnSettingsExport_Click"/>
+                                    <Button Style="{StaticResource PrimaryButton}" Content="IMPORTAR PREFERÊNCIAS"
+                                            AutomationProperties.Name="IMPORTAR PREFERÊNCIAS de arquivo JSON validado"
+                                            Padding="16,8" Margin="0,0,8,8" Click="BtnSettingsImport_Click"/>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
                         <TextBlock x:Name="HistorySummary" Foreground="{DynamicResource Muted}" FontSize="13" AutomationProperties.LiveSetting="Polite"
                                    TextWrapping="Wrap" Margin="0,14,0,14"/>
                         <WrapPanel Margin="0,0,0,16">
