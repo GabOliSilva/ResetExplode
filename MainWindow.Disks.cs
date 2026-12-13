@@ -81,8 +81,8 @@ public partial class MainWindow
         string root = request.Root;
         long fileMb = request.FileMb;
 
-        _gameBenchCts = new CancellationTokenSource();
-        var ct = _gameBenchCts.Token;
+        var cts = _gameBenchCts = new CancellationTokenSource();
+        var ct = cts.Token;
         SetGameBenchRunning(BtnDiskBench, true);
         AnnounceImmediate("Benchmark de disco iniciado. O botão agora cancela o teste.");
         _diskBenchMilestone = 0;
@@ -128,6 +128,7 @@ public partial class MainWindow
             DiskProgress.Value = AccessibleProgress.Percent(0);
             SetEnabledKeepingFocus(DiskDrivePanel, true); SetEnabledKeepingFocus(DiskSizePanel, true);
             BtnDiskScan.IsEnabled = true;
+            cts.Dispose(); if (_gameBenchCts == cts) _gameBenchCts = null;
             SetGameBenchRunning(BtnDiskBench, false);
         }
     }
