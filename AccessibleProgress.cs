@@ -58,6 +58,14 @@ internal static class AccessibleProgress
         _ => "Progresso da tarefa",
     };
 
+    /// <summary>
+    /// Texto terminal repetido ("Cancelado." duas vezes seguidas) não gera
+    /// mudança na região ao vivo e pode não ser relido: nesse caso o
+    /// anunciador precisa limpar antes de escrever de novo.
+    /// </summary>
+    internal static bool NeedsClear(string? previous, string? next) =>
+        !string.IsNullOrEmpty(next) && string.Equals(previous, next, StringComparison.Ordinal);
+
     /// <summary>Texto do anúncio de marco, ex.: "Instalação de aplicativos: 50% concluído."</summary>
     internal static string AnnouncementText(string task, double fraction) =>
         $"{task}: {Milestone(fraction)}% concluído.";

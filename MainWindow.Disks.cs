@@ -106,12 +106,14 @@ public partial class MainWindow
                 .Select(row => new MemRow(row.Label, row.Value, row.Hint)).ToList();
             DiskResult.ItemsSource = rows;
             DiskStatus.Text = DiskPresentation.BenchCompleted(r);
+            AnnounceTerminal(DiskStatus.Text);
             SaveBenchRecord("disk", r.Score, DiskPresentation.BenchSummary(r, culture));
         }
-        catch (OperationCanceledException) { DiskStatus.Text = "Cancelado (arquivo de teste apagado)"; }
+        catch (OperationCanceledException) { DiskStatus.Text = "Cancelado (arquivo de teste apagado)"; AnnounceTerminal("Benchmark de disco cancelado."); }
         catch (Exception ex)
         {
             DiskStatus.Text = $"Falhou: {DiskPresentation.InnerMessage(ex)}";
+            AnnounceTerminal("Benchmark de disco falhou: " + DiskPresentation.InnerMessage(ex));
         }
         finally
         {
