@@ -50,10 +50,10 @@ public partial class MainWindow
     private async void BtnAppsInstall_Click(object sender, RoutedEventArgs e)
     {
         if (_installApps == null) return;
-        if (_appsBusy) { _appsStop = true; BtnAppsInstall.IsEnabled = false; System.Windows.Automation.AutomationProperties.SetName(BtnAppsInstall, "PARANDO instalação de aplicativos"); AppsStatus.Text = AppsSelectionRules.StoppingText; return; }
+        if (_appsBusy) { _appsStop = true; DisableKeepingFocus(BtnAppsInstall); System.Windows.Automation.AutomationProperties.SetName(BtnAppsInstall, "PARANDO instalação de aplicativos"); AppsStatus.Text = AppsSelectionRules.StoppingText; AnnounceImmediate(AppsStatus.Text); return; }
 
         var sel = _installApps.Where(a => AppsSelectionRules.InQueue(a.Selected, a.Installed)).ToList();
-        if (sel.Count == 0) { AppsStatus.Text = AppsSelectionRules.NoneSelectedText; return; }
+        if (sel.Count == 0) { AppsStatus.Text = AppsSelectionRules.NoneSelectedText; AnnounceImmediate(AppsStatus.Text); return; }
         if (AppsSelectionRules.HasCompressorConflict(sel.Select(a => a.WingetId)))
         {
             var r = MessageBox.Show(AppsSelectionRules.CompressorConflictText, "Instalar apps",
@@ -63,6 +63,7 @@ public partial class MainWindow
 
         _appsBusy = true; _appsStop = false;
         SetActionState(BtnAppsInstall, true, "INSTALAR SELECIONADOS", "INSTALAR SELECIONADOS aplicativos", "PARAR", "PARAR instalação de aplicativos");
+        AnnounceImmediate($"Instalação de {sel.Count} aplicativo(s) iniciada. O botão agora para a instalação.");
         foreach (var a in sel) a.Status = AppsSelectionRules.QueuedText;
         int ok = 0, done = 0;
         var failed = new List<string>();
@@ -91,7 +92,7 @@ public partial class MainWindow
         AppInstaller.RefreshInstalled(_installApps);
         _appsBusy = false;
         SetActionState(BtnAppsInstall, false, "INSTALAR SELECIONADOS", "INSTALAR SELECIONADOS aplicativos", "PARAR", "PARAR instalação de aplicativos");
-        BtnAppsInstall.IsEnabled = true;
+        EnableRestoringFocus(BtnAppsInstall);
         AppsStatus.Text = AppsSelectionRules.Summary(ok, sel.Count, failed, _appsStop);
     }
 }
