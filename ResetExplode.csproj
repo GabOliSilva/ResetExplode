@@ -22,6 +22,9 @@
          pacote vulnerável conhecido não entra silenciosamente. -->
     <NuGetAudit>true</NuGetAudit>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <!-- RIDs da publicação declarados: o lockfile cobre win-x64/win-x86 e o
+         publish self-contained roda com restore travado (sem NU1004). -->
+    <RuntimeIdentifiers>win-x64;win-x86</RuntimeIdentifiers>
     <NuGetAuditMode>all</NuGetAuditMode>
     <WarningsAsErrors>$(WarningsAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsAsErrors>
   </PropertyGroup>
