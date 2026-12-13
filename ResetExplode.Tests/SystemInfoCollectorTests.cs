@@ -1,0 +1,105 @@
+using System.Globalization;
+using Xunit;
+
+namespace ResetExplode.Tests;
+
+/// <summary>
+/// Informações do sistema: formatadores e estimativas de RAM tolerantes a
+/// valores ruins do WMI. Não consulta WMI algum.
+/// </summary>
+public sealed class SystemInfoCollectorTests
+{
+    public SystemInfoCollectorTests() =>
+        Thread.CurrentThread.CurrentCulture = CultureInfo.InvariantCulture;
+
+    [Theory]
+    [InlineData(null, "—")]
+    [InlineData(0, "0 B")]
+    [InlineData(1023, "1023 B")]
+    [InlineData(1024, "1 KB")]
+    [InlineData(1536, "1.5 KB")]
+    [InlineData(1L << 40, "1 TB")]
+    [InlineData(-5, "—")]
+    [InlineData("abc", "—")]
+    public void Bytes_FormataETolera(object? value, string expected) =>
+        Assert.Equal(expected, SystemInfoCollector.Bytes(value));
+
+    [Theory]
+    [InlineData(null, "—")]
+    [InlineData(0, "—")]
+    [InlineData(1200, "1.20 V")]
+    [InlineData(1350, "1.35 V")]
+    [InlineData("abc", "—")]
+    public void Volt_Milivolts(object? value, string expected) =>
+        Assert.Equal(expected, SystemInfoCollector.Volt(value));
+
+    [Theory]
+    [InlineData(26, null, "DDR4")]
+    [InlineData(34, null, "DDR5")]
+    [InlineData(0, 26, "DDR4")]
+    [InlineData(99, 24, "DDR3")]
+    [InlineData(null, null, "Desconhecido")]
+    [InlineData("abc", "xyz", "Desconhecido")]
+    public void RamType_ComFallbackLegado(object? smbios, object? legacy, string expected) =>
+        Assert.Equal(expected, SystemInfoCollector.RamType(smbios, legacy));
+
+    [Theory]
+    [InlineData(8, "DIMM")]
+    [InlineData(12, "SO-DIMM")]
+    [InlineData(0, "—")]
+    [InlineData(null, "—")]
+    [InlineData(99, "Outro")]
+    [InlineData("abc", "—")]
+    public void RamForm_Codigos(object? value, string expected) =>
+        Assert.Equal(expected, SystemInfoCollector.RamForm(value));
+
+    [Theory]
+    [InlineData("CMK32GX5M2B6000C30", 6000)]
+    [InlineData("F5-6000J3038F16GX2", 6000)]
+    [InlineData("M378A1K43DB2", null)]
+    [InlineData("16000", null)]
+    [InlineData(null, null)]
+    [InlineData("", null)]
+    public void SpeedFromPart_PartNumber(string? part, int? expected) =>
+        Assert.Equal(expected, SystemInfoCollector.SpeedFromPart(part));
+
+    [Theory]
+    [InlineData("DIMM_A2", "A")]
+    [InlineData("ChannelB-DIMM1", "B")]
+    [InlineData("DIMM 0", null)]
+    [InlineData(null, null)]
+    [InlineData("", null)]
+    public void ChannelOf_Slots(string? locator, string? expected) =>
+        Assert.Equal(expected, SystemInfoCollector.ChannelOf(locator));
+
+    [Theory]
+    [InlineData("To be filled by O.E.M.", false)]
+    [InlineData("Default string", false)]
+    [InlineData("None", false)]
+    [InlineData("AN515-57", true)]
+    [InlineData(null, false)]
+    [InlineData("—", false)]
+    public void Useful_Placeholders(string? value, bool expected) =>
+        Assert.Equal(expected, SystemInfoCollector.Useful(value));
+
+    [Fact]
+    public void ProfileEstimate_Casos()
+    {
+        Assert.Contains("DESLIGADO", SystemInfoCollector.ProfileEstimate(4800, 6000, 4800));
+        Assert.Contains("ATIVO", SystemInfoCollector.ProfileEstimate(6000, 6000, 6000));
+        Assert.Contains("Não foi possível", SystemInfoCollector.ProfileEstimate(0, 6000, 6000));
+        Assert.Contains("abaixo", SystemInfoCollector.ProfileEstimate(5200, 0, 5600));
+        Assert.Contains("Sem como estimar", SystemInfoCollector.ProfileEstimate(5600, 0, 5600));
+    }
+
+    [Fact]
+    public void UsedFraction_Limitada()
+    {
+        Assert.Equal(0.75, SystemInfoCollector.UsedFraction(100, 25));
+        Assert.Equal(0, SystemInfoCollector.UsedFraction(0, 0));
+        Assert.Equal(0, SystemInfoCollector.UsedFraction(100, 150));
+        Assert.Equal(1, SystemInfoCollector.UsedFraction(100, -10));
+        Assert.Equal("—", SystemInfoCollector.WmiDate(null));
+        Assert.Equal("—", SystemInfoCollector.WmiDate("lixo"));
+    }
+}
