@@ -6,7 +6,8 @@
         WindowStartupLocation="CenterScreen" WindowStyle="None" ResizeMode="CanResize"
         Background="{DynamicResource Bg}" Foreground="{DynamicResource Fg}"
         FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
-        UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+        UseLayoutRounding="True" TextOptions.TextFormattingMode="Display"
+        PreviewKeyDown="Window_PreviewKeyDown">
 
     <WindowChrome.WindowChrome>
         <WindowChrome CaptionHeight="44" ResizeBorderThickness="6" GlassFrameThickness="0"
@@ -140,6 +141,35 @@
                 <TextBlock x:Name="ProgressAnnouncer" Width="0" Height="0" Opacity="0"
                            AutomationProperties.LiveSetting="Polite"/>
             </StackPanel>
+            <TextBox x:Name="PageSearchBox" Grid.Column="1" Width="400" Height="34"
+                     HorizontalAlignment="Center" VerticalAlignment="Center"
+                     Margin="0,0,150,0" Tag="Buscar página…  (Ctrl+K)"
+                     AutomationProperties.Name="Buscar página do RESET EXPLODE"
+                     AutomationProperties.HelpText="Digite para filtrar páginas. Use as setas para escolher, Enter para abrir e Esc para fechar."
+                     WindowChrome.IsHitTestVisibleInChrome="True"
+                     TextChanged="PageSearchBox_TextChanged"
+                     GotFocus="PageSearchBox_GotFocus"
+                     KeyDown="PageSearchBox_KeyDown"/>
+            <Border x:Name="PageSearchPanel" Grid.Row="1" Grid.Column="1" Width="400"
+                    HorizontalAlignment="Center" VerticalAlignment="Top"
+                    Margin="0,8,150,0" Panel.ZIndex="20" Visibility="Collapsed"
+                    Style="{StaticResource GlassCard}" Padding="10">
+                <StackPanel>
+                    <TextBlock x:Name="PageSearchStatus" Style="{StaticResource Caption}"
+                               AutomationProperties.LiveSetting="Polite" Margin="4,0,4,8"/>
+                    <ListBox x:Name="PageSearchResults" MaxHeight="320"
+                             AutomationProperties.Name="Resultados da busca de páginas"
+                             MouseLeftButtonUp="PageSearchResults_MouseLeftButtonUp"
+                             KeyDown="PageSearchResults_KeyDown">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Title}" FontSize="13.5" Padding="8,6"/>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </StackPanel>
+            </Border>
+
             <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right"
                         WindowChrome.IsHitTestVisibleInChrome="True">
                 <Button x:Name="BtnTheme" Style="{StaticResource CaptionButton}" Content="&#xE706;" Click="Theme_Click" ToolTip="Modo claro"
