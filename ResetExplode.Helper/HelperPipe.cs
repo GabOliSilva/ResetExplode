@@ -2,7 +2,9 @@ using System.IO.Pipes;
 using System.Security.AccessControl;
 using System.Security.Cryptography;
 using System.Security.Principal;
+using System.Runtime.InteropServices;
 using System.Text;
+using Microsoft.Win32.SafeHandles;
 
 namespace ResetExplode.Helper;
 
@@ -38,32 +40,82 @@ internal static class HelperPipe
         return CryptographicOperations.FixedTimeEquals(expected, given);
     }
 
-    internal static PipeSecurity MinimalSecurity()
+    internal static string MinimalSddl()
     {
         using WindowsIdentity identity = WindowsIdentity.GetCurrent();
         SecurityIdentifier? sid = identity.User;
         if (sid == null)
             throw new InvalidOperationException("SID do usuário indisponível; pipe não será criado.");
-        // Descritor completo numa chamada só:
         // DACL só do usuário (GRGW, sem WRITE_DAC/WRITE_OWNER, sem
         // Everyone/Anonymous) + rótulo Medium explícito. Sem o rótulo, o
         // pipe criado pelo Helper elevado nasce High e o MIC barra o App
         // Medium antes da DACL. Nunca Low, nunca DACL ampla.
-        string sddl = $"D:P(A;;GRGW;;;{sid.Value})S:(ML;;NW;;;ME)";
-        var security = new PipeSecurity();
-        security.SetSecurityDescriptorSddlForm(sddl, AccessControlSections.All);
-        return security;
+        return $"D:P(A;;GRGW;;;{sid.Value})S:(ML;;NW;;;ME)";
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct SecurityAttributes
+    {
+        internal int Length;
+        internal IntPtr Descriptor;
+        internal int InheritHandle;
+    }
+
+    [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern bool ConvertStringSecurityDescriptorToSecurityDescriptorW(
+        string sddl, uint revision, out IntPtr descriptor, IntPtr size);
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern SafePipeHandle CreateNamedPipeW(
+        string name, uint openMode, uint pipeMode, uint maxInstances,
+        uint outBuffer, uint inBuffer, uint defaultTimeout,
+        ref SecurityAttributes attributes);
+
+    [DllImport("kernel32.dll")]
+    private static extern IntPtr LocalFree(IntPtr memory);
+
+    private static NamedPipeServerStream CreateServer(string pipeName)
+    {
+        // O PipeSecurity gerenciado descarta o rótulo de integridade ao
+        // reler o SDDL (provado no CI), então a criação é nativa, com o
+        // descritor completo, incluindo PIPE_REJECT_REMOTE_CLIENTS.
+        if (!ConvertStringSecurityDescriptorToSecurityDescriptorW(
+                MinimalSddl(), 1, out IntPtr descriptor, IntPtr.Zero))
+            throw new InvalidOperationException(
+                $"Descritor de segurança recusado (Win32 {Marshal.GetLastWin32Error()}).");
+        try
+        {
+            var attributes = new SecurityAttributes
+            {
+                Length = Marshal.SizeOf<SecurityAttributes>(),
+                Descriptor = descriptor,
+                InheritHandle = 0,
+            };
+            const uint duplexOverlapped = 0x00000003 | 0x40000000;
+            const uint byteWaitRejectRemote = 0x00000008;
+            SafePipeHandle handle = CreateNamedPipeW(
+                @"\\.\pipe\" + pipeName, duplexOverlapped, byteWaitRejectRemote,
+                1, MaxFrameBytes, MaxFrameBytes, 0, ref attributes);
+            if (handle.IsInvalid)
+            {
+                int error = Marshal.GetLastWin32Error();
+                handle.Dispose();
+                throw new InvalidOperationException($"CreateNamedPipe falhou (Win32 {error}).");
+            }
+            return new NamedPipeServerStream(
+                PipeDirection.InOut, isAsync: true, isConnected: false, handle);
+        }
+        finally
+        {
+            LocalFree(descriptor);
+        }
     }
 
     /// <summary>Servidor de uma conexão: lê um frame, responde um frame, fecha.</summary>
     internal static async Task<string> ServeOnceAsync(
         string pipeName, byte[] key, CancellationToken cancellation)
     {
-        using NamedPipeServerStream server = NamedPipeServerStreamAcl.Create(
-            pipeName, PipeDirection.InOut, 1,
-            PipeTransmissionMode.Byte, PipeOptions.Asynchronous,
-            inBufferSize: MaxFrameBytes, outBufferSize: MaxFrameBytes,
-            MinimalSecurity());
+        using NamedPipeServerStream server = CreateServer(pipeName);
 
         await server.WaitForConnectionAsync(cancellation).ConfigureAwait(false);
 
