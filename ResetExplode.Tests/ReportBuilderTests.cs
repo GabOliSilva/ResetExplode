@@ -1,0 +1,115 @@
+using Xunit;
+
+namespace ResetExplode.Tests;
+
+/// <summary>
+/// O relatório costuma ser enviado a terceiros (suporte, fórum): estes testes
+/// travam o filtro de privacidade e o escape das exportações HTML/CSV/JSON.
+/// </summary>
+public sealed class ReportBuilderTests
+{
+    [Theory]
+    [InlineData("Número de série")]
+    [InlineData("Serial Number")]
+    [InlineData("UUID do sistema")]
+    [InlineData("GUID")]
+    [InlineData("Endereço MAC")]
+    [InlineData("Endereço físico")]
+    [InlineData("IP local")]
+    [InlineData("Hostname")]
+    [InlineData("Nome do computador")]
+    public void ToNode_CabecalhoSensivel_EhOmitido(string header)
+    {
+        var node = new InfoNode { Header = header, Value = "segredo" };
+        Assert.Null(ReportBuilder.ToNode(node));
+    }
+
+    [Fact]
+    public void ToNode_FiltraFilhosSensiveisEMantemOsDemais()
+    {
+        var root = new InfoNode { Header = "Placa-mãe" };
+        root.Add("Fabricante", "ASUS");
+        root.Add("Número de série", "ABC123");
+        var rede = root.Add("Rede");
+        rede.Add("Endereço MAC", "AA:BB:CC:DD:EE:FF");
+        rede.Add("Velocidade", "1 Gbps");
+
+        var report = ReportBuilder.ToNode(root);
+        Assert.NotNull(report);
+        Assert.Equal(new[] { "Fabricante", "Rede" }, report!.Children!.Select(c => c.Name).ToArray());
+        Assert.Equal("ASUS", report.Children[0].Value);
+        Assert.Equal(new[] { "Velocidade" }, report.Children[1].Children!.Select(c => c.Name).ToArray());
+    }
+
+    [Fact]
+    public void ToNode_ValorVazioViraNullESemFilhosNaoCriaLista()
+    {
+        var report = ReportBuilder.ToNode(new InfoNode { Header = "CPU", Value = "" });
+        Assert.NotNull(report);
+        Assert.Null(report!.Value);
+        Assert.Null(report.Children);
+    }
+
+    [Fact]
+    public void Csv_EscapaAspasEVirgulas()
+    {
+        var data = new ReportData
+        {
+            Date = new DateTime(2026, 12, 13, 4, 0, 0),
+            Sensors = new() { new ReportSensor("GPU \"X\"", "Temperatura", "Core, hotspot", "65 °C", "40 °C", "80 °C") },
+            Benchmarks = new() { new ReportBench(new DateTime(2026, 12, 12, 20, 0, 0), "gpu", "120 FPS") },
+        };
+        string csv = ReportBuilder.Csv(data);
+        Assert.Contains("tipo,grupo,item,valor,minimo,maximo,data", csv);
+        Assert.Contains("\"GPU \"\"X\"\"\"", csv);
+        Assert.Contains("\"Temperatura · Core, hotspot\"", csv);
+        Assert.Contains("\"benchmark\",\"gpu\",\"120 FPS\"", csv);
+    }
+
+    [Fact]
+    public void Json_TrazEstruturaEsperadaSemNomeDaMaquina()
+    {
+        var data = new ReportData
+        {
+            AppVersion = "0.17.0",
+            Disks = new()
+            {
+                new ReportDisk("SSD 1 TB", "NVMe", "SAUDÁVEL", "sem erros",
+                    new List<KeyValuePair<string, string>> { new("vida útil", "98%") }),
+            },
+        };
+        string json = ReportBuilder.Json(data);
+        Assert.Contains("\"computador\": \"Computador\"", json);
+        Assert.Contains("\"versao_do_programa\": \"0.17.0\"", json);
+        Assert.Contains("\"saude\": \"SAUDÁVEL\"", json);
+        Assert.Contains("\"vida útil\": \"98%\"", json);
+        Assert.DoesNotContain(Environment.MachineName, json);
+    }
+
+    [Fact]
+    public void Html_EscapaTextoDoHardware()
+    {
+        var data = new ReportData
+        {
+            Sensors = new() { new ReportSensor("<script>alert(1)</script>", "Temperatura", "Core & cia", "65 °C", "", "") },
+        };
+        string html = ReportBuilder.Html(data);
+        Assert.DoesNotContain("<script>alert(1)</script>", html);
+        Assert.Contains("&lt;script&gt;", html);
+        Assert.Contains("Core &amp; cia", html);
+        Assert.Contains("Números de série foram omitidos", html);
+    }
+
+    [Theory]
+    [InlineData("SAUDÁVEL", "badge ok")]
+    [InlineData("SEM DADOS", "badge na")]
+    [InlineData("CRÍTICO", "badge bad")]
+    public void Html_SeloDoDiscoSegueOVerdito(string verdict, string badge)
+    {
+        var data = new ReportData
+        {
+            Disks = new() { new ReportDisk("SSD", "", verdict, "motivo", new List<KeyValuePair<string, string>>()) },
+        };
+        Assert.Contains(badge, ReportBuilder.Html(data));
+    }
+}
