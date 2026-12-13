@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -62,5 +62,33 @@ public sealed class GameLibraryTests
         Assert.False(epic.IsSteam);
         var sorted = GameLibrary.SortByName(new[] { steam, epic });
         Assert.Equal(new[] { "Alpha", "beta" }, sorted.Select(g => g.Name));
+    }
+
+    [Fact]
+    public void Deduplicate_MesmaChaveApareceUmaVez()
+    {
+        var a = new LibGame { Store = "Steam", Id = "10", Name = "Jogo" };
+        var b = new LibGame { Store = "steam", Id = "10", Name = "Jogo (cópia)" };
+        var c = new LibGame { Store = "Steam", Id = "11", Name = "Outro" };
+        var result = GameLibrary.Deduplicate(new[] { a, b, c });
+        Assert.Equal(2, result.Count);
+        Assert.Equal("Jogo", result[0].Name);
+    }
+
+    [Fact]
+    public void Uri_EscapaComponentesENormalizaRaiz()
+    {
+        Assert.Contains("ns%20x", GameLibrary.EpicLaunchUri("ns x", "cat", "app"));
+        Assert.Equal("uplay://launch/a%2Fb/0", GameLibrary.UbisoftLaunchUri("a/b"));
+        Assert.Equal(@"C:\", GameLibrary.NormalizeInstallDir(@"C:\"));
+        Assert.Null(GameLibrary.NormalizeInstallDir("  "));
+    }
+
+    [Fact]
+    public void IsUnderDirectory_NaoEscapaNemConfundePrefixo()
+    {
+        Assert.True(GameLibrary.IsUnderDirectory(@"C:\Jogos", @"C:\Jogos\Far Cry\jogo.exe"));
+        Assert.False(GameLibrary.IsUnderDirectory(@"C:\Jogos", @"C:\Jogos\..\Windows\jogo.exe"));
+        Assert.False(GameLibrary.IsUnderDirectory(@"C:\Jogos", @"C:\Jogos2\jogo.exe"));
     }
 }
