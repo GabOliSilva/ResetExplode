@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Text;
 
 namespace ResetExplode;
@@ -10,6 +10,7 @@ namespace ResetExplode;
 public static class AppLog
 {
     private static readonly object Gate = new();
+    private static readonly HashSet<string> WarnedOnce = new();
     private const long MaxBytes = 1_000_000;
 
     public static string Folder => Path.Combine(AppSettings.Folder, "logs");
@@ -18,6 +19,28 @@ public static class AppLog
     public static void Info(string area, string message) => Write("INFO", area, message, null);
     public static void Warn(string area, string message, Exception? ex = null) => Write("WARN", area, message, ex);
     public static void Error(string area, string message, Exception? ex = null) => Write("ERROR", area, message, ex);
+
+    /// <summary>
+    /// Aviso uma única vez por área+mensagem na sessão: para falhas que
+    /// se repetiriam a cada tecla/tick e inundariam o log. Se a operação
+    /// voltar a funcionar, quem chama limpa a marca com ClearWarnOnce.
+    /// </summary>
+    public static void WarnOnce(string area, string message, Exception? ex = null)
+    {
+        lock (Gate)
+        {
+            if (!TryMarkWarned(WarnedOnce, area + "\n" + message)) return;
+        }
+        Write("WARN", area, message, ex);
+    }
+
+    public static void ClearWarnOnce(string area, string message)
+    {
+        lock (Gate) WarnedOnce.Remove(area + "\n" + message);
+    }
+
+    /// <summary>Marca a chave e diz se é a primeira vez (regra pura).</summary>
+    internal static bool TryMarkWarned(HashSet<string> warned, string key) => warned.Add(key);
 
     /// <summary>
     /// Uma entrada = uma linha: quebras de linha da área/mensagem/exceção viram espaço,
