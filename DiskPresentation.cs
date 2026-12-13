@@ -74,4 +74,24 @@ internal static class DiskPresentation
     internal static string ReportHistoryDetail(string? extension) =>
         "Formato " + (extension ?? "").TrimStart('.').ToUpperInvariant() +
         " gerado sem nome da máquina.";
+
+    /// <summary>Discos que pedem atenção (aviso ou crítico).</summary>
+    internal static int BadCount(IEnumerable<DiskVerdict> verdicts) =>
+        verdicts.Count(v => v is DiskVerdict.Warning or DiskVerdict.Critical);
+
+    /// <summary>Pedido do benchmark de disco a partir das tags dos painéis.</summary>
+    internal sealed record BenchRequest(string Root, long FileMb, string? Error);
+
+    /// <summary>
+    /// Unidade escolhida e tamanho do arquivo de teste. Sem unidade, erro
+    /// para exibir; tamanho ausente ou malformado cai no padrão de
+    /// 1024 MB (antes uma tag malformada derrubava o clique).
+    /// </summary>
+    internal static BenchRequest RequestBench(string? rootTag, string? sizeTag)
+    {
+        string root = rootTag ?? "";
+        if (root.Length == 0) return new BenchRequest(root, 1024, "Escolha uma unidade.");
+        long fileMb = long.TryParse(sizeTag, out long parsed) ? parsed : 1024;
+        return new BenchRequest(root, fileMb, null);
+    }
 }

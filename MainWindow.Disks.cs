@@ -26,7 +26,7 @@ public partial class MainWindow
             var sensors = _monitor.Rows.ToList();
             var cards = await Task.Run(() => DiskHealth.Read(sensors));
             DiskCards.ItemsSource = cards;
-            int bad = cards.Count(c => c.Verdict is DiskVerdict.Warning or DiskVerdict.Critical);
+            int bad = DiskPresentation.BadCount(cards.Select(c => c.Verdict));
             DiskHealthStatus.Text = DiskPresentation.HealthStatus(
                 cards.Count, bad, DateTime.Now, System.Globalization.CultureInfo.CurrentCulture);
         }
@@ -70,9 +70,11 @@ public partial class MainWindow
         if (diskDecision == BenchStartDecision.CancelOwn) { _gameBenchCts?.Cancel(); return; }
         if (diskDecision == BenchStartDecision.Blocked) { DiskStatus.Text = "Termine o outro teste antes."; return; }
 
-        string root = CheckedTag(DiskDrivePanel) ?? "";
-        if (root.Length == 0) { DiskStatus.Text = "Escolha uma unidade."; return; }
-        long fileMb = long.Parse(CheckedTag(DiskSizePanel) ?? "1024");
+        var request = DiskPresentation.RequestBench(
+            CheckedTag(DiskDrivePanel), CheckedTag(DiskSizePanel));
+        if (request.Error != null) { DiskStatus.Text = request.Error; return; }
+        string root = request.Root;
+        long fileMb = request.FileMb;
 
         _gameBenchCts = new CancellationTokenSource();
         var ct = _gameBenchCts.Token;
@@ -134,8 +136,6 @@ public partial class MainWindow
         string path = dlg.FileName;
         string ext = Path.GetExtension(path);
         string format = DiskPresentation.ReportFormat(ext);
-        bool json = format == "json";
-        bool csv = format == "csv";
 
         BtnReport.IsEnabled = false;
         BtnReport.Content = "GERANDO…";
@@ -163,7 +163,7 @@ public partial class MainWindow
             if (_lastNet != null)
                 data.Network.AddRange(_lastNet.Select(d => new ReportDisk(d.Title, d.Meta, d.VerdictText, d.Reasons, d.Metrics)));
 
-            string text = csv ? ReportBuilder.Csv(data) : json ? ReportBuilder.Json(data) : ReportBuilder.Html(data);
+            string text = ReportBuilder.Render(format, data);
             await File.WriteAllTextAsync(path, text, new UTF8Encoding(true));
 
             History.RecordSafe("relatorio", "Relatório exportado",

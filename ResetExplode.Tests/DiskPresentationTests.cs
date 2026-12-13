@@ -60,4 +60,25 @@ public sealed class DiskPresentationTests
         Assert.Equal("direta", DiskPresentation.InnerMessage(
             new InvalidOperationException("direta")));
     }
+
+    [Fact]
+    public void PedidoBenchEContagemRuins()
+    {
+        var ok = DiskPresentation.RequestBench(@"C:\", "2048");
+        Assert.Null(ok.Error);
+        Assert.Equal(@"C:\", ok.Root);
+        Assert.Equal(2048, ok.FileMb);
+        Assert.Equal(1024, DiskPresentation.RequestBench(@"C:\", null).FileMb);
+        Assert.Equal(1024, DiskPresentation.RequestBench(@"C:\", "abc").FileMb);
+        Assert.Equal("Escolha uma unidade.",
+            DiskPresentation.RequestBench(null, "2048").Error);
+        Assert.Equal("Escolha uma unidade.",
+            DiskPresentation.RequestBench("", "2048").Error);
+        Assert.Equal(2, DiskPresentation.BadCount(new[]
+        {
+            DiskVerdict.Good, DiskVerdict.Warning,
+            DiskVerdict.Critical, DiskVerdict.Unknown,
+        }));
+        Assert.Equal(0, DiskPresentation.BadCount(Array.Empty<DiskVerdict>()));
+    }
 }

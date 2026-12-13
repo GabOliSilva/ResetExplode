@@ -39,6 +39,14 @@ public static class ReportBuilder
         return new ReportNode(h, string.IsNullOrEmpty(n.Value) ? null : n.Value, kids.Count > 0 ? kids : null);
     }
 
+    /// <summary>Relatório no formato pedido ("csv"/"json"; o resto é HTML).</summary>
+    public static string Render(string? format, ReportData d) => format switch
+    {
+        "csv" => Csv(d),
+        "json" => Json(d),
+        _ => Html(d),
+    };
+
     public static string Csv(ReportData d)
     {
         static string Q(string? value) => "\"" + (value ?? "").Replace("\"", "\"\"") + "\"";
