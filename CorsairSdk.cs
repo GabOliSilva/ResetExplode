@@ -78,20 +78,36 @@ public sealed unsafe class CorsairSdk : IDisposable
         6 => "dispositivo não encontrado", 7 => "o iCUE não permitiu (SDK desativado nas configurações?)", _ => $"erro {e}"
     };
 
-    /// <summary>Procura e carrega a DLL do SDK. Devolve null se deu certo, ou a explicação.</summary>
+    /// <summary>
+    /// Procura e carrega a DLL do SDK somente de caminho absoluto conhecido
+    /// e depois de conferir tamanho, cabeçalho e assinatura Corsair. Não há
+    /// busca por nome nu: uma DLL trocada na pasta gravável do usuário ou
+    /// achada pela ordem de busca do Windows não vira código dentro do app
+    /// (que pode estar elevado). Devolve null se deu certo, ou a explicação.
+    /// </summary>
     public string? LoadDll()
     {
         if (DllLoaded) return null;
         var dirs = new List<string> { AppContext.BaseDirectory, Path.Combine(AppContext.BaseDirectory, "x64"), AppSettings.Folder };
         var names = new[] { DllFile, "iCUESDK.dll" };
+        string? rejected = null;
         foreach (var d in dirs)
             foreach (var n in names)
             {
-                string p = Path.Combine(d, n);
-                if (File.Exists(p) && NativeLibrary.TryLoad(p, out _lib)) { LoadedFrom = p; goto loaded; }
+                string p = Path.GetFullPath(Path.Combine(d, n));
+                if (!File.Exists(p)) continue;
+                string? problem = VerifyDllCandidate(p);
+                if (problem != null)
+                {
+                    rejected ??= problem;
+                    continue;
+                }
+                if (NativeLibrary.TryLoad(p, out _lib)) { LoadedFrom = p; goto loaded; }
+                rejected ??= $"A DLL assinada em {p} não pôde ser carregada.";
             }
-        if (NativeLibrary.TryLoad(DllFile, out _lib)) { LoadedFrom = DllFile; goto loaded; }
-        return $"Não encontrei o {DllFile}. Use o botão BAIXAR O SDK DA CORSAIR (ou copie a DLL para a pasta do ResetExplode.exe ou para {AppSettings.Folder}).";
+        if (rejected != null)
+            return rejected + " Use o botão BAIXAR O SDK DA CORSAIR para instalar a DLL oficial verificada.";
+        return $"Não encontrei o {DllFile}. Use o botão BAIXAR O SDK DA CORSAIR (ou copie a DLL oficial assinada para a pasta do ResetExplode.exe ou para {AppSettings.Folder}).";
 
     loaded:
         try
@@ -111,6 +127,31 @@ public sealed unsafe class CorsairSdk : IDisposable
         {
             NativeLibrary.Free(_lib); _lib = IntPtr.Zero;
             return $"A DLL carregou, mas não tem as funções esperadas do iCUE SDK v4 ({ex.Message}). Use a versão 4.x do SDK.";
+        }
+    }
+
+    /// <summary>Recusa candidato fora do tamanho/cabeçalho esperado ou sem assinatura Corsair válida.</summary>
+    private static string? VerifyDllCandidate(string path)
+    {
+        try
+        {
+            var info = new FileInfo(path);
+            if (info.Length < 100_000 || info.Length > CorsairSdkInstaller.MaxDllBytes)
+                return $"A DLL em {path} tem tamanho inesperado e não foi carregada.";
+            Span<byte> header = stackalloc byte[2];
+            using (var stream = File.OpenRead(path)) _ = stream.Read(header);
+            if (!CorsairSdkInstaller.CheckDllHeader(info.Length, header))
+                return $"O arquivo em {path} não é uma DLL do Windows e não foi carregado.";
+            AuthenticodeSigner.Result result = AuthenticodeSigner.Verify(path, "Corsair",
+                ex => AppLog.Warn("integracao", "Falha ao ler o certificado da DLL do SDK Corsair.", ex));
+            return result.IsValid
+                ? null
+                : $"A DLL em {path} foi recusada: {result.Error}";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            AppLog.Warn("integracao", "Não foi possível conferir a DLL do SDK Corsair antes de carregar.", ex);
+            return $"Não foi possível conferir a DLL em {path}; ela não foi carregada.";
         }
     }
 

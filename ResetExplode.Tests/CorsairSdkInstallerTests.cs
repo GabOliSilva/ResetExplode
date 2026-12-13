@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -75,7 +75,7 @@ public sealed class CorsairSdkInstallerTests
     [InlineData("", false)]
     [InlineData(null, false)]
     public void SignerMatches_Palavra(string? signer, bool expected) =>
-        Assert.Equal(expected, CorsairSdkInstaller.SignerMatches(signer, "Corsair"));
+        Assert.Equal(expected, AuthenticodeSigner.SignerMatches(signer, "Corsair"));
 
     [Fact]
     public void FormatDownloadProgress_ComESemTotal()

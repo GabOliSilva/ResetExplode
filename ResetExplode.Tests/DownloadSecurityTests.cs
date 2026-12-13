@@ -54,18 +54,18 @@ public sealed class DownloadSecurityTests
     [Fact]
     public void Assinante_PalavraInteiraNaoSubstring()
     {
-        Assert.True(CorsairSdkInstaller.SignerMatches(
+        Assert.True(AuthenticodeSigner.SignerMatches(
             "CN=NVIDIA Corporation, O=NVIDIA Corporation", "NVIDIA"));
-        Assert.False(CorsairSdkInstaller.SignerMatches(
+        Assert.False(AuthenticodeSigner.SignerMatches(
             "CN=NVIDIAFake Corporation", "NVIDIA"));
-        Assert.True(CorsairSdkInstaller.SignerMatches(
+        Assert.True(AuthenticodeSigner.SignerMatches(
             "CN=Advanced Micro Devices, Inc., O=Advanced Micro Devices", "Advanced Micro Devices"));
-        Assert.False(CorsairSdkInstaller.SignerMatches(
+        Assert.False(AuthenticodeSigner.SignerMatches(
             "CN=Advanced Micro DevicesFake", "Advanced Micro Devices"));
         // Nome do fabricante fora de CN/O não prova o assinante.
-        Assert.False(CorsairSdkInstaller.SignerMatches(
+        Assert.False(AuthenticodeSigner.SignerMatches(
             "CN=Empresa Qualquer, OU=NVIDIA, L=NVIDIA", "NVIDIA"));
-        Assert.True(CorsairSdkInstaller.SignerMatches(
+        Assert.True(AuthenticodeSigner.SignerMatches(
             "CN=\"Corsair Memory, Inc.\", O=Corsair", "Corsair"));
     }
 

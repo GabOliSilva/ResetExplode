@@ -106,9 +106,11 @@ public sealed class GuardasContencaoTests
     [Fact]
     public void Corsair_DllSemAssinatura_NaoEhAceita()
     {
-        string fonte = File.ReadAllText(Path.Combine(RaizPublica(), "CorsairSdkInstaller.cs"));
-        Assert.DoesNotContain("0x800B0100", fonte);
-        Assert.Contains("WTD_REVOKE_WHOLECHAIN", fonte);
+        string instalador = File.ReadAllText(Path.Combine(RaizPublica(), "CorsairSdkInstaller.cs"));
+        string verificador = File.ReadAllText(Path.Combine(RaizPublica(), "AuthenticodeSigner.cs"));
+        Assert.DoesNotContain("0x800B0100", instalador);
+        Assert.Contains("AuthenticodeSigner.Verify", instalador);
+        Assert.Contains("WTD_REVOKE_WHOLECHAIN", verificador);
     }
 }
 
