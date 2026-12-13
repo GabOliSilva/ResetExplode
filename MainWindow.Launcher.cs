@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Win32;
@@ -27,6 +27,7 @@ public partial class MainWindow
                 Padding = new Thickness(10, 4, 10, 4), FontSize = 11, Margin = new Thickness(0, 0, 6, 6),
                 ToolTip = hint,
             };
+            System.Windows.Automation.AutomationProperties.SetName(b, $"Adicionar {label}: {hint}");
             b.Click += (_, _) =>
             {
                 LExtra.Text = LaunchExtraArgs.AppendToken(LExtra.Text, (string)b.Tag);

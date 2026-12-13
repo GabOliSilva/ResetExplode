@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -62,6 +62,7 @@ public partial class MainWindow
                 Tag = (r, g, b),
                 Template = SwatchTemplate(),
             };
+            System.Windows.Automation.AutomationProperties.SetName(btn, $"Cor {name}");
             btn.Click += (_, _) => { var (rr, gg, bb) = ((byte, byte, byte))btn.Tag; LightR.Value = rr; LightG.Value = gg; LightB.Value = bb; };
             LightSwatches.Children.Add(btn);
         }

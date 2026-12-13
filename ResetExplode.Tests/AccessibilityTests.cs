@@ -242,4 +242,32 @@ public sealed class AccessibilityTests
         foreach (string file in new[] { "OverlayWindow.xaml", "ToastWindow.xaml" })
             Assert.Equal("pt-BR", (string?)Load(file).Root!.Attribute(xml + "lang"));
     }
+
+    [Fact]
+    public void FocoVisivel_ItensDeListaETabela()
+    {
+        XDocument theme = XDocument.Parse(File.ReadAllText(
+            Path.Combine(GuardasContencaoTests.RaizPublica(), "Theme.xaml")));
+        XElement plain = theme.Descendants(Xaml + "Style")
+            .Single(e => (string?)e.Attribute(X + "Key") == "PlainItem");
+        Assert.Contains(plain.Descendants(Xaml + "Trigger"),
+            t => (string?)t.Attribute("Property") == "IsKeyboardFocused");
+        foreach (string target in new[] { "DataGridCell", "DataGridRow" })
+        {
+            XElement style = theme.Descendants(Xaml + "Style")
+                .Single(e => (string?)e.Attribute("TargetType") == target);
+            Assert.Contains(style.Descendants(Xaml + "Trigger"),
+                t => ((string?)t.Attribute("Property") ?? "").StartsWith("IsKeyboardFocus"));
+        }
+    }
+
+    [Fact]
+    public void BotoesDinamicos_TemNomeAcessivel()
+    {
+        string raiz = GuardasContencaoTests.RaizPublica();
+        Assert.Contains("AutomationProperties.SetName(btn, $\"Cor {name}\")",
+            File.ReadAllText(Path.Combine(raiz, "MainWindow.Integ.cs")));
+        Assert.Contains("AutomationProperties.SetName(b, $\"Adicionar {label}: {hint}\")",
+            File.ReadAllText(Path.Combine(raiz, "MainWindow.Launcher.cs")));
+    }
 }
