@@ -62,6 +62,9 @@ public static class GameCatalog
         ("RX 9070 XT", 160), ("RX 9070", 140), ("RX 7900 XTX", 170), ("RX 7900 XT", 150), ("RX 7900 GRE", 128),
         ("RX 7800 XT", 115), ("RX 7700 XT", 98), ("RX 7600 XT", 72), ("RX 7600", 70),
         ("RX 6950 XT", 125), ("RX 6800 XT", 112), ("RX 6700 XT", 82), ("RX 6600", 58),
+        ("RTX 2080", 72), ("RTX 2070", 62), ("RTX 2060", 50), ("GTX 1080", 48), ("GTX 1070", 36),
+        ("GTX 1060", 27), ("GTX 1050 Ti", 18), ("RX 5700 XT", 58), ("RX 5600 XT", 45),
+        ("RX 6500 XT", 38), ("RX 6400", 25), ("RX 580", 29), ("RX 570", 24), ("RX 560", 15),
         ("Arc B580", 80), ("Arc A770", 68),
         ("Radeon(TM) Graphics", 6), ("Radeon Graphics", 6),
     };
@@ -72,20 +75,38 @@ public static class GameCatalog
         ("9950X3D", 138), ("9800X3D", 140), ("7950X3D", 126), ("7800X3D", 128), ("5800X3D", 95), ("5700X3D", 90),
         ("9950X", 112), ("9900X", 110), ("9700X", 108), ("9600X", 104), ("7950X", 104), ("7900X", 102), ("7700X", 100),
         ("7700", 97), ("7600X", 96), ("7600", 93), ("5950X", 82), ("5900X", 81), ("5800X", 80), ("5700X", 77), ("5600X", 76), ("5600", 73),
+        ("5700G", 70), ("5600G", 66), ("5500", 65), ("4600G", 58), ("4500", 55), ("3600", 52), ("3500X", 50), ("3300X", 51), ("3100", 45),
         ("285K", 112), ("265K", 108), ("245K", 100), ("14900K", 116), ("14700K", 112), ("14600K", 104), ("13900K", 113),
         ("13700K", 108), ("13600K", 101), ("13400", 84), ("12900K", 98), ("12700K", 95), ("12600K", 90), ("12400", 78),
+        ("12100", 70), ("11400", 62), ("10400", 58), ("9400", 50), ("10100", 42),
     };
 
     public static double? GpuPerf(string? gpuName) => Lookup(GpuIndex, gpuName) ?? Lookup(GpuIndex, ShortGpuName(gpuName));
     public static double? CpuPerf(string? cpuName) => Lookup(CpuIndex, cpuName);
 
-    /// <summary>A chave mais longa contida no nome vence ("RTX 5070 Ti" antes de "RTX 5070").</summary>
+    /// <summary>A chave mais longa contida no nome vence ("RTX 5070 Ti" antes
+    /// de "RTX 5070"), com fronteira de token: "5600" não casa dentro de
+    /// "5600G" (APU bem mais fraca) nem "RX 570" dentro de "RX 5700 XT".</summary>
     private static double? Lookup((string Key, double Index)[] table, string? name)
     {
         if (string.IsNullOrWhiteSpace(name)) return null;
-        var hit = table.Where(t => name.Contains(t.Key, StringComparison.OrdinalIgnoreCase))
+        var hit = table.Where(t => ContainsToken(name, t.Key))
                        .OrderByDescending(t => t.Key.Length).FirstOrDefault();
         return hit.Key == null ? null : hit.Index;
+    }
+
+    private static bool ContainsToken(string name, string key)
+    {
+        for (int at = name.IndexOf(key, StringComparison.OrdinalIgnoreCase);
+             at >= 0;
+             at = name.IndexOf(key, at + 1, StringComparison.OrdinalIgnoreCase))
+        {
+            bool beforeOk = at == 0 || !char.IsLetterOrDigit(name[at - 1]);
+            int end = at + key.Length;
+            bool afterOk = end >= name.Length || !char.IsLetterOrDigit(name[end]);
+            if (beforeOk && afterOk) return true;
+        }
+        return false;
     }
 
     public static double ResolutionFactor(string res) => res switch
@@ -109,8 +130,11 @@ public static class GameCatalog
     /// <summary>FPS = menor entre o teto da GPU, o teto da CPU e a trava do jogo.</summary>
     public static FpsEstimate Estimate(GameInfo g, double gpuIdx, double cpuIdx, string res, string preset, string upscaling)
     {
-        double gpuFps = g.GpuRef * gpuIdx / 100 * ResolutionFactor(res) * PresetFactor(preset) * UpscalingFactor(upscaling, res);
-        double cpuFps = g.CpuCap * cpuIdx / 100 * (preset == "Baixo" ? 1.1 : preset == "Ultra" ? 0.95 : 1.0);
+        // Índice inválido (NaN/infinito/negativo) vira zero, nunca FPS absurdo.
+        gpuIdx = double.IsFinite(gpuIdx) ? Math.Max(0, gpuIdx) : 0;
+        cpuIdx = double.IsFinite(cpuIdx) ? Math.Max(0, cpuIdx) : 0;
+        double gpuFps = Math.Max(0, g.GpuRef) * gpuIdx / 100 * ResolutionFactor(res) * PresetFactor(preset) * UpscalingFactor(upscaling, res);
+        double cpuFps = Math.Max(0, g.CpuCap) * cpuIdx / 100 * (preset == "Baixo" ? 1.1 : preset == "Ultra" ? 0.95 : 1.0);
 
         double fps = Math.Min(gpuFps, cpuFps);
         var limiter = gpuFps <= cpuFps ? Bottleneck.Gpu : Bottleneck.Cpu;
@@ -135,7 +159,11 @@ public static class GameCatalog
         if (string.IsNullOrWhiteSpace(name)) return "";
         string s = name.Replace("AMD", "").Replace("Intel(R)", "").Replace("(R)", "").Replace("(TM)", "").Replace("Core(TM)", "Core");
         int i = s.IndexOf("-Core", StringComparison.OrdinalIgnoreCase);
-        if (i > 0) s = s[..s.LastIndexOf(' ', i)];       // "Ryzen 7 7700X 8-Core Processor" → "Ryzen 7 7700X"
+        if (i > 0)
+        {
+            int space = s.LastIndexOf(' ', i);
+            s = space > 0 ? s[..space] : s[..i];        // "Ryzen 7 7700X 8-Core Processor" → "Ryzen 7 7700X"
+        }
         s = s.Replace("Processor", "").Replace("CPU", "");
         s = System.Text.RegularExpressions.Regex.Replace(s, @"\d+th Gen\s*", ""); // "13th Gen Core i7-13700K"
         int at = s.IndexOf('@');
