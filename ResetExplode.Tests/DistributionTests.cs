@@ -111,6 +111,13 @@ public sealed class DistributionTests
         Assert.Contains("sbom.spdx.json", publicar);
         Assert.Contains("SPDX-2.3", publicar);
         Assert.Contains("packages.lock.json", publicar);
+        // Sem duplicar as seções por RID, sem ferramenta de build nem
+        // runtime de outro sistema, com pacote-raiz e relações DEPENDS_ON.
+        Assert.Contains("Microsoft.NET.ILLink.Tasks", publicar);
+        Assert.Contains("runtime.win-*", publicar);
+        Assert.Contains("SPDXRef-Package-RESET-EXPLODE", publicar);
+        Assert.Contains("DEPENDS_ON", publicar);
+        Assert.Contains("Select-Object -Unique", publicar);
     }
 
     [Fact]
