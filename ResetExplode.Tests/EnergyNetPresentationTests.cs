@@ -42,4 +42,13 @@ public sealed class EnergyNetPresentationTests
         Assert.EndsWith("logo-dark.png", EnergyNetPresentation.ThemeLogoUri(true));
         Assert.EndsWith("/logo.png", EnergyNetPresentation.ThemeLogoUri(false));
     }
+
+    [Fact]
+    public void NomesAcessiveisDeTemaEJanelaDizemAAcao()
+    {
+        Assert.Equal("Usar tema claro", EnergyNetPresentation.ThemeAccessibleName(light: false));
+        Assert.Equal("Usar tema escuro", EnergyNetPresentation.ThemeAccessibleName(light: true));
+        Assert.Equal("Maximizar janela", EnergyNetPresentation.MaximizeAccessibleName(maximized: false));
+        Assert.Equal("Restaurar janela", EnergyNetPresentation.MaximizeAccessibleName(maximized: true));
+    }
 }
