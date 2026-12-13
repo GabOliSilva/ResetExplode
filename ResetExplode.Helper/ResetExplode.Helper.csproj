@@ -6,6 +6,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>ResetExplode.Helper</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- Helper elevado sob demanda (Etapa 4). Manifesto proprio entra com a
          integracao; por enquanto o esqueleto nao pede elevacao. -->
   </PropertyGroup>
