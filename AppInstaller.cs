@@ -115,7 +115,7 @@ public static class AppInstaller
         var outTask = p.StandardOutput.ReadToEndAsync(ct);
         var errTask = p.StandardError.ReadToEndAsync(ct);
         try { await p.WaitForExitAsync(ct); }
-        catch (OperationCanceledException) { try { p.Kill(true); } catch { } throw; }
+        catch (OperationCanceledException) { try { p.Kill(true); } catch (Exception ex) { AppLog.Warn("apps", "Não foi possível encerrar o winget após o cancelamento.", ex); } throw; }
         string output = await outTask + await errTask;
 
         return InterpretExitCode(p.ExitCode, output);
