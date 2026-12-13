@@ -108,17 +108,27 @@ public static class StartupManager
         try
         {
             using var key = (machine ? Registry.LocalMachine : Registry.CurrentUser).OpenSubKey(ApprovedPath + kind);
-            // 02/06 = ativado, 03/07 = desativado; sem valor = ativado
-            return key?.GetValue(name) is not byte[] { Length: > 0 } b || (b[0] & 1) == 0;
+            return ApprovedState(key?.GetValue(name) as byte[]);
         }
         catch { return true; }
     }
 
-    public static void SetEnabled(StartupEntry e, bool enabled)
+    /// <summary>StartupApproved: 02/06 = ativado, 03/07 = desativado; sem valor = ativado (como o Gerenciador de Tarefas).</summary>
+    internal static bool ApprovedState(byte[]? data) =>
+        data is not { Length: > 0 } || (data[0] & 1) == 0;
+
+    /// <summary>Valor binário do StartupApproved: 12 bytes, primeiro byte 2 (ativado) ou 3 (desativado, com o instante).</summary>
+    internal static byte[] ApprovedData(bool enabled, DateTime utcNow)
     {
         var data = new byte[12];
         data[0] = enabled ? (byte)2 : (byte)3;
-        if (!enabled) BitConverter.GetBytes(DateTime.UtcNow.ToFileTimeUtc()).CopyTo(data, 4);
+        if (!enabled) BitConverter.GetBytes(utcNow.ToFileTimeUtc()).CopyTo(data, 4);
+        return data;
+    }
+
+    public static void SetEnabled(StartupEntry e, bool enabled)
+    {
+        var data = ApprovedData(enabled, DateTime.UtcNow);
         using var key = (e.Machine ? Registry.LocalMachine : Registry.CurrentUser).CreateSubKey(ApprovedPath + ApprovedKind(e));
         key.SetValue(ApprovedName(e), data, RegistryValueKind.Binary);
         e.Enabled = enabled;
@@ -172,8 +182,9 @@ public static class StartupManager
     // ----- utilidades -----
 
     /// <summary>Extrai o executável da linha de comando ("C:\x\a.exe" -min  →  C:\x\a.exe).</summary>
-    public static string? ExeFromCommand(string cmd)
+    public static string? ExeFromCommand(string? cmd)
     {
+        if (string.IsNullOrWhiteSpace(cmd)) return null;
         cmd = Environment.ExpandEnvironmentVariables(cmd.Trim());
         if (cmd.Length == 0) return null;
         string path;
@@ -223,3 +234,4 @@ public static class StartupManager
         catch { return null; }
     }
 }
+
