@@ -92,4 +92,45 @@ internal static class LauncherPresentation
     /// <summary>O executável descoberto ao jogar é diferente do guardado?</summary>
     internal static bool ExeChanged(string? saved, string discovered) =>
         !string.Equals(saved, discovered, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Filtro da lista de jogos com preservação da seleção: índices que
+    /// casam com a busca e índice (na lista filtrada) do jogo que estava
+    /// selecionado, ou -1 se ele saiu do filtro.
+    /// </summary>
+    internal static (List<int> Indices, int SelectedIndex) FilterGames(
+        IReadOnlyList<(string Key, string Name)> games, string? query, string? keepKey)
+    {
+        string q = (query ?? "").Trim();
+        var indices = new List<int>();
+        int selected = -1;
+        for (int i = 0; i < games.Count; i++)
+        {
+            if (!SearchFilter.TextMatches(q, games[i].Name)) continue;
+            if (keepKey != null && selected < 0 && games[i].Key == keepKey)
+                selected = indices.Count;
+            indices.Add(i);
+        }
+        return (indices, selected);
+    }
+
+    /// <summary>
+    /// Chip a marcar: o de tag igual à pedida; sem ele, o primeiro;
+    /// painel vazio rende -1.
+    /// </summary>
+    internal static int ChipIndex(IReadOnlyList<string?> tags, string? wanted)
+    {
+        for (int i = 0; i < tags.Count; i++)
+            if (tags[i] == wanted) return i;
+        return tags.Count > 0 ? 0 : -1;
+    }
+
+    /// <summary>Índice do jogo manual recém-adicionado (loja Manual, Id = exe).</summary>
+    internal static int ManualGameIndex(
+        IReadOnlyList<(string Store, string Id)> games, string exePath)
+    {
+        for (int i = 0; i < games.Count; i++)
+            if (games[i].Store == "Manual" && games[i].Id == exePath) return i;
+        return -1;
+    }
 }
