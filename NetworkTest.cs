@@ -173,7 +173,7 @@ public static class NetworkTest
                                                                               && !g.Address.Equals(IPAddress.Any)))
                 .OrderByDescending(n => n.Speed).FirstOrDefault();
         }
-        catch { }
+        catch (Exception ex) { AppLog.Warn("rede", "Falha ao enumerar adaptadores de rede; o teste pode concluir sem conexão.", ex); }
         if (nic == null)
             return new() { new DiskHealthCard
             {
@@ -210,7 +210,7 @@ public static class NetworkTest
             dnsMs = sw.Elapsed.TotalMilliseconds;
         }
         catch (OperationCanceledException) { throw; }
-        catch { }
+        catch (Exception ex) { AppLog.Warn("rede", "Falha na medição de resolução de DNS.", ex); }
 
         // 3) Download com ping em paralelo (latência sob carga)
         progress("Medindo a velocidade de download (≈ 8 s)…", 0.36);

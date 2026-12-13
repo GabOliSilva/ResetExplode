@@ -112,7 +112,7 @@ public static class DiskHealth
                     r.StartStop = (long?)Num(c["StartStopCycleCount"]);
                 }
         }
-        catch { /* sem a API de armazenamento (ou sem permissão): segue só com o resto */ }
+        catch (Exception ex) { /* sem a API de armazenamento (ou sem permissão): segue só com o resto, mas registrado */ AppLog.Warn("discos", "Falha ao ler dados de armazenamento dos discos.", ex); }
 
         // 3) S.M.A.R.T. "falha prevista" (o disco avisa que vai falhar)
         try
@@ -127,10 +127,10 @@ public static class DiskHealth
                         r.PredictFail = (r.PredictFail ?? false) || fail;
             }
         }
-        catch { }
+        catch (Exception ex) { AppLog.Warn("discos", "Falha ao ler a previsão de falha S.M.A.R.T. dos discos.", ex); }
 
         // 4) Letras das unidades de cada disco
-        try { FillLetters(raws); } catch { }
+        try { FillLetters(raws); } catch (Exception ex) { AppLog.Warn("discos", "Falha ao associar letras de unidade aos discos.", ex); }
 
         // 5) Completa com os sensores do LibreHardwareMonitor
         if (sensors != null)

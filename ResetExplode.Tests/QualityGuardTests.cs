@@ -27,6 +27,6 @@ public sealed class QualityGuardTests
     {
         int total = Fontes().Sum(f =>
             Regex.Matches(File.ReadAllText(f), @"catch\s*\{\s*\}").Count);
-        Assert.True(total <= 82, $"catch silencioso cresceu para {total} (teto 82)");
+        Assert.True(total <= 78, $"catch silencioso cresceu para {total} (teto 78)");
     }
 }
