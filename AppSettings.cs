@@ -117,8 +117,8 @@ public sealed class AppSettings
             return new AppSettings();
         try
         {
-            return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath))
-                ?? throw new JsonException("Configurações vazias.");
+            return (JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath))
+                ?? throw new JsonException("Configurações vazias.")).Sanitize();
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
         {
@@ -128,6 +128,7 @@ public sealed class AppSettings
                 if (File.Exists(backup) &&
                     JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(backup)) is AppSettings recuperado)
                 {
+                    recuperado.Sanitize();
                     recuperado.LoadWarning =
                         "As configurações estavam corrompidas e foram recuperadas da cópia de segurança.";
                     AppLog.Warn("config", recuperado.LoadWarning, ex);
@@ -153,6 +154,60 @@ public sealed class AppSettings
                               "Uma cópia foi preservada para diagnóstico quando possível.",
             };
         }
+    }
+
+    /// <summary>Saneia JSON editado à mão ou de versão antiga: coleção nula
+    /// vira vazia, item nulo sai, texto nulo vira vazio e valores fora da
+    /// faixa voltam ao padrão. Sem isto, "BenchRuns":null ou escala
+    /// negativa espalhavam NRE/valores absurdos pela interface.</summary>
+    internal AppSettings Sanitize()
+    {
+        static string Text(string? value) => value ?? "";
+        static string OneOf(string? value, string fallback, params string[] allowed) =>
+            value != null && allowed.Contains(value) ? value : fallback;
+
+        BenchRuns = (BenchRuns ?? new()).Where(x => x != null)
+            .Select(x => x with { Cpu = Text(x.Cpu) }).ToList();
+        BenchRecords = (BenchRecords ?? new()).Where(x => x != null)
+            .Select(x => x with { Test = Text(x.Test), Summary = Text(x.Summary) }).ToList();
+        TweakBackup = TweakBackup ?? new();
+        StartupRemoved = (StartupRemoved ?? new()).Where(x => x != null).ToList();
+        foreach (StartupBackup item in StartupRemoved)
+        {
+            item.Kind = Text(item.Kind);
+            item.Name = Text(item.Name);
+        }
+        CustomGames = (CustomGames ?? new()).Where(x => x != null).ToList();
+        foreach (CustomGame game in CustomGames)
+        {
+            game.Name = Text(game.Name);
+            game.Exe = Text(game.Exe);
+            game.Args = Text(game.Args);
+        }
+        GameProfiles = (GameProfiles ?? new())
+            .Where(kv => kv.Value != null)
+            .ToDictionary(kv => kv.Key, kv => kv.Value);
+        foreach (GameProfile profile in GameProfiles.Values)
+        {
+            profile.Priority = OneOf(profile.Priority, "normal", "normal", "above", "high");
+            profile.WinMode = OneOf(profile.WinMode, "default", "default", "full", "borderless", "window");
+            profile.Res = OneOf(profile.Res, "default",
+                "default", "1280x720", "1920x1080", "2560x1440", "3840x2160");
+            profile.Style = OneOf(profile.Style, "source", "source", "unity", "unreal");
+            profile.Extra = Text(profile.Extra);
+            profile.Hz = Math.Clamp(profile.Hz, 0, 1000);
+            profile.Helpers = (profile.Helpers ?? new()).Where(h => h != null).ToList();
+            foreach (HelperProgram helper in profile.Helpers)
+            {
+                helper.Path = Text(helper.Path);
+                helper.Args = Text(helper.Args);
+            }
+        }
+        OverlayCorner = OneOf(OverlayCorner, "TL", "TL", "TR", "BL", "BR");
+        OverlayScale = double.IsFinite(OverlayScale) ? Math.Clamp(OverlayScale, 0.5, 2.0) : 1.0;
+        if (OverlayItems != null)
+            OverlayItems = OverlayItems.Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().ToList();
+        return this;
     }
 
     public void Save()
