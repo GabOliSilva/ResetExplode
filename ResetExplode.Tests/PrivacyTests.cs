@@ -91,5 +91,10 @@ public sealed class PrivacyTests
         Assert.Contains("%TEMP%", privacy);
         // Nada de "tudo fica" no AppData: backup e temporários ficam fora.
         Assert.DoesNotContain("Tudo fica em", privacy);
+        // Alterações fora da pasta (Steam, registro, Arduino) inventariadas.
+        Assert.Contains("localconfig.vdf.resetexplode.bak", privacy);
+        Assert.Contains("Registro do Windows", privacy);
+        Assert.Contains("ComDB", privacy);
+        Assert.Contains(@"%LocalAppData%\Arduino15", privacy);
     }
 }
