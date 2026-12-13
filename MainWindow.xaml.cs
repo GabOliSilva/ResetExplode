@@ -1519,23 +1519,11 @@ public partial class MainWindow : Window
         bool cpu = ChkCpu.IsChecked == true, ram = ChkRam.IsChecked == true, gpu = ChkGpu.IsChecked == true;
         if (!cpu && !ram && !gpu) { StressHint.Text = "Ative CPU, RAM ou GPU."; return; }
 
-        if (!double.TryParse(TempLimit.Text, NumberStyles.Float, CultureInfo.CurrentCulture, out _tempLimit)
-            || _tempLimit < 40 || _tempLimit > 110)
-        {
-            StressHint.Text = "Limite da CPU deve estar entre 40 e 110 °C.";
-            return;
-        }
-        if (gpu && (!double.TryParse(GpuTempLimit.Text, NumberStyles.Float, CultureInfo.CurrentCulture, out _gpuTempLimit)
-                    || _gpuTempLimit < 40 || _gpuTempLimit > 100))
-        {
-            StressHint.Text = "Limite da GPU deve estar entre 40 e 100 °C.";
-            return;
-        }
-        if (!double.TryParse(TxtDuration.Text, NumberStyles.Float, CultureInfo.CurrentCulture, out double minutes) || minutes < 0)
-        {
-            StressHint.Text = "Duração inválida.";
-            return;
-        }
+        var input = StressRules.Validate(TempLimit.Text, GpuTempLimit.Text, TxtDuration.Text, gpu, CultureInfo.CurrentCulture);
+        if (input.Error != null) { StressHint.Text = input.Error; return; }
+        _tempLimit = input.CpuLimit;
+        if (gpu) _gpuTempLimit = input.GpuLimit;
+        double minutes = input.Minutes;
         if ((cpu || ram) && _monitor.CpuTemperature == null)
         {
             string why = SensorMonitor.IsPawnIOInstalled
@@ -1705,17 +1693,11 @@ public partial class MainWindow : Window
                 ? $"{_stress.MemoryPasses} / {_stress.MemoryErrors}"
                 : "—";
 
-            if (_stress.Running && temp >= _tempLimit)
-                StopStress($"ABORTADO: CPU a {temp:0.#} °C atingiu o limite de {_tempLimit:0} °C");
-            else if (_gpuBurnOn && gTemp >= _gpuTempLimit)
-                StopStress($"ABORTADO: GPU a {gTemp:0.#} °C atingiu o limite de {_gpuTempLimit:0} °C");
-            else if (_stress.MemoryErrors > 0)
-                StopStress($"ABORTADO: {_stress.MemoryErrors} erros de memória detectados");
-            else if (_gpuBurnOn && !_burn.Running)
-                StopStress(_burn.Error != null ? $"ABORTADO: falha na GPU ({_burn.Error})"
-                                               : "Janela da GPU fechada pelo usuário");
-            else if (_stressDuration > TimeSpan.Zero && elapsed >= _stressDuration)
-                StopStress("Concluído (tempo esgotado)");
+            string? stop = StressRules.StopReason(_stress.Running, temp, _tempLimit,
+                                                  _gpuBurnOn, gTemp, _gpuTempLimit,
+                                                  _stress.MemoryErrors, _burn.Running, _burn.Error,
+                                                  _stressDuration, elapsed);
+            if (stop != null) StopStress(stop);
         }
 
         if (PageStress.IsVisible) DrawChart();
@@ -1790,3 +1772,4 @@ public partial class MainWindow : Window
         Series(_tempHistory, Fg, fill: true);
     }
 }
+
