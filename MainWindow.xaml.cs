@@ -872,15 +872,11 @@ public partial class MainWindow : Window
         }
         catch (Exception ex) { UsbResult.Text = $"Não foi possível listar os dispositivos: {ex.Message}"; return; }
 
-        static bool Relevant(UsbDevice d) => UsbPresentation.IsRelevant(d.Port, d.Maker);
-        var connected = _usb.Where(d => d.Present && Relevant(d)).ToList();
+        var selection = UsbScanRules.Select(_usb, UsbShowAll.IsChecked == true);
         UsbConnected.Text = UsbPresentation.ConnectedText(
-            connected.Select(d => (d.Port, d.Name)));
-
-        var shown = _usb.Where(d => !d.Present && (UsbShowAll.IsChecked == true || Relevant(d))).ToList();
-        UsbList.ItemsSource = shown;
-        int ghosts = _usb.Count(d => !d.Present);
-        UsbSummary.Text = UsbPresentation.SummaryText(shown.Count, ghosts);
+            selection.Connected.Select(d => (d.Port, d.Name)));
+        UsbList.ItemsSource = selection.Shown;
+        UsbSummary.Text = UsbPresentation.SummaryText(selection.Shown.Count, selection.Ghosts);
 
         try
         {
