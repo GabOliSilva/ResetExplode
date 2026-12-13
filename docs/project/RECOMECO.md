@@ -1,24 +1,30 @@
 ﻿# Recomeço — fundação profissional
 
-> **Estado atual (2026-12-13):** entregas até o PR #251 integradas com CI
-> verde e simulações de publicação verdes (sem publicar); sem release.
-> SBOM cobre pacotes NuGet, runtime .NET embutido e os 41 drivers, com
-> licença/supplier e validação estrutural. Todo o PowerShell do
-> publicar.yml virou scripts testáveis com fixtures no CI (conferir
-> origem, auditoria NuGet também na publicação por tag, relato TRX,
-> hashes com conjunto exato, verificar pacotes, montar pacotes/notas,
-> gerar SBOM e publicar release com gh falso); o workflow caiu de 618
-> para 185 linhas. Contenção de handlers async void (benchmarks,
-> otimizar, Maker, Launcher), PRIVACY completo, versão única, manifest
-> DPI PerMonitorV2 e SECURITY/templates honestos pré-release.
+> **Estado atual (2026-12-13):** entregas até o PR #274 integradas com CI
+> verde e simulação de publicação verde (sem publicar); sem release.
+> Revisão pré-publicação e de bordas (PRs #255–#274): relatório
+> anonimizado higieniza todas as seções (IP local/MAC não vazam) com
+> esquema JSON e CSV sem injeção de fórmula; configurações saneadas na
+> leitura; VDF com limite de profundidade; varredura de disco respeita
+> leitura curta; warnings de código morto viram erro; catálogo cobre
+> hardware popular (Ryzen 5 3600/RX 570) com casamento por token;
+> frames/rede/cache de FPS/gargalo/biblioteca/histórico/sensores
+> saneados contra NaN, nulo e entrada degenerada; travas de
+> distribuição fail-closed (origem com fronteira de versão, conteúdo
+> do zip byte a byte, tag órfã, --verify-tag), publicar.bat sem quebrar
+> a outra arquitetura, PRIVACY com alterações fora da pasta, README
+> honesto sobre download e simulação exercitando o job release.
 > **Pendências:** checks secundários no PC de Gabriel (histórico/
 > recomendações, relatório anonimizado, OC travado, overlay, Narrador/
-> teclado/foco, publicar.bat local), consentimento de escrita no Linear
-> e a primeira publicação manual (decisão dele, inclusive o número da
-> versão da primeira release do fork).
-> **Próxima frente:** revisão pré-publicação final e produto/integrações
-> maiores sobre a base sólida, sempre verificando branches, PRs, CI e
-> tarefas antes de cada entrega.
+> teclado/foco, DPI, publicar.bat local), consentimento de escrita no
+> Linear, configurações de segurança do repositório, termos de
+> redistribuição dos drivers embutidos, destino do .NET 8 e a primeira
+> publicação manual (decisão dele, inclusive número/texto da primeira
+> release do fork e ritual latest x tag).
+> **Próxima frente:** produto/integrações maiores sobre a base sólida
+> (relatório comparável, export/import de configurações, gravação de
+> sessão, histórico de rede/disco/jogo), sempre verificando branches,
+> PRs, CI e tarefas antes de cada entrega.
 
 Base limpa: main do fork, sem reaproveitar branches ou decisões anteriores.
 Regras do proprietário: executar autonomamente, parar só quando pertinente e
