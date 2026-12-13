@@ -147,6 +147,11 @@ jobs:
           # fora a ferramenta de build (ILLink) e os runtime packs de
           # outros sistemas, que nao embarcam nos executaveis Windows.
           $lock = Get-Content packages.lock.json -Raw | ConvertFrom-Json
+          # Licenca/supplier por pacote: mapa curado versionado (afirmacao
+          # juridica nao sai de metadado automatico). Pacote sem entrada
+          # reprova aqui, antes de qualquer pacote ser montado.
+          $licencas = (Get-Content scripts/distribuicao/licencas.json -Raw | ConvertFrom-Json).packages
+          $licencasDrivers = (Get-Content scripts/distribuicao/licencas.json -Raw | ConvertFrom-Json).drivers
           $vistos = @{}
           $pacotes = @()
           $relacoes = @()
@@ -173,6 +178,11 @@ jobs:
               }
               if ($vistos.ContainsKey($chave)) { continue }
               $vistos[$chave] = $true
+              $licenca = $licencas.PSObject.Properties[$dep.Name].Value
+              if (-not $licenca) {
+                Write-Host "::error title=SBOM sem licenca::Pacote $($dep.Name) sem entrada em scripts/distribuicao/licencas.json"
+                exit 1
+              }
               $hex = -join ([Convert]::FromBase64String($info.contentHash) | ForEach-Object { $_.ToString('x2') })
               $pacotes += [ordered]@{
                 name = $dep.Name
@@ -180,6 +190,9 @@ jobs:
                 versionInfo = $info.resolved
                 downloadLocation = "https://api.nuget.org/v3-flatcontainer/" + $dep.Name.ToLower() + "/" + $info.resolved + "/" + $dep.Name.ToLower() + "." + $info.resolved + ".nupkg"
                 filesAnalyzed = $false
+                licenseConcluded = $licenca.licenseConcluded
+                supplier = $licenca.supplier
+                copyrightText = "NOASSERTION"
                 checksums = @([ordered]@{ algorithm = "SHA512"; checksumValue = $hex })
                 externalRefs = @([ordered]@{
                   referenceCategory = "PACKAGE-MANAGER"
@@ -221,6 +234,7 @@ jobs:
               downloadLocation = "NOASSERTION"
               filesAnalyzed = $false
               licenseConcluded = "MIT"
+              supplier = "Organization: Microsoft"
               copyrightText = "NOASSERTION"
             }
           }
@@ -234,10 +248,19 @@ jobs:
               Write-Host "::error title=SBOM drivers::Linha invalida em Drivers/SHA256SUMS.txt: $linha"
               exit 1
             }
+            $pastaDriver = ($partes[1] -split '/')[0]
+            $licencaDriver = $licencasDrivers.PSObject.Properties[$pastaDriver].Value
+            if (-not $licencaDriver) {
+              Write-Host "::error title=SBOM sem licenca::Driver $pastaDriver sem entrada em scripts/distribuicao/licencas.json"
+              exit 1
+            }
             $arquivosSbom += [ordered]@{
               fileName = "./Drivers/" + $partes[1]
               SPDXID = "SPDXRef-File-" + ($partes[1] -replace '[^A-Za-z0-9.-]', '-')
               checksums = @([ordered]@{ algorithm = "SHA256"; checksumValue = $partes[0] })
+              licenseConcluded = $licencaDriver.licenseConcluded
+              copyrightText = "NOASSERTION"
+              fileContributors = @($licencaDriver.contributor)
             }
           }
           if ($arquivosSbom.Count -eq 0) {
@@ -277,9 +300,10 @@ jobs:
             name = "RESET EXPLODE"
             SPDXID = "SPDXRef-Package-RESET-EXPLODE"
             versionInfo = $env:VERSAO
-            downloadLocation = "NOASSERTION"
+            downloadLocation = "https://github.com/GabOliSilva/ResetExplode"
             filesAnalyzed = $false
             licenseConcluded = "MIT"
+            supplier = "NOASSERTION"
             copyrightText = "NOASSERTION"
           }
           $sbom = [ordered]@{
@@ -383,7 +407,8 @@ jobs:
           $idsTodosUnicos = @($idsTodos | Select-Object -Unique)
           $checksumsRuins = @()
           foreach ($pacote in @($sbom.packages)) {
-            if (-not $pacote.downloadLocation -or -not $pacote.versionInfo) { $checksumsRuins += $pacote.name; continue }
+            if (-not $pacote.downloadLocation -or -not $pacote.versionInfo -or
+                -not $pacote.licenseConcluded -or -not $pacote.supplier) { $checksumsRuins += $pacote.name; continue }
             if ($pacote.downloadLocation -like "https://api.nuget.org/*") {
               $purl = @($pacote.externalRefs | Where-Object { $_.referenceType -eq "purl" })
               $sha512 = @($pacote.checksums | Where-Object {
@@ -394,7 +419,8 @@ jobs:
           foreach ($arquivoSbom in @($sbom.files)) {
             $sha256 = @($arquivoSbom.checksums | Where-Object {
               $_.algorithm -eq "SHA256" -and $_.checksumValue -match "^[0-9a-f]{64}$" })
-            if (-not $arquivoSbom.fileName -or $sha256.Count -ne 1) { $checksumsRuins += $arquivoSbom.SPDXID }
+            if (-not $arquivoSbom.fileName -or $sha256.Count -ne 1 -or
+                -not $arquivoSbom.licenseConcluded) { $checksumsRuins += $arquivoSbom.SPDXID }
           }
           if ($idsArquivos.Count -lt 41 -or -not $temRuntime -or
               $sbom.spdxVersion -ne "SPDX-2.3" -or @($sbom.packages).Count -le 1 -or
