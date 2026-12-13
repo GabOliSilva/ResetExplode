@@ -48,6 +48,35 @@ public static class DiskSurfaceScan
 
     internal static bool IsSlow(double milliseconds) => milliseconds > SlowMs;
 
+    internal delegate int SpanReader(Span<byte> buffer);
+
+    /// <summary>Lê até completar o buffer ou acabar a fonte. Leitura curta
+    /// (fim de volume/erro parcial) devolve só os bytes reais: antes o
+    /// retorno era descartado e "lido" inflava, mascarando setor ruim.</summary>
+    internal static int ReadFully(SpanReader read, Span<byte> buffer)
+    {
+        int total = 0;
+        while (total < buffer.Length)
+        {
+            int n = read(buffer[total..]);
+            if (n <= 0) break;
+            total += n;
+        }
+        return total;
+    }
+
+    private static int ReadFully(SafeFileHandle handle, Span<byte> buffer, long offset)
+    {
+        int total = 0;
+        while (total < buffer.Length)
+        {
+            int n = RandomAccess.Read(handle, buffer[total..], offset + total);
+            if (n <= 0) break;
+            total += n;
+        }
+        return total;
+    }
+
     /// <summary>Anota faixa defeituosa fundindo com a anterior se contígua; no máximo 500 faixas guardadas.</summary>
     internal static void AddBadRange(List<(long, long)> bad, long pos, long length)
     {
@@ -86,13 +115,23 @@ public static class DiskSurfaceScan
                     int want = BlockLength(segEnd - off);
                     if (want <= 0) break;
                     var sw = Stopwatch.StartNew();
-                    try { RandomAccess.Read(h, buf[..want], off); scanned += want; }
+                    try
+                    {
+                        if (ReadFully(h, buf[..want], off) < want)
+                            throw new IOException("Leitura curta do volume.");
+                        scanned += want;
+                    }
                     catch (IOException)
                     {
                         // bloco com erro: lê setor a setor para achar exatamente onde está o defeito
                         for (int s = 0; s < want; s += Sector)
                         {
-                            try { RandomAccess.Read(h, buf.Slice(0, Sector), off + s); scanned += Sector; }
+                            try
+                            {
+                                if (ReadFully(h, buf.Slice(0, Sector), off + s) < Sector)
+                                    throw new IOException("Leitura curta do setor.");
+                                scanned += Sector;
+                            }
                             catch (IOException)
                             {
                                 badSectors++;
