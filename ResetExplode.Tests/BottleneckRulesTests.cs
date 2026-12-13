@@ -1,0 +1,149 @@
+using Xunit;
+
+namespace ResetExplode.Tests;
+
+public sealed class BottleneckRulesTests
+{
+    private static LoadSample Sample(
+        float? gpuLoad = null, float? cpuTotal = null, float? cpuMaxCore = null,
+        double? vramPct = null, float? ramPct = null, float? cpuTemp = null,
+        bool gpuThermalCap = false, double? fps = null) =>
+        new(gpuLoad, cpuTotal, cpuMaxCore, null, vramPct, ramPct, null, cpuTemp, gpuThermalCap, fps);
+
+    [Fact]
+    public void Classify_SemLeituras_NadaNoLimite()
+    {
+        Assert.Equal(Limiter.Capped, Sample().Classify());
+    }
+
+    [Theory]
+    [InlineData(97.0, Limiter.Vram)]
+    [InlineData(96.9, Limiter.Capped)]
+    public void Classify_LimiarDeVram(double vramPct, Limiter expected)
+    {
+        Assert.Equal(expected, Sample(vramPct: vramPct).Classify());
+    }
+
+    [Fact]
+    public void Classify_VramCheia_TemPrioridadeSobreTodoOResto()
+    {
+        var s = Sample(gpuLoad: 99, cpuMaxCore: 99, vramPct: 99, ramPct: 99, cpuTemp: 100, gpuThermalCap: true);
+        Assert.Equal(Limiter.Vram, s.Classify());
+    }
+
+    [Theory]
+    [InlineData(95f, false, Limiter.Thermal)]
+    [InlineData(94.9f, false, Limiter.Capped)]
+    [InlineData(null, true, Limiter.Thermal)]
+    public void Classify_LimiteTermico(float? cpuTemp, bool gpuThermalCap, Limiter expected)
+    {
+        Assert.Equal(expected, Sample(cpuTemp: cpuTemp, gpuThermalCap: gpuThermalCap).Classify());
+    }
+
+    [Fact]
+    public void Classify_Termico_TemPrioridadeSobreGpuECpu()
+    {
+        Assert.Equal(Limiter.Thermal, Sample(gpuLoad: 99, cpuMaxCore: 99, cpuTemp: 96).Classify());
+    }
+
+    [Theory]
+    [InlineData(90f, Limiter.Gpu)]
+    [InlineData(89.9f, Limiter.Capped)]
+    public void Classify_LimiarDeGpu(float gpuLoad, Limiter expected)
+    {
+        Assert.Equal(expected, Sample(gpuLoad: gpuLoad).Classify());
+    }
+
+    [Fact]
+    public void Classify_GpuSaturada_TemPrioridadeSobreCpu()
+    {
+        Assert.Equal(Limiter.Gpu, Sample(gpuLoad: 95, cpuMaxCore: 99).Classify());
+    }
+
+    [Theory]
+    [InlineData(null, 85f, Limiter.Cpu)]
+    [InlineData(85f, null, Limiter.Cpu)]
+    [InlineData(84.9f, 84.9f, Limiter.Capped)]
+    public void Classify_LimiarDeCpu(float? cpuTotal, float? cpuMaxCore, Limiter expected)
+    {
+        Assert.Equal(expected, Sample(cpuTotal: cpuTotal, cpuMaxCore: cpuMaxCore).Classify());
+    }
+
+    [Theory]
+    [InlineData(92f, Limiter.Ram)]
+    [InlineData(91.9f, Limiter.Capped)]
+    public void Classify_LimiarDeRam(float ramPct, Limiter expected)
+    {
+        Assert.Equal(expected, Sample(ramPct: ramPct).Classify());
+    }
+
+    [Fact]
+    public void Classify_Cpu_TemPrioridadeSobreRam()
+    {
+        Assert.Equal(Limiter.Cpu, Sample(cpuMaxCore: 90, ramPct: 99).Classify());
+    }
+
+    [Fact]
+    public void TitleEAdvice_TodosOsLimitadores_TemTextoProprio()
+    {
+        var limiters = Enum.GetValues<Limiter>();
+        Assert.Equal(limiters.Length, limiters.Select(BottleneckRules.Title).Distinct().Count());
+        Assert.All(limiters, l =>
+        {
+            Assert.False(string.IsNullOrWhiteSpace(BottleneckRules.Title(l)));
+            Assert.False(string.IsNullOrWhiteSpace(BottleneckRules.Advice(l)));
+            // A fachada antiga continua valendo para os chamadores atuais.
+            Assert.Equal(BottleneckRules.Title(l), BottleneckAnalyzer.Title(l));
+            Assert.Equal(BottleneckRules.Advice(l), BottleneckAnalyzer.Advice(l));
+        });
+    }
+
+    [Theory]
+    [InlineData(200.0, 100.0, "muito mais forte")]
+    [InlineData(180.0, 100.0, "um pouco à frente")] // 1.8 não é > 1.8
+    [InlineData(131.0, 100.0, "um pouco à frente")]
+    [InlineData(130.0, 100.0, "equilibrado")] // 1.3 não é > 1.3
+    [InlineData(70.0, 100.0, "equilibrado")] // 0.7 entra no >= 0.7
+    [InlineData(69.0, 100.0, "CPU mais forte")]
+    [InlineData(41.0, 100.0, "CPU mais forte")]
+    [InlineData(40.0, 100.0, "muito fraca")] // 0.4 não é > 0.4
+    public void Balance_FaixasNosLimiares(double gpuIdx, double cpuIdx, string trecho)
+    {
+        var (ratio, text) = BottleneckRules.Balance(gpuIdx, cpuIdx);
+        Assert.Equal(gpuIdx / cpuIdx, ratio, precision: 10);
+        Assert.Contains(trecho, text);
+        Assert.Equal(text, BottleneckAnalyzer.Balance(gpuIdx, cpuIdx).Text);
+    }
+
+    [Fact]
+    public void Session_Vazia_SemPrincipalNemMedias()
+    {
+        var session = new BottleneckSession();
+        Assert.Equal(0, session.Count);
+        Assert.Null(session.Main);
+        Assert.Empty(session.Distribution());
+        Assert.Null(session.AvgFps);
+        Assert.Null(session.Avg(s => s.GpuLoad));
+        Assert.Null(session.Max(s => s.VramPct));
+    }
+
+    [Fact]
+    public void Session_DistribuicaoPrincipalEMedias()
+    {
+        var session = new BottleneckSession();
+        session.Add(Sample(gpuLoad: 95, vramPct: 50, fps: 60));
+        session.Add(Sample(gpuLoad: 96, vramPct: 60, fps: 90));
+        session.Add(Sample(cpuMaxCore: 95, vramPct: 55, fps: 30));
+        session.Add(Sample(fps: 0)); // FPS zero não entra na média
+
+        Assert.Equal(4, session.Count);
+        Assert.Equal(Limiter.Gpu, session.Main);
+        var dist = session.Distribution();
+        Assert.Equal(Limiter.Gpu, dist[0].Limiter);
+        Assert.Equal(50, dist[0].Pct, precision: 6);
+        Assert.Equal(100, dist.Sum(d => d.Pct), precision: 6);
+        Assert.Equal(60, session.AvgFps!.Value, precision: 6);
+        Assert.Equal(95.5, session.Avg(s => s.GpuLoad)!.Value, precision: 6);
+        Assert.Equal(60, session.Max(s => s.VramPct)!.Value, precision: 6);
+    }
+}
