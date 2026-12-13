@@ -33,7 +33,7 @@ public sealed class GpuInfo
         return list;
     }
 
-    private static string PerfCap(ulong r)
+    internal static string PerfCap(ulong r)
     {
         var parts = new List<string>();
         if ((r & 0x4) != 0) parts.Add("Energia");
@@ -80,13 +80,8 @@ public static class GpuInfoCollector
     {
         string name = vc["Name"]?.ToString()?.Trim() ?? "GPU";
         string pnp = vc["PNPDeviceID"]?.ToString() ?? "";
-        var m = Regex.Match(pnp, @"VEN_([0-9A-F]{4})&DEV_([0-9A-F]{4})(?:&SUBSYS_([0-9A-F]{4})([0-9A-F]{4}))?(?:&REV_([0-9A-F]{2}))?",
-                            RegexOptions.IgnoreCase);
-        string ven = m.Groups[1].Value.ToUpperInvariant(), dev = m.Groups[2].Value.ToUpperInvariant();
-        string subDev = m.Groups[3].Value.ToUpperInvariant(), subVen = m.Groups[4].Value.ToUpperInvariant();
-        string rev = m.Groups[5].Value.ToUpperInvariant();
-
-        string vendor = ven switch { "10DE" => "NVIDIA", "1002" => "AMD", "8086" => "Intel", _ => ven };
+        var (ven, dev, subDev, subVen, rev) = ParsePnp(pnp);
+        string vendor = VendorName(ven);
         var spec = GpuSpecDb.Find(ven, dev, name);
         var dx = adapters.FirstOrDefault(a => a.VendorId.ToString("X4") == ven && a.DeviceId.ToString("X4") == dev);
 
@@ -130,7 +125,7 @@ public static class GpuInfoCollector
                 units.Add("Tensor cores", $"{shaders / perUnit * 4}");
                 units.Add("RT cores", $"{shaders / perUnit}");
             }
-            else if (!nv && spec != null && spec.Arch.StartsWith("RDNA"))
+            else if (!nv && spec != null && (spec.Arch?.StartsWith("RDNA") ?? false))
                 units.Add("Ray accelerators", $"{shaders / perUnit}");
         }
         if (spec != null)
@@ -147,15 +142,14 @@ public static class GpuInfoCollector
         ulong vram = 0;
         if (h != IntPtr.Zero && Nvml.MemoryInfo(h) is Nvml.Memory nm) vram = nm.Total;
         if (vram == 0 && dx != null) vram = dx.DedicatedVideo;
-        if (vram == 0 && reg.TryGetValue("HardwareInformation.qwMemorySize", out var q)) vram = Convert.ToUInt64(q);
+        if (vram == 0 && reg.TryGetValue("HardwareInformation.qwMemorySize", out var q)) vram = AsULong(q) ?? 0;
         gpu.VramBytes = vram;
-        bool igpu = spec?.MemType.StartsWith("Memória do sistema") == true;
+        bool igpu = spec?.MemType?.StartsWith("Memória do sistema") == true;
         if (igpu || vram < 1UL << 30) mem.Add(igpu ? "Reservada (dedicada)" : "Tamanho", Bytes(vram));
         else
         {
             // Driver reserva parte da VRAM: 12227 MiB reportados = placa de 12 GB (como mostra o GPU-Z).
-            double gib = vram / (double)(1UL << 30);
-            mem.Add("Tamanho", $"{Math.Ceiling(gib - 0.15):0} GB ({vram >> 20:N0} MB utilizáveis)");
+            mem.Add("Tamanho", $"{NominalVramGb(vram):0} GB ({vram >> 20:N0} MB utilizáveis)");
         }
         if (dx != null && dx.SharedSystem > 0) mem.Add("Compartilhada do sistema", Bytes(dx.SharedSystem));
         mem.Add("Tipo", spec?.MemType ?? "—");
@@ -166,9 +160,9 @@ public static class GpuInfoCollector
         if (memClock is uint mc)
         {
             // A NVML reporta metade da taxa efetiva (GDDR6/6X/7): 14001 MHz → 28 Gbps.
-            double gbps = mc * 2 / 1000.0;
+            double gbps = EffectiveGbps(mc);
             mem.Add("Clock da memória", $"{mc} MHz ({gbps:0.0} Gbps efetivos)");
-            if (bus is uint bw) mem.Add("Largura de banda", $"{gbps * bw / 8:0.0} GB/s");
+            if (bus is uint bw) mem.Add("Largura de banda", $"{MemoryBandwidthGBs(mc, bw):0.0} GB/s");
         }
         if (h != IntPtr.Zero && Nvml.Bar1(h) is Nvml.Memory bar)
             mem.Add("Resizable BAR", bar.Total > 256UL * 1024 * 1024 ? $"Ativado (BAR1 {Bytes(bar.Total)})" : "Desativado");
@@ -222,7 +216,7 @@ public static class GpuInfoCollector
         string? nvVer = h != IntPtr.Zero ? Nvml.DriverVersion() : null;
         drv.Add("Versão do driver", nvVer != null ? $"{nvVer} ({wmiVer})" : wmiVer);
         if (vc["DriverDate"] is string dd && dd.Length >= 8)
-            drv.Add("Data do driver", ManagementDateTimeConverter.ToDateTime(dd).ToString("dd/MM/yyyy"));
+            drv.Add("Data do driver", SystemInfoCollector.WmiDate(dd));
         drv.Add("Assinatura digital", DriverSigner(pnp));
         if (h != IntPtr.Zero)
         {
@@ -233,12 +227,7 @@ public static class GpuInfoCollector
         // ---------- Tecnologias ----------
         var tech = Section(gpu, "TECNOLOGIAS");
         string? fl = dx?.FeatureLevel;
-        tech.Add("DirectX", fl switch
-        {
-            "12_2" => "DirectX 12 Ultimate (12_2)",
-            null => "—",
-            _ => $"DirectX 12 ({fl.Replace('_', '.')})"
-        });
+        tech.Add("DirectX", DirectXName(fl));
         var apis = new List<string>();
         if (ven == "10DE" && File.Exists(Path.Combine(Environment.SystemDirectory, "nvcuda.dll"))) apis.Add("CUDA");
         if (File.Exists(Path.Combine(Environment.SystemDirectory, "OpenCL.dll"))) apis.Add("OpenCL");
@@ -246,13 +235,13 @@ public static class GpuInfoCollector
         if (fl != null) { apis.Add("DirectCompute"); apis.Add("DirectML"); }
         if (ven == "10DE") apis.Add("PhysX");
         tech.Add("APIs", apis.Count > 0 ? string.Join(" · ", apis) : "—");
-        if (spec != null && GpuSpecDb.ArchFeatures.TryGetValue(spec.Arch, out var feats)) tech.Add("Recursos da arquitetura", feats);
+        if (spec?.Arch != null && GpuSpecDb.ArchFeatures.TryGetValue(spec.Arch, out var feats)) tech.Add("Recursos da arquitetura", feats);
 
-        string memLabel = spec?.MemType.StartsWith("GDDR") == true ? spec.MemType : "";
+        string memLabel = spec?.MemType?.StartsWith("GDDR") == true ? spec.MemType : "";
         gpu.Subtitle = string.Join("  ·  ", new[]
         {
             spec?.Chip, spec?.Arch, spec?.Process,
-            vram >= 1UL << 30 && !igpu ? $"{Math.Ceiling(vram / (double)(1UL << 30) - 0.15):0} GB {memLabel}".Trim() : null,
+            vram >= 1UL << 30 && !igpu ? $"{NominalVramGb(vram):0} GB {memLabel}".Trim() : null,
             subVen.Length > 0 ? GpuSpecDb.SubvendorName(subVen) : null
         }.Where(s => !string.IsNullOrEmpty(s)));
         return gpu;
@@ -309,13 +298,49 @@ public static class GpuInfoCollector
     }
 
     /// <summary>Alguns drivers gravam strings como REG_BINARY UTF-16.</summary>
-    private static string? RegString(Dictionary<string, object> reg, string name)
+    private static string? RegString(Dictionary<string, object> reg, string name) =>
+        reg.TryGetValue(name, out var v) ? RegStringValue(v) : null;
+
+    /// <summary>Valor de registro como texto (REG_BINARY UTF-16 ou string), sem NULs finais.</summary>
+    internal static string? RegStringValue(object? v)
     {
-        if (!reg.TryGetValue(name, out var v)) return null;
+        if (v == null) return null;
         string s = v is byte[] bytes ? System.Text.Encoding.Unicode.GetString(bytes) : v.ToString() ?? "";
         s = s.TrimEnd('\0').Trim();
         return s.Length > 0 ? s : null;
     }
+
+    /// <summary>IDs do PNPDeviceID (VEN/DEV/SUBSYS/REV); ausentes viram vazio.</summary>
+    internal static (string Ven, string Dev, string SubDev, string SubVen, string Rev) ParsePnp(string? pnp)
+    {
+        var m = Regex.Match(pnp ?? "", @"VEN_([0-9A-F]{4})&DEV_([0-9A-F]{4})(?:&SUBSYS_([0-9A-F]{4})([0-9A-F]{4}))?(?:&REV_([0-9A-F]{2}))?",
+                            RegexOptions.IgnoreCase);
+        string G(int i) => m.Groups[i].Value.ToUpperInvariant();
+        return (G(1), G(2), G(3), G(4), G(5));
+    }
+
+    internal static string VendorName(string? ven) => ven switch
+    {
+        "10DE" => "NVIDIA", "1002" => "AMD", "8086" => "Intel", _ => ven ?? ""
+    };
+
+    /// <summary>VRAM nominal como o GPU-Z (12227 MiB reportados = placa de 12 GB).</summary>
+    internal static double NominalVramGb(ulong vramBytes) =>
+        vramBytes == 0 ? 0 : Math.Ceiling(vramBytes / (double)(1UL << 30) - 0.15);
+
+    /// <summary>Taxa efetiva da memória: a NVML reporta metade (14001 MHz = 28 Gbps).</summary>
+    internal static double EffectiveGbps(uint memClockMHz) => memClockMHz * 2 / 1000.0;
+
+    internal static double MemoryBandwidthGBs(uint memClockMHz, uint busBits) =>
+        EffectiveGbps(memClockMHz) * busBits / 8;
+
+    internal static string DirectXName(string? featureLevel) => featureLevel switch
+    {
+        "12_2" => "DirectX 12 Ultimate (12_2)",
+        null => "—",
+        "" => "—",
+        _ => $"DirectX 12 ({featureLevel.Replace('_', '.')})"
+    };
 
     private static string DriverSigner(string pnpId)
     {
@@ -336,9 +361,19 @@ public static class GpuInfoCollector
         return "—";
     }
 
-    private static uint? AsUInt(object? v) => v == null ? null : Convert.ToUInt32(v);
+    internal static uint? AsUInt(object? v)
+    {
+        try { return v == null || v is DBNull ? null : Convert.ToUInt32(v); }
+        catch { return null; }
+    }
 
-    private static string Bytes(ulong b)
+    internal static ulong? AsULong(object? v)
+    {
+        try { return v == null || v is DBNull ? null : Convert.ToUInt64(v); }
+        catch { return null; }
+    }
+
+    internal static string Bytes(ulong b)
     {
         if (b == 0) return "—";
         double v = b;
@@ -348,3 +383,4 @@ public static class GpuInfoCollector
         return $"{v:0.#} {u[i]}";
     }
 }
+
