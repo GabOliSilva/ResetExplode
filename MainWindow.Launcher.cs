@@ -52,7 +52,7 @@ public partial class MainWindow
             LGameCount.Text = LauncherPresentation.ScanSummary(_libGames.Select(g => g.Store));
             AnnounceTerminal("Busca de jogos concluída. " + LGameCount.Text);
         }
-        catch (Exception ex) { LGameCount.Text = "Falhou: " + ex.Message; AnnounceTerminal("Busca de jogos falhou: " + ex.Message); }
+        catch (Exception ex) { AppLog.Warn("jogos", "Busca de jogos falhou.", ex); LGameCount.Text = "Falhou: " + ex.Message; AnnounceTerminal("Busca de jogos falhou: " + ex.Message); }
         finally { EnableRestoringFocus(BtnScanGames); }
     }
 
@@ -78,11 +78,21 @@ public partial class MainWindow
     {
         var dlg = new OpenFileDialog { Filter = "Programas (*.exe)|*.exe", Title = "Escolha o .exe do jogo" };
         if (dlg.ShowDialog(this) != true) return;
-        if (!LauncherPresentation.IsDuplicateCustom(
-                _settings.CustomGames.Select(c => c.Exe), dlg.FileName))
+        try
         {
-            _settings.CustomGames.Add(new CustomGame { Name = Path.GetFileNameWithoutExtension(dlg.FileName), Exe = dlg.FileName });
-            _settings.Save();
+            if (!LauncherPresentation.IsDuplicateCustom(
+                    _settings.CustomGames.Select(c => c.Exe), dlg.FileName))
+            {
+                _settings.CustomGames.Add(new CustomGame { Name = Path.GetFileNameWithoutExtension(dlg.FileName), Exe = dlg.FileName });
+                _settings.Save();
+            }
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("jogos", "Falha ao adicionar jogo manual.", ex);
+            LStatus.Text = "Falhou ao adicionar o jogo: " + ex.Message;
+            AnnounceTerminal(LStatus.Text);
+            return;
         }
         await ScanGamesAsync();
         if (LGameList.ItemsSource is IEnumerable<LibGame> shown)
@@ -114,6 +124,8 @@ public partial class MainWindow
         var g = _lg;
         if (!_settings.GameProfiles.TryGetValue(g.Key, out var p)) { p = new GameProfile(); _settings.GameProfiles[g.Key] = p; }
         _lLoading = true;
+        try
+        {
         _lp = p;
         LTitle.Text = g.Name;
         LSub.Text = LauncherPresentation.Subtitle(g.Store, g.InstallDir);
@@ -133,9 +145,11 @@ public partial class MainWindow
             ? LauncherPresentation.SteamNowText(SteamInfo.GetLaunchOptions(g.Id)) : "";
         LGfxNote.Text = LauncherPresentation.GraphicsNote(g.IsSteam, g.LaunchUri != null);
         LStatus.Text = "";
-        _lLoading = false;
+        }
+        finally { _lLoading = false; }
         UpdateLauncherPreview();
-        await ShowExeAsync(g, p);
+        try { await ShowExeAsync(g, p); }
+        catch (Exception ex) { AppLog.Warn("jogos", "Falha ao procurar o executável do jogo.", ex); }
     }
 
     private async Task ShowExeAsync(LibGame g, GameProfile p)
@@ -186,11 +200,14 @@ public partial class MainWindow
     {
         if (_lp == null) return;
         _lLoading = true;
-        SetChip(LPriorityPanel, "high");
-        LChkPlan.IsChecked = true;
-        LChkGpu.IsChecked = true;
-        LChkFso.IsChecked = true;
-        _lLoading = false;
+        try
+        {
+            SetChip(LPriorityPanel, "high");
+            LChkPlan.IsChecked = true;
+            LChkGpu.IsChecked = true;
+            LChkFso.IsChecked = true;
+        }
+        finally { _lLoading = false; }
         SaveProfileFromControls();
         LStatus.Text = LauncherPresentation.RecommendedStatus;
         AnnounceTerminal(LStatus.Text);
@@ -258,6 +275,12 @@ public partial class MainWindow
             AnnounceTerminal(LStatus.Text);
             LSteamNow.Text = LauncherPresentation.SteamNowText(SteamInfo.GetLaunchOptions(g.Id));
         }
+        catch (Exception ex)
+        {
+            AppLog.Warn("jogos", "Falha ao aplicar opções de inicialização da Steam.", ex);
+            LStatus.Text = "Falhou: " + ex.Message;
+            AnnounceTerminal(LStatus.Text);
+        }
         finally { EnableRestoringFocus(BtnSteamApply); }
     }
 
@@ -289,6 +312,13 @@ public partial class MainWindow
                 _launchCts.Token);
             // Só o desfecho é falado; estados intermediários inundariam o leitor.
             AnnounceTerminal(ultimoStatus);
+        }
+        catch (OperationCanceledException) { AnnounceTerminal("Acompanhamento do jogo parado."); }
+        catch (Exception ex)
+        {
+            AppLog.Warn("jogos", "Falha ao iniciar/acompanhar o jogo.", ex);
+            LStatus.Text = "Falhou: " + ex.Message;
+            AnnounceTerminal(LStatus.Text);
         }
         finally
         {
