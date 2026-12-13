@@ -1,0 +1,87 @@
+using System.Globalization;
+using System.Text;
+
+namespace ResetExplode;
+
+/// <summary>Página encontrável pela busca da barra superior.</summary>
+public sealed record PageSearchEntry(
+    string Title, string PageTag, string NavName, string Keywords)
+{
+    public string Headline => Title;
+}
+
+/// <summary>
+/// Catálogo e filtro da busca de páginas: sem diferenciar acento/caixa,
+/// todos os termos precisam casar e título exato/inicial vem primeiro.
+/// </summary>
+internal static class PageSearch
+{
+    internal static readonly IReadOnlyList<PageSearchEntry> Catalog = new[]
+    {
+        new PageSearchEntry("Visão geral", "PageDash", "NavDash", "painel dashboard inicio resumo saude"),
+        new PageSearchEntry("Sistema", "PageSystem", "NavSystem", "hardware cpu memoria placa mae relatorio"),
+        new PageSearchEntry("Sensores", "PageSensors", "NavSensors", "temperatura voltagem ventoinha fan"),
+        new PageSearchEntry("Placa de vídeo", "PageGpu", "NavGpu", "gpu video vram driver"),
+        new PageSearchEntry("Discos", "PageDisks", "NavDisks", "ssd hdd nvme smart saude armazenamento"),
+        new PageSearchEntry("Energia", "PageEnergy", "NavEnergy", "bateria plano consumo"),
+        new PageSearchEntry("Rede", "PageNet", "NavNet", "internet ping dns download upload latencia"),
+        new PageSearchEntry("Histórico", "PageHistory", "NavHistory", "eventos recomendacoes antes depois importar exportar preferencias"),
+        new PageSearchEntry("Biblioteca", "PageLauncher", "NavLauncher", "jogos steam epic gog ubisoft perfis"),
+        new PageSearchEntry("FPS estimado", "PageGames", "NavGames", "jogos desempenho fps catalogo"),
+        new PageSearchEntry("Gargalo", "PageBottleneck", "NavBottleneck", "sessao cpu gpu limitador jogo"),
+        new PageSearchEntry("Overlay", "PageOverlay", "NavOverlay", "fps temperatura sobre jogo"),
+        new PageSearchEntry("Benchmark", "PageBench", "NavBench", "teste desempenho cpu gpu disco memoria ray tracing"),
+        new PageSearchEntry("Stress test", "PageStress", "NavStress", "estabilidade temperatura carga"),
+        new PageSearchEntry("Overclock", "PageOc", "NavOc", "gpu clock energia limite"),
+        new PageSearchEntry("Otimização", "PageOptimize", "NavOptimize", "ajustes limpeza desempenho"),
+        new PageSearchEntry("Inicialização", "PageStartup", "NavStartup", "boot programas windows iniciar"),
+        new PageSearchEntry("Instalar apps", "PageApps", "NavApps", "programas aplicativos winget"),
+        new PageSearchEntry("Drivers", "PageDriver", "NavDriver", "atualizar gpu chipset rede audio"),
+        new PageSearchEntry("Integração", "PageInteg", "NavInteg", "rgb luz dispositivos"),
+        new PageSearchEntry("Portas COM", "PageMakerPorts", "NavMakerPorts", "serial usb maker"),
+        new PageSearchEntry("Drivers seriais", "PageMakerDrv", "NavMakerDrv", "serial usb maker com"),
+    };
+
+    internal static IReadOnlyList<PageSearchEntry> Filter(string? query, int take = 8)
+    {
+        if (take <= 0) return Array.Empty<PageSearchEntry>();
+        string normalized = Normalize(query);
+        if (normalized.Length == 0) return Catalog.Take(take).ToList();
+        string[] terms = normalized.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return Catalog
+            .Select(entry => (Entry: entry, Score: Score(entry, normalized, terms)))
+            .Where(x => x.Score >= 0)
+            .OrderByDescending(x => x.Score)
+            .ThenBy(x => x.Entry.Title, StringComparer.CurrentCultureIgnoreCase)
+            .Take(take)
+            .Select(x => x.Entry)
+            .ToList();
+    }
+
+    private static int Score(PageSearchEntry entry, string query, string[] terms)
+    {
+        string title = Normalize(entry.Title);
+        string haystack = title + " " + Normalize(entry.Keywords);
+        if (terms.Any(term => !haystack.Contains(term, StringComparison.Ordinal)))
+            return -1;
+        if (title == query) return 100;
+        if (title.StartsWith(query, StringComparison.Ordinal)) return 80;
+        if (title.Contains(query, StringComparison.Ordinal)) return 60;
+        return 40;
+    }
+
+    internal static string Normalize(string? value)
+    {
+        string decomposed = (value ?? "").Trim().ToLowerInvariant()
+            .Normalize(NormalizationForm.FormD);
+        var sb = new StringBuilder(decomposed.Length);
+        foreach (char c in decomposed)
+        {
+            if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark)
+                continue;
+            sb.Append(char.IsLetterOrDigit(c) ? c : ' ');
+        }
+        return string.Join(" ", sb.ToString()
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries));
+    }
+}
