@@ -649,7 +649,7 @@ public partial class MainWindow : Window
         if (_bnSession != null)
         {
             _bnSession = null;
-            BtnBnSession.Content = "INICIAR ANÁLISE";
+            SetActionState(BtnBnSession, false, "INICIAR ANÁLISE", "INICIAR ANÁLISE de gargalo", "CANCELAR", "CANCELAR análise de gargalo");
             BtnBnSession.Style = (Style)FindResource("PrimaryButton");
             BnSessionStatus.Text = "Análise cancelada.";
             return;
@@ -657,7 +657,7 @@ public partial class MainWindow : Window
         int minutes = UiTagParsing.IntOr(CheckedTag(BnDurationPanel), 1);
         _bnSession = new BottleneckSession { Duration = TimeSpan.FromMinutes(minutes) };
         BnResult.Visibility = Visibility.Collapsed;
-        BtnBnSession.Content = "CANCELAR";
+        SetActionState(BtnBnSession, true, "INICIAR ANÁLISE", "INICIAR ANÁLISE de gargalo", "CANCELAR", "CANCELAR análise de gargalo");
         BtnBnSession.Style = (Style)FindResource("OutlineButton");
         BnSessionStatus.Text = "Coletando… abra o jogo agora.";
     }
@@ -666,7 +666,7 @@ public partial class MainWindow : Window
     {
         var sess = _bnSession!;
         _bnSession = null;
-        BtnBnSession.Content = "INICIAR ANÁLISE";
+        SetActionState(BtnBnSession, false, "INICIAR ANÁLISE", "INICIAR ANÁLISE de gargalo", "CANCELAR", "CANCELAR análise de gargalo");
         BtnBnSession.Style = (Style)FindResource("PrimaryButton");
         BnSessionStatus.Text = BottleneckPresentation.SessionDoneText(
             DateTime.Now, sess.Count, CultureInfo.CurrentCulture);
@@ -707,7 +707,7 @@ public partial class MainWindow : Window
 
         _benchCts = new CancellationTokenSource();
         var ct = _benchCts.Token;
-        BtnBench.Content = "PARAR";
+        SetActionState(BtnBench, true, "INICIAR", "INICIAR benchmark de CPU", "PARAR", "PARAR benchmark de CPU");
         BtnBench.Style = (Style)FindResource("OutlineButton");
         BenchModePanel.IsEnabled = BenchDurationPanel.IsEnabled = BenchTestPanel.IsEnabled = false;
         BenchHint.Text = "";
@@ -742,7 +742,7 @@ public partial class MainWindow : Window
         UpdateBenchView();
         bool cancelled = ct.IsCancellationRequested;
         _benchCts = null;
-        BtnBench.Content = "INICIAR";
+        SetActionState(BtnBench, false, "INICIAR", "INICIAR benchmark de CPU", "PARAR", "PARAR benchmark de CPU");
         BtnBench.Style = (Style)FindResource("PrimaryButton");
         BenchModePanel.IsEnabled = BenchDurationPanel.IsEnabled = BenchTestPanel.IsEnabled = true;
         BenchBuckets.Children.Clear();
@@ -1100,10 +1100,29 @@ public partial class MainWindow : Window
         DiskHistory.ItemsSource = For("disk");
     }
 
+    /// <summary>Troca conteúdo e nome acessível do botão de ação juntos.</summary>
+    private void SetActionState(Button btn, bool running,
+        string startContent, string startName, string stopContent, string stopName)
+    {
+        btn.Content = running ? stopContent : startContent;
+        System.Windows.Automation.AutomationProperties.SetName(btn,
+            AccessibleProgress.ActionName(startName, stopName, running));
+    }
+
     private void SetGameBenchRunning(Button btn, bool running)
     {
         _gameBenchRunning = running;
-        btn.Content = running ? "CANCELAR" : "INICIAR";
+        (string startContent, string startName, string stopName) = btn.Name switch
+        {
+            "BtnGpuBench" => ("INICIAR", "INICIAR benchmark de GPU", "CANCELAR benchmark de GPU"),
+            "BtnRtBench" => ("INICIAR", "INICIAR benchmark de ray tracing", "CANCELAR benchmark de ray tracing"),
+            "BtnSimBench" => ("INICIAR", "INICIAR simulação de jogo", "CANCELAR simulação de jogo"),
+            "BtnMemBench" => ("INICIAR", "INICIAR benchmark de memória", "CANCELAR benchmark de memória"),
+            "BtnDiskBench" => ("INICIAR", "INICIAR benchmark de disco", "CANCELAR benchmark de disco"),
+            "BtnDiskScan" => ("VERIFICAR", "VERIFICAR superfície do disco", "CANCELAR verificação de superfície do disco"),
+            _ => ("INICIAR", "INICIAR", "CANCELAR"),
+        };
+        SetActionState(btn, running, startContent, startName, "CANCELAR", stopName);
         btn.Style = (Style)FindResource(running ? "OutlineButton" : "PrimaryButton");
         BenchTestPanel.IsEnabled = !running;
     }
@@ -1550,7 +1569,7 @@ public partial class MainWindow : Window
 
     private void SetStressControls(bool running)
     {
-        BtnStress.Content = running ? "PARAR" : "INICIAR";
+        SetActionState(BtnStress, running, "INICIAR", "INICIAR teste de estresse", "PARAR", "PARAR teste de estresse");
         BtnStress.Style = (Style)FindResource(running ? "OutlineButton" : "PrimaryButton");
         ChkCpu.IsEnabled = ChkRam.IsEnabled = ChkGpu.IsEnabled = !running;
         RamFractionPanel.IsEnabled = !running && ChkRam.IsChecked == true;

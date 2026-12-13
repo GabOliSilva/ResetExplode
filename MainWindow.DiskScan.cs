@@ -55,7 +55,6 @@ public partial class MainWindow
             BtnDiskBench.IsEnabled = true;
             DiskDrivePanel.IsEnabled = DiskSizePanel.IsEnabled = DiskScanPanel.IsEnabled = true;
             SetGameBenchRunning(BtnDiskScan, false);
-            BtnDiskScan.Content = "VERIFICAR";
         }
     }
 }

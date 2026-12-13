@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -21,5 +21,14 @@ public sealed class AccessibleProgressTests
         Assert.Equal(0, AccessibleProgress.Percent(double.NaN));
         Assert.Equal(100, AccessibleProgress.Percent(double.PositiveInfinity));
         Assert.Equal(0, AccessibleProgress.Percent(double.NegativeInfinity));
+    }
+
+    [Fact]
+    public void NomeDaAcao_AcompanhaOEstado()
+    {
+        Assert.Equal("INICIAR benchmark de CPU",
+            AccessibleProgress.ActionName("INICIAR benchmark de CPU", "PARAR benchmark de CPU", false));
+        Assert.Equal("PARAR benchmark de CPU",
+            AccessibleProgress.ActionName("INICIAR benchmark de CPU", "PARAR benchmark de CPU", true));
     }
 }

@@ -62,7 +62,7 @@ public partial class MainWindow
         }
 
         _appsBusy = true; _appsStop = false;
-        BtnAppsInstall.Content = "PARAR";
+        SetActionState(BtnAppsInstall, true, "INSTALAR SELECIONADOS", "INSTALAR SELECIONADOS aplicativos", "PARAR", "PARAR instalação de aplicativos");
         foreach (var a in sel) a.Status = AppsSelectionRules.QueuedText;
         int ok = 0, done = 0;
         var failed = new List<string>();
@@ -87,7 +87,7 @@ public partial class MainWindow
 
         AppInstaller.RefreshInstalled(_installApps);
         _appsBusy = false;
-        BtnAppsInstall.Content = "INSTALAR SELECIONADOS";
+        SetActionState(BtnAppsInstall, false, "INSTALAR SELECIONADOS", "INSTALAR SELECIONADOS aplicativos", "PARAR", "PARAR instalação de aplicativos");
         BtnAppsInstall.IsEnabled = true;
         AppsStatus.Text = AppsSelectionRules.Summary(ok, sel.Count, failed, _appsStop);
     }

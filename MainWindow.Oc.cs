@@ -138,7 +138,7 @@ public partial class MainWindow
         _ocCts = new CancellationTokenSource();
         CancellationToken ct = _ocCts.Token;
         _ocRunning = true;
-        BtnOcCheck.Content = "CANCELAR";
+        SetActionState(BtnOcCheck, true, "INICIAR VERIFICAÇÃO", "INICIAR VERIFICAÇÃO de estabilidade", "CANCELAR", "CANCELAR verificação de estabilidade");
         BtnOcCheck.Style = (Style)FindResource("OutlineButton");
         OcVerdictCard.Visibility = Visibility.Collapsed;
         OcTargetPanel.IsEnabled = OcDurPanel.IsEnabled = false;
@@ -235,7 +235,7 @@ public partial class MainWindow
             _gpuBenchActive = false;
         }
         _ocRunning = false;
-        BtnOcCheck.Content = "INICIAR VERIFICAÇÃO";
+        SetActionState(BtnOcCheck, false, "INICIAR VERIFICAÇÃO", "INICIAR VERIFICAÇÃO de estabilidade", "CANCELAR", "CANCELAR verificação de estabilidade");
         BtnOcCheck.Style = (Style)FindResource("PrimaryButton");
         OcTargetPanel.IsEnabled = OcDurPanel.IsEnabled = true;
         OcProgress.Value = AccessibleProgress.Percent(0.0);
