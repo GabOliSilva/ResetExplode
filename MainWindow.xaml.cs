@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Windows;
@@ -896,6 +896,13 @@ public partial class MainWindow : Window
     {
         if (sender is not CheckBox { Tag: Tweak t } box) return;
         bool turnOn = box.IsChecked == true;
+        if (t.NeedsAdmin && !RequireAdmin())
+        {
+            t.Refresh();
+            t.Status = "Requer administrador: nenhuma alteração foi feita.";
+            box.IsChecked = t.IsOn;
+            return;
+        }
         try
         {
             t.Write(turnOn, _settings);
@@ -1043,6 +1050,7 @@ public partial class MainWindow : Window
                             MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
+        if (WindowsTweaks.RestoreNeedsAdmin(_tweaks, _settings) && !RequireAdmin()) return;
         var r = MessageBox.Show("Voltar todos os ajustes do Windows para como estavam antes do RESET EXPLODE alterá-los?",
                                 "RESET OTIMIZA", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (r != MessageBoxResult.Yes) return;

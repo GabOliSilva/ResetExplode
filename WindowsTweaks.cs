@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
@@ -17,6 +17,8 @@ public sealed class Tweak : INotifyPropertyChanged
     public string Description { get; init; } = "";
     public string Effect { get; init; } = "";
     public bool NeedsRestart { get; init; }
+    /// <summary>Escreve fora do perfil do usuário (ex.: HKLM): exige elevação sob demanda.</summary>
+    public bool NeedsAdmin { get; init; }
     internal Func<bool?> Read { get; init; } = () => null;
     internal Action<bool, AppSettings> Write { get; init; } = (_, _) => { };
     internal Action<AppSettings> Restore { get; init; } = _ => { };
@@ -25,7 +27,7 @@ public sealed class Tweak : INotifyPropertyChanged
     public bool IsOn { get => _isOn; set { _isOn = value; Changed(nameof(IsOn)); } }
     private string _status = "";
     public string Status { get => _status; set { _status = value; Changed(nameof(Status)); } }
-    public string Badge => NeedsRestart ? "REQUER REINICIAR" : "";
+    public string Badge => string.Join(" · ", new[] { NeedsAdmin ? "REQUER ADMINISTRADOR" : "", NeedsRestart ? "REQUER REINICIAR" : "" }.Where(p => p.Length > 0));
 
     public void Refresh() => IsOn = Read() ?? false;
 
@@ -87,7 +89,7 @@ public static class WindowsTweaks
             "A própria placa de vídeo gerencia sua fila de trabalho, em vez da CPU.",
             "Necessário para o Frame Generation do DLSS 3/4. Pode reduzir latência. Requer GPU e driver compatíveis.",
             Registry.LocalMachine, @"SYSTEM\CurrentControlSet\Control\GraphicsDrivers", "HwSchMode", on: 2, off: 1,
-            absentMeansOn: false, needsRestart: true),
+            absentMeansOn: false, needsRestart: true, needsAdmin: true),
         new Tweak
         {
             Id = "windowed", Title = "Otimizações para jogos em janela",
@@ -139,6 +141,10 @@ public static class WindowsTweaks
         public bool FullSuccess => Failed.Count == 0;
     }
 
+    /// <summary>Restaurar só exige elevação se algum ajuste administrativo foi de fato alterado.</summary>
+    public static bool RestoreNeedsAdmin(IEnumerable<Tweak> tweaks, AppSettings s) =>
+        tweaks.Any(t => t.NeedsAdmin && s.TweakBackup.ContainsKey(t.Id));
+
     public static RestoreResult RestoreAll(IEnumerable<Tweak> tweaks, AppSettings s, Action<AppSettings>? save = null)
     {
         var restored = new List<string>();
@@ -166,9 +172,9 @@ public static class WindowsTweaks
     // ------------------------------------------------------------------ registro
 
     private static Tweak RegTweak(string id, string title, string desc, string effect, RegistryKey hive, string path, string name,
-                                  int on, int off, bool absentMeansOn, bool needsRestart = false) => new()
+                                  int on, int off, bool absentMeansOn, bool needsRestart = false, bool needsAdmin = false) => new()
     {
-        Id = id, Title = title, Description = desc, Effect = effect, NeedsRestart = needsRestart,
+        Id = id, Title = title, Description = desc, Effect = effect, NeedsRestart = needsRestart, NeedsAdmin = needsAdmin,
         Read = () => (ReadDword(hive, path, name) is int v) ? v == on : absentMeansOn,
         Write = (enable, s) => SetDword(s, id, hive, path, name, enable ? on : off),
         Restore = s => RestoreDword(s, id, hive, path, name),
