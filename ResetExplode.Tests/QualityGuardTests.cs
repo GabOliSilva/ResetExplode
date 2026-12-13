@@ -205,4 +205,21 @@ public sealed class QualityGuardTests
                 $"{arquivo}: {campo} sem descarte suficiente ({descartes} < {minimo})");
         }
     }
+
+    [Fact]
+    public void Monitores_DescarteIdempotenteSemCorrida()
+    {
+        // SensorMonitor: Dispose durante a detecção fecha o driver e não
+        // marca aberto depois. FrameMonitor: thread captura a sessão
+        // local, desassina o evento e aguarda a thread com teto.
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string sensor = File.ReadAllText(Path.Combine(raiz, "SensorMonitor.cs"));
+        Assert.Contains("if (_disposed) { _computer.Close(); return; }", sensor);
+        Assert.Contains("if (_open) { _open = false; _computer.Close(); }", sensor);
+        string frame = File.ReadAllText(Path.Combine(raiz, "FrameMonitor.cs"));
+        Assert.Contains("session.Source.Process()", frame);
+        Assert.DoesNotContain("_session.Source.Process()", frame);
+        Assert.Contains("session.Source.AllEvents -= OnEvent", frame);
+        Assert.Contains("_thread?.Join(TimeSpan.FromSeconds(2))", frame);
+    }
 }
