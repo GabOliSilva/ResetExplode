@@ -15,8 +15,8 @@
 - **Clock da CPU** dos núcleos que estão trabalhando (Visão geral, overlay e RESET BENCH).
 - **Discos:** teste de setores defeituosos, só leitura (rápido ou completo), com cancelamento.
 - **Sistema:** data de instalação do Windows e bloco "Computador / notebook" (fabricante, modelo, família e SKU).
-- **Segurança:** `SECURITY.md` e `SHA256SUMS.txt` acompanhando os pacotes de release.
-- **Privacidade:** sem telemetria; contatos de rede só sob ação do usuário e dados locais em `%AppData%\ResetExplode` — inventário completo em `PRIVACY.md`.
+- **Segurança:** [SECURITY.md](SECURITY.md) e `SHA256SUMS.txt` acompanhando os pacotes de release.
+- **Privacidade:** sem telemetria; contatos de rede só sob ação do usuário e dados locais em `%AppData%\ResetExplode` — inventário completo em [PRIVACY.md](PRIVACY.md).
 - **Windows 32 bits:** pacote x86 experimental (sensores de CPU, ray tracing e iluminação Corsair podem não estar disponíveis).
 - **Modernização interna (fork):** fundação com testes automatizados e CI, contenção de falhas, elevação sob demanda
   com ações tipadas, modularização gradual da lógica pura com testes, histórico unificado com recomendações e
@@ -24,7 +24,7 @@
 
 ### Novidades da v0.16
 - **Inicialização** (RESET FERRAMENTAS): veja, desative ou remova os programas que abrem junto com o Windows, com opção de desfazer.
-- **Instalar apps** (RESET FERRAMENTAS): Steam, Chrome, Discord, Lightshot, 7-Zip, WinRAR e VLC de uma vez depois de formatar, pelo winget.
+- **Instalar apps** (RESET FERRAMENTAS): Steam, Chrome, Discord, Lightshot, 7-Zip, WinRAR (opcional, pago após o teste; vem desmarcado) e VLC de uma vez depois de formatar, pelo winget.
 - **RESET MAKER** (nova categoria): Portas COM (fantasmas e números COM presos, que saiu de Otimização) e Drivers seriais
   (CH340, CP2102, FTDI, Prolific e Arduino: diagnóstico, reinstalar, trocar ou remover versão do driver, Arduino IDE).
 - **Abertura mais rápida**: a janela aparece em ~0,5 s (antes ~4,6 s); o hardware é lido em paralelo, em segundo plano.
@@ -195,10 +195,21 @@ licença e fornecedor por componente) com atestação de proveniência do
 GitHub Actions, verificável com `gh attestation verify <arquivo> --repo GabOliSilva/ResetExplode`.
 Confira sempre o hash do arquivo baixado contra o `SHA256SUMS.txt` da mesma release.
 
+## Download
+
+Este fork **ainda não publicou uma release**: a primeira publicação é manual
+e depende de decisão do mantenedor do fork. Quando sair, ficará na
+[página de releases do fork](https://github.com/GabOliSilva/ResetExplode/releases),
+com `SHA256SUMS.txt` e SBOM para conferir o download. A release `latest`
+acompanha a `main`; a release da tag (ex.: `v0.17`) é o arquivo histórico
+daquela versão — confira sempre o hash contra o `SHA256SUMS.txt` da mesma
+release que você baixou.
+
 ## Observações
-- Os números de referência dos benchmarks citados neste README (RTX 5070,
-  Ryzen 7 7700X) são medições pontuais do projeto original, para ordem de
-  grandeza — não são promessa de desempenho no seu PC.
+- Os números de referência citados neste README (RTX 5070, RX 9070,
+  Ryzen 7 7700X, abertura em ~0,5 s, overlay em jogos específicos) são
+  medições pontuais do projeto original, para ordem de grandeza — não são
+  promessa de desempenho no seu PC.
 - Se algum sensor não aparecer, depende do suporte da biblioteca à sua placa-mãe.
 
 ## Já feito
