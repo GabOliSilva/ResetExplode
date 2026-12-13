@@ -314,3 +314,16 @@ public sealed class HelperSessionTests
         Assert.Equal(3, await server);
     }
 }
+
+public sealed class RelatorioCsvTests
+{
+    [Fact]
+    public void Csv_IndisponivelSemValor()
+    {
+        string csv = global::ResetExplode.Core.RelatorioCsv.Gerar(new[]
+        {
+            global::ResetExplode.Core.Medicao.Indisponivel("cpu.temp", "C", "helper"),
+        });
+        Assert.Contains("cpu.temp;;C;nao", csv);
+    }
+}
