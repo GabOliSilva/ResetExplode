@@ -601,6 +601,8 @@
                             <Button Style="{StaticResource OutlineButton}" Content="DIAGNÓSTICOS" Tag="diagnostico" Padding="16,8" Margin="0,0,8,8" Click="HistoryFilter_Click"/>
                             <Button Style="{StaticResource OutlineButton}" Content="JOGOS" Tag="jogo" Padding="16,8" Margin="0,0,8,8" Click="HistoryFilter_Click"/>
                             <Button Style="{StaticResource OutlineButton}" Content="RELATÓRIOS" Tag="relatorio" Padding="16,8" Margin="0,0,8,8" Click="HistoryFilter_Click"/>
+                            <Button Style="{StaticResource OutlineButton}" Content="OTIMIZAÇÕES" Tag="otimizacao" Padding="16,8" Margin="0,0,8,8" Click="HistoryFilter_Click"/>
+                            <Button Style="{StaticResource OutlineButton}" Content="SISTEMA" Tag="sistema" Padding="16,8" Margin="0,0,8,8" Click="HistoryFilter_Click"/>
                             <Button Style="{StaticResource PrimaryButton}" Content="ATUALIZAR" AutomationProperties.Name="ATUALIZAR histórico e recomendações" Padding="16,8" Margin="0,0,8,8" Click="BtnHistoryRefresh_Click"/>
                         </WrapPanel>
 
@@ -640,6 +642,9 @@
                                                        FontSize="15" FontWeight="SemiBold" Margin="0,4,0,4"/>
                                             <TextBlock Text="{Binding Summary}" Foreground="{DynamicResource Muted}"
                                                        FontSize="13" TextWrapping="Wrap"/>
+                                            <TextBlock Text="{Binding Metrics}" Foreground="{DynamicResource Faint}"
+                                                       FontFamily="{StaticResource Mono}" FontSize="11.5"
+                                                       TextWrapping="Wrap" Margin="0,4,0,0"/>
                                         </StackPanel>
                                     </Border>
                                 </DataTemplate>

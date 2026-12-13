@@ -1,7 +1,9 @@
+using System.Globalization;
+
 namespace ResetExplode;
 
 /// <summary>Linha exibida na lista do histórico (pública para o binding da janela).</summary>
-public sealed record HistoryRow(string When, string Category, string Title, string Summary, string Severity)
+public sealed record HistoryRow(string When, string Category, string Title, string Summary, string Severity, string Metrics = "")
 {
     public string Headline => $"{When} · {Category.ToUpperInvariant()} · {Severity.ToUpperInvariant()}";
 }
@@ -43,13 +45,28 @@ internal static class HistoryPresentation
     }
 
     /// <summary>Converte eventos em linhas, com a data no fuso local.</summary>
-    internal static List<HistoryRow> Rows(IReadOnlyList<HistoryEvent> events) =>
+    internal static List<HistoryRow> Rows(
+        IReadOnlyList<HistoryEvent> events, CultureInfo? culture = null) =>
         events.Select(e => new HistoryRow(
             e.TimestampUtc.ToLocalTime().ToString("dd/MM/yyyy HH:mm"),
             e.Category,
             e.Title,
             e.Summary,
-            e.Severity)).ToList();
+            e.Severity,
+            MetricsText(e.Metrics, culture ?? CultureInfo.CurrentCulture))).ToList();
+
+    /// <summary>
+    /// Métricas do evento em uma linha ("multi: 12.345 · single: 678"),
+    /// em ordem de chave; vazio quando não há métrica finita.
+    /// </summary>
+    internal static string MetricsText(
+        IReadOnlyDictionary<string, double>? metrics, CultureInfo culture) =>
+        metrics == null
+            ? ""
+            : string.Join(" · ", metrics
+                .Where(m => !string.IsNullOrWhiteSpace(m.Key) && double.IsFinite(m.Value))
+                .OrderBy(m => m.Key, StringComparer.OrdinalIgnoreCase)
+                .Select(m => $"{m.Key}: {m.Value.ToString("N0", culture)}"));
 
     /// <summary>
     /// Nome do item de navegação ("Nav...") correspondente à página

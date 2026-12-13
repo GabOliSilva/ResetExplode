@@ -48,6 +48,15 @@ internal static class OptimizePresentation
         return string.Join(" · ", parts) + ".";
     }
 
+    /// <summary>
+    /// Resumo para o histórico local: só contagens e memória, sem nomes dos
+    /// programas fechados.
+    /// </summary>
+    internal static string HistorySummary(
+        CleanupResult mem, CloseResult close, CultureInfo culture) =>
+        $"Memória liberada: {(mem.FreedBytes / 1048576.0).ToString("N0", culture)} MB; " +
+        $"{close.Closed.Count} programa(s) fechado(s), {close.NotClosed.Count} não fechado(s).";
+
     /// <summary>Status de um ajuste após tentar aplicar/desligar.</summary>
     internal static string TweakStatus(bool isOn, bool turnOn, bool needsRestart) =>
         isOn == turnOn

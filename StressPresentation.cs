@@ -95,6 +95,13 @@ internal static class StressPresentation
         (hadCpu ? $" · CPU temp. máx. {maxTemp.ToString("0.#", culture)} °C" : "") +
         (hadRam ? $" · RAM {passes} passes, {errors} erros" : "") + gpuSummary;
 
+    /// <summary>
+    /// Severidade do evento de histórico ao parar: erro de memória é erro,
+    /// aborto de segurança é aviso, parada normal é sucesso.
+    /// </summary>
+    internal static string HistorySeverity(string? reason, long memoryErrors) =>
+        memoryErrors > 0 ? "erro" : IsAborted(reason) ? "aviso" : "sucesso";
+
     /// <summary>Linha do registro com horário.</summary>
     internal static string LogLine(DateTime when, string message, CultureInfo culture) =>
         $"{when.ToString("HH:mm:ss", culture)}  {message}";

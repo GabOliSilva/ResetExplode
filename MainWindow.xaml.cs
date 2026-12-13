@@ -834,6 +834,15 @@ public partial class MainWindow : Window
         BtnOptimize.Content = "RESET OTIMIZA";
 
         OptResult.Text = OptimizePresentation.ResultText(mem, closeResult, CultureInfo.CurrentCulture);
+        History.RecordSafe("otimizacao", "Otimização executada",
+            OptimizePresentation.HistorySummary(mem, closeResult, CultureInfo.CurrentCulture),
+            closeResult.NotClosed.Count > 0 ? "aviso" : "sucesso",
+            new Dictionary<string, double>
+            {
+                ["fechados"] = closeResult.Closed.Count,
+                ["naoFecharam"] = closeResult.NotClosed.Count,
+                ["memoriaLiberadaMb"] = Math.Round(mem.FreedBytes / 1048576.0),
+            });
         RefreshApps();
         UpdateRamStatus();
     }
@@ -855,11 +864,17 @@ public partial class MainWindow : Window
             _settings.Save();
             t.Refresh();
             t.Status = OptimizePresentation.TweakStatus(t.IsOn, turnOn, t.NeedsRestart);
+            History.RecordSafe("otimizacao",
+                turnOn ? "Ajuste aplicado" : "Ajuste desligado",
+                $"{t.Title}: {t.Status}",
+                t.IsOn == turnOn ? "sucesso" : "aviso");
         }
         catch (Exception ex)
         {
             t.Refresh();
             t.Status = $"Falhou: {ex.Message}";
+            History.RecordSafe("otimizacao", "Ajuste não aplicado",
+                $"{t.Title}: {ex.Message}", "aviso");
         }
         box.IsChecked = t.IsOn; // o binding é só leitura: volta ao estado real
     }
@@ -1488,9 +1503,19 @@ public partial class MainWindow : Window
 
         bool aborted = StressPresentation.IsAborted(reason);
         SetStatus(aborted ? "Abortado" : "Parado", alert: aborted);
-        Log(StressPresentation.StopLog(reason, DateTime.Now - _stressStart,
+        string stopLog = StressPresentation.StopLog(reason, DateTime.Now - _stressStart,
             hadCpu, _stressMaxTemp, hadRam, passes, errors, gpuSummary,
-            CultureInfo.CurrentCulture));
+            CultureInfo.CurrentCulture);
+        Log(stopLog);
+        var stressMetrics = new Dictionary<string, double>
+        {
+            ["errosMemoria"] = errors,
+            ["passesMemoria"] = passes,
+        };
+        if (_stressMaxTemp > 0) stressMetrics["tempMaxCpu"] = Math.Round(_stressMaxTemp, 1);
+        if (_gpuMaxTemp > 0) stressMetrics["tempMaxGpu"] = Math.Round(_gpuMaxTemp, 1);
+        History.RecordSafe("diagnostico", "Stress test", stopLog,
+            StressPresentation.HistorySeverity(reason, errors), stressMetrics);
     }
 
     private void SetStressControls(bool running)
