@@ -82,8 +82,10 @@ public sealed class AccessibilityTests
         Assert.Contains(toast.Descendants(),
             e => (string?)e.Attribute("AutomationProperties.LiveSetting") == "Polite");
         // O glifo do aviso é decorativo: título e texto já dizem tudo.
-        Assert.Equal("Raw",
-            (string?)ByName(toast, "TIcon").Attribute("AutomationProperties.AccessibilityView"));
+        Assert.Equal("False",
+            (string?)ByName(toast, "TIcon").Attribute("AutomationProperties.IsControlElement"));
+        Assert.Equal("False",
+            (string?)ByName(toast, "TIcon").Attribute("AutomationProperties.IsContentElement"));
     }
 
     [Fact]
