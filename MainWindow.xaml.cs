@@ -119,7 +119,8 @@ public partial class MainWindow : Window
             // por um instante e aparecia como engasgo no 1% low do benchmark.
             if (_gpuBenchActive) return;
             _monitor.Refresh();
-            if (_monitor.IsOpen) StatusText.Text = $"{_monitor.Rows.Count} sensores · atualizado {DateTime.Now:HH:mm:ss}";
+            if (_monitor.IsOpen) StatusText.Text = ShellPresentation.SensorsStatus(
+                _monitor.Rows.Count, DateTime.Now, CultureInfo.CurrentCulture);
             UpdateStressPanel();
             UpdateGpuLive();
             UpdateCpuSensorWarning();
@@ -208,13 +209,7 @@ public partial class MainWindow : Window
         if (!_monitor.IsOpen) return; // ainda detectando: não acusar falta de sensor antes da hora
         var p = _monitor.DiagnoseCpuSensors();
         CpuSensorWarn.Visibility = p == SensorMonitor.CpuSensorProblem.None ? Visibility.Collapsed : Visibility.Visible;
-        CpuSensorWarnText.Text = p switch
-        {
-            SensorMonitor.CpuSensorProblem.NotElevated => "Sem permissão de administrador.",
-            SensorMonitor.CpuSensorProblem.PawnIOMissing => "Falta o driver PawnIO.",
-            SensorMonitor.CpuSensorProblem.ReadFailed => "O driver não respondeu.",
-            _ => ""
-        };
+        CpuSensorWarnText.Text = ShellPresentation.CpuSensorWarning(p);
     }
 
     private void BtnFixCpuSensors_Click(object sender, RoutedEventArgs e)
@@ -268,11 +263,12 @@ public partial class MainWindow : Window
         // e mostra "CATEGORIA · página" na barra de título.
         string name = item is ContentControl { Content: Panel panel }
             ? panel.Children.OfType<TextBlock>().LastOrDefault()?.Text ?? "" : "";
-        if (item.Parent is FrameworkElement { Name: var items } && items.EndsWith("Items")
-            && FindName(items[..^5]) is System.Windows.Controls.Primitives.ToggleButton group)
+        if (item.Parent is FrameworkElement { Name: var items }
+            && ShellPresentation.GroupName(items) is { } groupName
+            && FindName(groupName) is System.Windows.Controls.Primitives.ToggleButton group)
         {
             group.IsChecked = true;
-            name = $"{group.Content} · {name}";
+            name = ShellPresentation.TitleText(group.Content?.ToString(), name);
         }
         TitlePage.Text = name;
 
@@ -326,12 +322,13 @@ public partial class MainWindow : Window
         _drives = await Task.Run(DriveMap.Read);
         DriveCards.ItemsSource = _drives;
         long total = _drives.Sum(d => d.Total), free = _drives.Sum(d => d.Free);
-        DrivesSummary.Text = $"{_drives.Count} unidades · {DriveCard.Fmt(free)} livres de {DriveCard.Fmt(total)}";
+        DrivesSummary.Text = ShellPresentation.DrivesSummary(
+            _drives.Count, DriveCard.Fmt(free), DriveCard.Fmt(total));
     }
 
     private void Toast(string title, string text, string icon)
     {
-        AddEvent(icon, title, text.Split('\n')[0], "");
+        AddEvent(icon, title, ShellPresentation.FirstLine(text), "");
         _toast ??= new ToastWindow();
         _toast.Notify(title, text, icon);
     }
@@ -379,12 +376,16 @@ public partial class MainWindow : Window
         foreach (var l in letters)
         {
             if (arrived && now.FirstOrDefault(d => d.Letter.Equals(l, StringComparison.OrdinalIgnoreCase)) is { } d)
-                Toast(d.Removable ? "Pendrive conectado" : "Unidade conectada",
-                      $"{d.Title} · {DriveCard.Fmt(d.Free)} livres de {DriveCard.Fmt(d.Total)}" + (d.Disk.Length > 0 ? $"\n{d.Disk}" : ""), "");
+            {
+                var toast = ShellPresentation.VolumeArrived(d.Removable, d.Title,
+                    DriveCard.Fmt(d.Free), DriveCard.Fmt(d.Total), d.Disk);
+                Toast(toast.Title, toast.Text, "\ue88e");
+            }
             else if (!arrived)
             {
                 var old = before.FirstOrDefault(d => d.Letter.Equals(l, StringComparison.OrdinalIgnoreCase));
-                Toast("Unidade removida", old != null ? $"{old.Title} pode ser desconectada." : $"{l} removida.", "");
+                var toast = ShellPresentation.VolumeRemoved(old?.Title, l);
+                Toast(toast.Title, toast.Text, "\ue88e");
             }
         }
         _drives = now;
@@ -438,8 +439,8 @@ public partial class MainWindow : Window
         {
             var load = _monitor.Rows.FirstOrDefault(r => r.Hardware == _gpus[0].Name && r.Type == SensorType.Load
                                                          && r.Name == "GPU Core");
-            SideGpuTemp.Text = MainGpuTemp() is float t ? $"{t:0.#} °C" : "—";
-            SideGpuLoad.Text = load?.RawValue is float l ? $"{l:0} %" : "—";
+            (SideGpuTemp.Text, SideGpuLoad.Text) = ShellPresentation.SideGpu(
+                MainGpuTemp(), load?.RawValue, CultureInfo.CurrentCulture);
         }
         if (_gpu != null && PageGpu.IsVisible) GpuExtras.ItemsSource = _gpu.LiveExtras();
     }
@@ -1331,9 +1332,8 @@ public partial class MainWindow : Window
 
     private void UpdateOverlayStatus(FrameStats? f)
     {
-        if (_frames.Error != null) OvStatus.Text = $"Detecção de FPS indisponível: {_frames.Error}";
-        else if (f != null) OvStatus.Text = $"Ativa · {f.ProcessName}: {f.Fps:0} FPS ({f.FrameTimeMs:0.0} ms) · 1% low {f.Low1Fps:0}";
-        else OvStatus.Text = "Ativa · aguardando um jogo em primeiro plano";
+        OvStatus.Text = ShellPresentation.OverlayStatus(_frames.Error,
+            f?.ProcessName, f?.Fps, f?.FrameTimeMs, f?.Low1Fps, CultureInfo.CurrentCulture);
     }
 
     [System.Runtime.InteropServices.DllImport("user32.dll")]
