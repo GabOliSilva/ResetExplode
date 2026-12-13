@@ -23,13 +23,15 @@ REQUISITOS
   Se instalou o PawnIO e mesmo assim não aparecer, reinicie o PC.
 
 COMO USAR
-- Antes da primeira execução, confira a integridade do download: cada release traz o
-  arquivo SHA256SUMS.txt. No PowerShell, na pasta do programa, rode:
+- Antes da primeira execução, confira a integridade do download: baixe também o
+  arquivo SHA256SUMS.txt da mesma release (ele é um download separado, não vem
+  dentro do .zip). No PowerShell, na pasta do programa, rode:
       Get-FileHash .\ResetExplode.exe -Algorithm SHA256
   (na versão 32 bits, troque por ResetExplode-x86.exe) e compare o resultado com a
   linha correspondente no SHA256SUMS.txt. Se não bater, não execute: baixe de novo
   da página oficial de releases. A release também traz sbom.spdx.json (inventário
-  de dependências) e atestação de proveniência do GitHub Actions.
+  de dependências) e atestação de proveniência do GitHub Actions, verificável com:
+      gh attestation verify .\ResetExplode.exe --repo GabOliSilva/ResetExplode
 - Abra o ResetExplode.exe (ou ResetExplode-x86.exe). Na primeira vez ele demora
   alguns segundos para iniciar.
 - Se o Windows mostrar "O Windows protegeu o computador", clique em "Mais informações"
