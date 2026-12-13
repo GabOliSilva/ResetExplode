@@ -223,6 +223,8 @@ public sealed class DistributionTests
         Assert.Contains("runtimepack.Microsoft.WindowsDesktop.App", publicar);
         Assert.Contains("ResetExplode.deps.json", publicar);
         Assert.Contains("win-x(64|86)", publicar);
+        // Inventario de privacidade viaja dentro dos zips.
+        Assert.Contains("dist/PRIVACY.md", publicar);
         Assert.Contains("git/ref/tags/$env:GITHUB_REF_NAME", publicar);
         Assert.Contains("targetCommitish", publicar);
         Assert.Contains("upload $env:GITHUB_REF_NAME", publicar);
