@@ -111,3 +111,18 @@ public sealed class GuardasContencaoTests
         Assert.Contains("WTD_REVOKE_WHOLECHAIN", fonte);
     }
 }
+
+public sealed class RelatorioTests
+{
+    [Fact]
+    public void Relatorio_AnonimizaMaquinaEExportaCsv()
+    {
+        var data = new ReportData
+        {
+            Sensors = new() { new ReportSensor("CPU", "Temperatura", "Core", "60 °C", "40 °C", "80 °C") },
+        };
+        Assert.Equal("Computador", data.Machine);
+        Assert.Contains("sensor", ReportBuilder.Csv(data));
+        Assert.DoesNotContain(Environment.MachineName, ReportBuilder.Json(data));
+    }
+}
