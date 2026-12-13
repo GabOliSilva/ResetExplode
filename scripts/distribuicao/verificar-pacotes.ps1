@@ -30,6 +30,24 @@ foreach ($zip in @("ResetExplode.zip", "ResetExplode-x86.zip")) {
         @($esperadosZip | Where-Object { $nomes -notcontains $_ }).Count -gt 0) {
       Falhar "Zip incompleto" "$zip contem $($nomes -join ', '); esperado $($esperadosZip -join ', ')"
     }
+    # Conteúdo, não só nomes: cada entrada precisa ser byte a byte o
+    # arquivo avulso correspondente, senão quem extrai o zip confere
+    # contra o SHA256SUMS.txt e vê divergência.
+    foreach ($entrada in $arquivo.Entries) {
+      $origem = if ($entrada.FullName -eq "ResetExplode-x86.exe") {
+        Caminho "dist32/ResetExplode-x86.exe"
+      } else { Caminho ("dist/" + $entrada.FullName) }
+      $hashArquivo = (Get-FileHash $origem -Algorithm SHA256).Hash
+      $fluxo = $entrada.Open()
+      try {
+        $sha = [System.Security.Cryptography.SHA256]::Create()
+        try { $hashEntrada = [System.BitConverter]::ToString($sha.ComputeHash($fluxo)).Replace("-", "") }
+        finally { $sha.Dispose() }
+      } finally { $fluxo.Dispose() }
+      if ($hashEntrada -ne $hashArquivo) {
+        Falhar "Zip divergente" "$zip/$($entrada.FullName) difere do arquivo avulso $origem"
+      }
+    }
   } finally { $arquivo.Dispose() }
 }
 
