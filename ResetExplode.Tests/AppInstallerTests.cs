@@ -28,7 +28,7 @@ public sealed class AppInstallerTests
     public void WingetArgs_InstalarEAtualizar()
     {
         Assert.Equal(
-            "install --id Valve.Steam -e --silent --accept-package-agreements --accept-source-agreements --disable-interactivity",
+            "install --id Valve.Steam -e --source winget --silent --accept-package-agreements --accept-source-agreements --disable-interactivity",
             AppInstaller.WingetArgs("Valve.Steam", upgrade: false));
         Assert.StartsWith("upgrade --id Valve.Steam ", AppInstaller.WingetArgs("Valve.Steam", upgrade: true));
     }

@@ -169,6 +169,37 @@ internal static class IntegPresentation
     }
 
     /// <summary>
+    /// O executável está numa pasta de instalação padrão (Program Files ou
+    /// Programs do usuário)? Fora delas — Downloads, Área de Trabalho —
+    /// abrir exige confirmação mostrando o caminho completo, porque
+    /// qualquer arquivo baixado pode se chamar OpenRGB.exe.
+    /// </summary>
+    internal static bool IsStandardOpenRgbPath(
+        string exePath, string programFiles, string programFilesX86, string localAppData)
+    {
+        string full = Path.GetFullPath(exePath);
+        foreach (string root in new[]
+                 {
+                     Path.Combine(programFiles, "OpenRGB"),
+                     Path.Combine(programFilesX86, "OpenRGB"),
+                     Path.Combine(localAppData, "Programs", "OpenRGB"),
+                 })
+        {
+            string prefix = Path.GetFullPath(root).TrimEnd(
+                Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                + Path.DirectorySeparatorChar;
+            if (full.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) return true;
+        }
+        return false;
+    }
+
+    /// <summary>Confirmação antes de abrir OpenRGB fora de pasta padrão.</summary>
+    internal static string OpenRgbConfirmPrompt(string exePath) =>
+        "Encontrei um OpenRGB.exe fora das pastas padrão de instalação:\n\n" + exePath +
+        "\n\nEle foi achado em Downloads ou na Área de Trabalho. Só abra se você mesmo " +
+        "baixou o OpenRGB de openrgb.org e descompactou nessa pasta. Abrir esse arquivo?";
+
+    /// <summary>
     /// Temperatura da GPU para o efeito ao vivo: linhas de GPU com valor
     /// positivo, preferindo o nome com "Core".
     /// </summary>

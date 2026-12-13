@@ -123,7 +123,7 @@ public static class AppInstaller
 
     /// <summary>Argumentos do winget para instalar/atualizar em silêncio.</summary>
     internal static string WingetArgs(string wingetId, bool upgrade) =>
-        $"{(upgrade ? "upgrade" : "install")} --id {wingetId} -e --silent --accept-package-agreements --accept-source-agreements --disable-interactivity";
+        $"{(upgrade ? "upgrade" : "install")} --id {wingetId} -e --source winget --silent --accept-package-agreements --accept-source-agreements --disable-interactivity";
 
     /// <summary>Traduz o código de saída do winget em resultado para o usuário.</summary>
     internal static (bool Ok, string Message) InterpretExitCode(int exitCode, string? output) => exitCode switch
