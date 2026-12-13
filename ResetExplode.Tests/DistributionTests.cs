@@ -426,7 +426,8 @@ public sealed class DistributionTests
         // job release faz checkout esparso só dos scripts para reusá-lo.
         string publicar = Ler(".github", "workflows", "publicar.yml");
         Assert.Contains("hashes.ps1 -Modo gerar", publicar);
-        Assert.Equal(2, publicar.Split("hashes.ps1 -Modo conferir").Length - 1);
+        // Build, job release e simulacao-release reconferem os hashes.
+        Assert.Equal(3, publicar.Split("hashes.ps1 -Modo conferir").Length - 1);
         Assert.Contains("sparse-checkout: scripts/distribuicao", publicar);
         string script = Ler("scripts", "distribuicao", "hashes.ps1");
         Assert.Contains("Hash ausente", script);
