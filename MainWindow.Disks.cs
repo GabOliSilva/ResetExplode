@@ -208,6 +208,6 @@ public partial class MainWindow
             info.Stream.CopyTo(ms);
             return Convert.ToBase64String(ms.ToArray());
         }
-        catch { return null; }
+        catch (Exception ex) { AppLog.WarnOnce("relatorio", "Falha ao carregar o logo para o relatório.", ex); return null; }
     }
 }
