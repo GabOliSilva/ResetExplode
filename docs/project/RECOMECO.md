@@ -1,19 +1,24 @@
 ﻿# Recomeço — fundação profissional
 
-> **Estado atual (2026-12-13):** entregas até o PR #240 integradas com CI
+> **Estado atual (2026-12-13):** entregas até o PR #251 integradas com CI
 > verde e simulações de publicação verdes (sem publicar); sem release.
 > SBOM cobre pacotes NuGet, runtime .NET embutido e os 41 drivers, com
-> licença/supplier e validação estrutural. Scripts de distribuição
-> testáveis com fixtures no CI (conferir origem, auditoria NuGet também
-> na publicação por tag, relato de falhas TRX).
+> licença/supplier e validação estrutural. Todo o PowerShell do
+> publicar.yml virou scripts testáveis com fixtures no CI (conferir
+> origem, auditoria NuGet também na publicação por tag, relato TRX,
+> hashes com conjunto exato, verificar pacotes, montar pacotes/notas,
+> gerar SBOM e publicar release com gh falso); o workflow caiu de 618
+> para 185 linhas. Contenção de handlers async void (benchmarks,
+> otimizar, Maker, Launcher), PRIVACY completo, versão única, manifest
+> DPI PerMonitorV2 e SECURITY/templates honestos pré-release.
 > **Pendências:** checks secundários no PC de Gabriel (histórico/
 > recomendações, relatório anonimizado, OC travado, overlay, Narrador/
 > teclado/foco, publicar.bat local), consentimento de escrita no Linear
 > e a primeira publicação manual (decisão dele, inclusive o número da
 > versão da primeira release do fork).
-> **Próxima frente:** extrair o restante do PowerShell do publicar.yml
-> para scripts testáveis, revisão pré-publicação e produto, sempre
-> verificando branches, PRs, CI e tarefas antes de cada entrega.
+> **Próxima frente:** revisão pré-publicação final e produto/integrações
+> maiores sobre a base sólida, sempre verificando branches, PRs, CI e
+> tarefas antes de cada entrega.
 
 Base limpa: main do fork, sem reaproveitar branches ou decisões anteriores.
 Regras do proprietário: executar autonomamente, parar só quando pertinente e
