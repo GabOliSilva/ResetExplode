@@ -1,0 +1,187 @@
+{
+  "_comment": "Mapa curado de licenca/supplier por pacote do SBOM, semeado do THIRD-PARTY-NOTICES.txt. Pacote novo no lockfile sem entrada aqui reprova o CI e a simulacao de publicacao.",
+  "packages": {
+    "BlackSharp.Core": {
+      "licenseConcluded": "MPL-2.0",
+      "supplier": "Organization: Blacktempel"
+    },
+    "DiskInfoToolkit": {
+      "licenseConcluded": "MPL-2.0",
+      "supplier": "Organization: Blacktempel"
+    },
+    "HidSharp": {
+      "licenseConcluded": "Apache-2.0",
+      "supplier": "NOASSERTION"
+    },
+    "LibreHardwareMonitorLib": {
+      "licenseConcluded": "MPL-2.0",
+      "supplier": "NOASSERTION"
+    },
+    "Microsoft.Diagnostics.NETCore.Client": {
+      "licenseConcluded": "MIT",
+      "supplier": "Organization: Microsoft"
+    },
+    "Microsoft.Diagnostics.Tracing.TraceEvent": {
+      "licenseConcluded": "MIT",
+      "supplier": "Organization: Microsoft"
+    },
+    "Microsoft.Extensions.DependencyInjection": {
+      "licenseConcluded": "MIT",
+      "supplier": "Organization: Microsoft"
+    },
+    "Microsoft.Extensions.DependencyInjection.Abstractions": {
+      "licenseConcluded": "MIT",
+      "supplier": "Organization: Microsoft"
+    },
+    "Microsoft.Extensions.Logging": {
+      "licenseConcluded": "MIT",
+      "supplier": "Organization: Microsoft"
+    },
+    "Microsoft.Extensions.Logging.Abstractions": {
+      "licenseConcluded": "MIT",
+      "supplier": "Organization: Microsoft"
+    },
+    "Microsoft.Extensions.Options": {
+      "licenseConcluded": "MIT",
+      "supplier": "Organization: Microsoft"
+    },
+    "Microsoft.Extensions.Primitives": {
+      "licenseConcluded": "MIT",
+      "supplier": "Organization: Microsoft"
+    },
+    "Microsoft.NETCore.Platforms": {
+      "licenseConcluded": "MIT",
+      "supplier": "Organization: Microsoft"
+    },
+    "Microsoft.Win32.Registry": {
+      "licenseConcluded": "MIT",
+      "supplier": "Organization: Microsoft"
+    },
+    "Mono.Posix.NETStandard": {
+      "licenseConcluded": "MIT",
+      "supplier": "Organization: Mono Project"
+    },
+    "RAMSPDToolkit-NDD": {
+      "licenseConcluded": "MPL-2.0",
+      "supplier": "Organization: Blacktempel"
+    },
+    "SharpGen.Runtime": {
+      "licenseConcluded": "MIT",
+      "supplier": "Organization: Vortice.Windows"
+    },
+    "SharpGen.Runtime.COM": {
+      "licenseConcluded": "MIT",
+      "supplier": "Organization: Vortice.Windows"
+    },
+    "System.CodeDom": {
+      "licenseConcluded": "MIT",
+      "supplier": "Organization: Microsoft"
+    },
+    "System.Collections.Immutable": {
+      "licenseConcluded": "MIT",
+      "supplier": "Organization: Microsoft"
+    },
+    "System.Diagnostics.DiagnosticSource": {
+      "licenseConcluded": "MIT",
+      "supplier": "Organization: Microsoft"
+    },
+    "System.IO.Pipelines": {
+      "licenseConcluded": "MIT",
+      "supplier": "Organization: Microsoft"
+    },
+    "System.IO.Ports": {
+      "licenseConcluded": "MIT",
+      "supplier": "Organization: Microsoft"
+    },
+    "System.Management": {
+      "licenseConcluded": "MIT",
+      "supplier": "Organization: Microsoft"
+    },
+    "System.Reflection.Metadata": {
+      "licenseConcluded": "MIT",
+      "supplier": "Organization: Microsoft"
+    },
+    "System.Reflection.TypeExtensions": {
+      "licenseConcluded": "MIT",
+      "supplier": "Organization: Microsoft"
+    },
+    "System.Runtime.CompilerServices.Unsafe": {
+      "licenseConcluded": "MIT",
+      "supplier": "Organization: Microsoft"
+    },
+    "System.Security.AccessControl": {
+      "licenseConcluded": "MIT",
+      "supplier": "Organization: Microsoft"
+    },
+    "System.Security.Cryptography.ProtectedData": {
+      "licenseConcluded": "MIT",
+      "supplier": "Organization: Microsoft"
+    },
+    "System.Security.Principal.Windows": {
+      "licenseConcluded": "MIT",
+      "supplier": "Organization: Microsoft"
+    },
+    "System.Text.Encodings.Web": {
+      "licenseConcluded": "MIT",
+      "supplier": "Organization: Microsoft"
+    },
+    "System.Text.Json": {
+      "licenseConcluded": "MIT",
+      "supplier": "Organization: Microsoft"
+    },
+    "System.Threading.AccessControl": {
+      "licenseConcluded": "MIT",
+      "supplier": "Organization: Microsoft"
+    },
+    "Vortice.D3DCompiler": {
+      "licenseConcluded": "MIT",
+      "supplier": "Organization: Vortice.Windows"
+    },
+    "Vortice.DXGI": {
+      "licenseConcluded": "MIT",
+      "supplier": "Organization: Vortice.Windows"
+    },
+    "Vortice.Direct3D11": {
+      "licenseConcluded": "MIT",
+      "supplier": "Organization: Vortice.Windows"
+    },
+    "Vortice.Direct3D12": {
+      "licenseConcluded": "MIT",
+      "supplier": "Organization: Vortice.Windows"
+    },
+    "Vortice.DirectX": {
+      "licenseConcluded": "MIT",
+      "supplier": "Organization: Vortice.Windows"
+    },
+    "Vortice.Dxc": {
+      "licenseConcluded": "MIT",
+      "supplier": "Organization: Vortice.Windows"
+    },
+    "Vortice.Dxc.Native": {
+      "licenseConcluded": "MIT",
+      "supplier": "Organization: Vortice.Windows"
+    },
+    "Vortice.Mathematics": {
+      "licenseConcluded": "MIT",
+      "supplier": "Organization: Vortice.Windows"
+    }
+  },
+  "drivers": {
+    "CH340": {
+      "licenseConcluded": "NOASSERTION",
+      "contributor": "Organization: WCH"
+    },
+    "CP210x": {
+      "licenseConcluded": "NOASSERTION",
+      "contributor": "Organization: Silicon Labs"
+    },
+    "FTDI": {
+      "licenseConcluded": "NOASSERTION",
+      "contributor": "Organization: FTDI"
+    },
+    "Arduino": {
+      "licenseConcluded": "NOASSERTION",
+      "contributor": "Organization: Arduino"
+    }
+  }
+}
