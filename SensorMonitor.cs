@@ -101,9 +101,8 @@ public sealed class SensorMonitor : IDisposable
         }
     }
 
-    public static bool IsElevated =>
-        new System.Security.Principal.WindowsPrincipal(System.Security.Principal.WindowsIdentity.GetCurrent())
-            .IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator);
+    /// <summary>Delega para a fronteira de privilégio (Privilege); mantido por compatibilidade.</summary>
+    public static bool IsElevated => Privilege.IsElevated;
 
     public enum CpuSensorProblem { None, NotElevated, PawnIOMissing, ReadFailed }
 

@@ -77,8 +77,11 @@ public partial class MainWindow : Window
     private Brush Muted => (Brush)FindResource("Muted");
     private Brush Card => (Brush)FindResource("Card");
 
-    public MainWindow()
+    private readonly AdminAction? _pendingAdminAction;
+
+    public MainWindow(AdminAction? pendingAdminAction = null)
     {
+        _pendingAdminAction = pendingAdminAction;
         InitializeComponent();
         ThemeManager.Apply(_settings.LightTheme);
         UpdateThemeButton();
@@ -99,7 +102,16 @@ public partial class MainWindow : Window
         UpdateDashboard();
 
         // A janela aparece já; as coletas pesadas (WMI, sensores, GPU) rodam em paralelo fora da thread da janela.
-        Loaded += async (_, _) => await LoadHardwareAsync();
+        Loaded += async (_, _) =>
+        {
+            // Contexto do relançamento elevado: só informa; nada é executado sozinho.
+            if (_pendingAdminAction is { } pending && Privilege.IsElevated)
+                MessageBox.Show(
+                    $"O RESET EXPLODE reabriu como administrador para {Privilege.Describe(pending)}.\n\n" +
+                    "Nenhuma alteração foi feita automaticamente: repita a ação para continuar.",
+                    "RESET EXPLODE", MessageBoxButton.OK, MessageBoxImage.Information);
+            await LoadHardwareAsync();
+        };
 
         _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _timer.Tick += (_, _) =>
@@ -896,7 +908,7 @@ public partial class MainWindow : Window
     {
         if (sender is not CheckBox { Tag: Tweak t } box) return;
         bool turnOn = box.IsChecked == true;
-        if (t.NeedsAdmin && !RequireAdmin())
+        if (t.NeedsAdmin && !RequireAdmin(AdminAction.ApplyAdminTweak))
         {
             t.Refresh();
             t.Status = "Requer administrador: nenhuma alteração foi feita.";
@@ -957,27 +969,25 @@ public partial class MainWindow : Window
     private void BtnUsbScan_Click(object sender, RoutedEventArgs e) => ScanUsb();
     private void UsbShowAll_Changed(object sender, RoutedEventArgs e) { if (UsbList != null) ScanUsb(); }
 
-    private bool RequireAdmin()
+    /// <summary>
+    /// Porta única das ações administrativas: se já estiver elevado, segue; senão
+    /// pede confirmação e relança elevado com o contexto tipado da ação (Privilege).
+    /// Retorna false quando a ação não deve continuar nesta instância.
+    /// </summary>
+    private bool RequireAdmin(AdminAction action)
     {
-        if (SensorMonitor.IsElevated) return true;
+        if (Privilege.Decide(Privilege.IsElevated) == ElevationDecision.Allowed) return true;
         MessageBoxResult answer = MessageBox.Show(
-            "Esta ação precisa de privilégios de administrador.\n\n" +
-            "O RESET EXPLODE normalmente roda sem elevação. Reabrir agora como administrador para executar esta ação?",
+            $"Para {Privilege.Describe(action)} são necessários privilégios de administrador.\n\n" +
+            "O RESET EXPLODE normalmente roda sem elevação. Reabrir agora como administrador? " +
+            "Nenhuma alteração será feita automaticamente: você repete a ação depois de reabrir.",
             "RESET EXPLODE", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (answer == MessageBoxResult.Yes)
         {
-            try
-            {
-                string exe = Environment.ProcessPath ?? throw new InvalidOperationException("Executável não localizado.");
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe) { UseShellExecute = true, Verb = "runas" });
-                Close();
-            }
-            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
-            {
-                AppLog.Warn("privilegio", "Elevação recusada ou indisponível.", ex);
+            if (Privilege.TryRelaunchElevated(action)) Close();
+            else
                 MessageBox.Show("Elevação cancelada. Nenhuma alteração foi feita.", "RESET EXPLODE",
                                 MessageBoxButton.OK, MessageBoxImage.Information);
-            }
         }
         return false;
     }
@@ -986,7 +996,7 @@ public partial class MainWindow : Window
     {
         var sel = _usb.Where(d => d.Selected && !d.Present).ToList();
         if (sel.Count == 0) { UsbResult.Text = "Nenhum registro selecionado."; return; }
-        if (!RequireAdmin()) return;
+        if (!RequireAdmin(AdminAction.RemoveUsbGhosts)) return;
         string names = string.Join("\n", sel.Take(12).Select(d => $"  • {d.Name}{(d.Port != null ? "" : $" ({d.Class})")}"))
                        + (sel.Count > 12 ? $"\n  … e mais {sel.Count - 12}" : "");
         var r = MessageBox.Show($"Remover {sel.Count} registros de dispositivos que não estão conectados?\n\n{names}\n\n" +
@@ -1006,7 +1016,7 @@ public partial class MainWindow : Window
 
     private void BtnComDb_Click(object sender, RoutedEventArgs e)
     {
-        if (!RequireAdmin()) return;
+        if (!RequireAdmin(AdminAction.FreeComNumbers)) return;
         var (reserved, inUse) = UsbCleaner.ComStatus();
         var freed = reserved.Except(inUse).ToList();
         if (freed.Count == 0) { UsbResult.Text = "Nenhum número COM preso: todos os reservados estão em uso."; return; }
@@ -1030,7 +1040,7 @@ public partial class MainWindow : Window
 
     private void BtnComDbRestore_Click(object sender, RoutedEventArgs e)
     {
-        if (_settings.ComDbBackup == null || !RequireAdmin()) return;
+        if (_settings.ComDbBackup == null || !RequireAdmin(AdminAction.RestoreComNumbers)) return;
         try
         {
             UsbCleaner.RestoreComDb(_settings.ComDbBackup);
@@ -1050,7 +1060,7 @@ public partial class MainWindow : Window
                             MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
-        if (WindowsTweaks.RestoreNeedsAdmin(_tweaks, _settings) && !RequireAdmin()) return;
+        if (WindowsTweaks.RestoreNeedsAdmin(_tweaks, _settings) && !RequireAdmin(AdminAction.RestoreTweaks)) return;
         var r = MessageBox.Show("Voltar todos os ajustes do Windows para como estavam antes do RESET EXPLODE alterá-los?",
                                 "RESET OTIMIZA", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (r != MessageBoxResult.Yes) return;
