@@ -380,4 +380,24 @@ public sealed class DistributionTests
         Assert.Contains("branch qualquer recusa", fixtures);
         Assert.Contains("tag divergente recusa", fixtures);
     }
+
+    [Fact]
+    public void Versao_UnicaEntreCsprojReadmeNovidadesETela()
+    {
+        // Identidade de versão única: csproj manda; README e NOVIDADES
+        // falam da mesma versão curta e a tela deriva da assembly, sem
+        // versão hardcoded no XAML para divergir num bump futuro.
+        XDocument csproj = XDocument.Load(Path.Combine(Raiz, "ResetExplode.csproj"));
+        string versao = csproj.Descendants("Version").First().Value;
+        string curta = string.Join(".", versao.Split('.').Take(2));
+        Assert.Contains($"# RESET EXPLODE — v{curta}",
+            File.ReadLines(Path.Combine(Raiz, "README.md")).First());
+        Assert.Equal($"## Novidades da v{curta}",
+            File.ReadLines(Path.Combine(Raiz, "NOVIDADES.md")).First().Trim());
+        string xaml = Ler("MainWindow.xaml");
+        Assert.DoesNotContain($"Text=\"v{curta}\"", xaml);
+        Assert.Contains("SideVersion.Text", Ler("MainWindow.xaml.cs"));
+        // Interface do README lista a página Histórico (22 páginas).
+        Assert.Contains("Histórico, Sistema", Ler("README.md"));
+    }
 }
