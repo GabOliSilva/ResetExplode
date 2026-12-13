@@ -31,7 +31,7 @@ public static class RecommendationEngine
         var result = new List<Recommendation>();
 
         HistoryEvent? recentError = events
-            .Where(e => e.Severity.Equals("erro", StringComparison.OrdinalIgnoreCase)
+            .Where(e => string.Equals(e.Severity, "erro", StringComparison.OrdinalIgnoreCase)
                         && e.TimestampUtc >= now.AddDays(-7))
             .OrderByDescending(e => e.TimestampUtc)
             .FirstOrDefault();
@@ -46,7 +46,7 @@ public static class RecommendationEngine
         }
 
         HistoryEvent? recentWarning = events
-            .Where(e => e.Severity.Equals("aviso", StringComparison.OrdinalIgnoreCase)
+            .Where(e => string.Equals(e.Severity, "aviso", StringComparison.OrdinalIgnoreCase)
                         && e.TimestampUtc >= now.AddDays(-14))
             .OrderByDescending(e => e.TimestampUtc)
             .FirstOrDefault();
@@ -60,7 +60,7 @@ public static class RecommendationEngine
                 PageFor(recentWarning.Category)));
         }
 
-        if (!events.Any(e => e.Category.Equals("benchmark", StringComparison.OrdinalIgnoreCase)
+        if (!events.Any(e => string.Equals(e.Category, "benchmark", StringComparison.OrdinalIgnoreCase)
                              && e.TimestampUtc >= now.AddDays(-30)))
         {
             result.Add(new Recommendation(
@@ -71,7 +71,7 @@ public static class RecommendationEngine
                 "PageBench"));
         }
 
-        if (!events.Any(e => e.Category.Equals("relatorio", StringComparison.OrdinalIgnoreCase)
+        if (!events.Any(e => string.Equals(e.Category, "relatorio", StringComparison.OrdinalIgnoreCase)
                              && e.TimestampUtc >= now.AddDays(-30)))
         {
             result.Add(new Recommendation(
@@ -82,7 +82,7 @@ public static class RecommendationEngine
                 "PageDisks"));
         }
 
-        if (!events.Any(e => e.Category.Equals("diagnostico", StringComparison.OrdinalIgnoreCase)
+        if (!events.Any(e => string.Equals(e.Category, "diagnostico", StringComparison.OrdinalIgnoreCase)
                              && e.TimestampUtc >= now.AddDays(-14)))
         {
             result.Add(new Recommendation(
@@ -109,7 +109,7 @@ public static class RecommendationEngine
             .ToList();
     }
 
-    private static string PageFor(string category) => category.ToLowerInvariant() switch
+    private static string PageFor(string? category) => (category ?? "").ToLowerInvariant() switch
     {
         "benchmark" => "PageBench",
         "jogo" => "PageBottleneck",
@@ -119,3 +119,4 @@ public static class RecommendationEngine
         _ => "PageDash",
     };
 }
+
