@@ -159,3 +159,22 @@ versão atual e conferência de FileVersion. Distribuição 05: `publicar.bat`
 em paridade com a release (x86 nomeado, LICENSE, SHA256SUMS).
 Pendente: validação visual/UAC no PC de Gabriel quando conveniente e a
 primeira publicação manual com as travas novas. Sem release automática.
+
+Acessibilidade 01–03: nomes acessíveis, regiões ao vivo, foco de teclado
+visível, contraste AA do texto apagado, nomes por linha/contexto, idioma
+pt-BR da janela e nomes dinâmicos de tema/maximizar. Histórico 03–05:
+comparação antes/depois com alerta de regressão (mediana anterior),
+produtores de otimização/stress, métricas visíveis, filtros completos,
+limpar/exportar com confirmação e retenção de cópias corrompidas.
+Segurança 01–02: allowlist de host, teto de tamanho e assinante por palavra
+nos downloads executáveis; confirmação para OpenRGB fora de pasta padrão,
+fonte winget fixa e pasta temporária com GUID. Distribuição 06–07:
+THIRD-PARTY-NOTICES nos pacotes com guarda contra deriva, Actions fixadas
+por SHA, Dependabot agrupado e timeouts. Produto 14: inventário de
+privacidade (PRIVACY.md) e filtro de valor sensível no relatório.
+Alertas 01–02: temperatura sustentada com histerese/cooldown/histórico e
+disco crítico no histórico com deduplicação de 24 h. Entregas nos PRs
+#148–#160, sempre com CI verde antes da integração.
+Pendente: validação visual/UAC, Narrador/teclado e alertas em hardware
+real no PC de Gabriel quando conveniente, e a primeira publicação manual
+com as travas novas. Sem release automática.
