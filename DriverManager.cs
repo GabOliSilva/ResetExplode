@@ -74,7 +74,7 @@ public sealed class WuDriver
 
 /// <summary>
 /// Inventário, verificação de versão e instalação de drivers. Só NVIDIA tem API pública de versão e download direto;
-/// AMD e os fabricantes de placa-mãe abrem a página oficial já com o modelo detectado. O Windows Update cobre o resto.
+/// AMD baixa o instalador do host oficial com assinatura conferida; fabricantes de placa-mãe abrem a página oficial já com o modelo detectado. O Windows Update cobre o resto.
 /// </summary>
 public static class DriverManager
 {
