@@ -88,4 +88,23 @@ public sealed class QualityGuardTests
             "restauração em finally sumiu de benchmark/otimização");
         Assert.Contains("finally", rt);
     }
+
+    [Fact]
+    public void MakerELauncher_ContemFalhaERestauraEstado()
+    {
+        // _makerBusy/_lLoading fora de finally travavam a aba para sempre;
+        // Steam/Jogar sem catch falhavam sem status, anúncio nem log.
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string maker = File.ReadAllText(Path.Combine(raiz, "MainWindow.Maker.cs"));
+        string launcher = File.ReadAllText(Path.Combine(raiz, "MainWindow.Launcher.cs"));
+        Assert.True(Regex.Matches(maker, @"finally\s*\{ MakerBusy\(false\); \}").Count >= 5,
+            "MakerBusy(false) precisa estar em finally nos handlers do Maker");
+        Assert.Contains("Falha ao reinstalar driver serial", maker);
+        Assert.Contains("Falha ao instalar o driver embutido", maker);
+        Assert.True(Regex.Matches(launcher, @"finally \{ _lLoading = false; \}").Count >= 2,
+            "_lLoading precisa voltar a false em finally");
+        Assert.Contains("Falha ao aplicar opções de inicialização da Steam", launcher);
+        Assert.Contains("Falha ao iniciar/acompanhar o jogo", launcher);
+        Assert.Contains("Falha ao adicionar jogo manual", launcher);
+    }
 }
