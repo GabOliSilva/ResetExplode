@@ -20,8 +20,15 @@ public static class FrameStatistics
     /// Retorna null com menos de 3 apresentações: sem base para estatística.
     /// Os instantes devem vir em ordem crescente, como o ETW os entrega.
     /// </summary>
-    public static FrameStats? Compute(int processId, string processName, IReadOnlyList<double> presentTimestampsMs)
+    public static FrameStats? Compute(int processId, string? processName, IReadOnlyList<double>? presentTimestampsMs)
     {
+        // Saneamento: instante não finito ou fora de ordem é descartado;
+        // sem isto FPS/frametime viravam NaN ou negativo e contaminavam o gráfico.
+        var clean = new List<double>(presentTimestampsMs?.Count ?? 0);
+        foreach (double t in presentTimestampsMs ?? Array.Empty<double>())
+            if (double.IsFinite(t) && (clean.Count == 0 || t >= clean[^1]))
+                clean.Add(t);
+        presentTimestampsMs = clean;
         if (presentTimestampsMs.Count < 3) return null;
 
         var frameTimes = new List<double>(presentTimestampsMs.Count - 1);
@@ -42,6 +49,14 @@ public static class FrameStatistics
         double low1 = p99 > 0 ? 1000 / p99 : 0;
 
         var recent = frameTimes.Skip(Math.Max(0, frameTimes.Count - RecentCount)).ToList();
-        return new FrameStats(processId, processName, fps, fps > 0 ? 1000 / fps : 0, low1, recent);
+        return new FrameStats(processId, processName ?? "", fps, fps > 0 ? 1000 / fps : 0, low1, recent);
     }
+
+    /// <summary>PIDs sem evento há mais que o limite: a coleta poda essas
+    /// filas para sessão longa de overlay não acumular processo morto
+    /// (nem misturar janela antiga em reuso de PID).</summary>
+    internal static List<int> StalePids(
+        IReadOnlyDictionary<int, long> lastSeen, Func<long, double> elapsedSeconds, double maxAgeSeconds) =>
+        lastSeen.Where(kv => elapsedSeconds(kv.Value) > maxAgeSeconds)
+                .Select(kv => kv.Key).ToList();
 }

@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -70,5 +70,26 @@ public sealed class FrameStatisticsTests
         Assert.Equal(0, stats!.Fps);
         Assert.Equal(0, stats.FrameTimeMs);
         Assert.Equal(0, stats.Low1Fps);
+    }
+
+    [Fact]
+    public void Compute_InstanteInvalidoOuForaDeOrdemEDescartado()
+    {
+        var stats = FrameStatistics.Compute(1, null,
+            new double[] { 0, 10, double.NaN, 5, 20, double.PositiveInfinity, 30 });
+        Assert.NotNull(stats);
+        Assert.Equal("", stats!.ProcessName);
+        Assert.Equal(100, stats.Fps, precision: 0);
+        Assert.All(stats.RecentFrameTimes, t => Assert.True(double.IsFinite(t) && t >= 0));
+        Assert.Null(FrameStatistics.Compute(1, "jogo", null));
+        Assert.Null(FrameStatistics.Compute(1, "jogo", new double[] { double.NaN, 1, 2 }));
+    }
+
+    [Fact]
+    public void StalePids_SoQuemPassouDoLimite()
+    {
+        var lastSeen = new Dictionary<int, long> { [10] = 0, [20] = 5, [30] = 9 };
+        var stale = FrameStatistics.StalePids(lastSeen, t => 10 - t, maxAgeSeconds: 4);
+        Assert.Equal(new[] { 10, 20 }, stale.OrderBy(x => x));
     }
 }
