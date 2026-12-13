@@ -38,16 +38,20 @@ internal static class HelperPipe
         return CryptographicOperations.FixedTimeEquals(expected, given);
     }
 
-    private static PipeSecurity MinimalSecurity()
+    internal static PipeSecurity MinimalSecurity()
     {
-        var security = new PipeSecurity();
         using WindowsIdentity identity = WindowsIdentity.GetCurrent();
         SecurityIdentifier? sid = identity.User;
         if (sid == null)
             throw new InvalidOperationException("SID do usuário indisponível; pipe não será criado.");
-        // Só o usuário da sessão, sem Everyone/Anonymous (default inseguro).
-        security.AddAccessRule(new PipeAccessRule(
-            sid, PipeAccessRights.ReadWrite, AccessControlType.Allow));
+        // Descritor completo numa chamada só:
+        // DACL só do usuário (GRGW, sem WRITE_DAC/WRITE_OWNER, sem
+        // Everyone/Anonymous) + rótulo Medium explícito. Sem o rótulo, o
+        // pipe criado pelo Helper elevado nasce High e o MIC barra o App
+        // Medium antes da DACL. Nunca Low, nunca DACL ampla.
+        string sddl = $"D:P(A;;GRGW;;;{sid.Value})S:(ML;;NW;;;ME)";
+        var security = new PipeSecurity();
+        security.SetSecurityDescriptorSddlForm(sddl, AccessControlSections.All);
         return security;
     }
 
