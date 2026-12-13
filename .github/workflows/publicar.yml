@@ -98,9 +98,10 @@ jobs:
         run: |
           Copy-Item LEIA-ME.txt dist/LEIA-ME.txt
           Copy-Item LICENSE dist/LICENSE.txt
-          Compress-Archive -Path dist/ResetExplode.exe, dist/LEIA-ME.txt, dist/LICENSE.txt -DestinationPath ResetExplode.zip
+          Copy-Item THIRD-PARTY-NOTICES.txt dist/THIRD-PARTY-NOTICES.txt
+          Compress-Archive -Path dist/ResetExplode.exe, dist/LEIA-ME.txt, dist/LICENSE.txt, dist/THIRD-PARTY-NOTICES.txt -DestinationPath ResetExplode.zip
           Copy-Item dist32/ResetExplode.exe dist32/ResetExplode-x86.exe
-          Compress-Archive -Path dist32/ResetExplode-x86.exe, dist/LEIA-ME.txt, dist/LICENSE.txt -DestinationPath ResetExplode-x86.zip
+          Compress-Archive -Path dist32/ResetExplode-x86.exe, dist/LEIA-ME.txt, dist/LICENSE.txt, dist/THIRD-PARTY-NOTICES.txt -DestinationPath ResetExplode-x86.zip
           # Notas da release: versão, commit e só a seção da versão atual
           # do NOVIDADES.md (sem acumular notas de versões antigas).
           $cabecalho = "Versao $env:VERSAO - commit $env:GITHUB_SHA`nConfira o download com o SHA256SUMS.txt desta release (Get-FileHash no PowerShell).`n`n"
@@ -152,7 +153,7 @@ jobs:
             try {
               $nomes = @($arquivo.Entries | ForEach-Object { $_.Name })
               $exeEsperado = if ($zip -like "*x86*") { "ResetExplode-x86.exe" } else { "ResetExplode.exe" }
-              $esperadosZip = @($exeEsperado, "LEIA-ME.txt", "LICENSE.txt")
+              $esperadosZip = @($exeEsperado, "LEIA-ME.txt", "LICENSE.txt", "THIRD-PARTY-NOTICES.txt")
               if ($nomes.Count -ne $esperadosZip.Count -or
                   @($esperadosZip | Where-Object { $nomes -notcontains $_ }).Count -gt 0) {
                 Write-Host "::error title=Zip incompleto::$zip contem $($nomes -join ', '); esperado $($esperadosZip -join ', ')"
