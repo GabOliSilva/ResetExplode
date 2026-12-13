@@ -64,4 +64,28 @@ public sealed class QualityGuardTests
             Assert.Contains(trecho, File.ReadAllText(
                 Path.Combine(GuardasContencaoTests.RaizPublica(), arquivo)));
     }
+
+    [Fact]
+    public void BenchmarkEOtimizar_ContemFalhaERestauraEstado()
+    {
+        // Handler async void de benchmark/otimização sem contenção deixava
+        // timer rodando, sensores pausados, overlay desligado e botão
+        // preso: cada um precisa de catch com log/anúncio e restauração
+        // em finally (ou catch que não relança, no bench de CPU).
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string janela = File.ReadAllText(Path.Combine(raiz, "MainWindow.xaml.cs"));
+        string rt = File.ReadAllText(Path.Combine(raiz, "MainWindow.Rt.cs"));
+        foreach (string trecho in new[]
+        {
+            "Benchmark de GPU falhou fora do tratamento interno",
+            "Simulação de jogo falhou.",
+            "Benchmark de CPU falhou.",
+            "Otimização falhou.",
+        })
+            Assert.Contains(trecho, janela);
+        Assert.Contains("Benchmark de ray tracing falhou fora do tratamento interno", rt);
+        Assert.True(Regex.Matches(janela, @"finally\s*\{").Count >= 3,
+            "restauração em finally sumiu de benchmark/otimização");
+        Assert.Contains("finally", rt);
+    }
 }
