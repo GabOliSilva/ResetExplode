@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 
 namespace ResetExplode;
@@ -17,6 +17,8 @@ public partial class MainWindow
         StartupSummary.Text = StartupPresentation.Summary(list.Count, on);
         BtnStartupRestore.IsEnabled = _settings.StartupRemoved.Count > 0;
         BtnStartupRestore.Content = StartupPresentation.RestoreLabel(_settings.StartupRemoved.Count);
+        System.Windows.Automation.AutomationProperties.SetName(BtnStartupRestore,
+            StartupPresentation.RestoreAccessibleName(_settings.StartupRemoved.Count));
     }
 
     private void BtnStartupScan_Click(object sender, RoutedEventArgs e)
