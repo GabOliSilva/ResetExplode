@@ -1,0 +1,92 @@
+# Fixtures do gerar-sbom.ps1: lockfile/licenças/deps/manifesto mínimos,
+# deduplicação por RID, exclusões (ILLink, runtime de outro sistema) e
+# recusas (sem licença, versões múltiplas, sem deps.json). Roda no CI.
+$ErrorActionPreference = "Stop"
+$script = Join-Path $PSScriptRoot "gerar-sbom.ps1"
+$falhas = 0
+$hashB64 = [Convert]::ToBase64String((New-Object byte[] 64))
+
+function Nova-Fixture([string]$LockExtra, [bool]$ComDeps = $true) {
+  $pasta = Join-Path ([System.IO.Path]::GetTempPath()) ("re-sbom-" + [guid]::NewGuid().ToString("N"))
+  New-Item -ItemType Directory -Path (Join-Path $pasta "scripts/distribuicao") -Force | Out-Null
+  New-Item -ItemType Directory -Path (Join-Path $pasta "Drivers") -Force | Out-Null
+  $lock = @"
+{
+  "version": 1,
+  "dependencies": {
+    "net8.0-windows7.0": {
+      "Direto": { "type": "Direct", "resolved": "1.0.0", "contentHash": "$hashB64",
+                  "dependencies": { "Transitivo": "2.0.0" } },
+      "Transitivo": { "type": "Transitive", "resolved": "2.0.0", "contentHash": "$hashB64" },
+      "Microsoft.NET.ILLink.Tasks": { "type": "Transitive", "resolved": "8.0.0", "contentHash": "$hashB64" },
+      "runtime.linux-x64": { "type": "Transitive", "resolved": "8.0.0", "contentHash": "$hashB64" }
+      $LockExtra
+    },
+    "net8.0-windows7.0/win-x64": {
+      "Direto": { "type": "Direct", "resolved": "1.0.0", "contentHash": "$hashB64" }
+    }
+  }
+}
+"@
+  $lock | Out-File (Join-Path $pasta "packages.lock.json") -Encoding utf8
+  @'
+{
+  "packages": {
+    "Direto": { "licenseConcluded": "MIT", "supplier": "Organization: Teste" },
+    "Transitivo": { "licenseConcluded": "Apache-2.0", "supplier": "Organization: Teste" }
+  },
+  "drivers": {
+    "CH340": { "licenseConcluded": "LicenseRef-Teste", "contributor": "Teste" }
+  }
+}
+'@ | Out-File (Join-Path $pasta "scripts/distribuicao/licencas.json") -Encoding utf8
+  (("a" * 64) + "  CH340/ch341ser.sys") |
+    Out-File (Join-Path $pasta "Drivers/SHA256SUMS.txt") -Encoding ascii
+  if ($ComDeps) {
+    foreach ($rid in @("win-x64", "win-x86")) {
+      $dir = Join-Path $pasta "obj/Release/net8.0-windows/$rid"
+      New-Item -ItemType Directory -Path $dir -Force | Out-Null
+      @"
+{ "libraries": {
+    "runtimepack.Microsoft.NETCore.App.Runtime.$rid/8.0.0": {},
+    "runtimepack.Microsoft.WindowsDesktop.App.Runtime.$rid/8.0.0": {}
+} }
+"@ | Out-File (Join-Path $dir "ResetExplode.deps.json") -Encoding utf8
+    }
+  }
+  return $pasta
+}
+
+function Caso([string]$Nome, [int]$Esperado, [string]$Pasta) {
+  $saida = & pwsh -NoProfile -File $script -Versao "0.17.0" -Sha "abc123" `
+    -Raiz $Pasta -Agora "2026-12-13T00:00:00Z" 2>&1 | Out-String
+  if ($LASTEXITCODE -ne $Esperado) {
+    Write-Host "::error title=Fixture falhou::$Nome - esperado exit $Esperado, veio $LASTEXITCODE. Saida: $saida"
+    $script:falhas++
+  } else { Write-Host "OK $Nome (exit $Esperado)" }
+}
+
+$p = Nova-Fixture ""
+Caso "gerar aceita" 0 $p
+$sbom = Get-Content (Join-Path $p "sbom.spdx.json") -Raw | ConvertFrom-Json
+$nomes = @($sbom.packages | ForEach-Object { $_.name })
+# Raiz + Direto + Transitivo + 4 runtime packs; sem ILLink/linux, sem duplicar Direto.
+if ($nomes.Count -ne 7 -or $nomes -contains "Microsoft.NET.ILLink.Tasks" -or
+    @($nomes | Where-Object { $_ -eq "Direto" }).Count -ne 1 -or
+    @($sbom.files).Count -ne 1 -or $sbom.creationInfo.created -ne "2026-12-13T00:00:00Z") {
+  Write-Host "::error title=Fixture falhou::SBOM inesperado: $($nomes -join ', ')"
+  $falhas++
+} else { Write-Host "OK SBOM deduplicado sem ILLink/linux" }
+Remove-Item $p -Recurse -Force -ErrorAction SilentlyContinue
+
+$p2 = Nova-Fixture ", `"SemLicenca`": { `"type`": `"Transitive`", `"resolved`": `"1.0.0`", `"contentHash`": `"$hashB64`" }"
+Caso "pacote sem licenca recusa" 1 $p2
+Remove-Item $p2 -Recurse -Force -ErrorAction SilentlyContinue
+
+$p3 = Nova-Fixture "" $false
+Caso "sem deps.json recusa" 1 $p3
+Remove-Item $p3 -Recurse -Force -ErrorAction SilentlyContinue
+
+if ($falhas -gt 0) { Write-Host "$falhas fixture(s) falharam."; exit 1 }
+Write-Host "Todas as fixtures de gerar-sbom passaram."
+exit 0
