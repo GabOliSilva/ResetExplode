@@ -1482,7 +1482,7 @@ public partial class MainWindow : Window
                 handled = true;
             }
         }
-        catch { }
+        catch (Exception ex) { AppLog.WarnOnce("interface", "Falha ao ajustar os limites da janela maximizada.", ex); }
         return IntPtr.Zero;
     }
 
