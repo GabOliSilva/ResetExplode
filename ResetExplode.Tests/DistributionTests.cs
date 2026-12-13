@@ -93,6 +93,7 @@ public sealed class DistributionTests
         var dep = Ler(".github", "dependabot.yml");
         Assert.Contains("package-ecosystem: \"nuget\"", dep);
         Assert.Contains("package-ecosystem: \"github-actions\"", dep);
+        Assert.Contains("directory: \"/ResetExplode.Tests\"", dep);
     }
 
     [Fact]
