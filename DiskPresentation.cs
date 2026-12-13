@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 
 namespace ResetExplode;
 
@@ -55,6 +55,44 @@ internal static class DiskPresentation
     internal static string BenchSummary(DiskBenchResult r, CultureInfo culture) =>
         $"{r.Drive} · {r.SeqReadMBs.ToString("N0", culture)}/{r.SeqWriteMBs.ToString("N0", culture)} MB/s · " +
         $"4K {(r.ReadIopsQ1 / 1000).ToString("0.#", culture)}k IOPS";
+
+    /// <summary>
+    /// Chave histórica do benchmark de disco por unidade: comparar C: com
+    /// D: como se fossem o mesmo disco gerava alerta de regressão falso.
+    /// Só a letra entra; rótulo do volume e caminho ficam fora.
+    /// </summary>
+    internal static string BenchHistoryKey(DiskBenchResult r)
+    {
+        string drive = (r.Drive ?? "").Trim();
+        return drive.Length >= 2 && char.IsLetter(drive[0]) && drive[1] == ':'
+            ? "disk:" + char.ToLowerInvariant(drive[0])
+            : "disk";
+    }
+
+    /// <summary>
+    /// Métricas numéricas do benchmark para o histórico, prefixadas pela
+    /// unidade. Valor não finito ou negativo é omitido, nunca gravado.
+    /// </summary>
+    internal static IReadOnlyDictionary<string, double> BenchMetrics(DiskBenchResult r)
+    {
+        string prefix = "disco:" + BenchHistoryKey(r)["disk".Length..].TrimStart(':');
+        if (prefix == "disco:") prefix = "disco";
+        var metrics = new Dictionary<string, double>(StringComparer.Ordinal);
+        void Add(string name, double value)
+        {
+            if (double.IsFinite(value) && value >= 0)
+                metrics[$"{prefix}:{name}"] = value;
+        }
+        Add("seqLeituraMBs", r.SeqReadMBs);
+        Add("seqEscritaMBs", r.SeqWriteMBs);
+        Add("leitura4kQ1Iops", r.ReadIopsQ1);
+        Add("escrita4kQ1Iops", r.WriteIopsQ1);
+        Add("leitura4kQ8Iops", r.ReadIopsQ8);
+        Add("latenciaLeituraUs", r.ReadLatencyUs);
+        Add("latenciaEscritaUs", r.WriteLatencyUs);
+        Add("arquivoMb", r.FileMb);
+        return metrics;
+    }
 
     /// <summary>Mensagem da causa raiz de um nível de AggregateException.</summary>
     internal static string InnerMessage(Exception ex) =>
