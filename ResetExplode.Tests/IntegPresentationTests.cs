@@ -139,4 +139,20 @@ public sealed class IntegPresentationTests
             IntegPresentation.SelectedAfterRebuild(
                 Array.Empty<(string, bool)>(), new[] { "x", "y" }));
     }
+
+    [Fact]
+    public void OpenRgb_PastaPadraoNaoPedeConfirmacaoDownloadsPede()
+    {
+        Assert.True(IntegPresentation.IsStandardOpenRgbPath(
+            @"C:\Program Files\OpenRGB\OpenRGB.exe", @"C:\Program Files", @"C:\Program Files (x86)", @"C:\Users\x\AppData\Local"));
+        Assert.True(IntegPresentation.IsStandardOpenRgbPath(
+            @"C:\Users\x\AppData\Local\Programs\OpenRGB\OpenRGB.exe", @"C:\Program Files", @"C:\Program Files (x86)", @"C:\Users\x\AppData\Local"));
+        Assert.False(IntegPresentation.IsStandardOpenRgbPath(
+            @"C:\Users\x\Downloads\OpenRGB\OpenRGB.exe", @"C:\Program Files", @"C:\Program Files (x86)", @"C:\Users\x\AppData\Local"));
+        // Prefixo parecido não conta como pasta padrão.
+        Assert.False(IntegPresentation.IsStandardOpenRgbPath(
+            @"C:\Program Files\OpenRGB-falso\OpenRGB.exe", @"C:\Program Files", @"C:\Program Files (x86)", @"C:\Users\x\AppData\Local"));
+        Assert.Contains(@"C:\Users\x\Downloads\OpenRGB\OpenRGB.exe",
+            IntegPresentation.OpenRgbConfirmPrompt(@"C:\Users\x\Downloads\OpenRGB\OpenRGB.exe"));
+    }
 }
