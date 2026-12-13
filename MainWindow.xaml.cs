@@ -934,6 +934,7 @@ public partial class MainWindow : Window
         System.Windows.Automation.AutomationProperties.SetName(BtnOptimize, "RESET OTIMIZA (executar otimização)");
 
         OptResult.Text = OptimizePresentation.ResultText(mem, closeResult, CultureInfo.CurrentCulture);
+        AnnounceTerminal("Otimização concluída. " + OptResult.Text);
         History.RecordSafe("otimizacao", "Otimização executada",
             OptimizePresentation.HistorySummary(mem, closeResult, CultureInfo.CurrentCulture),
             closeResult.NotClosed.Count > 0 ? "aviso" : "sucesso",
@@ -1176,6 +1177,22 @@ public partial class MainWindow : Window
         if (!AccessibleProgress.ShouldAnnounce(lastMilestone, fraction)) return;
         lastMilestone = AccessibleProgress.Milestone(fraction);
         ProgressAnnouncer.Text = AccessibleProgress.AnnouncementText(task, fraction);
+    }
+
+    /// <summary>
+    /// Anuncia o desfecho da tarefa (conclusão, cancelamento ou falha) na
+    /// região ao vivo: os textos de status não são regiões ao vivo de
+    /// propósito, pois atualizam rápido demais e inundariam o leitor.
+    /// </summary>
+    private void AnnounceTerminal(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return;
+        if (AccessibleProgress.NeedsClear(ProgressAnnouncer.Text, text))
+        {
+            ProgressAnnouncer.Text = "";
+            Dispatcher.BeginInvoke(new Action(() => ProgressAnnouncer.Text = text));
+        }
+        else ProgressAnnouncer.Text = text;
     }
 
     /// <summary>Troca conteúdo e nome acessível do botão de ação juntos.</summary>
