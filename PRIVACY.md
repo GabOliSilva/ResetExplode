@@ -52,7 +52,9 @@ Fora dessa pasta, só o que você pedir explicitamente:
   também usam pastas `ResetExplode-*` no `%TEMP%` durante a instalação.
 - **Exportações** — relatório, histórico, preferências e CSV da sessão de
   gargalo exportados vão para onde você mandar salvar, e só existem se
-  você exportar. O CSV da sessão não leva nome de processo ou jogo. O arquivo de
+  você exportar. O CSV da sessão não leva nome de processo ou jogo. Ao
+  importar histórico, eventos futuros são rejeitados e título/resumo com
+  IP local, MAC, UUID ou caminho de outra máquina é omitido. O arquivo de
   preferências leva tema, alertas, overlay e opções de perfis de lojas;
   nunca leva chave da API, backups de restauração, caminhos de
   executáveis, programas auxiliares nem argumentos extras.
