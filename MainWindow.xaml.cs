@@ -555,8 +555,8 @@ public partial class MainWindow : Window
 
         var (ratio, text) = BottleneckAnalyzer.Balance(_gpuIdx, _cpuIdx);
         _balanceRatio = ratio;
-        BnCpuName.Text = $"CPU · {GameCatalog.ShortCpuName(_cpuName)}";
-        BnGpuName.Text = $"GPU · {GameCatalog.ShortGpuName(_gpuName)}";
+        (BnCpuName.Text, BnGpuName.Text) = BottleneckPresentation.BalanceNames(
+            GameCatalog.ShortCpuName(_cpuName), GameCatalog.ShortGpuName(_gpuName));
         BnBalanceText.Text = text;
 
         // Preferências do overlay
@@ -587,10 +587,9 @@ public partial class MainWindow : Window
         {
             BnLiveTitle.Text = BottleneckAnalyzer.Title(lim);
             BnLiveAdvice.Text = BottleneckAnalyzer.Advice(lim);
-            BnLiveGame.Text = frames != null
-                ? $"{frames.ProcessName} · {frames.Fps:0} FPS · 1% low {frames.Low1Fps:0}"
-                : "Nenhum jogo em primeiro plano (o FPS aparece quando o jogo estiver na tela)";
-            bool alert = lim is Limiter.Cpu or Limiter.Vram or Limiter.Ram or Limiter.Thermal;
+            BnLiveGame.Text = BottleneckPresentation.LiveGameText(
+                frames?.ProcessName, frames?.Fps, frames?.Low1Fps, CultureInfo.CurrentCulture);
+            bool alert = BottleneckPresentation.IsAlert(lim);
             BnLiveCard.Background = alert ? Fg : Card;
             BnLiveTitle.Foreground = alert ? Ink : Fg;
             BnLiveLabel.Foreground = BnLiveGame.Foreground = BnLiveAdvice.Foreground = alert ? Ink : Muted;
@@ -602,8 +601,9 @@ public partial class MainWindow : Window
         {
             _bnSession.Add(s);
             var el = DateTime.Now - _bnSession.Start;
-            BnSessionStatus.Text = $"Coletando… {el:m\\:ss} de {_bnSession.Duration:m\\:ss} · {_bnSession.Count} amostras · " +
-                                   (frames != null ? $"jogo detectado: {frames.ProcessName}" : "abra o jogo agora");
+            BnSessionStatus.Text = BottleneckPresentation.SessionStatus(
+                el, _bnSession.Duration, _bnSession.Count, frames?.ProcessName,
+                CultureInfo.CurrentCulture);
             if (_bnSession.Done) FinishBottleneckSession();
         }
     }
@@ -632,10 +632,11 @@ public partial class MainWindow : Window
         _bnSession = null;
         BtnBnSession.Content = "INICIAR ANÁLISE";
         BtnBnSession.Style = (Style)FindResource("PrimaryButton");
-        BnSessionStatus.Text = $"Análise concluída às {DateTime.Now:HH:mm} ({sess.Count} amostras).";
+        BnSessionStatus.Text = BottleneckPresentation.SessionDoneText(
+            DateTime.Now, sess.Count, CultureInfo.CurrentCulture);
 
         var main = sess.Main ?? Limiter.Capped;
-        BnResultTitle.Text = $"Resultado: {BottleneckAnalyzer.Title(main)}";
+        BnResultTitle.Text = BottleneckPresentation.ResultTitle(main);
         BnResultSummary.Text = BottleneckPresentation.SessionSummary(
             sess.AvgFps, sess.Avg(x => x.GpuLoad), sess.Avg(x => x.CpuTotal),
             sess.Avg(x => x.CpuMaxCore), sess.Max(x => x.VramPct), sess.Max(x => x.GpuTemp));

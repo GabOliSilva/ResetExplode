@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace ResetExplode;
 
 /// <summary>
@@ -74,6 +76,36 @@ internal static class BottleneckPresentation
         if (maxGpuTemp is double gt) parts.Add($"GPU máx. {gt:0} °C");
         return string.Join(" · ", parts);
     }
+
+    /// <summary>Limitador que merece destaque visual (alerta) no cartão ao vivo.</summary>
+    internal static bool IsAlert(Limiter limiter) =>
+        limiter is Limiter.Cpu or Limiter.Vram or Limiter.Ram or Limiter.Thermal;
+
+    /// <summary>Linha do jogo ao vivo (processo, FPS e 1% low) ou aviso sem jogo.</summary>
+    internal static string LiveGameText(
+        string? processName, double? fps, double? low1, CultureInfo culture) =>
+        processName != null && fps is double f && low1 is double l
+            ? $"{processName} · {f.ToString("0", culture)} FPS · 1% low {l.ToString("0", culture)}"
+            : "Nenhum jogo em primeiro plano (o FPS aparece quando o jogo estiver na tela)";
+
+    /// <summary>Status da coleta da sessão de análise.</summary>
+    internal static string SessionStatus(
+        TimeSpan elapsed, TimeSpan duration, int count, string? processName,
+        CultureInfo culture) =>
+        $"Coletando… {elapsed.ToString(@"m\:ss", culture)} de {duration.ToString(@"m\:ss", culture)} · {count} amostras · " +
+        (processName != null ? $"jogo detectado: {processName}" : "abra o jogo agora");
+
+    /// <summary>Status de conclusão da sessão.</summary>
+    internal static string SessionDoneText(DateTime when, int count, CultureInfo culture) =>
+        $"Análise concluída às {when.ToString("HH:mm", culture)} ({count} amostras).";
+
+    /// <summary>Título do resultado da sessão.</summary>
+    internal static string ResultTitle(Limiter main) =>
+        $"Resultado: {BottleneckRules.Title(main)}";
+
+    /// <summary>Rótulos CPU/GPU do equilíbrio.</summary>
+    internal static (string Cpu, string Gpu) BalanceNames(string cpuShort, string gpuShort) =>
+        ($"CPU · {cpuShort}", $"GPU · {gpuShort}");
 
     private static double Finite(float? v) => v is float x && float.IsFinite(x) ? x : 0;
 }
