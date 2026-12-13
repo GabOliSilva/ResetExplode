@@ -15,7 +15,7 @@ public static class NetworkTest
 {
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(30) };
 
-    private sealed record PingStat(string Name, string Address, int Sent, int Lost, double Min, double Avg, double Max, double Jitter)
+    internal sealed record PingStat(string Name, string Address, int Sent, int Lost, double Min, double Avg, double Max, double Jitter)
     {
         public double LossPct => Sent == 0 ? 0 : 100.0 * Lost / Sent;
         public bool Answered => Sent - Lost > 0;
@@ -23,7 +23,7 @@ public static class NetworkTest
             : $"média {Avg:0.#} ms · mín {Min:0.#} · máx {Max:0.#} · jitter {Jitter:0.#} ms · perda {LossPct:0.#}%";
     }
 
-    private static PingStat Stat(string name, string address, List<double> rtts, int sent)
+    internal static PingStat Stat(string name, string address, List<double> rtts, int sent)
     {
         if (rtts.Count == 0) return new PingStat(name, address, sent, sent, 0, 0, 0, 0);
         double jit = 0;
@@ -111,12 +111,54 @@ public static class NetworkTest
         return total > 0 && secs > 0 ? total * 8 / 1e6 / secs : null;
     }
 
-    private static string AdapterType(NetworkInterfaceType t) => t switch
+    internal static string AdapterType(NetworkInterfaceType t) => t switch
     {
         NetworkInterfaceType.Wireless80211 => "Wi-Fi",
         NetworkInterfaceType.Ethernet or NetworkInterfaceType.GigabitEthernet or NetworkInterfaceType.FastEthernetT => "Ethernet (cabo)",
         _ => t.ToString()
     };
+
+    /// <summary>
+    /// Veredito do diagnóstico a partir das medições: rede local instável,
+    /// perda/latência/jitter até a internet, bufferbloat, DNS lento e
+    /// download baixo. Roteador que não responde a ping, sozinho, não piora
+    /// o veredito. Não faz rede: só interpreta os números coletados.
+    /// </summary>
+    internal static (DiskVerdict Verdict, string Label, string Reasons) Analyze(
+        IReadOnlyList<PingStat> pings, double? dnsMs, double? down, double? loadedMs, string? netErr)
+    {
+        // Veredito a partir das medições já coletadas (sem rede): testável isolado.
+        var gwS = pings[0];
+        var net = pings.Skip(1).Where(p => p.Answered).ToList();
+        double netAvg = net.Count > 0 ? net.Average(p => p.Avg) : 0;
+        double netLoss = pings.Skip(1).Average(p => p.LossPct);
+        double netJit = net.Count > 0 ? net.Max(p => p.Jitter) : 0;
+        var warn = new List<string>();
+        bool bad = false;
+
+        bool lanBad = gwS.Answered && (gwS.LossPct > 2 || gwS.Avg > 30 || gwS.Jitter > 15);
+        if (lanBad) warn.Add($"A rede local está instável (roteador: {gwS.Avg:0} ms, perda {gwS.LossPct:0.#}%, jitter {gwS.Jitter:0} ms). Se for Wi-Fi, aproxime-se do roteador ou use cabo.");
+        if (!gwS.Answered) warn.Add("O roteador não responde a ping (alguns modelos bloqueiam). Isso por si só não é problema.");
+        if (net.Count == 0) { bad = true; warn.Add("Nenhum dos servidores da internet respondeu: sem acesso à internet ou ping bloqueado pela rede."); }
+        else
+        {
+            if (netLoss > 5 || netAvg > 150) bad = true;
+            if (netLoss > 1) warn.Add($"Há perda de pacotes até a internet ({netLoss:0.#}%). {(lanBad ? "Provavelmente vem da rede local." : "Como o roteador está bem, o problema deve estar na linha ou no provedor.")}");
+            if (netAvg > 80) warn.Add($"Latência alta até a internet ({netAvg:0} ms).{(lanBad ? "" : " O roteador responde bem, então o atraso vem do provedor.")}");
+            if (netJit > 20) warn.Add($"O jitter está alto ({netJit:0} ms): a latência oscila, o que causa engasgos em jogos online.");
+        }
+        if (loadedMs != null && net.Count > 0 && loadedMs - net.Min(p => p.Avg) > 100)
+            warn.Add($"A latência sobe para {loadedMs:0} ms quando a conexão está cheia (bufferbloat). Ative SQM/QoS no roteador ou limite a velocidade a ~90%.");
+        if (dnsMs > 150) warn.Add($"O DNS demorou {dnsMs:0} ms. Trocar para 1.1.1.1 ou 8.8.8.8 pode acelerar o carregamento de sites.");
+        if (down is < 10) warn.Add($"Download baixo ({down:0.#} Mbps) para jogos, streaming e atualizações.");
+        if (netErr != null && down == null) warn.Add("Não foi possível medir a velocidade (speed.cloudflare.com inacessível ou bloqueado).");
+
+        var verdict = bad ? DiskVerdict.Critical : warn.Any(w => !w.StartsWith("O roteador não responde")) ? DiskVerdict.Warning : DiskVerdict.Good;
+        string label = verdict switch { DiskVerdict.Critical => "RUIM", DiskVerdict.Warning => "ATENÇÃO", _ => "ESTÁVEL" };
+        string reasons = warn.Count > 0 ? string.Join(" ", warn)
+            : "Latência baixa, sem perda de pacotes e sem sinais de bufferbloat. Se o jogo ainda engasga, o problema provavelmente não é a conexão: veja o Gargalo e as temperaturas.";
+        return (verdict, label, reasons);
+    }
 
     public static async Task<List<DiskHealthCard>> Run(Action<string, double> progress, CancellationToken ct)
     {
@@ -191,36 +233,7 @@ public static class NetworkTest
 
         progress("Analisando…", 0.95);
 
-        // ---- Veredito ----
-        var gwS = pings[0];
-        var net = pings.Skip(1).Where(p => p.Answered).ToList();
-        double netAvg = net.Count > 0 ? net.Average(p => p.Avg) : 0;
-        double netLoss = pings.Skip(1).Average(p => p.LossPct);
-        double netJit = net.Count > 0 ? net.Max(p => p.Jitter) : 0;
-        var warn = new List<string>();
-        bool bad = false;
-
-        bool lanBad = gwS.Answered && (gwS.LossPct > 2 || gwS.Avg > 30 || gwS.Jitter > 15);
-        if (lanBad) warn.Add($"A rede local está instável (roteador: {gwS.Avg:0} ms, perda {gwS.LossPct:0.#}%, jitter {gwS.Jitter:0} ms). Se for Wi-Fi, aproxime-se do roteador ou use cabo.");
-        if (!gwS.Answered) warn.Add("O roteador não responde a ping (alguns modelos bloqueiam). Isso por si só não é problema.");
-        if (net.Count == 0) { bad = true; warn.Add("Nenhum dos servidores da internet respondeu: sem acesso à internet ou ping bloqueado pela rede."); }
-        else
-        {
-            if (netLoss > 5 || netAvg > 150) bad = true;
-            if (netLoss > 1) warn.Add($"Há perda de pacotes até a internet ({netLoss:0.#}%). {(lanBad ? "Provavelmente vem da rede local." : "Como o roteador está bem, o problema deve estar na linha ou no provedor.")}");
-            if (netAvg > 80) warn.Add($"Latência alta até a internet ({netAvg:0} ms).{(lanBad ? "" : " O roteador responde bem, então o atraso vem do provedor.")}");
-            if (netJit > 20) warn.Add($"O jitter está alto ({netJit:0} ms): a latência oscila, o que causa engasgos em jogos online.");
-        }
-        if (loadedMs != null && net.Count > 0 && loadedMs - net.Min(p => p.Avg) > 100)
-            warn.Add($"A latência sobe para {loadedMs:0} ms quando a conexão está cheia (bufferbloat). Ative SQM/QoS no roteador ou limite a velocidade a ~90%.");
-        if (dnsMs > 150) warn.Add($"O DNS demorou {dnsMs:0} ms. Trocar para 1.1.1.1 ou 8.8.8.8 pode acelerar o carregamento de sites.");
-        if (down is < 10) warn.Add($"Download baixo ({down:0.#} Mbps) para jogos, streaming e atualizações.");
-        if (netErr != null && down == null) warn.Add("Não foi possível medir a velocidade (speed.cloudflare.com inacessível ou bloqueado).");
-
-        var verdict = bad ? DiskVerdict.Critical : warn.Any(w => !w.StartsWith("O roteador não responde")) ? DiskVerdict.Warning : DiskVerdict.Good;
-        string label = verdict switch { DiskVerdict.Critical => "RUIM", DiskVerdict.Warning => "ATENÇÃO", _ => "ESTÁVEL" };
-        string reasons = warn.Count > 0 ? string.Join(" ", warn)
-            : "Latência baixa, sem perda de pacotes e sem sinais de bufferbloat. Se o jogo ainda engasga, o problema provavelmente não é a conexão: veja o Gargalo e as temperaturas.";
+        var (verdict, label, reasons) = Analyze(pings, dnsMs, down, loadedMs, netErr);
 
         var m = new List<KeyValuePair<string, string>>();
         foreach (var p in pings) m.Add(new($"{p.Name} ({p.Address})", p.Text));
@@ -240,3 +253,4 @@ public static class NetworkTest
         } };
     }
 }
+

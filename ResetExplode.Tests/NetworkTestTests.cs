@@ -1,0 +1,137 @@
+using System.Globalization;
+using System.Net.NetworkInformation;
+using Xunit;
+
+namespace ResetExplode.Tests;
+
+/// <summary>
+/// Diagnóstico de rede sem rede: estatística de ping (perda/jitter/texto),
+/// tipo de adaptador e o veredito Analyze sobre medições já coletadas.
+/// Cultura fixada pelos decimais nos textos.
+/// </summary>
+public sealed class NetworkTestTests : IDisposable
+{
+    private readonly CultureInfo _previous = CultureInfo.CurrentCulture;
+
+    public NetworkTestTests() => CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+
+    public void Dispose() => CultureInfo.CurrentCulture = _previous;
+
+    private static NetworkTest.PingStat Ping(double avg, double jitter = 1, int lost = 0) =>
+        new("alvo", "1.1.1.1", Sent: 30, Lost: lost, Min: avg, Avg: avg, Max: avg, Jitter: jitter);
+
+    private static NetworkTest.PingStat[] Pings(
+        NetworkTest.PingStat gateway, NetworkTest.PingStat net) =>
+        new[] { gateway, net, net };
+
+    private static (DiskVerdict Verdict, string Label, string Reasons) Analyze(
+        NetworkTest.PingStat[] pings, double? dnsMs = 20, double? down = 200,
+        double? loadedMs = null, string? netErr = null) =>
+        NetworkTest.Analyze(pings, dnsMs, down, loadedMs, netErr);
+
+    [Fact]
+    public void Stat_SemResposta_PerdaTotal()
+    {
+        var stat = NetworkTest.Stat("Roteador", "192.168.0.1", new List<double>(), sent: 30);
+        Assert.False(stat.Answered);
+        Assert.Equal(100, stat.LossPct);
+        Assert.Equal("não responde", stat.Text);
+    }
+
+    [Fact]
+    public void Stat_CalculaMediaJitterEPerda()
+    {
+        var stat = NetworkTest.Stat("Internet", "1.1.1.1",
+            new List<double> { 10, 12, 11 }, sent: 5);
+        Assert.True(stat.Answered);
+        Assert.Equal(2, stat.Lost);
+        Assert.Equal(40, stat.LossPct);
+        Assert.Equal(10, stat.Min);
+        Assert.Equal(11, stat.Avg);
+        Assert.Equal(12, stat.Max);
+        Assert.Equal(1.5, stat.Jitter);
+        Assert.Equal("média 11 ms · mín 10 · máx 12 · jitter 1.5 ms · perda 40%", stat.Text);
+
+        var single = NetworkTest.Stat("Internet", "1.1.1.1", new List<double> { 7 }, sent: 1);
+        Assert.Equal(0, single.Jitter);
+        Assert.Equal(0, single.LossPct);
+    }
+
+    [Theory]
+    [InlineData(NetworkInterfaceType.Wireless80211, "Wi-Fi")]
+    [InlineData(NetworkInterfaceType.Ethernet, "Ethernet (cabo)")]
+    [InlineData(NetworkInterfaceType.GigabitEthernet, "Ethernet (cabo)")]
+    [InlineData(NetworkInterfaceType.Loopback, "Loopback")]
+    public void AdapterType_Nomes(NetworkInterfaceType type, string expected) =>
+        Assert.Equal(expected, NetworkTest.AdapterType(type));
+
+    [Fact]
+    public void Analyze_RedeSaudavel_Estavel()
+    {
+        var result = Analyze(Pings(Ping(2), Ping(20)));
+        Assert.Equal(DiskVerdict.Good, result.Verdict);
+        Assert.Equal("ESTÁVEL", result.Label);
+        Assert.Contains("Latência baixa", result.Reasons);
+    }
+
+    [Fact]
+    public void Analyze_RoteadorSemPing_SozinhoNaoPiora()
+    {
+        var result = Analyze(Pings(Ping(0, lost: 30), Ping(20)));
+        Assert.Equal(DiskVerdict.Good, result.Verdict);
+        Assert.Contains("não responde a ping", result.Reasons);
+    }
+
+    [Fact]
+    public void Analyze_SemInternet_Ruim()
+    {
+        var result = Analyze(Pings(Ping(2), Ping(0, lost: 30)));
+        Assert.Equal(DiskVerdict.Critical, result.Verdict);
+        Assert.Equal("RUIM", result.Label);
+    }
+
+    [Fact]
+    public void Analyze_PerdaOuLatenciaExtrema_Ruim()
+    {
+        Assert.Equal(DiskVerdict.Critical,
+            Analyze(Pings(Ping(2), Ping(20, lost: 3))).Verdict);        // 10% de perda
+        Assert.Equal(DiskVerdict.Critical,
+            Analyze(Pings(Ping(2), Ping(200))).Verdict);                // média > 150 ms
+    }
+
+    [Fact]
+    public void Analyze_LatenciaAltaJitterERedeLocal_Atencao()
+    {
+        var latencia = Analyze(Pings(Ping(2), Ping(100)));
+        Assert.Equal(DiskVerdict.Warning, latencia.Verdict);
+        Assert.Contains("Latência alta", latencia.Reasons);
+
+        var jitter = Analyze(Pings(Ping(2), Ping(20, jitter: 30)));
+        Assert.Equal(DiskVerdict.Warning, jitter.Verdict);
+        Assert.Contains("jitter está alto", jitter.Reasons);
+
+        var local = Analyze(Pings(Ping(50), Ping(20)));
+        Assert.Equal(DiskVerdict.Warning, local.Verdict);
+        Assert.Contains("rede local está instável", local.Reasons);
+    }
+
+    [Fact]
+    public void Analyze_BufferbloatDnsEDownload_Atencao()
+    {
+        var bufferbloat = Analyze(Pings(Ping(2), Ping(20)), loadedMs: 200);
+        Assert.Equal(DiskVerdict.Warning, bufferbloat.Verdict);
+        Assert.Contains("bufferbloat", bufferbloat.Reasons);
+
+        var dns = Analyze(Pings(Ping(2), Ping(20)), dnsMs: 200);
+        Assert.Equal(DiskVerdict.Warning, dns.Verdict);
+        Assert.Contains("DNS demorou", dns.Reasons);
+
+        var download = Analyze(Pings(Ping(2), Ping(20)), down: 5);
+        Assert.Equal(DiskVerdict.Warning, download.Verdict);
+        Assert.Contains("Download baixo", download.Reasons);
+
+        var semMedir = Analyze(Pings(Ping(2), Ping(20)), down: null, netErr: "bloqueado");
+        Assert.Equal(DiskVerdict.Warning, semMedir.Verdict);
+        Assert.Contains("Não foi possível medir a velocidade", semMedir.Reasons);
+    }
+}
