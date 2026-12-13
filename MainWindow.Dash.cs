@@ -60,7 +60,7 @@ public partial class MainWindow
 
     private void CollectDashSample()
     {
-        _dash.Add(new DashSample(_monitor.CpuTemperature, MainGpuTemp(), _monitor.CpuLoad, MainGpuLoad(), _monitor.CpuPower, MainGpuPower()));
+        _dash.Add(new DashSample(CpuTempEfetiva, MainGpuTemp(), _monitor.CpuLoad, MainGpuLoad(), CpuPowerEfetiva, MainGpuPower()));
         if (_dash.Count > DashMax) _dash.RemoveAt(0);
         if (PageDash.IsVisible) UpdateDashboard(full: false);
     }
