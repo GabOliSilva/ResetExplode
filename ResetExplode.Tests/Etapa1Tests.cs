@@ -155,10 +155,12 @@ public sealed class HelperPipeTests
     {
         string pipe = "ResetExplode.S46." + Guid.NewGuid().ToString("N");
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
-        Task<string> server = global::ResetExplode.Helper.HelperPipe.ServeOnceAsync(pipe, Key, cts.Token);
+        var server = global::ResetExplode.Helper.HelperPipe.ServeOnceAsync(pipe, Key, cts.Token);
         string reply = await global::ResetExplode.Helper.HelperPipe.SendAsync(pipe, Key, "Ping", cts.Token);
         Assert.Equal("pong", reply);
-        Assert.Equal("pong", await server);
+        var (serverReply, clientPid) = await server;
+        Assert.Equal("pong", serverReply);
+        Assert.Equal((uint)Environment.ProcessId, clientPid);
     }
 }
 
