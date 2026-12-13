@@ -23,7 +23,7 @@ public static class BatteryInfo
                 o.Dispose();
             }
         }
-        catch { }
+        catch (Exception ex) { AppLog.WarnOnce("bateria", "Falha ao ler dados de bateria/energia (WMI).", ex); }
         return list;
     }
 
