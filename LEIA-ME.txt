@@ -43,6 +43,10 @@ COMO USAR
   diferentes de 100% ainda estão em validação.
 
 OBSERVAÇÕES
+- Em teste (use com atenção e confira o resultado): RESET INTEGRAÇÃO
+  (iluminação), RESET DRIVER e RESET JOGOS ainda estão em validação em
+  mais hardware; se algo falhar, o programa registra o motivo e não
+  insiste sozinho.
 - Placas NVIDIA mostram mais detalhes (VBIOS, limites de energia, CUDA).
 - Configurações e histórico ficam em %AppData%\ResetExplode (não vão junto com o .exe).
 - Use os stress tests com o limite de temperatura ligado e boa ventilação.
