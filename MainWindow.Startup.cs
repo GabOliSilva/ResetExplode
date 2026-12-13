@@ -14,11 +14,9 @@ public partial class MainWindow
 
         StartupList.ItemsSource = list;
         int on = list.Count(e => e.Enabled);
-        StartupSummary.Text = list.Count == 0 ? "NENHUM PROGRAMA NA INICIALIZAÇÃO"
-                            : $"{list.Count} PROGRAMAS · {on} ATIVADOS · {list.Count - on} DESATIVADOS";
+        StartupSummary.Text = StartupPresentation.Summary(list.Count, on);
         BtnStartupRestore.IsEnabled = _settings.StartupRemoved.Count > 0;
-        BtnStartupRestore.Content = _settings.StartupRemoved.Count > 0
-            ? $"RESTAURAR REMOVIDOS ({_settings.StartupRemoved.Count})" : "RESTAURAR REMOVIDOS";
+        BtnStartupRestore.Content = StartupPresentation.RestoreLabel(_settings.StartupRemoved.Count);
     }
 
     private void BtnStartupScan_Click(object sender, RoutedEventArgs e)
@@ -35,7 +33,7 @@ public partial class MainWindow
         try
         {
             StartupManager.SetEnabled(item, turnOn);
-            StartupResult.Text = $"{item.Name}: {(turnOn ? "ativado" : "desativado")}. Vale na próxima inicialização do Windows.";
+            StartupResult.Text = StartupPresentation.ToggleResult(item.Name, turnOn);
         }
         catch (Exception ex) { StartupResult.Text = $"{item.Name}: falhou ({ex.Message})."; }
         ScanStartup();
