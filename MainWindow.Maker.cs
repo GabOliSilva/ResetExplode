@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Windows;
 
 namespace ResetExplode;
@@ -19,7 +19,9 @@ public partial class MainWindow
     private void MakerBusy(bool busy, string? status = null)
     {
         _makerBusy = busy;
-        BtnMakerScan.IsEnabled = BtnMakerBundleAll.IsEnabled = BtnMakerIde.IsEnabled = !busy;
+        SetEnabledKeepingFocus(BtnMakerScan, !busy);
+        SetEnabledKeepingFocus(BtnMakerBundleAll, !busy);
+        SetEnabledKeepingFocus(BtnMakerIde, !busy);
         if (status != null) MakerStatus.Text = status;
     }
 

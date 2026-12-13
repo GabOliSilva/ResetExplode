@@ -923,13 +923,13 @@ public partial class MainWindow : Window
                                 "RESET OTIMIZA", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (r != MessageBoxResult.Yes) return;
 
-        BtnOptimize.IsEnabled = false;
+        DisableKeepingFocus(BtnOptimize);
         BtnOptimize.Content = "OTIMIZANDO…";
         System.Windows.Automation.AutomationProperties.SetName(BtnOptimize, "OTIMIZANDO (otimização em andamento)");
         OptResult.Text = "";
         var closeResult = await Task.Run(() => Optimizer.CloseApps(toClose));
         var mem = await Task.Run(Optimizer.CleanMemory); // depois de fechar, para contar a memória liberada por eles também
-        BtnOptimize.IsEnabled = true;
+        EnableRestoringFocus(BtnOptimize);
         BtnOptimize.Content = "RESET OTIMIZA";
         System.Windows.Automation.AutomationProperties.SetName(BtnOptimize, "RESET OTIMIZA (executar otimização)");
 
@@ -1043,10 +1043,10 @@ public partial class MainWindow : Window
             "RESET MAKER", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (r != MessageBoxResult.Yes) return;
 
-        BtnUsbRemove.IsEnabled = false;
+        DisableKeepingFocus(BtnUsbRemove);
         UsbResult.Text = "Removendo…";
         var (removed, failed) = await Task.Run(() => UsbCleaner.Remove(sel.Select(d => d.InstanceId)));
-        BtnUsbRemove.IsEnabled = true;
+        EnableRestoringFocus(BtnUsbRemove);
         UsbResult.Text = UsbPresentation.RemoveResult(removed, failed);
         ScanUsb();
     }
@@ -1193,6 +1193,29 @@ public partial class MainWindow : Window
             Dispatcher.BeginInvoke(new Action(() => ProgressAnnouncer.Text = text));
         }
         else ProgressAnnouncer.Text = text;
+    }
+
+    private readonly HashSet<FrameworkElement> _focusToRestore = new();
+
+    /// <summary>Desabilita lembrando se o foco de teclado estava dentro.</summary>
+    private void DisableKeepingFocus(FrameworkElement element)
+    {
+        if (element.IsKeyboardFocusWithin) _focusToRestore.Add(element);
+        element.IsEnabled = false;
+    }
+
+    /// <summary>Reabilita e devolve o foco a quem o tinha ao desabilitar.</summary>
+    private void EnableRestoringFocus(FrameworkElement element)
+    {
+        element.IsEnabled = true;
+        if (AccessibleProgress.ShouldRestoreFocus(_focusToRestore.Remove(element), element.IsEnabled))
+            element.Focus();
+    }
+
+    private void SetEnabledKeepingFocus(FrameworkElement element, bool enabled)
+    {
+        if (enabled) EnableRestoringFocus(element);
+        else DisableKeepingFocus(element);
     }
 
     /// <summary>Troca conteúdo e nome acessível do botão de ação juntos.</summary>

@@ -143,7 +143,7 @@ public partial class MainWindow
         string ext = Path.GetExtension(path);
         string format = DiskPresentation.ReportFormat(ext);
 
-        BtnReport.IsEnabled = false;
+        DisableKeepingFocus(BtnReport);
         BtnReport.Content = "GERANDO…";
         try
         {
@@ -184,7 +184,7 @@ public partial class MainWindow
         finally
         {
             BtnReport.Content = "EXPORTAR RELATÓRIO";
-            BtnReport.IsEnabled = true;
+            EnableRestoringFocus(BtnReport);
         }
     }
 

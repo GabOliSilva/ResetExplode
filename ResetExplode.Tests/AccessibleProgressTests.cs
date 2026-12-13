@@ -75,6 +75,14 @@ public sealed class AccessibleProgressTests
     public void TerminalRepetido_PrecisaLimparParaSerRelido(string? previous, string? next, bool expected) =>
         Assert.Equal(expected, AccessibleProgress.NeedsClear(previous, next));
 
+    [Theory]
+    [InlineData(true, true, true)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    [InlineData(false, false, false)]
+    public void Foco_SoVoltaParaQuemTinhaAoDesabilitar(bool wasFocused, bool nowEnabled, bool expected) =>
+        Assert.Equal(expected, AccessibleProgress.ShouldRestoreFocus(wasFocused, nowEnabled));
+
     [Fact]
     public void Anuncio_SoEmMarcoNovoSemSpam()
     {
