@@ -219,11 +219,11 @@ public sealed class DistributionTests
         // mesmo commit repara (asset estranho fora, --clobber) em vez de
         // no-op; pos-publicacao confere alvo e assets; release de tag
         // parcial e reparada e a tag precisa apontar para o commit do job.
-        Assert.Contains("release not found", publicar);
-        Assert.Contains("git/refs/tags/latest", publicar);
-        Assert.Contains("ja aponta para este commit; conferindo e reparando", publicar);
-        Assert.Contains("delete-asset latest", publicar);
-        Assert.Contains("delete-asset $env:GITHUB_REF_NAME", publicar);
+        Assert.Contains("release not found", Ler("scripts", "distribuicao", "publicar-release.ps1"));
+        Assert.Contains("git/refs/tags/latest", Ler("scripts", "distribuicao", "publicar-release.ps1"));
+        Assert.Contains("ja aponta para este commit; conferindo e reparando", Ler("scripts", "distribuicao", "publicar-release.ps1"));
+        Assert.Contains("delete-asset latest", Ler("scripts", "distribuicao", "publicar-release.ps1"));
+        Assert.Contains("delete-asset $RefName", Ler("scripts", "distribuicao", "publicar-release.ps1"));
         // SBOM descreve o runtime .NET embutido (deps.json dos publishes),
         // nao so os pacotes NuGet do lockfile.
         Assert.Contains("runtimepack.Microsoft.NETCore.App", Ler("scripts", "distribuicao", "verificar-pacotes.ps1"));
@@ -235,10 +235,10 @@ public sealed class DistributionTests
         // SBOM lista os drivers seriais embutidos com hash do manifesto.
         Assert.Contains("Drivers/SHA256SUMS.txt", Ler("scripts", "distribuicao", "gerar-sbom.ps1"));
         Assert.Contains("CONTAINS", Ler("scripts", "distribuicao", "gerar-sbom.ps1"));
-        Assert.Contains("git/ref/tags/$env:GITHUB_REF_NAME", publicar);
-        Assert.Contains("targetCommitish", publicar);
-        Assert.Contains("upload $env:GITHUB_REF_NAME", publicar);
-        Assert.Contains("--clobber", publicar);
+        Assert.Contains("git/ref/tags/$RefName", Ler("scripts", "distribuicao", "publicar-release.ps1"));
+        Assert.Contains("targetCommitish", Ler("scripts", "distribuicao", "publicar-release.ps1"));
+        Assert.Contains("upload $RefName", Ler("scripts", "distribuicao", "publicar-release.ps1"));
+        Assert.Contains("--clobber", Ler("scripts", "distribuicao", "publicar-release.ps1"));
     }
 
     [Fact]
