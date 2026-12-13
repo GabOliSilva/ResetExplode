@@ -162,7 +162,12 @@ public partial class MainWindow
             LChkGpu.IsChecked == true, LChkFso.IsChecked == true,
             CheckedTag(LModePanel), CheckedTag(LResPanel), CheckedTag(LHzPanel),
             CheckedTag(LStylePanel), LExtra.Text);
-        try { _settings.Save(); } catch { }
+        try
+        {
+            _settings.Save();
+            AppLog.ClearWarnOnce("config", "Falha ao salvar o perfil do jogo.");
+        }
+        catch (Exception ex) { AppLog.WarnOnce("config", "Falha ao salvar o perfil do jogo.", ex); }
         UpdateLauncherPreview();
     }
 

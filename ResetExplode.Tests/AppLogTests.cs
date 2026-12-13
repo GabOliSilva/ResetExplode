@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -42,6 +42,17 @@ public sealed class AppLogTests
     {
         var line = AppLog.FormatLine(When, "INFO", null, null, null);
         Assert.Equal("2026-12-13T05:30:15.250-03:00 [INFO] [] ", line);
+    }
+
+    [Fact]
+    public void WarnOnce_SoPrimeiraVezPorChave()
+    {
+        var warned = new HashSet<string>();
+        Assert.True(AppLog.TryMarkWarned(warned, "config\nFalha ao salvar o perfil do jogo."));
+        Assert.False(AppLog.TryMarkWarned(warned, "config\nFalha ao salvar o perfil do jogo."));
+        Assert.True(AppLog.TryMarkWarned(warned, "config\nOutra falha."));
+        warned.Remove("config\nFalha ao salvar o perfil do jogo.");
+        Assert.True(AppLog.TryMarkWarned(warned, "config\nFalha ao salvar o perfil do jogo."));
     }
 
     [Fact]
