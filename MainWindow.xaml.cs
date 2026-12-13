@@ -14,6 +14,10 @@ namespace ResetExplode;
 public partial class MainWindow : Window
 {
     private readonly SensorMonitor _monitor;
+    private float? _helperCpuTemp;
+    private float? _helperCpuPower;
+    private float? CpuTempEfetiva => _monitor.CpuTemperature ?? _helperCpuTemp;
+    private float? CpuPowerEfetiva => _monitor.CpuPower ?? _helperCpuPower;
     private readonly DispatcherTimer _timer;
     private readonly ICollectionView _view;
     private string? _category;   // filtro por chip (null = todos)
@@ -215,10 +219,25 @@ public partial class MainWindow : Window
             // App sem elevacao (I-1): quem le e o Helper elevado sob demanda.
             using var cts = new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(30));
             string? resposta = await HelperClient.RequestAsync("ReadCpuSensors", cts.Token);
-            MessageBox.Show(resposta == null
-                ? "O Helper nao respondeu (UAC recusado ou Helper ausente). Sensores seguem indisponiveis, sem inventar valor."
-                : "Sensores da CPU via Helper:\n\n" + resposta.Replace(";", "\n"),
-                "RESET EXPLODE", MessageBoxButton.OK, MessageBoxImage.Information);
+            if (resposta == null)
+            {
+                MessageBox.Show("O Helper nao respondeu (UAC recusado ou Helper ausente). Sensores seguem indisponiveis, sem inventar valor.",
+                    "RESET EXPLODE", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+            foreach (string item in resposta.Split(';'))
+            {
+                string[] kv = item.Split('=', 2);
+                if (kv.Length != 2) continue;
+                string numero = kv[1].TrimEnd('C', 'W', '%');
+                if (!float.TryParse(numero, System.Globalization.NumberStyles.Float,
+                        System.Globalization.CultureInfo.InvariantCulture, out float valor))
+                    continue;
+                if (kv[0].Contains("tdie") || kv[0].Contains("tctl")) _helperCpuTemp = valor;
+                if (kv[0].Contains("package")) _helperCpuPower = valor;
+            }
+            CpuSensorWarn.Visibility = Visibility.Collapsed;
+            UpdateDashComponents();
             return;
         }
         if (p != SensorMonitor.CpuSensorProblem.PawnIOMissing)
