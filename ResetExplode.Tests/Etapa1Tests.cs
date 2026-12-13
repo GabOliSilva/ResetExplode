@@ -177,3 +177,28 @@ public sealed class HelperPipeSecurityTests
         Assert.DoesNotContain(";;;LW)", sddl); // rotulo Low, nunca
     }
 }
+
+public sealed class ClientIdentityTests
+{
+    [Fact]
+    public void Resolve_ProcessoAtual_DevolveCaminhoEHash()
+    {
+        var identity = global::ResetExplode.Helper.ClientIdentity.Resolve(
+            (uint)Environment.ProcessId);
+        Assert.NotNull(identity);
+        Assert.True(File.Exists(identity!.ExecutablePath));
+        Assert.Equal(64, identity.Sha256Hex.Length);
+        Assert.True(global::ResetExplode.Helper.ClientIdentity.Matches(
+            identity, identity.ExecutablePath, identity.Sha256Hex));
+        Assert.False(global::ResetExplode.Helper.ClientIdentity.Matches(
+            identity, identity.ExecutablePath, new string('0', 64)));
+    }
+
+    [Fact]
+    public void Resolve_PidInvalido_Rejeita()
+    {
+        Assert.Null(global::ResetExplode.Helper.ClientIdentity.Resolve(0));
+        Assert.False(global::ResetExplode.Helper.ClientIdentity.Matches(
+            null, "C:\\app.exe", new string('0', 64)));
+    }
+}
