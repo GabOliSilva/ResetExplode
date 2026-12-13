@@ -55,6 +55,10 @@ public sealed class PrivacyTests
             string source = File.ReadAllText(file).Replace(@"\.", ".");
             foreach (Match m in Regex.Matches(source, @"https?://([a-z0-9.-]+)"))
                 hosts.Add(m.Groups[1].Value.TrimEnd('.').ToLowerInvariant());
+            // Host de allowlist sem esquema na URL (Host.Equals) é contato
+            // de rede do mesmo jeito: entra no inventário também.
+            foreach (Match m in Regex.Matches(source, "Host\\.Equals\\(\"([a-z0-9.-]+)\""))
+                hosts.Add(m.Groups[1].Value.TrimEnd('.').ToLowerInvariant());
         }
         Assert.NotEmpty(hosts);
         // Host exato: subdomínio novo (ex.: outro host de download) precisa

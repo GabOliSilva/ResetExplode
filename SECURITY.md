@@ -1,4 +1,4 @@
-# Política de segurança
+﻿# Política de segurança
 
 Obrigado por ajudar a manter o RESET EXPLODE seguro. O programa abre sem elevação (asInvoker) e só pede
 administrador sob demanda, nas ações que mexem em drivers, serviços e configurações do Windows — por isso
@@ -36,7 +36,7 @@ retroativa: a correção sai numa nova versão mais recente.
 O executável ainda **não é assinado digitalmente** e usa funções administrativas do Windows (sensores, drivers, ajustes de
 sistema), o que pode gerar falsos positivos em alguns antivírus. Para conferir o arquivo que você baixou, compare o hash
 SHA-256 do arquivo baixado (`Get-FileHash .\ResetExplode.exe` ou `Get-FileHash .\ResetExplode.zip`) com o
-`SHA256SUMS.txt` anexado à release, que traz o hash dos exes e dos zips. A release também traz `sbom.spdx.json` e atestação de proveniência do GitHub Actions, verificável com `gh attestation verify <arquivo> --repo GabOliSilva/ResetExplode`. O código-fonte completo está neste repositório.
+`SHA256SUMS.txt` anexado à release, que traz o hash dos exes, dos zips e do `sbom.spdx.json`. A release também traz `sbom.spdx.json` e atestação de proveniência do GitHub Actions, verificável com `gh attestation verify <arquivo> --repo GabOliSilva/ResetExplode`. O código-fonte completo está neste repositório.
 
 ## Privacidade
 
