@@ -129,9 +129,16 @@ public sealed class HistoryStore
         HistoryFile? file = JsonSerializer.Deserialize<HistoryFile>(File.ReadAllText(path));
         if (file == null || file.Version != SchemaVersion || file.Events == null)
             throw new InvalidDataException("Versão ou estrutura de histórico inválida.");
+        // Arquivo editado à mão pode trazer campos nulos, categoria/severidade
+        // fora das listas, métricas inválidas e Id repetido: saneia na leitura
+        // com as mesmas regras do Append, mantendo o evento mais recente de
+        // cada Id, em vez de derrubar quem consome o histórico.
         return file.Events
             .Where(e => e != null && !string.IsNullOrWhiteSpace(e.Id))
-            .OrderByDescending(e => e.TimestampUtc).Take(MaxEvents)
+            .Select(SanitizeLoaded)
+            .OrderByDescending(e => e.TimestampUtc)
+            .DistinctBy(e => e.Id, StringComparer.OrdinalIgnoreCase)
+            .Take(MaxEvents)
             .OrderBy(e => e.TimestampUtc).ToList();
     }
 
@@ -161,6 +168,15 @@ public sealed class HistoryStore
             if (File.Exists(temp)) File.Delete(temp);
         }
     }
+
+    private static HistoryEvent SanitizeLoaded(HistoryEvent e) => new(
+        e.Id.Trim(),
+        e.TimestampUtc.ToUniversalTime(),
+        Normalize(e.Category, Categories, "sistema"),
+        Truncate(e.Title, 120),
+        Truncate(e.Summary, 500),
+        Normalize(e.Severity, Severities, "info"),
+        SanitizeMetrics(e.Metrics));
 
     private static string Normalize(string? value, HashSet<string> allowed, string fallback) =>
         value != null && allowed.Contains(value.Trim()) ? value.Trim().ToLowerInvariant() : fallback;
@@ -230,3 +246,4 @@ public static class History
         }
     }
 }
+
