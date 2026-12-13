@@ -20,6 +20,8 @@ public partial class MainWindow
             all.Count, shown.Count, _historyCategory, History.LoadWarningSafe);
         HistoryList.ItemsSource = HistoryPresentation.Rows(shown);
         RecommendationList.ItemsSource = RecommendationEngine.Build(all);
+        ComparisonList.ItemsSource = HistoryPresentation.ComparisonRows(
+            HistoryComparison.CompareAll(all, DateTimeOffset.UtcNow));
     }
 
     private void HistoryFilter_Click(object sender, RoutedEventArgs e)

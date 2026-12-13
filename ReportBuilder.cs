@@ -25,6 +25,7 @@ public sealed class ReportData
     public List<ReportDisk> Network { get; init; } = new();
     public List<ReportSensor> Sensors { get; init; } = new();
     public List<ReportBench> Benchmarks { get; init; } = new();
+    public List<MetricComparison> Comparisons { get; init; } = new();
 }
 
 /// <summary>Gera o relatório em HTML (arquivo único, abre em qualquer navegador) ou JSON. Números de série ficam de fora.</summary>
@@ -98,6 +99,13 @@ public static class ReportBuilder
             Clean(x.Value), Clean(x.Min), Clean(x.Max))).ToList(),
         Benchmarks = (d.Benchmarks ?? new()).Select(x => new ReportBench(
             x.Date, Clean(x.Test), Clean(x.Summary))).ToList(),
+        Comparisons = (d.Comparisons ?? new())
+            .Where(x => x != null && double.IsFinite(x.Current) &&
+                        double.IsFinite(x.MedianPrevious) &&
+                        !HasSensitiveValue(x.Key) &&
+                        !HistoryStore.ContainsLocalPath(x.Key))
+            .Select(x => x with { Key = Clean(x.Key), Title = Clean(x.Title) })
+            .ToList(),
     };
 
     public static ReportNode? ToNode(InfoNode n)
@@ -141,6 +149,13 @@ public static class ReportBuilder
         foreach (ReportBench bench in d.Benchmarks)
             sb.AppendLine(string.Join(",", Q("benchmark"), Q(bench.Test), Q(bench.Summary), Q(""), Q(""), Q(""),
                 Q(bench.Date.ToString("s"))));
+        foreach (MetricComparison cmp in d.Comparisons)
+            sb.AppendLine(string.Join(",", Q("comparacao"), Q(cmp.Key),
+                Q(cmp.Title + (cmp.LowerIsBetter ? " (menor é melhor)" : " (maior é melhor)")),
+                Q(cmp.Current.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)),
+                Q(cmp.MedianPrevious.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)),
+                Q(cmp.DeltaPercent.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)),
+                Q(cmp.TimestampUtc.ToString("s"))));
         return sb.ToString();
     }
 
@@ -168,6 +183,19 @@ public static class ReportBuilder
         rede = d.Network.Select(x => new { x.Name, x.Details, estado = x.Verdict, x.Reasons, metricas = Metrics(x.Metrics) }),
         sensores = d.Sensors,
         benchmarks = d.Benchmarks,
+        comparacoes = d.Comparisons.Select(x => new
+        {
+            chave = x.Key,
+            titulo = x.Title,
+            atual = x.Current,
+            anterior = x.Previous,
+            mediana_anterior = x.MedianPrevious,
+            amostras_anteriores = x.PreviousSamples,
+            variacao_percentual = x.DeltaPercent,
+            menor_e_melhor = x.LowerIsBetter,
+            data = x.TimestampUtc.ToString("s"),
+            data_anterior = x.PreviousTimestampUtc.ToString("s"),
+        }),
         }, new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
     }
 
@@ -246,6 +274,17 @@ public static class ReportBuilder
             sb.Append("<section><h2>Benchmarks e testes recentes</h2><div class=\"card\"><table><tr><th>Data</th><th>Teste</th><th>Resultado</th></tr>");
             foreach (var b in d.Benchmarks)
                 sb.Append($"<tr><td class=\"muted\">{b.Date:dd/MM/yyyy HH:mm}</td><td>{E(b.Test)}</td><td>{E(b.Summary)}</td></tr>");
+            sb.Append("</table></div></section>");
+        }
+
+        if (d.Comparisons.Count > 0)
+        {
+            sb.Append("<section><h2>Antes / depois</h2><div class=\"card\"><table><tr><th>Métrica</th><th>Atual</th><th>Mediana anterior</th><th>Variação</th><th>Direção</th></tr>");
+            foreach (MetricComparison cmp in d.Comparisons)
+                sb.Append($"<tr><td>{E(cmp.Title)}<br><span class=\"muted\">{E(cmp.Key)} · {cmp.TimestampUtc.ToLocalTime():dd/MM/yyyy}</span></td>" +
+                    $"<td class=\"num\">{cmp.Current:N1}</td><td class=\"num\">{cmp.MedianPrevious:N1} ({cmp.PreviousSamples})</td>" +
+                    $"<td class=\"num\">{cmp.DeltaPercent:+0.0;-0.0;0.0}%</td>" +
+                    $"<td>{(cmp.LowerIsBetter ? "menor é melhor" : "maior é melhor")}</td></tr>");
             sb.Append("</table></div></section>");
         }
 

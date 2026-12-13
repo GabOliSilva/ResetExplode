@@ -190,4 +190,26 @@ public sealed class ReportBuilderTests
         Assert.Contains("\"'@SUM", csv);
         Assert.Contains("\"-5 °C\"", csv);
     }
+
+    [Fact]
+    public void Comparacoes_EntramNosTresFormatosSemMudarEsquema()
+    {
+        var when = new DateTimeOffset(2026, 12, 13, 12, 0, 0, TimeSpan.Zero);
+        var data = new ReportData
+        {
+            Comparisons = new()
+            {
+                new MetricComparison("rede:internet-ping-ms", "Diagnóstico de rede",
+                    20, 40, 40, 2, when, LowerIsBetter: true,
+                    PreviousTimestampUtc: when.AddDays(-6)),
+            },
+        };
+        Assert.Contains("Antes / depois", ReportBuilder.Html(data));
+        Assert.Contains("menor é melhor", ReportBuilder.Html(data));
+        string json = ReportBuilder.Json(data);
+        Assert.Contains("\"esquema\": 1", json);
+        Assert.Contains("\"comparacoes\"", json);
+        Assert.Contains("\"menor_e_melhor\": true", json);
+        Assert.Contains("\"comparacao\"", ReportBuilder.Csv(data));
+    }
 }
