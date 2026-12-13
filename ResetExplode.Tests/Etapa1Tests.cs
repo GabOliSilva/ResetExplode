@@ -222,3 +222,28 @@ public sealed class MedicaoTests
         Assert.True(m.Valida());
     }
 }
+
+public sealed class HistoricoTests
+{
+    [Fact]
+    public void GravaELê_MedicaoEIndisponivel()
+    {
+        string banco = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".db");
+        try
+        {
+            using var historico = new global::ResetExplode.Core.Historico(banco);
+            long pc = historico.RegistrarComputador("pc-do-gabriel");
+            historico.Registrar(pc, global::ResetExplode.Core.Medicao.DeValor("cpu.temp", 61.5, "C", "helper"));
+            historico.Registrar(pc, global::ResetExplode.Core.Medicao.Indisponivel("cpu.temp", "C", "helper"));
+            var ultimas = historico.Ultimas(pc, "cpu.temp");
+            Assert.Equal(2, ultimas.Count);
+            Assert.Contains(ultimas, m => m.Valor == 61.5);
+            Assert.Contains(ultimas, m => m.Valor == null && !m.Disponivel);
+        }
+        finally
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            if (File.Exists(banco)) File.Delete(banco);
+        }
+    }
+}
