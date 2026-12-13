@@ -30,7 +30,7 @@ public static class GameLibrary
         try { all.AddRange(Epic()); } catch (Exception ex) { AppLog.Warn("jogos", "Falha ao ler a biblioteca Epic.", ex); }
         try { all.AddRange(Gog()); } catch (Exception ex) { AppLog.Warn("jogos", "Falha ao ler a biblioteca Gog.", ex); }
         try { all.AddRange(Ubisoft()); } catch (Exception ex) { AppLog.Warn("jogos", "Falha ao ler a biblioteca Ubisoft.", ex); }
-        foreach (var c in custom)
+        foreach (var c in custom ?? Enumerable.Empty<CustomGame>())
         {
             if (!File.Exists(c.Exe)) continue;
             all.Add(new LibGame
@@ -39,7 +39,7 @@ public static class GameLibrary
                 InstallDir = Path.GetDirectoryName(c.Exe) ?? "", ExePath = c.Exe, Args = c.Args,
             });
         }
-        return SortByName(all);
+        return SortByName(Deduplicate(all));
     }
 
     // ---------------- Steam ----------------
@@ -63,8 +63,10 @@ public static class GameLibrary
                     if (id == null || name == null || dir == null) continue;
                     if (!IsFullyInstalled(st.Get("StateFlags"))) continue;
                     if (IsSteamTool(id, name)) continue;
-                    string full = Path.Combine(apps, "common", dir);
-                    if (!Directory.Exists(full)) continue;
+                    string common = Path.Combine(apps, "common");
+                    string full = Path.Combine(common, dir);
+                    // installdir com "..\" não escapa da pasta de jogos.
+                    if (!IsUnderDirectory(common, full) || !Directory.Exists(full)) continue;
                     g = new LibGame { Store = "Steam", Id = id, Name = name, InstallDir = full };
                 }
                 catch (Exception ex) { AppLog.WarnOnce("jogos", "Um jogo da biblioteca Steam foi ignorado por erro de leitura.", ex); }
@@ -90,6 +92,7 @@ public static class GameLibrary
                 string? name = S("DisplayName"), loc = S("InstallLocation"), app = S("AppName"), ns = S("CatalogNamespace"), cat = S("CatalogItemId"), exe = S("LaunchExecutable");
                 if (name == null || loc == null || app == null || !Directory.Exists(loc)) continue;
                 string? exePath = !string.IsNullOrEmpty(exe) ? Path.Combine(loc, exe) : null;
+                if (exePath != null && !IsUnderDirectory(loc, exePath)) exePath = null;
                 g = new LibGame
                 {
                     Store = "Epic Games", Id = app, Name = name, InstallDir = loc,
@@ -155,6 +158,23 @@ public static class GameLibrary
     internal static List<LibGame> SortByName(IEnumerable<LibGame> games) =>
         games.OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
 
+    /// <summary>Mesmo jogo em duas bibliotecas (ou duplicado manual) aparece
+    /// uma vez só: a primeira ocorrência vence.</summary>
+    internal static List<LibGame> Deduplicate(IEnumerable<LibGame> games)
+    {
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        return games.Where(g => g != null && seen.Add(g.Key)).ToList();
+    }
+
+    /// <summary>Filho está dentro do pai (sem escapar via ".." nem prefixo
+    /// de nome parecido, ex.: Jogos2 não está em Jogos).</summary>
+    internal static bool IsUnderDirectory(string parent, string child)
+    {
+        string p = Path.GetFullPath(parent).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        string c = Path.GetFullPath(child);
+        return c.StartsWith(p + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+    }
+
     /// <summary>StateFlags da Steam: bit 4 = instalado por completo. Ausente/ilegível não exclui.</summary>
     internal static bool IsFullyInstalled(string? stateFlags) =>
         !long.TryParse(stateFlags, out long flags) || (flags & 4) != 0;
@@ -170,12 +190,20 @@ public static class GameLibrary
     internal static string? EpicLaunchUri(string? ns, string? catalogItemId, string? app) =>
         string.IsNullOrEmpty(ns) || string.IsNullOrEmpty(catalogItemId) || string.IsNullOrEmpty(app)
             ? null
-            : $"com.epicgames.launcher://apps/{ns}%3A{catalogItemId}%3A{app}?action=launch&silent=true";
+            : $"com.epicgames.launcher://apps/{Uri.EscapeDataString(ns)}%3A{Uri.EscapeDataString(catalogItemId)}%3A{Uri.EscapeDataString(app)}?action=launch&silent=true";
 
-    internal static string UbisoftLaunchUri(string id) => $"uplay://launch/{id}/0";
+    internal static string UbisoftLaunchUri(string? id) =>
+        $"uplay://launch/{Uri.EscapeDataString(id ?? "")}/0";
 
-    /// <summary>Normaliza pasta vinda do registro (barras e barra final).</summary>
-    internal static string? NormalizeInstallDir(string? dir) => dir?.Replace('/', '\\').TrimEnd('\\');
+    /// <summary>Normaliza pasta vinda do registro (barras e barra final).
+    /// Raiz de unidade ("C:\\") não vira "C:" relativo; vazio vira null.</summary>
+    internal static string? NormalizeInstallDir(string? dir)
+    {
+        if (string.IsNullOrWhiteSpace(dir)) return null;
+        string normalized = dir.Trim().Replace('/', '\\').TrimEnd('\\');
+        if (normalized.Length == 2 && normalized[1] == ':') normalized += "\\";
+        return normalized.Length == 0 ? null : normalized;
+    }
 }
 
 /// <summary>Informações da instalação da Steam e edição das "Opções de inicialização" (localconfig.vdf).</summary>
