@@ -123,4 +123,71 @@ public sealed class ReportBuilderTests
         Assert.Contains("<html", ReportBuilder.Render("desconhecido", data));
         Assert.Contains("<html", ReportBuilder.Render(null, data));
     }
+
+    [Fact]
+    public void TodosOsFormatos_OmitemIpLocalEMacDeQualquerSecao()
+    {
+        var data = new ReportData
+        {
+            Network = new()
+            {
+                new ReportDisk("Rede", "192.168.0.10", "ESTÁVEL", "gateway 192.168.0.1",
+                    new List<KeyValuePair<string, string>>
+                    {
+                        new("IP / Gateway / DNS", "192.168.0.10 / 192.168.0.1 / 8.8.8.8"),
+                        new("ping", "3 ms"),
+                    }),
+            },
+            Disks = new()
+            {
+                new ReportDisk("SSD AA:BB:CC:DD:EE:FF", "", "SAUDÁVEL", "",
+                    new List<KeyValuePair<string, string>> { new("serial", "ABC123") }),
+            },
+            Sensors = new() { new ReportSensor("Placa 10.0.0.5", "Rede", "link", "1 Gbps", "", "") },
+            Benchmarks = new() { new ReportBench(new DateTime(2026, 12, 13), "rede", "host 172.16.0.9") },
+        };
+        foreach (string saida in new[] { ReportBuilder.Html(data), ReportBuilder.Json(data), ReportBuilder.Csv(data) })
+        {
+            Assert.DoesNotContain("192.168.0.10", saida);
+            Assert.DoesNotContain("192.168.0.1", saida);
+            Assert.DoesNotContain("AA:BB:CC:DD:EE:FF", saida);
+            Assert.DoesNotContain("ABC123", saida);
+            Assert.DoesNotContain("10.0.0.5", saida);
+            Assert.DoesNotContain("172.16.0.9", saida);
+        }
+        Assert.Contains("3 ms", ReportBuilder.Json(data));
+    }
+
+    [Fact]
+    public void Json_MetricaRepetidaNaoDerrubaETrazEsquema()
+    {
+        var data = new ReportData
+        {
+            Disks = new()
+            {
+                new ReportDisk("SSD", "", "SAUDÁVEL", "",
+                    new List<KeyValuePair<string, string>> { new("temp", "40 °C"), new("temp", "42 °C") }),
+            },
+        };
+        string json = ReportBuilder.Json(data);
+        Assert.Contains("\"esquema\": 1", json);
+        Assert.Contains("40 °C · 42 °C", json);
+    }
+
+    [Fact]
+    public void Csv_NeutralizaFormulaMasPreservaNumeroNegativo()
+    {
+        var data = new ReportData
+        {
+            Sensors = new()
+            {
+                new ReportSensor("=cmd|' /C calc'!A0", "Temperatura", "Core", "-5 °C", "", ""),
+                new ReportSensor("@SUM(A1:A9)", "Temperatura", "Core", "+3 °C", "", ""),
+            },
+        };
+        string csv = ReportBuilder.Csv(data);
+        Assert.Contains("\"'=cmd", csv);
+        Assert.Contains("\"'@SUM", csv);
+        Assert.Contains("\"-5 °C\"", csv);
+    }
 }
