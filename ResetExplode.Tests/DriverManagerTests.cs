@@ -81,8 +81,8 @@ public sealed class DriverManagerTests
     [Fact]
     public void ExtractAmdInstaller_PrefereWin11()
     {
-        string html = """<a href="https://drivers.amd.com/drivers/amd-software-win10.exe">a</a>
-                        <a href="https://drivers.amd.com/drivers/amd-software-adrenalin-edition-24.10.1-win11.exe">b</a>""";
+        string html = "<a href=\"https://drivers.amd.com/drivers/amd-software-win10.exe\">a</a>"
+                    + "<a href=\"https://drivers.amd.com/drivers/amd-software-adrenalin-edition-24.10.1-win11.exe\">b</a>";
         string? url = DriverManager.ExtractAmdInstaller(html);
         Assert.Contains("win11", url);
         Assert.Equal("24.10.1", DriverManager.AmdVersionFromUrl(url));
