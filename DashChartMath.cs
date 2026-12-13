@@ -112,4 +112,44 @@ internal static class DashChartMath
         double a = frac * 2 * Math.PI;
         return (cx + r * Math.Sin(a), cy - r * Math.Cos(a), frac > 0.5);
     }
+
+    /// <summary>Cabeçalho do gráfico: rótulo, valor atual da CPU/GPU e variação.</summary>
+    internal sealed record ChartHeader(string Label, string CpuValue,
+        string GpuValue, string Delta);
+
+    /// <summary>
+    /// Cabeçalho a partir das séries já projetadas na métrica: valor atual
+    /// é a última amostra; a variação compara com a primeira leitura válida.
+    /// </summary>
+    internal static ChartHeader Header(IReadOnlyList<float?> cpu,
+        IReadOnlyList<float?> gpu, string? metric, int range, CultureInfo culture)
+    {
+        string unit = Unit(metric);
+        float? cNow = cpu.Count > 0 ? cpu[^1] : null;
+        float? gNow = gpu.Count > 0 ? gpu[^1] : null;
+        float? firstC = cpu.FirstOrDefault(v => v != null);
+        return new ChartHeader(
+            $"CPU · {Name(metric)}",
+            cNow is float cv ? $"{cv.ToString("0.#", culture)}{unit}" : "—",
+            gNow is float gv ? $"{gv.ToString("0.#", culture)}{unit}" : "—",
+            DeltaText(cNow, firstC, metric, range, culture));
+    }
+
+    /// <summary>Rótulo da grade: valor inteiro com a unidade sem espaço.</summary>
+    internal static string GridLabel(double value, string? metric, CultureInfo culture) =>
+        $"{value.ToString("0", culture)}{Unit(metric).Trim()}";
+
+    /// <summary>
+    /// Esquerda do rótulo de tempo k (0, 1 ou 2), centrado no ponto e
+    /// limitado à área do gráfico.
+    /// </summary>
+    internal static double TimeLabelLeft(double left, double plotWidth, int k,
+        double labelWidth, double width) =>
+        Math.Clamp(left + plotWidth * k / 2 - labelWidth / 2, left, width - labelWidth);
+
+    /// <summary>Posição do balão do valor atual, à esquerda do marcador.</summary>
+    internal static (double Left, double Top) BubblePos(double lastX, double lastY,
+        double bubbleWidth, double bubbleHeight, double left, double height) =>
+        (Math.Max(left, lastX - bubbleWidth - 10),
+         Math.Clamp(lastY - bubbleHeight - 10, 0, height - bubbleHeight));
 }
