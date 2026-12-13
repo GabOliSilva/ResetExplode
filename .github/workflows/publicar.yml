@@ -284,42 +284,20 @@ jobs:
             hasDescribes = @("SPDXRef-Package-RESET-EXPLODE")
           }
           $sbom | ConvertTo-Json -Depth 8 | Out-File sbom.spdx.json -Encoding utf8
-          # SHA-256 de cada arquivo publicado (exes e zips), para conferir o download (veja SECURITY.md)
-          foreach ($arquivo in @("dist/ResetExplode.exe", "dist32/ResetExplode-x86.exe", "ResetExplode.zip", "ResetExplode-x86.zip", "sbom.spdx.json")) {
-            $nome = Split-Path $arquivo -Leaf
-            (Get-FileHash $arquivo -Algorithm SHA256).Hash.ToLower() + "  " + $nome | Out-File SHA256SUMS.txt -Encoding ascii -Append
-          }
+          # SHA-256 de cada arquivo publicado (exes, zips e SBOM), para
+          # conferir o download (veja SECURITY.md). Script testável com
+          # fixtures; conjunto exato na conferência.
+          pwsh -NoProfile -File ./scripts/distribuicao/hashes.ps1 -Modo gerar
+          if ($LASTEXITCODE -ne 0) { exit 1 }
 
       - name: Verificar pacotes e hashes antes de publicar
         shell: pwsh
         run: |
-          # Nada vazio ou divergente chega à release: cada linha do
-          # SHA256SUMS.txt é recalculada e cada zip precisa conter o exe
-          # e o LEIA-ME.txt.
-          $esperados = @{}
-          foreach ($linha in Get-Content SHA256SUMS.txt) {
-            $partes = $linha -split '  ', 2
-            $esperados[$partes[1]] = $partes[0]
-          }
-          $caminhos = @{
-            "ResetExplode.exe" = "dist/ResetExplode.exe"
-            "ResetExplode-x86.exe" = "dist32/ResetExplode-x86.exe"
-            "ResetExplode.zip" = "ResetExplode.zip"
-            "ResetExplode-x86.zip" = "ResetExplode-x86.zip"
-            "sbom.spdx.json" = "sbom.spdx.json"
-          }
-          foreach ($nome in $caminhos.Keys) {
-            $caminho = $caminhos[$nome]
-            if (-not (Test-Path $caminho) -or (Get-Item $caminho).Length -eq 0) {
-              Write-Host "::error title=Pacote invalido::$caminho ausente ou vazio"
-              exit 1
-            }
-            $hash = (Get-FileHash $caminho -Algorithm SHA256).Hash.ToLower()
-            if ($esperados[$nome] -ne $hash) {
-              Write-Host "::error title=Hash divergente::$nome nao confere com SHA256SUMS.txt"
-              exit 1
-            }
-          }
+          # Nada vazio ou divergente chega à release: hashes conferidos
+          # com conjunto exato pelo script (fixtures no CI) e cada zip
+          # precisa conter o exe e os documentos.
+          pwsh -NoProfile -File ./scripts/distribuicao/hashes.ps1 -Modo conferir
+          if ($LASTEXITCODE -ne 0) { exit 1 }
           Add-Type -AssemblyName System.IO.Compression.FileSystem
           foreach ($zip in @("ResetExplode.zip", "ResetExplode-x86.zip")) {
             $arquivo = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path $zip))
@@ -426,6 +404,13 @@ jobs:
     env:
       VERSAO: ${{ needs.build.outputs.versao }}
     steps:
+      # Só os scripts de distribuição (para reconferir hashes com o
+      # mesmo código testado); o job release não baixa o fonte inteiro.
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/distribuicao
+
       - name: Baixar pacotes conferidos
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
@@ -434,26 +419,8 @@ jobs:
       - name: Reconferir hashes antes de publicar
         shell: pwsh
         run: |
-          $caminhos = @{
-            "ResetExplode.exe" = "dist/ResetExplode.exe"
-            "ResetExplode-x86.exe" = "dist32/ResetExplode-x86.exe"
-            "ResetExplode.zip" = "ResetExplode.zip"
-            "ResetExplode-x86.zip" = "ResetExplode-x86.zip"
-            "sbom.spdx.json" = "sbom.spdx.json"
-          }
-          foreach ($linha in Get-Content SHA256SUMS.txt) {
-            $partes = $linha -split '  ', 2
-            $caminho = $caminhos[$partes[1]]
-            if (-not $caminho -or -not (Test-Path $caminho)) {
-              Write-Host "::error title=Pacote ausente::$($partes[1]) nao veio no artefato"
-              exit 1
-            }
-            $hash = (Get-FileHash $caminho -Algorithm SHA256).Hash.ToLower()
-            if ($hash -ne $partes[0]) {
-              Write-Host "::error title=Hash divergente::$($partes[1]) nao confere apos o download do artefato"
-              exit 1
-            }
-          }
+          pwsh -NoProfile -File ./scripts/distribuicao/hashes.ps1 -Modo conferir
+          if ($LASTEXITCODE -ne 0) { exit 1 }
           Write-Host "Hashes reconferidos no job de release."
 
       - name: Atestar proveniência dos pacotes
@@ -466,6 +433,7 @@ jobs:
             dist32/ResetExplode-x86.exe
             sbom.spdx.json
             SHA256SUMS.txt
+            NOTAS-RELEASE.md
 
       - name: Atualizar release "latest"
         if: github.ref == 'refs/heads/main'

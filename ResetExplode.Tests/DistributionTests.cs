@@ -400,4 +400,25 @@ public sealed class DistributionTests
         // Interface do README lista a página Histórico (22 páginas).
         Assert.Contains("Histórico, Sistema", Ler("README.md"));
     }
+
+    [Fact]
+    public void Hashes_ConjuntoExatoEmScriptTestavel()
+    {
+        // Reconferência antiga só olhava linhas presentes: apagar uma
+        // linha do SHA256SUMS passava. Agora gerar/conferir é script
+        // único com conjunto exato, exercitado por fixtures no CI, e o
+        // job release faz checkout esparso só dos scripts para reusá-lo.
+        string publicar = Ler(".github", "workflows", "publicar.yml");
+        Assert.Contains("hashes.ps1 -Modo gerar", publicar);
+        Assert.Equal(2, publicar.Split("hashes.ps1 -Modo conferir").Length - 1);
+        Assert.Contains("sparse-checkout: scripts/distribuicao", publicar);
+        string script = Ler("scripts", "distribuicao", "hashes.ps1");
+        Assert.Contains("Hash ausente", script);
+        Assert.Contains("Hash duplicado", script);
+        Assert.Contains("Hash estranho", script);
+        Assert.Contains("testar-hashes.ps1", Ler(".github", "workflows", "ci.yml"));
+        // Notas da release também atestadas (antes ficavam fora).
+        int atestacao = publicar.IndexOf("attest-build-provenance@", StringComparison.Ordinal);
+        Assert.True(publicar.IndexOf("NOTAS-RELEASE.md", atestacao, StringComparison.Ordinal) > atestacao);
+    }
 }
