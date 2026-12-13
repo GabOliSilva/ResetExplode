@@ -23,7 +23,7 @@ Nada acima está mergeado em `main`, publicado ou pago.
 
 ## Fase A — Consolidação
 
-- [ ] A0. Corrigir pontas de honestidade/concorrência do monitoramento:
+- [x] A0. Corrigir pontas de honestidade/concorrência do monitoramento:
   expiração de valor antigo, limpar valor quando sensor ficar indisponível,
   impedir loops concorrentes no duplo clique, tratar falha de leitura sem matar
   a sessão silenciosamente e confirmar encerramento do Helper no descarte.
@@ -31,15 +31,15 @@ Nada acima está mergeado em `main`, publicado ou pago.
   preservando bindings, eventos, recursos e navegação.
 - [ ] A2. Aplicar `docs/DESIGN.md` tela por tela. Mudanças visíveis além do já
   aprovado serão agrupadas para autorização de Gabriel.
-- [ ] A3. Alimentar SQLite a partir do monitoramento, sem bloquear a UI,
+- [x] A3. Alimentar SQLite a partir do monitoramento, sem bloquear a UI,
   com timestamp correto, indisponível como NULL e privacidade preservada.
-- [ ] A4. Histórico na interface com filtros/visualização e exportação CSV.
+- [x] A4. (CI verde; validação visual no PC pendente) Histórico na interface com filtros/visualização e exportação CSV.
   CSV deve ter escape, precisão completa e identificação do computador sem
   expor serial.
 
 ## Fase B — Fronteira completa de segurança
 
-- [ ] B1. ADR de identidade do cliente e chave de sessão: caminho/hash esperado,
+- [x] B1. ADR 0001 escrito e aceito sob o Prompt Master. ADR de identidade do cliente e chave de sessão: caminho/hash esperado,
   distribuição da chave fora do argv, replay/falsificação e modelo de ameaças.
 - [ ] B2. Conferir identidade esperada fail-closed na sessão; sequência/
   anti-replay; HMAC inválido encerra a sessão.

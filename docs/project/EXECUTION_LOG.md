@@ -41,3 +41,16 @@
 - Revisão independente encontrou bloqueantes antes do push; foram corrigidos.
 - PR Draft #16, commit `3058916`, CI Windows run `49064793245`: sucesso.
 - Validação no PC confirmada por Gabriel: temperatura/potência do processador atualizam continuamente. A janela de console do Helper ficou visível em segundo plano; correção oculta a janela na inicialização. Sem merge, release ou publicação.
+
+## 13/12/2026 — A3/A4/B1
+
+- A0 validada no PC por Gabriel; janela de console do Helper ocultada.
+- A3: PR Draft #17, commit `a1e3594`, CI run `49065624751` verde. Histórico
+  SQLite local alimentado a cada 10s, fora da UI, indisponível como NULL,
+  apelido genérico sem serial.
+- A4: janela de histórico com filtros por sensor/período, resumo agregado do
+  filtro inteiro, grade das 1.000 mais recentes e CSV escapado/preciso sem
+  truncamento silencioso. CI run `49066213216` verde, commit `705ee6a`.
+- B1: ADR 0001 decide bootstrap reverso para tirar a chave do argv, identidade
+  por PID/caminho/hash do executável irmão, frames com sequência anti-replay e
+  gate de âncora de instalação/publisher antes de operação administrativa.

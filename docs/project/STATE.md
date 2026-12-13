@@ -32,15 +32,15 @@ real local/remoto.
 
 ## Ciclo atual
 
-- Contador: **1/4 etapas verificadas por CI**.
+- Contador: **4/4 etapas verificadas por CI; relatório do ciclo devido**.
 - Governança publicada no PR Draft #15 com CI verde.
 - A0 publicada no PR Draft #16, commit `3058916`, CI run `49064793245` verde.
   Validação no PC confirmada por Gabriel em 13/12/2026: temperatura e potência do processador atualizam continuamente. Janela de console do Helper observada e ocultada na correção seguinte.
-- Próximas quatro etapas planejadas:
-  1. A0 — concluída por CI; validar no PC.
-  2. A3 — alimentar histórico SQLite pelo monitoramento.
-  3. A4 — histórico/CSV utilizável, começando pelo núcleo testável e depois UI.
-  4. B1 — ADR de identidade do cliente e chave de sessão.
+- Ciclo atual:
+  1. A0 — concluída e validada no PC; janela do Helper ocultada.
+  2. A3 — PR Draft #17, CI verde; histórico SQLite alimentado pelo monitoramento.
+  3. A4 — PR Draft #18, CI verde; histórico na interface com filtros/resumo/CSV.
+  4. B1 — ADR 0001 de identidade/chave concluído.
 - A1/A2 seguem no roadmap; a modularização do XAML é estrutural e a reforma
   visual além do aprovado será agrupada para autorização.
 
