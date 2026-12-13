@@ -45,11 +45,13 @@ public partial class MainWindow
             DiskResult.ItemsSource = DiskScanPresentation.Rows(r, full)
                 .Select(row => new MemRow(row.Label, row.Value, row.Hint)).ToList();
             DiskStatus.Text = DiskScanPresentation.FinalStatus(r.Cancelled, r.Drive, verdict);
+            AnnounceTerminal(DiskStatus.Text);
         }
-        catch (OperationCanceledException) { DiskStatus.Text = "Cancelado."; }
+        catch (OperationCanceledException) { DiskStatus.Text = "Cancelado."; AnnounceTerminal("Verificação de superfície do disco cancelada."); }
         catch (Exception ex)
         {
             DiskStatus.Text = DiskScanPresentation.FailureStatus(ex);
+            AnnounceTerminal(DiskStatus.Text);
         }
         finally
         {
