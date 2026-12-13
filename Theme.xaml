@@ -16,6 +16,12 @@
     <SolidColorBrush x:Key="ThumbHover" Color="#6A6A6A"/>
     <SolidColorBrush x:Key="ThumbDrag" Color="#9A9A9A"/>
 
+    <!-- Acento e semantica: cor so onde informa estado -->
+    <SolidColorBrush x:Key="Accent" Color="#4CC2FF"/>
+    <SolidColorBrush x:Key="Ok" Color="#3FB96B"/>
+    <SolidColorBrush x:Key="Warn" Color="#E8B33C"/>
+    <SolidColorBrush x:Key="Danger" Color="#E5484D"/>
+
     <FontFamily x:Key="Mono">Cascadia Mono, Consolas</FontFamily>
     <FontFamily x:Key="Icons">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 
@@ -52,8 +58,22 @@
         <Setter Property="Background" Value="{DynamicResource Card}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
         <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="16"/>
+        <Setter Property="CornerRadius" Value="18"/>
         <Setter Property="Padding" Value="20"/>
+    </Style>
+
+    <!-- Metrica: numero grande, unidade discreta, rotulo acima -->
+    <Style x:Key="MetricValue" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="30"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="FontFamily" Value="{StaticResource Mono}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+    </Style>
+    <Style x:Key="MetricUnit" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+        <Setter Property="VerticalAlignment" Value="Bottom"/>
+        <Setter Property="Margin" Value="4,0,0,5"/>
     </Style>
 
     <!-- ===== Botões ===== -->
