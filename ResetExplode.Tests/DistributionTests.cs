@@ -13,6 +13,9 @@ public sealed class DistributionTests
 {
     private static string Raiz => GuardasContencaoTests.RaizPublica();
 
+    private static string Ler(params string[] partes) =>
+        File.ReadAllText(Path.Combine(new[] { Raiz }.Concat(partes).ToArray()));
+
     [Fact]
     public void Avisos_CobremCadaPacoteDoProjetoComVersao()
     {
@@ -52,5 +55,21 @@ public sealed class DistributionTests
         Assert.Contains("workflow_dispatch", publicar);
         Assert.Contains("PUBLICAR", publicar);
         Assert.DoesNotContain("push:", publicar);
+    }
+
+    [Fact]
+    public void ActionsFixadasPorShaEDependabotConfigurado()
+    {
+        foreach (var nome in new[] { "ci.yml", "publicar.yml" })
+        {
+            var texto = Ler(".github", "workflows", nome);
+            foreach (System.Text.RegularExpressions.Match m in
+                     System.Text.RegularExpressions.Regex.Matches(texto, @"uses:\s*(\S+)"))
+                Assert.Matches(@"^[\w.-]+/[\w.-]+@[0-9a-f]{40}$", m.Groups[1].Value);
+            Assert.Contains("timeout-minutes:", texto);
+        }
+        var dep = Ler(".github", "dependabot.yml");
+        Assert.Contains("package-ecosystem: \"nuget\"", dep);
+        Assert.Contains("package-ecosystem: \"github-actions\"", dep);
     }
 }
