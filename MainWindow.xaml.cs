@@ -955,7 +955,7 @@ public partial class MainWindow : Window
             try
             {
                 string exe = Environment.ProcessPath ?? throw new InvalidOperationException("Executável não localizado.");
-                Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true, Verb = "runas" });
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe) { UseShellExecute = true, Verb = "runas" });
                 Close();
             }
             catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
