@@ -76,7 +76,9 @@ public static class MakerDrivers
 
     public static string BackupFolder => Path.Combine(AppSettings.Folder, "DriversSeriais");
 
-    public static SerialChip? ChipByVid(string? vid) => vid == null ? null : Chips.FirstOrDefault(c => c.Vids.Contains(vid, StringComparer.OrdinalIgnoreCase));
+    public static SerialChip? ChipByVid(string? vid) =>
+        string.IsNullOrWhiteSpace(vid) ? null
+        : Chips.FirstOrDefault(c => c.Vids.Contains(vid.Trim(), StringComparer.OrdinalIgnoreCase));
 
     // ------------------------------------------------------------------ dispositivos conectados
 
@@ -111,7 +113,7 @@ public static class MakerDrivers
         catch { return ("", "", null); }
     }
 
-    private static (bool Ok, string Verdict, string Advice) Diagnose(UsbDevice d, SerialChip chip)
+    internal static (bool Ok, string Verdict, string Advice) Diagnose(UsbDevice d, SerialChip chip)
     {
         if (chip.Name == "FTDI" && d.Pid == "0000")
             return (false, "Chip FTDI falsificado travado (PID 0000)",
@@ -347,3 +349,4 @@ public static class MakerDrivers
     private static string LastLine(string s) =>
         s.Split('\n', '\r').Select(l => l.Trim()).LastOrDefault(l => l.Length > 0) ?? "";
 }
+
