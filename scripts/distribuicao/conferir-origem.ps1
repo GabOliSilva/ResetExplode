@@ -1,9 +1,9 @@
-# Conferência de confirmação, origem e versão da publicação manual.
+﻿# Conferência de confirmação, origem e versão da publicação manual.
 # Extraído do publicar.yml para ser testável com fixtures no CI
 # (testar-conferir-origem.ps1), sem publicar nada.
 # Sai com código 1 e anotação ::error:: em qualquer divergência.
 param(
-  [Parameter(Mandatory = $true)][string]$Modo,
+  [Parameter(Mandatory = $true)][ValidateSet("simular", "publicar")][string]$Modo,
   [Parameter(Mandatory = $true)][AllowEmptyString()][string]$Confirmar,
   [Parameter(Mandatory = $true)][string]$Ref,
   [string]$RefName = "",
@@ -20,8 +20,9 @@ function Falhar([string]$Titulo, [string]$Mensagem) {
   exit 1
 }
 
-$esperado = if ($Modo -eq "publicar") { "PUBLICAR" } else { "SIMULAR" }
-if ($Confirmar -ne $esperado) {
+# Comparação exata: "publicar" minúsculo não é a confirmação pedida.
+$esperado = if ($Modo -ceq "publicar") { "PUBLICAR" } else { "SIMULAR" }
+if ($Confirmar -cne $esperado) {
   Falhar "Confirmacao ausente" "Digite $esperado no campo de confirmacao (modo $Modo)."
 }
 Write-Host "Modo: $Modo"
@@ -34,10 +35,10 @@ $partesVersao = $versao -split '\.'
 if ($partesVersao.Count -lt 2) { Falhar "Versao invalida" "Version '$versao' sem maior.menor." }
 $curta = $partesVersao[0..1] -join '.'
 
-if ($Ref -eq "refs/heads/main") {
+if ($Ref -ceq "refs/heads/main") {
   Write-Host "Publicando latest a partir da main, versao $versao, commit $Sha."
-} elseif ($Ref -like "refs/tags/*") {
-  if ($RefName -ne "v$versao" -and $RefName -ne "v$curta") {
+} elseif ($Ref -clike "refs/tags/*") {
+  if ($RefName -cne "v$versao" -and $RefName -cne "v$curta") {
     Falhar "Tag divergente" "Tag $RefName nao bate com a versao $versao do csproj."
   }
   Write-Host "Publicando a tag $RefName, versao $versao, commit $Sha."
@@ -48,7 +49,7 @@ if ($Ref -eq "refs/heads/main") {
 # Trava de identidade: NOVIDADES e README precisam falar da mesma
 # versão do csproj, para a release não sair com notas de outra.
 $primeiraNovidade = (Get-Content (Join-Path $Raiz "NOVIDADES.md") -TotalCount 1).Trim()
-if ($primeiraNovidade -ne "## Novidades da v$curta") {
+if ($primeiraNovidade -cne "## Novidades da v$curta") {
   Falhar "Novidades divergentes" "Primeira secao do NOVIDADES.md e '$primeiraNovidade', esperado '## Novidades da v$curta'."
 }
 $tituloReadme = (Get-Content (Join-Path $Raiz "README.md") -TotalCount 1).Trim()

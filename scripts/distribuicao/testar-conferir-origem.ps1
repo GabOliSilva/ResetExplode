@@ -1,4 +1,4 @@
-# Fixtures do conferir-origem.ps1: exercita sucesso e cada recusa em
+﻿# Fixtures do conferir-origem.ps1: exercita sucesso e cada recusa em
 # pastas temporárias, sem tocar no repositório nem publicar nada.
 # Roda no CI (ci.yml) e pode ser rodado à mão com pwsh.
 $ErrorActionPreference = "Stop"
@@ -39,6 +39,8 @@ Caso "tag curta aceita" 0 @{ Modo = "publicar"; Confirmar = "PUBLICAR"; Ref = "r
 Caso "tag completa aceita" 0 @{ Modo = "publicar"; Confirmar = "PUBLICAR"; Ref = "refs/tags/v0.17.0"; RefName = "v0.17.0"; Raiz = $boa }
 Caso "confirmacao errada recusa" 1 @{ Modo = "publicar"; Confirmar = "SIMULAR"; Ref = "refs/heads/main"; Raiz = $boa }
 Caso "confirmacao vazia recusa" 1 @{ Modo = "simular"; Confirmar = ""; Ref = "refs/heads/main"; Raiz = $boa }
+Caso "confirmacao minuscula recusa" 1 @{ Modo = "publicar"; Confirmar = "publicar"; Ref = "refs/heads/main"; Raiz = $boa }
+Caso "modo invalido recusa" 1 @{ Modo = "lancar"; Confirmar = "SIMULAR"; Ref = "refs/heads/main"; Raiz = $boa }
 Caso "branch qualquer recusa" 1 @{ Modo = "simular"; Confirmar = "SIMULAR"; Ref = "refs/heads/muse/x"; Raiz = $boa }
 Caso "tag divergente recusa" 1 @{ Modo = "publicar"; Confirmar = "PUBLICAR"; Ref = "refs/tags/v0.16"; RefName = "v0.16"; Raiz = $boa }
 
