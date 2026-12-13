@@ -27,12 +27,12 @@ public partial class MainWindow
         if (why != null) { RtStatus.Text = why; return; }
 
         var size = UiTagParsing.Resolution(CheckedTag(RtResPanel), 2560, 1440);
-        string preset = CheckedTag(RtPresetPanel) ?? "alta";
-        bool quick = CheckedTag(RtModePanel) == "quick";
+        var config = RtPresentation.FromTags(CheckedTag(RtPresetPanel), CheckedTag(RtModePanel));
+        string preset = config.Preset;
         _rtBench = new GpuRtBench
         {
-            Width = size.Width, Height = size.Height, Preset = preset, AdapterName = adapterName, Passes = 3,
-            Warmup = TimeSpan.FromSeconds(quick ? 5 : 20), PassDuration = TimeSpan.FromSeconds(quick ? 10 : 30),
+            Width = size.Width, Height = size.Height, Preset = preset, AdapterName = adapterName,
+            Passes = config.Passes, Warmup = config.Warmup, PassDuration = config.PassDuration,
         };
         var bench = _rtBench;
         SetGameBenchRunning(BtnRtBench, true);
@@ -40,10 +40,11 @@ public partial class MainWindow
         RtVerdict.Text = "";
         var timer = new DispatcherTimer(TimeSpan.FromMilliseconds(250), DispatcherPriority.Normal, (_, _) =>
         {
-            RtFpsNow.Text = bench.CurrentFps > 0 ? $"{bench.CurrentFps:0}" : "—";
-            RtPhase.Text = bench.Phase.Length > 0 ? bench.Phase : "—";
+            var culture = System.Globalization.CultureInfo.CurrentCulture;
+            RtFpsNow.Text = RtPresentation.FpsNow(bench.CurrentFps, culture);
+            RtPhase.Text = RtPresentation.PhaseText(bench.Phase);
             RtProgress.ScaleX = bench.Progress;
-            RtStatus.Text = $"Rodando · {size.Width}x{size.Height} · {PresetName(preset)} · {bench.Progress:P0}";
+            RtStatus.Text = RtPresentation.RunningStatus(size.Width, size.Height, preset, bench.Progress, culture);
         }, Dispatcher);
         timer.Start();
 
@@ -62,29 +63,15 @@ public partial class MainWindow
 
         if (r == null)
         {
-            RtStatus.Text = bench.Cancelled ? "Cancelado" : $"Falhou: {bench.Error}";
+            RtStatus.Text = RtPresentation.FailureText(bench.Cancelled, bench.Error);
             return;
         }
         string driver = await Task.Run(() => DriverVersionOf(r.Adapter));
-        RtStatus.Text = $"Concluído · {r.Adapter}" + (driver.Length > 0 ? $" · driver {driver}" : "");
-        RtVerdict.Text = r.Reliable
-            ? $"✔ Resultado confiável: as 3 passadas variaram só {r.VariationPct:0.0}%."
-            : $"⚠ Variação de {r.VariationPct:0.0}% entre as passadas (acima de 3%). Algo atrapalhou: programa em segundo plano, " +
-              "temperatura ou limite de energia. Feche outros programas e rode de novo antes de comparar.";
-        var rows = new List<KeyValuePair<string, string>>
-        {
-            new("Nota", $"{r.Score:N0} pts"),
-            new("FPS (mediana)", $"{r.MedianFps:0.0}"),
-            new("1% low (mediana)", $"{r.MedianLow1:0.0}"),
-            new("Variação entre passadas", $"{r.VariationPct:0.0}%"),
-            new("Raios por segundo (estimado)", $"{r.GigaRaysPerSec:0.0} bilhões"),
-            new("Preset · resolução", $"{PresetName(r.Preset)} · {r.Width}x{r.Height}"),
-        };
-        for (int i = 0; i < r.Passes.Count; i++)
-            rows.Add(new($"Passada {i + 1}", $"{r.Passes[i].AvgFps:0.0} FPS · 1% low {r.Passes[i].Low1Fps:0.0}"));
-        RtResult.ItemsSource = rows;
-        SaveBenchRecord($"rt:{r.Preset}:{r.Height}",
-                        r.Score, $"{r.Score:N0} pts · {r.MedianFps:0} FPS · {PresetName(r.Preset)} {r.Height}p" + (r.Reliable ? "" : " · instável"));
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+        RtStatus.Text = RtPresentation.CompletedText(r.Adapter, driver);
+        RtVerdict.Text = RtPresentation.Verdict(r, culture);
+        RtResult.ItemsSource = RtPresentation.Rows(r, culture);
+        SaveBenchRecord(RtPresentation.HistoryKey(r), r.Score, RtPresentation.HistorySummary(r, culture));
     }
 
     private static string DriverVersionOf(string adapter)
