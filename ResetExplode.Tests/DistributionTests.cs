@@ -63,7 +63,8 @@ public sealed class DistributionTests
         string publicar = File.ReadAllText(
             Path.Combine(Raiz, ".github", "workflows", "publicar.yml"));
         Assert.Contains("Copy-Item THIRD-PARTY-NOTICES.txt", publicar);
-        Assert.Contains("\"THIRD-PARTY-NOTICES.txt\")", publicar);
+        Assert.Contains("\"THIRD-PARTY-NOTICES.txt\"", publicar);
+        Assert.Contains("\"PRIVACY.md\")", publicar);
 
         string bat = File.ReadAllText(Path.Combine(Raiz, "publicar.bat"));
         Assert.Contains("THIRD-PARTY-NOTICES.txt", bat);
