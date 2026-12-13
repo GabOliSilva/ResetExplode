@@ -1,0 +1,154 @@
+using System.Globalization;
+
+namespace ResetExplode;
+
+/// <summary>
+/// Apresentação pura da aba RESET OC: estado da GPU, presets de clock,
+/// erros recentes, entradas/status/veredito da verificação de estabilidade.
+/// Sem UI e sem NVML; a contenção (aplicar/restaurar desativado) não muda.
+/// </summary>
+internal static class OcPresentation
+{
+    internal const string NoNvidiaText =
+        "Ajustes disponíveis só para placas NVIDIA (via driver oficial).";
+    internal const string ApplyBlockedText =
+        "Ajuste de potência/clock desativado nesta fase de contenção. " +
+        "O monitoramento e o verificador de estabilidade continuam disponíveis.";
+    internal const string ResetBlockedText =
+        "Nenhum ajuste é aplicado pelo RESET EXPLODE nesta fase; nada a restaurar por aqui.";
+
+    /// <summary>Título da GPU na aba OC.</summary>
+    internal static string GpuTitle(string? shortName) =>
+        string.IsNullOrEmpty(shortName) ? "GPU" : $"GPU · {shortName.ToUpperInvariant()}";
+
+    /// <summary>Presets de teto de clock a partir do máximo (sem transbordar).</summary>
+    internal static List<(string Label, uint? Cap)> ClockPresets(uint maxMhz) => new()
+    {
+        ("Sem teto", null),
+        ($"Leve · {Math.Max(0, (long)maxMhz - 300)} MHz", (uint)Math.Max(0, (long)maxMhz - 300)),
+        ($"Equilibrado · {Math.Max(0, (long)maxMhz - 500)} MHz", (uint)Math.Max(0, (long)maxMhz - 500)),
+        ($"Econômico · {Math.Max(0, (long)maxMhz - 800)} MHz", (uint)Math.Max(0, (long)maxMhz - 800)),
+    };
+
+    /// <summary>Potência em mW formatada em W (— sem leitura).</summary>
+    internal static string FormatWattsMw(uint? milliwatts, CultureInfo culture) =>
+        milliwatts is uint mw ? $"{(mw / 1000.0).ToString("0", culture)} W" : "—";
+
+    /// <summary>Estado da GPU: limite/padrão de energia, teto e clock atual.</summary>
+    internal static string GpuStateText(
+        uint? powerLimitMw, uint? powerDefaultMw, uint? clockCap, uint? clockMhz,
+        CultureInfo culture) =>
+        $"Limite de energia atual {FormatWattsMw(powerLimitMw, culture)} " +
+        $"(padrão {FormatWattsMw(powerDefaultMw, culture)}) · teto de clock: " +
+        (clockCap is uint cap ? $"{cap} MHz" : "nenhum") +
+        " · clock máximo atual: " +
+        (clockMhz is uint clock ? $"{clock} MHz" : "—");
+
+    /// <summary>Valor do slider de potência.</summary>
+    internal static string PowerValueText(double watts, CultureInfo culture) =>
+        $"{watts.ToString("0", culture)} W";
+
+    /// <summary>Texto dos erros de hardware recentes (7 dias).</summary>
+    internal static string RecentErrorsText(HardwareErrors errors) =>
+        errors.Error != null
+            ? $"Não foi possível ler o registro: {errors.Error}"
+            : errors.Total == 0
+            ? "Nenhum erro de hardware nem reinício do driver de vídeo nos últimos 7 dias."
+            : $"Últimos 7 dias: {errors.Whea} erros WHEA · {errors.GpuResets} reinícios do driver de vídeo.\n" +
+              $"Último: {errors.LastDetail}";
+
+    /// <summary>Alvos da verificação a partir da tag (cpu/gpu/both).</summary>
+    internal static (bool Cpu, bool Gpu) TargetSelection(string? tag) =>
+        (tag is "cpu" or "both", tag is "gpu" or "both");
+
+    /// <summary>Duração da verificação em minutos (padrão 15, tag inválida não quebra).</summary>
+    internal static int DurationMinutes(string? tag) =>
+        int.TryParse(tag, out int minutes) && minutes > 0 ? minutes : 15;
+
+    /// <summary>Rótulo da configuração (vazio vira "sem descrição").</summary>
+    internal static string NormalizeLabel(string? text) =>
+        !string.IsNullOrWhiteSpace(text) ? text.Trim() : "sem descrição";
+
+    /// <summary>Status durante o stress da verificação.</summary>
+    internal static string StressStatus(
+        bool cpu, bool gpu, TimeSpan elapsed, TimeSpan duration,
+        float maxCpu, float maxGpu, CultureInfo culture)
+    {
+        string Max(float v) => v > 0 ? $"{v.ToString("0", culture)} °C" : "—";
+        string target = cpu && gpu ? "CPU + RAM + GPU" : cpu ? "CPU + RAM" : "GPU";
+        return $"Stress {target} · {elapsed.ToString(@"mm\:ss", culture)} de " +
+               $"{duration.ToString(@"mm\:ss", culture)} · máx. CPU {Max(maxCpu)} · máx. GPU {Max(maxGpu)}";
+    }
+
+    /// <summary>Progresso da verificação (0–1).</summary>
+    internal static double ProgressRatio(TimeSpan elapsed, TimeSpan duration) =>
+        duration > TimeSpan.Zero ? Math.Clamp(elapsed / duration, 0, 1) : 0;
+
+    /// <summary>Status de conclusão da verificação.</summary>
+    internal static string CompletedText(TimeSpan elapsed, CultureInfo culture) =>
+        $"Concluído em {elapsed.ToString(@"mm\:ss", culture)}.";
+
+    /// <summary>Título do veredito.</summary>
+    internal static string VerdictTitle(bool stable) => stable ? "ESTÁVEL" : "INSTÁVEL";
+
+    /// <summary>Explicação do veredito.</summary>
+    internal static string VerdictWhy(bool stable, TimeSpan duration, string? fail, CultureInfo culture) =>
+        stable
+            ? $"Nenhum erro em {duration.TotalMinutes.ToString("0", culture)} min de stress. " +
+              "Para Curve Optimizer, use o PC normalmente por um dia e confira os erros recentes."
+            : $"Motivo: {fail}. Volte um passo no ajuste e teste de novo.";
+
+    /// <summary>Linhas do resultado da verificação (só o que foi medido).</summary>
+    internal static List<KeyValuePair<string, string>> ResultRows(
+        string label, double? cpuScore, double? gpuScore,
+        float maxCpu, float maxGpu, double? avgCpuW, double? avgGpuW,
+        HardwareErrors errors, CultureInfo culture)
+    {
+        var rows = new List<KeyValuePair<string, string>> { new("Configuração", label) };
+        if (cpuScore is double cs) rows.Add(new("Nota CPU (render)", $"{cs.ToString("N0", culture)} pts"));
+        if (gpuScore is double gs) rows.Add(new("Nota GPU (cena)", $"{gs.ToString("N0", culture)} pts"));
+        if (maxCpu > 0) rows.Add(new("Temp. máx. CPU", $"{maxCpu.ToString("0", culture)} °C"));
+        if (maxGpu > 0) rows.Add(new("Temp. máx. GPU", $"{maxGpu.ToString("0", culture)} °C"));
+        if (avgCpuW is double cw) rows.Add(new("Consumo médio CPU", $"{cw.ToString("0", culture)} W"));
+        if (avgGpuW is double gw) rows.Add(new("Consumo médio GPU", $"{gw.ToString("0", culture)} W"));
+        rows.Add(new("Erros WHEA / resets de vídeo", $"{errors.Whea} / {errors.GpuResets}"));
+        return rows;
+    }
+
+    /// <summary>Resumo da verificação para o histórico.</summary>
+    internal static string Summary(bool stable, string label, double? cpuScore, double? gpuScore,
+        CultureInfo culture) =>
+        (stable ? "estável" : "INSTÁVEL") + $" · {label}" +
+        (cpuScore is double cs ? $" · CPU {cs.ToString("N0", culture)}" : "") +
+        (gpuScore is double gs ? $" · GPU {gs.ToString("N0", culture)}" : "");
+
+    /// <summary>Nota da verificação no histórico (barra).</summary>
+    internal static double RecordScore(bool stable) => stable ? 1.0 : 0.15;
+
+    /// <summary>Desfecho da verificação no histórico unificado.</summary>
+    internal static string HistoryOutcome(bool stable) => stable ? "sucesso" : "aviso";
+}
+
+/// <summary>
+/// Acúmulo puro das amostras da verificação: máximas de temperatura sempre,
+/// potência só do alvo testado (como antes).
+/// </summary>
+internal sealed class OcRunStats
+{
+    internal float MaxCpu { get; private set; }
+    internal float MaxGpu { get; private set; }
+    private double _sumCpuW, _sumGpuW;
+    private int _nCpuW, _nGpuW;
+
+    internal void Add(bool cpu, bool gpu, float? cpuTemp, float? gpuTemp,
+        float? cpuPower, float? gpuPower)
+    {
+        if (cpuTemp is float ct) MaxCpu = Math.Max(MaxCpu, ct);
+        if (gpuTemp is float gt) MaxGpu = Math.Max(MaxGpu, gt);
+        if (cpu && cpuPower is float cw) { _sumCpuW += cw; _nCpuW++; }
+        if (gpu && gpuPower is float gw) { _sumGpuW += gw; _nGpuW++; }
+    }
+
+    internal double? AvgCpuW => _nCpuW > 0 ? _sumCpuW / _nCpuW : null;
+    internal double? AvgGpuW => _nGpuW > 0 ? _sumGpuW / _nGpuW : null;
+}
