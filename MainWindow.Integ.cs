@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -38,27 +38,21 @@ public partial class MainWindow
     private float _smoothValue = float.NaN;
     private int _lastLightError;
     private readonly Dictionary<string, int> _lightErrByDevice = new();
-    private readonly Queue<string> _diag = new();
+    private readonly DiagLog _diag = new();
 
     /// <summary>Linha do painel de diagnóstico da aba (últimas 80 linhas).</summary>
     private void Diag(string line)
     {
-        _diag.Enqueue($"{DateTime.Now:HH:mm:ss}  {line}");
-        while (_diag.Count > 80) _diag.Dequeue();
-        if (LightDiag != null) { LightDiag.Text = string.Join("\n", _diag); LightDiag.ScrollToEnd(); }
+        string text = _diag.Add(DateTime.Now, line,
+            System.Globalization.CultureInfo.CurrentCulture);
+        if (LightDiag != null) { LightDiag.Text = text; LightDiag.ScrollToEnd(); }
     }
-
-    private static readonly (string Name, byte R, byte G, byte B)[] Swatches =
-    {
-        ("Branco", 255, 255, 255), ("Vermelho", 255, 0, 0), ("Laranja", 255, 110, 0), ("Amarelo", 255, 210, 0),
-        ("Verde", 0, 255, 60), ("Ciano", 0, 220, 255), ("Azul", 0, 80, 255), ("Roxo", 150, 0, 255), ("Rosa", 255, 0, 160),
-    };
 
     private void InitInteg()
     {
         if (_lightInited) return;
         _lightInited = true;
-        foreach (var (name, r, g, b) in Swatches)
+        foreach (var (name, r, g, b) in IntegPresentation.Swatches)
         {
             var btn = new Button
             {
@@ -74,7 +68,7 @@ public partial class MainWindow
         _lightTimer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(33) };
         _lightTimer.Tick += LightTick;
         LightColor_Changed(null, null!);
-        BtnOrgbOpen.Content = FindOpenRgb() != null ? "ABRIR O OPENRGB" : "BAIXAR O OPENRGB";
+        BtnOrgbOpen.Content = IntegPresentation.OpenRgbButtonText(FindOpenRgb() != null);
         _ = ConnectAllAsync(); // primeira abertura da aba: tenta conectar em tudo
     }
 
@@ -110,9 +104,8 @@ public partial class MainWindow
         _lightVms = _devsByBackend.Values.SelectMany(x => x)
             .Select(d => new LightDeviceVm { Device = d, Selected = !keep.Contains(d.Key) }).ToList();
         LightDevices.ItemsSource = _lightVms;
-        LightDevicesHint.Text = _lightVms.Count == 0
-            ? "Nenhum dispositivo encontrado ainda. Conecte pelo menos uma integração acima."
-            : $"{_lightVms.Count} dispositivo(s), {_lightVms.Sum(v => v.Device.LedCount)} LEDs no total. Desmarque o que não quer controlar.";
+        LightDevicesHint.Text = IntegPresentation.DevicesHint(
+            _lightVms.Count, _lightVms.Sum(v => v.Device.LedCount));
     }
 
     private async Task ConnectCorsairAsync()
@@ -125,7 +118,8 @@ public partial class MainWindow
                 _corsair = new CorsairBackend(_cue);
                 _cue.StateChanged += s => Dispatcher.BeginInvoke(new Action(() =>
                 {
-                    if (s != 6 && _lightRunning) { StopLighting(false); LightStatus.Text = "O iCUE desconectou (" + CorsairSdk.StateText(s) + "). Clique em CONECTAR TUDO."; }
+                    if (!IntegPresentation.CorsairIsConnected(s) && _lightRunning)
+                    { StopLighting(false); LightStatus.Text = IntegPresentation.CorsairDisconnectedText(CorsairSdk.StateText(s)); }
                 }));
             }
             _devsByBackend.Remove(_corsair!.Name);
@@ -133,25 +127,24 @@ public partial class MainWindow
             BtnLightSdk.Visibility = dllProblem != null ? Visibility.Visible : Visibility.Collapsed;
             if (dllProblem != null)
             {
-                LightStatus.Text = "O SDK da Corsair (iCUESDK.x64_2019.dll) ainda não está instalado. Clique em BAIXAR O SDK DA CORSAIR: "
-                                   + "o programa baixa só essa DLL do repositório oficial da Corsair e a instala para você.";
+                LightStatus.Text = IntegPresentation.CorsairDllMissingText;
                 return;
             }
 
-            if (_cue.State != 6)
+            if (!IntegPresentation.CorsairIsConnected(_cue.State))
             {
                 LightStatus.Text = "Conectando ao iCUE…";
                 var tcs = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
-                void OnState(int s) { if (s == 6 || s == 3 || s == 4) tcs.TrySetResult(s); }
+                void OnState(int s) { if (IntegPresentation.CorsairIsTerminal(s)) tcs.TrySetResult(s); }
                 _cue.StateChanged += OnState;
                 int err = _cue.Connect();
-                if (err != 0 || _cue.State == 6) tcs.TrySetResult(_cue.State);
+                if (err != 0 || IntegPresentation.CorsairIsConnected(_cue.State)) tcs.TrySetResult(_cue.State);
                 await Task.WhenAny(tcs.Task, Task.Delay(6000));
                 _cue.StateChanged -= OnState;
-                if (_cue.State != 6)
+                if (!IntegPresentation.CorsairIsConnected(_cue.State))
                 {
-                    LightStatus.Text = "Não consegui conectar ao iCUE (" + (err != 0 ? CorsairSdk.ErrorText(err) : CorsairSdk.StateText(_cue.State)) + "). " +
-                        "Abra o iCUE, vá em Configurações e ative o SDK (Enable SDK). Se o iCUE estiver em outra conta do Windows ou com permissão maior que a do ResetExplode, a conexão também falha.";
+                    LightStatus.Text = IntegPresentation.CorsairConnectFailedText(
+                        err != 0 ? CorsairSdk.ErrorText(err) : CorsairSdk.StateText(_cue.State));
                     return;
                 }
             }
@@ -163,15 +156,13 @@ public partial class MainWindow
 
             Diag($"iCUE · DLL: {_cue.LoadedFrom} · sessão: {CorsairSdk.StateText(_cue.State)} · {devs.Count} dispositivo(s)");
             foreach (var d in devs)
-            {
-                string idShort = d.Id.Length > 14 ? d.Id[..14] + "…" : d.Id;
-                string first = d.LedCount > 0 ? $"LED[0]=#{d.LedIds[0]} x={d.LedX[0]:0.00}" : "sem LEDs lidos";
-                first += " · " + d.LedReadInfo;
-                Diag($"  {d.TypeName} \"{d.Model}\" id={idShort} leds(ficha)={d.InfoLedCount} leds(posições)={d.LedCount} canais={d.ChannelCount} {first}");
-            }
-            LightStatus.Text = devs.Count == 0
-                ? "Conectado ao iCUE, mas nenhum dispositivo foi listado. Confira se o iCUE LINK System Hub aparece no iCUE."
-                : $"Conectado ao iCUE · {devs.Count} dispositivo(s), {devs.Sum(d => d.LedCount)} LEDs.";
+                Diag(IntegPresentation.CorsairDeviceDiag(d.TypeName, d.Model, d.Id,
+                    d.InfoLedCount, d.LedCount, d.ChannelCount,
+                    d.LedCount > 0 ? (int)d.LedIds[0] : null,
+                    d.LedCount > 0 ? d.LedX[0] : null, d.LedReadInfo,
+                    System.Globalization.CultureInfo.CurrentCulture));
+            LightStatus.Text = IntegPresentation.CorsairConnectedText(
+                devs.Count, devs.Sum(d => d.LedCount));
         }
         catch (Exception ex) { LightStatus.Text = "Falhou: " + ex.Message; }
     }
@@ -183,16 +174,8 @@ public partial class MainWindow
             _orgb ??= new OpenRgbBackend();
             _devsByBackend.Remove(_orgb.Name);
             var (devs, status) = await Task.Run(() => _orgb.Connect("127.0.0.1", 6742));
-            if (devs.Count > 0)
-            {
-                _devsByBackend[_orgb.Name] = devs;
-                OrgbStatus.Text = "OpenRGB: " + status;
-            }
-            else
-            {
-                OrgbStatus.Text = "OpenRGB: " + status + " Ele cobre MSI Mystic Light, Gigabyte RGB Fusion, ASUS Aura e outras marcas: abra o OpenRGB e ligue o servidor " +
-                                  "(aba SDK Server → Start Server), ou use o botão ao lado. Feche antes o MSI Center, o Armoury Crate e o RGB Fusion, que disputam os mesmos controladores.";
-            }
+            if (devs.Count > 0) _devsByBackend[_orgb.Name] = devs;
+            OrgbStatus.Text = IntegPresentation.OpenRgbStatusText(status, devs.Count > 0);
             Diag("OpenRGB · " + status);
             foreach (var d in devs) Diag($"  {d.Name} · {d.Detail}");
         }
@@ -273,8 +256,7 @@ public partial class MainWindow
     {
         if (_lightBusy) return;
         var ok = MessageBox.Show(this,
-            "O RESET EXPLODE vai baixar o SDK oficial da Corsair (github.com/CorsairOfficial/cue-sdk), extrair somente o arquivo " +
-            "iCUESDK.x64_2019.dll para a pasta\n" + CorsairSdkInstaller.TargetPath + "\ne conferir a assinatura digital dele.\n\nContinuar?",
+            IntegPresentation.SdkInstallPrompt(CorsairSdkInstaller.TargetPath),
             "RESET EXPLODE · SDK da Corsair", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (ok != MessageBoxResult.Yes) return;
 
@@ -303,12 +285,12 @@ public partial class MainWindow
     {
         if (_lightRunning) { StopLighting(true); return; }
         var sel = _lightVms.Where(v => v.Selected && v.Device.LedCount > 0).ToList();
-        if (sel.Count == 0) { LightRunHint.Text = "Conecte e marque pelo menos um dispositivo com LEDs."; return; }
+        if (sel.Count == 0) { LightRunHint.Text = IntegPresentation.NoSelectionText; return; }
         LightRunHint.Text = "";
 
         var problems = new List<string>();
         bool exclusive = LightExclusive.IsChecked == true;
-        if (_cue != null && _cue.State == 6 && sel.Any(v => v.Device.Backend == _corsair))
+        if (_cue != null && IntegPresentation.CorsairIsConnected(_cue.State) && sel.Any(v => v.Device.Backend == _corsair))
         {
             int pr = _cue.SetLayerPriority(255);
             Diag($"iCUE · prioridade da camada 255: {(pr == -1 ? "função ausente nesta versão do SDK" : CorsairSdk.ErrorText(pr))} · modo {(exclusive ? "exclusivo" : "compartilhado")}");
@@ -318,15 +300,13 @@ public partial class MainWindow
         {
             int err = v.Device.Backend.Acquire(v.Device, exclusive);
             Diag($"Pedido de controle de \"{v.Name}\" ({v.Device.Backend.Name}): {v.Device.Backend.ErrorText(err)}");
-            if (err != 0) problems.Add($"{v.Name}: {v.Device.Backend.ErrorText(err)}");
+            if (err != 0) problems.Add(IntegPresentation.ProblemText(v.Name, v.Device.Backend.ErrorText(err)));
         }
         _lightLast.Clear();
         _smoothValue = float.NaN;
         _lightRunning = true;
         BtnLightRun.Content = "DEVOLVER AO ORIGINAL";
-        LightRunHint.Text = problems.Count == 0
-            ? $"Controlando {sel.Count} dispositivo(s)."
-            : "Controle ativo, mas com avisos: " + string.Join("; ", problems);
+        LightRunHint.Text = IntegPresentation.RunHint(sel.Count, problems);
         _lightTimer!.Start();
     }
 
@@ -343,7 +323,7 @@ public partial class MainWindow
             try { v.Device.Backend.Release(v.Device); backends.Add(v.Device.Backend); } catch { }
         }
         foreach (var b in backends) { try { b.EndSession(); } catch { } }
-        LightRunHint.Text = "Controle devolvido: o iCUE, o OpenRGB e o Synapse reassumem as luzes.";
+        LightRunHint.Text = IntegPresentation.ReleasedText;
     }
 
     private void ShutdownInteg()
@@ -365,10 +345,11 @@ public partial class MainWindow
     private void LightColor_Changed(object? sender, RoutedPropertyChangedEventArgs<double> e)
     {
         if (LightLive == null) return;
-        _lightColor = ((byte)LightR.Value, (byte)LightG.Value, (byte)LightB.Value);
+        _lightColor = IntegPresentation.RgbFromSliders(LightR.Value, LightG.Value, LightB.Value);
         LightPreview.Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(_lightColor.R, _lightColor.G, _lightColor.B));
-        LightBrightText.Text = $"{LightBright.Value:0}%";
-        LightSpeedText.Text = $"{LightSpeed.Value:0}";
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+        LightBrightText.Text = IntegPresentation.BrightnessText(LightBright.Value, culture);
+        LightSpeedText.Text = IntegPresentation.SpeedText(LightSpeed.Value, culture);
         _lightLast.Clear();
     }
 
@@ -384,13 +365,9 @@ public partial class MainWindow
     /// <summary>Valor ao vivo que dirige o efeito (temperatura ou carga), já suavizado. Null se o sensor não responde.</summary>
     private float? LiveValue()
     {
-        float? raw = _effect switch
-        {
-            "cpu" => _monitor.CpuTemperature,
-            "gpu" => GpuTemperature(),
-            "load" => _monitor.CpuLoad,
-            _ => null
-        };
+        float? raw = IntegPresentation.RawLiveValue(_effect,
+            _monitor.CpuTemperature, _effect == "gpu" ? GpuTemperature() : null,
+            _monitor.CpuLoad);
         if (raw == null) return null;
         _smoothValue = LightEffects.Smooth(_smoothValue, raw.Value);
         return _smoothValue;
@@ -415,9 +392,10 @@ public partial class MainWindow
         long now = Environment.TickCount64;
         foreach (var vm in _lightVms)
         {
-            if (!vm.Selected || vm.Device.LedCount == 0) continue;
             var d = vm.Device;
-            if (d.Backend == _corsair && (_cue == null || _cue.State != 6)) continue;
+            if (IntegPresentation.ShouldSkipDevice(vm.Selected, d.LedCount,
+                    d.Backend == _corsair,
+                    _cue != null && IntegPresentation.CorsairIsConnected(_cue.State))) continue;
 
             bool have = _lightLast.TryGetValue(d.Key, out var last);
             if (LightFrame.IsThrottled(have, now - last.At, d.Backend.MinIntervalMs)) continue;
@@ -430,12 +408,14 @@ public partial class MainWindow
             if (have && LightFrame.IsDuplicateWithinWindow(have, now - last.At, last.Colors.AsSpan().SequenceEqual(cols))) continue;
             int err = d.Backend.Send(d, cols);
             _lightLast[d.Key] = (cols, now);
-            if (!_lightErrByDevice.TryGetValue(d.Key, out int prevErr) || prevErr != err)
+            if (IntegPresentation.ShouldReportError(
+                    _lightErrByDevice.TryGetValue(d.Key, out int prevErr) ? prevErr : null, err))
             {
                 _lightErrByDevice[d.Key] = err;
                 Diag($"Cores enviadas a \"{vm.Name}\" ({d.Backend.Name}, {cols.Length} LEDs, primeiro = {cols[0].Item1},{cols[0].Item2},{cols[0].Item3}): {d.Backend.ErrorText(err)}");
             }
-            if (err != 0 && err != _lastLightError) LightRunHint.Text = $"{vm.Name}: {d.Backend.ErrorText(err)}";
+            if (err != 0 && err != _lastLightError)
+                LightRunHint.Text = IntegPresentation.ProblemText(vm.Name, d.Backend.ErrorText(err));
             _lastLightError = err;
         }
     }

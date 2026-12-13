@@ -1,0 +1,142 @@
+using System.Globalization;
+
+namespace ResetExplode;
+
+/// <summary>
+/// Registro de diagnóstico puro da aba de integração: últimas 80 linhas
+/// com horário. A janela só exibe e rola para o fim.
+/// </summary>
+internal sealed class DiagLog
+{
+    internal const int MaxLines = 80;
+    private readonly Queue<string> _lines = new();
+
+    internal string Add(DateTime when, string line, CultureInfo culture)
+    {
+        _lines.Enqueue($"{when.ToString("HH:mm:ss", culture)}  {line}");
+        while (_lines.Count > MaxLines) _lines.Dequeue();
+        return string.Join("\n", _lines);
+    }
+
+    internal int Count => _lines.Count;
+}
+
+/// <summary>
+/// Apresentação pura da aba RESET INTEGRAÇÃO: cores rápidas, status das
+/// pontes (Corsair/OpenRGB/Razer), controle e sliders. Sem UI e sem rede.
+/// </summary>
+internal static class IntegPresentation
+{
+    /// <summary>Cores rápidas (nome + RGB).</summary>
+    internal static readonly (string Name, byte R, byte G, byte B)[] Swatches =
+    {
+        ("Branco", 255, 255, 255), ("Vermelho", 255, 0, 0), ("Laranja", 255, 110, 0),
+        ("Amarelo", 255, 210, 0), ("Verde", 0, 255, 60), ("Ciano", 0, 220, 255),
+        ("Azul", 0, 80, 255), ("Roxo", 150, 0, 255), ("Rosa", 255, 0, 160),
+    };
+
+    /// <summary>Dica da lista de dispositivos de iluminação.</summary>
+    internal static string DevicesHint(int count, int totalLeds) => count == 0
+        ? "Nenhum dispositivo encontrado ainda. Conecte pelo menos uma integração acima."
+        : $"{count} dispositivo(s), {totalLeds} LEDs no total. Desmarque o que não quer controlar.";
+
+    internal const string CorsairDllMissingText =
+        "O SDK da Corsair (iCUESDK.x64_2019.dll) ainda não está instalado. Clique em BAIXAR O SDK DA CORSAIR: " +
+        "o programa baixa só essa DLL do repositório oficial da Corsair e a instala para você.";
+
+    /// <summary>Falha ao conectar no iCUE com a orientação.</summary>
+    internal static string CorsairConnectFailedText(string detail) =>
+        $"Não consegui conectar ao iCUE ({detail}). " +
+        "Abra o iCUE, vá em Configurações e ative o SDK (Enable SDK). Se o iCUE estiver em outra conta do Windows ou com permissão maior que a do ResetExplode, a conexão também falha.";
+
+    /// <summary>Status conectado ao iCUE.</summary>
+    internal static string CorsairConnectedText(int count, int totalLeds) => count == 0
+        ? "Conectado ao iCUE, mas nenhum dispositivo foi listado. Confira se o iCUE LINK System Hub aparece no iCUE."
+        : $"Conectado ao iCUE · {count} dispositivo(s), {totalLeds} LEDs.";
+
+    /// <summary>Desconexão do iCUE durante o controle.</summary>
+    internal static string CorsairDisconnectedText(string state) =>
+        $"O iCUE desconectou ({state}). Clique em CONECTAR TUDO.";
+
+    /// <summary>Estado da sessão Corsair que conta como conectado.</summary>
+    internal static bool CorsairIsConnected(int state) => state == 6;
+
+    /// <summary>Estados terminais da conexão Corsair (conectado ou falha).</summary>
+    internal static bool CorsairIsTerminal(int state) => state is 6 or 3 or 4;
+
+    /// <summary>Linha de diagnóstico de um dispositivo Corsair.</summary>
+    internal static string CorsairDeviceDiag(
+        string typeName, string model, string id, int infoLedCount, int ledCount,
+        int channelCount, int? firstLedId, double? firstLedX, string ledReadInfo,
+        CultureInfo culture)
+    {
+        string idShort = id.Length > 14 ? id[..14] + "…" : id;
+        string first = ledCount > 0 && firstLedId is int ledId
+            ? $"LED[0]=#{ledId} x={(firstLedX ?? 0).ToString("0.00", culture)}"
+            : "sem LEDs lidos";
+        first += " · " + ledReadInfo;
+        return $"  {typeName} \"{model}\" id={idShort} leds(ficha)={infoLedCount} " +
+               $"leds(posições)={ledCount} canais={channelCount} {first}";
+    }
+
+    /// <summary>Status do OpenRGB (com orientação quando nada foi encontrado).</summary>
+    internal static string OpenRgbStatusText(string status, bool found) => found
+        ? "OpenRGB: " + status
+        : "OpenRGB: " + status + " Ele cobre MSI Mystic Light, Gigabyte RGB Fusion, ASUS Aura e outras marcas: abra o OpenRGB e ligue o servidor " +
+          "(aba SDK Server → Start Server), ou use o botão ao lado. Feche antes o MSI Center, o Armoury Crate e o RGB Fusion, que disputam os mesmos controladores.";
+
+    /// <summary>Rótulo do botão do OpenRGB conforme ele exista no PC.</summary>
+    internal static string OpenRgbButtonText(bool found) =>
+        found ? "ABRIR O OPENRGB" : "BAIXAR O OPENRGB";
+
+    /// <summary>Confirmação para baixar o SDK da Corsair.</summary>
+    internal static string SdkInstallPrompt(string targetPath) =>
+        "O RESET EXPLODE vai baixar o SDK oficial da Corsair (github.com/CorsairOfficial/cue-sdk), extrair somente o arquivo " +
+        $"iCUESDK.x64_2019.dll para a pasta\n{targetPath}\ne conferir a assinatura digital dele.\n\nContinuar?";
+
+    internal const string NoSelectionText =
+        "Conecte e marque pelo menos um dispositivo com LEDs.";
+    internal const string ReleasedText =
+        "Controle devolvido: o iCUE, o OpenRGB e o Synapse reassumem as luzes.";
+
+    /// <summary>Dica ao ativar o controle (com avisos, se houver).</summary>
+    internal static string RunHint(int count, IReadOnlyList<string> problems) =>
+        problems.Count == 0
+            ? $"Controlando {count} dispositivo(s)."
+            : "Controle ativo, mas com avisos: " + string.Join("; ", problems);
+
+    /// <summary>Problema de um dispositivo ao pedir controle/enviar cores.</summary>
+    internal static string ProblemText(string name, string errorText) =>
+        $"{name}: {errorText}";
+
+    /// <summary>Cor a partir dos sliders RGB.</summary>
+    internal static (byte R, byte G, byte B) RgbFromSliders(double r, double g, double b) =>
+        ((byte)r, (byte)g, (byte)b);
+
+    /// <summary>Texto do brilho.</summary>
+    internal static string BrightnessText(double value, CultureInfo culture) =>
+        $"{value.ToString("0", culture)}%";
+
+    /// <summary>Texto da velocidade.</summary>
+    internal static string SpeedText(double value, CultureInfo culture) =>
+        value.ToString("0", culture);
+
+    /// <summary>Valor bruto que dirige o efeito ao vivo (antes de suavizar).</summary>
+    internal static float? RawLiveValue(
+        string effect, float? cpuTemp, float? gpuTemp, float? cpuLoad) => effect switch
+    {
+        "cpu" => cpuTemp,
+        "gpu" => gpuTemp,
+        "load" => cpuLoad,
+        _ => null,
+    };
+
+    /// <summary>Pula o dispositivo no tick (desmarcado, sem LEDs ou Corsair fora).</summary>
+    internal static bool ShouldSkipDevice(
+        bool selected, int ledCount, bool isCorsair, bool corsairConnected) =>
+        !selected || ledCount == 0 || (isCorsair && !corsairConnected);
+
+    /// <summary>Reporta o erro do dispositivo só quando ele muda.</summary>
+    internal static bool ShouldReportError(int? previous, int error) =>
+        previous == null || previous.Value != error;
+}

@@ -1,0 +1,80 @@
+using System.Globalization;
+using Xunit;
+
+namespace ResetExplode.Tests;
+
+/// <summary>Apresentação pura da aba de integração.</summary>
+public sealed class IntegPresentationTests
+{
+    private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
+
+    [Fact]
+    public void DiagLog_Limita80Linhas()
+    {
+        var log = new DiagLog();
+        string text = "";
+        for (int i = 0; i < 85; i++)
+            text = log.Add(new DateTime(2026, 12, 13, 8, 0, 0), $"linha {i}", Inv);
+        Assert.Equal(80, log.Count);
+        Assert.StartsWith("08:00:00  linha 5", text);
+        Assert.EndsWith("linha 84", text);
+    }
+
+    [Fact]
+    public void StatusDasPontes()
+    {
+        Assert.Equal(9, IntegPresentation.Swatches.Length);
+        Assert.Contains("Nenhum dispositivo", IntegPresentation.DevicesHint(0, 0));
+        Assert.Equal("2 dispositivo(s), 30 LEDs no total. Desmarque o que não quer controlar.",
+            IntegPresentation.DevicesHint(2, 30));
+        Assert.Contains("Enable SDK", IntegPresentation.CorsairConnectFailedText("erro"));
+        Assert.Contains("nenhum dispositivo foi listado",
+            IntegPresentation.CorsairConnectedText(0, 0));
+        Assert.Equal("Conectado ao iCUE · 2 dispositivo(s), 30 LEDs.",
+            IntegPresentation.CorsairConnectedText(2, 30));
+        Assert.True(IntegPresentation.CorsairIsConnected(6));
+        Assert.True(IntegPresentation.CorsairIsTerminal(3));
+        Assert.False(IntegPresentation.CorsairIsTerminal(1));
+        Assert.Contains("SDK Server", IntegPresentation.OpenRgbStatusText("sem servidor", false));
+        Assert.Equal("OpenRGB: ok", IntegPresentation.OpenRgbStatusText("ok", true));
+        Assert.Equal("ABRIR O OPENRGB", IntegPresentation.OpenRgbButtonText(true));
+        Assert.Equal("BAIXAR O OPENRGB", IntegPresentation.OpenRgbButtonText(false));
+        Assert.Contains("C:\\sdk", IntegPresentation.SdkInstallPrompt("C:\\sdk"));
+    }
+
+    [Fact]
+    public void DiagnosticoCorsairEControle()
+    {
+        string diag = IntegPresentation.CorsairDeviceDiag("Teclado", "K70",
+            "123456789012345678", 100, 100, 1, 5, 0.5, "lidos", Inv);
+        Assert.Contains("id=12345678901234…", diag);
+        Assert.Contains("LED[0]=#5 x=0.50", diag);
+        Assert.Contains("sem LEDs lidos", IntegPresentation.CorsairDeviceDiag(
+            "Hub", "LINK", "abc", 0, 0, 2, null, null, "nada", Inv));
+        Assert.Equal("Controlando 2 dispositivo(s).",
+            IntegPresentation.RunHint(2, Array.Empty<string>()));
+        Assert.Contains("com avisos: A: erro; B: erro",
+            IntegPresentation.RunHint(2, new[] { "A: erro", "B: erro" }));
+        Assert.Equal("A: erro", IntegPresentation.ProblemText("A", "erro"));
+    }
+
+    [Fact]
+    public void SlidersEfeitoETick()
+    {
+        Assert.Equal(((byte)255, (byte)0, (byte)128),
+            IntegPresentation.RgbFromSliders(255.9, 0, 128.2));
+        Assert.Equal("80%", IntegPresentation.BrightnessText(80.4, Inv));
+        Assert.Equal("5", IntegPresentation.SpeedText(5.4, Inv));
+        Assert.Equal(70f, IntegPresentation.RawLiveValue("cpu", 70, 60, 50));
+        Assert.Equal(60f, IntegPresentation.RawLiveValue("gpu", 70, 60, 50));
+        Assert.Equal(50f, IntegPresentation.RawLiveValue("load", 70, 60, 50));
+        Assert.Null(IntegPresentation.RawLiveValue("static", 70, 60, 50));
+        Assert.True(IntegPresentation.ShouldSkipDevice(false, 10, false, true));
+        Assert.True(IntegPresentation.ShouldSkipDevice(true, 0, false, true));
+        Assert.True(IntegPresentation.ShouldSkipDevice(true, 10, true, false));
+        Assert.False(IntegPresentation.ShouldSkipDevice(true, 10, true, true));
+        Assert.True(IntegPresentation.ShouldReportError(null, 0));
+        Assert.False(IntegPresentation.ShouldReportError(0, 0));
+        Assert.True(IntegPresentation.ShouldReportError(0, 5));
+    }
+}
