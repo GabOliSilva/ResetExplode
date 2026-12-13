@@ -425,7 +425,11 @@ public sealed class RazerChromaBackend : ILightBackend
         if (HeartbeatDue(now, _lastBeat))
         {
             _lastBeat = now;
-            _ = Task.Run(async () => { try { using var r = await Http.PutAsync(uri + "/heartbeat", new StringContent("")); } catch { } });
+            _ = Task.Run(async () =>
+            {
+                try { using var r = await Http.PutAsync(uri + "/heartbeat", new StringContent("")); }
+                catch (Exception ex) { AppLog.WarnOnce("integracao", "Falha no heartbeat do Razer Synapse.", ex); }
+            });
         }
         return 0;
     }
