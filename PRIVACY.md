@@ -17,6 +17,7 @@ serviço daquela ação.
 | Instalar apps / PawnIO | winget (Microsoft) | O identificador do pacote escolhido; o winget baixa do fabricante e confere o arquivo. |
 | Páginas oficiais (drivers, suporte, OpenRGB) | Sites dos fabricantes (`www.nvidia.com`, `www.amd.com`, `www.intel.com`, `www.asus.com`, `www.msi.com`, `www.gigabyte.com`, `www.asrock.com`, `www.dell.com`, `support.lenovo.com`, `support.hp.com`, `www.acer.com`, `www.wch-ic.com`, `www.silabs.com`, `ftdichip.com`, `www.prolific.com.tw`, `www.arduino.cc`, `openrgb.org`) | Só abre o navegador no endereço oficial; nada é enviado pelo programa. |
 | Iluminação Razer/OpenRGB | `localhost` (seu próprio PC) | Comandos de cor para o Razer Synapse/OpenRGB locais; não sai da máquina. |
+| Abrir loja/jogo | Microsoft Store (`ms-windows-store://`), Steam (`steam://rungameid/`) e lançadores das lojas | Só abre o outro programa no item/jogo que você escolheu; quem conversa com a loja é ela, com a sua conta nela. |
 
 Como qualquer conexão, esses serviços enxergam o seu endereço IP ao
 responder — é assim que a internet funciona. O programa não adiciona
