@@ -63,8 +63,8 @@ public sealed class DistributionTests
         string publicar = File.ReadAllText(
             Path.Combine(Raiz, ".github", "workflows", "publicar.yml"));
         Assert.Contains("Copy-Item THIRD-PARTY-NOTICES.txt", publicar);
-        Assert.Contains("\"THIRD-PARTY-NOTICES.txt\"", publicar);
-        Assert.Contains("\"PRIVACY.md\")", publicar);
+        Assert.Contains("\"THIRD-PARTY-NOTICES.txt\"", Ler("scripts", "distribuicao", "verificar-pacotes.ps1"));
+        Assert.Contains("\"PRIVACY.md\")", Ler("scripts", "distribuicao", "verificar-pacotes.ps1"));
 
         string bat = File.ReadAllText(Path.Combine(Raiz, "publicar.bat"));
         Assert.Contains("THIRD-PARTY-NOTICES.txt", bat);
@@ -146,7 +146,7 @@ public sealed class DistributionTests
         Assert.Contains("runtime.win-*", publicar);
         Assert.Contains("SPDXRef-Package-RESET-EXPLODE", publicar);
         Assert.Contains("DEPENDS_ON", publicar);
-        Assert.Contains("Select-Object -Unique", publicar);
+        Assert.Contains("Select-Object -Unique", Ler("scripts", "distribuicao", "verificar-pacotes.ps1"));
     }
 
     [Fact]
@@ -225,8 +225,8 @@ public sealed class DistributionTests
         Assert.Contains("delete-asset $env:GITHUB_REF_NAME", publicar);
         // SBOM descreve o runtime .NET embutido (deps.json dos publishes),
         // nao so os pacotes NuGet do lockfile.
-        Assert.Contains("runtimepack.Microsoft.NETCore.App", publicar);
-        Assert.Contains("runtimepack.Microsoft.WindowsDesktop.App", publicar);
+        Assert.Contains("runtimepack.Microsoft.NETCore.App", Ler("scripts", "distribuicao", "verificar-pacotes.ps1"));
+        Assert.Contains("runtimepack.Microsoft.WindowsDesktop.App", Ler("scripts", "distribuicao", "verificar-pacotes.ps1"));
         Assert.Contains("ResetExplode.deps.json", publicar);
         Assert.Contains("win-x(64|86)", publicar);
         // Inventario de privacidade viaja dentro dos zips.
@@ -271,7 +271,7 @@ public sealed class DistributionTests
         Assert.Contains("options: [simular, publicar]", publicar);
         Assert.Contains("default: simular", publicar);
         Assert.Contains("if: inputs.modo == 'publicar'", publicar);
-        Assert.Contains("hasDescribes", publicar);
+        Assert.Contains("hasDescribes", Ler("scripts", "distribuicao", "verificar-pacotes.ps1"));
         // O arquivo de hashes também entra na atestação de proveniência.
         int atestacao = publicar.IndexOf("attest-build-provenance@", StringComparison.Ordinal);
         Assert.True(publicar.IndexOf("SHA256SUMS.txt", atestacao, StringComparison.Ordinal) > atestacao);
@@ -316,12 +316,20 @@ public sealed class DistributionTests
     public void Publicacao_ValidaSbomAlemDoBasico()
     {
         string publicar = Ler(".github", "workflows", "publicar.yml");
-        Assert.Contains("idsArquivosUnicos", publicar);
-        Assert.Contains("idsTodosUnicos", publicar);
-        Assert.Contains("checksumsRuins", publicar);
-        Assert.Contains("[0-9a-f]{128}", publicar);
-        Assert.Contains("[0-9a-f]{64}", publicar);
-        Assert.Contains("documentNamespace -notlike", publicar);
+        Assert.Contains("verificar-pacotes.ps1", publicar);
+        string verificar = Ler("scripts", "distribuicao", "verificar-pacotes.ps1");
+        Assert.Contains("idsArquivosUnicos", verificar);
+        Assert.Contains("idsTodosUnicos", verificar);
+        Assert.Contains("checksumsRuins", verificar);
+        Assert.Contains("[0-9a-f]{128}", verificar);
+        Assert.Contains("[0-9a-f]{64}", verificar);
+        Assert.Contains("documentNamespace -notlike", verificar);
+        // Fail-opens fechados: zip pela entrada completa, PE com
+        // assinatura e FileVersion com fronteira de ponto.
+        Assert.Contains("FullName", verificar);
+        Assert.Contains("sem assinatura MZ", verificar);
+        Assert.Contains("testar-verificar-pacotes.ps1",
+            Ler(".github", "workflows", "ci.yml"));
     }
 
     [Fact]

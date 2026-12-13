@@ -1,0 +1,126 @@
+# Fixtures do verificar-pacotes.ps1: PE falso com assinatura, zips
+# montados e SBOM mínimo válido, mais cada adulteração. Roda no CI.
+$ErrorActionPreference = "Stop"
+$script = Join-Path $PSScriptRoot "verificar-pacotes.ps1"
+$falhas = 0
+
+function Novo-Pe([string]$Caminho, [int]$Maquina) {
+  $bytes = New-Object byte[] 512
+  $bytes[0] = 0x4D; $bytes[1] = 0x5A                       # MZ
+  [System.BitConverter]::GetBytes([int]0x80).CopyTo($bytes, 0x3c)
+  $bytes[0x80] = 0x50; $bytes[0x81] = 0x45                 # PE\0\0
+  [System.BitConverter]::GetBytes([uint16]$Maquina).CopyTo($bytes, 0x84)
+  [System.IO.File]::WriteAllBytes($Caminho, $bytes)
+}
+
+function Novo-Sbom([string]$Caminho, [scriptblock]$Mutar) {
+  $pacote = {
+    param($nome, $id)
+    [ordered]@{
+      name = $nome; SPDXID = $id; versionInfo = "1.0"
+      downloadLocation = "NOASSERTION"; licenseConcluded = "MIT"
+      supplier = "Organization: Teste"
+    }
+  }
+  $sbom = [ordered]@{
+    spdxVersion = "SPDX-2.3"; SPDXID = "SPDXRef-DOCUMENT"
+    documentNamespace = "https://github.com/GabOliSilva/ResetExplode/sbom/teste"
+    hasDescribes = @("SPDXRef-Package-RESET-EXPLODE")
+    packages = @(
+      (& $pacote "RESET EXPLODE" "SPDXRef-Package-RESET-EXPLODE"),
+      (& $pacote "runtimepack.Microsoft.NETCore.App.Runtime.win-x64" "SPDXRef-Package-runtime-net"),
+      (& $pacote "runtimepack.Microsoft.WindowsDesktop.App.Runtime.win-x64" "SPDXRef-Package-runtime-desktop")
+    )
+    files = @(
+      [ordered]@{
+        fileName = "./Drivers/CH340/ch341ser.sys"; SPDXID = "SPDXRef-File-ch341ser"
+        licenseConcluded = "LicenseRef-Teste"
+        checksums = @([ordered]@{ algorithm = "SHA256"; checksumValue = ("a" * 64) })
+      }
+    )
+    relationships = @(
+      [ordered]@{
+        spdxElementId = "SPDXRef-Package-RESET-EXPLODE"
+        relationshipType = "CONTAINS"; relatedSpdxElement = "SPDXRef-File-ch341ser"
+      }
+    )
+  }
+  if ($Mutar) { & $Mutar $sbom }
+  $sbom | ConvertTo-Json -Depth 8 | Out-File $Caminho -Encoding utf8
+}
+
+function Nova-Fixture {
+  $pasta = Join-Path ([System.IO.Path]::GetTempPath()) ("re-ver-" + [guid]::NewGuid().ToString("N"))
+  New-Item -ItemType Directory -Path (Join-Path $pasta "dist") -Force | Out-Null
+  New-Item -ItemType Directory -Path (Join-Path $pasta "dist32") -Force | Out-Null
+  Novo-Pe (Join-Path $pasta "dist/ResetExplode.exe") 0x8664
+  Novo-Pe (Join-Path $pasta "dist32/ResetExplode-x86.exe") 0x14c
+  foreach ($doc in @("LEIA-ME.txt", "LICENSE.txt", "THIRD-PARTY-NOTICES.txt", "PRIVACY.md")) {
+    "doc" | Out-File (Join-Path $pasta "dist/$doc") -Encoding ascii
+  }
+  Compress-Archive -Path (Join-Path $pasta "dist/ResetExplode.exe"),
+    (Join-Path $pasta "dist/LEIA-ME.txt"), (Join-Path $pasta "dist/LICENSE.txt"),
+    (Join-Path $pasta "dist/THIRD-PARTY-NOTICES.txt"), (Join-Path $pasta "dist/PRIVACY.md") `
+    -DestinationPath (Join-Path $pasta "ResetExplode.zip")
+  Compress-Archive -Path (Join-Path $pasta "dist32/ResetExplode-x86.exe"),
+    (Join-Path $pasta "dist/LEIA-ME.txt"), (Join-Path $pasta "dist/LICENSE.txt"),
+    (Join-Path $pasta "dist/THIRD-PARTY-NOTICES.txt"), (Join-Path $pasta "dist/PRIVACY.md") `
+    -DestinationPath (Join-Path $pasta "ResetExplode-x86.zip")
+  Novo-Sbom (Join-Path $pasta "sbom.spdx.json") $null
+  return $pasta
+}
+
+function Caso([string]$Nome, [int]$Esperado, [string]$Pasta) {
+  $saida = & pwsh -NoProfile -File $script -Versao "0.17.0" -Raiz $Pasta `
+    -MinDrivers 1 -PularVersaoExe 2>&1 | Out-String
+  if ($LASTEXITCODE -ne $Esperado) {
+    Write-Host "::error title=Fixture falhou::$Nome - esperado exit $Esperado, veio $LASTEXITCODE. Saida: $saida"
+    $script:falhas++
+  } else { Write-Host "OK $Nome (exit $Esperado)" }
+}
+
+$p = Nova-Fixture
+Caso "pacotes integros aceita" 0 $p
+
+# Arquitetura trocada
+Novo-Pe (Join-Path $p "dist/ResetExplode.exe") 0x14c
+Caso "arquitetura trocada recusa" 1 $p
+Novo-Pe (Join-Path $p "dist/ResetExplode.exe") 0x8664
+
+# Sem assinatura MZ
+$bytes = [System.IO.File]::ReadAllBytes((Join-Path $p "dist/ResetExplode.exe"))
+$bytes[0] = 0; [System.IO.File]::WriteAllBytes((Join-Path $p "dist/ResetExplode.exe"), $bytes)
+Caso "sem MZ recusa" 1 $p
+Novo-Pe (Join-Path $p "dist/ResetExplode.exe") 0x8664
+
+# Zip sem PRIVACY
+Remove-Item (Join-Path $p "ResetExplode.zip")
+Compress-Archive -Path (Join-Path $p "dist/ResetExplode.exe"),
+  (Join-Path $p "dist/LEIA-ME.txt"), (Join-Path $p "dist/LICENSE.txt"),
+  (Join-Path $p "dist/THIRD-PARTY-NOTICES.txt") `
+  -DestinationPath (Join-Path $p "ResetExplode.zip")
+Caso "zip incompleto recusa" 1 $p
+
+# SBOM com relação quebrada (zip restaurado antes)
+Remove-Item (Join-Path $p "ResetExplode.zip")
+Compress-Archive -Path (Join-Path $p "dist/ResetExplode.exe"),
+  (Join-Path $p "dist/LEIA-ME.txt"), (Join-Path $p "dist/LICENSE.txt"),
+  (Join-Path $p "dist/THIRD-PARTY-NOTICES.txt"), (Join-Path $p "dist/PRIVACY.md") `
+  -DestinationPath (Join-Path $p "ResetExplode.zip")
+Novo-Sbom (Join-Path $p "sbom.spdx.json") {
+  param($s) $s.relationships[0].relatedSpdxElement = "SPDXRef-File-inexistente"
+}
+Caso "sbom relacao quebrada recusa" 1 $p
+
+Novo-Sbom (Join-Path $p "sbom.spdx.json") {
+  param($s) $s.packages[1].SPDXID = $s.packages[0].SPDXID
+}
+Caso "sbom id duplicado recusa" 1 $p
+
+Novo-Sbom (Join-Path $p "sbom.spdx.json") $null
+Caso "restaurado aceita" 0 $p
+
+Remove-Item $p -Recurse -Force -ErrorAction SilentlyContinue
+if ($falhas -gt 0) { Write-Host "$falhas fixture(s) falharam."; exit 1 }
+Write-Host "Todas as fixtures de verificar-pacotes passaram."
+exit 0

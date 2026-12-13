@@ -293,88 +293,13 @@ jobs:
       - name: Verificar pacotes e hashes antes de publicar
         shell: pwsh
         run: |
-          # Nada vazio ou divergente chega à release: hashes conferidos
-          # com conjunto exato pelo script (fixtures no CI) e cada zip
-          # precisa conter o exe e os documentos.
+          # Nada vazio ou divergente chega à release: hashes com conjunto
+          # exato e pacotes/arquiteturas/versões/SBOM pelos scripts
+          # testáveis com fixtures no CI.
           pwsh -NoProfile -File ./scripts/distribuicao/hashes.ps1 -Modo conferir
           if ($LASTEXITCODE -ne 0) { exit 1 }
-          Add-Type -AssemblyName System.IO.Compression.FileSystem
-          foreach ($zip in @("ResetExplode.zip", "ResetExplode-x86.zip")) {
-            $arquivo = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path $zip))
-            try {
-              $nomes = @($arquivo.Entries | ForEach-Object { $_.Name })
-              $exeEsperado = if ($zip -like "*x86*") { "ResetExplode-x86.exe" } else { "ResetExplode.exe" }
-              $esperadosZip = @($exeEsperado, "LEIA-ME.txt", "LICENSE.txt", "THIRD-PARTY-NOTICES.txt", "PRIVACY.md")
-              if ($nomes.Count -ne $esperadosZip.Count -or
-                  @($esperadosZip | Where-Object { $nomes -notcontains $_ }).Count -gt 0) {
-                Write-Host "::error title=Zip incompleto::$zip contem $($nomes -join ', '); esperado $($esperadosZip -join ', ')"
-                exit 1
-              }
-            } finally { $arquivo.Dispose() }
-          }
-          # Arquitetura do executavel (PE): x64 = 0x8664, x86 = 0x14c.
-          foreach ($par in @(@("dist/ResetExplode.exe", 0x8664), @("dist32/ResetExplode-x86.exe", 0x14c))) {
-            $bytes = [System.IO.File]::ReadAllBytes((Resolve-Path $par[0]))
-            $pe = [System.BitConverter]::ToInt32($bytes, 0x3c)
-            $maquina = [System.BitConverter]::ToUInt16($bytes, $pe + 4)
-            if ($maquina -ne $par[1]) {
-              Write-Host "::error title=Arquitetura divergente::$($par[0]) maquina 0x$($maquina.ToString('x')), esperado 0x$($par[1].ToString('x'))"
-              exit 1
-            }
-          }
-          # Versão gravada nos executáveis precisa bater com a do csproj.
-          foreach ($exe in @("dist/ResetExplode.exe", "dist32/ResetExplode-x86.exe")) {
-            $fileVersion = (Get-Item $exe).VersionInfo.FileVersion
-            if (-not $fileVersion -or -not $fileVersion.StartsWith($env:VERSAO)) {
-              Write-Host "::error title=Versao do exe divergente::$exe FileVersion '$fileVersion', esperado comecar com $env:VERSAO."
-              exit 1
-            }
-          }
-          # SBOM precisa ser JSON SPDX legível, com pacotes descritos.
-          $sbom = Get-Content sbom.spdx.json -Raw | ConvertFrom-Json
-          $idsSbom = @($sbom.packages | ForEach-Object { $_.SPDXID })
-          $idsUnicos = @($idsSbom | Select-Object -Unique)
-          $idsArquivos = @($sbom.files | ForEach-Object { $_.SPDXID })
-          $idsTodos = $idsSbom + $idsArquivos
-          $refsQuebradas = @($sbom.relationships | Where-Object {
-            $idsTodos -notcontains $_.spdxElementId -or $idsTodos -notcontains $_.relatedSpdxElement })
-          $nomesSbom = @($sbom.packages | ForEach-Object { $_.name })
-          $temRuntime = @($nomesSbom | Where-Object { $_ -like "runtimepack.Microsoft.NETCore.App.*" }).Count -gt 0 -and
-            @($nomesSbom | Where-Object { $_ -like "runtimepack.Microsoft.WindowsDesktop.App.*" }).Count -gt 0
-          # Unicidade tambem nos arquivos e entre pacotes+arquivos, formato
-          # dos checksums e campos minimos de cada pacote NuGet.
-          $idsArquivosUnicos = @($idsArquivos | Select-Object -Unique)
-          $idsTodosUnicos = @($idsTodos | Select-Object -Unique)
-          $checksumsRuins = @()
-          foreach ($pacote in @($sbom.packages)) {
-            if (-not $pacote.downloadLocation -or -not $pacote.versionInfo -or
-                -not $pacote.licenseConcluded -or -not $pacote.supplier) { $checksumsRuins += $pacote.name; continue }
-            if ($pacote.downloadLocation -like "https://api.nuget.org/*") {
-              $purl = @($pacote.externalRefs | Where-Object { $_.referenceType -eq "purl" })
-              $sha512 = @($pacote.checksums | Where-Object {
-                $_.algorithm -eq "SHA512" -and $_.checksumValue -match "^[0-9a-f]{128}$" })
-              if ($purl.Count -ne 1 -or $sha512.Count -ne 1) { $checksumsRuins += $pacote.name }
-            }
-          }
-          foreach ($arquivoSbom in @($sbom.files)) {
-            $sha256 = @($arquivoSbom.checksums | Where-Object {
-              $_.algorithm -eq "SHA256" -and $_.checksumValue -match "^[0-9a-f]{64}$" })
-            if (-not $arquivoSbom.fileName -or $sha256.Count -ne 1 -or
-                -not $arquivoSbom.licenseConcluded) { $checksumsRuins += $arquivoSbom.SPDXID }
-          }
-          if ($idsArquivos.Count -lt 41 -or -not $temRuntime -or
-              $sbom.spdxVersion -ne "SPDX-2.3" -or @($sbom.packages).Count -le 1 -or
-              $idsUnicos.Count -ne $idsSbom.Count -or
-              $idsArquivosUnicos.Count -ne $idsArquivos.Count -or
-              $idsTodosUnicos.Count -ne $idsTodos.Count -or
-              $checksumsRuins.Count -gt 0 -or
-              $sbom.documentNamespace -notlike "https://github.com/GabOliSilva/ResetExplode/sbom/*" -or
-              @($sbom.hasDescribes) -notcontains "SPDXRef-Package-RESET-EXPLODE" -or
-              $refsQuebradas.Count -gt 0) {
-            Write-Host "::error title=SBOM invalido::sbom.spdx.json sem drivers embutidos, sem runtime, sem SPDX-2.3, com SPDXID duplicado, checksum/campo invalido ($($checksumsRuins -join ', ')), namespace divergente, sem pacote-raiz ou com relacao quebrada"
-            exit 1
-          }
-          Write-Host "Pacotes, hashes, arquiteturas, versoes e SBOM conferidos." 
+          pwsh -NoProfile -File ./scripts/distribuicao/verificar-pacotes.ps1 -Versao $env:VERSAO
+          if ($LASTEXITCODE -ne 0) { exit 1 }
 
       - name: Entregar pacotes conferidos ao job de release
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
