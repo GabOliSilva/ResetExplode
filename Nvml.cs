@@ -64,12 +64,19 @@ internal static class Nvml
     }
 
     /// <summary>Executa uma chamada NVML tolerando DLL/função ausentes (drivers antigos).</summary>
-    private static bool Call(Func<int> f)
+    internal static bool Call(Func<int> f)
     {
         try { return f() == 0; }
         catch (DllNotFoundException) { return false; }
         catch (EntryPointNotFoundException) { return false; }
+        catch (BadImageFormatException) { return false; } // DLL de outra arquitetura = indisponível
     }
+
+    /// <summary>Versão CUDA do driver: 12040 vira "12.4" (o dígito de patch é descartado).</summary>
+    internal static string FormatCudaVersion(int v) => v <= 0 ? "0.0" : $"{v / 1000}.{v % 1000 / 10}";
+
+    internal static string FormatComputeCapability(int major, int minor) =>
+        $"{Math.Max(0, major)}.{Math.Max(0, minor)}";
 
     // NVML somente leitura nesta fase: nenhuma declaração de escrita de
     // potência/clock existe no binário. Reintroduzir exige decisão própria,
@@ -99,7 +106,7 @@ internal static class Nvml
     public static string? CudaVersion()
     {
         int v = 0;
-        return Call(() => nvmlSystemGetCudaDriverVersion(out v)) ? $"{v / 1000}.{v % 1000 / 10}" : null;
+        return Call(() => nvmlSystemGetCudaDriverVersion(out v)) ? FormatCudaVersion(v) : null;
     }
 
     public static string? Vbios(IntPtr h)
@@ -132,7 +139,7 @@ internal static class Nvml
     public static string? ComputeCapability(IntPtr h)
     {
         int a = 0, b = 0;
-        return Call(() => nvmlDeviceGetCudaComputeCapability(h, out a, out b)) ? $"{a}.{b}" : null;
+        return Call(() => nvmlDeviceGetCudaComputeCapability(h, out a, out b)) ? FormatComputeCapability(a, b) : null;
     }
 
     public static int? PState(IntPtr h) { int v = 0; return Call(() => nvmlDeviceGetPerformanceState(h, out v)) ? v : null; }
@@ -141,6 +148,7 @@ internal static class Nvml
     public static uint? DecoderUtil(IntPtr h) { uint v = 0; return Call(() => nvmlDeviceGetDecoderUtilization(h, out v, out _)) ? v : null; }
     public static Utilization? Util(IntPtr h) { Utilization u = default; return Call(() => nvmlDeviceGetUtilizationRates(h, out u)) ? u : null; }
 
-    private delegate int UFunc(IntPtr h, out uint v);
-    private static uint? U(IntPtr h, UFunc f) { uint v = 0; return Call(() => f(h, out v)) ? v : null; }
+    internal delegate int UFunc(IntPtr h, out uint v);
+    internal static uint? U(IntPtr h, UFunc f) { uint v = 0; return Call(() => f(h, out v)) ? v : null; }
 }
+
