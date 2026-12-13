@@ -28,11 +28,13 @@ public partial class MainWindow
     private void DrvBusy(bool busy)
     {
         _drvBusy = busy;
-        BtnDrvScan.IsEnabled = !busy;
-        BtnDrvBackup.IsEnabled = !busy;
-        BtnDrvWuSearch.IsEnabled = !busy;
-        BtnDrvInstall.IsEnabled = !busy && _drvGpus.Any(g => g.CanAutoInstall);
-        BtnDrvWuInstall.IsEnabled = !busy && _drvWu.Count > 0;
+        var buttons = DriverPresentation.Buttons(
+            busy, _drvGpus.Any(g => g.CanAutoInstall), _drvWu.Count);
+        BtnDrvScan.IsEnabled = buttons.Scan;
+        BtnDrvBackup.IsEnabled = buttons.Backup;
+        BtnDrvWuSearch.IsEnabled = buttons.WuSearch;
+        BtnDrvInstall.IsEnabled = buttons.Install;
+        BtnDrvWuInstall.IsEnabled = buttons.WuInstall;
     }
 
     private async void BtnDrvScan_Click(object sender, RoutedEventArgs e)
@@ -57,9 +59,18 @@ public partial class MainWindow
             {
                 DrvSet($"Consultando {g.Vendor.ToUpperInvariant()} para {g.GpuName}…",
                        DriverPresentation.ScanFraction(i, _drvGpus.Count));
-                if (g.Vendor == "NVIDIA") await DriverManager.CheckNvidiaAsync(g, studio, _drvCts.Token);
-                else if (g.Vendor == "AMD") await DriverManager.CheckAmdAsync(g, _drvCts.Token);
-                else g.Message = DriverPresentation.VendorMessage(g.Vendor, g.Installed) ?? g.Message;
+                switch (DriverPresentation.CheckFor(g.Vendor))
+                {
+                    case DriverPresentation.VendorCheck.Nvidia:
+                        await DriverManager.CheckNvidiaAsync(g, studio, _drvCts.Token);
+                        break;
+                    case DriverPresentation.VendorCheck.Amd:
+                        await DriverManager.CheckAmdAsync(g, _drvCts.Token);
+                        break;
+                    default:
+                        g.Message = DriverPresentation.VendorMessage(g.Vendor, g.Installed) ?? g.Message;
+                        break;
+                }
                 i++;
             }
             DrvGpus.ItemsSource = null;

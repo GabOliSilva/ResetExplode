@@ -144,17 +144,14 @@ public partial class MainWindow
     private async void BtnMakerIde_Click(object sender, RoutedEventArgs e)
     {
         if (_makerBusy) return;
-        if (!AppInstaller.WingetAvailable)
-        {
-            MakerIdeResult.Text = "O winget não foi encontrado: abra RESET FERRAMENTAS › Instalar apps para ver como resolver, ou baixe a IDE no site.";
-            return;
-        }
-        if (MakerDrivers.IdeRunning)
-        {
-            MakerIdeResult.Text = "Feche a Arduino IDE antes (salve o sketch) e clique de novo.";
-            return;
-        }
         bool installed = MakerDrivers.IdeVersion() != null;
+        var gate = MakerPresentation.Gate(
+            AppInstaller.WingetAvailable, MakerDrivers.IdeRunning, installed);
+        if (gate is MakerPresentation.IdeGate.NoWinget or MakerPresentation.IdeGate.IdeRunning)
+        {
+            MakerIdeResult.Text = MakerPresentation.IdeGateText(gate);
+            return;
+        }
         var app = new InstallableApp { Name = "Arduino IDE", WingetId = "ArduinoSA.IDE.stable" };
         MakerBusy(true);
         MakerIdeResult.Text = MakerPresentation.IdeProgress(installed);

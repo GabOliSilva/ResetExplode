@@ -75,4 +75,28 @@ internal static class DriverPresentation
     /// <summary>Confirmação de instalação dos drivers do Windows Update.</summary>
     internal static string WuInstallConfirm(int count) =>
         $"Instalar {Math.Max(0, count)} driver(s) do Windows Update? Pode ser preciso reiniciar.";
+
+    /// <summary>Botões da aba de drivers conforme o estado.</summary>
+    internal sealed record ButtonStates(bool Scan, bool Backup,
+        bool WuSearch, bool Install, bool WuInstall);
+
+    /// <summary>
+    /// Ocupado desliga tudo; instalar exige GPU com instalação automática;
+    /// Windows Update exige lista não vazia.
+    /// </summary>
+    internal static ButtonStates Buttons(bool busy, bool anyCanAutoInstall, int wuCount) =>
+        new(Scan: !busy, Backup: !busy, WuSearch: !busy,
+            Install: !busy && anyCanAutoInstall,
+            WuInstall: !busy && wuCount > 0);
+
+    /// <summary>Qual consulta de driver fazer para o fabricante.</summary>
+    internal enum VendorCheck { Nvidia, Amd, Other }
+
+    /// <summary>Despacho por fabricante (comparação exata, como antes).</summary>
+    internal static VendorCheck CheckFor(string? vendor) => vendor switch
+    {
+        "NVIDIA" => VendorCheck.Nvidia,
+        "AMD" => VendorCheck.Amd,
+        _ => VendorCheck.Other,
+    };
 }

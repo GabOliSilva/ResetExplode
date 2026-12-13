@@ -90,4 +90,24 @@ internal static class MakerPresentation
         installed && ok && message != "Instalado."
             ? "A IDE já está na versão mais recente."
             : message ?? "";
+
+    /// <summary>Portão da instalação/atualização da Arduino IDE.</summary>
+    internal enum IdeGate { NoWinget, IdeRunning, Install, Upgrade }
+
+    /// <summary>Ordem do portão: winget, IDE aberta, instalar ou atualizar.</summary>
+    internal static IdeGate Gate(bool wingetAvailable, bool ideRunning, bool installed) =>
+        !wingetAvailable ? IdeGate.NoWinget
+        : ideRunning ? IdeGate.IdeRunning
+        : installed ? IdeGate.Upgrade
+        : IdeGate.Install;
+
+    /// <summary>Texto quando o portão barra a IDE (vazio quando libera).</summary>
+    internal static string IdeGateText(IdeGate gate) => gate switch
+    {
+        IdeGate.NoWinget =>
+            "O winget não foi encontrado: abra RESET FERRAMENTAS › Instalar apps para ver como resolver, ou baixe a IDE no site.",
+        IdeGate.IdeRunning =>
+            "Feche a Arduino IDE antes (salve o sketch) e clique de novo.",
+        _ => "",
+    };
 }
