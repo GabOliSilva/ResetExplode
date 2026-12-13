@@ -447,4 +447,21 @@ public sealed class DistributionTests
         Assert.Contains("blank_issues_enabled: false", config);
         Assert.Contains("security/advisories/new", config);
     }
+
+    [Fact]
+    public void Sdk_FaixaFixadaEmGlobalJson()
+    {
+        // SDK flutuante (8.0.x) fazia simulação e publicação em dias
+        // diferentes embutirem runtime packs diferentes: a faixa fica
+        // fixada no global.json e os três workflows leem dele.
+        string global = Ler("global.json");
+        Assert.Contains("\"version\": \"8.0.100\"", global);
+        Assert.Contains("latestFeature", global);
+        foreach (string nome in new[] { "ci.yml", "publicar.yml", "lockfile.yml" })
+        {
+            string workflow = Ler(".github", "workflows", nome);
+            Assert.Contains("global-json-file: global.json", workflow);
+            Assert.DoesNotContain("dotnet-version:", workflow);
+        }
+    }
 }
