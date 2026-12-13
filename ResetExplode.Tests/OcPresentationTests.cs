@@ -90,4 +90,33 @@ public sealed class OcPresentationTests
         Assert.Equal(110, stats.AvgCpuW);
         Assert.Null(stats.AvgGpuW); // potência só do alvo testado
     }
+
+    [Fact]
+    public void HistoricoCadenciaEFalha()
+    {
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        var records = new[]
+        {
+            new BenchRecord(new DateTime(2026, 12, 13, 8, 5, 0), "oc", 1, "estável"),
+            new BenchRecord(new DateTime(2026, 12, 13, 9, 0, 0), "gpu", 100, "cena"),
+            new BenchRecord(new DateTime(2026, 12, 12, 7, 30, 0), "oc", 0, "falhou"),
+        };
+        var items = OcPresentation.HistoryItems(records, inv);
+        Assert.Equal(2, items.Count);
+        Assert.Equal("13/12 08:05", items[0].Label);
+        Assert.Equal("estável", items[0].Value);
+        Assert.Equal("12/12 07:30", items[1].Label);
+
+        Assert.True(OcPresentation.ShouldPollHardware(TimeSpan.Zero));
+        Assert.False(OcPresentation.ShouldPollHardware(TimeSpan.FromSeconds(4.9)));
+        Assert.True(OcPresentation.ShouldPollHardware(TimeSpan.FromSeconds(5)));
+        Assert.False(OcPresentation.ShouldPollHardware(TimeSpan.FromSeconds(7)));
+        Assert.True(OcPresentation.ShouldPollHardware(TimeSpan.FromSeconds(10)));
+
+        Assert.Equal("a cena de GPU falhou (sem DXR)",
+            OcPresentation.GpuSceneFailure("sem DXR"));
+        Assert.Equal("a cena de GPU falhou ()", OcPresentation.GpuSceneFailure(null));
+        Assert.Equal("RTX", OcPresentation.AdapterName("RTX"));
+        Assert.Equal("", OcPresentation.AdapterName(null));
+    }
 }
