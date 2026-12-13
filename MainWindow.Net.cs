@@ -49,7 +49,7 @@ public partial class MainWindow
         _netRunning = true;
         _netCts = new CancellationTokenSource();
         var ct = _netCts.Token;
-        BtnNetTest.Content = "CANCELAR";
+        SetActionState(BtnNetTest, true, "TESTAR", "TESTAR rede", "CANCELAR", "CANCELAR teste de rede");
         NetCards.ItemsSource = null;
         NetProgress.Value = AccessibleProgress.Percent(0);
         try
@@ -72,7 +72,7 @@ public partial class MainWindow
             _netRunning = false;
             _netCts?.Dispose();
             _netCts = null;
-            BtnNetTest.Content = "TESTAR";
+            SetActionState(BtnNetTest, false, "TESTAR", "TESTAR rede", "CANCELAR", "CANCELAR teste de rede");
         }
     }
 
