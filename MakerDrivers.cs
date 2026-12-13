@@ -302,7 +302,7 @@ public static class MakerDrivers
                         return k.GetValue("DisplayVersion") as string ?? n;
                 }
             }
-            catch { }
+            catch (Exception ex) { AppLog.WarnOnce("maker", "Falha ao procurar a Arduino IDE no registro.", ex); }
         }
         return null;
     }
