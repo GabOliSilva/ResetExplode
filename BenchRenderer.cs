@@ -31,15 +31,17 @@ public sealed class BenchRenderer
     private long _samples;
     private int _bucketsDone;
 
-    public BenchRenderer()
+    public BenchRenderer() => Buckets = BuildBuckets(Width, Height, BucketSize);
+
+    /// <summary>Blocos da imagem ordenados do centro para fora, como o Cinebench.</summary>
+    internal static IReadOnlyList<(int X, int Y, int W, int H)> BuildBuckets(int width, int height, int bucketSize)
     {
         var list = new List<(int, int, int, int)>();
-        for (int y = 0; y < Height; y += BucketSize)
-            for (int x = 0; x < Width; x += BucketSize)
-                list.Add((x, y, Math.Min(BucketSize, Width - x), Math.Min(BucketSize, Height - y)));
-        // Do centro para fora, como o Cinebench.
-        Buckets = list.OrderBy(b => Math.Pow(b.Item1 + b.Item3 / 2.0 - Width / 2.0, 2) +
-                                    Math.Pow((b.Item2 + b.Item4 / 2.0 - Height / 2.0) * 1.6, 2)).ToList();
+        for (int y = 0; y < height; y += bucketSize)
+            for (int x = 0; x < width; x += bucketSize)
+                list.Add((x, y, Math.Min(bucketSize, width - x), Math.Min(bucketSize, height - y)));
+        return list.OrderBy(b => Math.Pow(b.Item1 + b.Item3 / 2.0 - width / 2.0, 2) +
+                                 Math.Pow((b.Item2 + b.Item4 / 2.0 - height / 2.0) * 1.6, 2)).ToList();
     }
 
     /// <summary>
@@ -48,6 +50,7 @@ public sealed class BenchRenderer
     /// </summary>
     public BenchResult Run(int threads, TimeSpan minDuration, CancellationToken ct, Action? onPass = null)
     {
+        if (threads <= 0) return new BenchResult(threads, 0, 0, 0);
         int count = Buckets.Count;
         BucketsTotal = count;
         _samples = 0;
@@ -136,7 +139,7 @@ public sealed class BenchRenderer
         return s.ToArray();
     }
 
-    private static class Camera
+    internal static class Camera
     {
         private static readonly Vector3 Origin = new(0, 2.1f, -7.2f);
         private static readonly Vector3 Lower, Horizontal, Vertical;
@@ -299,18 +302,19 @@ public sealed class BenchRenderer
         return t > 1e-4f && t < tMax;
     }
 
-    private static float Sky(Vector3 d) => 0.06f + 0.22f * MathF.Max(0, d.Y);
+    internal static float Sky(Vector3 d) => 0.06f + 0.22f * MathF.Max(0, d.Y);
 
     // ------------------------------------------------------------------ utilidades
 
-    private static float Rnd(ref uint s)
+    internal static float Rnd(ref uint s)
     {
-        // xorshift32: rápido e determinístico por pixel
+        // xorshift32: rápido e determinístico por pixel (semente 0 travaria em 0)
+        if (s == 0) s = 0x9E3779B9u;
         s ^= s << 13; s ^= s >> 17; s ^= s << 5;
         return (s >> 8) * (1f / 16777216f);
     }
 
-    private static Vector3 RandomInSphere(ref uint s)
+    internal static Vector3 RandomInSphere(ref uint s)
     {
         while (true)
         {
@@ -319,7 +323,7 @@ public sealed class BenchRenderer
         }
     }
 
-    private static Vector3 CosineHemisphere(Vector3 n, ref uint s)
+    internal static Vector3 CosineHemisphere(Vector3 n, ref uint s)
     {
         float r1 = Rnd(ref s), r2 = Rnd(ref s);
         float r = MathF.Sqrt(r1), phi = MathF.Tau * r2;
@@ -327,18 +331,20 @@ public sealed class BenchRenderer
         return Vector3.Normalize(a * (r * MathF.Cos(phi)) + b * (r * MathF.Sin(phi)) + n * MathF.Sqrt(1 - r1));
     }
 
-    private static void Basis(Vector3 n, out Vector3 a, out Vector3 b)
+    internal static void Basis(Vector3 n, out Vector3 a, out Vector3 b)
     {
         a = Vector3.Normalize(Vector3.Cross(MathF.Abs(n.X) > 0.9f ? Vector3.UnitY : Vector3.UnitX, n));
         b = Vector3.Cross(n, a);
     }
 
     /// <summary>Tone mapping (ACES aproximado) + gama 2.2 → cinza BGRA.</summary>
-    private static int ToPixel(float v)
+    internal static int ToPixel(float v)
     {
+        if (!float.IsFinite(v) || v < 0) v = 0;
         v *= 1.1f;
         v = v * (2.51f * v + 0.03f) / (v * (2.43f * v + 0.59f) + 0.14f);
         int g = (int)(MathF.Pow(Math.Clamp(v, 0, 1), 1 / 2.2f) * 255 + 0.5f);
         return unchecked((int)0xFF000000) | (g << 16) | (g << 8) | g;
     }
 }
+
