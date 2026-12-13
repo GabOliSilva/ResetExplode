@@ -349,10 +349,14 @@ public partial class MainWindow
 
     private void ShutdownInteg()
     {
-        try { StopLighting(true); } catch { }
-        try { _cue?.Dispose(); } catch { }
-        try { _orgb?.Shutdown(); } catch { }
-        try { _razer?.Shutdown(); } catch { }
+        try { StopLighting(true); }
+        catch (Exception ex) { AppLog.WarnOnce("integracao", "Falha ao parar a iluminação no fechamento.", ex); }
+        try { _cue?.Dispose(); }
+        catch (Exception ex) { AppLog.WarnOnce("integracao", "Falha ao liberar o SDK Corsair no fechamento.", ex); }
+        try { _orgb?.Shutdown(); }
+        catch (Exception ex) { AppLog.WarnOnce("integracao", "Falha ao encerrar o OpenRGB no fechamento.", ex); }
+        try { _razer?.Shutdown(); }
+        catch (Exception ex) { AppLog.WarnOnce("integracao", "Falha ao encerrar o Razer Chroma no fechamento.", ex); }
     }
 
     private void LightFx_Checked(object sender, RoutedEventArgs e)
