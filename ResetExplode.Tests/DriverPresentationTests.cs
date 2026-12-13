@@ -71,4 +71,34 @@ public sealed class DriverPresentationTests
         Assert.Equal("2 driver(s) encontrados.", DriverPresentation.WuFoundText(2));
         Assert.Contains("Instalar 2 driver(s)", DriverPresentation.WuInstallConfirm(2));
     }
+
+    [Fact]
+    public void BotoesPorEstado()
+    {
+        var busy = DriverPresentation.Buttons(true, true, 3);
+        Assert.False(busy.Scan || busy.Backup || busy.WuSearch
+                     || busy.Install || busy.WuInstall);
+        var idle = DriverPresentation.Buttons(false, false, 0);
+        Assert.True(idle.Scan && idle.Backup && idle.WuSearch);
+        Assert.False(idle.Install);
+        Assert.False(idle.WuInstall);
+        var ready = DriverPresentation.Buttons(false, true, 2);
+        Assert.True(ready.Install);
+        Assert.True(ready.WuInstall);
+    }
+
+    [Fact]
+    public void DespachoPorFabricante()
+    {
+        Assert.Equal(DriverPresentation.VendorCheck.Nvidia,
+            DriverPresentation.CheckFor("NVIDIA"));
+        Assert.Equal(DriverPresentation.VendorCheck.Amd,
+            DriverPresentation.CheckFor("AMD"));
+        Assert.Equal(DriverPresentation.VendorCheck.Other,
+            DriverPresentation.CheckFor("Intel"));
+        Assert.Equal(DriverPresentation.VendorCheck.Other,
+            DriverPresentation.CheckFor("nvidia"));
+        Assert.Equal(DriverPresentation.VendorCheck.Other,
+            DriverPresentation.CheckFor(null));
+    }
 }
