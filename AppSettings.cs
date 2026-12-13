@@ -70,6 +70,9 @@ public sealed class AppSettings
     // Aparência
     public bool LightTheme { get; set; }
 
+    // Alertas de temperatura sustentada (CPU/GPU): ligados por padrão.
+    public bool ThermalAlertsEnabled { get; set; } = true;
+
     // Overlay
     public string OverlayCorner { get; set; } = "TL";
     public double OverlayScale { get; set; } = 1.0;
