@@ -39,7 +39,7 @@ public static class GameLibrary
                 InstallDir = Path.GetDirectoryName(c.Exe) ?? "", ExePath = c.Exe, Args = c.Args,
             });
         }
-        return all.OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+        return SortByName(all);
     }
 
     // ---------------- Steam ----------------
@@ -61,9 +61,8 @@ public static class GameLibrary
                     if (st == null) continue;
                     string? id = st.Get("appid"), name = st.Get("name"), dir = st.Get("installdir");
                     if (id == null || name == null || dir == null) continue;
-                    if (long.TryParse(st.Get("StateFlags"), out long flags) && (flags & 4) == 0) continue; // 4 = instalado por completo
-                    if (id == "228980" || name.StartsWith("Steamworks Common", StringComparison.OrdinalIgnoreCase)
-                        || name.StartsWith("Proton", StringComparison.OrdinalIgnoreCase) || name.StartsWith("Steam Linux Runtime", StringComparison.OrdinalIgnoreCase)) continue;
+                    if (!IsFullyInstalled(st.Get("StateFlags"))) continue;
+                    if (IsSteamTool(id, name)) continue;
                     string full = Path.Combine(apps, "common", dir);
                     if (!Directory.Exists(full)) continue;
                     g = new LibGame { Store = "Steam", Id = id, Name = name, InstallDir = full };
@@ -95,7 +94,7 @@ public static class GameLibrary
                 {
                     Store = "Epic Games", Id = app, Name = name, InstallDir = loc,
                     ExePath = exePath != null && File.Exists(exePath) ? exePath : null,
-                    LaunchUri = ns != null && cat != null ? $"com.epicgames.launcher://apps/{ns}%3A{cat}%3A{app}?action=launch&silent=true" : null,
+                    LaunchUri = EpicLaunchUri(ns, cat, app),
                 };
             }
             catch { }
@@ -141,14 +140,42 @@ public static class GameLibrary
             try
             {
                 using var k = root.OpenSubKey(sub);
-                string? dir = (k?.GetValue("InstallDir") as string)?.Replace('/', '\\').TrimEnd('\\');
+                string? dir = NormalizeInstallDir(k?.GetValue("InstallDir") as string);
                 if (dir == null || !Directory.Exists(dir)) continue;
-                g = new LibGame { Store = "Ubisoft Connect", Id = sub, Name = Path.GetFileName(dir), InstallDir = dir, LaunchUri = $"uplay://launch/{sub}/0" };
+                g = new LibGame { Store = "Ubisoft Connect", Id = sub, Name = Path.GetFileName(dir), InstallDir = dir, LaunchUri = UbisoftLaunchUri(sub) };
             }
             catch { }
             if (g != null) yield return g;
         }
     }
+
+    // ---------------- Regras puras (testáveis sem lojas instaladas) ----------------
+
+    /// <summary>Ordena por nome ignorando maiúsculas, como a biblioteca exibe.</summary>
+    internal static List<LibGame> SortByName(IEnumerable<LibGame> games) =>
+        games.OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+
+    /// <summary>StateFlags da Steam: bit 4 = instalado por completo. Ausente/ilegível não exclui.</summary>
+    internal static bool IsFullyInstalled(string? stateFlags) =>
+        !long.TryParse(stateFlags, out long flags) || (flags & 4) != 0;
+
+    /// <summary>Ferramentas/runtimes da Steam que não são jogos.</summary>
+    internal static bool IsSteamTool(string? id, string? name) =>
+        id == "228980"
+        || (name?.StartsWith("Steamworks Common", StringComparison.OrdinalIgnoreCase) ?? false)
+        || (name?.StartsWith("Proton", StringComparison.OrdinalIgnoreCase) ?? false)
+        || (name?.StartsWith("Steam Linux Runtime", StringComparison.OrdinalIgnoreCase) ?? false);
+
+    /// <summary>URI de lançamento da Epic; sem namespace/catálogo/app não há URI.</summary>
+    internal static string? EpicLaunchUri(string? ns, string? catalogItemId, string? app) =>
+        string.IsNullOrEmpty(ns) || string.IsNullOrEmpty(catalogItemId) || string.IsNullOrEmpty(app)
+            ? null
+            : $"com.epicgames.launcher://apps/{ns}%3A{catalogItemId}%3A{app}?action=launch&silent=true";
+
+    internal static string UbisoftLaunchUri(string id) => $"uplay://launch/{id}/0";
+
+    /// <summary>Normaliza pasta vinda do registro (barras e barra final).</summary>
+    internal static string? NormalizeInstallDir(string? dir) => dir?.Replace('/', '\\').TrimEnd('\\');
 }
 
 /// <summary>Informações da instalação da Steam e edição das "Opções de inicialização" (localconfig.vdf).</summary>
@@ -253,3 +280,4 @@ public static class SteamInfo
         return !IsRunning;
     }
 }
+
