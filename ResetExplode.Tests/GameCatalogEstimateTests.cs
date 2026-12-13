@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -137,5 +137,39 @@ public sealed class FpsEstimateTests
         Assert.Equal(100, e.Avg);
         Assert.Equal(Bottleneck.Gpu, e.Limiter);
         Assert.Equal(Bottleneck.Gpu, Estimate(gpuRef: 100, cpuCap: 100).Limiter);
+    }
+
+    [Fact]
+    public void Perf_HardwarePopularAntigoTemIndice()
+    {
+        // Hardware de validação e o mais comum no Brasil: sem índice, a
+        // estimativa local simplesmente não existia para essas máquinas.
+        Assert.NotNull(GameCatalog.CpuPerf("AMD Ryzen 5 3600 6-Core Processor"));
+        Assert.NotNull(GameCatalog.GpuPerf("Radeon RX 570 Series"));
+        Assert.NotNull(GameCatalog.GpuPerf("NVIDIA GeForce GTX 1050 Ti"));
+        Assert.True(GameCatalog.GpuPerf("Radeon RX 580") > GameCatalog.GpuPerf("Radeon RX 570"));
+    }
+
+    [Fact]
+    public void Perf_FronteiraDeTokenNaoConfundeApuNemModeloMaior()
+    {
+        Assert.True(GameCatalog.CpuPerf("AMD Ryzen 5 5600G") < GameCatalog.CpuPerf("AMD Ryzen 5 5600"));
+        Assert.True(GameCatalog.GpuPerf("Radeon RX 5700 XT") > GameCatalog.GpuPerf("Radeon RX 570") * 2);
+        Assert.Null(GameCatalog.CpuPerf("AMD Ryzen 5 5600GT"));
+    }
+
+    [Fact]
+    public void Estimate_IndiceInvalidoViraZero()
+    {
+        var game = new GameInfo("Teste", "FPS", 100, 100);
+        Assert.Equal(0, GameCatalog.Estimate(game, double.NaN, 100, "1920x1080", "Alto", "Off").Avg);
+        Assert.Equal(0, GameCatalog.Estimate(game, 100, double.PositiveInfinity, "1920x1080", "Alto", "Off").Avg);
+        Assert.Equal(0, GameCatalog.Estimate(game, -50, 100, "1920x1080", "Alto", "Off").Avg);
+    }
+
+    [Fact]
+    public void ShortCpuName_SemEspacoAntesDoCoreNaoLanca()
+    {
+        Assert.Equal("7700X8", GameCatalog.ShortCpuName("7700X8-Core Processor"));
     }
 }
