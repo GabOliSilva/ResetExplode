@@ -21,12 +21,35 @@ public static class CorsairSdkInstaller
     internal const long MaxDownloadBytes = 200L * 1024 * 1024;
     internal const long MaxDllBytes = 100L * 1024 * 1024;
 
-    /// <summary>Só o host inicial do GitHub: asset da release ou zipball.</summary>
-    internal static bool IsAllowedDownloadUrl(string? url) =>
-        Uri.TryCreate(url, UriKind.Absolute, out Uri? uri)
-        && uri.Scheme == Uri.UriSchemeHttps
-        && string.IsNullOrEmpty(uri.UserInfo)
-        && uri.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase);
+    /// <summary>
+    /// Só o repositório oficial: asset de release em github.com/CorsairOfficial/cue-sdk
+    /// ou zipball da API para o mesmo repositório. Outro dono/repo é recusado.
+    /// </summary>
+    internal static bool IsAllowedDownloadUrl(string? url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out Uri? uri)) return false;
+        if (uri.Scheme != Uri.UriSchemeHttps || !string.IsNullOrEmpty(uri.UserInfo)) return false;
+        if (!uri.IsDefaultPort && uri.Port != 443) return false;
+        string path = uri.AbsolutePath;
+        if (uri.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase))
+            return path.StartsWith("/CorsairOfficial/cue-sdk/", StringComparison.OrdinalIgnoreCase);
+        if (uri.Host.Equals("api.github.com", StringComparison.OrdinalIgnoreCase))
+            return path.StartsWith("/repos/CorsairOfficial/cue-sdk/zipball", StringComparison.OrdinalIgnoreCase);
+        return false;
+    }
+
+    /// <summary>
+    /// URL final após redirects: o GitHub entrega o arquivo pelos hosts de
+    /// conteúdo dele; qualquer outro destino final cancela o download.
+    /// </summary>
+    internal static bool IsAllowedFinalUrl(string? url) =>
+        IsAllowedDownloadUrl(url)
+        || (Uri.TryCreate(url, UriKind.Absolute, out Uri? uri)
+            && uri.Scheme == Uri.UriSchemeHttps
+            && string.IsNullOrEmpty(uri.UserInfo)
+            && (uri.Host.Equals("objects.githubusercontent.com", StringComparison.OrdinalIgnoreCase)
+                || uri.Host.Equals("release-assets.githubusercontent.com", StringComparison.OrdinalIgnoreCase)
+                || uri.Host.Equals("codeload.github.com", StringComparison.OrdinalIgnoreCase)));
 
     public static string TargetPath => Path.Combine(AppSettings.Folder, DllName);
 
@@ -58,6 +81,9 @@ public static class CorsairSdkInstaller
                 using (var resp = await Http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct))
                 {
                     resp.EnsureSuccessStatusCode();
+                    if (!IsAllowedFinalUrl(resp.RequestMessage?.RequestUri?.AbsoluteUri))
+                        throw new InvalidOperationException(
+                            "O download foi redirecionado para fora do GitHub; cancelado.");
                     long total = resp.Content.Headers.ContentLength ?? 0;
                     if (total > MaxDownloadBytes)
                         throw new InvalidOperationException("Pacote do SDK maior que o esperado; download cancelado.");
@@ -141,12 +167,25 @@ public static class CorsairSdkInstaller
     internal static bool CheckDllHeader(long length, ReadOnlySpan<byte> firstBytes) =>
         length >= 100_000 && firstBytes.Length >= 2 && firstBytes[0] == 'M' && firstBytes[1] == 'Z';
 
-    /// <summary>Assinante esperado no subject do certificado (palavra, não substring solta).</summary>
-    internal static bool SignerMatches(string? signer, string publisher) =>
-        !string.IsNullOrWhiteSpace(signer)
-        && System.Text.RegularExpressions.Regex.IsMatch(signer,
-            @"(?<![A-Za-z])" + System.Text.RegularExpressions.Regex.Escape(publisher) + @"(?![A-Za-z])",
-            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+    /// <summary>
+    /// Assinante esperado só nos campos CN ou O do subject (palavra inteira):
+    /// o nome do fabricante em outro campo (ex.: OU, L) não vale como prova.
+    /// </summary>
+    internal static bool SignerMatches(string? signer, string publisher)
+    {
+        if (string.IsNullOrWhiteSpace(signer)) return false;
+        foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(
+                     signer, @"(?:^|,)\s*(?:CN|O)\s*=\s*(""[^""]*""|[^,]*)",
+                     System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+        {
+            string value = m.Groups[1].Value.Trim().Trim('"');
+            if (System.Text.RegularExpressions.Regex.IsMatch(value,
+                    @"(?<![A-Za-z])" + System.Text.RegularExpressions.Regex.Escape(publisher) + @"(?![A-Za-z])",
+                    System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+                return true;
+        }
+        return false;
+    }
 
     internal static string FormatDownloadProgress(string name, long done, long total) =>
         total > 0
