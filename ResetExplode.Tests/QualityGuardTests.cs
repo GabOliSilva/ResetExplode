@@ -107,4 +107,26 @@ public sealed class QualityGuardTests
         Assert.Contains("Falha ao iniciar/acompanhar o jogo", launcher);
         Assert.Contains("Falha ao adicionar jogo manual", launcher);
     }
+
+    [Fact]
+    public void FalhaQueSoIaParaTela_DeixaRegistro()
+    {
+        // Catch que mostrava o erro na UI mas não logava perdia stack e
+        // contexto: drivers, integração, discos, ETW e consulta NVIDIA/AMD.
+        string raiz = GuardasContencaoTests.RaizPublica();
+        (string Arquivo, string Trecho)[] esperados =
+        {
+            ("MainWindow.Driver.cs", "Falha ao verificar drivers de GPU"),
+            ("MainWindow.Driver.cs", "Falha no backup de drivers"),
+            ("MainWindow.Integ.cs", "Falha na ação do OpenRGB"),
+            ("MainWindow.Integ.cs", "Falha ao baixar/instalar o SDK Corsair"),
+            ("DiskHealth.cs", "Falha geral ao ler a saúde dos discos"),
+            ("FrameMonitor.cs", "Sessão ETW de frames parou com erro"),
+            ("DriverManager.cs", "Falha ao consultar o driver mais recente na NVIDIA"),
+            ("DriverManager.cs", "Falha ao consultar o driver mais recente na AMD"),
+            ("LightBackends.cs", "Falha ao enviar cor ao Razer Chroma"),
+        };
+        foreach (var (arquivo, trecho) in esperados)
+            Assert.Contains(trecho, File.ReadAllText(Path.Combine(raiz, arquivo)));
+    }
 }
