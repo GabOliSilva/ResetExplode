@@ -138,15 +138,15 @@ public sealed class DistributionTests
     public void Publicacao_GeraSbomDoLockfile()
     {
         string publicar = Ler(".github", "workflows", "publicar.yml");
-        Assert.Contains("sbom.spdx.json", publicar);
-        Assert.Contains("SPDX-2.3", publicar);
-        Assert.Contains("packages.lock.json", publicar);
+        Assert.Contains("sbom.spdx.json", Ler("scripts", "distribuicao", "gerar-sbom.ps1"));
+        Assert.Contains("SPDX-2.3", Ler("scripts", "distribuicao", "gerar-sbom.ps1"));
+        Assert.Contains("packages.lock.json", Ler("scripts", "distribuicao", "gerar-sbom.ps1"));
         // Sem duplicar as seções por RID, sem ferramenta de build nem
         // runtime de outro sistema, com pacote-raiz e relações DEPENDS_ON.
-        Assert.Contains("Microsoft.NET.ILLink.Tasks", publicar);
-        Assert.Contains("runtime.win-*", publicar);
-        Assert.Contains("SPDXRef-Package-RESET-EXPLODE", publicar);
-        Assert.Contains("DEPENDS_ON", publicar);
+        Assert.Contains("Microsoft.NET.ILLink.Tasks", Ler("scripts", "distribuicao", "gerar-sbom.ps1"));
+        Assert.Contains("runtime.win-*", Ler("scripts", "distribuicao", "gerar-sbom.ps1"));
+        Assert.Contains("SPDXRef-Package-RESET-EXPLODE", Ler("scripts", "distribuicao", "gerar-sbom.ps1"));
+        Assert.Contains("DEPENDS_ON", Ler("scripts", "distribuicao", "gerar-sbom.ps1"));
         Assert.Contains("Select-Object -Unique", Ler("scripts", "distribuicao", "verificar-pacotes.ps1"));
     }
 
@@ -228,13 +228,13 @@ public sealed class DistributionTests
         // nao so os pacotes NuGet do lockfile.
         Assert.Contains("runtimepack.Microsoft.NETCore.App", Ler("scripts", "distribuicao", "verificar-pacotes.ps1"));
         Assert.Contains("runtimepack.Microsoft.WindowsDesktop.App", Ler("scripts", "distribuicao", "verificar-pacotes.ps1"));
-        Assert.Contains("ResetExplode.deps.json", publicar);
-        Assert.Contains("win-x(64|86)", publicar);
+        Assert.Contains("ResetExplode.deps.json", Ler("scripts", "distribuicao", "gerar-sbom.ps1"));
+        Assert.Contains("win-x(64|86)", Ler("scripts", "distribuicao", "gerar-sbom.ps1"));
         // Inventario de privacidade viaja dentro dos zips.
         Assert.Contains("PRIVACY.md", Ler("scripts", "distribuicao", "montar-pacotes.ps1"));
         // SBOM lista os drivers seriais embutidos com hash do manifesto.
-        Assert.Contains("Drivers/SHA256SUMS.txt", publicar);
-        Assert.Contains("CONTAINS", publicar);
+        Assert.Contains("Drivers/SHA256SUMS.txt", Ler("scripts", "distribuicao", "gerar-sbom.ps1"));
+        Assert.Contains("CONTAINS", Ler("scripts", "distribuicao", "gerar-sbom.ps1"));
         Assert.Contains("git/ref/tags/$env:GITHUB_REF_NAME", publicar);
         Assert.Contains("targetCommitish", publicar);
         Assert.Contains("upload $env:GITHUB_REF_NAME", publicar);
@@ -365,8 +365,8 @@ public sealed class DistributionTests
             .EnumerateObject().Select(p => p.Name).OrderBy(n => n);
         Assert.Equal(pastas, driversNoMapa);
         string publicar = Ler(".github", "workflows", "publicar.yml");
-        Assert.Contains("scripts/distribuicao/licencas.json", publicar);
-        Assert.Contains("licenseConcluded = $licenca.licenseConcluded", publicar);
+        Assert.Contains("scripts/distribuicao/licencas.json", Ler("scripts", "distribuicao", "gerar-sbom.ps1"));
+        Assert.Contains("licenseConcluded = $licenca.licenseConcluded", Ler("scripts", "distribuicao", "gerar-sbom.ps1"));
     }
 
     [Fact]
