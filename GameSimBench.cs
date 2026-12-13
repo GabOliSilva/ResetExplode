@@ -46,6 +46,39 @@ public sealed class GameSimBench
     public double CurrentFps { get; private set; }
     private int _frames;
 
+
+    /// <summary>Resumo da medição: FPS médio, 1% low pelo frametime no índice de 99% e médias por frame.</summary>
+    internal static GameSimResult Summarize(IReadOnlyList<double> frameTimes, double seconds, double mainMsTotal, double parallelMsTotal)
+    {
+        int n = Math.Max(1, frameTimes.Count);
+        var sorted = frameTimes.OrderBy(x => x).ToArray();
+        double p99 = sorted.Length > 0 ? sorted[Math.Min(sorted.Length - 1, (int)(sorted.Length * 0.99))] : 0;
+        return new GameSimResult(frameTimes.Count > 0 && seconds > 0 ? frameTimes.Count / seconds : 0,
+                                 p99 > 0 ? 1000 / p99 : 0,
+                                 mainMsTotal / n, parallelMsTotal / n, frameTimes.Count, seconds);
+    }
+
+    /// <summary>Célula da grade espacial de uma posição, limitada às bordas do mundo.</summary>
+    internal static int CellIndex(float x, float y)
+    {
+        int cx = Math.Clamp((int)(x / Cell), 0, GridN - 1), cy = Math.Clamp((int)(y / Cell), 0, GridN - 1);
+        return cy * GridN + cx;
+    }
+
+    /// <summary>Faixa de unidades de um bloco paralelo; blocos juntos cobrem todas sem sobrepor.</summary>
+    internal static (int Start, int End) ChunkRange(int chunk, int chunks, int entities)
+    {
+        if (chunks <= 0 || entities <= 0 || chunk < 0) return (0, 0);
+        int per = (entities + chunks - 1) / chunks;
+        return (Math.Min(entities, chunk * per), Math.Min(entities, (chunk + 1) * per));
+    }
+
+    /// <summary>Chegou à base inimiga (pontua e renasce): fronteira estrita dos dois lados.</summary>
+    internal static bool IsScored(byte team, float x) => team == 0 ? x > World * 0.97f : x < World * 0.03f;
+
+    /// <summary>Dentro do campo de visão da câmera (atrás dela ou fora do cone não desenha).</summary>
+    internal static bool IsVisible(float dx, float dy) => dy > 0 && MathF.Abs(dx) <= dy * 1.2f;
+
     public GameSimResult Run(TimeSpan duration, CancellationToken ct)
     {
         Reset();
@@ -70,11 +103,7 @@ public sealed class GameSimBench
             Progress = sw.Elapsed / duration;
         }
 
-        int n = Math.Max(1, frameTimes.Count);
-        var sorted = frameTimes.OrderBy(x => x).ToArray();
-        double p99 = sorted.Length > 0 ? sorted[Math.Min(sorted.Length - 1, (int)(sorted.Length * 0.99))] : 0;
-        return new GameSimResult(frameTimes.Count / sw.Elapsed.TotalSeconds, p99 > 0 ? 1000 / p99 : 0,
-                                 mainMs / n, parMs / n, frameTimes.Count, sw.Elapsed.TotalSeconds);
+        return Summarize(frameTimes, sw.Elapsed.TotalSeconds, mainMs, parMs);
     }
 
     private void Reset()
@@ -99,9 +128,8 @@ public sealed class GameSimBench
         long t1 = Stopwatch.GetTimestamp();
         Parallel.For(0, Environment.ProcessorCount * 4, chunk =>  // paralelo
         {
-            int per = (Entities + Environment.ProcessorCount * 4 - 1) / (Environment.ProcessorCount * 4);
-            int end = Math.Min(Entities, (chunk + 1) * per);
-            for (int i = chunk * per; i < end; i++) Simulate(i);
+            var (start, end) = ChunkRange(chunk, Environment.ProcessorCount * 4, Entities);
+            for (int i = start; i < end; i++) Simulate(i);
         });
         long t2 = Stopwatch.GetTimestamp();
         (_x, _nx) = (_nx, _x); (_y, _ny) = (_ny, _y); (_vx, _nvx) = (_nvx, _vx); (_vy, _nvy) = (_nvy, _vy);
@@ -118,8 +146,7 @@ public sealed class GameSimBench
         Array.Clear(_cellStart);
         for (int i = 0; i < Entities; i++)
         {
-            int cx = Math.Clamp((int)(_x[i] / Cell), 0, GridN - 1), cy = Math.Clamp((int)(_y[i] / Cell), 0, GridN - 1);
-            int c = cy * GridN + cx;
+            int c = CellIndex(_x[i], _y[i]);
             _cellOf[i] = c;
             _cellStart[c + 1]++;
         }
@@ -197,7 +224,7 @@ public sealed class GameSimBench
         for (int i = 0; i < Entities; i++)
         {
             _hp[i] = MathF.Min(100, _hp[i] - _dmg[i] + 0.5f * Dt);
-            bool scored = _team[i] == 0 ? _x[i] > World * 0.97f : _x[i] < World * 0.03f;
+            bool scored = IsScored(_team[i], _x[i]);
             if (_hp[i] > 0 && !scored) continue;
             _hp[i] = 100;
             _x[i] = (_team[i] == 0 ? 0.02f : 0.98f) * World;
@@ -214,7 +241,7 @@ public sealed class GameSimBench
         for (int i = 0; i < Entities; i++)
         {
             float dx = _x[i] - camX, dy = _y[i] - camY;
-            if (dy <= 0 || MathF.Abs(dx) > dy * 1.2f) continue; // fora do campo de visão
+            if (!IsVisible(dx, dy)) continue; // fora do campo de visão
             _drawKey[visible] = -dy;                            // mais longe primeiro
             _drawList[visible++] = i;
         }
@@ -227,3 +254,4 @@ public sealed class GameSimBench
         return (_rng >> 8) * (1f / 16777216f);
     }
 }
+
