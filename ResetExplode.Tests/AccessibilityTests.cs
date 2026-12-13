@@ -374,4 +374,19 @@ public sealed class AccessibilityTests
         string rede = File.ReadAllText(Path.Combine(raiz, "MainWindow.Net.cs"));
         Assert.Contains("RefreshEnergyAsync(anunciar: true)", rede);
     }
+
+    [Fact]
+    public void DriversEMaker_AnunciamInicioEMarcos()
+    {
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string driver = File.ReadAllText(Path.Combine(raiz, "MainWindow.Driver.cs"));
+        Assert.Contains("AnnounceProgress(_drvTask", driver);
+        Assert.True(driver.Split("AnnounceImmediate(").Length - 1 >= 5,
+            "MainWindow.Driver.cs perdeu anúncio de início");
+        string maker = File.ReadAllText(Path.Combine(raiz, "MainWindow.Maker.cs"));
+        Assert.True(maker.Split("AnnounceImmediate(").Length - 1 >= 7,
+            "MainWindow.Maker.cs perdeu anúncio de início/recusa");
+        Assert.True(maker.Split("AnnounceTerminal(").Length - 1 >= 9,
+            "MainWindow.Maker.cs perdeu anúncio de desfecho");
+    }
 }
