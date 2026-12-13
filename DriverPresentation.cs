@@ -1,0 +1,78 @@
+using System.Globalization;
+
+namespace ResetExplode;
+
+/// <summary>
+/// Apresentação pura da aba RESET DRIVER: placa-mãe, mensagens por
+/// fabricante, confirmações de instalação e lista do Windows Update.
+/// Sem UI e sem rede: a janela coleta e atribui os textos retornados.
+/// </summary>
+internal static class DriverPresentation
+{
+    /// <summary>Fração de progresso limitada a 0–1 (NaN vira 0).</summary>
+    internal static double ClampFraction(double fraction) =>
+        double.IsNaN(fraction) ? 0 : Math.Clamp(fraction, 0, 1);
+
+    /// <summary>Progresso da consulta por GPU: de 0,4 a 0,9 ao longo da lista.</summary>
+    internal static double ScanFraction(int index, int count) =>
+        0.4 + 0.5 * Math.Max(0, index) / Math.Max(1, count);
+
+    /// <summary>Texto da placa-mãe: fabricante/modelo, BIOS e reconhecimento.</summary>
+    internal static string BoardText(string? maker, string? model, string? bios, string? brand) =>
+        $"{maker} {model}\nBIOS: {(!string.IsNullOrEmpty(bios) ? bios : "—")}" +
+        (!string.IsNullOrEmpty(brand) ? $"\nFabricante reconhecido: {brand}" : "\nFabricante não reconhecido");
+
+    /// <summary>
+    /// Mensagem para fabricantes sem consulta automática; null quando a
+    /// consulta é automática (NVIDIA/AMD) e a mensagem vem do DriverManager.
+    /// </summary>
+    internal static string? VendorMessage(string? vendor, string? installed) => vendor switch
+    {
+        "NVIDIA" or "AMD" => null,
+        "Intel" => $"{vendor}: use a página oficial para ver a versão mais recente (instalado: {installed}).",
+        _ => "Fabricante não reconhecido.",
+    };
+
+    /// <summary>
+    /// Página oficial a abrir: prefere GPU não-Intel com página, depois
+    /// qualquer uma com página, senão a página de download da NVIDIA.
+    /// </summary>
+    internal static string GpuPageUrl(IEnumerable<(string Vendor, string OfficialPage)>? gpus)
+    {
+        var list = gpus?.ToList() ?? new List<(string, string)>();
+        var pick = list.FirstOrDefault(g => g.OfficialPage.Length > 0 && g.Vendor != "Intel");
+        if (pick.OfficialPage is not { Length: > 0 })
+            pick = list.FirstOrDefault(g => g.OfficialPage.Length > 0);
+        return pick.OfficialPage is { Length: > 0 } page
+            ? page
+            : "https://www.nvidia.com/Download/index.aspx";
+    }
+
+    /// <summary>Confirmação de download/instalação do driver de vídeo.</summary>
+    internal static string InstallConfirm(
+        string? vendor, string? latest, string? sizeText, string? installed, bool updateAvailable) =>
+        vendor == "AMD"
+            ? $"Baixar e abrir o instalador AMD Software {latest}?\nO arquivo vem do servidor oficial da AMD."
+            : updateAvailable
+            ? $"Instalar o driver NVIDIA {latest} ({sizeText})?\nO instalador oficial será baixado e aberto."
+            : $"Você já está com a versão {installed}. Baixar e abrir o instalador {latest} mesmo assim (reinstalação)?";
+
+    /// <summary>Lista de drivers do Windows Update com tamanho em MB.</summary>
+    internal static string WuListText(
+        IEnumerable<(string Title, long SizeBytes)>? drivers, CultureInfo culture)
+    {
+        var list = drivers?.ToList() ?? new List<(string, long)>();
+        if (list.Count == 0) return "Nenhum driver novo no Windows Update.";
+        return string.Join("\n", list.Select(w =>
+            "• " + w.Title + (w.SizeBytes > 0
+                ? $" ({(w.SizeBytes / 1048576.0).ToString("F0", culture)} MB)"
+                : "")));
+    }
+
+    /// <summary>Resumo da busca no Windows Update.</summary>
+    internal static string WuFoundText(int count) => $"{Math.Max(0, count)} driver(s) encontrados.";
+
+    /// <summary>Confirmação de instalação dos drivers do Windows Update.</summary>
+    internal static string WuInstallConfirm(int count) =>
+        $"Instalar {Math.Max(0, count)} driver(s) do Windows Update? Pode ser preciso reiniciar.";
+}

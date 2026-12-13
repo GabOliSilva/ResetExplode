@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Windows;
 
 namespace ResetExplode;
@@ -22,7 +22,7 @@ public partial class MainWindow
     private void DrvSet(string text, double? frac = null)
     {
         DrvStatus.Text = text;
-        if (frac.HasValue) DrvProgress.ScaleX = Math.Clamp(frac.Value, 0, 1);
+        if (frac.HasValue) DrvProgress.ScaleX = DriverPresentation.ClampFraction(frac.Value);
     }
 
     private void DrvBusy(bool busy)
@@ -55,11 +55,11 @@ public partial class MainWindow
             int i = 0;
             foreach (var g in _drvGpus)
             {
-                DrvSet($"Consultando {g.Vendor.ToUpperInvariant()} para {g.GpuName}…", 0.4 + 0.5 * i / Math.Max(1, _drvGpus.Count));
+                DrvSet($"Consultando {g.Vendor.ToUpperInvariant()} para {g.GpuName}…",
+                       DriverPresentation.ScanFraction(i, _drvGpus.Count));
                 if (g.Vendor == "NVIDIA") await DriverManager.CheckNvidiaAsync(g, studio, _drvCts.Token);
                 else if (g.Vendor == "AMD") await DriverManager.CheckAmdAsync(g, _drvCts.Token);
-                else if (g.Vendor == "Intel") g.Message = $"{g.Vendor}: use a página oficial para ver a versão mais recente (instalado: {g.Installed}).";
-                else g.Message = "Fabricante não reconhecido.";
+                else g.Message = DriverPresentation.VendorMessage(g.Vendor, g.Installed) ?? g.Message;
                 i++;
             }
             DrvGpus.ItemsSource = null;
@@ -73,8 +73,7 @@ public partial class MainWindow
     private void ShowBoard()
     {
         var b = _drvBoardInfo;
-        DrvBoard.Text = $"{b.Maker} {b.Model}\nBIOS: {(b.Bios.Length > 0 ? b.Bios : "—")}" +
-                        (b.Brand.Length > 0 ? $"\nFabricante reconhecido: {b.Brand}" : "\nFabricante não reconhecido");
+        DrvBoard.Text = DriverPresentation.BoardText(b.Maker, b.Model, b.Bios, b.Brand);
         BtnDrvBoardPage.IsEnabled = b.SupportUrl.Length > 0;
     }
 
@@ -85,8 +84,7 @@ public partial class MainWindow
 
     private void BtnDrvGpuPage_Click(object sender, RoutedEventArgs e)
     {
-        var g = _drvGpus.FirstOrDefault(x => x.OfficialPage.Length > 0 && x.Vendor != "Intel") ?? _drvGpus.FirstOrDefault(x => x.OfficialPage.Length > 0);
-        OpenUrl(g?.OfficialPage ?? "https://www.nvidia.com/Download/index.aspx");
+        OpenUrl(DriverPresentation.GpuPageUrl(_drvGpus.Select(x => (x.Vendor, x.OfficialPage))));
     }
 
     private void BtnDrvBoardPage_Click(object sender, RoutedEventArgs e) => OpenUrl(_drvBoardInfo.SupportUrl);
@@ -95,11 +93,8 @@ public partial class MainWindow
     {
         var g = _drvGpus.FirstOrDefault(x => x.CanAutoInstall);
         if (g == null || _drvBusy) return;
-        string msg = g.Vendor == "AMD"
-            ? $"Baixar e abrir o instalador AMD Software {g.Latest}?\nO arquivo vem do servidor oficial da AMD."
-            : g.UpdateAvailable
-            ? $"Instalar o driver NVIDIA {g.Latest} ({g.SizeText})?\nO instalador oficial será baixado e aberto."
-            : $"Você já está com a versão {g.Installed}. Baixar e abrir o instalador {g.Latest} mesmo assim (reinstalação)?";
+        string msg = DriverPresentation.InstallConfirm(
+            g.Vendor, g.Latest, g.SizeText, g.Installed, g.UpdateAvailable);
         if (MessageBox.Show(this, msg, "RESET DRIVER", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
 
         DrvBusy(true);
@@ -121,10 +116,10 @@ public partial class MainWindow
         try
         {
             _drvWu = await DriverManager.SearchWindowsUpdateAsync();
-            DrvWuList.Text = _drvWu.Count == 0
-                ? "Nenhum driver novo no Windows Update."
-                : string.Join("\n", _drvWu.Select(w => "• " + w.Title + (w.SizeBytes > 0 ? $" ({w.SizeBytes / 1048576.0:F0} MB)" : "")));
-            DrvSet($"{_drvWu.Count} driver(s) encontrados.", 1);
+            DrvWuList.Text = DriverPresentation.WuListText(
+                _drvWu.Select(w => (w.Title, w.SizeBytes)),
+                System.Globalization.CultureInfo.CurrentCulture);
+            DrvSet(DriverPresentation.WuFoundText(_drvWu.Count), 1);
         }
         catch (Exception ex) { DrvWuList.Text = "Falhou: " + ex.Message; DrvSet("Falhou: " + ex.Message, 0); }
         finally { DrvBusy(false); }
@@ -133,7 +128,7 @@ public partial class MainWindow
     private async void BtnDrvWuInstall_Click(object sender, RoutedEventArgs e)
     {
         if (_drvBusy || _drvWu.Count == 0) return;
-        if (MessageBox.Show(this, $"Instalar {_drvWu.Count} driver(s) do Windows Update? Pode ser preciso reiniciar.", "RESET DRIVER",
+        if (MessageBox.Show(this, DriverPresentation.WuInstallConfirm(_drvWu.Count), "RESET DRIVER",
                 MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
         DrvBusy(true);
         try
