@@ -33,6 +33,11 @@ public partial class MainWindow
             OcGpuState.Text = "Leitura detalhada disponível só para placas NVIDIA (via driver oficial).";
         else
             UpdateOcGpuState();
+        // I-3: controles de escrita ficam desabilitados; a aba é somente leitura.
+        OcPower.IsEnabled = false;
+        OcClockPanel.IsEnabled = false;
+        BtnOcApply.IsEnabled = false;
+        OcGpuResult.Text = "Somente leitura: o RESET EXPLODE não altera limite de energia, clocks ou qualquer parâmetro de hardware.";
         BuildOcGuide();
         UpdateOcHistory();
         UpdateRecentErrors();
@@ -47,6 +52,19 @@ public partial class MainWindow
         string clock = Nvml.Clock(ocGpu, 0) is uint c ? $"{c} MHz" : "—";
         OcGpuState.Text = $"Limite de energia atual {power} (padrão {powerDefault}) · clock máximo atual: {clock}";
     }
+
+    private void OcPower_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (OcPowerValue != null) OcPowerValue.Text = $"{OcPower.Value:0} W";
+    }
+
+    // Sem escrita de hardware (I-3): estes handlers existem só porque o XAML os
+    // referencia; os botões estão desabilitados e nenhuma ação é executada.
+    private void BtnOcApply_Click(object sender, RoutedEventArgs e) =>
+        OcGpuResult.Text = "Somente leitura: nenhum ajuste de hardware é aplicado pelo RESET EXPLODE.";
+
+    private void BtnOcReset_Click(object sender, RoutedEventArgs e) =>
+        OcGpuResult.Text = "Somente leitura: nenhum ajuste de hardware é aplicado pelo RESET EXPLODE.";
 
     private void UpdateRecentErrors()
     {
