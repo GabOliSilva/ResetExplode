@@ -35,10 +35,22 @@ public static class SystemInfoCollector
     private static string S(ManagementObject mo, string prop)
         => mo[prop]?.ToString()?.Trim() ?? "—";
 
-    private static string Bytes(object? v)
+    internal static double SafeDouble(object? v)
     {
-        if (v == null) return "—";
-        double b = Convert.ToDouble(v);
+        try { return v == null || v is DBNull ? double.NaN : Convert.ToDouble(v); }
+        catch { return double.NaN; }
+    }
+
+    internal static int SafeInt(object? v)
+    {
+        try { return v == null || v is DBNull ? 0 : Convert.ToInt32(v); }
+        catch { return 0; }
+    }
+
+    internal static string Bytes(object? v)
+    {
+        double b = SafeDouble(v);
+        if (!double.IsFinite(b) || b < 0) return "—";
         string[] u = { "B", "KB", "MB", "GB", "TB" };
         int i = 0;
         while (b >= 1024 && i < u.Length - 1) { b /= 1024; i++; }
@@ -58,13 +70,13 @@ public static class SystemInfoCollector
         }
     }
 
-    private static string WmiDate(string? v)
+    internal static string WmiDate(string? v)
     {
         try { if (!string.IsNullOrEmpty(v)) return ManagementDateTimeConverter.ToDateTime(v).ToString("dd/MM/yyyy"); } catch { }
         return "—";
     }
 
-    private static bool Useful(string? v)
+    internal static bool Useful(string? v)
         => !string.IsNullOrWhiteSpace(v) && v != "—" &&
            !v.Contains("To be filled", StringComparison.OrdinalIgnoreCase) && !v.Contains("Default string", StringComparison.OrdinalIgnoreCase) &&
            !v.Contains("System Product Name", StringComparison.OrdinalIgnoreCase) && !v.Contains("System Version", StringComparison.OrdinalIgnoreCase) &&
@@ -101,7 +113,7 @@ public static class SystemInfoCollector
         {
             bios.Add("Fabricante", S(b, "Manufacturer"));
             bios.Add("Versão", S(b, "SMBIOSBIOSVersion"));
-            bios.Add("Data", ManagementDateTimeConverter.ToDateTime(b["ReleaseDate"].ToString()).ToString("dd/MM/yyyy"));
+            bios.Add("Data", WmiDate(b["ReleaseDate"]?.ToString()));
         }
     }
 
@@ -121,16 +133,17 @@ public static class SystemInfoCollector
         }
     }
 
-    private static string RamType(object? smbios, object? typeLegacy)
+    internal static string RamType(object? smbios, object? typeLegacy)
     {
-        return Convert.ToInt32(smbios ?? 0) switch
+        static string? Name(int code) => code switch
         {
             20 => "DDR", 21 => "DDR2", 24 => "DDR3", 26 => "DDR4", 34 => "DDR5", 35 => "LPDDR5",
-            _ => "Desconhecido"
+            _ => null
         };
+        return Name(SafeInt(smbios)) ?? Name(SafeInt(typeLegacy)) ?? "Desconhecido";
     }
 
-    private static string RamForm(object? ff) => Convert.ToInt32(ff ?? 0) switch
+    internal static string RamForm(object? ff) => SafeInt(ff) switch
     {
         8 => "DIMM", 12 => "SO-DIMM", 13 => "Micro-DIMM", 15 => "FB-DIMM", 9 => "RIMM", 11 => "SRIMM", 6 => "Proprietário", 0 => "—",
         _ => "Outro"
@@ -145,20 +158,46 @@ public static class SystemInfoCollector
         @"(?i)(?:channel|chan|ch)[\s_-]*([A-H0-9])|dimm[\s_-]*([A-H])\d|(?:^|[^A-Za-z])([A-H])[12](?:$|[^0-9])",
         System.Text.RegularExpressions.RegexOptions.Compiled);
 
-    private static string? ChannelOf(string locator)
+    internal static string? ChannelOf(string? locator)
     {
+        if (string.IsNullOrWhiteSpace(locator)) return null;
         var m = ChannelInLocator.Match(locator);
         if (!m.Success) return null;
         for (int g = 1; g <= 3; g++) if (m.Groups[g].Success) return m.Groups[g].Value.ToUpperInvariant();
         return null;
     }
 
-    private static string Volt(object? mv)
+    internal static string Volt(object? mv)
     {
-        if (mv == null) return "—";
-        double v = Convert.ToDouble(mv);
-        return v > 0 ? $"{v / 1000:0.00#} V" : "—";
+        double v = SafeDouble(mv);
+        return double.IsFinite(v) && v > 0 ? $"{v / 1000:0.00#} V" : "—";
     }
+
+    /// <summary>Velocidade escrita no part number do módulo, se houver.</summary>
+    internal static int? SpeedFromPart(string? part)
+    {
+        if (string.IsNullOrWhiteSpace(part)) return null;
+        var m = SpeedInPart.Match(part);
+        return m.Success ? int.Parse(m.Value) : null;
+    }
+
+    /// <summary>Estimativa do perfil EXPO/XMP pela velocidade em uso, do part number e nominal.</summary>
+    internal static string ProfileEstimate(int conf, int label, int rated)
+    {
+        if (conf <= 0) return "Não foi possível ler a velocidade em uso.";
+        if (label > 0 && conf < label * 0.95)
+            return $"Provavelmente DESLIGADO: a RAM roda a {conf} MT/s, mas o part number indica {label} MT/s. Ative EXPO/XMP na BIOS.";
+        if (label > 0)
+            return $"Provavelmente ATIVO: roda a {conf} MT/s (part number indica {label} MT/s).";
+        if (rated > 0 && conf < rated)
+            return $"Roda abaixo da velocidade nominal ({conf} de {rated} MT/s). Confira EXPO/XMP na BIOS.";
+        return "Sem como estimar (o part number não traz a velocidade). Confira na BIOS.";
+    }
+
+    /// <summary>Fração de memória em uso, limitada a 0–1; total inválido vira zero.</summary>
+    internal static double UsedFraction(double total, double free) =>
+        double.IsFinite(total) && total > 0 && double.IsFinite(free)
+            ? Math.Clamp((total - free) / total, 0, 1) : 0;
 
     private static void CollectRam(InfoNode n)
     {
@@ -210,23 +249,8 @@ public static class SystemInfoCollector
             sum.Add("Velocidade nominal reportada pelo módulo", rated > 0 ? $"{rated} MT/s" : "—");
 
             // Perfil EXPO/XMP: o Windows não diz se está ligado; estimamos pela velocidade escrita no part number.
-            int label = 0;
-            foreach (var m in mods)
-            {
-                var mt = SpeedInPart.Match(m.Part);
-                if (mt.Success) label = Math.Max(label, int.Parse(mt.Value));
-            }
-            string profile;
-            if (conf <= 0) profile = "Não foi possível ler a velocidade em uso.";
-            else if (label > 0 && conf < label * 0.95)
-                profile = $"Provavelmente DESLIGADO: a RAM roda a {conf} MT/s, mas o part number indica {label} MT/s. Ative EXPO/XMP na BIOS.";
-            else if (label > 0)
-                profile = $"Provavelmente ATIVO: roda a {conf} MT/s (part number indica {label} MT/s).";
-            else if (rated > 0 && conf < rated)
-                profile = $"Roda abaixo da velocidade nominal ({conf} de {rated} MT/s). Confira EXPO/XMP na BIOS.";
-            else
-                profile = "Sem como estimar (o part number não traz a velocidade). Confira na BIOS.";
-            sum.Add("Perfil EXPO/XMP (estimado)", profile);
+            int label = mods.Select(m => SpeedFromPart(m.Part) ?? 0).DefaultIfEmpty(0).Max();
+            sum.Add("Perfil EXPO/XMP (estimado)", ProfileEstimate(conf, label, rated));
 
             // Canais: deduzidos pelos nomes dos slots (ex.: DIMM_A2 + DIMM_B2 = dois canais).
             var chans = mods.Select(m => ChannelOf(m.Loc) ?? ChannelOf(m.Bank)).ToList();
@@ -254,7 +278,7 @@ public static class SystemInfoCollector
             {
                 double totKb = Convert.ToDouble(os["TotalVisibleMemorySize"]), freeKb = Convert.ToDouble(os["FreePhysicalMemory"]);
                 double virtTot = Convert.ToDouble(os["TotalVirtualMemorySize"]), virtFree = Convert.ToDouble(os["FreeVirtualMemory"]);
-                sum.Add("Em uso (no momento da leitura)", $"{Bytes((totKb - freeKb) * 1024)} de {Bytes(totKb * 1024)} ({(totKb - freeKb) / totKb:P0})");
+                sum.Add("Em uso (no momento da leitura)", $"{Bytes((totKb - freeKb) * 1024)} de {Bytes(totKb * 1024)} ({UsedFraction(totKb, freeKb):P0})");
                 sum.Add("Memória virtual em uso (RAM + arquivo de paginação)", $"{Bytes((virtTot - virtFree) * 1024)} de {Bytes(virtTot * 1024)}");
             }
         }
@@ -310,3 +334,4 @@ public static class SystemInfoCollector
         }
     }
 }
+
