@@ -10,10 +10,11 @@ public class InfoNode
     public string Display => string.IsNullOrEmpty(Value) ? Header : $"{Header}: {Value}";
     public bool IsGroup => Children.Count > 0;
 
-    public InfoNode Add(string header, string value = "")
+    public InfoNode Add(string? header, string? value = "")
     {
-        var n = new InfoNode { Header = header, Value = value };
+        var n = new InfoNode { Header = header ?? "", Value = value ?? "" };
         Children.Add(n);
         return n;
     }
 }
+

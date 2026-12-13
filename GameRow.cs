@@ -34,12 +34,17 @@ public sealed class GameRow : INotifyPropertyChanged
     /// <summary>Preenchimento da barra (escala até 240 FPS).</summary>
     public double Bar => Math.Clamp(_fps / 240.0, 0, 1);
 
-    public void Set(double fps, double low, string source, string detail)
+    public void Set(double fps, double low, string? source, string? detail)
     {
-        _fps = fps; _low = low; _source = source; _detail = detail;
+        // Valor não finito (NaN/Infinito de uma medição que falhou) vira
+        // "sem medição" em vez de selo/barra quebrados na tela.
+        _fps = double.IsFinite(fps) ? fps : 0;
+        _low = double.IsFinite(low) ? low : 0;
+        _source = source ?? ""; _detail = detail ?? "";
         foreach (var p in new[] { nameof(FpsText), nameof(LowText), nameof(Source), nameof(Detail), nameof(Rating), nameof(Bar) })
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(p));
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
 }
+
