@@ -925,11 +925,13 @@ public partial class MainWindow : Window
 
         BtnOptimize.IsEnabled = false;
         BtnOptimize.Content = "OTIMIZANDO…";
+        System.Windows.Automation.AutomationProperties.SetName(BtnOptimize, "OTIMIZANDO (otimização em andamento)");
         OptResult.Text = "";
         var closeResult = await Task.Run(() => Optimizer.CloseApps(toClose));
         var mem = await Task.Run(Optimizer.CleanMemory); // depois de fechar, para contar a memória liberada por eles também
         BtnOptimize.IsEnabled = true;
         BtnOptimize.Content = "RESET OTIMIZA";
+        System.Windows.Automation.AutomationProperties.SetName(BtnOptimize, "RESET OTIMIZA (executar otimização)");
 
         OptResult.Text = OptimizePresentation.ResultText(mem, closeResult, CultureInfo.CurrentCulture);
         History.RecordSafe("otimizacao", "Otimização executada",
