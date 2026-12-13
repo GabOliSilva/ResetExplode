@@ -249,3 +249,30 @@ teste; PRIVACY.md cobre os hosts de redirecionamento e viaja nos zips e no
 publicar.bat. Qualidade 13–14: coletores e ações degradadas deixam
 registro; teto de catch silencioso caiu para 34. Entregas nos PRs
 #211–#218, CI verde antes da integração, sem release publicada.
+
+Qualidade 15–18: Steam, iluminação e janela deixam registro; falha real
+mascarada (cache de FPS, JSON da release do SDK, fluxo de rede, sessão
+OpenRGB/Razer, winget órfão após cancelamento) e limpeza com resíduo ou
+sessão presa (arquivos de teste, temporários, iCUE/Razer, fila da GPU,
+fechamento da iluminação) passaram a registrar no log local. A guarda de
+catch silencioso conta toda grafia de silêncio (nu, tipado vazio, só
+comentário; teto 21) e o restante é sonda/dispose/cancelamento legítimo
+documentado; WmiDate virou helper único. Acessibilidade 17–20: início,
+cancelamento e recusa de tarefas longas anunciados na hora (sem silêncio
+até o marco de 25%), benchmark de disco e drivers com marcos, iluminação,
+ajustes, inicialização, seleção de aplicativos, drivers e Maker anunciam
+resultado; atualização automática ao abrir a página segue silenciosa e
+botões desabilitados preservam/devolvem o foco. Produto 21–22: PRIVACY e
+SECURITY sincronizados; LEIA-ME explica que o SHA256SUMS.txt é download
+separado da mesma release e traz o comando da atestação. Distribuição
+28–29: SBOM inclui os 41 drivers embutidos (CONTAINS + SHA-256 do
+manifesto) e a validação confere unicidade de IDs de pacotes e arquivos,
+formato de checksums, purl/campos mínimos e documentNamespace (simulação
+verde, run 49147641702, build success e release pulado, sem publicar).
+Entregas
+nos PRs #219–#230, CI verde antes de cada integração, sem release
+publicada. Pendente: checks secundários no PC de Gabriel
+(histórico/recomendações, relatório anonimizado, OC travado com
+monitoramento vivo, overlay, Narrador/teclado/foco, publicar.bat local),
+consentimento de escrita no Linear e a primeira publicação manual,
+decisão dele. Sem release automática.
