@@ -221,6 +221,12 @@
                                     <TextBlock Text="Rede" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </RadioButton>
+                            <RadioButton x:Name="NavHistory" Style="{StaticResource NavItem}" Tag="PageHistory" Checked="Nav_Checked">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE81C;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Histórico" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </RadioButton>
                             </StackPanel>
                             <ToggleButton x:Name="GrpGames" Style="{StaticResource NavGroup}" Content="RESET JOGOS"/>
                             <StackPanel x:Name="GrpGamesItems" Margin="10,0,0,4" Visibility="{Binding IsChecked, ElementName=GrpGames, Converter={StaticResource BoolVis}}">
@@ -575,6 +581,67 @@
                 </ScrollViewer>
 
                 <!-- ===== SISTEMA ===== -->
+                <!-- ===== HISTÓRICO E RECOMENDAÇÕES ===== -->
+                <ScrollViewer x:Name="PageHistory" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="36,30,36,30">
+                        <TextBlock Text="HISTÓRICO E RECOMENDAÇÕES" Style="{StaticResource H1}"/>
+                        <TextBlock Text="Eventos locais do RESET EXPLODE e próximos passos derivados somente desses registros. Sem telemetria externa."
+                                   Style="{StaticResource Sub}" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="HistorySummary" Foreground="{DynamicResource Muted}" FontSize="13"
+                                   TextWrapping="Wrap" Margin="0,14,0,14"/>
+                        <WrapPanel Margin="0,0,0,16">
+                            <Button Style="{StaticResource OutlineButton}" Content="TODOS" Tag="" Padding="16,8" Margin="0,0,8,8" Click="HistoryFilter_Click"/>
+                            <Button Style="{StaticResource OutlineButton}" Content="BENCHMARKS" Tag="benchmark" Padding="16,8" Margin="0,0,8,8" Click="HistoryFilter_Click"/>
+                            <Button Style="{StaticResource OutlineButton}" Content="DIAGNÓSTICOS" Tag="diagnostico" Padding="16,8" Margin="0,0,8,8" Click="HistoryFilter_Click"/>
+                            <Button Style="{StaticResource OutlineButton}" Content="JOGOS" Tag="jogo" Padding="16,8" Margin="0,0,8,8" Click="HistoryFilter_Click"/>
+                            <Button Style="{StaticResource OutlineButton}" Content="RELATÓRIOS" Tag="relatorio" Padding="16,8" Margin="0,0,8,8" Click="HistoryFilter_Click"/>
+                            <Button Style="{StaticResource PrimaryButton}" Content="ATUALIZAR" Padding="16,8" Margin="0,0,8,8" Click="BtnHistoryRefresh_Click"/>
+                        </WrapPanel>
+
+                        <TextBlock Text="CENTRAL DE RECOMENDAÇÕES" Style="{StaticResource Label}"/>
+                        <ItemsControl x:Name="RecommendationList" Margin="0,0,0,20">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource CardBorder}" Margin="0,0,0,10" Padding="18">
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}"
+                                                    Content="{Binding ActionLabel}" Tag="{Binding PageTag}"
+                                                    Padding="18,9" Margin="16,0,0,0" VerticalAlignment="Center"
+                                                    Click="RecommendationAction_Click"/>
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding PriorityLabel}" Foreground="{DynamicResource Muted}"
+                                                           FontSize="10.5" FontWeight="Bold"/>
+                                                <TextBlock Text="{Binding Title}" Foreground="{DynamicResource Fg}"
+                                                           FontSize="16" FontWeight="SemiBold" Margin="0,4,0,4"/>
+                                                <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Muted}"
+                                                           FontSize="13" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <TextBlock Text="EVENTOS RECENTES" Style="{StaticResource Label}"/>
+                        <ItemsControl x:Name="HistoryList">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource CardBorder}" Margin="0,0,0,10" Padding="18">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Headline}" Foreground="{DynamicResource Muted}"
+                                                       FontSize="10.5" FontWeight="Bold"/>
+                                            <TextBlock Text="{Binding Title}" Foreground="{DynamicResource Fg}"
+                                                       FontSize="15" FontWeight="SemiBold" Margin="0,4,0,4"/>
+                                            <TextBlock Text="{Binding Summary}" Foreground="{DynamicResource Muted}"
+                                                       FontSize="13" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+
                 <Grid x:Name="PageSystem" Margin="36,30,36,30" Visibility="Collapsed">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>

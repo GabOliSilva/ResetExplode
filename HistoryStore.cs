@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Text;
 using System.Text.Json;
 
@@ -186,6 +186,32 @@ public sealed class HistoryStore
 public static class History
 {
     private static readonly Lazy<HistoryStore> Store = new(() => new HistoryStore());
+
+    public static string? LoadWarningSafe
+    {
+        get
+        {
+            try { return Store.Value.LoadWarning; }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+            {
+                AppLog.Warn("historico", "Não foi possível ler o aviso do histórico.", ex);
+                return "Não foi possível ler o histórico local.";
+            }
+        }
+    }
+
+    public static IReadOnlyList<HistoryEvent> QuerySafe(string? category = null, int take = 100)
+    {
+        try
+        {
+            return Store.Value.Query(category, take: take);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            AppLog.Warn("historico", "Não foi possível consultar o histórico.", ex);
+            return Array.Empty<HistoryEvent>();
+        }
+    }
 
     public static void RecordSafe(
         string category,
