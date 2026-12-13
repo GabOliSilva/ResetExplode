@@ -1,30 +1,29 @@
 ﻿# Recomeço — fundação profissional
 
-> **Estado atual (2026-12-13):** entregas até o PR #274 integradas com CI
-> verde e simulação de publicação verde (sem publicar); sem release.
-> Revisão pré-publicação e de bordas (PRs #255–#274): relatório
-> anonimizado higieniza todas as seções (IP local/MAC não vazam) com
-> esquema JSON e CSV sem injeção de fórmula; configurações saneadas na
-> leitura; VDF com limite de profundidade; varredura de disco respeita
-> leitura curta; warnings de código morto viram erro; catálogo cobre
-> hardware popular (Ryzen 5 3600/RX 570) com casamento por token;
-> frames/rede/cache de FPS/gargalo/biblioteca/histórico/sensores
-> saneados contra NaN, nulo e entrada degenerada; travas de
-> distribuição fail-closed (origem com fronteira de versão, conteúdo
-> do zip byte a byte, tag órfã, --verify-tag), publicar.bat sem quebrar
-> a outra arquitetura, PRIVACY com alterações fora da pasta, README
-> honesto sobre download e simulação exercitando o job release.
+> **Estado atual (2026-12-13):** entregas até o PR #289 integradas com CI
+> verde; sem release publicada. Produto/integrações maiores (PRs
+> #275–#289): preferências transferíveis por allowlist sem segredos nem
+> caminhos; Authenticode único e DLL Corsair verificada antes de carregar;
+> HttpClient único sem vazar chave em redirect e tetos em respostas
+> remotas; histórico de rede estruturado sem endereços locais, benchmark
+> de disco por unidade, sessão de jogo persistida com CSV, importação do
+> histórico por merge validado e antes/depois completo na tela e no
+> relatório; fundação visual aprovada (vidro opaco em camadas, acento
+> acessível, brilho radial contido, tipografia) e busca de páginas com
+> Ctrl+K; runner único de processos externos, tetos de leitura local,
+> localconfig da Steam atômico, Razer Chroma só loopback com coalescing
+> e analyzers Recommended como warning com catraca.
 > **Pendências:** checks secundários no PC de Gabriel (histórico/
 > recomendações, relatório anonimizado, OC travado, overlay, Narrador/
-> teclado/foco, DPI, publicar.bat local), consentimento de escrita no
-> Linear, configurações de segurança do repositório, termos de
-> redistribuição dos drivers embutidos, destino do .NET 8 e a primeira
-> publicação manual (decisão dele, inclusive número/texto da primeira
-> release do fork e ritual latest x tag).
-> **Próxima frente:** produto/integrações maiores sobre a base sólida
-> (relatório comparável, export/import de configurações, gravação de
-> sessão, histórico de rede/disco/jogo), sempre verificando branches,
-> PRs, CI e tarefas antes de cada entrega.
+> teclado/foco, DPI, publicar.bat local e os fluxos novos deste lote),
+> consentimento de escrita no Linear, configurações de segurança do
+> repositório, termos de redistribuição dos drivers embutidos, destino
+> do .NET 8 e a primeira publicação manual (decisão dele, inclusive
+> número/texto da primeira release do fork e ritual latest x tag).
+> **Próxima frente:** promover famílias de analyzers a erro a partir do
+> inventário, status/checklist semântico e alto contraste/movimento
+> reduzido na interface, ciclo de vida de monitores/CTS e revisão final
+> pré-publicação, sempre verificando branches, PRs, CI e tarefas.
 
 Base limpa: main do fork, sem reaproveitar branches ou decisões anteriores.
 Regras do proprietário: executar autonomamente, parar só quando pertinente e
