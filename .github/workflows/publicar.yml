@@ -121,8 +121,44 @@ jobs:
             exit 1
           }
           ($cabecalho + $atual.Trim() + "`n") | Out-File NOTAS-RELEASE.md -Encoding utf8
+          # SBOM SPDX gerado do lockfile versionado: pacotes NuGet diretos
+          # e transitivos com versao resolvida e hash de conteudo.
+          $lock = Get-Content packages.lock.json -Raw | ConvertFrom-Json
+          $pacotes = @()
+          foreach ($tfm in $lock.dependencies.PSObject.Properties) {
+            foreach ($dep in $tfm.Value.PSObject.Properties) {
+              $info = $dep.Value
+              $hex = -join ([Convert]::FromBase64String($info.contentHash) | ForEach-Object { $_.ToString('x2') })
+              $pacotes += [ordered]@{
+                name = $dep.Name
+                SPDXID = "SPDXRef-Package-" + ($dep.Name -replace '[^A-Za-z0-9.-]', '-')
+                versionInfo = $info.resolved
+                downloadLocation = "NOASSERTION"
+                filesAnalyzed = $false
+                checksums = @([ordered]@{ algorithm = "SHA512"; checksumValue = $hex })
+                externalRefs = @([ordered]@{
+                  referenceCategory = "PACKAGE-MANAGER"
+                  referenceType = "purl"
+                  referenceLocator = "pkg:nuget/$($dep.Name)@$($info.resolved)"
+                })
+              }
+            }
+          }
+          $sbom = [ordered]@{
+            spdxVersion = "SPDX-2.3"
+            dataLicense = "CC0-1.0"
+            SPDXID = "SPDXRef-DOCUMENT"
+            name = "RESET-EXPLODE-$env:VERSAO"
+            documentNamespace = "https://github.com/GabOliSilva/ResetExplode/sbom/$env:GITHUB_SHA"
+            creationInfo = [ordered]@{
+              created = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+              creators = @("Tool: ResetExplode-publicar")
+            }
+            packages = $pacotes
+          }
+          $sbom | ConvertTo-Json -Depth 8 | Out-File sbom.spdx.json -Encoding utf8
           # SHA-256 de cada arquivo publicado (exes e zips), para conferir o download (veja SECURITY.md)
-          foreach ($arquivo in @("dist/ResetExplode.exe", "dist32/ResetExplode-x86.exe", "ResetExplode.zip", "ResetExplode-x86.zip")) {
+          foreach ($arquivo in @("dist/ResetExplode.exe", "dist32/ResetExplode-x86.exe", "ResetExplode.zip", "ResetExplode-x86.zip", "sbom.spdx.json")) {
             $nome = Split-Path $arquivo -Leaf
             (Get-FileHash $arquivo -Algorithm SHA256).Hash.ToLower() + "  " + $nome | Out-File SHA256SUMS.txt -Encoding ascii -Append
           }
@@ -143,6 +179,7 @@ jobs:
             "ResetExplode-x86.exe" = "dist32/ResetExplode-x86.exe"
             "ResetExplode.zip" = "ResetExplode.zip"
             "ResetExplode-x86.zip" = "ResetExplode-x86.zip"
+            "sbom.spdx.json" = "sbom.spdx.json"
           }
           foreach ($nome in $caminhos.Keys) {
             $caminho = $caminhos[$nome]
@@ -203,6 +240,7 @@ jobs:
             dist32/ResetExplode-x86.exe
             SHA256SUMS.txt
             NOTAS-RELEASE.md
+            sbom.spdx.json
 
   release:
     needs: build
@@ -226,6 +264,7 @@ jobs:
             "ResetExplode-x86.exe" = "dist32/ResetExplode-x86.exe"
             "ResetExplode.zip" = "ResetExplode.zip"
             "ResetExplode-x86.zip" = "ResetExplode-x86.zip"
+            "sbom.spdx.json" = "sbom.spdx.json"
           }
           foreach ($linha in Get-Content SHA256SUMS.txt) {
             $partes = $linha -split '  ', 2
@@ -251,7 +290,7 @@ jobs:
           gh release view latest --json tagName | Out-Null
           if ($LASTEXITCODE -eq 0) { gh release delete latest --cleanup-tag --yes }
           else { Write-Host "Sem release latest anterior para remover." }
-          gh release create latest ResetExplode.zip ResetExplode-x86.zip dist/ResetExplode.exe dist32/ResetExplode-x86.exe SHA256SUMS.txt --target $env:GITHUB_SHA --latest --title "RESET EXPLODE $env:VERSAO (versão mais recente)" --notes-file NOTAS-RELEASE.md
+          gh release create latest ResetExplode.zip ResetExplode-x86.zip dist/ResetExplode.exe dist32/ResetExplode-x86.exe SHA256SUMS.txt sbom.spdx.json --target $env:GITHUB_SHA --latest --title "RESET EXPLODE $env:VERSAO (versão mais recente)" --notes-file NOTAS-RELEASE.md
 
       - name: Release da versão (tag)
         if: startsWith(github.ref, 'refs/tags/')
@@ -259,5 +298,5 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create $env:GITHUB_REF_NAME ResetExplode.zip ResetExplode-x86.zip dist/ResetExplode.exe dist32/ResetExplode-x86.exe SHA256SUMS.txt --title "RESET EXPLODE $env:GITHUB_REF_NAME" --notes-file NOTAS-RELEASE.md --latest=false
+          gh release create $env:GITHUB_REF_NAME ResetExplode.zip ResetExplode-x86.zip dist/ResetExplode.exe dist32/ResetExplode-x86.exe SHA256SUMS.txt sbom.spdx.json --title "RESET EXPLODE $env:GITHUB_REF_NAME" --notes-file NOTAS-RELEASE.md --latest=false
 
