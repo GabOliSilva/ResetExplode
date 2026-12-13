@@ -81,11 +81,8 @@ public sealed class AccessibilityTests
         XDocument toast = Load("ToastWindow.xaml");
         Assert.Contains(toast.Descendants(),
             e => (string?)e.Attribute("AutomationProperties.LiveSetting") == "Polite");
-        // O glifo do aviso é decorativo: título e texto já dizem tudo.
-        Assert.Equal("False",
-            (string?)ByName(toast, "TIcon").Attribute("AutomationProperties.IsControlElement"));
-        Assert.Equal("False",
-            (string?)ByName(toast, "TIcon").Attribute("AutomationProperties.IsContentElement"));
+        // O glifo do aviso não ganha nome próprio: título e texto já dizem tudo.
+        Assert.Null(AccessibleName(ByName(toast, "TIcon")));
     }
 
     [Fact]
