@@ -14,8 +14,8 @@ internal static class Program
 {
     private static async Task<int> Main(string[] args)
     {
-        if (args.Length is 3 or 4 && args[0] == "serve")
-            return await ServeAsync(args[1], args[2], args.Length == 4 ? args[3] : null).ConfigureAwait(false);
+        if (args.Length is 3 or 4 && args[0] is "serve" or "serve-session")
+            return await ServeAsync(args[1], args[2], args.Length == 4 ? args[3] : null, args[0] == "serve-session").ConfigureAwait(false);
         if (args.Length == 4 && args[0] == "client")
             return await ClientAsync(args[1], args[2], args[3]).ConfigureAwait(false);
         if (args.Length != 1)
@@ -44,7 +44,7 @@ internal static class Program
         return new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
     }
 
-    private static async Task<int> ServeAsync(string pipe, string keyHex, string? logPath)
+    private static async Task<int> ServeAsync(string pipe, string keyHex, string? logPath, bool sessao = false)
     {
         byte[] key;
         try { key = Convert.FromHexString(keyHex); }
@@ -54,9 +54,17 @@ internal static class Program
             return 2;
         }
         Log(logPath, $"serve pid={Environment.ProcessId} elevado={IsElevated()} pipe={pipe}");
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        using var cts = new CancellationTokenSource(
+            TimeSpan.FromSeconds(sessao ? 3600 : 30));
         try
         {
+            if (sessao)
+            {
+                int atendidas = await HelperPipe.ServeSessionAsync(pipe, key, cts.Token)
+                    .ConfigureAwait(false);
+                Log(logPath, $"sessao encerrada: {atendidas} requisicoes");
+                return 0;
+            }
             var (reply, clientPid, identity) = await HelperPipe.ServeOnceAsync(pipe, key, cts.Token)
                 .ConfigureAwait(false);
             Log(logPath, $"resposta={reply} clientePid={clientPid} " +
