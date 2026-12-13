@@ -1,4 +1,4 @@
-﻿using System.Diagnostics.Eventing.Reader;
+using System.Diagnostics.Eventing.Reader;
 using System.Management;
 
 namespace ResetExplode;
@@ -9,17 +9,31 @@ public static class OcCheck
     /// <summary>Conta erros WHEA (CPU/RAM/PCIe) e reinícios do driver de vídeo desde o instante informado.</summary>
     public static HardwareErrors ErrorsSince(DateTime since)
     {
-        string t = since.ToUniversalTime().ToString("o");
         try
         {
-            int whea = Count($"*[System[Provider[@Name='Microsoft-Windows-WHEA-Logger'] and TimeCreated[@SystemTime>='{t}']]]", out string? lastWhea);
-            int gpu = Count($"*[System[((Provider[@Name='nvlddmkm'] and (EventID=13 or EventID=153)) or (Provider[@Name='Display'] and EventID=4101) or Provider[@Name='amdkmdag']) and TimeCreated[@SystemTime>='{t}']]]", out string? lastGpu);
+            int whea = Count(WheaQuery(since), out string? lastWhea);
+            int gpu = Count(GpuQuery(since), out string? lastGpu);
             return new HardwareErrors(whea, gpu, lastWhea ?? lastGpu, null);
         }
         catch (Exception ex)
         {
             return new HardwareErrors(0, 0, null, ex.Message);
         }
+    }
+
+    /// <summary>Consulta XPath dos erros WHEA (CPU/RAM/PCIe) desde o instante informado (UTC, formato ISO).</summary>
+    internal static string WheaQuery(DateTime since) =>
+        $"*[System[Provider[@Name='Microsoft-Windows-WHEA-Logger'] and TimeCreated[@SystemTime>='{since.ToUniversalTime():o}']]]";
+
+    /// <summary>Consulta XPath dos reinícios do driver de vídeo (NVIDIA, Display 4101 e AMD) desde o instante informado.</summary>
+    internal static string GpuQuery(DateTime since) =>
+        $"*[System[((Provider[@Name='nvlddmkm'] and (EventID=13 or EventID=153)) or (Provider[@Name='Display'] and EventID=4101) or Provider[@Name='amdkmdag']) and TimeCreated[@SystemTime>='{since.ToUniversalTime():o}']]]";
+
+    /// <summary>Resumo do erro mais recente: "13/12 05:30 · provedor id · primeira linha da descrição".</summary>
+    internal static string FormatLast(DateTime? when, string? provider, int id, string? description)
+    {
+        string first = string.IsNullOrEmpty(description) ? "" : description.Split('\n')[0].Trim();
+        return $"{when:dd/MM HH:mm} · {provider} {id}" + (first.Length > 0 ? " · " + first : "");
     }
 
     private static int Count(string xpath, out string? last)
@@ -35,8 +49,7 @@ public static class OcCheck
                 {
                     string text;
                     try { text = rec.FormatDescription() ?? ""; } catch { text = ""; }
-                    last = $"{rec.TimeCreated:dd/MM HH:mm} · {rec.ProviderName} {rec.Id}"
-                         + (text.Length > 0 ? " · " + text.Split('\n')[0].Trim() : "");
+                    last = FormatLast(rec.TimeCreated, rec.ProviderName, rec.Id, text);
                 }
                 n++;
             }
@@ -56,3 +69,4 @@ public static class OcCheck
         return ("", "");
     }
 }
+
