@@ -42,7 +42,6 @@ public partial class MainWindow : Window
     private double _cpuIdx = 80, _gpuIdx = 50;
 
     // Gargalo + overlay
-    public sealed record MeterItem(string Label, string Value, double Fraction);
     private readonly FrameMonitor _frames = new();
     private BottleneckSession? _bnSession;
     private double _balanceRatio = 1;
@@ -831,14 +830,7 @@ public partial class MainWindow : Window
     {
         var runs = _settings.BenchRuns;
         BenchHistoryEmpty.Visibility = runs.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        double bestMt = runs.Max(r => r.Multi) ?? 1, bestSt = runs.Max(r => r.Single) ?? 1;
-        BenchHistory.ItemsSource = runs.Select(r =>
-        {
-            string label = $"{r.Date:dd/MM HH:mm}{(r.Sustained ? " · 10 min" : "")}";
-            string value = $"{(r.Multi is double m ? $"{m:N0}" : "—")} / {(r.Single is double s ? $"{s:N0}" : "—")}";
-            double frac = r.Multi is double mm ? mm / bestMt : r.Single is double ss ? ss / bestSt : 0;
-            return new MeterItem(label, value, frac);
-        }).ToList();
+        BenchHistory.ItemsSource = BenchHistoryPresentation.CpuRuns(runs, CultureInfo.CurrentCulture);
     }
 
     // ---------------- RESET OTIMIZA ----------------
@@ -1128,21 +1120,15 @@ public partial class MainWindow : Window
         _settings.BenchRecords.Insert(0, new BenchRecord(DateTime.Now, test, score, summary));
         History.RecordSafe("benchmark", "Benchmark " + test, summary, "sucesso",
             new Dictionary<string, double> { ["score"] = score });
-        // Mantém os 10 mais recentes de cada teste.
-        _settings.BenchRecords = _settings.BenchRecords.GroupBy(r => r.Test).SelectMany(g => g.Take(10))
-                                          .OrderByDescending(r => r.Date).ToList();
+        _settings.BenchRecords = BenchHistoryPresentation.Trim(_settings.BenchRecords);
         _settings.Save();
         UpdateGameBenchHistory();
     }
 
     private void UpdateGameBenchHistory()
     {
-        List<MeterItem> For(string test)
-        {
-            var list = _settings.BenchRecords.Where(r => r.Test == test).ToList();
-            double best = list.Count > 0 ? list.Max(r => r.Score) : 1;
-            return list.Select(r => new MeterItem($"{r.Date:dd/MM HH:mm}", r.Summary, best > 0 ? r.Score / best : 0)).ToList();
-        }
+        List<MeterItem> For(string test) =>
+            BenchHistoryPresentation.ForTest(_settings.BenchRecords, test, CultureInfo.CurrentCulture);
         GbHistory.ItemsSource = For("gpu");
         RtHistory.ItemsSource = RtHistoryItems();
         SimHistory.ItemsSource = For("sim");
