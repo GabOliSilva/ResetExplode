@@ -44,10 +44,15 @@ if ($LASTEXITCODE -eq 0) {
   Write-Host "Sem release latest anterior para remover."
   # Tag orfa sem release faria o create reutilizar a tag velha
   # e ignorar o --target: remove antes de criar.
-  & $ExecutavelGh api "repos/$Repositorio/git/ref/tags/latest" 2>$null | Out-Null
+  $saidaOrfa = & $ExecutavelGh api "repos/$Repositorio/git/ref/tags/latest" 2>&1
   if ($LASTEXITCODE -eq 0) {
     & $ExecutavelGh api -X DELETE "repos/$Repositorio/git/refs/tags/latest"
     if ($LASTEXITCODE -ne 0) { Write-Host "::error title=Tag orfa::Falha ao remover a tag latest orfa."; exit 1 }
+  } elseif ("$saidaOrfa" -notmatch "not found|404") {
+    # Erro de rede/autenticacao nao e "sem tag orfa": seguir criaria a
+    # release reusando tag velha e ignorando o --target (fail-open).
+    Write-Host "::error title=Tag orfa::Nao foi possivel consultar a tag latest: $saidaOrfa"
+    exit 1
   }
 } else {
   Write-Host "::error title=Release latest::Nao foi possivel consultar a release latest: $saida"
@@ -109,7 +114,7 @@ if ($LASTEXITCODE -eq 0) {
   & $ExecutavelGh release edit $RefName --title "RESET EXPLODE $RefName" --notes-file NOTAS-RELEASE.md --latest=false
   if ($LASTEXITCODE -ne 0) { Write-Host "::error title=Release da versao::Falha ao atualizar titulo/notas."; exit 1 }
 } elseif ("$saida" -match "release not found") {
-  & $ExecutavelGh release create $RefName ResetExplode.zip ResetExplode-x86.zip dist/ResetExplode.exe dist32/ResetExplode-x86.exe SHA256SUMS.txt sbom.spdx.json --title "RESET EXPLODE $RefName" --notes-file NOTAS-RELEASE.md --latest=false
+  & $ExecutavelGh release create $RefName ResetExplode.zip ResetExplode-x86.zip dist/ResetExplode.exe dist32/ResetExplode-x86.exe SHA256SUMS.txt sbom.spdx.json --verify-tag --title "RESET EXPLODE $RefName" --notes-file NOTAS-RELEASE.md --latest=false
   if ($LASTEXITCODE -ne 0) { Write-Host "::error title=Release da versao::Falha ao criar a release."; exit 1 }
 } else {
   Write-Host "::error title=Release da versao::Nao foi possivel consultar a release: $saida"
