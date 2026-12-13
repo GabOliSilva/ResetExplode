@@ -10,11 +10,11 @@ public partial class MainWindow
 
     private bool _energyBusy;
 
-    private async Task RefreshEnergyAsync()
+    private async Task RefreshEnergyAsync(bool anunciar = false)
     {
         if (_energyBusy) return;
         _energyBusy = true;
-        BtnEnergyRefresh.IsEnabled = false;
+        DisableKeepingFocus(BtnEnergyRefresh);
         EnergyStatus.Text = "Lendo bateria e energia…";
         try
         {
@@ -23,16 +23,17 @@ public partial class MainWindow
             EnergyCards.ItemsSource = cards;
             EnergyStatus.Text = EnergyNetPresentation.EnergyStatus(
                 cards.Count, DateTime.Now, System.Globalization.CultureInfo.CurrentCulture);
+            if (anunciar) AnnounceTerminal(EnergyStatus.Text);
         }
-        catch (Exception ex) { EnergyStatus.Text = "Falhou: " + ex.Message; }
+        catch (Exception ex) { EnergyStatus.Text = "Falhou: " + ex.Message; if (anunciar) AnnounceTerminal(EnergyStatus.Text); }
         finally
         {
             _energyBusy = false;
-            BtnEnergyRefresh.IsEnabled = true;
+            EnableRestoringFocus(BtnEnergyRefresh);
         }
     }
 
-    private void BtnEnergyRefresh_Click(object sender, RoutedEventArgs e) => _ = RefreshEnergyAsync();
+    private void BtnEnergyRefresh_Click(object sender, RoutedEventArgs e) => _ = RefreshEnergyAsync(anunciar: true);
 
     // ================= Rede =================
 

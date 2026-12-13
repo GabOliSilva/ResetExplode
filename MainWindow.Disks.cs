@@ -16,11 +16,11 @@ public partial class MainWindow
     private bool _diskHealthBusy;
     private int _diskBenchMilestone;
 
-    private async Task RefreshDiskHealthAsync()
+    private async Task RefreshDiskHealthAsync(bool anunciar = false)
     {
         if (_diskHealthBusy) return;
         _diskHealthBusy = true;
-        BtnDiskRefresh.IsEnabled = false;
+        DisableKeepingFocus(BtnDiskRefresh);
         DiskHealthStatus.Text = "Lendo os discos…";
         try
         {
@@ -33,16 +33,17 @@ public partial class MainWindow
             DiskAlerts.RecordCritical(cards, History.QuerySafe(take: HistoryStore.MaxEvents),
                 DateTimeOffset.UtcNow,
                 (title, summary) => History.RecordSafe("diagnostico", title, summary, "erro"));
+            if (anunciar) AnnounceTerminal(DiskHealthStatus.Text);
         }
-        catch (Exception ex) { DiskHealthStatus.Text = "Falhou: " + ex.Message; }
+        catch (Exception ex) { DiskHealthStatus.Text = "Falhou: " + ex.Message; if (anunciar) AnnounceTerminal(DiskHealthStatus.Text); }
         finally
         {
             _diskHealthBusy = false;
-            BtnDiskRefresh.IsEnabled = true;
+            EnableRestoringFocus(BtnDiskRefresh);
         }
     }
 
-    private void BtnDiskRefresh_Click(object sender, RoutedEventArgs e) => _ = RefreshDiskHealthAsync();
+    private void BtnDiskRefresh_Click(object sender, RoutedEventArgs e) => _ = RefreshDiskHealthAsync(anunciar: true);
 
     // ================= Benchmark de disco =================
 

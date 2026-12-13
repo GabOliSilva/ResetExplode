@@ -350,4 +350,28 @@ public sealed class AccessibilityTests
         Assert.Contains("ConnectAllAsync(anunciar: true)", integ);
         Assert.Contains("DisableKeepingFocus(BtnLightConnect)", integ);
     }
+
+    [Fact]
+    public void AjustesInicializacaoEAtualizacoes_AnunciamResultado()
+    {
+        // Resultado de ajuste/inicialização/seleção em massa e atualização
+        // pedida pelo clique eram só visuais; atualização automática ao
+        // abrir a página continua silenciosa.
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string main = File.ReadAllText(Path.Combine(raiz, "MainWindow.xaml.cs"));
+        Assert.Contains("AnnounceTerminal($\"{t.Title}: {t.Status}\")", main);
+        string startup = File.ReadAllText(Path.Combine(raiz, "MainWindow.Startup.cs"));
+        Assert.True(startup.Split("AnnounceTerminal(").Length - 1 >= 5,
+            "MainWindow.Startup.cs perdeu anúncio de resultado");
+        string apps = File.ReadAllText(Path.Combine(raiz, "MainWindow.Apps.cs"));
+        Assert.Contains("aplicativo(s) selecionado(s)", apps);
+        Assert.Contains("Nenhum aplicativo selecionado.", apps);
+        string launcher = File.ReadAllText(Path.Combine(raiz, "MainWindow.Launcher.cs"));
+        Assert.Contains("DisableKeepingFocus(BtnScanGames)", launcher);
+        Assert.Contains("DisableKeepingFocus(BtnSteamApply)", launcher);
+        string discos = File.ReadAllText(Path.Combine(raiz, "MainWindow.Disks.cs"));
+        Assert.Contains("RefreshDiskHealthAsync(anunciar: true)", discos);
+        string rede = File.ReadAllText(Path.Combine(raiz, "MainWindow.Net.cs"));
+        Assert.Contains("RefreshEnergyAsync(anunciar: true)", rede);
+    }
 }

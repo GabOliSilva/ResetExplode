@@ -32,19 +32,21 @@ public partial class MainWindow
     {
         if (_installApps == null || _appsBusy) return;
         foreach (var a in _installApps) a.Selected = AppsSelectionRules.SelectAll(a.Installed);
+        AnnounceImmediate($"{_installApps.Count(a => a.Selected)} aplicativo(s) selecionado(s).");
     }
 
     private void BtnAppsNone_Click(object sender, RoutedEventArgs e)
     {
         if (_installApps == null || _appsBusy) return;
         foreach (var a in _installApps) a.Selected = false;
+        AnnounceImmediate("Nenhum aplicativo selecionado.");
     }
 
     private void BtnAppsStore_Click(object sender, RoutedEventArgs e)
     {
         // Página do "Instalador de Aplicativo" (App Installer), que traz o winget.
         try { Process.Start(new ProcessStartInfo("ms-windows-store://pdp/?productid=9NBLGGH4NNS1") { UseShellExecute = true }); }
-        catch (Exception ex) { AppsStatus.Text = $"Não foi possível abrir a Microsoft Store: {ex.Message}"; }
+        catch (Exception ex) { AppsStatus.Text = $"Não foi possível abrir a Microsoft Store: {ex.Message}"; AnnounceTerminal(AppsStatus.Text); }
     }
 
     private async void BtnAppsInstall_Click(object sender, RoutedEventArgs e)
