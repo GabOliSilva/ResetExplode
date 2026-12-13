@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -145,5 +145,37 @@ public sealed class BottleneckRulesTests
         Assert.Equal(60, session.AvgFps!.Value, precision: 6);
         Assert.Equal(95.5, session.Avg(s => s.GpuLoad)!.Value, precision: 6);
         Assert.Equal(60, session.Max(s => s.VramPct)!.Value, precision: 6);
+    }
+
+    [Theory]
+    [InlineData(100, 0)]
+    [InlineData(0, 100)]
+    [InlineData(double.NaN, 100)]
+    [InlineData(100, double.PositiveInfinity)]
+    public void Balance_IndiceInvalidoNaoInventaVeredito(double gpuIdx, double cpuIdx)
+    {
+        var (ratio, text) = BottleneckRules.Balance(gpuIdx, cpuIdx);
+        Assert.Equal(0, ratio);
+        Assert.Contains("Sem índice", text);
+    }
+
+    [Fact]
+    public void Classify_LeituraNaoFinitaNuncaDispara()
+    {
+        Assert.Equal(Limiter.Capped, Sample(
+            gpuLoad: float.NaN, cpuMaxCore: float.PositiveInfinity,
+            vramPct: double.NaN, ramPct: float.NaN, cpuTemp: float.NaN).Classify());
+    }
+
+    [Fact]
+    public void Session_TetoDeAmostrasEMediasSemNaN()
+    {
+        var session = new BottleneckSession();
+        for (int i = 0; i < BottleneckSession.MaxSamples + 5; i++)
+            session.Add(Sample(gpuLoad: 95, fps: double.NaN));
+        session.Add(null);
+        Assert.Equal(BottleneckSession.MaxSamples, session.Count);
+        Assert.Null(session.AvgFps);
+        Assert.Equal(95, session.Avg(s => s.GpuLoad)!.Value, precision: 6);
     }
 }
