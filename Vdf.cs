@@ -43,14 +43,17 @@ public static class Vdf
     // com stack overflow (não capturável). Profundidade real da Steam é
     // pequena; acima do limite o bloco é pulado e o restante segue legível.
     internal const int MaxDepth = 64;
+    internal const int MaxNodes = 100_000;
+    internal const int MaxTokenChars = 65_536;
 
     public static VdfNode Parse(string text)
     {
         int i = 0;
-        return Block(text ?? "", ref i, 0);
+        int nodes = 0;
+        return Block(text ?? "", ref i, 0, ref nodes);
     }
 
-    private static VdfNode Block(string s, ref int i, int depth)
+    private static VdfNode Block(string s, ref int i, int depth, ref int nodes)
     {
         var node = new VdfNode();
         while (true)
@@ -58,11 +61,19 @@ public static class Vdf
             string? key = Token(s, ref i, out bool close);
             if (close || key == null) return node;
             SkipSpace(s, ref i);
+            if (++nodes > MaxNodes)
+            {
+                // Consome o restante sem guardar: arquivo hostil não
+                // aloca nós sem limite nem trunca em silêncio o que já leu.
+                if (i < s.Length && s[i] == '{') { i++; SkipBlock(s, ref i); }
+                else Token(s, ref i, out _);
+                continue;
+            }
             if (i < s.Length && s[i] == '{')
             {
                 i++;
                 if (depth >= MaxDepth) SkipBlock(s, ref i);
-                else node.Items.Add(new(key, Block(s, ref i, depth + 1)));
+                else node.Items.Add(new(key, Block(s, ref i, depth + 1, ref nodes)));
             }
             else
             {
@@ -123,7 +134,7 @@ public static class Vdf
                     i++;
                     sb.Append(s[i] switch { 'n' => '\n', 't' => '\t', '\\' => '\\', '"' => '"', var c => c });
                 }
-                else sb.Append(s[i]);
+                else if (sb.Length < MaxTokenChars) sb.Append(s[i]);
                 i++;
             }
             i++; // aspas finais
@@ -131,7 +142,7 @@ public static class Vdf
         }
         int start = i;
         while (i < s.Length && !char.IsWhiteSpace(s[i]) && s[i] != '{' && s[i] != '}' && s[i] != '"') i++;
-        return s[start..i];
+        return s[start..Math.Min(i, start + MaxTokenChars)];
     }
 
     private static string Esc(string v) => v.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\n", "\\n").Replace("\t", "\\t");

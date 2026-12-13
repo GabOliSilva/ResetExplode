@@ -307,7 +307,7 @@ public sealed class HistoryStore
 
     private static List<HistoryEvent> Read(string path)
     {
-        HistoryFile? file = JsonSerializer.Deserialize<HistoryFile>(File.ReadAllText(path));
+        HistoryFile? file = JsonSerializer.Deserialize<HistoryFile>(LocalFiles.ReadTextCapped(path, MaxImportChars));
         if (file == null || file.Version != SchemaVersion || file.Events == null)
             throw new InvalidDataException("Versão ou estrutura de histórico inválida.");
         // Arquivo editado à mão pode trazer campos nulos, categoria/severidade

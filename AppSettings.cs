@@ -117,16 +117,16 @@ public sealed class AppSettings
             return new AppSettings();
         try
         {
-            return (JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath))
+            return (JsonSerializer.Deserialize<AppSettings>(LocalFiles.ReadTextCapped(FilePath, 2_000_000))
                 ?? throw new JsonException("Configurações vazias.")).Sanitize();
         }
-        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or InvalidDataException)
         {
             string backup = FilePath + ".bak";
             try
             {
                 if (File.Exists(backup) &&
-                    JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(backup)) is AppSettings recuperado)
+                    JsonSerializer.Deserialize<AppSettings>(LocalFiles.ReadTextCapped(backup, 2_000_000)) is AppSettings recuperado)
                 {
                     recuperado.Sanitize();
                     recuperado.LoadWarning =
@@ -135,7 +135,7 @@ public sealed class AppSettings
                     return recuperado;
                 }
             }
-            catch (Exception backupEx) when (backupEx is JsonException or IOException or UnauthorizedAccessException)
+            catch (Exception backupEx) when (backupEx is JsonException or IOException or UnauthorizedAccessException or InvalidDataException)
             {
                 AppLog.Warn("config", "A cópia de segurança das configurações também estava ilegível.", backupEx);
             }
@@ -162,22 +162,40 @@ public sealed class AppSettings
     /// negativa espalhavam NRE/valores absurdos pela interface.</summary>
     internal AppSettings Sanitize()
     {
-        static string Text(string? value) => value ?? "";
+        static string Text(string? value) => Truncate(value ?? "", 4096);
+        static string Truncate(string value, int max) =>
+            value.Length <= max ? value : value[..max];
+        static double? Score(double? value) =>
+            value is double v && double.IsFinite(v) && v >= 0 && v <= 10_000_000 ? v : null;
         static string OneOf(string? value, string fallback, params string[] allowed) =>
             value != null && allowed.Contains(value) ? value : fallback;
 
-        BenchRuns = (BenchRuns ?? new()).Where(x => x != null)
-            .Select(x => x with { Cpu = Text(x.Cpu) }).ToList();
-        BenchRecords = (BenchRecords ?? new()).Where(x => x != null)
-            .Select(x => x with { Test = Text(x.Test), Summary = Text(x.Summary) }).ToList();
-        TweakBackup = TweakBackup ?? new();
-        StartupRemoved = (StartupRemoved ?? new()).Where(x => x != null).ToList();
+        BenchRuns = (BenchRuns ?? new()).Where(x => x != null).Take(100)
+            .Select(x => x with
+            {
+                Cpu = Truncate(Text(x.Cpu), 256),
+                Multi = Score(x.Multi),
+                Single = Score(x.Single),
+            }).ToList();
+        BenchRecords = (BenchRecords ?? new()).Where(x => x != null).Take(200)
+            .Select(x => x with
+            {
+                Test = Truncate(Text(x.Test), 128),
+                Summary = Text(x.Summary),
+                Score = Score(x.Score) ?? 0,
+            }).ToList();
+        TweakBackup = (TweakBackup ?? new()).Take(500)
+            .ToDictionary(kv => Truncate(kv.Key ?? "", 128),
+                kv => kv.Value == null ? null : Truncate(kv.Value, 4096));
+        if (ComDbBackup is { Length: > 1_000_000 }) ComDbBackup = null;
+        if (HowManyFpsKeyProtected is { Length: > 4096 }) HowManyFpsKeyProtected = null;
+        StartupRemoved = (StartupRemoved ?? new()).Where(x => x != null).Take(500).ToList();
         foreach (StartupBackup item in StartupRemoved)
         {
             item.Kind = Text(item.Kind);
             item.Name = Text(item.Name);
         }
-        CustomGames = (CustomGames ?? new()).Where(x => x != null).ToList();
+        CustomGames = (CustomGames ?? new()).Where(x => x != null).Take(500).ToList();
         foreach (CustomGame game in CustomGames)
         {
             game.Name = Text(game.Name);
@@ -185,8 +203,8 @@ public sealed class AppSettings
             game.Args = Text(game.Args);
         }
         GameProfiles = (GameProfiles ?? new())
-            .Where(kv => kv.Value != null)
-            .ToDictionary(kv => kv.Key, kv => kv.Value);
+            .Where(kv => kv.Value != null).Take(1000)
+            .ToDictionary(kv => Truncate(kv.Key ?? "", 1024), kv => kv.Value);
         foreach (GameProfile profile in GameProfiles.Values)
         {
             profile.Priority = OneOf(profile.Priority, "normal", "normal", "above", "high");
@@ -196,7 +214,7 @@ public sealed class AppSettings
             profile.Style = OneOf(profile.Style, "source", "source", "unity", "unreal");
             profile.Extra = Text(profile.Extra);
             profile.Hz = Math.Clamp(profile.Hz, 0, 1000);
-            profile.Helpers = (profile.Helpers ?? new()).Where(h => h != null).ToList();
+            profile.Helpers = (profile.Helpers ?? new()).Where(h => h != null).Take(20).ToList();
             foreach (HelperProgram helper in profile.Helpers)
             {
                 helper.Path = Text(helper.Path);
@@ -206,7 +224,7 @@ public sealed class AppSettings
         OverlayCorner = OneOf(OverlayCorner, "TL", "TL", "TR", "BL", "BR");
         OverlayScale = double.IsFinite(OverlayScale) ? Math.Clamp(OverlayScale, 0.5, 2.0) : 1.0;
         if (OverlayItems != null)
-            OverlayItems = OverlayItems.Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().ToList();
+            OverlayItems = OverlayItems.Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => Truncate(x, 128)).Distinct().Take(100).ToList();
         return this;
     }
 
