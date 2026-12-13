@@ -17,7 +17,7 @@ internal static class Dxgi
             if (CreateDXGIFactory1(ref iid, out var factory) < 0) return list;
             for (uint i = 0; factory.EnumAdapters1(i, out var a) == 0; i++)
             {
-                if (a.GetDesc1(out var d) == 0 && (d.Flags & 2) == 0) // ignora o adaptador de software (WARP)
+                if (a.GetDesc1(out var d) == 0 && !IsSoftwareAdapter(d.Flags)) // ignora o adaptador de software (WARP)
                     list.Add(new Adapter(d.Description, d.VendorId, d.DeviceId,
                                          d.DedicatedVideoMemory, d.DedicatedSystemMemory, d.SharedSystemMemory,
                                          FeatureLevel(a)));
@@ -29,10 +29,12 @@ internal static class Dxgi
         return list;
     }
 
-    /// <summary>Maior feature level aceito. Com ppDevice nulo o D3D12 só testa, sem criar o dispositivo.</summary>
-    private static string? FeatureLevel(IDXGIAdapter1 adapter)
+    /// <summary>Adaptador de software (WARP): flag 2 do DXGI_ADAPTER_DESC1.</summary>
+    internal static bool IsSoftwareAdapter(uint flags) => (flags & 2) != 0;
+
+    /// <summary>Maior feature level aceito, do mais novo para o mais antigo; o primeiro que aceitar vence.</summary>
+    internal static string? SelectFeatureLevel(Func<int, bool> succeeds)
     {
-        var iid = new Guid("189819f1-1db6-4b57-be54-1821339b85f7"); // ID3D12Device
         (int Level, string Name)[] levels =
         {
             (0xc200, "12_2"), (0xc100, "12_1"), (0xc000, "12_0"), (0xb100, "11_1"), (0xb000, "11_0")
@@ -40,10 +42,17 @@ internal static class Dxgi
         try
         {
             foreach (var (level, name) in levels)
-                if (D3D12CreateDevice(adapter, level, ref iid, IntPtr.Zero) >= 0) return name;
+                if (succeeds(level)) return name;
         }
         catch { }
         return null;
+    }
+
+    /// <summary>Com ppDevice nulo o D3D12 só testa, sem criar o dispositivo.</summary>
+    private static string? FeatureLevel(IDXGIAdapter1 adapter)
+    {
+        var iid = new Guid("189819f1-1db6-4b57-be54-1821339b85f7"); // ID3D12Device
+        return SelectFeatureLevel(level => D3D12CreateDevice(adapter, level, ref iid, IntPtr.Zero) >= 0);
     }
 
     [DllImport("dxgi.dll")]
@@ -54,7 +63,7 @@ internal static class Dxgi
                                                 int minimumFeatureLevel, ref Guid riid, IntPtr device);
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-    private struct AdapterDesc1
+    internal struct AdapterDesc1
     {
         [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string Description;
         public uint VendorId, DeviceId, SubSysId, Revision;
@@ -82,3 +91,4 @@ internal static class Dxgi
         [PreserveSig] int GetDesc1(out AdapterDesc1 desc);                                                       // IDXGIAdapter1
     }
 }
+
