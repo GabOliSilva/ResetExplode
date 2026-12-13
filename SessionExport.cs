@@ -1,0 +1,112 @@
+using System.Globalization;
+using System.Text;
+
+namespace ResetExplode;
+
+/// <summary>
+/// Sessão de gargalo/jogo para histórico e CSV manual. Só números,
+/// limitador e distribuição: nome de processo/jogo e núcleo textual não
+/// entram. Cancelar a análise não chama este módulo nem grava evento.
+/// </summary>
+internal static class SessionExport
+{
+    internal sealed record Event(
+        string Title,
+        string Summary,
+        string Severity,
+        IReadOnlyDictionary<string, double> Metrics);
+
+    internal static Event Build(BottleneckSession session, CultureInfo? culture = null)
+    {
+        culture ??= CultureInfo.CurrentCulture;
+        var metrics = new Dictionary<string, double>(StringComparer.Ordinal);
+        void Add(string key, double? value)
+        {
+            if (value is { } number && double.IsFinite(number) && number >= 0)
+                metrics[key] = number;
+        }
+
+        double durationMinutes = session.Duration.TotalMinutes > 0
+            ? session.Duration.TotalMinutes
+            : session.Count / 60.0;
+        Add("jogo:duracaoMin", durationMinutes);
+        Add("jogo:amostras", session.Count);
+        Add("jogo:fpsMedio", session.AvgFps);
+        Add("jogo:usoGpuMedioPct", session.Avg(x => x.GpuLoad));
+        Add("jogo:usoCpuMedioPct", session.Avg(x => x.CpuTotal));
+        Add("jogo:nucleoMaxMedioPct", session.Avg(x => x.CpuMaxCore));
+        Add("jogo:tempMaxGpuC", session.Max(x => x.GpuTemp is { } v ? v : null));
+        Add("jogo:tempMaxCpuC", session.Max(x => x.CpuTemp is { } v ? v : null));
+        Add("jogo:vramMaxPct", session.Max(x => x.VramPct));
+        Add("jogo:ramMaxPct", session.Max(x => x.RamPct is { } v ? v : null));
+
+        var fps = session.Samples
+            .Select(x => x.Sample.Fps)
+            .Where(x => x is { } value && double.IsFinite(value) && value > 0)
+            .Select(x => x!.Value)
+            .ToList();
+        if (fps.Count > 0)
+        {
+            Add("jogo:fpsMinimo", fps.Min());
+            Add("jogo:fpsMaximo", fps.Max());
+        }
+
+        var distribution = session.Distribution();
+        foreach ((Limiter limiter, double pct) in distribution)
+            Add("jogo:tempo" + limiter + "Pct", pct);
+        if (distribution.Count > 0)
+            Add("jogo:limitadorPrincipalPct", distribution[0].Pct);
+
+        Limiter? main = session.Main;
+        string severity = session.Count == 0 ? "erro"
+            : main is Limiter.Thermal or Limiter.Vram or Limiter.Ram or Limiter.Cpu
+                ? "aviso"
+                : "sucesso";
+        string summary = session.Count == 0
+            ? "Sessão concluída sem amostras aproveitáveis."
+            : $"{BottleneckRules.Title(main ?? Limiter.Capped)} em " +
+              $"{distribution[0].Pct.ToString("0", culture)}% do tempo" +
+              (session.AvgFps is { } avgFps
+                  ? $"; FPS médio {avgFps.ToString("0", culture)}"
+                  : "; sem FPS medido") +
+              $"; {session.Count} amostra(s) em {durationMinutes.ToString("0.#", culture)} min.";
+
+        return new Event("Sessão de jogo (gargalo)", summary, severity, metrics);
+    }
+
+    /// <summary>CSV por segundo, números invariantes e campos ausentes vazios.</summary>
+    internal static string Csv(BottleneckSession session)
+    {
+        static string Number(double? value) =>
+            value is { } number && double.IsFinite(number)
+                ? number.ToString("0.###", CultureInfo.InvariantCulture)
+                : "";
+        static string NumberF(float? value) =>
+            value is { } number && float.IsFinite(number)
+                ? number.ToString("0.###", CultureInfo.InvariantCulture)
+                : "";
+
+        var sb = new StringBuilder();
+        sb.AppendLine(
+            "segundo,limitador,fps,gpu_pct,cpu_pct,nucleo_max_pct,vram_pct,ram_pct," +
+            "gpu_temp_c,cpu_temp_c,limite_termico_gpu");
+        int second = 0;
+        foreach ((LoadSample sample, Limiter limiter) in session.Samples)
+        {
+            sb.AppendLine(string.Join(",",
+                second.ToString(CultureInfo.InvariantCulture),
+                limiter.ToString(),
+                Number(sample.Fps),
+                NumberF(sample.GpuLoad),
+                NumberF(sample.CpuTotal),
+                NumberF(sample.CpuMaxCore),
+                Number(sample.VramPct),
+                NumberF(sample.RamPct),
+                NumberF(sample.GpuTemp),
+                NumberF(sample.CpuTemp),
+                sample.GpuThermalCap ? "1" : "0"));
+            second++;
+        }
+        return sb.ToString();
+    }
+}
