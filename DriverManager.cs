@@ -3,7 +3,6 @@ using System.IO;
 using System.Globalization;
 using System.Management;
 using System.Net.Http;
-using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
@@ -446,22 +445,11 @@ public static class DriverManager
 
     private static void VerifyPublisher(string path, string publisher)
     {
-        int trust = CorsairSdkInstaller.WinVerifyTrustFile(path);
-        if (trust != 0)
+        AuthenticodeSigner.Result result = AuthenticodeSigner.Verify(path, publisher,
+            ex => AppLog.Warn("drivers", "Falha ao ler o certificado do instalador de driver.", ex));
+        if (!result.IsValid)
             throw new InvalidOperationException(
-                $"Assinatura digital inválida (0x{trust:X8}). {DiscardRejected(path)}");
-        string signer = "";
-        try
-        {
-#pragma warning disable SYSLIB0057
-            using var cert = X509Certificate.CreateFromSignedFile(path);
-            signer = new X509Certificate2(cert).Subject;
-#pragma warning restore SYSLIB0057
-        }
-        catch (Exception ex) { AppLog.Warn("drivers", "Falha ao ler o certificado do instalador de driver.", ex); }
-        if (!CorsairSdkInstaller.SignerMatches(signer, publisher))
-            throw new InvalidOperationException(
-                $"O arquivo está assinado por outro fabricante ({signer}). {DiscardRejected(path)}");
+                $"{result.Error} {DiscardRejected(path)}");
     }
 
     /// <summary>Apaga o instalador rejeitado e diz a verdade sobre o resultado.</summary>
