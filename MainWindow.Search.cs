@@ -1,0 +1,114 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+
+namespace ResetExplode;
+
+/// <summary>Busca de páginas da barra superior (Ctrl+K).</summary>
+public partial class MainWindow
+{
+    private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.K && Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
+        {
+            e.Handled = true;
+            PageSearchBox.Focus();
+            PageSearchBox.SelectAll();
+            UpdatePageSearchResults();
+        }
+    }
+
+    private void PageSearchBox_TextChanged(object sender, TextChangedEventArgs e) =>
+        UpdatePageSearchResults();
+
+    private void PageSearchBox_GotFocus(object sender, RoutedEventArgs e) =>
+        UpdatePageSearchResults();
+
+    private void UpdatePageSearchResults()
+    {
+        if (PageSearchResults == null) return;
+        var results = PageSearch.Filter(PageSearchBox.Text);
+        PageSearchResults.ItemsSource = results;
+        PageSearchResults.SelectedIndex = results.Count > 0 ? 0 : -1;
+        PageSearchPanel.Visibility = PageSearchBox.IsKeyboardFocusWithin
+            ? Visibility.Visible : Visibility.Collapsed;
+        PageSearchStatus.Text = results.Count == 0
+            ? "Nenhuma página encontrada."
+            : $"{results.Count} página(s) encontrada(s). Use as setas e Enter.";
+    }
+
+    private void PageSearchBox_KeyDown(object sender, KeyEventArgs e)
+    {
+        switch (e.Key)
+        {
+            case Key.Down:
+                MovePageSearchSelection(1);
+                e.Handled = true;
+                break;
+            case Key.Up:
+                MovePageSearchSelection(-1);
+                e.Handled = true;
+                break;
+            case Key.Enter:
+                if (PageSearchResults.SelectedItem is PageSearchEntry entry)
+                    OpenPageSearchEntry(entry);
+                e.Handled = true;
+                break;
+            case Key.Escape:
+                ClosePageSearch();
+                e.Handled = true;
+                break;
+        }
+    }
+
+    private void MovePageSearchSelection(int delta)
+    {
+        int count = PageSearchResults.Items.Count;
+        if (count == 0) return;
+        int next = PageSearchResults.SelectedIndex + delta;
+        PageSearchResults.SelectedIndex = Math.Clamp(next, 0, count - 1);
+        PageSearchResults.ScrollIntoView(PageSearchResults.SelectedItem);
+    }
+
+    private void PageSearchResults_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (PageSearchResults.SelectedItem is PageSearchEntry entry)
+            OpenPageSearchEntry(entry);
+    }
+
+    private void PageSearchResults_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && PageSearchResults.SelectedItem is PageSearchEntry entry)
+        {
+            OpenPageSearchEntry(entry);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Escape)
+        {
+            ClosePageSearch();
+            e.Handled = true;
+        }
+    }
+
+    private void OpenPageSearchEntry(PageSearchEntry entry)
+    {
+        PageSearchPanel.Visibility = Visibility.Collapsed;
+        PageSearchBox.Text = "";
+        if (FindName(entry.NavName) is RadioButton nav)
+        {
+            nav.IsChecked = true; // dispara Nav_Checked, título e carregamento
+            nav.Focus();
+        }
+        AnnounceTerminal($"Página {entry.Title} aberta.");
+    }
+
+    private void ClosePageSearch()
+    {
+        PageSearchPanel.Visibility = Visibility.Collapsed;
+        PageSearchBox.Text = "";
+        if (FindName("NavDash") is RadioButton nav && nav.IsChecked == true)
+            nav.Focus();
+        else
+            Focus();
+    }
+}
