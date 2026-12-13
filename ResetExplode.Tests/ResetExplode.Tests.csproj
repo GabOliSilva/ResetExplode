@@ -17,6 +17,7 @@
   <ItemGroup>
     <ProjectReference Include="..\ResetExplode.csproj" />
     <ProjectReference Include="..\ResetExplode.Helper\ResetExplode.Helper.csproj" />
+    <ProjectReference Include="..\ResetExplode.Core\ResetExplode.Core.csproj" />
   </ItemGroup>
 
 </Project>
