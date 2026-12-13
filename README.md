@@ -146,6 +146,11 @@ App WPF (.NET 8) com:
 - Botão de **modo escuro/claro** no canto superior direito (`ThemeManager.cs`); a escolha fica salva. O overlay de jogos e os avisos de dispositivo ficam sempre escuros.
 - Leitura ao vivo de temperatura e carga da CPU e da GPU sempre visível no rodapé do menu.
 - Sensores com busca e filtros por tipo (chips); tema em `Theme.xaml`.
+- Acessibilidade: navegação por teclado com foco preservado ao desabilitar/reabilitar botões,
+  barras de progresso consultáveis (nome e percentual) e anúncios para leitor de tela de início,
+  marcos (25/50/75%), cancelamento, recusa e desfecho das tarefas longas, além do resultado de
+  ajustes, inicialização, drivers, iluminação e relatório. Validação com o Narrador no PC segue
+  como conferência manual.
 
 ## Base utilizada
 - Interface, stress test e gráficos: código próprio.
@@ -184,7 +189,8 @@ Nada é publicado automaticamente: push na `main` só roda o CI de build e teste
 A release é gerada apenas quando alguém dispara manualmente o workflow
 `.github/workflows/publicar.yml` (aba *Actions*), que roda os testes antes de empacotar,
 gera os pacotes x64/x86 com `SHA256SUMS.txt`, recalcula os hashes antes de criar a release
-e anexa `sbom.spdx.json` (inventário de dependências) com atestação de proveniência do
+e anexa `sbom.spdx.json` (inventário SPDX de pacotes, runtime .NET e drivers embutidos, com
+licença e fornecedor por componente) com atestação de proveniência do
 GitHub Actions, verificável com `gh attestation verify <arquivo> --repo GabOliSilva/ResetExplode`.
 Confira sempre o hash do arquivo baixado contra o `SHA256SUMS.txt` da mesma release.
 
@@ -210,6 +216,8 @@ Confira sempre o hash do arquivo baixado contra o `SHA256SUMS.txt` da mesma rele
 - ✔ Elevação sob demanda com ações tipadas; histórico unificado e recomendações
 - ✔ Alertas de temperatura sustentada, saúde de disco e bateria (carga baixa/desgaste, com interruptores)
 - ✔ Testes automatizados e CI; relatório em HTML/JSON/CSV sem nome da máquina
+- ✔ Acessibilidade: anúncios de início/marcos/desfecho, progresso consultável e foco preservado
+- ✔ Distribuição verificável: hashes, SBOM com licenças e atestação, publicação só manual
 
 ## Próximas ideias
 - Relatório com gráficos e comparação de benchmarks entre PCs (exportação/importação manual)
