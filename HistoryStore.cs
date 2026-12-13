@@ -1,0 +1,206 @@
+using System.IO;
+using System.Text;
+using System.Text.Json;
+
+namespace ResetExplode;
+
+/// <summary>Evento do histórico unificado local. Não contém nome da máquina, série ou caminho do usuário.</summary>
+public sealed record HistoryEvent(
+    string Id,
+    DateTimeOffset TimestampUtc,
+    string Category,
+    string Title,
+    string Summary,
+    string Severity,
+    IReadOnlyDictionary<string, double> Metrics);
+
+/// <summary>
+/// Histórico local simples em JSON atômico, sem dependência externa.
+/// Mantém no máximo 1.000 eventos, recupera da cópia .bak e preserva arquivo corrompido.
+/// </summary>
+public sealed class HistoryStore
+{
+    public const int MaxEvents = 1000;
+    private const int SchemaVersion = 1;
+    private static readonly HashSet<string> Categories = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "benchmark", "diagnostico", "otimizacao", "jogo", "sistema", "relatorio",
+    };
+    private static readonly HashSet<string> Severities = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "info", "sucesso", "aviso", "erro",
+    };
+
+    private readonly object _gate = new();
+    private readonly string _filePath;
+    private List<HistoryEvent> _events;
+
+    public string? LoadWarning { get; private set; }
+
+    public HistoryStore(string? filePath = null)
+    {
+        _filePath = filePath ?? Path.Combine(AppSettings.Folder, "history.json");
+        _events = LoadFromDisk(out string? warning);
+        LoadWarning = warning;
+    }
+
+    public IReadOnlyList<HistoryEvent> Query(string? category = null, DateTimeOffset? sinceUtc = null, int take = 100)
+    {
+        if (take <= 0) return Array.Empty<HistoryEvent>();
+        lock (_gate)
+        {
+            return _events
+                .Where(e => category == null || e.Category.Equals(category, StringComparison.OrdinalIgnoreCase))
+                .Where(e => sinceUtc == null || e.TimestampUtc >= sinceUtc.Value)
+                .OrderByDescending(e => e.TimestampUtc)
+                .Take(Math.Min(take, MaxEvents))
+                .ToList();
+        }
+    }
+
+    public HistoryEvent Append(
+        string category,
+        string title,
+        string summary,
+        string severity = "info",
+        IReadOnlyDictionary<string, double>? metrics = null,
+        DateTimeOffset? timestampUtc = null)
+    {
+        var item = new HistoryEvent(
+            Guid.NewGuid().ToString("N"),
+            (timestampUtc ?? DateTimeOffset.UtcNow).ToUniversalTime(),
+            Normalize(category, Categories, "sistema"),
+            Truncate(title, 120),
+            Truncate(summary, 500),
+            Normalize(severity, Severities, "info"),
+            SanitizeMetrics(metrics));
+        lock (_gate)
+        {
+            _events.Add(item);
+            _events = _events.OrderByDescending(e => e.TimestampUtc).Take(MaxEvents)
+                .OrderBy(e => e.TimestampUtc).ToList();
+            SaveLocked();
+        }
+        return item;
+    }
+
+    private List<HistoryEvent> LoadFromDisk(out string? warning)
+    {
+        warning = null;
+        if (!File.Exists(_filePath)) return new List<HistoryEvent>();
+        try
+        {
+            return Read(_filePath);
+        }
+        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            string backup = _filePath + ".bak";
+            try
+            {
+                if (File.Exists(backup))
+                {
+                    List<HistoryEvent> recovered = Read(backup);
+                    warning = "O histórico estava corrompido e foi recuperado da cópia de segurança.";
+                    AppLog.Warn("historico", warning, ex);
+                    return recovered;
+                }
+            }
+            catch (Exception backupEx) when (backupEx is JsonException or IOException or UnauthorizedAccessException or InvalidDataException)
+            {
+                // Preserva o principal abaixo.
+            }
+            try
+            {
+                File.Copy(_filePath,
+                    _filePath + ".corrompido-" + DateTime.Now.ToString("yyyyMMdd-HHmmss"), overwrite: false);
+            }
+            catch (Exception copyEx) when (copyEx is IOException or UnauthorizedAccessException)
+            {
+                AppLog.Warn("historico", "Não foi possível preservar cópia do histórico corrompido.", copyEx);
+            }
+            warning = "O histórico estava corrompido e não pôde ser recuperado.";
+            AppLog.Warn("historico", warning, ex);
+            return new List<HistoryEvent>();
+        }
+    }
+
+    private static List<HistoryEvent> Read(string path)
+    {
+        HistoryFile? file = JsonSerializer.Deserialize<HistoryFile>(File.ReadAllText(path));
+        if (file == null || file.Version != SchemaVersion || file.Events == null)
+            throw new InvalidDataException("Versão ou estrutura de histórico inválida.");
+        return file.Events
+            .Where(e => e != null && !string.IsNullOrWhiteSpace(e.Id))
+            .OrderByDescending(e => e.TimestampUtc).Take(MaxEvents)
+            .OrderBy(e => e.TimestampUtc).ToList();
+    }
+
+    private void SaveLocked()
+    {
+        string? folder = Path.GetDirectoryName(_filePath);
+        if (!string.IsNullOrEmpty(folder)) Directory.CreateDirectory(folder);
+        string json = JsonSerializer.Serialize(
+            new HistoryFile(SchemaVersion, _events),
+            new JsonSerializerOptions { WriteIndented = true });
+        string temp = _filePath + ".tmp-" + Guid.NewGuid().ToString("N");
+        try
+        {
+            using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                byte[] bytes = Encoding.UTF8.GetBytes(json);
+                stream.Write(bytes, 0, bytes.Length);
+                stream.Flush(flushToDisk: true);
+            }
+            if (File.Exists(_filePath))
+                File.Replace(temp, _filePath, _filePath + ".bak", ignoreMetadataErrors: true);
+            else
+                File.Move(temp, _filePath);
+        }
+        finally
+        {
+            if (File.Exists(temp)) File.Delete(temp);
+        }
+    }
+
+    private static string Normalize(string? value, HashSet<string> allowed, string fallback) =>
+        value != null && allowed.Contains(value.Trim()) ? value.Trim().ToLowerInvariant() : fallback;
+
+    private static string Truncate(string? value, int max)
+    {
+        string text = (value ?? "").Trim();
+        return text.Length <= max ? text : text[..max];
+    }
+
+    private static IReadOnlyDictionary<string, double> SanitizeMetrics(
+        IReadOnlyDictionary<string, double>? metrics) =>
+        metrics == null
+            ? new Dictionary<string, double>()
+            : metrics.Where(m => !string.IsNullOrWhiteSpace(m.Key) && double.IsFinite(m.Value))
+                .Take(20)
+                .ToDictionary(m => Truncate(m.Key, 60), m => m.Value);
+
+    private sealed record HistoryFile(int Version, List<HistoryEvent> Events);
+}
+
+/// <summary>Fachada segura: registrar histórico nunca derruba o fluxo principal.</summary>
+public static class History
+{
+    private static readonly Lazy<HistoryStore> Store = new(() => new HistoryStore());
+
+    public static void RecordSafe(
+        string category,
+        string title,
+        string summary,
+        string severity = "info",
+        IReadOnlyDictionary<string, double>? metrics = null)
+    {
+        try
+        {
+            Store.Value.Append(category, title, summary, severity, metrics);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            AppLog.Warn("historico", "Não foi possível registrar evento no histórico.", ex);
+        }
+    }
+}
