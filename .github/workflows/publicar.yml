@@ -7,8 +7,14 @@
 on:
   workflow_dispatch:
     inputs:
+      modo:
+        description: 'simular = exercita build/pacotes/hashes/SBOM sem publicar; publicar = cria a release'
+        required: true
+        type: choice
+        default: simular
+        options: [simular, publicar]
       confirmar:
-        description: 'Digite PUBLICAR para confirmar a publicação manual'
+        description: 'Digite SIMULAR para simular ou PUBLICAR para publicar de verdade'
         required: true
         type: string
 
@@ -43,11 +49,14 @@ jobs:
         shell: pwsh
         env:
           CONFIRMAR: ${{ inputs.confirmar }}
+          MODO: ${{ inputs.modo }}
         run: |
-          if ($env:CONFIRMAR -ne "PUBLICAR") {
-            Write-Host "::error title=Confirmacao ausente::Digite PUBLICAR no campo de confirmacao para publicar."
+          $esperado = if ($env:MODO -eq "publicar") { "PUBLICAR" } else { "SIMULAR" }
+          if ($env:CONFIRMAR -ne $esperado) {
+            Write-Host "::error title=Confirmacao ausente::Digite $esperado no campo de confirmacao (modo $env:MODO)."
             exit 1
           }
+          Write-Host "Modo: $env:MODO" 
           $versao = ([xml](Get-Content ResetExplode.csproj)).Project.PropertyGroup.Version |
             Where-Object { $_ } | Select-Object -First 1
           if (-not $versao) { Write-Host "::error title=Versao ausente::Version nao encontrada no csproj."; exit 1 }
@@ -165,6 +174,7 @@ jobs:
               creators = @("Tool: ResetExplode-publicar")
             }
             packages = $pacotes
+            hasDescribes = @($pacotes | ForEach-Object { $_.SPDXID })
           }
           $sbom | ConvertTo-Json -Depth 8 | Out-File sbom.spdx.json -Encoding utf8
           # SHA-256 de cada arquivo publicado (exes e zips), para conferir o download (veja SECURITY.md)
@@ -235,7 +245,14 @@ jobs:
               exit 1
             }
           }
-          Write-Host "Pacotes, hashes, arquiteturas e versoes conferidos."
+          # SBOM precisa ser JSON SPDX legível, com pacotes descritos.
+          $sbom = Get-Content sbom.spdx.json -Raw | ConvertFrom-Json
+          if ($sbom.spdxVersion -ne "SPDX-2.3" -or @($sbom.packages).Count -eq 0 -or
+              @($sbom.hasDescribes).Count -ne @($sbom.packages).Count) {
+            Write-Host "::error title=SBOM invalido::sbom.spdx.json sem versao SPDX-2.3 ou sem pacotes descritos"
+            exit 1
+          }
+          Write-Host "Pacotes, hashes, arquiteturas, versoes e SBOM conferidos." 
 
       - name: Entregar pacotes conferidos ao job de release
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -253,6 +270,8 @@ jobs:
             sbom.spdx.json
 
   release:
+    # Simulação para no artefato conferido: nada é atestado nem publicado.
+    if: inputs.modo == 'publicar'
     needs: build
     permissions:
       contents: write
@@ -302,6 +321,7 @@ jobs:
             dist/ResetExplode.exe
             dist32/ResetExplode-x86.exe
             sbom.spdx.json
+            SHA256SUMS.txt
 
       - name: Atualizar release "latest"
         if: github.ref == 'refs/heads/main'
