@@ -1,0 +1,74 @@
+<Window x:Class="ResetExplode.HistoryWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="RESET EXPLODE — Histórico" Width="980" Height="680"
+        MinWidth="760" MinHeight="520"
+        Background="{DynamicResource Bg}" Foreground="{DynamicResource Fg}">
+    <Grid Margin="28">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0">
+            <TextBlock Text="Histórico de medições" FontSize="28" FontWeight="SemiBold"/>
+            <TextBlock Text="Dados reais gravados neste computador. Indisponível aparece como traço, nunca como zero."
+                       Foreground="{DynamicResource Muted}" Margin="0,6,0,0"/>
+        </StackPanel>
+
+        <Grid Grid.Row="1" Margin="0,22,0,14">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="220"/>
+                <ColumnDefinition Width="180"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <ComboBox x:Name="SensorFilter" Grid.Column="0" SelectedIndex="0" AutomationProperties.Name="Sensor" Background="{DynamicResource Card}" Foreground="{DynamicResource Fg}"
+                      SelectionChanged="Filter_Changed">
+                <ComboBoxItem Content="Todos os sensores" Tag=""/>
+                <ComboBoxItem Content="CPU — temperatura" Tag="cpu.temp"/>
+                <ComboBoxItem Content="CPU — potência" Tag="cpu.power"/>
+                <ComboBoxItem Content="GPU — temperatura" Tag="gpu.temp"/>
+                <ComboBoxItem Content="GPU — potência" Tag="gpu.power"/>
+            </ComboBox>
+            <ComboBox x:Name="PeriodFilter" Grid.Column="1" Margin="12,0,0,0" AutomationProperties.Name="Período" Background="{DynamicResource Card}" Foreground="{DynamicResource Fg}"
+                      SelectedIndex="1" SelectionChanged="Filter_Changed">
+                <ComboBoxItem Content="Última hora" Tag="1"/>
+                <ComboBoxItem Content="Últimas 24 horas" Tag="24"/>
+                <ComboBoxItem Content="Últimos 7 dias" Tag="168"/>
+                <ComboBoxItem Content="Todo o histórico" Tag=""/>
+            </ComboBox>
+            <Button Grid.Column="2" Content="Atualizar" Margin="12,0,0,0" Style="{StaticResource OutlineButton}" Padding="18,7" Click="Refresh_Click"/>
+            <Button x:Name="ExportButton" Grid.Column="4" Content="Exportar CSV"
+                    Style="{StaticResource PrimaryButton}" Click="Export_Click"/>
+        </Grid>
+
+        <Border Grid.Row="2" Style="{StaticResource CardBorder}" Margin="0,0,0,14">
+            <TextBlock x:Name="SummaryText" Text="Carregando histórico…"
+                       Foreground="{DynamicResource Muted}" FontSize="14"/>
+        </Border>
+
+        <DataGrid x:Name="HistoryGrid" Grid.Row="3" AutoGenerateColumns="False"
+                  IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False"
+                  HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                  Background="{DynamicResource Card}" Foreground="{DynamicResource Fg}"
+                  BorderBrush="{DynamicResource Line}" RowBackground="{DynamicResource Card}"
+                  AlternatingRowBackground="{DynamicResource Panel}">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Quando" Binding="{Binding Quando, StringFormat=dd/MM/yyyy HH:mm:ss}" Width="170"/>
+                <DataGridTextColumn Header="Sensor" Binding="{Binding Sensor}" Width="150"/>
+                <DataGridTextColumn Header="Valor" Binding="{Binding Valor, StringFormat=0.0, TargetNullValue=—}" Width="110"/>
+                <DataGridTextColumn Header="Unidade" Binding="{Binding Unidade}" Width="90"/>
+                <DataGridTextColumn Header="Qualidade" Binding="{Binding Qualidade}" Width="120"/>
+                <DataGridTextColumn Header="Origem" Binding="{Binding Origem}" Width="*"/>
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <TextBlock x:Name="StatusText" Grid.Row="4" Margin="0,12,0,0"
+                   Foreground="{DynamicResource Muted}"/>
+    </Grid>
+</Window>

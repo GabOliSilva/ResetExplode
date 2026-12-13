@@ -20,6 +20,10 @@ public partial class MainWindow : Window
     private bool _monitorandoHelper;
     private bool _corrigindoSensores;
     private bool _fechamentoConfirmado;
+    private HistoryWindow? _historyWindow;
+    private RadioButton? _navHistorico;
+    private RadioButton? _navAnteriorHistorico;
+    private RadioButton? _navAtual;
     private float? CpuTempEfetiva => _monitor.CpuTemperature ??
         _helperReading?.TemperaturaFresca(System.Diagnostics.Stopwatch.GetTimestamp());
     private float? CpuPowerEfetiva => _monitor.CpuPower ??
@@ -90,6 +94,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        InserirNavHistorico();
         ThemeManager.Apply(_settings.LightTheme);
         UpdateThemeButton();
         ShowPage("PageDash");
@@ -160,6 +165,57 @@ public partial class MainWindow : Window
             _launchCts?.Cancel();
             _monitor.Dispose();
         };
+    }
+
+
+    private void InserirNavHistorico()
+    {
+        // Item temporario ate A1 modularizar MainWindow.xaml em paginas:
+        // abre a janela de historico sem editar o XAML de 240 KB.
+        var icone = new TextBlock
+        {
+            Text = "\uE81C",
+            FontFamily = (FontFamily)FindResource("Icons"),
+            FontSize = 14,
+            Width = 28,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        var rotulo = new TextBlock
+        {
+            Text = "Histórico",
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        var conteudo = new StackPanel { Orientation = Orientation.Horizontal };
+        conteudo.Children.Add(icone);
+        conteudo.Children.Add(rotulo);
+        var item = new RadioButton
+        {
+            Style = (Style)FindResource("NavItem"),
+            Content = conteudo,
+            Tag = "HistoryWindow",
+        };
+        _navHistorico = item;
+        item.Checked += (_, _) =>
+        {
+            if (_historyWindow != null)
+            {
+                if (_historyWindow.WindowState == WindowState.Minimized)
+                    _historyWindow.WindowState = WindowState.Normal;
+                _historyWindow.Activate();
+                return;
+            }
+            _navAnteriorHistorico = _navAtual ?? NavDash;
+            _historyWindow = new HistoryWindow { Owner = this };
+            _historyWindow.Closed += (_, _) =>
+            {
+                _historyWindow = null;
+                if (_navHistorico?.IsChecked == true && _navAnteriorHistorico != null)
+                    _navAnteriorHistorico.IsChecked = true;
+            };
+            _historyWindow.Show();
+        };
+        int indice = GrpExplodeItems.Children.IndexOf(NavSensors);
+        GrpExplodeItems.Children.Insert(indice + 1, item);
     }
 
     /// <summary>Coletas lentas da abertura, em paralelo e fora da thread da janela; cada parte preenche a tela quando fica pronta.</summary>
@@ -369,6 +425,8 @@ public partial class MainWindow : Window
     private void Nav_Checked(object sender, RoutedEventArgs e)
     {
         if (PageSystem == null) return; // disparado durante InitializeComponent
+        if (sender is RadioButton radio)
+            _navAtual = radio;
         var item = (FrameworkElement)sender;
         string page = (string)item.Tag;
         ShowPage(page);

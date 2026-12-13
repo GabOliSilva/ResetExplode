@@ -445,3 +445,32 @@ public sealed class HistoricoMonitoramentoTests
         }
     }
 }
+
+public sealed class RelatorioCsvCompletoTests
+{
+    [Fact]
+    public void Csv_EscapaCamposEPreservaPrecisao()
+    {
+        var medicao = new global::ResetExplode.Core.Medicao(
+            "cpu;temp", 57.123456789, "C", true, "boa",
+            "origem \"x\"", DateTimeOffset.UtcNow);
+        string csv = global::ResetExplode.Core.RelatorioCsv.Gerar(
+            new[] { medicao }, "Este;computador");
+        Assert.Contains("computador;sensor;valor", csv);
+        Assert.Contains("\"Este;computador\";\"cpu;temp\";57.123456789;C;sim", csv);
+        Assert.Contains("\"origem \"\"x\"\"\"", csv);
+    }
+}
+
+public sealed class RelatorioCsvSegurancaTests
+{
+    [Fact]
+    public void Csv_NeutralizaFormulaInjection()
+    {
+        var medicao = new global::ResetExplode.Core.Medicao(
+            "=2+2", null, "C", false, "invalida", "@origem", DateTimeOffset.UtcNow);
+        string csv = global::ResetExplode.Core.RelatorioCsv.Gerar(new[] { medicao });
+        Assert.Contains("'=2+2;;C;nao", csv);
+        Assert.Contains("'@origem", csv);
+    }
+}

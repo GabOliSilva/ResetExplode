@@ -215,6 +215,40 @@ public sealed class Historico : IDisposable
         }
     }
 
+    public sealed record Resumo(
+        long Total, long Disponiveis, double? Minimo, double? Media, double? Maximo);
+
+    public Resumo Resumir(
+        long computadorId, string? sensor = null, DateTimeOffset? desdeUtc = null)
+    {
+        lock (_gate)
+        {
+            GarantirAberto();
+            using SqliteCommand cmd = _conexao.CreateCommand();
+            cmd.CommandText = """
+                SELECT COUNT(*), COALESCE(SUM(disponivel), 0),
+                       MIN(valor), AVG(valor), MAX(valor)
+                FROM medicoes
+                WHERE computador_id = $pc
+                  AND ($sensor IS NULL OR sensor = $sensor)
+                  AND ($desde IS NULL OR medido_em >= $desde);
+                """;
+            cmd.Parameters.AddWithValue("$pc", computadorId);
+            cmd.Parameters.AddWithValue("$sensor", (object?)sensor ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("$desde",
+                desdeUtc is DateTimeOffset desde
+                    ? desde.ToUniversalTime().ToString("o")
+                    : DBNull.Value);
+            using SqliteDataReader leitor = cmd.ExecuteReader();
+            leitor.Read();
+            return new Resumo(
+                leitor.GetInt64(0), leitor.GetInt64(1),
+                leitor.IsDBNull(2) ? null : leitor.GetDouble(2),
+                leitor.IsDBNull(3) ? null : leitor.GetDouble(3),
+                leitor.IsDBNull(4) ? null : leitor.GetDouble(4));
+        }
+    }
+
     public void Dispose()
     {
         lock (_gate)
