@@ -40,6 +40,24 @@ internal static class AccessibleProgress
         return milestone > lastMilestone && milestone < 100;
     }
 
+    /// <summary>
+    /// Nome acessível da barra reaproveitada conforme a tarefa em curso:
+    /// a mesma barra serve a benchmark e verificação de disco, e a de
+    /// drivers serve a verificar, instalar, Windows Update e backup.
+    /// Chave desconhecida cai num nome genérico, nunca no de outra tarefa.
+    /// </summary>
+    internal static string ProgressName(string task) => task switch
+    {
+        "disco-benchmark" => "Progresso do benchmark de disco",
+        "disco-superficie" => "Progresso da verificação de superfície do disco",
+        "drivers-verificar" => "Progresso da verificação de drivers",
+        "drivers-instalar" => "Progresso do download e instalação do driver",
+        "drivers-wu-buscar" => "Progresso da busca de drivers no Windows Update",
+        "drivers-wu-instalar" => "Progresso da instalação de drivers do Windows Update",
+        "drivers-backup" => "Progresso do backup de drivers",
+        _ => "Progresso da tarefa",
+    };
+
     /// <summary>Texto do anúncio de marco, ex.: "Instalação de aplicativos: 50% concluído."</summary>
     internal static string AnnouncementText(string task, double fraction) =>
         $"{task}: {Milestone(fraction)}% concluído.";

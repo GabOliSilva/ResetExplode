@@ -82,6 +82,7 @@ public partial class MainWindow
         _gameBenchCts = new CancellationTokenSource();
         var ct = _gameBenchCts.Token;
         SetGameBenchRunning(BtnDiskBench, true);
+        System.Windows.Automation.AutomationProperties.SetName(DiskProgress, AccessibleProgress.ProgressName("disco-benchmark"));
         BtnDiskScan.IsEnabled = false;
         DiskDrivePanel.IsEnabled = DiskSizePanel.IsEnabled = false;
         DiskResult.ItemsSource = null;

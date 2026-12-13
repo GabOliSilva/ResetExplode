@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 
 namespace ResetExplode;
 
@@ -58,6 +58,10 @@ internal static class StartupPresentation
     /// <summary>Rótulo do botão de restaurar removidos, com a contagem.</summary>
     internal static string RestoreLabel(int removed) =>
         removed > 0 ? $"RESTAURAR REMOVIDOS ({removed})" : "RESTAURAR REMOVIDOS";
+
+    /// <summary>Nome acessível do restaurar removidos, com a contagem que o rótulo mostra.</summary>
+    internal static string RestoreAccessibleName(int removed) =>
+        removed > 0 ? $"RESTAURAR REMOVIDOS da inicialização ({removed})" : "RESTAURAR REMOVIDOS da inicialização";
 
     /// <summary>Resultado de ativar/desativar um programa.</summary>
     internal static string ToggleResult(string name, bool turnOn) =>

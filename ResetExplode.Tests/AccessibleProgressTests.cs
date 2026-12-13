@@ -43,6 +43,28 @@ public sealed class AccessibleProgressTests
     public void Marco_Quartos(double fraction, int expected) =>
         Assert.Equal(expected, AccessibleProgress.Milestone(fraction));
 
+    [Theory]
+    [InlineData("disco-benchmark", "Progresso do benchmark de disco")]
+    [InlineData("disco-superficie", "Progresso da verificação de superfície do disco")]
+    [InlineData("drivers-verificar", "Progresso da verificação de drivers")]
+    [InlineData("drivers-instalar", "Progresso do download e instalação do driver")]
+    [InlineData("drivers-wu-buscar", "Progresso da busca de drivers no Windows Update")]
+    [InlineData("drivers-wu-instalar", "Progresso da instalação de drivers do Windows Update")]
+    [InlineData("drivers-backup", "Progresso do backup de drivers")]
+    [InlineData("desconhecida", "Progresso da tarefa")]
+    [InlineData("", "Progresso da tarefa")]
+    public void NomeDoProgresso_SegueATarefa(string task, string expected) =>
+        Assert.Equal(expected, AccessibleProgress.ProgressName(task));
+
+    [Fact]
+    public void NomeRestaurarRemovidos_IncluiContagem()
+    {
+        Assert.Equal("RESTAURAR REMOVIDOS da inicialização",
+            StartupPresentation.RestoreAccessibleName(0));
+        Assert.Equal("RESTAURAR REMOVIDOS da inicialização (3)",
+            StartupPresentation.RestoreAccessibleName(3));
+    }
+
     [Fact]
     public void Anuncio_SoEmMarcoNovoSemSpam()
     {
