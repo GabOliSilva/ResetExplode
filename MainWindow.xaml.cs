@@ -1134,6 +1134,14 @@ public partial class MainWindow : Window
         DiskHistory.ItemsSource = For("disk");
     }
 
+    /// <summary>Anuncia marcos de progresso (25/50/75) sem repetir nem inundar o leitor de tela.</summary>
+    private void AnnounceProgress(string task, double fraction, ref int lastMilestone)
+    {
+        if (!AccessibleProgress.ShouldAnnounce(lastMilestone, fraction)) return;
+        lastMilestone = AccessibleProgress.Milestone(fraction);
+        ProgressAnnouncer.Text = AccessibleProgress.AnnouncementText(task, fraction);
+    }
+
     /// <summary>Troca conteúdo e nome acessível do botão de ação juntos.</summary>
     private void SetActionState(Button btn, bool running,
         string startContent, string startName, string stopContent, string stopName)

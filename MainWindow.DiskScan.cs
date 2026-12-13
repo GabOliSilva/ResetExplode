@@ -6,6 +6,7 @@ namespace ResetExplode;
 /// <summary>Teste de setores defeituosos (leitura apenas) na página de discos.</summary>
 public partial class MainWindow
 {
+    private int _diskScanMilestone;
     private async void BtnDiskScan_Click(object sender, RoutedEventArgs e)
     {
         var scanDecision = BenchGuardRules.Decide(_gameBenchRunning, BenchRunning, TestRunning);
@@ -25,10 +26,12 @@ public partial class MainWindow
         DiskDrivePanel.IsEnabled = DiskSizePanel.IsEnabled = DiskScanPanel.IsEnabled = false;
         DiskResult.ItemsSource = null;
         (string Phase, double Frac) progress = ("Preparando…", 0);
+        _diskScanMilestone = 0;
         var timer = new DispatcherTimer(TimeSpan.FromMilliseconds(200), DispatcherPriority.Normal, (_, _) =>
         {
             DiskStatus.Text = progress.Phase;
             DiskProgress.Value = AccessibleProgress.Percent(progress.Frac);
+            AnnounceProgress("Verificação de superfície do disco", progress.Frac, ref _diskScanMilestone);
         }, Dispatcher);
         timer.Start();
 

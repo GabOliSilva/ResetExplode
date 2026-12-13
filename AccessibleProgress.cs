@@ -24,4 +24,23 @@ internal static class AccessibleProgress
     /// </summary>
     internal static string ActionName(string startName, string stopName, bool running) =>
         running ? stopName : startName;
+
+    /// <summary>Marco de anúncio (0, 25, 50, 75 ou 100) da fração atual.</summary>
+    internal static int Milestone(double fraction) =>
+        (int)(Percent(fraction) / 25) * 25;
+
+    /// <summary>
+    /// Anuncia só ao cruzar um marco novo (25/50/75), nunca a cada tick do
+    /// timer e nunca repetindo marco já anunciado; o fim da tarefa é
+    /// anunciado pelo texto terminal de quem chama.
+    /// </summary>
+    internal static bool ShouldAnnounce(int lastMilestone, double fraction)
+    {
+        int milestone = Milestone(fraction);
+        return milestone > lastMilestone && milestone < 100;
+    }
+
+    /// <summary>Texto do anúncio de marco, ex.: "Instalação de aplicativos: 50% concluído."</summary>
+    internal static string AnnouncementText(string task, double fraction) =>
+        $"{task}: {Milestone(fraction)}% concluído.";
 }

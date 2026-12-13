@@ -67,6 +67,7 @@ public partial class MainWindow
         int ok = 0, done = 0;
         var failed = new List<string>();
         AppsProgress.Value = AccessibleProgress.Percent(0);
+        int appsMilestone = 0;
 
         foreach (var app in sel)
         {
@@ -83,8 +84,10 @@ public partial class MainWindow
             catch (Exception ex) { app.Status = $"Falhou: {ex.Message}"; failed.Add(app.Name); }
             done++;
             AppsProgress.Value = AccessibleProgress.Percent(AppsSelectionRules.ProgressFraction(done, sel.Count));
+            AnnounceProgress("Instalação de aplicativos", AppsSelectionRules.ProgressFraction(done, sel.Count), ref appsMilestone);
         }
 
+        ProgressAnnouncer.Text = AppsSelectionRules.Summary(ok, sel.Count, failed, _appsStop);
         AppInstaller.RefreshInstalled(_installApps);
         _appsBusy = false;
         SetActionState(BtnAppsInstall, false, "INSTALAR SELECIONADOS", "INSTALAR SELECIONADOS aplicativos", "PARAR", "PARAR instalação de aplicativos");
