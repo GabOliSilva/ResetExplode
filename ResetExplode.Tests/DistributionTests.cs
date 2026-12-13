@@ -289,4 +289,15 @@ public sealed class DistributionTests
         Assert.Contains("Residuo desconhecido", bat);
         Assert.Contains("Hash divergente", bat);
     }
+
+    [Fact]
+    public void LeiaMe_ExplicaHashSeparadoEAtestacao()
+    {
+        // O SHA256SUMS.txt não vai dentro do zip: o LEIA-ME precisa dizer
+        // que é download separado da mesma release e como verificar a
+        // atestação de proveniência.
+        string leiaMe = Ler("LEIA-ME.txt");
+        Assert.Contains("download separado, não vem", leiaMe);
+        Assert.Contains("gh attestation verify", leiaMe);
+    }
 }
