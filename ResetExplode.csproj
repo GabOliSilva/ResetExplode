@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -43,6 +43,13 @@
     <PackageReference Include="Vortice.Direct3D11" Version="3.8.3" />
     <PackageReference Include="Vortice.Direct3D12" Version="3.8.3" />
     <PackageReference Include="Vortice.Dxc" Version="3.8.3" />
+  </ItemGroup>
+
+  <!-- O projeto principal fica na raiz; sem isto o glob padrão compila os testes dentro do app. -->
+  <ItemGroup>
+    <Compile Remove="ResetExplode.Tests\**\*.cs" />
+    <None Remove="ResetExplode.Tests\**\*" />
+    <Content Remove="ResetExplode.Tests\**\*" />
   </ItemGroup>
 
 </Project>
