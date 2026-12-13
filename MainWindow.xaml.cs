@@ -631,12 +631,19 @@ public partial class MainWindow : Window
         BtnApiKey.Content = source.Button;
         if (_fpsApi.Configured)
         {
-            _gameFetch = new CancellationTokenSource();
-            _ = FetchGamesAsync(res, up, _gameFetch.Token);
+            var fetchCts = _gameFetch = new CancellationTokenSource();
+            _ = FetchGamesAsync(res, up, fetchCts);
         }
     }
 
-    private async Task FetchGamesAsync(string res, string up, CancellationToken ct)
+    private async Task FetchGamesAsync(string res, string up, CancellationTokenSource cts)
+    {
+        CancellationToken ct = cts.Token;
+        try { await FetchGamesCoreAsync(res, up, ct); }
+        finally { cts.Dispose(); if (_gameFetch == cts) _gameFetch = null; }
+    }
+
+    private async Task FetchGamesCoreAsync(string res, string up, CancellationToken ct)
     {
         string cpu = GameCatalog.ShortCpuName(_cpuName), gpu = GameCatalog.ShortGpuName(_gpuName);
         int ok = 0;
@@ -646,6 +653,7 @@ public partial class MainWindow : Window
             try
             {
                 var r = await _fpsApi.GetAsync(cpu, gpu, row.Name, res, up, ct);
+                if (ct.IsCancellationRequested) return; // busca velha não sobrescreve a nova
                 row.Set(r.AvgFps, r.Min1Fps, "HOWMANYFPS", "");
                 ok++;
             }
@@ -828,8 +836,8 @@ public partial class MainWindow : Window
         var minDuration = plan.MinDuration;
         int threads = Environment.ProcessorCount;
 
-        _benchCts = new CancellationTokenSource();
-        var ct = _benchCts.Token;
+        var cts = _benchCts = new CancellationTokenSource();
+        var ct = cts.Token;
         SetActionState(BtnBench, true, "INICIAR", "INICIAR benchmark de CPU", "PARAR", "PARAR benchmark de CPU");
         AnnounceImmediate("Benchmark de CPU iniciado. O botão agora para o teste.");
         BtnBench.Style = (Style)FindResource("OutlineButton");
@@ -878,7 +886,7 @@ public partial class MainWindow : Window
         _benchTimer.Stop();
         UpdateBenchView();
         bool cancelled = ct.IsCancellationRequested;
-        _benchCts = null;
+        cts.Dispose(); if (_benchCts == cts) _benchCts = null;
         SetActionState(BtnBench, false, "INICIAR", "INICIAR benchmark de CPU", "PARAR", "PARAR benchmark de CPU");
         BtnBench.Style = (Style)FindResource("PrimaryButton");
         SetEnabledKeepingFocus(BenchModePanel, true); SetEnabledKeepingFocus(BenchDurationPanel, true); SetEnabledKeepingFocus(BenchTestPanel, true);
@@ -1455,8 +1463,8 @@ public partial class MainWindow : Window
         SimIdle.Visibility = Visibility.Collapsed;
 
         var sim = new GameSimBench();
-        _gameBenchCts = new CancellationTokenSource();
-        var ct = _gameBenchCts.Token;
+        var cts = _gameBenchCts = new CancellationTokenSource();
+        var ct = cts.Token;
         SetGameBenchRunning(BtnSimBench, true);
         AnnounceImmediate("Simulação de jogo iniciada. O botão agora cancela o teste.");
         _simMilestone = 0;
@@ -1478,22 +1486,31 @@ public partial class MainWindow : Window
         {
             r = await Task.Run(() => sim.Run(TimeSpan.FromSeconds(secs), ct));
         }
-        catch (Exception ex) when (!ct.IsCancellationRequested)
-        {
-            AppLog.Warn("bench", "Simulação de jogo falhou.", ex);
-            SimStatus.Text = "Falhou: " + ex.Message;
-            AnnounceTerminal("Simulação de jogo falhou: " + ex.Message);
-            return;
-        }
         catch (OperationCanceledException)
         {
             SimStatus.Text = "Cancelado";
             AnnounceTerminal("Simulação de jogo cancelada.");
             return;
         }
+        catch (Exception ex)
+        {
+            // Exceção comum junto do cancelamento também é cancelamento;
+            // com filtro no catch ela escapava do manipulador.
+            if (ct.IsCancellationRequested)
+            {
+                SimStatus.Text = "Cancelado";
+                AnnounceTerminal("Simulação de jogo cancelada.");
+                return;
+            }
+            AppLog.Warn("bench", "Simulação de jogo falhou.", ex);
+            SimStatus.Text = "Falhou: " + ex.Message;
+            AnnounceTerminal("Simulação de jogo falhou: " + ex.Message);
+            return;
+        }
         finally
         {
             timer.Stop();
+            cts.Dispose(); if (_gameBenchCts == cts) _gameBenchCts = null;
             SetGameBenchRunning(BtnSimBench, false);
             SimProgress.Value = AccessibleProgress.Percent(0);
             SimFpsNow.Text = "";
@@ -1525,8 +1542,8 @@ public partial class MainWindow : Window
         if (memDecision == BenchStartDecision.CancelOwn) { _gameBenchCts?.Cancel(); AnnounceImmediate("Cancelando o benchmark de memória…"); return; }
         if (memDecision == BenchStartDecision.Blocked) { MemStatus.Text = "Termine o outro teste antes."; AnnounceImmediate(MemStatus.Text); return; }
 
-        _gameBenchCts = new CancellationTokenSource();
-        var ct = _gameBenchCts.Token;
+        var cts = _gameBenchCts = new CancellationTokenSource();
+        var ct = cts.Token;
         SetGameBenchRunning(BtnMemBench, true);
         AnnounceImmediate("Benchmark de memória iniciado. O botão agora cancela o teste.");
         _memMilestone = 0;
@@ -1559,6 +1576,7 @@ public partial class MainWindow : Window
 
             var load = await Task.Run(() => MemoryBench.MeasureLoading(
                 (phase, f) => progress = (phase, BenchResultPresentation.LoadingFraction(f)), ct));
+            ct.ThrowIfCancellationRequested(); // cancelar no fim não salva como concluído
             rows.AddRange(BenchResultPresentation.MemLoadingRows(load, CultureInfo.CurrentCulture)
                 .Select(row => new MemRow(row.Label, row.Value, row.Hint)));
             Show();
@@ -1574,6 +1592,7 @@ public partial class MainWindow : Window
         finally
         {
             timer.Stop();
+            cts.Dispose(); if (_gameBenchCts == cts) _gameBenchCts = null;
             MemProgress.Value = AccessibleProgress.Percent(0);
             SetGameBenchRunning(BtnMemBench, false);
         }
