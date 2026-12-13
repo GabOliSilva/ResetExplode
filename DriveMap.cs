@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Management;
 using System.Windows;
 using System.Windows.Media;
@@ -26,12 +26,7 @@ public sealed class DriveCard
     /// <summary>Arco do anel (parte usada), em um quadrado de 84×84 com traço centrado no raio 36.</summary>
     public Geometry UsedArc => Arc(UsedFraction, 42, 42, 36);
 
-    public static string Fmt(long b)
-    {
-        double v = b; string[] u = { "B", "KB", "MB", "GB", "TB" }; int i = 0;
-        while (v >= 1024 && i < u.Length - 1) { v /= 1024; i++; }
-        return $"{v:0.#} {u[i]}";
-    }
+    public static string Fmt(long b) => ByteSize.Binary(b);
 
     private static Geometry Arc(double frac, double cx, double cy, double r)
     {
