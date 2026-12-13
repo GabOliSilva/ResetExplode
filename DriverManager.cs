@@ -451,10 +451,8 @@ public static class DriverManager
     {
         int trust = CorsairSdkInstaller.WinVerifyTrustFile(path);
         if (trust != 0)
-        {
-            try { File.Delete(path); } catch { }
-            throw new InvalidOperationException($"Assinatura digital inválida (0x{trust:X8}). O arquivo foi descartado.");
-        }
+            throw new InvalidOperationException(
+                $"Assinatura digital inválida (0x{trust:X8}). {DiscardRejected(path)}");
         string signer = "";
         try
         {
@@ -465,9 +463,18 @@ public static class DriverManager
         }
         catch (Exception ex) { AppLog.Warn("drivers", "Falha ao ler o certificado do instalador de driver.", ex); }
         if (!CorsairSdkInstaller.SignerMatches(signer, publisher))
+            throw new InvalidOperationException(
+                $"O arquivo está assinado por outro fabricante ({signer}). {DiscardRejected(path)}");
+    }
+
+    /// <summary>Apaga o instalador rejeitado e diz a verdade sobre o resultado.</summary>
+    private static string DiscardRejected(string path)
+    {
+        try { File.Delete(path); return "O arquivo foi descartado e não será aberto."; }
+        catch (Exception ex)
         {
-            try { File.Delete(path); } catch { }
-            throw new InvalidOperationException($"O arquivo está assinado por outro fabricante ({signer}). Foi descartado.");
+            AppLog.Warn("drivers", "Não foi possível apagar o instalador rejeitado.", ex);
+            return "Não foi possível apagar o arquivo, mas ele não será aberto.";
         }
     }
 
@@ -483,7 +490,11 @@ public static class DriverManager
             await p.WaitForExitAsync(cts.Token);
             return p.ExitCode == 0 ? "Ponto de restauração criado." : "Ponto de restauração não criado (proteção do sistema desligada ou já criado hoje).";
         }
-        catch { return "Ponto de restauração não criado."; }
+        catch (Exception ex)
+        {
+            AppLog.Warn("drivers", "Falha ao criar ponto de restauração.", ex);
+            return "Ponto de restauração não criado.";
+        }
     }
 
     // ------------------------------------------------------------------ Placa-mãe
@@ -529,7 +540,13 @@ public static class DriverManager
     {
         dynamic session = NewCom("Microsoft.Update.Session");
         dynamic coll = NewCom("Microsoft.Update.UpdateColl");
-        foreach (var d in items) { dynamic u = d.Update!; try { u.AcceptEula(); } catch { } coll.Add(u); }
+        foreach (var d in items)
+        {
+            dynamic u = d.Update!;
+            try { u.AcceptEula(); }
+            catch (Exception ex) { AppLog.Warn("drivers", "Falha ao aceitar a licença de um driver do Windows Update.", ex); }
+            coll.Add(u);
+        }
         progress("Baixando drivers do Windows Update…");
         dynamic dl = session.CreateUpdateDownloader();
         dl.Updates = coll;
