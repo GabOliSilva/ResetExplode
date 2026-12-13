@@ -200,7 +200,7 @@ public partial class MainWindow : Window
         async Task LoadGpu()
         {
             try { _gpus = await Task.Run(GpuInfoCollector.Collect); }
-            catch { _gpus = new(); }
+            catch (Exception ex) { _gpus = new(); AppLog.Warn("gpu", "Falha ao coletar informações da GPU.", ex); }
             for (int i = 0; i < _gpus.Count && _gpus.Count > 1; i++)
             {
                 var g = _gpus[i];

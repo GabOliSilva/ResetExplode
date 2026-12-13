@@ -67,7 +67,7 @@ public static class GameLibrary
                     if (!Directory.Exists(full)) continue;
                     g = new LibGame { Store = "Steam", Id = id, Name = name, InstallDir = full };
                 }
-                catch { }
+                catch (Exception ex) { AppLog.WarnOnce("jogos", "Um jogo da biblioteca Steam foi ignorado por erro de leitura.", ex); }
                 if (g != null) yield return g;
             }
         }
@@ -97,7 +97,7 @@ public static class GameLibrary
                     LaunchUri = EpicLaunchUri(ns, cat, app),
                 };
             }
-            catch { }
+            catch (Exception ex) { AppLog.WarnOnce("jogos", "Um jogo da biblioteca Epic Games foi ignorado por erro de leitura.", ex); }
             if (g != null) yield return g;
         }
     }
@@ -123,7 +123,7 @@ public static class GameLibrary
                     Args = k?.GetValue("launchParam") as string ?? "",
                 };
             }
-            catch { }
+            catch (Exception ex) { AppLog.WarnOnce("jogos", "Um jogo da biblioteca GOG foi ignorado por erro de leitura.", ex); }
             if (g != null) yield return g;
         }
     }
@@ -144,7 +144,7 @@ public static class GameLibrary
                 if (dir == null || !Directory.Exists(dir)) continue;
                 g = new LibGame { Store = "Ubisoft Connect", Id = sub, Name = Path.GetFileName(dir), InstallDir = dir, LaunchUri = UbisoftLaunchUri(sub) };
             }
-            catch { }
+            catch (Exception ex) { AppLog.WarnOnce("jogos", "Um jogo da biblioteca Ubisoft Connect foi ignorado por erro de leitura.", ex); }
             if (g != null) yield return g;
         }
     }

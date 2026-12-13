@@ -160,7 +160,10 @@ public static class StartupManager
             using var ap = (e.Machine ? Registry.LocalMachine : Registry.CurrentUser).OpenSubKey(ApprovedPath + ApprovedKind(e), writable: true);
             ap?.DeleteValue(ApprovedName(e), throwOnMissingValue: false);
         }
-        catch { }
+        catch (Exception ex)
+        {
+            AppLog.Warn("inicializacao", "Falha ao limpar o estado ativado/desativado da entrada removida.", ex);
+        }
         return b;
     }
 

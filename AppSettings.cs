@@ -136,7 +136,7 @@ public sealed class AppSettings
             }
             catch (Exception backupEx) when (backupEx is JsonException or IOException or UnauthorizedAccessException)
             {
-                // Cai para preservar o arquivo corrompido abaixo.
+                AppLog.Warn("config", "A cópia de segurança das configurações também estava ilegível.", backupEx);
             }
             try
             {
@@ -145,7 +145,7 @@ public sealed class AppSettings
             }
             catch (Exception copyEx) when (copyEx is IOException or UnauthorizedAccessException)
             {
-                // O aviso abaixo continua obrigatório mesmo sem preservar cópia.
+                AppLog.Warn("config", "Não foi possível preservar cópia das configurações corrompidas.", copyEx);
             }
             return new AppSettings
             {
