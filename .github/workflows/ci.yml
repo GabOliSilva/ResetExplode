@@ -39,6 +39,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit 1 }
           pwsh -NoProfile -File ./scripts/distribuicao/testar-gerar-sbom.ps1
           if ($LASTEXITCODE -ne 0) { exit 1 }
+          pwsh -NoProfile -File ./scripts/distribuicao/testar-publicar-release.ps1
+          if ($LASTEXITCODE -ne 0) { exit 1 }
       - name: Restore travado pelo lockfile
         shell: pwsh
         run: |
