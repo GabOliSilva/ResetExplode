@@ -59,4 +59,39 @@ public sealed class LauncherPresentationTests
         Assert.True(LauncherPresentation.ExeChanged(null, "C:\\a.exe"));
         Assert.False(LauncherPresentation.ExeChanged("C:\\A.exe", "c:\\a.exe"));
     }
+
+    [Fact]
+    public void FiltroPreservaSelecao()
+    {
+        var games = new List<(string, string)>
+        {
+            ("Steam:1", "Counter-Strike"), ("Steam:2", "Dota"), ("Manual:x", "Meu Jogo"),
+        };
+        var all = LauncherPresentation.FilterGames(games, "  ", "Steam:2");
+        Assert.Equal(new[] { 0, 1, 2 }, all.Indices);
+        Assert.Equal(1, all.SelectedIndex);
+        var filtered = LauncherPresentation.FilterGames(games, "counter", "Steam:2");
+        Assert.Equal(new[] { 0 }, filtered.Indices);
+        Assert.Equal(-1, filtered.SelectedIndex);
+        var kept = LauncherPresentation.FilterGames(games, "jogo", "Manual:x");
+        Assert.Equal(new[] { 2 }, kept.Indices);
+        Assert.Equal(0, kept.SelectedIndex);
+        Assert.Equal(-1, LauncherPresentation.FilterGames(games, null, null).SelectedIndex);
+    }
+
+    [Fact]
+    public void ChipEManual()
+    {
+        var tags = new List<string?> { "normal", "high", null };
+        Assert.Equal(1, LauncherPresentation.ChipIndex(tags, "high"));
+        Assert.Equal(0, LauncherPresentation.ChipIndex(tags, "ausente"));
+        Assert.Equal(2, LauncherPresentation.ChipIndex(tags, null));
+        Assert.Equal(-1, LauncherPresentation.ChipIndex(new List<string?>(), "high"));
+        var games = new List<(string, string)>
+        {
+            ("Steam", @"C:\jogo.exe"), ("Manual", @"C:\jogo.exe"),
+        };
+        Assert.Equal(1, LauncherPresentation.ManualGameIndex(games, @"C:\jogo.exe"));
+        Assert.Equal(-1, LauncherPresentation.ManualGameIndex(games, @"C:\outro.exe"));
+    }
 }
