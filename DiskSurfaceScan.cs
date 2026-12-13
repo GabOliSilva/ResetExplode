@@ -19,13 +19,41 @@ public static class DiskSurfaceScan
     private const uint FILE_SHARE_READ = 1, FILE_SHARE_WRITE = 2;
     private const uint OPEN_EXISTING = 3;
     private const uint FILE_FLAG_NO_BUFFERING = 0x20000000, FILE_FLAG_SEQUENTIAL_SCAN = 0x08000000;
-    private const int Block = 4 << 20;        // leitura em blocos de 4 MB
-    private const int Sector = 4096;          // varredura fina de um bloco com erro
-    private const double SlowMs = 700;        // um bloco de 4 MB que demora mais que isso é suspeito
-    private const long Segment = 256L << 20;  // no modo rápido: lê 256 MB e pula 9 segmentos
+    internal const int Block = 4 << 20;        // leitura em blocos de 4 MB
+    internal const int Sector = 4096;          // varredura fina de um bloco com erro
+    internal const double SlowMs = 700;        // um bloco de 4 MB que demora mais que isso é suspeito
+    internal const long Segment = 256L << 20;  // no modo rápido: lê 256 MB e pula 9 segmentos
 
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern SafeFileHandle CreateFileW(string name, uint access, uint share, IntPtr sec, uint disp, uint flags, IntPtr tmpl);
+
+
+    /// <summary>Segmentos lidos: no modo completo todos; no rápido, 256 MB a cada 2,5 GB.</summary>
+    internal static IEnumerable<(long Start, long End)> Segments(long total, bool full)
+    {
+        long step = full ? Segment : Segment * 10;
+        for (long start = 0; start < total; start += step)
+            yield return (start, Math.Min(total, start + Segment));
+    }
+
+    /// <summary>Tamanho do próximo bloco, truncado a múltiplo do setor (cauda menor que um setor não é lida).</summary>
+    internal static int BlockLength(long remaining) => (int)Math.Min(Block, remaining / Sector * Sector);
+
+    /// <summary>Fração do progresso (denominador do modo rápido é um décimo do total), limitada a 1.</summary>
+    internal static double ProgressFraction(long scanned, long total, bool full) =>
+        Math.Min(1, scanned / (double)Math.Max(1, full ? total : total / 10));
+
+    internal static double MegabytesPerSecond(long scanned, double seconds) =>
+        scanned / 1048576.0 / Math.Max(0.1, seconds);
+
+    internal static bool IsSlow(double milliseconds) => milliseconds > SlowMs;
+
+    /// <summary>Anota faixa defeituosa fundindo com a anterior se contígua; no máximo 500 faixas guardadas.</summary>
+    internal static void AddBadRange(List<(long, long)> bad, long pos, long length)
+    {
+        if (bad.Count > 0 && bad[^1].Item1 + bad[^1].Item2 == pos) bad[^1] = (bad[^1].Item1, bad[^1].Item2 + length);
+        else if (bad.Count < 500) bad.Add((pos, length));
+    }
 
     /// <summary>Unidades fixas e removíveis prontas para a verificação.</summary>
     public static List<(string Root, string Text)> Drives() => DiskBench.Drives();
@@ -49,14 +77,13 @@ public static class DiskSurfaceScan
         try
         {
             var buf = new Span<byte>(mem, Block);
-            long step = full ? Segment : Segment * 10;
-            for (long segStart = 0; segStart < total && !cancelled; segStart += step)
+            foreach (var (segStart, segEnd) in Segments(total, full))
             {
-                long segEnd = Math.Min(total, segStart + Segment);
+                if (cancelled) break;
                 for (long off = segStart; off < segEnd; off += Block)
                 {
                     if (ct.IsCancellationRequested) { cancelled = true; break; }
-                    int want = (int)Math.Min(Block, (segEnd - off) / Sector * Sector);
+                    int want = BlockLength(segEnd - off);
                     if (want <= 0) break;
                     var sw = Stopwatch.StartNew();
                     try { RandomAccess.Read(h, buf[..want], off); scanned += want; }
@@ -69,23 +96,22 @@ public static class DiskSurfaceScan
                             catch (IOException)
                             {
                                 badSectors++;
-                                long pos = off + s;
-                                if (bad.Count > 0 && bad[^1].Item1 + bad[^1].Item2 == pos) bad[^1] = (bad[^1].Item1, bad[^1].Item2 + Sector);
-                                else if (bad.Count < 500) bad.Add((pos, Sector));
+                                AddBadRange(bad, off + s, Sector);
                             }
                         }
                     }
-                    if (sw.Elapsed.TotalMilliseconds > SlowMs) slow++;
-                    double done = scanned / (double)Math.Max(1, full ? total : total / 10);
-                    double mbs = scanned / 1048576.0 / Math.Max(0.1, clock.Elapsed.TotalSeconds);
+                    if (IsSlow(sw.Elapsed.TotalMilliseconds)) slow++;
+                    double done = ProgressFraction(scanned, total, full);
+                    double mbs = MegabytesPerSecond(scanned, clock.Elapsed.TotalSeconds);
                     progress($"Lendo {letter} · {off / 1073741824.0:0.0} de {total / 1073741824.0:0.0} GB · {mbs:0} MB/s · {badSectors} setores ruins · {slow} leituras lentas",
-                             Math.Min(1, done));
+                             done);
                 }
             }
         }
         finally { NativeMemory.AlignedFree(mem); }
 
-        double avg = scanned / 1048576.0 / Math.Max(0.1, clock.Elapsed.TotalSeconds);
+        double avg = MegabytesPerSecond(scanned, clock.Elapsed.TotalSeconds);
         return new SurfaceScanResult(driveRoot, full, scanned, total, badSectors, slow, avg, bad, cancelled);
     }
 }
+
