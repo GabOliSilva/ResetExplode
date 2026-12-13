@@ -16,8 +16,7 @@ public partial class MainWindow
         {
             _installApps = AppInstaller.Catalog();
             AppsList.ItemsSource = _installApps;
-            ProgressAnnouncer.Text = AppsSelectionRules.Summary(ok, sel.Count, failed, _appsStop);
-        AppInstaller.RefreshInstalled(_installApps);
+            AppInstaller.RefreshInstalled(_installApps);
             foreach (var a in _installApps) a.Selected = AppsSelectionRules.PreSelected(a.PreSelect, a.Installed);
         }
         else AppInstaller.RefreshInstalled(_installApps);
@@ -88,6 +87,7 @@ public partial class MainWindow
             AnnounceProgress("Instalação de aplicativos", AppsSelectionRules.ProgressFraction(done, sel.Count), ref appsMilestone);
         }
 
+        ProgressAnnouncer.Text = AppsSelectionRules.Summary(ok, sel.Count, failed, _appsStop);
         AppInstaller.RefreshInstalled(_installApps);
         _appsBusy = false;
         SetActionState(BtnAppsInstall, false, "INSTALAR SELECIONADOS", "INSTALAR SELECIONADOS aplicativos", "PARAR", "PARAR instalação de aplicativos");
