@@ -65,6 +65,16 @@ public sealed class AccessibleProgressTests
             StartupPresentation.RestoreAccessibleName(3));
     }
 
+    [Theory]
+    [InlineData("Cancelado.", "Cancelado.", true)]
+    [InlineData("Cancelado.", "Concluído.", false)]
+    [InlineData("", "Cancelado.", false)]
+    [InlineData(null, "Cancelado.", false)]
+    [InlineData("Cancelado.", "", false)]
+    [InlineData("Cancelado.", null, false)]
+    public void TerminalRepetido_PrecisaLimparParaSerRelido(string? previous, string? next, bool expected) =>
+        Assert.Equal(expected, AccessibleProgress.NeedsClear(previous, next));
+
     [Fact]
     public void Anuncio_SoEmMarcoNovoSemSpam()
     {
