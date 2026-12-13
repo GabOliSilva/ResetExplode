@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.IO;
 using LibreHardwareMonitor.Hardware;
 
 namespace ResetExplode;
