@@ -100,7 +100,7 @@ public sealed class HowManyFpsClient
             Directory.CreateDirectory(AppSettings.Folder);
             File.WriteAllText(CachePath, JsonSerializer.Serialize(_cache));
         }
-        catch { }
+        catch (Exception ex) { AppLog.Warn("jogos", "Falha ao gravar o cache de estimativas de FPS.", ex); }
     }
 }
 
