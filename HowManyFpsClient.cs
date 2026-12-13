@@ -20,6 +20,7 @@ public sealed class HowManyFpsClient
     // Compartilhado: HttpClient por instância esgota sockets em uso repetido.
     private static readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(15) };
     private readonly Dictionary<string, CacheEntry> _cache;
+    private readonly object _gate = new();
 
     public string? ApiKey { get; set; }
     public bool Configured => !string.IsNullOrWhiteSpace(ApiKey);
@@ -40,6 +41,10 @@ public sealed class HowManyFpsClient
             _cache = File.Exists(CachePath)
                 ? JsonSerializer.Deserialize<Dictionary<string, CacheEntry>>(File.ReadAllText(CachePath)) ?? new()
                 : new();
+            // Entrada editada/corrompida não volta como estimativa válida.
+            foreach (string key in _cache.Where(kv => kv.Value == null || !IsPlausible(kv.Value.AvgFps, kv.Value.Min1Fps))
+                                         .Select(kv => kv.Key).ToList())
+                _cache.Remove(key);
         }
         catch (Exception ex) { _cache = new(); AppLog.Warn("jogos", "Cache de FPS ilegível; começando vazio.", ex); }
     }
@@ -49,8 +54,12 @@ public sealed class HowManyFpsClient
                                        CancellationToken ct = default)
     {
         string key = CacheKey(cpu, gpu, game, resolution, upscaling);
-        if (_cache.TryGetValue(key, out var c) && IsFresh(c.Fetched, DateTime.UtcNow))
-            return new Result(c.AvgFps, c.Min1Fps);
+        lock (_gate)
+        {
+            if (_cache.TryGetValue(key, out var c) && IsFresh(c.Fetched, DateTime.UtcNow)
+                && IsPlausible(c.AvgFps, c.Min1Fps))
+                return new Result(c.AvgFps, Math.Min(c.Min1Fps, c.AvgFps));
+        }
         if (!Configured) throw new InvalidOperationException("Chave da API não configurada.");
 
         using var req = new HttpRequestMessage(HttpMethod.Post, Endpoint)
@@ -69,20 +78,40 @@ public sealed class HowManyFpsClient
 
         var data = await resp.Content.ReadFromJsonAsync<Response>(cancellationToken: ct)
                    ?? throw new HttpRequestException("resposta vazia");
-        if (data.AvgFps is not double avg) throw new HttpRequestException("resposta sem avgFps");
-        var result = new Result(avg, data.Min1Fps ?? 0);
+        if (data.AvgFps is not double avg || !IsPlausible(avg, data.Min1Fps ?? 0))
+            throw new HttpRequestException("resposta com FPS inválido");
+        var result = new Result(avg, Math.Clamp(data.Min1Fps ?? 0, 0, avg));
 
-        _cache[key] = new CacheEntry(result.AvgFps, result.Min1Fps, DateTime.UtcNow);
-        SaveCache();
+        lock (_gate)
+        {
+            _cache[key] = new CacheEntry(result.AvgFps, result.Min1Fps, DateTime.UtcNow);
+            SaveCache();
+        }
         return result;
     }
 
-    /// <summary>Chave do cache em disco: a combinação completa da consulta.</summary>
+    /// <summary>Chave do cache em disco: combinação completa da consulta,
+    /// normalizada (caixa/espaços não queimam cota) e sem colisão via "|".</summary>
     internal static string CacheKey(string? cpu, string? gpu, string? game, string? resolution, string? upscaling) =>
-        $"{cpu}|{gpu}|{game}|{resolution}|{upscaling}";
+        string.Join("|", new[] { cpu, gpu, game, resolution, upscaling }.Select(NormalizePart));
 
-    /// <summary>Cache válido por 7 dias (a cota da API é o recurso escasso).</summary>
-    internal static bool IsFresh(DateTime fetchedUtc, DateTime nowUtc) => nowUtc - fetchedUtc < CacheTtl;
+    private static string NormalizePart(string? part) =>
+        string.Join(' ', (part ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            .Replace("\\", "\\\\").Replace("|", "\\|")
+            .ToLowerInvariant();
+
+    /// <summary>Cache válido por 7 dias (a cota da API é o recurso escasso).
+    /// Data no futuro (relógio errado/arquivo editado) não é "fresco para sempre".</summary>
+    internal static bool IsFresh(DateTime fetchedUtc, DateTime nowUtc)
+    {
+        TimeSpan age = nowUtc - fetchedUtc;
+        return age >= TimeSpan.Zero && age < CacheTtl;
+    }
+
+    /// <summary>FPS plausível: finito, positivo e 1% low não acima da média.</summary>
+    internal static bool IsPlausible(double avgFps, double min1Fps) =>
+        double.IsFinite(avgFps) && avgFps > 0 && avgFps <= 10_000
+        && double.IsFinite(min1Fps) && min1Fps >= 0 && min1Fps <= avgFps;
 
     /// <summary>Mensagem legível para o código HTTP de erro da API.</summary>
     internal static string ErrorMessage(int statusCode) => statusCode switch
@@ -98,7 +127,18 @@ public sealed class HowManyFpsClient
         try
         {
             Directory.CreateDirectory(AppSettings.Folder);
-            File.WriteAllText(CachePath, JsonSerializer.Serialize(_cache));
+            // Escrita atômica: crash no meio não corrompe o cache inteiro.
+            string temp = CachePath + ".tmp-" + Guid.NewGuid().ToString("N");
+            try
+            {
+                File.WriteAllText(temp, JsonSerializer.Serialize(_cache));
+                if (File.Exists(CachePath)) File.Replace(temp, CachePath, null);
+                else File.Move(temp, CachePath);
+            }
+            finally
+            {
+                if (File.Exists(temp)) File.Delete(temp);
+            }
         }
         catch (Exception ex) { AppLog.Warn("jogos", "Falha ao gravar o cache de estimativas de FPS.", ex); }
     }
