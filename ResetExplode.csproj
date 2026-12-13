@@ -25,6 +25,11 @@
     <!-- RIDs da publicação declarados: o lockfile cobre win-x64/win-x86 e o
          publish self-contained roda com restore travado (sem NU1004). -->
     <RuntimeIdentifiers>win-x64;win-x86</RuntimeIdentifiers>
+    <!-- Publicação em arquivo único declarada no projeto: a referência
+         implícita ao ILLink.Tasks entra no lockfile e o publish travado
+         confere com o restore do CI (sem NU1004). -->
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <NuGetAuditMode>all</NuGetAuditMode>
     <WarningsAsErrors>$(WarningsAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsAsErrors>
   </PropertyGroup>
