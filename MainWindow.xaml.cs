@@ -122,6 +122,7 @@ public partial class MainWindow : Window
             if (_monitor.IsOpen) StatusText.Text = ShellPresentation.SensorsStatus(
                 _monitor.Rows.Count, DateTime.Now, CultureInfo.CurrentCulture);
             UpdateStressPanel();
+            UpdateThermalAlerts();
             UpdateGpuLive();
             UpdateCpuSensorWarning();
             CollectDashSample();
@@ -319,6 +320,32 @@ public partial class MainWindow : Window
     private DateTime _lastVolumeEvent = DateTime.MinValue;
     private DispatcherTimer? _usbDebounce;
     private ToastWindow? _toast;
+    private readonly ThermalAlertTracker _thermalAlerts = new();
+
+    /// <summary>
+    /// Alerta de temperatura sustentada fora de testes pesados (nelas o
+    /// calor é esperado e já há corte de segurança próprio).
+    /// </summary>
+    private void UpdateThermalAlerts()
+    {
+        if (!_settings.ThermalAlertsEnabled || AnyBenchRunning || TestRunning || _ocRunning)
+        {
+            _thermalAlerts.Reset();
+            return;
+        }
+        foreach (ThermalAlert alert in _thermalAlerts.Evaluate(
+                     _monitor.CpuTemperature, MainGpuTemp(), DateTimeOffset.Now))
+        {
+            string text = ThermalAlertTracker.Describe(alert);
+            Toast("Temperatura alta sustentada", text, "\ue7ba");
+            History.RecordSafe("diagnostico", "Temperatura alta sustentada", text, "aviso",
+                new Dictionary<string, double>
+                {
+                    ["temperatura"] = Math.Round(alert.Temperature, 1),
+                    ["limiar"] = alert.Threshold,
+                });
+        }
+    }
 
     private async void RefreshDrives()
     {
