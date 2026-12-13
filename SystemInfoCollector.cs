@@ -1,4 +1,4 @@
-using System.Management;
+﻿using System.Management;
 
 namespace ResetExplode;
 
@@ -230,7 +230,7 @@ public static class SystemInfoCollector
                 maxBytes += kb * 1024;
             }
         }
-        catch { }
+        catch (Exception ex) { AppLog.WarnOnce("sistema", "Falha ao ler limites de memória (WMI).", ex); }
 
         n.Add("Total instalado", Bytes(total));
 
@@ -282,7 +282,7 @@ public static class SystemInfoCollector
                 sum.Add("Memória virtual em uso (RAM + arquivo de paginação)", $"{Bytes((virtTot - virtFree) * 1024)} de {Bytes(virtTot * 1024)}");
             }
         }
-        catch { }
+        catch (Exception ex) { AppLog.WarnOnce("sistema", "Falha ao ler memória virtual (WMI).", ex); }
 
         // ---- Módulos ----
         foreach (var m in mods)
