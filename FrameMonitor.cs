@@ -30,17 +30,27 @@ public sealed class FrameMonitor : IDisposable
     public void Start()
     {
         if (Running) return;
+        // Sessão morta de uma tentativa anterior não é sobrescrita sem descarte.
+        DisposeSession();
         try
         {
             // Opção Create derruba uma sessão antiga com o mesmo nome (ex.: app fechado à força).
-            _session = new TraceEventSession(SessionName, TraceEventSessionOptions.Create) { StopOnDispose = true };
-            _session.EnableProvider(DxgiProvider, TraceEventLevel.Informational, ulong.MaxValue, null);
-            _session.EnableProvider(D3D9Provider, TraceEventLevel.Informational, ulong.MaxValue, null);
-            _session.Source.AllEvents += OnEvent;
+            var session = new TraceEventSession(SessionName, TraceEventSessionOptions.Create) { StopOnDispose = true };
+            _session = session;
+            session.EnableProvider(DxgiProvider, TraceEventLevel.Informational, ulong.MaxValue, null);
+            session.EnableProvider(D3D9Provider, TraceEventLevel.Informational, ulong.MaxValue, null);
+            session.Source.AllEvents += OnEvent;
+            // A thread captura a sessão local: ler o campo após o Dispose
+            // viraria referência nula registrada como erro ETW.
             _thread = new Thread(() =>
             {
-                try { _session.Source.Process(); }
-                catch (Exception ex) { AppLog.Warn("overlay", "Sessão ETW de frames parou com erro.", ex); Error = ex.Message; }
+                try { session.Source.Process(); }
+                catch (Exception ex)
+                {
+                    AppLog.Warn("overlay", "Sessão ETW de frames parou com erro.", ex);
+                    Error = ex.Message;
+                    if (ReferenceEquals(_session, session)) DisposeSession();
+                }
             }) { IsBackground = true, Name = "ETW frames" };
             _thread.Start();
             Error = null;
@@ -49,9 +59,18 @@ public sealed class FrameMonitor : IDisposable
         {
             AppLog.Warn("overlay", "Falha ao iniciar a sessão ETW de frames.", ex);
             Error = ex.Message;
-            _session?.Dispose();
-            _session = null;
+            DisposeSession();
         }
+    }
+
+    private void DisposeSession()
+    {
+        var session = _session;
+        _session = null;
+        if (session == null) return;
+        // Encerramento ETW: sessão já morta não é falha nova.
+        try { session.Source.AllEvents -= OnEvent; session.Source.StopProcessing(); } catch { }
+        session.Dispose();
     }
 
     private void OnEvent(TraceEvent e)
@@ -111,10 +130,11 @@ public sealed class FrameMonitor : IDisposable
 
     public void Dispose()
     {
-        // Encerramento ETW no Dispose: sessão já morta não é falha nova.
-        try { _session?.Source.StopProcessing(); } catch { }
-        _session?.Dispose();
-        _session = null;
+        DisposeSession();
+        // Aguarda a thread sair (com teto) e limpa o histórico coletado.
+        _thread?.Join(TimeSpan.FromSeconds(2));
+        _thread = null;
+        lock (_lock) { _presents.Clear(); _lastSeen.Clear(); }
     }
 
     [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
