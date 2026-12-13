@@ -29,7 +29,9 @@ public sealed class SensorRow : INotifyPropertyChanged
 
     public void Update(float? value, float? min, float? max)
     {
-        _value = value; _min = min; _max = max;
+        // Leitura não finita de sensor vira "sem leitura", nunca "NaN °C".
+        static float? Clean(float? v) => v is { } f && float.IsFinite(f) ? f : null;
+        _value = Clean(value); _min = Clean(min); _max = Clean(max);
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Value)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Min)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Max)));
@@ -37,7 +39,7 @@ public sealed class SensorRow : INotifyPropertyChanged
 
     private string Format(float? v)
     {
-        if (v == null) return "—";
+        if (v == null || !float.IsFinite(v.Value)) return "—";
         return Type switch
         {
             SensorType.Temperature => $"{v:0.#} °C",
