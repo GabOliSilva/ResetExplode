@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 
 namespace ResetExplode;
 
@@ -7,6 +7,9 @@ public sealed record HistoryRow(string When, string Category, string Title, stri
 {
     public string Headline => $"{When} · {Category.ToUpperInvariant()} · {Severity.ToUpperInvariant()}";
 }
+
+/// <summary>Linha antes/depois exibida na página de histórico.</summary>
+public sealed record ComparisonRow(string Title, string Detail, string Direction);
 
 /// <summary>
 /// Apresentação pura da página de histórico: filtro por categoria, texto de
@@ -67,6 +70,29 @@ internal static class HistoryPresentation
                 .Where(m => !string.IsNullOrWhiteSpace(m.Key) && double.IsFinite(m.Value))
                 .OrderBy(m => m.Key, StringComparer.OrdinalIgnoreCase)
                 .Select(m => $"{m.Key}: {m.Value.ToString("N0", culture)}"));
+
+    internal static List<ComparisonRow> ComparisonRows(
+        IReadOnlyList<MetricComparison> comparisons, CultureInfo? culture = null)
+    {
+        CultureInfo c = culture ?? CultureInfo.CurrentCulture;
+        return comparisons.Select(x =>
+        {
+            string sign = x.DeltaPercent > 0 ? "+" : "";
+            string verdict = Math.Abs(x.DeltaPercent) < 1
+                ? "praticamente igual"
+                : (x.DeltaPercent > 0) != x.LowerIsBetter ? "melhorou" : "piorou";
+            string detail =
+                $"{x.Key} · atual {x.Current.ToString("N1", c)} em " +
+                $"{x.TimestampUtc.ToLocalTime():dd/MM/yyyy} · mediana anterior " +
+                $"{x.MedianPrevious.ToString("N1", c)} ({x.PreviousSamples} amostra(s), " +
+                $"última em {x.PreviousTimestampUtc.ToLocalTime():dd/MM/yyyy}) · " +
+                $"{sign}{x.DeltaPercent.ToString("N1", c)}%";
+            return new ComparisonRow(
+                string.IsNullOrWhiteSpace(x.Title) ? x.Key : x.Title,
+                detail,
+                x.LowerIsBetter ? $"Menor é melhor · {verdict}" : $"Maior é melhor · {verdict}");
+        }).ToList();
+    }
 
     /// <summary>
     /// Nome do item de navegação ("Nav...") correspondente à página
