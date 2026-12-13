@@ -33,3 +33,13 @@ Distribuição 02: publicação manual verifica pacotes e recalcula o `SHA256SUM
 Pendente: validação visual/UAC no PC de Gabriel quando conveniente. Próximas frentes: seguir a
 modularização gradual nos módulos restantes com lógica pura (ex.: temas, bateria, rede), produto e
 distribuição manual verificável. Sem release automática.
+
+Modularização 14: regras puras de bateria/energia extraídas da leitura WMI (desgaste, veredito,
+química/estado, autonomia, plano de energia) com testes de limiar. Modularização 15: veredito do
+diagnóstico de rede extraído para `NetworkTest.Analyze` (sem rede) com cenários de teste.
+Modularização 16: paleta de temas sob teste (chaves únicas, hex, contraste WCAG AA nos dois modos).
+Modularização 17: veredito de saúde de disco extraído para `DiskHealth.Classify`, parse de referência
+WMI deduplicado (usa o do `DriveMap`) e testes de limiar.
+Pendente: validação visual/UAC no PC de Gabriel quando conveniente. Próximas frentes: seguir a
+modularização gradual nos módulos restantes com lógica pura, produto e distribuição manual
+verificável. Sem release automática.
