@@ -207,14 +207,13 @@ Confira sempre o hash do arquivo baixado contra o `SHA256SUMS.txt` da mesma rele
 - ✔ RESET MAKER: portas COM e drivers seriais CH340/CP210x/FTDI/Prolific/Arduino (v0.16)
 - ✔ Clock dos núcleos ativos, setores defeituosos, pacote x86 experimental e hashes de release (v0.17)
 - ✔ Elevação sob demanda com ações tipadas; histórico unificado e recomendações
-- ✔ Alertas de temperatura sustentada e de saúde de disco (com interruptor nas configurações)
+- ✔ Alertas de temperatura sustentada, saúde de disco e bateria (carga baixa/desgaste, com interruptores)
 - ✔ Testes automatizados e CI; relatório em HTML/JSON/CSV sem nome da máquina
 
 ## Próximas ideias
 - Relatório com gráficos e comparação de benchmarks entre PCs (exportação/importação manual)
 - Leitura direta de SPD / Super I/O
 - RESET INTEGRAÇÃO: perfis salvos, efeitos por jogo, SDKs nativos da MSI/ASUS/Gigabyte se forem liberados
-- Alertas de bateria em segundo plano
 - Distribuição portátil cada vez mais verificável por hash e proveniência gratuita (sem assinatura paga)
 
 ## Licença
