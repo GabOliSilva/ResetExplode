@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -13,7 +13,8 @@ public sealed class ByteSizeTests
     [InlineData(1024, "1 KB")]
     [InlineData(1536, "1.5 KB")]
     [InlineData(1099511627776, "1 TB")]
-    [InlineData(1125899906842624, "1024 TB")] // teto na maior unidade
+    [InlineData(1048575, "1 MB")] // promove após arredondar
+    [InlineData(1125899906842624, "1 PB")]
     public void Binaria_Escala1024(long bytes, string expected) =>
         Assert.Equal(expected, ByteSize.Binary(bytes));
 
@@ -25,7 +26,8 @@ public sealed class ByteSizeTests
     [InlineData(1024, "1 KB")]
     [InlineData(1500, "1.5 KB")]
     [InlineData(1000000000000, "1 TB")]
-    [InlineData(1000000000000000, "1000 TB")] // teto na maior unidade
+    [InlineData(999999, "1 MB")]
+    [InlineData(1000000000000000, "1 PB")]
     public void Decimal_Escala1000SemTamanhoVazio(long bytes, string expected) =>
         Assert.Equal(expected, ByteSize.Decimal(bytes));
 }
