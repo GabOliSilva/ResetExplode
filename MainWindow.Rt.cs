@@ -28,12 +28,12 @@ public partial class MainWindow
         string? why = await Task.Run(() => GpuRtBench.CheckSupport(adapterName));
         if (why != null) { RtStatus.Text = why; return; }
 
-        var size = (CheckedTag(RtResPanel) ?? "2560x1440").Split('x').Select(int.Parse).ToArray();
+        var size = UiTagParsing.Resolution(CheckedTag(RtResPanel), 2560, 1440);
         string preset = CheckedTag(RtPresetPanel) ?? "alta";
         bool quick = CheckedTag(RtModePanel) == "quick";
         _rtBench = new GpuRtBench
         {
-            Width = size[0], Height = size[1], Preset = preset, AdapterName = adapterName, Passes = 3,
+            Width = size.Width, Height = size.Height, Preset = preset, AdapterName = adapterName, Passes = 3,
             Warmup = TimeSpan.FromSeconds(quick ? 5 : 20), PassDuration = TimeSpan.FromSeconds(quick ? 10 : 30),
         };
         var bench = _rtBench;
@@ -45,7 +45,7 @@ public partial class MainWindow
             RtFpsNow.Text = bench.CurrentFps > 0 ? $"{bench.CurrentFps:0}" : "—";
             RtPhase.Text = bench.Phase.Length > 0 ? bench.Phase : "—";
             RtProgress.ScaleX = bench.Progress;
-            RtStatus.Text = $"Rodando · {size[0]}x{size[1]} · {PresetName(preset)} · {bench.Progress:P0}";
+            RtStatus.Text = $"Rodando · {size.Width}x{size.Height} · {PresetName(preset)} · {bench.Progress:P0}";
         }, Dispatcher);
         timer.Start();
 
@@ -95,10 +95,11 @@ public partial class MainWindow
         {
             using var s = new System.Management.ManagementObjectSearcher("SELECT Name, DriverVersion FROM Win32_VideoController");
             foreach (System.Management.ManagementObject mo in s.Get())
-                if (mo["Name"] is string n && adapter.Contains(n.Trim(), StringComparison.OrdinalIgnoreCase) || mo["Name"] is string n2 && n2.Contains(adapter, StringComparison.OrdinalIgnoreCase))
+                if (mo["Name"] is string n && UiTagParsing.AdapterNameMatches(adapter, n))
                     return mo["DriverVersion"]?.ToString() ?? "";
         }
         catch { }
         return "";
     }
 }
+
