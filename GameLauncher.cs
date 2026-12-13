@@ -168,7 +168,7 @@ public static class GameLauncher
                     var proc = Process.Start(new ProcessStartInfo(h.Path, h.Args) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(h.Path) ?? "" });
                     if (proc != null) helpers.Add((proc, h.CloseWithGame));
                 }
-                catch { }
+                catch (Exception ex) { AppLog.Warn("jogos", "Falha ao abrir programa auxiliar do perfil.", ex); }
             }
             if (helpers.Count > 0) await Task.Delay(1500, ct);
 
@@ -200,7 +200,7 @@ public static class GameLauncher
                     if (real != null) { learnedExe(real); }
                     game.PriorityClass = p.Priority switch { "high" => ProcessPriorityClass.High, "above" => ProcessPriorityClass.AboveNormal, _ => ProcessPriorityClass.Normal };
                 }
-                catch { }
+                catch (Exception ex) { AppLog.Warn("jogos", "Falha ao identificar o processo do jogo ou aplicar a prioridade do perfil.", ex); }
                 status($"{g.Name} em execução" + (p.Priority != "normal" ? $" · prioridade {(p.Priority == "high" ? "alta" : "acima do normal")}" : "") + ".");
                 try { await game.WaitForExitAsync(ct); } catch (OperationCanceledException) { throw; } catch { }
                 game.Dispose();
@@ -218,7 +218,7 @@ public static class GameLauncher
         catch (Exception ex) { status("Falhou: " + ex.Message); }
         finally
         {
-            if (oldPlan != null) { try { PowerCfg($"/setactive {oldPlan}"); } catch { } }
+            if (oldPlan != null) { try { PowerCfg($"/setactive {oldPlan}"); } catch (Exception ex) { AppLog.Warn("jogos", "Falha ao restaurar o plano de energia original após o jogo.", ex); } }
             foreach (var (proc, close) in helpers)
             {
                 if (!close) continue;
