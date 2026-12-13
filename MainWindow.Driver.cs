@@ -66,7 +66,7 @@ public partial class MainWindow
         DrvProgressName("drivers-verificar");
         // A primeira abertura da aba chama sem botão: não anuncia o início.
         if (sender is System.Windows.Controls.Button) AnnounceImmediate("Verificação de drivers iniciada.");
-        _drvCts = new CancellationTokenSource();
+        var cts = _drvCts = new CancellationTokenSource();
         try
         {
             DrvSet("Lendo drivers instalados…", 0.1);
@@ -87,10 +87,10 @@ public partial class MainWindow
                 switch (DriverPresentation.CheckFor(g.Vendor))
                 {
                     case DriverPresentation.VendorCheck.Nvidia:
-                        await DriverManager.CheckNvidiaAsync(g, studio, _drvCts.Token);
+                        await DriverManager.CheckNvidiaAsync(g, studio, cts.Token);
                         break;
                     case DriverPresentation.VendorCheck.Amd:
-                        await DriverManager.CheckAmdAsync(g, _drvCts.Token);
+                        await DriverManager.CheckAmdAsync(g, cts.Token);
                         break;
                     default:
                         g.Message = DriverPresentation.VendorMessage(g.Vendor, g.Installed) ?? g.Message;
@@ -105,7 +105,7 @@ public partial class MainWindow
         }
         catch (OperationCanceledException) { DrvSet("Cancelado.", 0); }
         catch (Exception ex) { AppLog.Warn("drivers", "Falha ao verificar drivers de GPU.", ex); DrvSet("Falhou: " + ex.Message, 0); AnnounceTerminal("Verificação de drivers falhou: " + ex.Message); }
-        finally { DrvBusy(false); }
+        finally { cts.Dispose(); if (_drvCts == cts) _drvCts = null; DrvBusy(false); }
     }
 
     private void ShowBoard()
@@ -138,16 +138,16 @@ public partial class MainWindow
         DrvBusy(true);
         DrvProgressName("drivers-instalar");
         AnnounceImmediate("Instalação do driver iniciada.");
-        _drvCts = new CancellationTokenSource();
+        var cts = _drvCts = new CancellationTokenSource();
         try
         {
-            string r = await DriverManager.DownloadAndLaunchAsync(g, (t, f) => Dispatcher.BeginInvoke(new Action(() => DrvSet(t, f))), _drvCts.Token);
+            string r = await DriverManager.DownloadAndLaunchAsync(g, (t, f) => Dispatcher.BeginInvoke(new Action(() => DrvSet(t, f))), cts.Token);
             DrvSet(r, 1);
             AnnounceTerminal(r);
         }
         catch (OperationCanceledException) { DrvSet("Cancelado.", 0); }
         catch (Exception ex) { AppLog.Warn("drivers", "Falha ao baixar/instalar driver de GPU.", ex); DrvSet("Falhou: " + ex.Message, 0); AnnounceTerminal("Instalação do driver falhou: " + ex.Message); }
-        finally { DrvBusy(false); }
+        finally { cts.Dispose(); if (_drvCts == cts) _drvCts = null; DrvBusy(false); }
     }
 
     private async void BtnDrvWuSearch_Click(object sender, RoutedEventArgs e)
@@ -196,15 +196,15 @@ public partial class MainWindow
         DrvBusy(true);
         DrvProgressName("drivers-backup");
         AnnounceImmediate("Backup de drivers iniciado.");
-        _drvCts = new CancellationTokenSource();
+        var cts = _drvCts = new CancellationTokenSource();
         try
         {
-            string r = await DriverManager.BackupAsync(t => Dispatcher.BeginInvoke(new Action(() => DrvSet(t, 0.5))), _drvCts.Token);
+            string r = await DriverManager.BackupAsync(t => Dispatcher.BeginInvoke(new Action(() => DrvSet(t, 0.5))), cts.Token);
             DrvSet(r, 1);
             AnnounceTerminal(r);
         }
         catch (OperationCanceledException) { DrvSet("Cancelado.", 0); }
         catch (Exception ex) { AppLog.Warn("drivers", "Falha no backup de drivers.", ex); DrvSet("Falhou: " + ex.Message, 0); AnnounceTerminal("Backup de drivers falhou: " + ex.Message); }
-        finally { DrvBusy(false); }
+        finally { cts.Dispose(); if (_drvCts == cts) _drvCts = null; DrvBusy(false); }
     }
 }

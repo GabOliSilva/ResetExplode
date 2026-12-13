@@ -50,6 +50,7 @@ public static class MemoryBench
     /// <summary>Banda de leitura (soma) e de cópia com todas as threads, em GB/s (melhor de 3).</summary>
     public static (double Read, double Copy) MeasureBandwidth(CancellationToken ct)
     {
+        ct.ThrowIfCancellationRequested();
         int threads = Environment.ProcessorCount;
         int n = (int)(BandwidthBytes / sizeof(long));
         var src = new long[n];
@@ -82,6 +83,7 @@ public static class MemoryBench
             // Cópia lê e escreve: conta os dois sentidos, como os benchmarks de memória fazem.
             bestCopy = Math.Max(bestCopy, BandwidthGBs(BandwidthBytes, sw.Elapsed.TotalSeconds, multiplier: 2));
         }
+        ct.ThrowIfCancellationRequested();
         return (bestRead, bestCopy);
     }
 

@@ -127,8 +127,8 @@ public partial class MainWindow
         TimeSpan duration = TimeSpan.FromMinutes(
             OcPresentation.DurationMinutes(CheckedTag(OcDurPanel)));
         string label = OcPresentation.NormalizeLabel(OcLabel.Text);
-        _ocCts = new CancellationTokenSource();
-        CancellationToken ct = _ocCts.Token;
+        var cts = _ocCts = new CancellationTokenSource();
+        CancellationToken ct = cts.Token;
         _ocRunning = true;
         _ocMilestone = 0;
         SetActionState(BtnOcCheck, true, "INICIAR VERIFICAÇÃO", "INICIAR VERIFICAÇÃO de estabilidade", "CANCELAR", "CANCELAR verificação de estabilidade");
@@ -234,12 +234,14 @@ public partial class MainWindow
             burn.Stop();
             _gpuBenchActive = false;
         }
+        bool ocCancelled = ct.IsCancellationRequested;
+        cts.Dispose(); if (_ocCts == cts) _ocCts = null;
         _ocRunning = false;
         SetActionState(BtnOcCheck, false, "INICIAR VERIFICAÇÃO", "INICIAR VERIFICAÇÃO de estabilidade", "CANCELAR", "CANCELAR verificação de estabilidade");
         BtnOcCheck.Style = (Style)FindResource("PrimaryButton");
         SetEnabledKeepingFocus(OcTargetPanel, true); SetEnabledKeepingFocus(OcDurPanel, true);
         OcProgress.Value = AccessibleProgress.Percent(0.0);
-        if (ct.IsCancellationRequested && fail == null)
+        if (ocCancelled && fail == null)
         {
             OcStatus.Text = "Verificação cancelada.";
             AnnounceTerminal("Verificação de estabilidade cancelada.");
