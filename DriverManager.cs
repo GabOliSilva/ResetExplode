@@ -414,6 +414,10 @@ public static class DriverManager
         using (var resp = await Http.SendAsync(dreq, HttpCompletionOption.ResponseHeadersRead, ct))
         {
             resp.EnsureSuccessStatusCode();
+            // Redirect não pode tirar o instalador do host oficial do fabricante.
+            if (!IsAllowedDownloadUrl(g.Vendor, resp.RequestMessage?.RequestUri?.AbsoluteUri))
+                throw new InvalidOperationException(
+                    "O download foi redirecionado para fora do host oficial do fabricante. Baixe pela página oficial.");
             long total = resp.Content.Headers.ContentLength ?? 0;
             if (total > MaxDownloadBytes)
                 throw new InvalidOperationException("Instalador maior que o esperado; download cancelado.");
