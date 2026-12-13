@@ -43,3 +43,18 @@ WMI deduplicado (usa o do `DriveMap`) e testes de limiar.
 Pendente: validação visual/UAC no PC de Gabriel quando conveniente. Próximas frentes: seguir a
 modularização gradual nos módulos restantes com lógica pura, produto e distribuição manual
 verificável. Sem release automática.
+
+
+Modularização 18: catálogo do overlay e `HardwareErrors` sob teste. Modularização 19: regras puras da
+inicialização do Windows (`ApprovedState`/`ApprovedData` do StartupApproved, extração do executável
+tolerante a nulo). Modularização 20: regras puras do otimizador (`IsProtected`/`SuggestedDetail`).
+Modularização 21: `AppLog.FormatLine` puro, uma entrada por linha (quebras viram espaço).
+Modularização 22: consultas puras da verificação de OC (WHEA/GPU) e resumo do erro mais recente.
+Modularização 23: ajustes do Windows sob teste (catálogo, selos, restauração em lote com falha parcial
+preservando o backup). Modularização 24: chips seriais e diagnóstico do RESET MAKER por código de
+problema. Modularização 25: limpeza USB pura (parse de COM, fabricante por VID, codificação do ComDB).
+Modularização 26: argumentos por engine e escolha do executável do lançador de jogos.
+Modularização 27: regras puras do cliente HowManyFPS (chave/validade do cache, mensagens de erro).
+Pendente: validação visual/UAC no PC de Gabriel quando conveniente. Próximas frentes: seguir a
+modularização gradual nos módulos restantes com lógica pura (ex.: biblioteca de jogos, drivers,
+sensores), produto e distribuição manual verificável. Sem release automática.
