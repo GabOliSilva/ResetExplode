@@ -127,6 +127,28 @@ internal static class OcPresentation
 
     /// <summary>Desfecho da verificação no histórico unificado.</summary>
     internal static string HistoryOutcome(bool stable) => stable ? "sucesso" : "aviso";
+    /// <summary>Histórico da verificação: só registros de OC, na ordem guardada.</summary>
+    internal static List<MeterItem> HistoryItems(
+        IEnumerable<BenchRecord> records, CultureInfo culture) =>
+        records.Where(r => r.Test == "oc")
+            .Select(r => new MeterItem(
+                r.Date.ToString("dd/MM HH:mm", culture), r.Summary, r.Score))
+            .ToList();
+
+    /// <summary>
+    /// Erros de hardware só são lidos a cada 5 s (registro de eventos é
+    /// caro): nos segundos inteiros múltiplos de 5 do tempo decorrido.
+    /// </summary>
+    internal static bool ShouldPollHardware(TimeSpan elapsed) =>
+        (int)elapsed.TotalSeconds % 5 == 0;
+
+    /// <summary>Falha da cena de GPU da verificação.</summary>
+    internal static string GpuSceneFailure(string? error) =>
+        "a cena de GPU falhou (" + error + ")";
+
+    /// <summary>Nome do adaptador da GPU principal (vazio sem GPU detectada).</summary>
+    internal static string AdapterName(string? firstGpuName) => firstGpuName ?? "";
+
 }
 
 /// <summary>
