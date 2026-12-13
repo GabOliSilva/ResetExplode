@@ -29,6 +29,7 @@ public partial class MainWindow
     {
         if (_makerBusy) return;
         MakerBusy(true, "Verificando placas, conversores e drivers…");
+        if (sender is System.Windows.Controls.Button) AnnounceImmediate(MakerStatus.Text);
         RefreshMakerDevices();
         await RefreshMakerPackagesAsync();
         RefreshMakerIde();
@@ -71,6 +72,7 @@ public partial class MainWindow
         if (sender is not FrameworkElement { Tag: SerialDeviceRow row } || _makerBusy) return;
         if (!RequireAdmin(AdminAction.ReinstallSerialDriver)) return;
         MakerBusy(true, $"Reinstalando {row.Name}…");
+        AnnounceImmediate(MakerStatus.Text);
         try { MakerStatus.Text = await MakerDrivers.ReinstallAsync(row.Device); }
         catch (Exception ex) { MakerStatus.Text = $"Falhou: {ex.Message}"; }
         AnnounceTerminal(MakerStatus.Text);
@@ -83,7 +85,7 @@ public partial class MainWindow
     {
         if (sender is not FrameworkElement { Tag: SerialChip chip }) return;
         try { Process.Start(new ProcessStartInfo(chip.OfficialUrl) { UseShellExecute = true }); }
-        catch (Exception ex) { MakerStatus.Text = $"Não foi possível abrir o navegador: {ex.Message}"; }
+        catch (Exception ex) { MakerStatus.Text = $"Não foi possível abrir o navegador: {ex.Message}"; AnnounceTerminal(MakerStatus.Text); }
     }
 
     private async void MakerInstallBundled_Click(object sender, RoutedEventArgs e)
@@ -106,6 +108,7 @@ public partial class MainWindow
         foreach (var c in chips)
         {
             MakerBusy(true, $"Instalando o driver do {c.Name}…");
+            AnnounceImmediate(MakerStatus.Text);
             try { results.Add(await MakerDrivers.InstallBundledAsync(c)); }
             catch (Exception ex) { results.Add($"{c.Name}: falhou ({ex.Message})"); }
         }
@@ -124,6 +127,7 @@ public partial class MainWindow
                                 "RESET MAKER", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (r != MessageBoxResult.Yes) return;
         MakerBusy(true, $"Removendo {p.Title}…");
+        AnnounceImmediate(MakerStatus.Text);
         try { MakerStatus.Text = await MakerDrivers.RemovePackageAsync(p); }
         catch (Exception ex) { MakerStatus.Text = $"Falhou: {ex.Message}"; }
         AnnounceTerminal(MakerStatus.Text);
@@ -140,6 +144,7 @@ public partial class MainWindow
                                 MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (r != MessageBoxResult.Yes) return;
         MakerBusy(true, "Restaurando drivers…");
+        AnnounceImmediate(MakerStatus.Text);
         try { MakerStatus.Text = await MakerDrivers.RestoreBackupsAsync(); }
         catch (Exception ex) { MakerStatus.Text = $"Falhou: {ex.Message}"; }
         AnnounceTerminal(MakerStatus.Text);
@@ -157,11 +162,13 @@ public partial class MainWindow
         if (gate is MakerPresentation.IdeGate.NoWinget or MakerPresentation.IdeGate.IdeRunning)
         {
             MakerIdeResult.Text = MakerPresentation.IdeGateText(gate);
+            AnnounceImmediate(MakerIdeResult.Text);
             return;
         }
         var app = new InstallableApp { Name = "Arduino IDE", WingetId = "ArduinoSA.IDE.stable" };
         MakerBusy(true);
         MakerIdeResult.Text = MakerPresentation.IdeProgress(installed);
+        AnnounceImmediate(MakerIdeResult.Text);
         try
         {
             var (ok, msg) = await AppInstaller.InstallAsync(app, CancellationToken.None, upgrade: installed);
@@ -176,7 +183,7 @@ public partial class MainWindow
     private void BtnMakerHolders_Click(object sender, RoutedEventArgs e)
     {
         var procs = MakerDrivers.RunningPortHolders();
-        if (procs.Count == 0) { MakerIdeResult.Text = "Nenhum programa conhecido prendendo portas COM."; RefreshMakerIde(); return; }
+        if (procs.Count == 0) { MakerIdeResult.Text = "Nenhum programa conhecido prendendo portas COM."; AnnounceTerminal(MakerIdeResult.Text); RefreshMakerIde(); return; }
         var r = MessageBox.Show(MakerPresentation.HoldersConfirm(procs.Select(p => p.ProcessName)),
                                 "RESET MAKER", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (r != MessageBoxResult.Yes) return;
@@ -185,13 +192,15 @@ public partial class MainWindow
             try { p.Kill(entireProcessTree: true); closed++; }
             catch (Exception ex) { AppLog.Warn("maker", "Falha ao fechar um programa que prendia a porta COM.", ex); }
         MakerIdeResult.Text = MakerPresentation.ClosedText(closed);
+        AnnounceTerminal(MakerIdeResult.Text);
         RefreshMakerIde();
     }
 
     private void BtnMakerCache_Click(object sender, RoutedEventArgs e)
     {
-        if (MakerDrivers.IdeRunning) { MakerIdeResult.Text = "Feche a Arduino IDE antes de limpar o cache."; return; }
+        if (MakerDrivers.IdeRunning) { MakerIdeResult.Text = "Feche a Arduino IDE antes de limpar o cache."; AnnounceImmediate(MakerIdeResult.Text); return; }
         try { MakerIdeResult.Text = MakerDrivers.ClearIdeCache(); }
         catch (Exception ex) { MakerIdeResult.Text = $"Falhou: {ex.Message}"; }
+        AnnounceTerminal(MakerIdeResult.Text);
     }
 }

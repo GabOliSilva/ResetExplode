@@ -11,6 +11,8 @@ public partial class MainWindow
     private BoardInfo _drvBoardInfo = new();
     private List<WuDriver> _drvWu = new();
     private CancellationTokenSource? _drvCts;
+    private int _drvMilestone;
+    private string _drvTask = "Drivers";
 
     private void InitDriver()
     {
@@ -22,11 +24,28 @@ public partial class MainWindow
     private void DrvSet(string text, double? frac = null)
     {
         DrvStatus.Text = text;
-        if (frac.HasValue) DrvProgress.Value = AccessibleProgress.Percent(DriverPresentation.ClampFraction(frac.Value));
+        if (frac.HasValue)
+        {
+            double f = DriverPresentation.ClampFraction(frac.Value);
+            DrvProgress.Value = AccessibleProgress.Percent(f);
+            AnnounceProgress(_drvTask, f, ref _drvMilestone);
+        }
     }
 
-    private void DrvProgressName(string task) =>
+    private void DrvProgressName(string task)
+    {
+        _drvMilestone = 0;
+        _drvTask = task switch
+        {
+            "drivers-verificar" => "Verificação de drivers",
+            "drivers-instalar" => "Instalação do driver",
+            "drivers-wu-buscar" => "Busca no Windows Update",
+            "drivers-wu-instalar" => "Instalação pelo Windows Update",
+            "drivers-backup" => "Backup de drivers",
+            _ => "Drivers",
+        };
         System.Windows.Automation.AutomationProperties.SetName(DrvProgress, AccessibleProgress.ProgressName(task));
+    }
 
     private void DrvBusy(bool busy)
     {
@@ -45,6 +64,8 @@ public partial class MainWindow
         if (_drvBusy) return;
         DrvBusy(true);
         DrvProgressName("drivers-verificar");
+        // A primeira abertura da aba chama sem botão: não anuncia o início.
+        if (sender is System.Windows.Controls.Button) AnnounceImmediate("Verificação de drivers iniciada.");
         _drvCts = new CancellationTokenSource();
         try
         {
@@ -115,6 +136,7 @@ public partial class MainWindow
 
         DrvBusy(true);
         DrvProgressName("drivers-instalar");
+        AnnounceImmediate("Instalação do driver iniciada.");
         _drvCts = new CancellationTokenSource();
         try
         {
@@ -132,6 +154,7 @@ public partial class MainWindow
         DrvBusy(true);
         DrvProgressName("drivers-wu-buscar");
         DrvSet("Procurando drivers no Windows Update (pode levar 1 minuto)…", 0.3);
+        AnnounceImmediate(DrvStatus.Text);
         try
         {
             _drvWu = await DriverManager.SearchWindowsUpdateAsync();
@@ -152,6 +175,7 @@ public partial class MainWindow
                 MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
         DrvBusy(true);
         DrvProgressName("drivers-wu-instalar");
+        AnnounceImmediate("Instalação pelo Windows Update iniciada.");
         try
         {
             string r = await DriverManager.InstallWindowsUpdateAsync(_drvWu, t => Dispatcher.BeginInvoke(new Action(() => DrvSet(t, 0.5))));
@@ -169,6 +193,7 @@ public partial class MainWindow
         if (_drvBusy) return;
         DrvBusy(true);
         DrvProgressName("drivers-backup");
+        AnnounceImmediate("Backup de drivers iniciado.");
         _drvCts = new CancellationTokenSource();
         try
         {
