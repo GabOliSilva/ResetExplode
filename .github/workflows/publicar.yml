@@ -246,6 +246,8 @@ jobs:
     needs: build
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     runs-on: windows-latest
     timeout-minutes: 15
     env:
@@ -280,6 +282,16 @@ jobs:
             }
           }
           Write-Host "Hashes reconferidos no job de release."
+
+      - name: Atestar proveniência dos pacotes
+        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2
+        with:
+          subject-path: |
+            ResetExplode.zip
+            ResetExplode-x86.zip
+            dist/ResetExplode.exe
+            dist32/ResetExplode-x86.exe
+            sbom.spdx.json
 
       - name: Atualizar release "latest"
         if: github.ref == 'refs/heads/main'
