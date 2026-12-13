@@ -1,0 +1,87 @@
+using System.Globalization;
+using Xunit;
+
+namespace ResetExplode.Tests;
+
+/// <summary>
+/// Instalador do SDK Corsair: parsing da release, escolha da DLL no zip,
+/// cabeçalho e assinante. Não baixa nada.
+/// </summary>
+public sealed class CorsairSdkInstallerTests
+{
+    public CorsairSdkInstallerTests() =>
+        Thread.CurrentThread.CurrentCulture = CultureInfo.InvariantCulture;
+
+    [Fact]
+    public void ParseRelease_OrdenaSdkAntesDoZipball()
+    {
+        string json = """
+            {"tag_name":"v4.0","zipball_url":"https://example.com/src.zip","assets":[
+              {"name":"docs.zip","browser_download_url":"https://example.com/docs.zip"},
+              {"name":"cue-sdk.zip","browser_download_url":"https://example.com/sdk.zip"},
+              {"name":"setup.exe","browser_download_url":"https://example.com/setup.exe"},
+              {"name":"inseguro.zip","browser_download_url":"http://example.com/x.zip"}]}
+            """;
+        var (tag, candidates) = CorsairSdkInstaller.ParseRelease(json);
+        Assert.Equal("v4.0", tag);
+        Assert.Equal(new[] { "cue-sdk.zip", "docs.zip", "código-fonte v4.0" },
+            candidates.Select(c => c.Name));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("não é json")]
+    [InlineData("[]")]
+    [InlineData("""{"tag_name":123,"assets":"x"}""")]
+    [InlineData("""{"assets":[42,{"name":1,"browser_download_url":2}]}""")]
+    public void ParseRelease_ToleraMalformado(string? json)
+    {
+        var (tag, candidates) = CorsairSdkInstaller.ParseRelease(json);
+        Assert.Equal("?", tag);
+        Assert.Empty(candidates);
+    }
+
+    [Fact]
+    public void SelectDllEntry_PrefereX64Redist()
+    {
+        var entries = new[]
+        {
+            "sdk/bin/x86/iCUESDK.x64_2019.dll",
+            "sdk/redist/x64/iCUESDK.x64_2019.dll",
+            "sdk/leiame.txt",
+        };
+        Assert.Equal("sdk/redist/x64/iCUESDK.x64_2019.dll",
+            CorsairSdkInstaller.SelectDllEntry(entries));
+        Assert.Equal("a/ICUESDK.X64_2019.DLL",
+            CorsairSdkInstaller.SelectDllEntry(new[] { "a/ICUESDK.X64_2019.DLL" }));
+        Assert.Null(CorsairSdkInstaller.SelectDllEntry(new[] { "a/outra.dll" }));
+        Assert.Null(CorsairSdkInstaller.SelectDllEntry(Array.Empty<string>()));
+    }
+
+    [Fact]
+    public void CheckDllHeader_TamanhoEMagic()
+    {
+        Assert.True(CorsairSdkInstaller.CheckDllHeader(100_000, new byte[] { (byte)'M', (byte)'Z' }));
+        Assert.False(CorsairSdkInstaller.CheckDllHeader(99_999, new byte[] { (byte)'M', (byte)'Z' }));
+        Assert.False(CorsairSdkInstaller.CheckDllHeader(200_000, new byte[] { (byte)'Z', (byte)'M' }));
+        Assert.False(CorsairSdkInstaller.CheckDllHeader(200_000, Array.Empty<byte>()));
+    }
+
+    [Theory]
+    [InlineData("CN=Corsair Memory, Inc., O=Corsair", true)]
+    [InlineData("CN=NotCorsair LLC", false)]
+    [InlineData("", false)]
+    [InlineData(null, false)]
+    public void SignerMatches_Palavra(string? signer, bool expected) =>
+        Assert.Equal(expected, CorsairSdkInstaller.SignerMatches(signer, "Corsair"));
+
+    [Fact]
+    public void FormatDownloadProgress_ComESemTotal()
+    {
+        Assert.Equal("Baixando sdk.zip… 1.0 de 2.0 MB",
+            CorsairSdkInstaller.FormatDownloadProgress("sdk.zip", 1_048_576, 2_097_152));
+        Assert.Equal("Baixando sdk.zip… 1.0 MB",
+            CorsairSdkInstaller.FormatDownloadProgress("sdk.zip", 1_048_576, 0));
+    }
+}
