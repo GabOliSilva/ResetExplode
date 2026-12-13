@@ -1,0 +1,48 @@
+namespace ResetExplode;
+
+/// <summary>
+/// Regras puras de falha do verificador de estabilidade de overclock, na
+/// ordem de prioridade do loop de stress. Sem UI, sensores nem registro de
+/// eventos: a janela coleta as leituras e pergunta se já falhou.
+/// Leitura ausente (null) ou NaN nunca dispara uma regra.
+/// </summary>
+internal static class OcStabilityRules
+{
+    /// <summary>Limite de segurança da CPU no teste (°C, inclusivo).</summary>
+    internal const float CpuLimitC = 95f;
+    /// <summary>Limite de segurança da GPU no teste (°C, inclusivo).</summary>
+    internal const float GpuLimitC = 88f;
+
+    /// <summary>Mensagem de falha por erros de hardware do Windows, ou null se nenhum.</summary>
+    internal static string? HardwareFailure(HardwareErrors errors) =>
+        errors.Total > 0
+            ? $"o Windows registrou {errors.Whea} erros WHEA e {errors.GpuResets} reinícios do driver de vídeo"
+            : null;
+
+    /// <summary>
+    /// Primeira falha encontrada, ou null para continuar o teste.
+    /// <paramref name="hardwareErrors"/> só vem preenchido quando a janela
+    /// fez a leitura periódica do registro de eventos; null = não lido agora.
+    /// </summary>
+    internal static string? EvaluateFailure(
+        bool cpu, bool gpu,
+        float? cpuTemp, float? gpuTemp,
+        int memoryErrors,
+        bool gpuBurnRunning, string? gpuBurnError,
+        HardwareErrors? hardwareErrors)
+    {
+        if (cpu && cpuTemp >= CpuLimitC)
+            return $"CPU chegou a {cpuTemp:0} °C (limite de segurança {CpuLimitC:0} °C)";
+        if (gpu && gpuTemp >= GpuLimitC)
+            return $"GPU chegou a {gpuTemp:0} °C (limite de segurança {GpuLimitC:0} °C)";
+        if (cpu && memoryErrors > 0)
+            return $"{memoryErrors} erros de memória (RAM/EXPO instável)";
+        if (gpu && !gpuBurnRunning)
+            return gpuBurnError != null
+                ? $"a GPU falhou ({gpuBurnError})"
+                : "a janela do teste de GPU foi fechada";
+        if (hardwareErrors != null)
+            return HardwareFailure(hardwareErrors);
+        return null;
+    }
+}
