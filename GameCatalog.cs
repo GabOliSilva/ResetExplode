@@ -76,12 +76,13 @@ public static class GameCatalog
         ("13700K", 108), ("13600K", 101), ("13400", 84), ("12900K", 98), ("12700K", 95), ("12600K", 90), ("12400", 78),
     };
 
-    public static double? GpuPerf(string gpuName) => Lookup(GpuIndex, gpuName) ?? Lookup(GpuIndex, ShortGpuName(gpuName));
-    public static double? CpuPerf(string cpuName) => Lookup(CpuIndex, cpuName);
+    public static double? GpuPerf(string? gpuName) => Lookup(GpuIndex, gpuName) ?? Lookup(GpuIndex, ShortGpuName(gpuName));
+    public static double? CpuPerf(string? cpuName) => Lookup(CpuIndex, cpuName);
 
     /// <summary>A chave mais longa contida no nome vence ("RTX 5070 Ti" antes de "RTX 5070").</summary>
-    private static double? Lookup((string Key, double Index)[] table, string name)
+    private static double? Lookup((string Key, double Index)[] table, string? name)
     {
+        if (string.IsNullOrWhiteSpace(name)) return null;
         var hit = table.Where(t => name.Contains(t.Key, StringComparison.OrdinalIgnoreCase))
                        .OrderByDescending(t => t.Key.Length).FirstOrDefault();
         return hit.Key == null ? null : hit.Index;
@@ -118,8 +119,9 @@ public static class GameCatalog
     }
 
     /// <summary>Nomes curtos como a API espera: "RTX 5070", "Ryzen 7 7700X".</summary>
-    public static string ShortGpuName(string name)
+    public static string ShortGpuName(string? name)
     {
+        if (string.IsNullOrWhiteSpace(name)) return "";
         string s = name.Replace("(TM)", "").Replace("(R)", "");
         foreach (var w in new[] { "NVIDIA", "GeForce", "AMD", "Intel" }) s = s.Replace(w, "");
         if (s.Contains("Radeon RX")) s = s.Replace("Radeon", "");             // "Radeon RX 9070 XT" → "RX 9070 XT"
@@ -128,8 +130,9 @@ public static class GameCatalog
         return s;                                                              // iGPU AMD fica "Radeon Graphics"
     }
 
-    public static string ShortCpuName(string name)
+    public static string ShortCpuName(string? name)
     {
+        if (string.IsNullOrWhiteSpace(name)) return "";
         string s = name.Replace("AMD", "").Replace("Intel(R)", "").Replace("(R)", "").Replace("(TM)", "").Replace("Core(TM)", "Core");
         int i = s.IndexOf("-Core", StringComparison.OrdinalIgnoreCase);
         if (i > 0) s = s[..s.LastIndexOf(' ', i)];       // "Ryzen 7 7700X 8-Core Processor" → "Ryzen 7 7700X"
@@ -140,3 +143,4 @@ public static class GameCatalog
         return string.Join(' ', s.Split(' ', StringSplitOptions.RemoveEmptyEntries));
     }
 }
+
