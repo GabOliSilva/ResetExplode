@@ -14,7 +14,6 @@ public partial class MainWindow
 {
     public sealed record DashComponent(string Icon, string Name, string Model, string Temp, string Load, string Clock, string Power, string Target);
     public sealed record DashRingItem(Brush Swatch, string Label, string Value);
-    public sealed record DashCheck(string Title, string Detail, bool Ok);
 
     private readonly record struct DashSample(float? CpuT, float? GpuT, float? CpuL, float? GpuL, float? CpuW, float? GpuW);
 
@@ -118,28 +117,13 @@ public partial class MainWindow
 
     private void UpdateDashScores()
     {
-        var runs = _settings.BenchRuns.Where(r => r.Multi != null).ToList();
-        if (runs.Count > 0)
-        {
-            DashScore.Text = $"{runs[0].Multi:N0}";
-            DashScoreSub.Text = $"pts · render multi-core · {runs[0].Date:dd/MM HH:mm}";
-            if (runs.Count > 1)
-            {
-                double d = runs[0].Multi!.Value - runs[1].Multi!.Value;
-                DashScoreDelta.Text = d >= 0 ? $"▲ {d:N0}" : $"▼ {-d:N0}";
-            }
-            else DashScoreDelta.Text = "";
-        }
-        else { DashScore.Text = "—"; DashScoreDelta.Text = ""; DashScoreSub.Text = "rode o RESET BENCH para ter uma nota"; }
-
-        string Last(string test) => _settings.BenchRecords.FirstOrDefault(r => r.Test == test)?.Summary.Split('·')[0].Trim() ?? "—";
-        var single = _settings.BenchRuns.FirstOrDefault(r => r.Single != null)?.Single;
-        DashScores.ItemsSource = new[]
-        {
-            new KeyValuePair<string, string>("Render single-core", single is double s ? $"{s:N0} pts" : "—"),
-            new KeyValuePair<string, string>("Cena de jogo (GPU)", Last("gpu")),
-            new KeyValuePair<string, string>("Simulação de jogo", Last("sim")),
-        };
+        var scores = DashSummaryPresentation.BuildScores(
+            _settings.BenchRuns, _settings.BenchRecords,
+            System.Globalization.CultureInfo.CurrentCulture);
+        DashScore.Text = scores.Score;
+        DashScoreSub.Text = scores.Subtitle;
+        DashScoreDelta.Text = scores.Delta;
+        DashScores.ItemsSource = scores.Rows;
         DashCpuName.Text = GameCatalog.ShortCpuName(_cpuName);
         DashGpuName.Text = _gpus.Count > 0 ? GameCatalog.ShortGpuName(_gpus[0].Name) : "—";
     }
@@ -298,40 +282,31 @@ public partial class MainWindow
     private void UpdateDashHealth()
     {
         _healthAt = DateTime.Now;
-        DashCheck Item(bool ok, string title, string okText, string badText) => new(title, ok ? okText : badText, ok);
 
-        var list = new List<DashCheck>();
-        if (_monitor.IsOpen) // enquanto detecta o hardware, ainda não dá para saber
+        // Enquanto detecta o hardware, ainda não dá para saber dos sensores.
+        SensorMonitor.CpuSensorProblem? sensorProblem = null;
+        string? sensorExplanation = null;
+        if (_monitor.IsOpen)
         {
-            var sensors = _monitor.DiagnoseCpuSensors();
-            list.Add(Item(sensors == SensorMonitor.CpuSensorProblem.None, "Sensores da CPU",
-                          "Temperatura e consumo disponíveis.", SensorMonitor.Explain(sensors).Split('.')[0] + "."));
+            sensorProblem = _monitor.DiagnoseCpuSensors();
+            sensorExplanation = SensorMonitor.Explain(sensorProblem.Value);
         }
 
         var errs = OcCheck.ErrorsSince(DateTime.Now.AddDays(-7));
-        list.Add(Item(errs.Error == null && errs.Total == 0, "Sem erros de hardware",
-                      "Nenhum WHEA ou reinício do driver de vídeo em 7 dias.",
-                      errs.Error != null ? "Não foi possível ler o registro do Windows."
-                                         : $"{errs.Whea} WHEA · {errs.GpuResets} reinícios do driver em 7 dias."));
-
         var gm = _tweaks.FirstOrDefault(t => t.Id == "gamemode");
         var dvr = _tweaks.FirstOrDefault(t => t.Id == "gamedvr");
         try { gm?.Refresh(); dvr?.Refresh(); } catch { }
-        if (gm != null) list.Add(Item(gm.IsOn, "Modo de Jogo ligado", "O Windows prioriza o jogo.", "Desligado: ligue em RESET OTIMIZA."));
-        if (dvr != null) list.Add(Item(dvr.IsOn, "Gravação em segundo plano desligada", "O Game Bar não grava o tempo todo.",
-                                       "O Game DVR está gravando: custa FPS."));
 
+        int? stuckCom = null;
         try
         {
             var (reserved, inUse) = UsbCleaner.ComStatus();
-            int stuck = reserved.Except(inUse).Count();
-            list.Add(Item(stuck == 0, "Portas COM livres", "Nenhum número COM preso.",
-                          $"{stuck} números presos por dispositivos antigos."));
+            stuckCom = reserved.Except(inUse).Count();
         }
         catch { }
 
-        _health = list;
+        _health = DashSummaryPresentation.BuildHealth(
+            sensorProblem, sensorExplanation, errs, gm?.IsOn, dvr?.IsOn, stuckCom);
         DashHealth.ItemsSource = _health;
     }
 }
-
