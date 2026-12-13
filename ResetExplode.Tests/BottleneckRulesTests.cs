@@ -17,7 +17,7 @@ public sealed class BottleneckRulesTests
     }
 
     [Theory]
-    [InlineData(97, Limiter.Vram)]
+    [InlineData(97.0, Limiter.Vram)]
     [InlineData(96.9, Limiter.Capped)]
     public void Classify_LimiarDeVram(double vramPct, Limiter expected)
     {
@@ -32,7 +32,7 @@ public sealed class BottleneckRulesTests
     }
 
     [Theory]
-    [InlineData(95, false, Limiter.Thermal)]
+    [InlineData(95f, false, Limiter.Thermal)]
     [InlineData(94.9f, false, Limiter.Capped)]
     [InlineData(null, true, Limiter.Thermal)]
     public void Classify_LimiteTermico(float? cpuTemp, bool gpuThermalCap, Limiter expected)
@@ -47,7 +47,7 @@ public sealed class BottleneckRulesTests
     }
 
     [Theory]
-    [InlineData(90, Limiter.Gpu)]
+    [InlineData(90f, Limiter.Gpu)]
     [InlineData(89.9f, Limiter.Capped)]
     public void Classify_LimiarDeGpu(float gpuLoad, Limiter expected)
     {
@@ -61,8 +61,8 @@ public sealed class BottleneckRulesTests
     }
 
     [Theory]
-    [InlineData(null, 85, Limiter.Cpu)]
-    [InlineData(85, null, Limiter.Cpu)]
+    [InlineData(null, 85f, Limiter.Cpu)]
+    [InlineData(85f, null, Limiter.Cpu)]
     [InlineData(84.9f, 84.9f, Limiter.Capped)]
     public void Classify_LimiarDeCpu(float? cpuTotal, float? cpuMaxCore, Limiter expected)
     {
@@ -70,7 +70,7 @@ public sealed class BottleneckRulesTests
     }
 
     [Theory]
-    [InlineData(92, Limiter.Ram)]
+    [InlineData(92f, Limiter.Ram)]
     [InlineData(91.9f, Limiter.Capped)]
     public void Classify_LimiarDeRam(float ramPct, Limiter expected)
     {
@@ -99,14 +99,14 @@ public sealed class BottleneckRulesTests
     }
 
     [Theory]
-    [InlineData(200, 100, "muito mais forte")]
-    [InlineData(180, 100, "um pouco à frente")] // 1.8 não é > 1.8
-    [InlineData(131, 100, "um pouco à frente")]
-    [InlineData(130, 100, "equilibrado")] // 1.3 não é > 1.3
-    [InlineData(70, 100, "equilibrado")] // 0.7 entra no >= 0.7
-    [InlineData(69, 100, "CPU mais forte")]
-    [InlineData(41, 100, "CPU mais forte")]
-    [InlineData(40, 100, "muito fraca")] // 0.4 não é > 0.4
+    [InlineData(200.0, 100.0, "muito mais forte")]
+    [InlineData(180.0, 100.0, "um pouco à frente")] // 1.8 não é > 1.8
+    [InlineData(131.0, 100.0, "um pouco à frente")]
+    [InlineData(130.0, 100.0, "equilibrado")] // 1.3 não é > 1.3
+    [InlineData(70.0, 100.0, "equilibrado")] // 0.7 entra no >= 0.7
+    [InlineData(69.0, 100.0, "CPU mais forte")]
+    [InlineData(41.0, 100.0, "CPU mais forte")]
+    [InlineData(40.0, 100.0, "muito fraca")] // 0.4 não é > 0.4
     public void Balance_FaixasNosLimiares(double gpuIdx, double cpuIdx, string trecho)
     {
         var (ratio, text) = BottleneckRules.Balance(gpuIdx, cpuIdx);
