@@ -10,9 +10,10 @@ serviço daquela ação.
 | Ação | Para onde | O que é enviado |
 |---|---|---|
 | Estimativa de FPS (com chave configurada por você) | `howmanyfps.com` | Modelo de CPU e GPU, jogo, resolução, upscaling e a sua chave da API. Respostas ficam em cache local por 7 dias. |
-| Teste de rede | `speed.cloudflare.com` | Tráfego de medição (download/upload) e ping; nenhum dado do PC além do necessário para a conexão. |
+| Teste de rede | `speed.cloudflare.com`, `www.cloudflare.com`, `1.1.1.1`, `8.8.8.8` e o seu roteador | Tráfego de medição (download/upload), ping para o roteador, para `1.1.1.1` (Cloudflare) e `8.8.8.8` (Google) e uma consulta DNS de `www.cloudflare.com` para medir o tempo de resolução; nenhum dado do PC além do necessário para a conexão. |
 | Verificar/baixar driver de GPU | `gfwsl.geforce.com`, `download.nvidia.com`, `international.download.nvidia.com`, `us.download.nvidia.com`, `www.amd.com`, `drivers.amd.com` | Modelo da GPU na consulta; o download é do instalador oficial, com assinatura conferida antes de abrir. |
 | Baixar o SDK da Corsair (com confirmação) | `api.github.com`, `github.com`, `objects.githubusercontent.com`, `release-assets.githubusercontent.com`, `codeload.github.com` | Consulta da release oficial e download do pacote (o GitHub redireciona o arquivo para um dos hosts de download listados; qualquer outro host é recusado); a DLL só é instalada com assinatura válida da Corsair. |
+| Drivers pelo Windows Update | Serviço Windows Update do próprio Windows (Microsoft) | A busca/instalação é feita pelo serviço do Windows, como na tela de Configurações; o programa só pede a lista de drivers e a instalação dos que você escolher. |
 | Instalar apps / PawnIO | winget (Microsoft) | O identificador do pacote escolhido; o winget baixa do fabricante e confere o arquivo. |
 | Páginas oficiais (drivers, suporte, OpenRGB) | Sites dos fabricantes (`www.nvidia.com`, `www.amd.com`, `www.intel.com`, `www.asus.com`, `www.msi.com`, `www.gigabyte.com`, `www.asrock.com`, `www.dell.com`, `support.lenovo.com`, `support.hp.com`, `www.acer.com`, `www.wch-ic.com`, `www.silabs.com`, `ftdichip.com`, `www.prolific.com.tw`, `www.arduino.cc`, `openrgb.org`) | Só abre o navegador no endereço oficial; nada é enviado pelo programa. |
 | Iluminação Razer/OpenRGB | `localhost` (seu próprio PC) | Comandos de cor para o Razer Synapse/OpenRGB locais; não sai da máquina. |
@@ -23,7 +24,7 @@ identificadores próprios a essas consultas.
 
 ## Dados que ficam no seu PC
 
-Tudo fica em `%AppData%\ResetExplode` (pasta do seu usuário):
+Os dados do programa ficam em `%AppData%\ResetExplode` (pasta do seu usuário):
 
 - `settings.json` — preferências, perfis de jogo, resultados de benchmark,
   backups para desfazer ajustes/inicialização e a chave da API HowManyFPS
@@ -36,9 +37,20 @@ Tudo fica em `%AppData%\ResetExplode` (pasta do seu usuário):
 - `iCUESDK.x64_2019.dll` — somente se você baixar o SDK da Corsair.
 
 Cópias `.bak` e `.corrompido-*` podem existir ao lado de `settings.json` e
-`history.json` para recuperação. Para apagar tudo, feche o programa e
+`history.json` para recuperação. Para apagar esses dados, feche o programa e
 exclua a pasta `%AppData%\ResetExplode` — o programa recria o necessário
 na próxima abertura, com os padrões.
+
+Fora dessa pasta, só o que você pedir explicitamente:
+
+- **Backup de drivers** — exportado para `Documentos\ResetExplode-Drivers`
+  (pasta com data/hora), para você guardar ou apagar quando quiser.
+- **Benchmarks** — arquivos temporários de medição: `ResetExplodeBench` na
+  unidade escolhida para o teste de disco e no `%TEMP%` para o teste de
+  memória; são apagados ao fim do teste. Downloads temporários de driver/SDK
+  também usam pastas `ResetExplode-*` no `%TEMP%` durante a instalação.
+- **Exportações** — relatório e histórico exportados vão para onde você
+  mandar salvar, e só existem se você exportar.
 
 ## Relatório exportado
 
