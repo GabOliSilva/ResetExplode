@@ -1,9 +1,9 @@
-﻿using System.Runtime.InteropServices;
+using System.Runtime.InteropServices;
 using System.Text;
 
 namespace ResetExplode;
 
-/// <summary>P/Invoke mínimo da NVML (nvml.dll, instalada junto com o driver NVIDIA).</summary>
+/// <summary>P/Invoke mínimo e somente leitura da NVML (nvml.dll, instalada junto com o driver NVIDIA). I-3.</summary>
 internal static class Nvml
 {
     private const string Dll = "nvml.dll";
@@ -50,9 +50,6 @@ internal static class Nvml
     [DllImport(Dll)] private static extern int nvmlDeviceGetEncoderUtilization(IntPtr device, out uint util, out uint periodUs);
     [DllImport(Dll)] private static extern int nvmlDeviceGetDecoderUtilization(IntPtr device, out uint util, out uint periodUs);
     [DllImport(Dll)] private static extern int nvmlDeviceGetUtilizationRates(IntPtr device, out Utilization util);
-    [DllImport(Dll)] private static extern int nvmlDeviceSetPowerManagementLimit(IntPtr device, uint mw);
-    [DllImport(Dll)] private static extern int nvmlDeviceSetGpuLockedClocks(IntPtr device, uint minMhz, uint maxMhz);
-    [DllImport(Dll)] private static extern int nvmlDeviceResetGpuLockedClocks(IntPtr device);
 
     private static bool? _ok;
 
@@ -74,28 +71,9 @@ internal static class Nvml
         catch (EntryPointNotFoundException) { return false; }
     }
 
-    // ---- Escrita (RESET OC): exige administrador e só vale até reiniciar o PC ----
-
-    /// <summary>Traduz o código de retorno da NVML; null = sucesso.</summary>
-    public static string? Explain(int code) => code switch
-    {
-        0 => null,
-        3 => "o driver não permite este ajuste nesta placa",
-        4 => "sem permissão (abra o RESET EXPLODE como administrador)",
-        2 => "valor fora da faixa aceita",
-        _ => $"erro NVML {code}"
-    };
-
-    public static int SetPowerLimitMw(IntPtr h, uint mw) => Raw(() => nvmlDeviceSetPowerManagementLimit(h, mw));
-    public static int LockGpuClocks(IntPtr h, uint min, uint max) => Raw(() => nvmlDeviceSetGpuLockedClocks(h, min, max));
-    public static int ResetGpuClocks(IntPtr h) => Raw(() => nvmlDeviceResetGpuLockedClocks(h));
-
-    private static int Raw(Func<int> f)
-    {
-        try { return f(); }
-        catch (DllNotFoundException) { return 999; }
-        catch (EntryPointNotFoundException) { return 3; }
-    }
+    // NVML somente leitura (invariante I-3): nenhuma API de escrita de hardware
+    // (limite de energia, clocks travados etc.) é declarada neste projeto.
+    // Sem declaração, não há chamador possível; reintroduzir exige ADR formal.
 
     public static List<(IntPtr Handle, PciInfo Pci)> Devices()
     {
