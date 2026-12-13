@@ -1,4 +1,4 @@
-using System.Runtime.InteropServices;
+﻿using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows;
 
@@ -16,9 +16,34 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        // Contenção de falhas: exceção inesperada na interface ou em tarefa
+        // de fundo é registrada e o programa continua aberto, em vez de
+        // fechar sem explicação (visto em validação no PC).
+        DispatcherUnhandledException += (_, args) =>
+        {
+            AppLog.Error("interface", "Falha inesperada contida; o programa continua aberto.", args.Exception);
+            args.Handled = true;
+        };
+        System.Threading.Tasks.TaskScheduler.UnobservedTaskException += (_, args) =>
+        {
+            AppLog.Error("tarefa", "Falha inesperada em tarefa de fundo contida.", args.Exception);
+            args.SetObserved();
+        };
+
+        // Só o token tipado da lista fechada vira contexto; qualquer outro argumento é ignorado.
+        AdminAction? pending = Privilege.ParseRelaunchAction(e.Args);
+
         bool first;
         try { _single = new Mutex(true, @"Local\ResetExplode.SingleInstance", out first); }
         catch (UnauthorizedAccessException) { first = false; } // criado por outra instância com outro nível de permissão
+
+        if (!first && pending != null && _single != null)
+        {
+            // Relançamento elevado: a instância antiga ainda está fechando.
+            // Esperar o mutex liberar em vez de sair e deixar o app fechado.
+            try { first = _single.WaitOne(TimeSpan.FromSeconds(10)); }
+            catch (AbandonedMutexException) { first = true; }
+        }
 
         if (!first)
         {
@@ -32,8 +57,6 @@ public partial class App : Application
             return;
         }
         base.OnStartup(e);
-        // Só o token tipado da lista fechada vira contexto; qualquer outro argumento é ignorado.
-        AdminAction? pending = Privilege.ParseRelaunchAction(e.Args);
         new MainWindow(pending).Show();
     }
 }
