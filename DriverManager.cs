@@ -116,11 +116,8 @@ public static class DriverManager
 
     private static string? Str(ManagementBaseObject o, string p) => o[p]?.ToString()?.Trim();
 
-    private static string WmiDate(string? s)
-    {
-        try { if (!string.IsNullOrEmpty(s)) return ManagementDateTimeConverter.ToDateTime(s).ToString("dd/MM/yyyy"); } catch { }
-        return "—";
-    }
+    // Data WMI: helper único em SystemInfoCollector (antes duplicado aqui).
+    private static string WmiDate(string? s) => SystemInfoCollector.WmiDate(s);
 
     /// <summary>Drivers instalados (sem os genéricos da Microsoft, exceto vídeo, rede e áudio).</summary>
     public static List<DriverRow> Inventory()
