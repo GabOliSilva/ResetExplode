@@ -1,0 +1,125 @@
+using Xunit;
+
+namespace ResetExplode.Tests;
+
+/// <summary>
+/// Drivers: comparação de versões, filtro do inventário, detecção de GPU,
+/// páginas AMD/NVIDIA/placa-mãe e resultado do Windows Update. Sem WMI/rede.
+/// </summary>
+public sealed class DriverManagerTests
+{
+    [Theory]
+    [InlineData("546.10", "546.9", 1)]
+    [InlineData("566.36", "566.36", 0)]
+    [InlineData("24.10.1", "24.9.2", 1)]
+    [InlineData("24.9.2", "24.10.1", -1)]
+    [InlineData("", "1.0", -1)]
+    [InlineData(null, null, 0)]
+    [InlineData("abc", "1.0", -1)]
+    [InlineData("1.0.0", "1.0", 0)]
+    public void CompareVersions_PorPartesNumericas(string? a, string? b, int expected) =>
+        Assert.Equal(expected, Math.Sign(GpuDriverStatus.CompareVersions(a, b)));
+
+    [Fact]
+    public void UpdateAvailable_SoNvidiaComVersaoMaior()
+    {
+        var g = new GpuDriverStatus { Vendor = "NVIDIA", Installed = "546.9", Latest = "546.10", DownloadUrl = "https://x" };
+        Assert.True(g.UpdateAvailable);
+        Assert.True(g.CanAutoInstall);
+        g.Vendor = "AMD";
+        Assert.False(g.UpdateAvailable);
+        Assert.True(g.CanAutoInstall);
+        g.Latest = null!;
+        Assert.False(g.UpdateAvailable);
+        g.DownloadUrl = null!;
+        Assert.False(g.CanAutoInstall);
+    }
+
+    [Theory]
+    [InlineData("31.0.15.4601", "546.01")]
+    [InlineData("32.0.15.6636", "566.36")]
+    [InlineData("", "")]
+    [InlineData(null, "")]
+    [InlineData("1.2.3", "1.2.3")]
+    [InlineData("a.b.cdef.g", "a.b.cdef.g")]
+    public void NvidiaFriendly_ConverteVersaoWmi(string? input, string expected) =>
+        Assert.Equal(expected, DriverManager.NvidiaFriendly(input));
+
+    [Theory]
+    [InlineData("GPU", "DISPLAY", "Microsoft", true)]
+    [InlineData("Rede", "net", "Microsoft", true)]
+    [InlineData("Chipset", "SYSTEM", "Microsoft", false)]
+    [InlineData("Chipset", "SYSTEM", "AMD", true)]
+    [InlineData("Algo", "Display", "NVIDIA", true)]
+    [InlineData("", "DISPLAY", "NVIDIA", false)]
+    [InlineData("Algo", "PRINTER", "HP", false)]
+    [InlineData(null, null, null, false)]
+    public void ShouldInclude_ClassesEGenericos(string? name, string? cls, string? maker, bool expected) =>
+        Assert.Equal(expected, DriverManager.ShouldInclude(name, cls, maker));
+
+    [Theory]
+    [InlineData("NVIDIA GeForce RTX 4070", "NVIDIA")]
+    [InlineData("AMD Radeon RX 7800 XT", "AMD")]
+    [InlineData("Advanced Micro Devices", "AMD")]
+    [InlineData("Intel UHD Graphics", "Intel")]
+    [InlineData("Outra", "")]
+    [InlineData(null, "")]
+    public void DetectVendor_PorNome(string? input, string expected) =>
+        Assert.Equal(expected, DriverManager.DetectVendor(input));
+
+    [Fact]
+    public void AmdSupportPage_Modelos()
+    {
+        Assert.Contains("amd-radeon-rx-7900-xtx.html", DriverManager.AmdSupportPage("AMD Radeon RX 7900 XTX"));
+        Assert.Contains("radeon-rx-7000-series", DriverManager.AmdSupportPage("RX 7600"));
+        Assert.Contains("amd-radeon-rx-6800-xt.html", DriverManager.AmdSupportPage("rx 6800 xt"));
+        Assert.Null(DriverManager.AmdSupportPage("RX 12345"));
+        Assert.Null(DriverManager.AmdSupportPage("GeForce RTX 4070"));
+        Assert.Null(DriverManager.AmdSupportPage(null));
+    }
+
+    [Fact]
+    public void ExtractAmdInstaller_PrefereWin11()
+    {
+        string html = """<a href="https://drivers.amd.com/drivers/amd-software-win10.exe">a</a>
+                        <a href="https://drivers.amd.com/drivers/amd-software-adrenalin-edition-24.10.1-win11.exe">b</a>""";
+        string? url = DriverManager.ExtractAmdInstaller(html);
+        Assert.Contains("win11", url);
+        Assert.Equal("24.10.1", DriverManager.AmdVersionFromUrl(url));
+        Assert.Null(DriverManager.ExtractAmdInstaller("<p>sem link</p>"));
+        Assert.Null(DriverManager.ExtractAmdInstaller(null));
+        Assert.Equal("", DriverManager.AmdVersionFromUrl(null));
+    }
+
+    [Theory]
+    [InlineData("NVIDIA GeForce RTX 4070 Laptop GPU", "RTX 40 Series", true)]
+    [InlineData("GeForce GTX 1660 Ti", "16 Series", false)]
+    [InlineData("GeForce GTX 1080", "10 Series", false)]
+    [InlineData("GeForce GT 1030", "10 Series", false)]
+    [InlineData("Radeon RX 7800", null, false)]
+    [InlineData(null, null, false)]
+    public void NvidiaSeriesEMobile(string? name, string? series, bool mobile)
+    {
+        Assert.Equal(series, DriverManager.NvidiaSeries(name));
+        Assert.Equal(mobile, DriverManager.IsMobileGpu(name));
+    }
+
+    [Fact]
+    public void ClassifyBoard_Marcas()
+    {
+        Assert.Equal("ASUS", DriverManager.ClassifyBoard("ASUSTeK COMPUTER INC.", "", "ROG STRIX", "").Brand);
+        var msi = DriverManager.ClassifyBoard("Micro-Star International", "", "MAG B650 TOMAHAWK", "");
+        Assert.Equal("MSI", msi.Brand);
+        Assert.Contains("MAG%20B650", msi.SupportUrl);
+        Assert.Equal("HP", DriverManager.ClassifyBoard("", "HP", "Default string", "EliteDesk").Brand);
+        Assert.Equal("", DriverManager.ClassifyBoard("CHPC", "", "X", "").Brand);
+        Assert.Equal("", DriverManager.ClassifyBoard(null, null, null, null).Brand);
+    }
+
+    [Theory]
+    [InlineData(2, false, "Instalação concluída.")]
+    [InlineData(3, true, "Instalação concluída. Reinicie o PC para finalizar.")]
+    [InlineData(4, false, "Instalação terminou com código 4.")]
+    public void FormatWuResult_Codigos(int code, bool reboot, string expected) =>
+        Assert.Equal(expected, DriverManager.FormatWuResult(code, reboot));
+}
