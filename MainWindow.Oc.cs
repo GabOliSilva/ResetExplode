@@ -12,6 +12,7 @@ public partial class MainWindow
     private uint? _ocPendingCap;
     private CancellationTokenSource? _ocCts;
     private bool _ocRunning;
+    private int _ocMilestone;
 
     private nint OcGpu
     {
@@ -137,6 +138,7 @@ public partial class MainWindow
         _ocCts = new CancellationTokenSource();
         CancellationToken ct = _ocCts.Token;
         _ocRunning = true;
+        _ocMilestone = 0;
         SetActionState(BtnOcCheck, true, "INICIAR VERIFICAÇÃO", "INICIAR VERIFICAÇÃO de estabilidade", "CANCELAR", "CANCELAR verificação de estabilidade");
         BtnOcCheck.Style = (Style)FindResource("OutlineButton");
         OcVerdictCard.Visibility = Visibility.Collapsed;
@@ -209,6 +211,7 @@ public partial class MainWindow
                     stats.Add(cpu, gpu, cpuTemperature, num,
                               _monitor.CpuPower, MainGpuPower());
                     OcProgress.Value = AccessibleProgress.Percent(OcPresentation.ProgressRatio(sw.Elapsed, duration));
+                    AnnounceProgress("Verificação de estabilidade", OcPresentation.ProgressRatio(sw.Elapsed, duration), ref _ocMilestone);
                     OcStatus.Text = OcPresentation.StressStatus(cpu, gpu, sw.Elapsed, duration,
                         stats.MaxCpu, stats.MaxGpu,
                         System.Globalization.CultureInfo.CurrentCulture);
@@ -239,6 +242,7 @@ public partial class MainWindow
         if (ct.IsCancellationRequested && fail == null)
         {
             OcStatus.Text = "Verificação cancelada.";
+            AnnounceTerminal("Verificação de estabilidade cancelada.");
             return;
         }
         HardwareErrors hardwareErrors2 = OcCheck.ErrorsSince(start);
@@ -258,6 +262,7 @@ public partial class MainWindow
             hardwareErrors2, culture);
         OcResult.Foreground = (flag4 ? Fg : Ink);
         OcVerdictCard.Visibility = Visibility.Visible;
+        AnnounceTerminal(OcVerdict.Text + " " + OcVerdictWhy.Text);
         string summary = OcPresentation.Summary(flag4, label, cpuScore, gpuScore, culture);
         _settings.BenchRecords.Insert(0, new BenchRecord(
             DateTime.Now, "oc", OcPresentation.RecordScore(flag4), summary));

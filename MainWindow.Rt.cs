@@ -7,6 +7,7 @@ namespace ResetExplode;
 public partial class MainWindow
 {
     private GpuRtBench? _rtBench;
+    private int _rtMilestone;
 
     private static string PresetName(string p) => BenchHistoryPresentation.RtPresetName(p);
 
@@ -37,6 +38,7 @@ public partial class MainWindow
         };
         var bench = _rtBench;
         SetGameBenchRunning(BtnRtBench, true);
+        _rtMilestone = 0;
         RtResult.ItemsSource = null;
         RtVerdict.Text = "";
         var timer = new DispatcherTimer(TimeSpan.FromMilliseconds(250), DispatcherPriority.Normal, (_, _) =>
@@ -45,6 +47,7 @@ public partial class MainWindow
             RtFpsNow.Text = RtPresentation.FpsNow(bench.CurrentFps, culture);
             RtPhase.Text = RtPresentation.PhaseText(bench.Phase);
             RtProgress.Value = AccessibleProgress.Percent(bench.Progress);
+            AnnounceProgress("Benchmark de ray tracing", bench.Progress, ref _rtMilestone);
             RtStatus.Text = RtPresentation.RunningStatus(size.Width, size.Height, preset, bench.Progress, culture);
         }, Dispatcher);
         timer.Start();
@@ -65,12 +68,14 @@ public partial class MainWindow
         if (r == null)
         {
             RtStatus.Text = RtPresentation.FailureText(bench.Cancelled, bench.Error);
+            AnnounceTerminal(RtStatus.Text);
             return;
         }
         string driver = await Task.Run(() => DriverVersionOf(r.Adapter));
         var culture = System.Globalization.CultureInfo.CurrentCulture;
         RtStatus.Text = RtPresentation.CompletedText(r.Adapter, driver);
         RtVerdict.Text = RtPresentation.Verdict(r, culture);
+        AnnounceTerminal("Benchmark de ray tracing concluído. " + RtVerdict.Text);
         RtResult.ItemsSource = RtPresentation.Rows(r, culture);
         SaveBenchRecord(RtPresentation.HistoryKey(r), r.Score, RtPresentation.HistorySummary(r, culture));
     }
