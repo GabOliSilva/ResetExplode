@@ -70,10 +70,12 @@ public static class GpuSpecDb
         ["RDNA 2"] = "FSR · Ray Accelerators 1ª ger.",
     };
 
-    public static GpuSpec? Find(string vendorId, string deviceId, string name)
+    public static GpuSpec? Find(string vendorId, string deviceId, string? name)
     {
         if (!Db.TryGetValue($"{vendorId}:{deviceId}", out var specs)) return null;
-        return specs.FirstOrDefault(s => s.NameMatch != null && name.Contains(s.NameMatch, StringComparison.OrdinalIgnoreCase))
+        // Nome ausente não pode derrubar a consulta: sem desempate, vale a primeira variante.
+        return specs.FirstOrDefault(s => s.NameMatch != null && name != null &&
+                                         name.Contains(s.NameMatch, StringComparison.OrdinalIgnoreCase))
                ?? specs[0];
     }
 
