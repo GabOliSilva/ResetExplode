@@ -9,7 +9,6 @@ namespace ResetExplode;
 public partial class MainWindow
 {
 
-    private uint? _ocPendingCap;
     private CancellationTokenSource? _ocCts;
     private bool _ocRunning;
     private int _ocMilestone;
@@ -39,34 +38,27 @@ public partial class MainWindow
         if (ocGpu == IntPtr.Zero)
         {
             OcGpuState.Text = OcPresentation.NoNvidiaText;
-            Slider ocPower = OcPower;
-            bool isEnabled = (BtnOcApply.IsEnabled = false);
-            ocPower.IsEnabled = isEnabled;
+            BtnOcApply.IsEnabled = false;
+            OcPower.IsEnabled = false;
         }
         else
         {
-            (uint, uint)? tuple = Nvml.PowerConstraintsMw(ocGpu);
-            if (tuple.HasValue)
+            if (Nvml.PowerConstraintsMw(ocGpu) is { } limits)
             {
-                (uint, uint) valueOrDefault = tuple.GetValueOrDefault();
-                OcPower.Minimum = (double)valueOrDefault.Item1 / 1000.0;
-                OcPower.Maximum = (double)valueOrDefault.Item2 / 1000.0;
+                OcPower.Minimum = limits.Item1 / 1000.0;
+                OcPower.Maximum = limits.Item2 / 1000.0;
             }
-            uint? num = Nvml.PowerLimitMw(ocGpu);
-            if (num.HasValue)
-            {
-                uint valueOrDefault2 = num.GetValueOrDefault();
-                OcPower.Value = (double)valueOrDefault2 / 1000.0;
-            }
+            if (Nvml.PowerLimitMw(ocGpu) is { } powerLimit)
+                OcPower.Value = powerLimit / 1000.0;
             uint maxClock = Nvml.MaxClock(ocGpu, 0).GetValueOrDefault(3000u);
             foreach (var (label, cap) in OcPresentation.ClockPresets(maxClock))
-                Chip(label, cap, on: cap == null);
+                Chip(label, on: cap == null);
             UpdateOcGpuState();
         }
         BuildOcGuide();
         UpdateOcHistory();
         UpdateRecentErrors();
-        void Chip(string label, uint? cap, bool on)
+        void Chip(string label, bool on)
         {
             RadioButton radioButton = new RadioButton
             {
@@ -75,10 +67,8 @@ public partial class MainWindow
                 Style = (Style)FindResource("Chip"),
                 IsChecked = on
             };
-            radioButton.Checked += delegate
-            {
-                _ocPendingCap = cap;
-            };
+            // Painel contido/desativado: chip é só seleção visual até existir
+            // arquitetura segura de aplicação; nenhum teto pendente é guardado.
             OcClockPanel.Children.Add(radioButton);
         }
     }
