@@ -313,35 +313,13 @@ public partial class MainWindow
                     }
                     OcProgress.ScaleX = sw.Elapsed / duration;
                     OcStatus.Text = $"Stress {((cpu && gpu) ? "CPU + RAM + GPU" : (cpu ? "CPU + RAM" : "GPU"))} · {sw.Elapsed:mm\\:ss} de {duration:mm\\:ss} · máx. CPU {((maxCpu > 0f) ? $"{maxCpu:0} °C" : "—")} · máx. GPU {((maxGpu > 0f) ? $"{maxGpu:0} °C" : "—")}";
-                    if (cpu && cpuTemperature >= 95f)
-                    {
-                        fail = $"CPU chegou a {cpuTemperature:0} °C (limite de segurança 95 °C)";
-                        break;
-                    }
-                    if (gpu && num >= 88f)
-                    {
-                        fail = $"GPU chegou a {num:0} °C (limite de segurança 88 °C)";
-                        break;
-                    }
-                    if (cpu && stress.MemoryErrors > 0)
-                    {
-                        fail = $"{stress.MemoryErrors} erros de memória (RAM/EXPO instável)";
-                        break;
-                    }
-                    if (gpu && !burn.Running)
-                    {
-                        fail = ((burn.Error != null) ? ("a GPU falhou (" + burn.Error + ")") : "a janela do teste de GPU foi fechada");
-                        break;
-                    }
-                    if ((int)sw.Elapsed.TotalSeconds % 5 == 0)
-                    {
-                        HardwareErrors hardwareErrors = OcCheck.ErrorsSince(start);
-                        if (hardwareErrors.Total > 0)
-                        {
-                            fail = $"o Windows registrou {hardwareErrors.Whea} erros WHEA e {hardwareErrors.GpuResets} reinícios do driver de vídeo";
-                            break;
-                        }
-                    }
+                    // Erros de hardware só são lidos a cada 5 s (registro de eventos é caro).
+                    HardwareErrors? hardwareErrors = (int)sw.Elapsed.TotalSeconds % 5 == 0
+                        ? OcCheck.ErrorsSince(start) : null;
+                    fail = OcStabilityRules.EvaluateFailure(
+                        cpu, gpu, cpuTemperature, num, stress.MemoryErrors,
+                        burn.Running, burn.Error, hardwareErrors);
+                    if (fail != null) break;
                 }
             }
         }
@@ -367,10 +345,8 @@ public partial class MainWindow
             return;
         }
         HardwareErrors hardwareErrors2 = OcCheck.ErrorsSince(start);
-        if (fail == null && hardwareErrors2.Total > 0)
-        {
-            fail = $"o Windows registrou {hardwareErrors2.Whea} erros WHEA e {hardwareErrors2.GpuResets} reinícios do driver de vídeo";
-        }
+        if (fail == null)
+            fail = OcStabilityRules.HardwareFailure(hardwareErrors2);
         bool flag4 = fail == null;
         OcStatus.Text = $"Concluído em {DateTime.Now - start:mm\\:ss}.";
         OcVerdict.Text = (flag4 ? "ESTÁVEL" : "INSTÁVEL");
