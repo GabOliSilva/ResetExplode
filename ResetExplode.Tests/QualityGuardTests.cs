@@ -129,4 +129,22 @@ public sealed class QualityGuardTests
         foreach (var (arquivo, trecho) in esperados)
             Assert.Contains(trecho, File.ReadAllText(Path.Combine(raiz, arquivo)));
     }
+
+    [Fact]
+    public void FalhaDeBenchNaoViraSucesso_EOcNaoPrendeUi()
+    {
+        // Bench de CPU: catch genérico precisa marcar falha e retornar
+        // antes de gravar sucesso no histórico. OC: catch genérico com
+        // log, senão a exceção prende botão/painéis até reiniciar.
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string janela = File.ReadAllText(Path.Combine(raiz, "MainWindow.xaml.cs"));
+        int marca = janela.IndexOf("failed = true;", StringComparison.Ordinal);
+        int retorno = janela.IndexOf("if (failed)", StringComparison.Ordinal);
+        int historico = janela.IndexOf("History.RecordSafe(\"benchmark\"", StringComparison.Ordinal);
+        Assert.True(marca >= 0 && retorno > marca && historico > retorno,
+            "falha do bench de CPU precisa retornar antes do histórico de sucesso");
+        string oc = File.ReadAllText(Path.Combine(raiz, "MainWindow.Oc.cs"));
+        Assert.Contains("Verificação de estabilidade falhou.", oc);
+        Assert.Contains("Falha ao ler erros de hardware após a verificação.", oc);
+    }
 }

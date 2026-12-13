@@ -837,6 +837,7 @@ public partial class MainWindow : Window
         _benchTimer.Start();
 
         double? mt = null, st = null;
+        bool failed = false;
         try
         {
             if (plan.RunMulti)
@@ -862,6 +863,7 @@ public partial class MainWindow : Window
             // Sem isto, falha fora do cancelamento deixava painéis
             // desabilitados e o timer vivo (a restauração abaixo roda
             // porque o catch não relança).
+            failed = true;
             AppLog.Warn("bench", "Benchmark de CPU falhou.", ex);
             BenchHint.Text = "Falhou: " + ex.Message;
             AnnounceTerminal("Benchmark de CPU falhou: " + ex.Message);
@@ -877,6 +879,13 @@ public partial class MainWindow : Window
         BenchBuckets.Children.Clear();
 
         var total = DateTime.Now - _benchStart;
+        if (failed)
+        {
+            // Falha não é conclusão: sem status de sucesso, sem nota no
+            // histórico e sem métrica parcial gravada como medida.
+            BenchStatus.Text = "Falhou";
+            return;
+        }
         if (cancelled)
         {
             BenchStatus.Text = "Cancelado";

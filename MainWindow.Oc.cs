@@ -221,6 +221,13 @@ public partial class MainWindow
         catch (OperationCanceledException)
         {
         }
+        catch (Exception ex)
+        {
+            // Sem catch genérico, a exceção escapava do manipulador e a
+            // frente ficava presa (botão em CANCELAR, painéis travados).
+            AppLog.Warn("oc", "Verificação de estabilidade falhou.", ex);
+            fail ??= ex.Message;
+        }
         finally
         {
             stress.Stop();
@@ -238,7 +245,13 @@ public partial class MainWindow
             AnnounceTerminal("Verificação de estabilidade cancelada.");
             return;
         }
-        HardwareErrors hardwareErrors2 = OcCheck.ErrorsSince(start);
+        HardwareErrors hardwareErrors2;
+        try { hardwareErrors2 = OcCheck.ErrorsSince(start); }
+        catch (Exception ex)
+        {
+            AppLog.Warn("oc", "Falha ao ler erros de hardware após a verificação.", ex);
+            hardwareErrors2 = new HardwareErrors(0, 0, null, ex.Message);
+        }
         if (fail == null)
             fail = OcStabilityRules.HardwareFailure(hardwareErrors2);
         bool flag4 = fail == null;
