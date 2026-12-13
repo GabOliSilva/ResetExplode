@@ -377,12 +377,35 @@ jobs:
           $nomesSbom = @($sbom.packages | ForEach-Object { $_.name })
           $temRuntime = @($nomesSbom | Where-Object { $_ -like "runtimepack.Microsoft.NETCore.App.*" }).Count -gt 0 -and
             @($nomesSbom | Where-Object { $_ -like "runtimepack.Microsoft.WindowsDesktop.App.*" }).Count -gt 0
+          # Unicidade tambem nos arquivos e entre pacotes+arquivos, formato
+          # dos checksums e campos minimos de cada pacote NuGet.
+          $idsArquivosUnicos = @($idsArquivos | Select-Object -Unique)
+          $idsTodosUnicos = @($idsTodos | Select-Object -Unique)
+          $checksumsRuins = @()
+          foreach ($pacote in @($sbom.packages)) {
+            if (-not $pacote.downloadLocation -or -not $pacote.versionInfo) { $checksumsRuins += $pacote.name; continue }
+            if ($pacote.downloadLocation -like "https://api.nuget.org/*") {
+              $purl = @($pacote.externalRefs | Where-Object { $_.referenceType -eq "purl" })
+              $sha512 = @($pacote.checksums | Where-Object {
+                $_.algorithm -eq "SHA512" -and $_.checksumValue -match "^[0-9a-f]{128}$" })
+              if ($purl.Count -ne 1 -or $sha512.Count -ne 1) { $checksumsRuins += $pacote.name }
+            }
+          }
+          foreach ($arquivoSbom in @($sbom.files)) {
+            $sha256 = @($arquivoSbom.checksums | Where-Object {
+              $_.algorithm -eq "SHA256" -and $_.checksumValue -match "^[0-9a-f]{64}$" })
+            if (-not $arquivoSbom.fileName -or $sha256.Count -ne 1) { $checksumsRuins += $arquivoSbom.SPDXID }
+          }
           if ($idsArquivos.Count -lt 41 -or -not $temRuntime -or
               $sbom.spdxVersion -ne "SPDX-2.3" -or @($sbom.packages).Count -le 1 -or
               $idsUnicos.Count -ne $idsSbom.Count -or
+              $idsArquivosUnicos.Count -ne $idsArquivos.Count -or
+              $idsTodosUnicos.Count -ne $idsTodos.Count -or
+              $checksumsRuins.Count -gt 0 -or
+              $sbom.documentNamespace -notlike "https://github.com/GabOliSilva/ResetExplode/sbom/*" -or
               @($sbom.hasDescribes) -notcontains "SPDXRef-Package-RESET-EXPLODE" -or
               $refsQuebradas.Count -gt 0) {
-            Write-Host "::error title=SBOM invalido::sbom.spdx.json sem drivers embutidos, sem runtime, sem SPDX-2.3, com SPDXID duplicado, sem pacote-raiz ou com relacao quebrada"
+            Write-Host "::error title=SBOM invalido::sbom.spdx.json sem drivers embutidos, sem runtime, sem SPDX-2.3, com SPDXID duplicado, checksum/campo invalido ($($checksumsRuins -join ', ')), namespace divergente, sem pacote-raiz ou com relacao quebrada"
             exit 1
           }
           Write-Host "Pacotes, hashes, arquiteturas, versoes e SBOM conferidos." 
