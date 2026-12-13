@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -78,5 +78,29 @@ public sealed class DiskSurfaceScanTests
         DiskSurfaceScan.AddBadRange(many, 499 * 8192L + 4096, 4096);
         Assert.Equal(500, many.Count);
         Assert.Equal(8192, many[^1].Item2);
+    }
+
+    [Fact]
+    public void ReadFully_LeituraCurtaRepeteAteCompletar()
+    {
+        var pedacos = new Queue<int>(new[] { 3, 2, 5 });
+        byte[] buffer = new byte[10];
+        int lidos = DiskSurfaceScan.ReadFully(destino =>
+        {
+            int n = Math.Min(pedacos.Dequeue(), destino.Length);
+            destino[..n].Fill(7);
+            return n;
+        }, buffer);
+        Assert.Equal(10, lidos);
+        Assert.All(buffer, b => Assert.Equal(7, b));
+    }
+
+    [Fact]
+    public void ReadFully_FimDaFonteDevolveSoOQueLeu()
+    {
+        var pedacos = new Queue<int>(new[] { 4, 0 });
+        int lidos = DiskSurfaceScan.ReadFully(
+            destino => Math.Min(pedacos.Dequeue(), destino.Length), new byte[10]);
+        Assert.Equal(4, lidos);
     }
 }
