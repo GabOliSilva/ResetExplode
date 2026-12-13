@@ -153,7 +153,8 @@ public static class MemoryBench
         }
         finally
         {
-            try { Directory.Delete(dir, recursive: true); } catch { }
+            try { if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true); }
+            catch (Exception ex) { AppLog.Warn("memoria", "Não foi possível apagar a pasta de teste do benchmark de memória.", ex); }
         }
     }
 
