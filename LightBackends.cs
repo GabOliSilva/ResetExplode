@@ -442,7 +442,8 @@ public sealed class RazerChromaBackend : ILightBackend
         var uri = _uri;
         _uri = null;
         if (uri == null) return;
-        try { Task.Run(async () => { using var r = await Http.DeleteAsync(uri); }).Wait(1500); } catch { }
+        try { Task.Run(async () => { using var r = await Http.DeleteAsync(uri); }).Wait(1500); }
+        catch (Exception ex) { AppLog.WarnOnce("integracao", "Falha ao encerrar a sessão Razer Chroma.", ex); }
     }
 
     public string ErrorText(int e) => e == 0 ? "ok" : "sessão do Razer Chroma indisponível";
