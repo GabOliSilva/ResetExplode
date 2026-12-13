@@ -58,6 +58,69 @@ public partial class MainWindow
         }
     }
 
+    private void BtnHistoryImport_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "Importar histórico",
+            Filter = "Histórico JSON (*.json)|*.json",
+            DefaultExt = ".json",
+            CheckFileExists = true,
+        };
+        if (dlg.ShowDialog(this) != true) return;
+
+        HistoryStore.ImportPreview? preview;
+        try
+        {
+            var info = new FileInfo(dlg.FileName);
+            if (info.Length > HistoryStore.MaxImportChars)
+            {
+                HistorySummary.Text = "O arquivo de histórico é grande demais.";
+                AnnounceTerminal(HistorySummary.Text);
+                return;
+            }
+            if (!History.TryPreviewImportSafe(
+                    File.ReadAllText(dlg.FileName), out preview, out string error) ||
+                preview == null)
+            {
+                HistorySummary.Text = error;
+                AnnounceTerminal(HistorySummary.Text);
+                return;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            AppLog.Warn("historico", "Não foi possível ler o arquivo de histórico.", ex);
+            HistorySummary.Text = "Não foi possível ler o arquivo de histórico: " + ex.Message;
+            AnnounceTerminal(HistorySummary.Text);
+            return;
+        }
+
+        MessageBoxResult confirm = MessageBox.Show(this,
+            $"Mesclar este histórico com o atual?\n\n" +
+            $"{preview.NewCount} evento(s) novo(s), {preview.DuplicateCount} duplicado(s) " +
+            $"e {preview.RejectedCount} rejeitado(s).\n\n" +
+            "Eventos locais existentes vencem duplicados. O histórico mantém " +
+            "no máximo 1.000 eventos, os mais recentes.",
+            "RESET EXPLODE · Importar histórico",
+            MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (confirm != MessageBoxResult.Yes) return;
+
+        if (!History.ApplyImportSafe(preview, out var result, out string applyError) ||
+            result == null)
+        {
+            HistorySummary.Text = applyError;
+            AnnounceTerminal(HistorySummary.Text);
+            return;
+        }
+        RefreshHistory();
+        HistorySummary.Text =
+            $"Histórico importado: {result.Added} evento(s) novo(s), " +
+            $"{result.Duplicates} duplicado(s), {result.Rejected} rejeitado(s). " +
+            $"Total local: {result.Total}.";
+        AnnounceTerminal(HistorySummary.Text);
+    }
+
     private void BtnSettingsExport_Click(object sender, RoutedEventArgs e)
     {
         var dlg = new Microsoft.Win32.SaveFileDialog

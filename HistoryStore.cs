@@ -1,6 +1,7 @@
 ﻿using System.IO;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace ResetExplode;
 
@@ -21,6 +22,8 @@ public sealed record HistoryEvent(
 public sealed class HistoryStore
 {
     public const int MaxEvents = 1000;
+    internal const int MaxImportChars = 5_000_000;
+    internal const int MaxImportEvents = 5000;
     private const int SchemaVersion = 1;
     private static readonly HashSet<string> Categories = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -107,6 +110,129 @@ public sealed class HistoryStore
             return JsonSerializer.Serialize(
                 new HistoryFile(SchemaVersion, _events),
                 new JsonSerializerOptions { WriteIndented = true });
+        }
+    }
+
+    internal sealed record ImportPreview(
+        IReadOnlyList<HistoryEvent> Events,
+        int NewCount,
+        int DuplicateCount,
+        int RejectedCount);
+
+    internal sealed record ImportResult(
+        int Added, int Duplicates, int Rejected, int Total);
+
+    /// <summary>
+    /// Valida uma exportação sem alterar o histórico atual. Evento futuro
+    /// (além de 5 min de tolerância de relógio) é rejeitado para não
+    /// expulsar eventos reais no corte de 1.000; título/resumo com IP
+    /// local, MAC, UUID ou caminho de outra máquina é omitido.
+    /// </summary>
+    internal bool TryPreviewImport(
+        string? json, DateTimeOffset nowUtc,
+        out ImportPreview? preview, out string error)
+    {
+        preview = null;
+        error = "";
+        if (json is { Length: > MaxImportChars })
+        {
+            error = "O arquivo de histórico é grande demais.";
+            return false;
+        }
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            error = "O arquivo de histórico está vazio.";
+            return false;
+        }
+
+        HistoryFile? file;
+        try
+        {
+            file = JsonSerializer.Deserialize<HistoryFile>(json);
+        }
+        catch (JsonException)
+        {
+            error = "O arquivo de histórico não é um JSON válido.";
+            return false;
+        }
+        if (file == null || file.Version != SchemaVersion || file.Events == null)
+        {
+            error = "Este arquivo não é uma exportação de histórico do RESET EXPLODE.";
+            return false;
+        }
+        if (file.Events.Count > MaxImportEvents)
+        {
+            error = "O arquivo de histórico tem eventos demais.";
+            return false;
+        }
+
+        DateTimeOffset futureLimit = nowUtc.ToUniversalTime().AddMinutes(5);
+        var valid = new List<HistoryEvent>();
+        int rejected = 0;
+        foreach (HistoryEvent? item in file.Events)
+        {
+            if (item == null || string.IsNullOrWhiteSpace(item.Id) ||
+                item.Id.Trim().Length > 128 ||
+                item.TimestampUtc > futureLimit ||
+                item.TimestampUtc.Year < 2000)
+            {
+                rejected++;
+                continue;
+            }
+            valid.Add(SanitizeImported(item));
+        }
+
+        var distinct = valid
+            .OrderByDescending(e => e.TimestampUtc)
+            .DistinctBy(e => e.Id, StringComparer.OrdinalIgnoreCase)
+            .OrderBy(e => e.TimestampUtc)
+            .ToList();
+        int duplicatesInFile = valid.Count - distinct.Count;
+        lock (_gate)
+        {
+            var existing = _events.Select(e => e.Id)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            int duplicates = duplicatesInFile +
+                distinct.Count(e => existing.Contains(e.Id));
+            int added = distinct.Count(e => !existing.Contains(e.Id));
+            preview = new ImportPreview(distinct, added, duplicates, rejected);
+        }
+        return true;
+    }
+
+    /// <summary>
+    /// Mescla a prévia por Id (o evento local existente vence), mantém os
+    /// 1.000 mais recentes e grava atomicamente. Se salvar falhar, a
+    /// memória volta ao estado anterior.
+    /// </summary>
+    internal ImportResult ApplyImport(ImportPreview preview)
+    {
+        lock (_gate)
+        {
+            var previous = _events;
+            var existing = previous.Select(e => e.Id)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var incoming = preview.Events
+                .Where(e => !existing.Contains(e.Id))
+                .ToList();
+            int duplicates = preview.DuplicateCount +
+                (preview.NewCount - incoming.Count);
+            _events = previous.Concat(incoming)
+                .OrderByDescending(e => e.TimestampUtc)
+                .Take(MaxEvents)
+                .OrderBy(e => e.TimestampUtc)
+                .ToList();
+            try
+            {
+                SaveLocked();
+            }
+            catch
+            {
+                _events = previous;
+                throw;
+            }
+            return new ImportResult(
+                incoming.Count, duplicates, preview.RejectedCount, _events.Count);
         }
     }
 
@@ -233,6 +359,35 @@ public sealed class HistoryStore
         Normalize(e.Severity, Severities, "info"),
         SanitizeMetrics(e.Metrics));
 
+    private static HistoryEvent SanitizeImported(HistoryEvent e)
+    {
+        HistoryEvent clean = SanitizeLoaded(e);
+        return clean with
+        {
+            Title = CleanImportedText(clean.Title),
+            Summary = CleanImportedText(clean.Summary),
+            Metrics = clean.Metrics
+                .Where(m => !ReportBuilder.HasSensitiveValue(m.Key) &&
+                            !ContainsLocalPath(m.Key))
+                .ToDictionary(m => m.Key, m => m.Value),
+        };
+    }
+
+    private static string CleanImportedText(string? value)
+    {
+        string text = value ?? "";
+        return ReportBuilder.HasSensitiveValue(text) || ContainsLocalPath(text)
+            ? "[omitido por privacidade]"
+            : text;
+    }
+
+    private static readonly Regex LocalPath = new(
+        @"(?:[A-Za-z]:\\|\\\\[^\\\s]+\\|/home/|/Users/)",
+        RegexOptions.Compiled);
+
+    internal static bool ContainsLocalPath(string? value) =>
+        !string.IsNullOrEmpty(value) && LocalPath.IsMatch(value);
+
     private static string Normalize(string? value, HashSet<string> allowed, string fallback) =>
         value != null && allowed.Contains(value.Trim()) ? value.Trim().ToLowerInvariant() : fallback;
 
@@ -316,6 +471,42 @@ public static class History
         {
             AppLog.Warn("historico", "Não foi possível exportar o histórico.", ex);
             return null;
+        }
+    }
+
+    internal static bool TryPreviewImportSafe(
+        string json, out HistoryStore.ImportPreview? preview, out string error)
+    {
+        try
+        {
+            return Store.Value.TryPreviewImport(
+                json, DateTimeOffset.UtcNow, out preview, out error);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            AppLog.Warn("historico", "Não foi possível validar a importação do histórico.", ex);
+            preview = null;
+            error = "Não foi possível validar o arquivo de histórico.";
+            return false;
+        }
+    }
+
+    internal static bool ApplyImportSafe(
+        HistoryStore.ImportPreview preview,
+        out HistoryStore.ImportResult? result, out string error)
+    {
+        try
+        {
+            result = Store.Value.ApplyImport(preview);
+            error = "";
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            AppLog.Warn("historico", "Não foi possível importar o histórico.", ex);
+            result = null;
+            error = "Não foi possível salvar o histórico importado; nada foi alterado.";
+            return false;
         }
     }
 
