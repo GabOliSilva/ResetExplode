@@ -109,4 +109,49 @@ public sealed class DashChartMathTests
         Assert.True(full.LargeArc);
         Assert.Equal(50, full.EndY, precision: 2);
     }
+
+    [Fact]
+    public void Header_ValorAtualEVariacao()
+    {
+        var inv = CultureInfo.InvariantCulture;
+        var header = DashChartMath.Header(
+            new float?[] { null, 60f, 65.5f }, new float?[] { 50f, 55f, null },
+            "temp", 300, inv);
+        Assert.Equal("CPU · TEMPERATURA", header.Label);
+        Assert.Equal("65.5 °C", header.CpuValue);
+        Assert.Equal("—", header.GpuValue);
+        Assert.Equal("+5.5 °C em 5 min", header.Delta);
+    }
+
+    [Fact]
+    public void Header_SemDadosEMetricaDesconhecida()
+    {
+        var inv = CultureInfo.InvariantCulture;
+        var header = DashChartMath.Header(
+            Array.Empty<float?>(), Array.Empty<float?>(), "outra", 60, inv);
+        Assert.Equal("CPU · TEMPERATURA", header.Label);
+        Assert.Equal("—", header.CpuValue);
+        Assert.Equal("—", header.GpuValue);
+        var load = DashChartMath.Header(
+            new float?[] { 42f }, new float?[] { 98f }, "load", 60, inv);
+        Assert.Equal("CPU · CARGA", load.Label);
+        Assert.Equal("42 %", load.CpuValue);
+        Assert.Equal("98 %", load.GpuValue);
+    }
+
+    [Fact]
+    public void GridLabelEPosicoes()
+    {
+        var inv = CultureInfo.InvariantCulture;
+        Assert.Equal("90°C", DashChartMath.GridLabel(90, "temp", inv));
+        Assert.Equal("100%", DashChartMath.GridLabel(99.6, "load", inv));
+        // Rótulo de tempo: centrado, limitado às bordas.
+        Assert.Equal(48, DashChartMath.TimeLabelLeft(48, 400, 0, 40, 448));
+        Assert.Equal(228, DashChartMath.TimeLabelLeft(48, 400, 1, 40, 448));
+        Assert.Equal(408, DashChartMath.TimeLabelLeft(48, 400, 2, 40, 448));
+        // Balão: à esquerda do marcador, sem sair da área.
+        Assert.Equal((330.0, 40.0), DashChartMath.BubblePos(440, 80, 100, 30, 48, 300));
+        Assert.Equal((48.0, 0.0), DashChartMath.BubblePos(60, 20, 100, 30, 48, 300));
+        Assert.Equal((330.0, 270.0), DashChartMath.BubblePos(440, 400, 100, 30, 48, 300));
+    }
 }
