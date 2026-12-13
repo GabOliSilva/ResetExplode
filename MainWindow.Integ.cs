@@ -336,9 +336,14 @@ public partial class MainWindow
         var backends = new HashSet<ILightBackend>();
         foreach (var v in _lightVms.Where(v => v.Selected))
         {
-            try { v.Device.Backend.Release(v.Device); backends.Add(v.Device.Backend); } catch { }
+            try { v.Device.Backend.Release(v.Device); backends.Add(v.Device.Backend); }
+            catch (Exception ex) { AppLog.WarnOnce("integracao", "Falha ao liberar um dispositivo de iluminação.", ex); }
         }
-        foreach (var b in backends) { try { b.EndSession(); } catch { } }
+        foreach (var b in backends)
+        {
+            try { b.EndSession(); }
+            catch (Exception ex) { AppLog.WarnOnce("integracao", "Falha ao encerrar a sessão de iluminação.", ex); }
+        }
         LightRunHint.Text = IntegPresentation.ReleasedText;
     }
 
