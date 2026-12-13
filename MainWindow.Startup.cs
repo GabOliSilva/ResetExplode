@@ -6,11 +6,11 @@ namespace ResetExplode;
 /// <summary>Aba RESET FERRAMENTAS · Inicialização: programas que abrem junto com o Windows.</summary>
 public partial class MainWindow
 {
-    private void ScanStartup()
+    private void ScanStartup(bool anunciar = false)
     {
         List<StartupEntry> list;
         try { list = StartupManager.List(); }
-        catch (Exception ex) { StartupResult.Text = $"Não foi possível listar: {ex.Message}"; return; }
+        catch (Exception ex) { StartupResult.Text = $"Não foi possível listar: {ex.Message}"; if (anunciar) AnnounceTerminal(StartupResult.Text); return; }
 
         StartupList.ItemsSource = list;
         int on = list.Count(e => e.Enabled);
@@ -19,25 +19,27 @@ public partial class MainWindow
         BtnStartupRestore.Content = StartupPresentation.RestoreLabel(_settings.StartupRemoved.Count);
         System.Windows.Automation.AutomationProperties.SetName(BtnStartupRestore,
             StartupPresentation.RestoreAccessibleName(_settings.StartupRemoved.Count));
+        if (anunciar) AnnounceTerminal(StartupSummary.Text);
     }
 
     private void BtnStartupScan_Click(object sender, RoutedEventArgs e)
     {
         StartupResult.Text = "";
-        ScanStartup();
+        ScanStartup(anunciar: true);
     }
 
     private void StartupToggle_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not CheckBox { Tag: StartupEntry item } box) return;
         bool turnOn = box.IsChecked == true;
-        if (StartupPresentation.NeedsAdmin(item.Machine) && !RequireAdmin(AdminAction.ToggleMachineStartup)) { box.IsChecked = item.Enabled; return; }
+        if (StartupPresentation.NeedsAdmin(item.Machine) && !RequireAdmin(AdminAction.ToggleMachineStartup)) { box.IsChecked = item.Enabled; AnnounceTerminal($"{item.Name}: requer administrador; nenhuma alteração foi feita."); return; }
         try
         {
             StartupManager.SetEnabled(item, turnOn);
             StartupResult.Text = StartupPresentation.ToggleResult(item.Name, turnOn);
         }
         catch (Exception ex) { StartupResult.Text = StartupPresentation.ToggleFailed(item.Name, ex.Message); }
+        AnnounceTerminal(StartupResult.Text);
         ScanStartup();
     }
 
@@ -55,6 +57,7 @@ public partial class MainWindow
             StartupResult.Text = StartupPresentation.RemoveResult(item.Name);
         }
         catch (Exception ex) { StartupResult.Text = StartupPresentation.RemoveFailed(item.Name, ex.Message); }
+        AnnounceTerminal(StartupResult.Text);
         ScanStartup();
     }
 
@@ -75,6 +78,7 @@ public partial class MainWindow
         }
         _settings.Save();
         StartupResult.Text = StartupPresentation.RestoreResult(failed);
+        AnnounceTerminal(StartupResult.Text);
         ScanStartup();
     }
 }
