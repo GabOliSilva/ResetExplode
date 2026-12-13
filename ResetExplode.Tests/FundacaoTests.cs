@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -136,6 +136,10 @@ public sealed class PrivilegioTests
         string manifest = File.ReadAllText(Path.Combine(raiz, "app.manifest"));
         Assert.Contains("asInvoker", manifest);
         Assert.DoesNotContain("requireAdministrator", manifest);
+        // DPI por monitor e Windows 10/11 declarados: sem isto o Windows
+        // virtualiza escala/versão e a validação em DPI != 100% nem começa.
+        Assert.Contains("PerMonitorV2", manifest);
+        Assert.Contains("{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}", manifest);
     }
 
     [Fact]
