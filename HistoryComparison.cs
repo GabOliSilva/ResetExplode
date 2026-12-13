@@ -1,4 +1,4 @@
-namespace ResetExplode;
+﻿namespace ResetExplode;
 
 /// <summary>
 /// Comparação antes/depois de uma métrica de desempenho do histórico:
@@ -11,7 +11,9 @@ public sealed record MetricComparison(
     double Previous,
     double MedianPrevious,
     int PreviousSamples,
-    DateTimeOffset TimestampUtc)
+    DateTimeOffset TimestampUtc,
+    bool LowerIsBetter = false,
+    DateTimeOffset PreviousTimestampUtc = default)
 {
     /// <summary>Variação percentual contra a mediana anterior (negativa = queda).</summary>
     public double DeltaPercent =>
@@ -84,6 +86,91 @@ public static class HistoryComparison
                 worst = comparison;
         }
         return worst;
+    }
+
+    /// <summary>
+    /// Antes/depois de todas as chaves comparáveis: medição mais recente
+    /// (até 180 dias) contra a mediana de até 5 anteriores em 180 dias.
+    /// Inclui rede/disco/jogo com direção explícita; o alerta de regressão
+    /// continua restrito a desempenho. Ordena pela maior variação.
+    /// </summary>
+    public static IReadOnlyList<MetricComparison> CompareAll(
+        IReadOnlyList<HistoryEvent> events,
+        DateTimeOffset nowUtc,
+        int take = 20)
+    {
+        if (take <= 0) return Array.Empty<MetricComparison>();
+        DateTimeOffset now = nowUtc.ToUniversalTime();
+        var result = new List<MetricComparison>();
+        foreach ((string key, var samples) in Group(events, now, IsComparableKey))
+        {
+            var ordered = samples.OrderByDescending(s => s.Event.TimestampUtc).ToList();
+            (HistoryEvent latest, double current) = ordered[0];
+            if (latest.TimestampUtc < now.AddDays(-180)) continue;
+            var previous = ordered.Skip(1)
+                .Where(s => s.Event.TimestampUtc >= latest.TimestampUtc.AddDays(-180))
+                .Take(MaxPreviousSamples)
+                .ToList();
+            if (previous.Count == 0) continue;
+            double median = Median(previous.Select(s => s.Value).ToList());
+            if (median <= 0) continue;
+            result.Add(new MetricComparison(
+                key, latest.Title ?? "", current, previous[0].Value, median,
+                previous.Count, latest.TimestampUtc,
+                LowerIsBetter(key), previous[0].Event.TimestampUtc));
+        }
+        return result
+            .OrderByDescending(c => Math.Abs(c.DeltaPercent))
+            .ThenByDescending(c => c.TimestampUtc)
+            .Take(take)
+            .ToList();
+    }
+
+    private static Dictionary<string, List<(HistoryEvent Event, double Value)>> Group(
+        IReadOnlyList<HistoryEvent> events,
+        DateTimeOffset now,
+        Func<string?, bool> include)
+    {
+        var byKey = new Dictionary<string, List<(HistoryEvent Event, double Value)>>(
+            StringComparer.OrdinalIgnoreCase);
+        foreach (HistoryEvent e in events ?? Array.Empty<HistoryEvent>())
+        {
+            if (e == null || e.TimestampUtc > now.AddMinutes(5) || e.Metrics == null) continue;
+            var seenInEvent = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach ((string key, double value) in e.Metrics)
+            {
+                if (!seenInEvent.Add((key ?? "").Trim())) continue;
+                if (!include(key) || !double.IsFinite(value) || value <= 0) continue;
+                if (!byKey.TryGetValue(key, out var list))
+                    byKey[key] = list = new List<(HistoryEvent, double)>();
+                list.Add((e, value));
+            }
+        }
+        return byKey;
+    }
+
+    internal static bool IsComparableKey(string? key)
+    {
+        string k = (key ?? "").Trim().ToLowerInvariant();
+        if (IsPerformanceKey(k)) return true;
+        if (k.StartsWith("rede:", StringComparison.Ordinal))
+            return k is "rede:roteador-ping-ms" or "rede:roteador-jitter-ms" or
+                "rede:roteador-perda-pct" or "rede:internet-ping-ms" or
+                "rede:internet-jitter-ms" or "rede:internet-perda-pct" or
+                "rede:dns-ms" or "rede:download-mbps" or "rede:upload-mbps" or
+                "rede:latencia-carga-ms";
+        if (k.StartsWith("disco:", StringComparison.Ordinal))
+            return k.Contains(":leitura-seq-mbps") || k.Contains(":escrita-seq-mbps") ||
+                k.Contains(":iops-") || k.Contains(":latencia-");
+        return k is "jogo:fps-media" or "jogo:fps-minimo" or
+            "jogo:temp-gpu-max-c" or "jogo:temp-cpu-max-c";
+    }
+
+    internal static bool LowerIsBetter(string? key)
+    {
+        string k = (key ?? "").Trim().ToLowerInvariant();
+        return k.Contains("ping") || k.Contains("jitter") || k.Contains("perda") ||
+            k.Contains("dns-ms") || k.Contains("latencia") || k.Contains("temp-");
     }
 
     /// <summary>Chave de métrica de desempenho comparável.</summary>
