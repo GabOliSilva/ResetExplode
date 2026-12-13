@@ -40,13 +40,14 @@ public sealed class FrameMonitor : IDisposable
             _thread = new Thread(() =>
             {
                 try { _session.Source.Process(); }
-                catch (Exception ex) { Error = ex.Message; }
+                catch (Exception ex) { AppLog.Warn("overlay", "Sessão ETW de frames parou com erro.", ex); Error = ex.Message; }
             }) { IsBackground = true, Name = "ETW frames" };
             _thread.Start();
             Error = null;
         }
         catch (Exception ex)
         {
+            AppLog.Warn("overlay", "Falha ao iniciar a sessão ETW de frames.", ex);
             Error = ex.Message;
             _session?.Dispose();
             _session = null;
