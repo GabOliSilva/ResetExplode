@@ -1,0 +1,97 @@
+using System.Globalization;
+using LibreHardwareMonitor.Hardware;
+using Xunit;
+
+namespace ResetExplode.Tests;
+
+/// <summary>
+/// Formatação do painel de sensores: unidade certa por tipo, ordem de exibição
+/// e notificação para a UI. A cultura é fixada porque o separador decimal do
+/// Windows do usuário (pt-BR usa vírgula) não pode mudar o resultado do teste.
+/// </summary>
+public sealed class SensorRowTests : IDisposable
+{
+    private readonly CultureInfo _previous = CultureInfo.CurrentCulture;
+
+    public SensorRowTests() => CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+
+    public void Dispose() => CultureInfo.CurrentCulture = _previous;
+
+    private static SensorRow Row(SensorType type, float? value, float? min = null, float? max = null)
+    {
+        var row = new SensorRow { Type = type };
+        row.Update(value, min, max);
+        return row;
+    }
+
+    [Theory]
+    [InlineData(SensorType.Temperature, 65.5f, "65.5 °C")]
+    [InlineData(SensorType.Load, 98.26f, "98.3 %")]
+    [InlineData(SensorType.Control, 50f, "50 %")]
+    [InlineData(SensorType.Clock, 2790.4f, "2790 MHz")]
+    [InlineData(SensorType.Power, 320.5f, "320.5 W")]
+    [InlineData(SensorType.Voltage, 1.05f, "1.05 V")]
+    [InlineData(SensorType.Current, 12.5f, "12.5 A")]
+    [InlineData(SensorType.Fan, 1500f, "1500 RPM")]
+    [InlineData(SensorType.Data, 12.3f, "12.3 GB")]
+    [InlineData(SensorType.SmallData, 512f, "512 MB")]
+    [InlineData(SensorType.Throughput, 10485760f, "10 MB/s")]
+    [InlineData(SensorType.Frequency, 60f, "60 Hz")]
+    public void Value_FormataComAUnidadeDoTipo(SensorType type, float value, string expected)
+    {
+        Assert.Equal(expected, Row(type, value).Value);
+    }
+
+    [Fact]
+    public void Value_SemLeitura_MostraTravessao()
+    {
+        var row = Row(SensorType.Temperature, null);
+        Assert.Equal("—", row.Value);
+        Assert.Equal("—", row.Min);
+        Assert.Equal("—", row.Max);
+        Assert.Null(row.RawValue);
+    }
+
+    [Fact]
+    public void Update_AtualizaMinMaxENotificaAInterface()
+    {
+        var row = new SensorRow { Type = SensorType.Load };
+        var notified = new List<string?>();
+        row.PropertyChanged += (_, e) => notified.Add(e.PropertyName);
+
+        row.Update(80f, 10f, 99f);
+
+        Assert.Equal(80f, row.RawValue);
+        Assert.Equal("80 %", row.Value);
+        Assert.Equal("10 %", row.Min);
+        Assert.Equal("99 %", row.Max);
+        Assert.Equal(new[] { "Value", "Min", "Max" }, notified);
+    }
+
+    [Theory]
+    [InlineData(SensorType.Clock, 0)]
+    [InlineData(SensorType.Temperature, 1)]
+    [InlineData(SensorType.Load, 2)]
+    [InlineData(SensorType.Fan, 3)]
+    [InlineData(SensorType.Power, 5)]
+    [InlineData(SensorType.Voltage, 6)]
+    [InlineData(SensorType.Throughput, 10)]
+    [InlineData(SensorType.Factor, 11)]
+    public void Order_ClocksETemperaturasPrimeiro(SensorType type, int expected)
+    {
+        Assert.Equal(expected, new SensorRow { Type = type }.Order);
+    }
+
+    [Theory]
+    [InlineData(SensorType.Temperature, "Temperatura")]
+    [InlineData(SensorType.Load, "Carga")]
+    [InlineData(SensorType.Clock, "Clock")]
+    [InlineData(SensorType.Fan, "Ventoinhas")]
+    [InlineData(SensorType.Data, "Dados")]
+    [InlineData(SensorType.SmallData, "Dados")]
+    [InlineData(SensorType.Throughput, "Taxa")]
+    public void CategoryName_TraduzOTipo(SensorType type, string expected)
+    {
+        Assert.Equal(expected, SensorRow.CategoryName(type));
+    }
+}
