@@ -374,18 +374,6 @@ public partial class MainWindow
 
     // ---------------- Efeitos ----------------
 
-    private static (byte, byte, byte) Hsv(double h, double s, double v)
-    {
-        h = ((h % 360) + 360) % 360;
-        double c = v * s, x = c * (1 - Math.Abs(h / 60 % 2 - 1)), m = v - c;
-        (double r, double g, double b) = h switch
-        {
-            < 60 => (c, x, 0.0), < 120 => (x, c, 0.0), < 180 => (0.0, c, x),
-            < 240 => (0.0, x, c), < 300 => (x, 0.0, c), _ => (c, 0.0, x)
-        };
-        return ((byte)Math.Round((r + m) * 255), (byte)Math.Round((g + m) * 255), (byte)Math.Round((b + m) * 255));
-    }
-
     private float? GpuTemperature()
     {
         var r = _monitor.Rows.Where(x => (x.HardwareType is HardwareType.GpuNvidia or HardwareType.GpuAmd or HardwareType.GpuIntel)
@@ -404,7 +392,7 @@ public partial class MainWindow
             _ => null
         };
         if (raw == null) return null;
-        _smoothValue = float.IsNaN(_smoothValue) ? raw.Value : _smoothValue + (raw.Value - _smoothValue) * 0.08f;
+        _smoothValue = LightEffects.Smooth(_smoothValue, raw.Value);
         return _smoothValue;
     }
 
@@ -423,9 +411,9 @@ public partial class MainWindow
             else
             {
                 double hue;
-                if (_effect == "load") { hue = 120 * (1 - Math.Clamp(v.Value / 100.0, 0, 1)); LightLive.Text = $"CPU {v:0}% de carga"; }
-                else { hue = 240 * (1 - Math.Clamp((v.Value - 35) / 50.0, 0, 1)); LightLive.Text = $"{(_effect == "cpu" ? "CPU" : "GPU")} {v:0} °C"; }
-                live = Hsv(hue, 1, 1);
+                if (_effect == "load") { hue = LightEffects.HueForLoad(v.Value); LightLive.Text = $"CPU {v:0}% de carga"; }
+                else { hue = LightEffects.HueForTemperature(v.Value); LightLive.Text = $"{(_effect == "cpu" ? "CPU" : "GPU")} {v:0} °C"; }
+                live = LightEffects.Hsv(hue, 1, 1);
             }
         }
         else LightLive.Text = "";
@@ -447,12 +435,10 @@ public partial class MainWindow
                 switch (_effect)
                 {
                     case "breath":
-                        double k = 0.5 - 0.5 * Math.Cos(2 * Math.PI * (0.1 * speed) * t);
-                        k = 0.04 + 0.96 * k;
-                        c = ((byte)(cr * k), (byte)(cg * k), (byte)(cb * k));
+                        c = LightEffects.Scale((cr, cg, cb), LightEffects.BreathFactor(t, speed));
                         break;
                     case "rainbow":
-                        c = Hsv(d.LedX[i] * 360 + t * speed * 36, 1, 1);
+                        c = LightEffects.Hsv(LightEffects.RainbowHue(d.LedX[i], t, speed), 1, 1);
                         break;
                     case "cpu": case "gpu": case "load":
                         c = live ?? (0, 0, 0);
@@ -464,7 +450,7 @@ public partial class MainWindow
                         c = (cr, cg, cb);
                         break;
                 }
-                cols[i] = ((byte)(c.R * bright), (byte)(c.G * bright), (byte)(c.B * bright));
+                cols[i] = LightEffects.Scale(c, bright);
             }
 
             // só reenvia se mudou (ou a cada 2 s, para o fabricante não retomar as luzes)
@@ -481,3 +467,4 @@ public partial class MainWindow
         }
     }
 }
+
