@@ -19,8 +19,8 @@ public partial class MainWindow
         string root = options.Root!;
         bool full = options.Full;
 
-        _gameBenchCts = new CancellationTokenSource();
-        var ct = _gameBenchCts.Token;
+        var cts = _gameBenchCts = new CancellationTokenSource();
+        var ct = cts.Token;
         SetGameBenchRunning(BtnDiskScan, true);
         AnnounceImmediate("Verificação de superfície do disco iniciada. O botão agora cancela o teste.");
         System.Windows.Automation.AutomationProperties.SetName(DiskProgress, AccessibleProgress.ProgressName("disco-superficie"));
@@ -61,6 +61,7 @@ public partial class MainWindow
             DiskProgress.Value = AccessibleProgress.Percent(0);
             BtnDiskBench.IsEnabled = true;
             SetEnabledKeepingFocus(DiskDrivePanel, true); SetEnabledKeepingFocus(DiskSizePanel, true); SetEnabledKeepingFocus(DiskScanPanel, true);
+            cts.Dispose(); if (_gameBenchCts == cts) _gameBenchCts = null;
             SetGameBenchRunning(BtnDiskScan, false);
         }
     }
