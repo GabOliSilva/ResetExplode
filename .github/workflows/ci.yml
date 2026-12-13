@@ -24,4 +24,20 @@ jobs:
       - name: Build
         run: dotnet build ResetExplode.csproj -c Release -nologo
       - name: Testes
-        run: dotnet test ResetExplode.Tests/ResetExplode.Tests.csproj -c Release -nologo
+        shell: pwsh
+        run: |
+          dotnet test ResetExplode.Tests/ResetExplode.Tests.csproj -c Release -nologo --logger "trx;LogFileName=testes.trx" --results-directory TestResults
+          if ($LASTEXITCODE -ne 0) {
+            $trx = Get-ChildItem TestResults -Filter *.trx -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($trx) {
+              [xml]$x = Get-Content $trx.FullName
+              $ns = @{ t = 'http://microsoft.com/schemas/VisualStudio/TeamTest/2010' }
+              Select-Xml -Xml $x -Namespace $ns -XPath "//t:UnitTestResult[@outcome='Failed']" | ForEach-Object {
+                $n = $_.Node
+                $msg = ($n.Output.ErrorInfo.Message -replace '\s+', ' ')
+                Write-Host "::error title=Teste falhou::$($n.testName) - $msg"
+              }
+            }
+            exit 1
+          }
+
