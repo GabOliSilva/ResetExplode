@@ -152,4 +152,15 @@ public sealed class DistributionTests
         int atestacao = publicar.IndexOf("attest-build-provenance@", StringComparison.Ordinal);
         Assert.True(publicar.IndexOf("SHA256SUMS.txt", atestacao, StringComparison.Ordinal) > atestacao);
     }
+
+    [Fact]
+    public void Lockfile_CobreRidsDaPublicacao()
+    {
+        // Sem os RIDs no lockfile, o publish travado falha com NU1004
+        // (provado na simulação da publicação).
+        Assert.Contains("<RuntimeIdentifiers>win-x64;win-x86</RuntimeIdentifiers>", Ler("ResetExplode.csproj"));
+        string lockfile = Ler("packages.lock.json");
+        Assert.Contains("net8.0-windows7.0/win-x64", lockfile);
+        Assert.Contains("net8.0-windows7.0/win-x86", lockfile);
+    }
 }
