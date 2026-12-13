@@ -1204,14 +1204,23 @@ public partial class MainWindow : Window
         UpdateGameBenchHistory();
     }
 
-    private void SaveBenchRecord(string test, double score, string summary)
+    private void SaveBenchRecord(
+        string test, double score, string summary,
+        IReadOnlyDictionary<string, double>? extraMetrics = null,
+        string? historyTest = null)
     {
         AddEvent("", "Benchmark concluído", summary, "");
         _settings.BenchRecords.Insert(0, new BenchRecord(DateTime.Now, test, score, summary));
-        // A chave carrega o teste (ray tracing: preset e resolução), para a
-        // comparação só juntar medições comparáveis.
-        History.RecordSafe("benchmark", "Benchmark " + test, summary, "sucesso",
-            new Dictionary<string, double> { ["score:" + test] = score });
+        // A chave carrega o teste comparável (ray tracing: preset e
+        // resolução; disco: unidade), para a comparação só juntar
+        // medições comparáveis. Métricas extras finitas acompanham o evento.
+        var metrics = new Dictionary<string, double>();
+        if (extraMetrics != null)
+            foreach ((string key, double value) in extraMetrics)
+                if (!string.IsNullOrWhiteSpace(key) && double.IsFinite(value) && value >= 0)
+                    metrics[key] = value;
+        metrics["score:" + (historyTest ?? test)] = score;
+        History.RecordSafe("benchmark", "Benchmark " + test, summary, "sucesso", metrics);
         _settings.BenchRecords = BenchHistoryPresentation.Trim(_settings.BenchRecords);
         _settings.Save();
         UpdateGameBenchHistory();

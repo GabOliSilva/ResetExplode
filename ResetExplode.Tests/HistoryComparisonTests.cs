@@ -43,6 +43,27 @@ public sealed class HistoryComparisonTests
     }
 
     [Fact]
+    public void Regressao_DiscoSoComparaMesmaUnidade()
+    {
+        // SSD C: rápido e HDD D: lento não são a mesma medição.
+        Assert.Null(HistoryComparison.WorstRegression(new[]
+        {
+            Bench("score:disk:c", 1000, 6, "Benchmark disk"),
+            Bench("score:disk:c", 1000, 4, "Benchmark disk"),
+            Bench("score:disk:d", 500, 0, "Benchmark disk"),
+        }, Now));
+        // A mesma unidade caindo contra a própria mediana alerta.
+        MetricComparison? r = HistoryComparison.WorstRegression(new[]
+        {
+            Bench("score:disk:c", 1000, 6, "Benchmark disk"),
+            Bench("score:disk:c", 1000, 4, "Benchmark disk"),
+            Bench("score:disk:c", 800, 0, "Benchmark disk"),
+        }, Now);
+        Assert.NotNull(r);
+        Assert.Equal("score:disk:c", r!.Key);
+    }
+
+    [Fact]
     public void SemRegressao_QuedaPequenaPoucasAmostrasOuMelhora()
     {
         // Queda de 3% fica dentro da variação esperada.

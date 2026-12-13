@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -42,6 +42,34 @@ public sealed class DiskPresentationTests
             DiskPresentation.BenchCompleted(Result));
         Assert.Equal("C:\\ · 7,000/6,000 MB/s · 4K 80k IOPS",
             DiskPresentation.BenchSummary(Result, Inv));
+    }
+
+    [Fact]
+    public void Bench_ChaveEMetricasPorUnidadeSemRotulo()
+    {
+        Assert.Equal("disk:c", DiskPresentation.BenchHistoryKey(Result));
+        Assert.Equal("disk:d", DiskPresentation.BenchHistoryKey(
+            Result with { Drive = @"D:\" }));
+        Assert.Equal("disk", DiskPresentation.BenchHistoryKey(
+            Result with { Drive = "volume-sem-letra" }));
+
+        var metrics = DiskPresentation.BenchMetrics(Result);
+        Assert.Equal(7000, metrics["disco:c:seqLeituraMBs"]);
+        Assert.Equal(6000, metrics["disco:c:seqEscritaMBs"]);
+        Assert.Equal(80000, metrics["disco:c:leitura4kQ1Iops"]);
+        Assert.Equal(300000, metrics["disco:c:leitura4kQ8Iops"]);
+        Assert.Equal(1024, metrics["disco:c:arquivoMb"]);
+        Assert.All(metrics.Keys, key => Assert.DoesNotContain("\\", key));
+
+        var invalid = DiskPresentation.BenchMetrics(Result with
+        {
+            SeqReadMBs = double.NaN,
+            SeqWriteMBs = -1,
+            ReadLatencyUs = double.PositiveInfinity,
+        });
+        Assert.False(invalid.ContainsKey("disco:c:seqLeituraMBs"));
+        Assert.False(invalid.ContainsKey("disco:c:seqEscritaMBs"));
+        Assert.False(invalid.ContainsKey("disco:c:latenciaLeituraUs"));
     }
 
     [Fact]
