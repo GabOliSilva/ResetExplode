@@ -1,0 +1,69 @@
+using System.Globalization;
+using Xunit;
+
+namespace ResetExplode.Tests;
+
+/// <summary>Segurança do teste de estresse: limites digitados e parada automática.</summary>
+public sealed class StressRulesTests
+{
+    private static readonly CultureInfo PtBr = CultureInfo.GetCultureInfo("pt-BR");
+
+    [Fact]
+    public void Validate_AceitaVirgulaDecimal()
+    {
+        var input = StressRules.Validate("92,5", "85", "1,5", gpuEnabled: true, PtBr);
+        Assert.Null(input.Error);
+        Assert.Equal(92.5, input.CpuLimit);
+        Assert.Equal(85, input.GpuLimit);
+        Assert.Equal(1.5, input.Minutes);
+    }
+
+    [Theory]
+    [InlineData("39", "85", "10", true)]
+    [InlineData("111", "85", "10", true)]
+    [InlineData("abc", "85", "10", true)]
+    [InlineData("NaN", "85", "10", true)]
+    [InlineData("90", "101", "10", true)]
+    [InlineData("90", "85", "-1", true)]
+    [InlineData("90", "85", "NaN", true)]
+    [InlineData("", "85", "10", true)]
+    public void Validate_RejeitaForaDaFaixa(string cpu, string gpu, string duration, bool gpuOn) =>
+        Assert.NotNull(StressRules.Validate(cpu, gpu, duration, gpuOn, PtBr).Error);
+
+    [Fact]
+    public void Validate_SemGpuIgnoraLimiteDaGpu()
+    {
+        var input = StressRules.Validate("90", "lixo", "0", gpuEnabled: false, PtBr);
+        Assert.Null(input.Error);
+        Assert.Equal(0, input.Minutes); // 0 = sem limite de tempo
+    }
+
+    private static string? Stop(bool cpuRunning = true, float? cpuTemp = 70, bool gpuRunning = false,
+                                float? gpuTemp = null, long errors = 0, bool burnRunning = true,
+                                string? burnError = null, double durationMin = 0, double elapsedMin = 0) =>
+        StressRules.StopReason(cpuRunning, cpuTemp, 90, gpuRunning, gpuTemp, 85, errors,
+                               burnRunning, burnError,
+                               TimeSpan.FromMinutes(durationMin), TimeSpan.FromMinutes(elapsedMin));
+
+    [Fact]
+    public void StopReason_OrdemDePrioridade()
+    {
+        Assert.Null(Stop());
+        Assert.Contains("CPU", Stop(cpuTemp: 90, errors: 5)); // temperatura antes dos erros
+        Assert.Contains("GPU", Stop(gpuRunning: true, gpuTemp: 85, errors: 5));
+        Assert.Contains("memória", Stop(errors: 2));
+        Assert.Contains("fechada", Stop(gpuRunning: true, burnRunning: false));
+        Assert.Contains("falha na GPU (x)", Stop(gpuRunning: true, burnRunning: false, burnError: "x"));
+        Assert.Contains("tempo esgotado", Stop(durationMin: 10, elapsedMin: 10));
+    }
+
+    [Fact]
+    public void StopReason_SoComTesteRodando()
+    {
+        Assert.Null(Stop(cpuRunning: false, cpuTemp: 120));
+        Assert.Null(Stop(cpuTemp: null));
+        Assert.Null(Stop(gpuRunning: false, gpuTemp: 120));
+        Assert.Null(Stop(durationMin: 0, elapsedMin: 999)); // sem limite de tempo
+        Assert.Null(Stop(durationMin: 10, elapsedMin: 9.9));
+    }
+}
