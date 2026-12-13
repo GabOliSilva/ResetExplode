@@ -35,7 +35,7 @@ real local/remoto.
 - Contador: **1/4 etapas verificadas por CI**.
 - Governança publicada no PR Draft #15 com CI verde.
 - A0 publicada no PR Draft #16, commit `3058916`, CI run `49064793245` verde.
-  Validação do monitoramento contínuo no PC ainda pendente.
+  Validação no PC confirmada por Gabriel em 13/12/2026: temperatura e potência do processador atualizam continuamente. Janela de console do Helper observada e ocultada na correção seguinte.
 - Próximas quatro etapas planejadas:
   1. A0 — concluída por CI; validar no PC.
   2. A3 — alimentar histórico SQLite pelo monitoramento.

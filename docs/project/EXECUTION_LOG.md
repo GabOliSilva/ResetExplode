@@ -40,4 +40,4 @@
   sem matar a sessão silenciosamente e encerra sessão se leitura travar >10s.
 - Revisão independente encontrou bloqueantes antes do push; foram corrigidos.
 - PR Draft #16, commit `3058916`, CI Windows run `49064793245`: sucesso.
-- Pendente: validação no PC de Gabriel. Sem merge, release ou publicação.
+- Validação no PC confirmada por Gabriel: temperatura/potência do processador atualizam continuamente. A janela de console do Helper ficou visível em segundo plano; correção oculta a janela na inicialização. Sem merge, release ou publicação.

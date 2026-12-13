@@ -26,6 +26,7 @@ internal static class HelperClient
         {
             UseShellExecute = true,
             Verb = "runas",
+            WindowStyle = ProcessWindowStyle.Hidden,
         };
         Process? helper;
         try { helper = Process.Start(start); }
@@ -128,6 +129,7 @@ internal sealed class HelperSession : IDisposable
         {
             UseShellExecute = true,
             Verb = "runas",
+            WindowStyle = ProcessWindowStyle.Hidden,
         };
         Process? helper;
         try { helper = Process.Start(start); }
