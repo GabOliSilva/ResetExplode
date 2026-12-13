@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using LibreHardwareMonitor.Hardware;
 using Xunit;
 
@@ -93,5 +93,16 @@ public sealed class SensorRowTests : IDisposable
     public void CategoryName_TraduzOTipo(SensorType type, string expected)
     {
         Assert.Equal(expected, SensorRow.CategoryName(type));
+    }
+
+    [Fact]
+    public void Update_LeituraNaoFinitaViraSemLeitura()
+    {
+        var row = new SensorRow { Type = SensorType.Temperature };
+        row.Update(float.NaN, float.NegativeInfinity, float.PositiveInfinity);
+        Assert.Equal("—", row.Value);
+        Assert.Equal("—", row.Min);
+        Assert.Equal("—", row.Max);
+        Assert.Null(row.RawValue);
     }
 }

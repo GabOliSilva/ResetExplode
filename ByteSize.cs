@@ -7,7 +7,7 @@ namespace ResetExplode;
 /// </summary>
 internal static class ByteSize
 {
-    private static readonly string[] Units = { "B", "KB", "MB", "GB", "TB" };
+    private static readonly string[] Units = { "B", "KB", "MB", "GB", "TB", "PB" };
 
     /// <summary>Escala binária: 1024 B = 1 KB. Zero e negativo viram "0 B"/valor em B.</summary>
     internal static string Binary(long bytes) => Format(bytes, 1024);
@@ -20,6 +20,12 @@ internal static class ByteSize
         double value = bytes;
         int unit = 0;
         while (value >= step && unit < Units.Length - 1) { value /= step; unit++; }
+        // Promove após arredondar: 1048575 B é "1 MB", não "1024 KB".
+        if (Math.Round(value, 1) >= step && unit < Units.Length - 1)
+        {
+            value /= step;
+            unit++;
+        }
         return $"{value:0.#} {Units[unit]}";
     }
 }
