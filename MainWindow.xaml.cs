@@ -77,6 +77,7 @@ public partial class MainWindow : Window
     private Brush Card => (Brush)FindResource("Card");
 
     private readonly AdminAction? _pendingAdminAction;
+    private bool _tickFalhou;
 
     public MainWindow(AdminAction? pendingAdminAction = null)
     {
@@ -109,12 +110,15 @@ public partial class MainWindow : Window
                     $"O RESET EXPLODE reabriu como administrador para {Privilege.Describe(pending)}.\n\n" +
                     "Nenhuma alteração foi feita automaticamente: repita a ação para continuar.",
                     "RESET EXPLODE", MessageBoxButton.OK, MessageBoxImage.Information);
-            await LoadHardwareAsync();
+            try { await LoadHardwareAsync(); }
+            catch (Exception ex) { AppLog.Error("abertura", "Falha ao carregar o hardware; a janela continua aberta.", ex); }
         };
 
         _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _timer.Tick += (_, _) =>
         {
+          try
+          {
             // Durante a cena de GPU as leituras de sensores (NVML/driver) ficam pausadas: cada consulta trava o driver
             // por um instante e aparecia como engasgo no 1% low do benchmark.
             if (_gpuBenchActive) return;
@@ -129,6 +133,15 @@ public partial class MainWindow : Window
             UpdateBottleneck();
             if (PageBench.IsVisible) UpdateBenchLive();
             if (PageOptimize.IsVisible) UpdateRamStatus();
+            _tickFalhou = false;
+          }
+          catch (Exception ex)
+          {
+            // Leitura ao vivo não pode derrubar o programa: registra uma vez
+            // por sequência de falhas e tenta de novo no próximo segundo.
+            if (!_tickFalhou) AppLog.Error("leitura-ao-vivo", "Falha na atualização periódica contida.", ex);
+            _tickFalhou = true;
+          }
         };
         _timer.Start();
 
@@ -220,6 +233,19 @@ public partial class MainWindow : Window
     {
         var p = _monitor.DiagnoseCpuSensors();
         string why = SensorMonitor.Explain(p);
+        if (p == SensorMonitor.CpuSensorProblem.NotElevated)
+        {
+            var answer = MessageBox.Show(why + "\n\nReabrir agora como administrador? " +
+                    "Se cancelar, o programa continua aberto e utilizável, só sem temperatura e consumo da CPU.",
+                "RESET EXPLODE", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            if (answer == MessageBoxResult.Yes)
+            {
+                if (Privilege.TryRelaunchElevated(AdminAction.ReadCpuSensors)) Close();
+                else MessageBox.Show("Elevação cancelada. O programa continua aberto, sem os sensores internos da CPU.",
+                    "RESET EXPLODE", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            return;
+        }
         if (p != SensorMonitor.CpuSensorProblem.PawnIOMissing)
         {
             MessageBox.Show(why, "RESET EXPLODE", MessageBoxButton.OK, MessageBoxImage.Information);

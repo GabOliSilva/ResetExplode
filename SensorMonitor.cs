@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using LibreHardwareMonitor.Hardware;
 
 namespace ResetExplode;
@@ -125,7 +125,7 @@ public sealed class SensorMonitor : IDisposable
     {
         CpuSensorProblem.NotElevated =>
             "O RESET EXPLODE não está rodando como administrador, e o Windows só libera os sensores internos da CPU " +
-            "nesse modo. Feche e abra de novo aceitando o pedido de administrador.",
+            "nesse modo. O programa continua aberto e utilizável sem eles; se quiser, reabra como administrador pelo botão CORRIGIR.",
         CpuSensorProblem.PawnIOMissing =>
             "Falta o driver PawnIO, que lê a temperatura e o consumo da CPU. Ele é gratuito, assinado e usado também " +
             "pelo LibreHardwareMonitor e pelo FanControl. Depois de instalar, feche e abra o RESET EXPLODE.",
