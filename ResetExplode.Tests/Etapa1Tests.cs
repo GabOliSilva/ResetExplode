@@ -289,3 +289,28 @@ public sealed class GuardasTests
         Assert.DoesNotContain("requireAdministrator", manifesto);
     }
 }
+
+public sealed class HelperSessionTests
+{
+    [Fact]
+    public async Task Sessao_VariasRequisicoesNaMesmaConexao()
+    {
+        string pipe = "ResetExplode.S46." + Guid.NewGuid().ToString("N");
+        byte[] key = new byte[32];
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        Task<int> server = global::ResetExplode.Helper.HelperPipe.ServeSessionAsync(pipe, key, cts.Token);
+        using var client = new System.IO.Pipes.NamedPipeClientStream(
+            ".", pipe, System.IO.Pipes.PipeDirection.InOut,
+            System.IO.Pipes.PipeOptions.Asynchronous);
+        await client.ConnectAsync(cts.Token);
+        for (int i = 0; i < 3; i++)
+        {
+            string frame = global::ResetExplode.Helper.HelperPipe.Sign(key, "Ping") + " Ping";
+            await global::ResetExplode.Helper.HelperPipe.WriteFrameAsync(client, frame, cts.Token);
+            string? reply = await global::ResetExplode.Helper.HelperPipe.ReadFrameAsync(client, cts.Token);
+            Assert.Equal("pong", reply);
+        }
+        client.Dispose();
+        Assert.Equal(3, await server);
+    }
+}
