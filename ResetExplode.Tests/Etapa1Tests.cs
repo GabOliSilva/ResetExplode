@@ -387,3 +387,61 @@ public sealed class HelperSensorReadingIntelTests
         Assert.Null(leitura.PotenciaFresca(agora));
     }
 }
+
+public sealed class HistoricoMonitoramentoTests
+{
+    [Fact]
+    public async Task Amostra_GravaCpuIndisponivelComoNullEGpuComoValor()
+    {
+        string banco = Path.Combine(Path.GetTempPath(),
+            "reset-historico-" + Guid.NewGuid().ToString("N") + ".db");
+        try
+        {
+            using (var servico = new global::ResetExplode.HistoricoMonitoramento(banco))
+            {
+                servico.RegistrarAmostra(null, null, 55f, 120f,
+                    cpuConhecida: true, gpuConhecida: true,
+                    cpuOrigem: "monitoramento/helper",
+                    cpuQuandoUtc: DateTimeOffset.UtcNow);
+                await servico.FlushAsync(TimeSpan.FromSeconds(5));
+                Assert.Null(servico.UltimoErro);
+            }
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            using var historico = new global::ResetExplode.Core.Historico(banco);
+            long pc = historico.ObterOuRegistrarComputador("Este computador");
+            var cpu = historico.Ultimas(pc, "cpu.temp");
+            var gpu = historico.Ultimas(pc, "gpu.temp");
+            Assert.Single(cpu);
+            Assert.Null(cpu[0].Valor);
+            Assert.False(cpu[0].Disponivel);
+            Assert.Single(gpu);
+            Assert.Equal(55.0, gpu[0].Valor);
+        }
+        finally
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            foreach (string arquivo in new[] { banco, banco + "-wal", banco + "-shm" })
+                if (File.Exists(arquivo)) File.Delete(arquivo);
+        }
+    }
+
+    [Fact]
+    public void Computador_ReutilizaRegistroGenerico()
+    {
+        string banco = Path.Combine(Path.GetTempPath(),
+            "reset-historico-" + Guid.NewGuid().ToString("N") + ".db");
+        try
+        {
+            using var historico = new global::ResetExplode.Core.Historico(banco);
+            long primeiro = historico.ObterOuRegistrarComputador("Este computador");
+            long segundo = historico.ObterOuRegistrarComputador("Este computador");
+            Assert.Equal(primeiro, segundo);
+        }
+        finally
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            foreach (string arquivo in new[] { banco, banco + "-wal", banco + "-shm" })
+                if (File.Exists(arquivo)) File.Delete(arquivo);
+        }
+    }
+}

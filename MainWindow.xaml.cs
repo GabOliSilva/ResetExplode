@@ -14,10 +14,12 @@ namespace ResetExplode;
 public partial class MainWindow : Window
 {
     private readonly SensorMonitor _monitor;
+    private readonly HistoricoMonitoramento _historico = new();
     private HelperSession? _helperSession;
     private HelperSensorReading? _helperReading;
     private bool _monitorandoHelper;
     private bool _corrigindoSensores;
+    private bool _fechamentoConfirmado;
     private float? CpuTempEfetiva => _monitor.CpuTemperature ??
         _helperReading?.TemperaturaFresca(System.Diagnostics.Stopwatch.GetTimestamp());
     private float? CpuPowerEfetiva => _monitor.CpuPower ??
@@ -133,6 +135,19 @@ public partial class MainWindow : Window
             Root.Margin = new Thickness(0); // MaximizeHook limita a janela à área útil: não há mais sobra de 7 px
             BtnMax.Content = max ? "" : "";
         };
+        Closing += async (_, e) =>
+        {
+            if (_fechamentoConfirmado)
+                return;
+            e.Cancel = true;
+            HelperSession? sessao = _helperSession;
+            _helperSession = null;
+            if (sessao != null)
+                await sessao.DisposeAsync();
+            await _historico.DisposeAsync();
+            _fechamentoConfirmado = true;
+            Close();
+        };
         Closed += (_, _) =>
         {
             _timer.Stop(); _overlayTimer?.Stop();
@@ -143,8 +158,6 @@ public partial class MainWindow : Window
             UnregisterHotKey(new System.Windows.Interop.WindowInteropHelper(this).Handle, HotkeyId);
             ShutdownInteg();
             _launchCts?.Cancel();
-            _helperSession?.Dispose();
-            _helperSession = null;
             _monitor.Dispose();
         };
     }

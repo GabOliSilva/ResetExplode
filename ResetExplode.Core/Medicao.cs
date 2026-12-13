@@ -22,6 +22,7 @@ public sealed record Medicao(
 
     public bool Valida() =>
         Disponivel == (Valor != null)
+        && (Valor == null || double.IsFinite(Valor.Value))
         && Qualidade is "boa" or "degradada" or "invalida"
         && !string.IsNullOrWhiteSpace(Sensor)
         && !string.IsNullOrWhiteSpace(Origem);

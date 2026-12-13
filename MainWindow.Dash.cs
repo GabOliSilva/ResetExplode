@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
@@ -60,7 +60,23 @@ public partial class MainWindow
 
     private void CollectDashSample()
     {
-        _dash.Add(new DashSample(CpuTempEfetiva, MainGpuTemp(), _monitor.CpuLoad, MainGpuLoad(), CpuPowerEfetiva, MainGpuPower()));
+        float? cpuTemp = CpuTempEfetiva;
+        float? cpuPower = CpuPowerEfetiva;
+        float? gpuTemp = MainGpuTemp();
+        float? gpuPower = MainGpuPower();
+        bool cpuLocal = _monitor.CpuTemperature != null || _monitor.CpuPower != null;
+        bool cpuHelperFresca = _helperReading?.Fresca(System.Diagnostics.Stopwatch.GetTimestamp()) == true;
+        _historico.RegistrarAmostra(
+            cpuTemp, cpuPower, gpuTemp, gpuPower,
+            cpuConhecida: cpuLocal || cpuHelperFresca,
+            gpuConhecida: _gpus.Count > 0,
+            cpuOrigem: cpuLocal ? "monitoramento/local" : "monitoramento/helper",
+            cpuQuandoUtc: cpuLocal || _helperReading == null
+                ? DateTimeOffset.UtcNow
+                : _helperReading.RecebidoEmUtc);
+        if (_historico.UltimoErro is string erroHistorico)
+            StatusText.Text = "Historico indisponivel: " + erroHistorico;
+        _dash.Add(new DashSample(cpuTemp, gpuTemp, _monitor.CpuLoad, MainGpuLoad(), cpuPower, gpuPower));
         if (_dash.Count > DashMax) _dash.RemoveAt(0);
         if (PageDash.IsVisible) UpdateDashboard(full: false);
     }

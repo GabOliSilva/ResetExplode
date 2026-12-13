@@ -15,6 +15,7 @@ internal sealed class HelperSensorReading
     internal float? Temperatura { get; private init; }
     internal float? Potencia { get; private init; }
     internal long RecebidoEmTimestamp { get; private init; }
+    internal DateTimeOffset RecebidoEmUtc { get; private init; }
 
     internal bool Fresca(long agoraTimestamp)
     {
@@ -82,6 +83,7 @@ internal sealed class HelperSensorReading
                 Temperatura = temperatura,
                 Potencia = potencia,
                 RecebidoEmTimestamp = agoraTimestamp,
+                RecebidoEmUtc = DateTimeOffset.UtcNow,
             }
             : null;
     }
