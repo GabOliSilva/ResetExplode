@@ -5,9 +5,6 @@ using Microsoft.Diagnostics.Tracing.Session;
 
 namespace ResetExplode;
 
-public sealed record FrameStats(int ProcessId, string ProcessName, double Fps, double FrameTimeMs, double Low1Fps,
-                                IReadOnlyList<double> RecentFrameTimes);
-
 /// <summary>
 /// Mede o FPS de qualquer processo sem injetar código, como o PresentMon: escuta via ETW os eventos
 /// "Present" que o Windows emite a cada frame entregue por DXGI (DirectX 10/11/12) e Direct3D 9.
@@ -84,23 +81,8 @@ public sealed class FrameMonitor : IDisposable
             ts = q.ToArray();
         }
 
-        double last = ts[^1];
-        var frameTimes = new List<double>(ts.Length);
-        for (int i = 1; i < ts.Length; i++) frameTimes.Add(ts[i] - ts[i - 1]);
-
-        // FPS do último segundo (pelo relógio dos eventos, imune ao atraso de entrega do ETW).
-        int first = Array.FindIndex(ts, x => x >= last - 1000);
-        double span = last - ts[first];
-        int frames = ts.Length - 1 - first;
-        double fps = span > 0 ? frames * 1000 / span : 0;
-
-        // 1% low: FPS equivalente ao percentil 99 do frametime nos últimos 10 s.
-        var sorted = frameTimes.OrderBy(x => x).ToArray();
-        double p99 = sorted[(int)Math.Min(sorted.Length - 1, Math.Floor(sorted.Length * 0.99))];
-        double low1 = p99 > 0 ? 1000 / p99 : 0;
-
-        var recent = frameTimes.Skip(Math.Max(0, frameTimes.Count - 120)).ToList();
-        return new FrameStats(pid, ProcessName(pid), fps, fps > 0 ? 1000 / fps : 0, low1, recent);
+        // Cálculo puro e testável em FrameStatistics; aqui fica só a coleta ETW.
+        return FrameStatistics.Compute(pid, ProcessName(pid), ts);
     }
 
     /// <summary>Estatísticas do programa em primeiro plano (o jogo que está na tela).</summary>
