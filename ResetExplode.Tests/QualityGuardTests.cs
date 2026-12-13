@@ -49,7 +49,7 @@ public sealed class QualityGuardTests
             ("LightBackends.cs", "Falha ao assumir dispositivo no OpenRGB"),
             ("LightBackends.cs", "Falha ao enviar cores ao OpenRGB"),
             ("LightBackends.cs", "Falha ao abrir sessão Razer Chroma"),
-            ("AppInstaller.cs", "encerrar o winget após o cancelamento"),
+            ("ExternalProcess.cs", "após timeout/cancelamento"),
             ("DiskBench.cs", "Nenhuma unidade pôde ser lida"),
             ("DiskBench.cs", "apagar o arquivo de teste do benchmark de disco"),
             ("MemoryBench.cs", "apagar a pasta de teste do benchmark de memória"),
