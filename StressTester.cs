@@ -48,7 +48,15 @@ public sealed class StressTester
     {
         if (_cts == null) return;
         _cts.Cancel();
-        foreach (var t in _threads) t.Join(2000);
+        bool allJoined = true;
+        foreach (var t in _threads) allJoined &= t.Join(2000);
+        if (!allJoined)
+        {
+            // Thread viva com handle perdido rodaria em paralelo com o
+            // próximo Start: mantém o estado "parando" e recusa reiniciar.
+            AppLog.Warn("stress", "Threads de stress não encerraram no prazo; aguardando antes de liberar.");
+            return;
+        }
         _threads.Clear();
         _cts.Dispose();
         _cts = null;
