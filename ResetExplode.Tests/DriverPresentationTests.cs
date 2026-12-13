@@ -1,0 +1,74 @@
+using System.Globalization;
+using Xunit;
+
+namespace ResetExplode.Tests;
+
+/// <summary>Apresentação pura da aba RESET DRIVER.</summary>
+public sealed class DriverPresentationTests
+{
+    private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
+
+    [Fact]
+    public void Progresso_LimitesEConsulta()
+    {
+        Assert.Equal(0, DriverPresentation.ClampFraction(double.NaN));
+        Assert.Equal(0, DriverPresentation.ClampFraction(-1));
+        Assert.Equal(1, DriverPresentation.ClampFraction(2));
+        Assert.Equal(0.4, DriverPresentation.ScanFraction(0, 2));
+        Assert.Equal(0.65, DriverPresentation.ScanFraction(1, 2));
+        Assert.Equal(0.4, DriverPresentation.ScanFraction(0, 0));
+    }
+
+    [Fact]
+    public void BoardText_ComESemBiosEMarca()
+    {
+        Assert.Equal("ASUS ROG Strix\nBIOS: 1.2\nFabricante reconhecido: ASUS",
+            DriverPresentation.BoardText("ASUS", "ROG Strix", "1.2", "ASUS"));
+        Assert.Equal("X Y\nBIOS: —\nFabricante não reconhecido",
+            DriverPresentation.BoardText("X", "Y", "", ""));
+        Assert.Contains("BIOS: —", DriverPresentation.BoardText("X", "Y", null, null));
+    }
+
+    [Fact]
+    public void VendorMessage_AutomaticosEOutros()
+    {
+        Assert.Null(DriverPresentation.VendorMessage("NVIDIA", "546.01"));
+        Assert.Null(DriverPresentation.VendorMessage("AMD", "24.10"));
+        Assert.Contains("instalado: 31.0", DriverPresentation.VendorMessage("Intel", "31.0"));
+        Assert.Equal("Fabricante não reconhecido.", DriverPresentation.VendorMessage("", "1"));
+        Assert.Equal("Fabricante não reconhecido.", DriverPresentation.VendorMessage(null, null));
+    }
+
+    [Fact]
+    public void GpuPageUrl_PrefereNaoIntel()
+    {
+        Assert.Equal("https://www.nvidia.com/Download/index.aspx",
+            DriverPresentation.GpuPageUrl(null));
+        Assert.Equal("intel", DriverPresentation.GpuPageUrl(new[] { ("Intel", "intel") }));
+        Assert.Equal("amd", DriverPresentation.GpuPageUrl(
+            new[] { ("Intel", "intel"), ("AMD", "amd") }));
+        Assert.Equal("amd", DriverPresentation.GpuPageUrl(
+            new[] { ("AMD", ""), ("AMD", "amd") }));
+    }
+
+    [Fact]
+    public void InstallConfirm_TresCaminhos()
+    {
+        Assert.Contains("AMD Software 24.10", DriverPresentation.InstallConfirm("AMD", "24.10", "", "24.9", false));
+        Assert.Contains("NVIDIA 546.01 (600 MB)",
+            DriverPresentation.InstallConfirm("NVIDIA", "546.01", "600 MB", "545.00", true));
+        Assert.Contains("reinstalação",
+            DriverPresentation.InstallConfirm("NVIDIA", "546.01", "600 MB", "546.01", false));
+    }
+
+    [Fact]
+    public void WindowsUpdate_ListaEResumos()
+    {
+        Assert.Equal("Nenhum driver novo no Windows Update.",
+            DriverPresentation.WuListText(null, Inv));
+        Assert.Equal("• Chipset (10 MB)\n• Rede",
+            DriverPresentation.WuListText(new[] { ("Chipset", 10L * 1048576), ("Rede", 0L) }, Inv));
+        Assert.Equal("2 driver(s) encontrados.", DriverPresentation.WuFoundText(2));
+        Assert.Contains("Instalar 2 driver(s)", DriverPresentation.WuInstallConfirm(2));
+    }
+}
