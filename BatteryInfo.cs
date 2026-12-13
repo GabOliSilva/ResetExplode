@@ -45,16 +45,69 @@ public static class BatteryInfo
     private static string? S(Dictionary<string, object?>? d, string k)
         => d != null && d.TryGetValue(k, out var v) && v is string s && s.Trim().Length > 0 ? s.Trim() : null;
 
-    private static string Chemistry(long? c) => c switch
+    internal static string ChemistryName(long? c) => c switch
     {
         3 => "Chumbo-ácido", 4 => "NiCd", 5 => "NiMH", 6 => "Íon-lítio", 7 => "Zinco-ar", 8 => "Polímero de lítio", _ => "—"
     };
 
-    private static string Status(long? s) => s switch
+    internal static string StatusName(long? s) => s switch
     {
         1 => "Descarregando", 2 => "Na tomada", 3 => "Totalmente carregada", 4 => "Carga baixa", 5 => "Carga crítica",
         6 or 7 or 8 or 9 => "Carregando", 11 => "Parcialmente carregada", _ => "—"
     };
+
+    /// <summary>Desgaste em %: quanto da capacidade de projeto já se perdeu (nunca negativo).</summary>
+    internal static double? WearPercent(long? design, long? fullCap) =>
+        design is > 0 && fullCap is > 0
+            ? Math.Max(0, 100.0 * (1 - (double)fullCap.Value / design.Value))
+            : null;
+
+    /// <summary>Veredito da bateria pelo desgaste (e ciclos altos derrubam um "saudável" para atenção).</summary>
+    internal static (DiskVerdict Verdict, string Label, string Reason) ClassifyWear(double? wear, long? cycles)
+    {
+        DiskVerdict verdict;
+        string label, reason;
+        if (wear == null)
+        {
+            verdict = DiskVerdict.Unknown; label = "SEM DADOS";
+            reason = "O Windows não informou a capacidade de projeto ou a atual, então o desgaste não pôde ser calculado.";
+        }
+        else if (wear >= 50)
+        {
+            verdict = DiskVerdict.Critical; label = "DESGASTADA";
+            reason = $"Perdeu {wear:0}% da capacidade original: a autonomia é metade do que era. Vale trocar a bateria.";
+        }
+        else if (wear >= 30)
+        {
+            verdict = DiskVerdict.Warning; label = "ATENÇÃO";
+            reason = $"Perdeu {wear:0}% da capacidade original. Ainda funciona, mas a autonomia já caiu bastante.";
+        }
+        else if (wear >= 15)
+        {
+            verdict = DiskVerdict.Good; label = "SAUDÁVEL";
+            reason = $"Desgaste de {wear:0}%, normal para uma bateria com uso.";
+        }
+        else
+        {
+            verdict = DiskVerdict.Good; label = "SAUDÁVEL";
+            reason = $"Desgaste de apenas {wear:0}%: bateria em ótimo estado.";
+        }
+        if (cycles is >= 1000 && verdict == DiskVerdict.Good) { verdict = DiskVerdict.Warning; label = "ATENÇÃO"; }
+        return (verdict, label, reason);
+    }
+
+    /// <summary>Autonomia estimada do WMI (minutos); 71582788 é o sentinela de "desconhecido".</summary>
+    internal static string? RuntimeText(long? runMinutes, bool onAc) =>
+        runMinutes is > 0 and < 71582788 && !onAc
+            ? $"{runMinutes / 60}h {runMinutes % 60:00}min"
+            : null;
+
+    /// <summary>Plano de energia já é de alto desempenho (pt-BR ou inglês)?</summary>
+    internal static bool IsHighPerformancePlan(string? plan) =>
+        plan != null && (plan.Contains("alto", StringComparison.OrdinalIgnoreCase)
+            || plan.Contains("high", StringComparison.OrdinalIgnoreCase)
+            || plan.Contains("máximo", StringComparison.OrdinalIgnoreCase)
+            || plan.Contains("ultimate", StringComparison.OrdinalIgnoreCase));
 
     public static List<DiskHealthCard> Read(IEnumerable<SensorRow>? sensors = null)
     {
@@ -82,25 +135,18 @@ public static class BatteryInfo
             if (ac == true) onAc = true;
             else if (ac == null && bstat is 2 or 3 or 6 or 7 or 8 or 9) onAc = true;
 
-            double? wear = design is > 0 && fullCap is > 0 ? Math.Max(0, 100.0 * (1 - (double)fullCap.Value / design.Value)) : null;
+            double? wear = WearPercent(design, fullCap);
             var reasons = new List<string>();
-            var verdict = DiskVerdict.Good;
-            string label = "SAUDÁVEL";
-            if (wear == null) { verdict = DiskVerdict.Unknown; label = "SEM DADOS"; reasons.Add("O Windows não informou a capacidade de projeto ou a atual, então o desgaste não pôde ser calculado."); }
-            else if (wear >= 50) { verdict = DiskVerdict.Critical; label = "DESGASTADA"; reasons.Add($"Perdeu {wear:0}% da capacidade original: a autonomia é metade do que era. Vale trocar a bateria."); }
-            else if (wear >= 30) { verdict = DiskVerdict.Warning; label = "ATENÇÃO"; reasons.Add($"Perdeu {wear:0}% da capacidade original. Ainda funciona, mas a autonomia já caiu bastante."); }
-            else if (wear >= 15) reasons.Add($"Desgaste de {wear:0}%, normal para uma bateria com uso.");
-            else reasons.Add($"Desgaste de apenas {wear:0}%: bateria em ótimo estado.");
-            if (cycles is >= 1000 && verdict == DiskVerdict.Good) { verdict = DiskVerdict.Warning; label = "ATENÇÃO"; }
+            var (verdict, label, wearReason) = ClassifyWear(wear, cycles);
+            reasons.Add(wearReason);
             if (cycles is >= 800) reasons.Add($"{cycles} ciclos de carga: perto do fim da vida útil típica das baterias de íon-lítio (500 a 1000).");
             if (pct is < 20 && !onAc) reasons.Add("Carga baixa e fora da tomada.");
 
             var m = new List<KeyValuePair<string, string>>();
             void Add(string k, string? v) { if (!string.IsNullOrEmpty(v)) m.Add(new(k, v)); }
             Add("Carga atual", pct != null ? $"{pct}%" : null);
-            Add("Estado", Status(bstat) is var s1 && s1 != "—" ? s1 : (charging ? "Carregando" : discharging ? "Descarregando" : null));
-            long? run = L(w, "EstimatedRunTime");
-            if (run is > 0 and < 71582788 && !onAc) Add("Autonomia estimada", $"{run / 60}h {run % 60:00}min");
+            Add("Estado", StatusName(bstat) is var s1 && s1 != "—" ? s1 : (charging ? "Carregando" : discharging ? "Descarregando" : null));
+            Add("Autonomia estimada", RuntimeText(L(w, "EstimatedRunTime"), onAc));
             Add("Capacidade de projeto", design != null ? $"{design / 1000.0:0.0} Wh" : null);
             Add("Capacidade máxima atual", fullCap != null ? $"{fullCap / 1000.0:0.0} Wh" : null);
             Add("Desgaste", wear != null ? $"{wear:0.0}%" : null);
@@ -112,7 +158,7 @@ public static class BatteryInfo
             if (discharging && dr is > 0) Add("Consumo atual", $"{dr / 1000.0:0.0} W");
             Add("Fabricante", S(st, "ManufactureName"));
             Add("Modelo", S(st, "DeviceName") ?? S(w, "Name"));
-            Add("Química", Chemistry(L(w, "Chemistry")) is var ch && ch != "—" ? ch : null);
+            Add("Química", ChemistryName(L(w, "Chemistry")) is var ch && ch != "—" ? ch : null);
 
             cards.Add(new DiskHealthCard
             {
@@ -136,8 +182,7 @@ public static class BatteryInfo
         if (sensors != null)
             foreach (var s in sensors.Where(x => x.Type == SensorType.Power && x.RawValue.GetValueOrDefault() > 0).Take(6))
                 em.Add(new($"{s.Hardware} · {s.Name}", s.Value));
-        string advice = plan != null && !plan.Contains("alto", StringComparison.OrdinalIgnoreCase) && !plan.Contains("high", StringComparison.OrdinalIgnoreCase)
-            && !plan.Contains("máximo", StringComparison.OrdinalIgnoreCase) && !plan.Contains("ultimate", StringComparison.OrdinalIgnoreCase)
+        string advice = plan != null && !IsHighPerformancePlan(plan)
             ? " Para jogos e benchmarks, o plano Alto desempenho (aba RESET OTIMIZA) evita que o PC diminua o clock." : "";
         cards.Add(new DiskHealthCard
         {
@@ -151,3 +196,4 @@ public static class BatteryInfo
         return cards;
     }
 }
+
