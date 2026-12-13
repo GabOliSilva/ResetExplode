@@ -1,0 +1,52 @@
+using System.Globalization;
+using Xunit;
+
+namespace ResetExplode.Tests;
+
+/// <summary>Apresentação da verificação de superfície: selo, veredito e linhas.</summary>
+public sealed class DiskScanPresentationTests : IDisposable
+{
+    private readonly CultureInfo _previous = CultureInfo.CurrentCulture;
+    public DiskScanPresentationTests() => CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+    public void Dispose() => CultureInfo.CurrentCulture = _previous;
+
+    [Theory]
+    [InlineData(1, 0, "COM DEFEITO")]
+    [InlineData(1, 99, "COM DEFEITO")] // defeito vence atenção
+    [InlineData(0, 6, "ATENÇÃO")]
+    [InlineData(0, 5, "OK")] // fronteira: mais de 5
+    [InlineData(0, 0, "OK")]
+    public void Badge_Fronteiras(long bad, int slow, string expected) =>
+        Assert.Equal(expected, DiskScanPresentation.Badge(bad, slow));
+
+    [Fact]
+    public void Verdict_Textos()
+    {
+        Assert.Contains("Faça backup", DiskScanPresentation.Verdict(3, 0));
+        Assert.Contains("SMART", DiskScanPresentation.Verdict(0, 9));
+        Assert.Equal("Nenhum setor ruim encontrado.", DiskScanPresentation.Verdict(0, 5));
+    }
+
+    [Fact]
+    public void BadLocations_PrimeirosCincoEmMb()
+    {
+        var ranges = Enumerable.Range(0, 7).Select(i => (Offset: i * 1048576L, Length: 4096L)).ToList();
+        Assert.Equal("Primeiros locais: 0 MB, 1 MB, 2 MB, 3 MB, 4 MB",
+                     DiskScanPresentation.BadLocations(ranges));
+        Assert.Contains("Cada falha", DiskScanPresentation.BadLocations(new List<(long, long)>()));
+    }
+
+    [Fact]
+    public void Rows_CompletoERapido()
+    {
+        var r = new SurfaceScanResult("C:\\", true, 2L << 30, 4L << 30, 0, 3, 500,
+                                      new List<(long, long)>(), false);
+        var rows = DiskScanPresentation.Rows(r, full: true);
+        Assert.Equal(5, rows.Count);
+        Assert.Equal(("Resultado", "OK"), (rows[0].Label, rows[0].Value));
+        Assert.Equal("2.0 GB", rows[3].Value);
+        Assert.Equal("Volume inteiro.", rows[3].Hint);
+        Assert.Equal("500 MB/s", rows[4].Value);
+        Assert.Contains("10%", DiskScanPresentation.Rows(r, full: false)[3].Hint);
+    }
+}
