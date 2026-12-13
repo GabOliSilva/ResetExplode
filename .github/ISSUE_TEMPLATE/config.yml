@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Vulnerabilidade de segurança (privado)
+    url: https://github.com/GabOliSilva/ResetExplode/security/advisories/new
+    about: Não abra issue pública com detalhes de segurança; use o relato privado.
