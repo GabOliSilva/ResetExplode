@@ -42,8 +42,9 @@ public partial class MainWindow
 
     private async void BtnNetTest_Click(object sender, RoutedEventArgs e)
     {
-        if (_netRunning) { _netCts?.Cancel(); return; }
-        if (AnyBenchRunning || TestRunning) { NetStatus.Text = "Termine o outro teste antes."; return; }
+        var netDecision = BenchGuardRules.Decide(_netRunning, AnyBenchRunning, TestRunning);
+        if (netDecision == BenchStartDecision.CancelOwn) { _netCts?.Cancel(); return; }
+        if (netDecision == BenchStartDecision.Blocked) { NetStatus.Text = "Termine o outro teste antes."; return; }
 
         _netRunning = true;
         _netCts = new CancellationTokenSource();
