@@ -9,5 +9,11 @@
          lista. TreatWarningsAsErrors geral entra depois, com o inventário
          de analyzers Recommended revisado regra a regra. -->
     <WarningsAsErrors>$(WarningsAsErrors);CS0162;CS0168;CS0169;CS0219;CS0414;CS0649;CS1998;CS4014</WarningsAsErrors>
+    <!-- Analyzers Recommended como warning com catraca: inventário visível
+         no CI, famílias promovidas a erro gradualmente após revisão.
+         AnalysisLevel fixo evita regra nova entrar sem decisão. -->
+    <AnalysisLevel>8.0</AnalysisLevel>
+    <AnalysisMode>Recommended</AnalysisMode>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
   </PropertyGroup>
 </Project>
