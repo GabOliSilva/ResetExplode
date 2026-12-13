@@ -182,7 +182,8 @@ public partial class MainWindow
         if (r != MessageBoxResult.Yes) return;
         int closed = 0;
         foreach (var p in procs)
-            try { p.Kill(entireProcessTree: true); closed++; } catch { }
+            try { p.Kill(entireProcessTree: true); closed++; }
+            catch (Exception ex) { AppLog.Warn("maker", "Falha ao fechar um programa que prendia a porta COM.", ex); }
         MakerIdeResult.Text = MakerPresentation.ClosedText(closed);
         RefreshMakerIde();
     }
