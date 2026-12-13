@@ -601,7 +601,7 @@
                             <Button Style="{StaticResource OutlineButton}" Content="DIAGNÓSTICOS" Tag="diagnostico" Padding="16,8" Margin="0,0,8,8" Click="HistoryFilter_Click"/>
                             <Button Style="{StaticResource OutlineButton}" Content="JOGOS" Tag="jogo" Padding="16,8" Margin="0,0,8,8" Click="HistoryFilter_Click"/>
                             <Button Style="{StaticResource OutlineButton}" Content="RELATÓRIOS" Tag="relatorio" Padding="16,8" Margin="0,0,8,8" Click="HistoryFilter_Click"/>
-                            <Button Style="{StaticResource PrimaryButton}" Content="ATUALIZAR" Padding="16,8" Margin="0,0,8,8" Click="BtnHistoryRefresh_Click"/>
+                            <Button Style="{StaticResource PrimaryButton}" Content="ATUALIZAR" AutomationProperties.Name="ATUALIZAR histórico e recomendações" Padding="16,8" Margin="0,0,8,8" Click="BtnHistoryRefresh_Click"/>
                         </WrapPanel>
 
                         <TextBlock Text="CENTRAL DE RECOMENDAÇÕES" Style="{StaticResource Label}"/>
@@ -737,7 +737,7 @@
                                 <TextBlock Text="Discos" Style="{StaticResource H1}"/>
                                 <TextBlock x:Name="DiskHealthStatus" Text="Saúde, desgaste e temperatura de cada disco" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
                             </StackPanel>
-                            <Button x:Name="BtnDiskRefresh" Style="{StaticResource OutlineButton}" Content="ATUALIZAR" Padding="18,9"
+                            <Button x:Name="BtnDiskRefresh" Style="{StaticResource OutlineButton}" Content="ATUALIZAR" AutomationProperties.Name="ATUALIZAR discos" Padding="18,9"
                                     HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnDiskRefresh_Click"/>
                         </Grid>
 
@@ -815,7 +815,7 @@
                                 <TextBlock Text="Energia" Style="{StaticResource H1}"/>
                                 <TextBlock x:Name="EnergyStatus" Text="Bateria, fonte de energia e consumo" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
                             </StackPanel>
-                            <Button x:Name="BtnEnergyRefresh" Style="{StaticResource OutlineButton}" Content="ATUALIZAR" Padding="18,9"
+                            <Button x:Name="BtnEnergyRefresh" Style="{StaticResource OutlineButton}" Content="ATUALIZAR" AutomationProperties.Name="ATUALIZAR energia e rede" Padding="18,9"
                                     HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnEnergyRefresh_Click"/>
                         </Grid>
                         <ItemsControl x:Name="EnergyCards" ItemTemplate="{StaticResource CardTemplate}"/>
@@ -916,8 +916,8 @@
                                 <TextBlock Text="WINDOWS UPDATE (DRIVERS CERTIFICADOS)" Style="{StaticResource Label}"/>
                                 <TextBlock x:Name="DrvWuList" Margin="0,10,0,0" TextWrapping="Wrap" Text="Ainda não pesquisado."/>
                                 <WrapPanel Margin="0,14,0,0">
-                                    <Button x:Name="BtnDrvWuSearch" Style="{StaticResource OutlineButton}" Content="PROCURAR" Padding="18,8" Margin="0,0,10,8" Click="BtnDrvWuSearch_Click"/>
-                                    <Button x:Name="BtnDrvWuInstall" Style="{StaticResource PrimaryButton}" Content="INSTALAR TODOS" Padding="18,8" Margin="0,0,10,8" Click="BtnDrvWuInstall_Click" IsEnabled="False"/>
+                                    <Button x:Name="BtnDrvWuSearch" Style="{StaticResource OutlineButton}" Content="PROCURAR" AutomationProperties.Name="PROCURAR drivers no Windows Update" Padding="18,8" Margin="0,0,10,8" Click="BtnDrvWuSearch_Click"/>
+                                    <Button x:Name="BtnDrvWuInstall" Style="{StaticResource PrimaryButton}" Content="INSTALAR TODOS" AutomationProperties.Name="INSTALAR TODOS os drivers do Windows Update" Padding="18,8" Margin="0,0,10,8" Click="BtnDrvWuInstall_Click" IsEnabled="False"/>
                                 </WrapPanel>
                             </StackPanel>
                         </Border>
@@ -1019,7 +1019,7 @@
                                         <DataTemplate>
                                             <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,10">
                                                 <StackPanel Orientation="Horizontal">
-                                                    <CheckBox IsChecked="{Binding Selected}" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                                                    <CheckBox IsChecked="{Binding Selected}" AutomationProperties.Name="{Binding Name, StringFormat=Selecionar dispositivo {0}}" VerticalAlignment="Center" Margin="0,0,14,0"/>
                                                     <StackPanel VerticalAlignment="Center">
                                                         <TextBlock Text="{Binding Name}" FontSize="14"/>
                                                         <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Muted}" FontSize="11"/>
@@ -1234,7 +1234,7 @@
                                             <DataTemplate>
                                                 <Grid Margin="0,0,0,6">
                                                     <TextBlock Text="{Binding Display}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,90,0"/>
-                                                    <Button Style="{StaticResource OutlineButton}" Content="REMOVER" Padding="10,4" FontSize="11" Tag="{Binding}"
+                                                    <Button Style="{StaticResource OutlineButton}" Content="REMOVER" AutomationProperties.Name="{Binding Display, StringFormat=REMOVER {0}}" Padding="10,4" FontSize="11" Tag="{Binding}"
                                                             HorizontalAlignment="Right" Click="BtnRemoveHelper_Click"/>
                                                 </Grid>
                                             </DataTemplate>
@@ -1729,7 +1729,7 @@
                                             <RadioButton Style="{StaticResource Chip}" GroupName="BenchDur" Content="1 passada" Tag="0" IsChecked="True"/>
                                             <RadioButton Style="{StaticResource Chip}" GroupName="BenchDur" Content="Mínimo 10 min" Tag="10"/>
                                         </WrapPanel>
-                                        <Button x:Name="BtnBench" Style="{StaticResource PrimaryButton}" Content="INICIAR" Margin="0,12,0,0" Click="BtnBench_Click"/>
+                                        <Button x:Name="BtnBench" Style="{StaticResource PrimaryButton}" Content="INICIAR" AutomationProperties.Name="INICIAR benchmark de CPU" Margin="0,12,0,0" Click="BtnBench_Click"/>
                                         <TextBlock x:Name="BenchHint" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"/>
                                     </StackPanel>
                                 </Border>
@@ -1831,7 +1831,7 @@
                                             <RadioButton Style="{StaticResource Chip}" GroupName="GbDur" Content="30 s" Tag="30"/>
                                             <RadioButton Style="{StaticResource Chip}" GroupName="GbDur" Content="60 s" Tag="60" IsChecked="True"/>
                                         </WrapPanel>
-                                        <Button x:Name="BtnGpuBench" Style="{StaticResource PrimaryButton}" Content="INICIAR" Margin="0,12,0,0" Click="BtnGpuBench_Click"/>
+                                        <Button x:Name="BtnGpuBench" Style="{StaticResource PrimaryButton}" Content="INICIAR" AutomationProperties.Name="INICIAR benchmark de GPU" Margin="0,12,0,0" Click="BtnGpuBench_Click"/>
                                     </StackPanel>
                                 </Border>
                                 <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
@@ -1930,7 +1930,7 @@
                                             <RadioButton Style="{StaticResource Chip}" GroupName="RtMode" Content="Rápido" Tag="quick"
                                                          ToolTip="Aquece 5 s e mede 3 passadas de 10 s (~35 s). Só para uma ideia rápida."/>
                                         </WrapPanel>
-                                        <Button x:Name="BtnRtBench" Style="{StaticResource PrimaryButton}" Content="INICIAR" Margin="0,12,0,0" Click="BtnRtBench_Click"/>
+                                        <Button x:Name="BtnRtBench" Style="{StaticResource PrimaryButton}" Content="INICIAR" AutomationProperties.Name="INICIAR benchmark de ray tracing" Margin="0,12,0,0" Click="BtnRtBench_Click"/>
                                     </StackPanel>
                                 </Border>
                                 <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
@@ -1991,7 +1991,7 @@
                                             <RadioButton Style="{StaticResource Chip}" GroupName="SimDur" Content="20 s" Tag="20" IsChecked="True"/>
                                             <RadioButton Style="{StaticResource Chip}" GroupName="SimDur" Content="60 s" Tag="60"/>
                                         </WrapPanel>
-                                        <Button x:Name="BtnSimBench" Style="{StaticResource PrimaryButton}" Content="INICIAR" Margin="0,12,0,0" Click="BtnSimBench_Click"/>
+                                        <Button x:Name="BtnSimBench" Style="{StaticResource PrimaryButton}" Content="INICIAR" AutomationProperties.Name="INICIAR simulação de jogo" Margin="0,12,0,0" Click="BtnSimBench_Click"/>
                                     </StackPanel>
                                 </Border>
                                 <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
@@ -2052,7 +2052,7 @@
                                             mil arquivos de 64 KB, lidos do disco sem o cache do Windows. Os arquivos de teste ficam na
                                             pasta temporária e são apagados no final.
                                         </TextBlock>
-                                        <Button x:Name="BtnMemBench" Style="{StaticResource PrimaryButton}" Content="INICIAR" Click="BtnMemBench_Click"/>
+                                        <Button x:Name="BtnMemBench" Style="{StaticResource PrimaryButton}" Content="INICIAR" AutomationProperties.Name="INICIAR benchmark de memória" Click="BtnMemBench_Click"/>
                                     </StackPanel>
                                 </Border>
                                 <Border Style="{StaticResource CardBorder}">
@@ -2114,7 +2114,7 @@
                                             Mede leitura e escrita sequenciais e acessos aleatórios de 4 KB, direto no disco (sem o cache do Windows).
                                             Grava um arquivo temporário na unidade escolhida e o apaga no final. Feche outros programas pesados antes.
                                         </TextBlock>
-                                        <Button x:Name="BtnDiskBench" Style="{StaticResource PrimaryButton}" Content="INICIAR" Click="BtnDiskBench_Click"/>
+                                        <Button x:Name="BtnDiskBench" Style="{StaticResource PrimaryButton}" Content="INICIAR" AutomationProperties.Name="INICIAR benchmark de disco" Click="BtnDiskBench_Click"/>
                                     </StackPanel>
                                 </Border>
                                 <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
@@ -2128,7 +2128,7 @@
                                             Só lê a unidade escolhida acima (não grava nada) e anota setores ilegíveis e leituras muito lentas.
                                             O modo completo de um disco grande pode levar horas; dá para cancelar.
                                         </TextBlock>
-                                        <Button x:Name="BtnDiskScan" Style="{StaticResource PrimaryButton}" Content="VERIFICAR" Click="BtnDiskScan_Click"/>
+                                        <Button x:Name="BtnDiskScan" Style="{StaticResource PrimaryButton}" Content="VERIFICAR" AutomationProperties.Name="VERIFICAR superfície do disco" Click="BtnDiskScan_Click"/>
                                     </StackPanel>
                                 </Border>
                                 <Border Style="{StaticResource CardBorder}">
@@ -2192,7 +2192,7 @@
                                 <StackPanel>
                                     <Grid Margin="0,0,0,6">
                                         <TextBlock Text="PROGRAMAS PARA FECHAR" Style="{StaticResource Label}"/>
-                                        <Button Style="{StaticResource OutlineButton}" Content="ATUALIZAR" Padding="10,4" FontSize="11"
+                                        <Button Style="{StaticResource OutlineButton}" Content="ATUALIZAR" AutomationProperties.Name="ATUALIZAR lista de programas abertos" Padding="10,4" FontSize="11"
                                                 HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnRefreshApps_Click"/>
                                     </Grid>
                                     <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,10">
@@ -2209,7 +2209,7 @@
                                                             <ColumnDefinition Width="*"/>
                                                             <ColumnDefinition Width="Auto"/>
                                                         </Grid.ColumnDefinitions>
-                                                        <CheckBox IsChecked="{Binding Selected}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                                        <CheckBox IsChecked="{Binding Selected}" AutomationProperties.Name="{Binding Title, StringFormat=Selecionar {0} para fechar durante o jogo}" VerticalAlignment="Center" Margin="0,0,12,0"/>
                                                         <StackPanel Grid.Column="1">
                                                             <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>
                                                             <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Faint}" FontSize="11" TextTrimming="CharacterEllipsis"/>
@@ -2245,7 +2245,7 @@
                                                             <ColumnDefinition Width="Auto"/>
                                                             <ColumnDefinition Width="*"/>
                                                         </Grid.ColumnDefinitions>
-                                                        <CheckBox IsChecked="{Binding IsOn, Mode=OneWay}" Tag="{Binding}" Click="Tweak_Click"
+                                                        <CheckBox IsChecked="{Binding IsOn, Mode=OneWay}" AutomationProperties.Name="{Binding Title, StringFormat=Ajuste {0}}" Tag="{Binding}" Click="Tweak_Click"
                                                                   VerticalAlignment="Top" Margin="0,1,12,0"/>
                                                         <StackPanel Grid.Column="1">
                                                             <Grid>
@@ -2276,7 +2276,7 @@
                                 <TextBlock Text="INICIALIZAÇÃO" Style="{StaticResource H1}"/>
                                 <TextBlock Text="Programas que abrem junto com o Windows · desative ou remova o que não precisa" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
                             </StackPanel>
-                            <Button Style="{StaticResource PrimaryButton}" Content="ATUALIZAR" Padding="20,9"
+                            <Button Style="{StaticResource PrimaryButton}" Content="ATUALIZAR" AutomationProperties.Name="ATUALIZAR programas de inicialização" Padding="20,9"
                                     HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnStartupScan_Click"/>
                         </Grid>
 
@@ -2302,7 +2302,7 @@
                                                         <ColumnDefinition Width="*"/>
                                                         <ColumnDefinition Width="Auto"/>
                                                     </Grid.ColumnDefinitions>
-                                                    <CheckBox IsChecked="{Binding Enabled, Mode=OneWay}" Tag="{Binding}" Click="StartupToggle_Click"
+                                                    <CheckBox IsChecked="{Binding Enabled, Mode=OneWay}" AutomationProperties.Name="{Binding Name, StringFormat={}{0} na inicialização do Windows}" Tag="{Binding}" Click="StartupToggle_Click"
                                                               VerticalAlignment="Top" Margin="0,1,12,0" ToolTip="Ativar / desativar na inicialização"/>
                                                     <StackPanel Grid.Column="1">
                                                         <Grid>
@@ -2315,7 +2315,7 @@
                                                                    ToolTip="{Binding Command}" Margin="0,2,0,0"/>
                                                         <TextBlock Text="{Binding Source}" Foreground="{DynamicResource Faint}" FontSize="10.5" Margin="0,1,0,0"/>
                                                     </StackPanel>
-                                                    <Button Grid.Column="2" Style="{StaticResource OutlineButton}" Content="REMOVER" Padding="12,5" FontSize="11"
+                                                    <Button Grid.Column="2" Style="{StaticResource OutlineButton}" Content="REMOVER" AutomationProperties.Name="{Binding Name, StringFormat=REMOVER {0} da inicialização}" Padding="12,5" FontSize="11"
                                                             Tag="{Binding}" Click="StartupRemove_Click" VerticalAlignment="Center" Margin="14,0,0,0"/>
                                                 </Grid>
                                             </Border>
@@ -2370,7 +2370,7 @@
                                                         <ColumnDefinition Width="*"/>
                                                         <ColumnDefinition Width="Auto"/>
                                                     </Grid.ColumnDefinitions>
-                                                    <CheckBox IsChecked="{Binding Selected}" IsEnabled="{Binding CanSelect}" VerticalAlignment="Top" Margin="0,1,12,0"/>
+                                                    <CheckBox IsChecked="{Binding Selected}" AutomationProperties.Name="{Binding Name, StringFormat=Selecionar {0} para instalar}" IsEnabled="{Binding CanSelect}" VerticalAlignment="Top" Margin="0,1,12,0"/>
                                                     <StackPanel Grid.Column="1">
                                                         <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
                                                         <TextBlock Text="{Binding Description}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
@@ -2412,7 +2412,7 @@
                             <StackPanel>
                                 <Grid Margin="0,0,0,6">
                                     <TextBlock Text="USB E PORTAS COM (ARDUINO, ESP32, CONVERSORES SERIAIS)" Style="{StaticResource Label}"/>
-                                    <Button Style="{StaticResource OutlineButton}" Content="PROCURAR" Padding="10,4" FontSize="11"
+                                    <Button Style="{StaticResource OutlineButton}" Content="PROCURAR" AutomationProperties.Name="PROCURAR dispositivos USB ausentes" Padding="10,4" FontSize="11"
                                             HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnUsbScan_Click"/>
                                 </Grid>
                                 <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,12">
@@ -2445,7 +2445,7 @@
                                                         <ColumnDefinition Width="*"/>
                                                         <ColumnDefinition Width="Auto"/>
                                                     </Grid.ColumnDefinitions>
-                                                    <CheckBox IsChecked="{Binding Selected}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                                    <CheckBox IsChecked="{Binding Selected}" AutomationProperties.Name="{Binding Name, StringFormat=Selecionar dispositivo ausente {0}}" VerticalAlignment="Center" Margin="0,0,12,0"/>
                                                     <StackPanel Grid.Column="1">
                                                         <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
                                                         <TextBlock Text="{Binding InstanceId}" Foreground="{DynamicResource Faint}" FontSize="10.5" TextTrimming="CharacterEllipsis"/>
@@ -2481,7 +2481,7 @@
                                 <TextBlock Text="DRIVERS SERIAIS" Style="{StaticResource H1}"/>
                                 <TextBlock Text="CH340 · CP2102/CP210x · FTDI · Prolific · Arduino — diagnóstico, reinstalação e troca de versão do driver" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
                             </StackPanel>
-                            <Button x:Name="BtnMakerScan" Style="{StaticResource PrimaryButton}" Content="VERIFICAR" Padding="20,9"
+                            <Button x:Name="BtnMakerScan" Style="{StaticResource PrimaryButton}" Content="VERIFICAR" AutomationProperties.Name="VERIFICAR placas e drivers seriais" Padding="20,9"
                                     HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnMakerScan_Click"/>
                         </Grid>
                         <TextBlock x:Name="MakerStatus" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,16"/>
@@ -2515,9 +2515,9 @@
                                                         <TextBlock Text="{Binding Advice}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
                                                     </StackPanel>
                                                     <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Top">
-                                                        <Button Style="{StaticResource OutlineButton}" Content="REINSTALAR" Padding="12,5" FontSize="11" Margin="0,0,0,6"
+                                                        <Button Style="{StaticResource OutlineButton}" Content="REINSTALAR" AutomationProperties.Name="{Binding Name, StringFormat=REINSTALAR {0}}" Padding="12,5" FontSize="11" Margin="0,0,0,6"
                                                                 Tag="{Binding}" Click="MakerReinstall_Click"/>
-                                                        <Button Style="{StaticResource OutlineButton}" Content="PÁGINA OFICIAL" Padding="12,5" FontSize="11"
+                                                        <Button Style="{StaticResource OutlineButton}" Content="PÁGINA OFICIAL" AutomationProperties.Name="{Binding Name, StringFormat=PÁGINA OFICIAL de {0}}" Padding="12,5" FontSize="11"
                                                                 Tag="{Binding Chip}" Click="MakerOfficial_Click"/>
                                                     </StackPanel>
                                                 </Grid>
@@ -2537,7 +2537,7 @@
                             <StackPanel>
                                 <Grid Margin="0,0,0,6">
                                     <TextBlock Text="DRIVERS INCLUÍDOS" Style="{StaticResource Label}"/>
-                                    <Button x:Name="BtnMakerBundleAll" Style="{StaticResource OutlineButton}" Content="INSTALAR TODOS" Padding="10,4" FontSize="11"
+                                    <Button x:Name="BtnMakerBundleAll" Style="{StaticResource OutlineButton}" Content="INSTALAR TODOS" AutomationProperties.Name="INSTALAR TODOS os drivers seriais incluídos" Padding="10,4" FontSize="11"
                                             HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnMakerBundleAll_Click"/>
                                 </Grid>
                                 <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,10">
@@ -2562,7 +2562,7 @@
                                                         </Grid>
                                                         <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Faint}" FontSize="11"/>
                                                     </StackPanel>
-                                                    <Button Grid.Column="1" Style="{StaticResource OutlineButton}" Content="INSTALAR" Padding="12,5" FontSize="11"
+                                                    <Button Grid.Column="1" Style="{StaticResource OutlineButton}" Content="INSTALAR" AutomationProperties.Name="{Binding Title, StringFormat=INSTALAR {0}}" Padding="12,5" FontSize="11"
                                                             Tag="{Binding}" Click="MakerInstallBundled_Click" VerticalAlignment="Center" Margin="14,0,0,0"/>
                                                 </Grid>
                                             </Border>
@@ -2600,7 +2600,7 @@
                                                         <TextBlock Text="{Binding Title}" FontWeight="SemiBold"/>
                                                         <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Faint}" FontSize="11"/>
                                                     </StackPanel>
-                                                    <Button Grid.Column="1" Style="{StaticResource OutlineButton}" Content="REMOVER" Padding="12,5" FontSize="11"
+                                                    <Button Grid.Column="1" Style="{StaticResource OutlineButton}" Content="REMOVER" AutomationProperties.Name="{Binding Title, StringFormat=REMOVER {0}}" Padding="12,5" FontSize="11"
                                                             Tag="{Binding}" Click="MakerRemovePackage_Click" VerticalAlignment="Center" Margin="14,0,0,0"/>
                                                 </Grid>
                                             </Border>
@@ -2667,7 +2667,7 @@
                                 </TextBlock>
 
                                 <WrapPanel>
-                                    <Button x:Name="BtnOcApply" Style="{StaticResource PrimaryButton}" Content="APLICAR"
+                                    <Button x:Name="BtnOcApply" Style="{StaticResource PrimaryButton}" Content="APLICAR" AutomationProperties.Name="APLICAR limite de energia e teto de clock da GPU"
                                             Padding="20,9" Margin="0,0,10,8" Click="BtnOcApply_Click"/>
                                     <Button Style="{StaticResource OutlineButton}" Content="RESTAURAR PADRÃO"
                                             Padding="20,9" Margin="0,0,10,8" Click="BtnOcReset_Click"/>
@@ -2879,7 +2879,7 @@
                             </Border>
 
                             <StackPanel Grid.Column="1" Grid.RowSpan="2" VerticalAlignment="Center" Margin="20,0,0,0">
-                                <Button x:Name="BtnStress" Style="{StaticResource PrimaryButton}" Content="INICIAR"
+                                <Button x:Name="BtnStress" Style="{StaticResource PrimaryButton}" Content="INICIAR" AutomationProperties.Name="INICIAR teste de estresse"
                                         MinWidth="150" Click="BtnStress_Click"/>
                                 <TextBlock x:Name="StressHint" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" FontSize="12"
                                            MaxWidth="220" Margin="0,10,0,0" TextAlignment="Center"/>
