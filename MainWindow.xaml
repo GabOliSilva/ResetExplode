@@ -596,8 +596,8 @@
                                     <Button DockPanel.Dock="Bottom" Style="{StaticResource PrimaryButton}" Content="RESET OTIMIZA" AutomationProperties.Name="RESET OTIMIZA (abrir otimização)" Padding="20,13"
                                             Margin="0,14,0,0" Click="DashOptimize_Click"/>
                                     <StackPanel>
-                                        <TextBlock Text="Saúde do PC" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,10"/>
-                                        <ItemsControl x:Name="DashHealth">
+                                        <TextBlock Text="Saúde do PC" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,10" AutomationProperties.HeadingLevel="Level2"/>
+                                        <ItemsControl x:Name="DashHealth" AutomationProperties.Name="Lista de verificação da saúde do PC">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
                                                     <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="0,11">
@@ -607,9 +607,12 @@
                                                                 <ColumnDefinition Width="*"/>
                                                             </Grid.ColumnDefinitions>
                                                             <TextBlock x:Name="chk" Text="&#xE739;" FontFamily="{StaticResource Icons}" FontSize="18" Foreground="{DynamicResource Faint}"
-                                                                       Margin="0,0,12,0" VerticalAlignment="Top"/>
+                                                                       Margin="0,0,12,0" VerticalAlignment="Top" AutomationProperties.AccessibilityView="Raw"/>
                                                             <StackPanel Grid.Column="1">
-                                                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                                                <StackPanel Orientation="Horizontal">
+                                                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                                                    <TextBlock x:Name="status" Text="{Binding StatusText}" Style="{StaticResource StatusWarning}" Margin="8,2,0,0" VerticalAlignment="Center"/>
+                                                                </StackPanel>
                                                                 <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
                                                             </StackPanel>
                                                         </Grid>
@@ -618,6 +621,7 @@
                                                     <DataTrigger Binding="{Binding Ok}" Value="True">
                                                         <Setter TargetName="chk" Property="Text" Value="&#xE73D;"/>
                                                         <Setter TargetName="chk" Property="Foreground" Value="{DynamicResource Fg}"/>
+                                                        <Setter TargetName="status" Property="Style" Value="{StaticResource StatusOk}"/>
                                                     </DataTrigger>
                                                 </DataTemplate.Triggers>
                                             </DataTemplate>
