@@ -112,7 +112,8 @@ public partial class MainWindow
             DiskResult.ItemsSource = rows;
             DiskStatus.Text = DiskPresentation.BenchCompleted(r);
             AnnounceTerminal(DiskStatus.Text);
-            SaveBenchRecord("disk", r.Score, DiskPresentation.BenchSummary(r, culture));
+            SaveBenchRecord("disk", r.Score, DiskPresentation.BenchSummary(r, culture),
+                DiskPresentation.BenchMetrics(r), DiskPresentation.BenchHistoryKey(r));
         }
         catch (OperationCanceledException) { DiskStatus.Text = "Cancelado (arquivo de teste apagado)"; AnnounceTerminal("Benchmark de disco cancelado."); }
         catch (Exception ex)
