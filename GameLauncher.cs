@@ -156,8 +156,8 @@ public static class GameLauncher
             string? exe = p.ExePath ?? g.ExePath ?? FindMainExe(g.InstallDir, g.Name);
             if (exe != null && File.Exists(exe))
             {
-                try { SetGpuPreference(exe, p.GpuHigh); } catch { }
-                try { SetDisableFso(exe, p.DisableFso); } catch { }
+                try { SetGpuPreference(exe, p.GpuHigh); } catch (Exception ex) { AppLog.Warn("jogos", "Falha ao aplicar preferência de GPU do perfil.", ex); }
+                try { SetDisableFso(exe, p.DisableFso); } catch (Exception ex) { AppLog.Warn("jogos", "Falha ao aplicar otimização de tela cheia do perfil.", ex); }
             }
 
             foreach (var h in p.Helpers.Where(h => File.Exists(h.Path)))
