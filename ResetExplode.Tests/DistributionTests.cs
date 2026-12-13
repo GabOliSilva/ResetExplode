@@ -1,4 +1,4 @@
-using System.Xml.Linq;
+﻿using System.Xml.Linq;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -120,5 +120,23 @@ public sealed class DistributionTests
         Assert.Contains("attest-build-provenance@", publicar);
         Assert.Contains("attestations: write", publicar);
         Assert.Contains("id-token: write", publicar);
+    }
+
+    [Fact]
+    public void RestoreTravadoEFonteUnicaEmTodosOsWorkflows()
+    {
+        foreach (string nome in new[] { "ci.yml", "publicar.yml", "lockfile.yml" })
+            Assert.Contains("persist-credentials: false", Ler(".github", "workflows", nome));
+        string publicar = Ler(".github", "workflows", "publicar.yml");
+        Assert.Contains("--locked-mode", publicar);
+        Assert.Contains("-p:RestoreLockedMode=true", publicar);
+        string ci = Ler(".github", "workflows", "ci.yml");
+        // Auditoria fail-closed: erro ou saída estranha reprova o CI.
+        Assert.Contains("Auditoria falhou", ci);
+        Assert.Contains("Auditoria inconclusiva", ci);
+        string nuget = Ler("nuget.config");
+        Assert.Contains("https://api.nuget.org/v3/index.json", nuget);
+        Assert.Contains("<clear />", nuget);
+        Assert.Contains("packageSourceMapping", nuget);
     }
 }

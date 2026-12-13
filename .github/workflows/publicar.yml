@@ -1,4 +1,4 @@
-name: Publicar
+﻿name: Publicar
 
 # Publicação MANUAL (workflow_dispatch): nada é publicado automaticamente.
 # Rodando a partir da branch main, gera o ResetExplode.exe e atualiza a release "latest".
@@ -31,6 +31,8 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
@@ -78,10 +80,18 @@ jobs:
           "versao=$versao" | Out-File $env:GITHUB_OUTPUT -Encoding utf8 -Append
           "CURTA=$curta" | Out-File $env:GITHUB_ENV -Encoding utf8 -Append
 
+      - name: Restore travado pelo lockfile
+        shell: pwsh
+        run: |
+          dotnet restore ResetExplode.csproj --locked-mode
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          dotnet restore ResetExplode.Tests/ResetExplode.Tests.csproj --locked-mode
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
       - name: Testes (trava contra release com teste vermelho)
         shell: pwsh
         run: |
-          dotnet test ResetExplode.Tests/ResetExplode.Tests.csproj -c Release -nologo --logger "trx;LogFileName=testes.trx" --results-directory TestResults
+          dotnet test ResetExplode.Tests/ResetExplode.Tests.csproj -c Release -nologo --no-restore --logger "trx;LogFileName=testes.trx" --results-directory TestResults
           if ($LASTEXITCODE -ne 0) {
             $trx = Get-ChildItem TestResults -Filter *.trx -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
             if ($trx) {
@@ -97,10 +107,10 @@ jobs:
           }
 
       - name: Publicar (arquivo único, com o .NET embutido)
-        run: dotnet publish ResetExplode.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -o dist -nologo
+        run: dotnet publish ResetExplode.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:RestoreLockedMode=true -o dist -nologo
 
       - name: Publicar versão de 32 bits (Windows x86)
-        run: dotnet publish ResetExplode.csproj -c Release -r win-x86 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -o dist32 -nologo
+        run: dotnet publish ResetExplode.csproj -c Release -r win-x86 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:RestoreLockedMode=true -o dist32 -nologo
 
       - name: Montar pacotes e hashes
         shell: pwsh
