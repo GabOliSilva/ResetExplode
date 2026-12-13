@@ -117,6 +117,10 @@ jobs:
             ResetExplode.zip
             ResetExplode-x86.zip
             dist/ResetExplode.exe
+            dist/LEIA-ME.txt
+            dist/LICENSE.txt
+            dist/THIRD-PARTY-NOTICES.txt
+            dist/PRIVACY.md
             dist32/ResetExplode-x86.exe
             SHA256SUMS.txt
             NOTAS-RELEASE.md
@@ -183,3 +187,35 @@ jobs:
         run: |
           pwsh -NoProfile -File ./scripts/distribuicao/publicar-release.ps1 -Modo tag -Versao $env:VERSAO -Sha $env:GITHUB_SHA -RefName $env:GITHUB_REF_NAME -Repositorio $env:GITHUB_REPOSITORY
           if ($LASTEXITCODE -ne 0) { exit 1 }
+
+  simulacao-release:
+    # A simulação exercita também o caminho do job release (download do
+    # artefato, layout de caminhos, reconferência de hashes e pacotes),
+    # sem atestar nem publicar: antes isso só rodava na publicação real.
+    if: inputs.modo == 'simular'
+    needs: build
+    permissions:
+      contents: read
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      VERSAO: ${{ needs.build.outputs.versao }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/distribuicao
+
+      - name: Baixar pacotes conferidos
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: pacotes-release
+
+      - name: Reconferir hashes e pacotes como no job release
+        shell: pwsh
+        run: |
+          pwsh -NoProfile -File ./scripts/distribuicao/hashes.ps1 -Modo conferir
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          pwsh -NoProfile -File ./scripts/distribuicao/verificar-pacotes.ps1 -Versao $env:VERSAO
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Write-Host "Simulacao do job release conferida: layout, hashes e pacotes."
