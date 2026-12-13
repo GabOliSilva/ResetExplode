@@ -1,13 +1,13 @@
 ﻿# Recomeço — fundação profissional
 
-> **Estado atual (2026-12-13):** entregas até o PR #210 (Acessibilidade 16,
-> Qualidade 12) integradas com CI verde; sem release automática.
+> **Estado atual (2026-12-13):** entregas até o PR #218 (Qualidade 14)
+> integradas com CI verde e simulação de publicação verde; sem release.
 > **Pendências:** checks secundários no PC de Gabriel (histórico/
 > recomendações, relatório anonimizado, OC travado, overlay, Narrador/
 > teclado, publicar.bat local) e a primeira publicação manual (decisão dele).
-> **Próxima frente:** distribuição verificável (idempotência da release
-> `latest`, SBOM com runtime) e produto, sempre verificando branches, PRs,
-> CI e tarefas antes de cada entrega.
+> **Próxima frente:** SBOM dos drivers embutidos, observabilidade restante
+> e produto/integrações, sempre verificando branches, PRs, CI e tarefas
+> antes de cada entrega.
 
 Base limpa: main do fork, sem reaproveitar branches ou decisões anteriores.
 Regras do proprietário: executar autonomamente, parar só quando pertinente e
@@ -239,3 +239,13 @@ Windows Update, inicialização removida, COM preso); instalador rejeitado só
 é dado como descartado se foi apagado de fato; limpeza de cache da Arduino
 IDE conta itens não apagados. Teto de catch silencioso: 55. Entregas nos
 PRs #203–#210, CI verde antes da integração, sem release publicada.
+
+Distribuição 24–27 e Produto 19–20: release `latest` do mesmo commit é
+reparada (asset estranho removido, --clobber, título/notas) em vez de
+no-op, tag conferida contra o commit do job; SBOM inclui os runtime packs
+.NET embutidos com versão do deps.json por RID (simulação verde, runs
+49141157500 e 49142548804, sem publicar); Dependabot enxerga os pacotes de
+teste; PRIVACY.md cobre os hosts de redirecionamento e viaja nos zips e no
+publicar.bat. Qualidade 13–14: coletores e ações degradadas deixam
+registro; teto de catch silencioso caiu para 34. Entregas nos PRs
+#211–#218, CI verde antes da integração, sem release publicada.
