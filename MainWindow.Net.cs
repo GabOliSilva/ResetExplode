@@ -58,14 +58,16 @@ public partial class MainWindow
         _netMilestone = 0;
         try
         {
-            var cards = await NetworkTest.Run((text, frac) => Dispatcher.BeginInvoke(new Action(() =>
+            var result = await NetworkTest.Run((text, frac) => Dispatcher.BeginInvoke(new Action(() =>
             {
                 NetStatus.Text = text;
                 NetProgress.Value = AccessibleProgress.Percent(EnergyNetPresentation.ClampFraction(frac));
                 AnnounceProgress("Teste de rede", EnergyNetPresentation.ClampFraction(frac), ref _netMilestone);
             })), ct);
-            _lastNet = cards;
-            NetCards.ItemsSource = cards;
+            _lastNet = result.Cards;
+            NetCards.ItemsSource = result.Cards;
+            History.RecordSafe("diagnostico", result.History.Title,
+                result.History.Summary, result.History.Severity, result.History.Metrics);
             NetStatus.Text = EnergyNetPresentation.NetCompleted(
                 DateTime.Now, System.Globalization.CultureInfo.CurrentCulture);
             NetProgress.Value = AccessibleProgress.Percent(1);
