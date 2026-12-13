@@ -6,7 +6,7 @@ namespace ResetExplode.Tests;
 /// Catálogo do overlay: chaves únicas (a seleção do usuário é guardada por
 /// chave), grupos conhecidos, rótulos presentes e padrões coerentes.
 /// </summary>
-public sealed class OverlayMetricsTests
+public sealed class OverlayCatalogTests
 {
     private static readonly string[] Groups = { "FPS", "GPU", "VRAM", "CPU", "RAM", "Outros" };
 
