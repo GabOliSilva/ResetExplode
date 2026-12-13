@@ -627,6 +627,7 @@
                             <Button Style="{StaticResource OutlineButton}" Content="SISTEMA" Tag="sistema" Padding="16,8" Margin="0,0,8,8" Click="HistoryFilter_Click"/>
                             <Button Style="{StaticResource PrimaryButton}" Content="ATUALIZAR" AutomationProperties.Name="ATUALIZAR histórico e recomendações" Padding="16,8" Margin="0,0,8,8" Click="BtnHistoryRefresh_Click"/>
                             <Button Style="{StaticResource OutlineButton}" Content="EXPORTAR" AutomationProperties.Name="EXPORTAR histórico em JSON" Padding="16,8" Margin="0,0,8,8" Click="BtnHistoryExport_Click"/>
+                            <Button Style="{StaticResource OutlineButton}" Content="IMPORTAR" AutomationProperties.Name="IMPORTAR histórico de arquivo JSON validado" Padding="16,8" Margin="0,0,8,8" Click="BtnHistoryImport_Click"/>
                             <Button Style="{StaticResource OutlineButton}" Content="LIMPAR" AutomationProperties.Name="LIMPAR todo o histórico local" Padding="16,8" Margin="0,0,8,8" Click="BtnHistoryClear_Click"/>
                         </WrapPanel>
 
