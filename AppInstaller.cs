@@ -105,20 +105,12 @@ public static class AppInstaller
     /// <summary>Instala um app em silêncio. Retorna (ok, mensagem curta).</summary>
     public static async Task<(bool Ok, string Message)> InstallAsync(InstallableApp app, CancellationToken ct, bool upgrade = false)
     {
-        var psi = new ProcessStartInfo(WingetPath, WingetArgs(app.WingetId, upgrade))
-        {
-            UseShellExecute = false, CreateNoWindow = true,
-            RedirectStandardOutput = true, RedirectStandardError = true,
-            StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8,
-        };
-        using var p = Process.Start(psi) ?? throw new InvalidOperationException("Não foi possível iniciar o winget.");
-        var outTask = p.StandardOutput.ReadToEndAsync(ct);
-        var errTask = p.StandardError.ReadToEndAsync(ct);
-        try { await p.WaitForExitAsync(ct); }
-        catch (OperationCanceledException) { try { p.Kill(true); } catch (Exception ex) { AppLog.Warn("apps", "Não foi possível encerrar o winget após o cancelamento.", ex); } throw; }
-        string output = await outTask + await errTask;
-
-        return InterpretExitCode(p.ExitCode, output);
+        ExternalProcessResult result = await ExternalProcess.RunAsync(
+            WingetPath, WingetArgs(app.WingetId, upgrade),
+            TimeSpan.FromMinutes(30), ct, maxOutputChars: 500_000);
+        if (result.TimedOut)
+            return (false, "O winget demorou demais e foi encerrado.");
+        return InterpretExitCode(result.ExitCode, result.Output + result.Error);
     }
 
     /// <summary>Argumentos do winget para instalar/atualizar em silêncio.</summary>
