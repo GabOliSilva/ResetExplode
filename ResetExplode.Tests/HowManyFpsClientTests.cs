@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -11,7 +11,7 @@ public sealed class HowManyFpsClientTests
     [Fact]
     public void CacheKey_JuntaCombinacaoCompleta()
     {
-        Assert.Equal("Ryzen 5|RTX 4060|Jogo X|1920x1080|dlss",
+        Assert.Equal("ryzen 5|rtx 4060|jogo x|1920x1080|dlss",
             HowManyFpsClient.CacheKey("Ryzen 5", "RTX 4060", "Jogo X", "1920x1080", "dlss"));
         // Campos ausentes não quebram a chave.
         Assert.Equal("||||", HowManyFpsClient.CacheKey(null, null, null, null, null));
@@ -51,4 +51,32 @@ public sealed class HowManyFpsClientTests
         client.ApiKey = "chave-de-teste";
         Assert.True(client.Configured);
     }
+
+    [Fact]
+    public void CacheKey_NormalizaCaixaEspacosESeparador()
+    {
+        Assert.Equal(
+            HowManyFpsClient.CacheKey(" Ryzen  5 ", "RTX 4060", "Jogo", "1080p", ""),
+            HowManyFpsClient.CacheKey("ryzen 5", "rtx 4060", "jogo", "1080p", ""));
+        Assert.NotEqual(
+            HowManyFpsClient.CacheKey("a|b", "c", "", "", ""),
+            HowManyFpsClient.CacheKey("a", "b|c", "", "", ""));
+    }
+
+    [Fact]
+    public void IsFresh_DataNoFuturoNaoEhFresco()
+    {
+        var now = new DateTime(2026, 12, 13, 12, 0, 0, DateTimeKind.Utc);
+        Assert.False(HowManyFpsClient.IsFresh(now.AddDays(1), now));
+        Assert.False(HowManyFpsClient.IsFresh(now.AddYears(10), now));
+    }
+
+    [Theory]
+    [InlineData(120, 90, true)]
+    [InlineData(0, 0, false)]
+    [InlineData(-10, 0, false)]
+    [InlineData(100, 101, false)]
+    [InlineData(double.NaN, 0, false)]
+    public void IsPlausible_FaixaValida(double avg, double min1, bool esperado) =>
+        Assert.Equal(esperado, HowManyFpsClient.IsPlausible(avg, min1));
 }
