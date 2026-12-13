@@ -348,4 +348,25 @@ public sealed class DistributionTests
         Assert.Contains("scripts/distribuicao/licencas.json", publicar);
         Assert.Contains("licenseConcluded = $licenca.licenseConcluded", publicar);
     }
+
+    [Fact]
+    public void Publicacao_ConferenciaDeOrigemEmScriptTestavel()
+    {
+        // A conferência de confirmação/origem/versão saiu do YAML para
+        // script versionado, exercitado por fixtures no CI: recusas
+        // (confirmação, branch, tag, NOVIDADES, README) provadas sem
+        // publicar nada.
+        string publicar = Ler(".github", "workflows", "publicar.yml");
+        Assert.Contains("scripts/distribuicao/conferir-origem.ps1", publicar);
+        string script = Ler("scripts", "distribuicao", "conferir-origem.ps1");
+        Assert.Contains("PUBLICAR", script);
+        Assert.Contains("SIMULAR", script);
+        Assert.Contains("refs/heads/main", script);
+        Assert.Contains("Novidades divergentes", script);
+        string ci = Ler(".github", "workflows", "ci.yml");
+        Assert.Contains("testar-conferir-origem.ps1", ci);
+        string fixtures = Ler("scripts", "distribuicao", "testar-conferir-origem.ps1");
+        Assert.Contains("branch qualquer recusa", fixtures);
+        Assert.Contains("tag divergente recusa", fixtures);
+    }
 }
