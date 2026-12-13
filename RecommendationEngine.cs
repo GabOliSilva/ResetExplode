@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace ResetExplode;
 
 /// <summary>Recomendação acionável derivada somente de dados locais já registrados.</summary>
@@ -25,43 +27,83 @@ public static class RecommendationEngine
 {
     public static IReadOnlyList<Recommendation> Build(
         IReadOnlyList<HistoryEvent> events,
-        DateTimeOffset? nowUtc = null)
+        DateTimeOffset? nowUtc = null,
+        CultureInfo? culture = null)
     {
         DateTimeOffset now = (nowUtc ?? DateTimeOffset.UtcNow).ToUniversalTime();
+        CultureInfo fmt = culture ?? CultureInfo.CurrentCulture;
         var result = new List<Recommendation>();
 
-        HistoryEvent? recentError = events
+        // Janela fechada: evento no futuro (relógio errado, arquivo editado
+        // à mão) não é "recente" nem cobre lacuna; tolerância de 5 min para
+        // pequena diferença de relógio.
+        bool Recent(HistoryEvent e, int days) =>
+            e.TimestampUtc >= now.AddDays(-days) && e.TimestampUtc <= now.AddMinutes(5);
+
+        var errors = events
             .Where(e => string.Equals(e.Severity, "erro", StringComparison.OrdinalIgnoreCase)
-                        && e.TimestampUtc >= now.AddDays(-7))
+                        && Recent(e, 7))
             .OrderByDescending(e => e.TimestampUtc)
-            .FirstOrDefault();
+            .ToList();
+        HistoryEvent? recentError = errors.FirstOrDefault();
         if (recentError != null)
         {
+            string repeat = errors.Count > 1
+                ? $"{errors.Count} erros nos últimos 7 dias. Mais recente: "
+                : "";
             result.Add(new Recommendation(
                 95,
                 "Investigar erro recente",
-                $"{recentError.Title}: {recentError.Summary}",
+                $"{repeat}{recentError.Title}: {recentError.Summary}",
                 "Abrir diagnóstico",
                 PageFor(recentError.Category)));
         }
 
-        HistoryEvent? recentWarning = events
-            .Where(e => string.Equals(e.Severity, "aviso", StringComparison.OrdinalIgnoreCase)
-                        && e.TimestampUtc >= now.AddDays(-14))
-            .OrderByDescending(e => e.TimestampUtc)
-            .FirstOrDefault();
-        if (recentWarning != null && recentError == null)
+        // Regressão de desempenho: última medição comparável bem abaixo da
+        // mediana das anteriores. É heurística de comparação, sem causa
+        // inventada: o texto manda medir de novo antes de concluir.
+        MetricComparison? regression = HistoryComparison.WorstRegression(events, now);
+        if (regression != null)
         {
+            result.Add(new Recommendation(
+                80,
+                "Desempenho caiu desde as medições anteriores",
+                $"{regression.Title}: {regression.Current.ToString("N0", fmt)} agora, " +
+                $"mediana de {regression.MedianPrevious.ToString("N0", fmt)} nas " +
+                $"{regression.PreviousSamples} medições anteriores comparáveis " +
+                $"({regression.DeltaPercent.ToString("0.#", fmt)}%). Pode ser variação, " +
+                "temperatura ou programa em segundo plano: rode o mesmo benchmark de novo, " +
+                "nas mesmas condições, antes de concluir que algo piorou.",
+                "Abrir Benchmark",
+                "PageBench"));
+        }
+
+        var warnings = events
+            .Where(e => string.Equals(e.Severity, "aviso", StringComparison.OrdinalIgnoreCase)
+                        && Recent(e, 14))
+            .OrderByDescending(e => e.TimestampUtc)
+            .ToList();
+        HistoryEvent? recentWarning = warnings.FirstOrDefault();
+        // Aviso da mesma área do erro já está coberto por ele; aviso de outra
+        // área continua visível.
+        if (recentWarning != null
+            && (recentError == null
+                || !string.Equals(recentWarning.Category, recentError.Category,
+                    StringComparison.OrdinalIgnoreCase)))
+        {
+            string repeat = warnings.Count > 1
+                ? $"{warnings.Count} avisos nos últimos 14 dias. Mais recente: "
+                : "";
             result.Add(new Recommendation(
                 75,
                 "Revisar aviso recente",
-                $"{recentWarning.Title}: {recentWarning.Summary}",
+                $"{repeat}{recentWarning.Title}: {recentWarning.Summary}",
                 "Ver área relacionada",
                 PageFor(recentWarning.Category)));
         }
 
         if (!events.Any(e => string.Equals(e.Category, "benchmark", StringComparison.OrdinalIgnoreCase)
-                             && e.TimestampUtc >= now.AddDays(-30)))
+                             && Recent(e, 30)))
         {
             result.Add(new Recommendation(
                 55,
@@ -72,7 +114,7 @@ public static class RecommendationEngine
         }
 
         if (!events.Any(e => string.Equals(e.Category, "relatorio", StringComparison.OrdinalIgnoreCase)
-                             && e.TimestampUtc >= now.AddDays(-30)))
+                             && Recent(e, 30)))
         {
             result.Add(new Recommendation(
                 45,
@@ -83,7 +125,7 @@ public static class RecommendationEngine
         }
 
         if (!events.Any(e => string.Equals(e.Category, "diagnostico", StringComparison.OrdinalIgnoreCase)
-                             && e.TimestampUtc >= now.AddDays(-14)))
+                             && Recent(e, 14)))
         {
             result.Add(new Recommendation(
                 40,
