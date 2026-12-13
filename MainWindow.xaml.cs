@@ -329,6 +329,13 @@ public partial class MainWindow : Window
         foreach (var p in new FrameworkElement[] { PageDash, PageHistory, PageSystem, PageSensors, PageGpu, PageGames, PageBottleneck, PageOverlay, PageBench, PageOptimize, PageOc, PageInteg, PageLauncher, PageDriver, PageStartup, PageApps, PageMakerPorts, PageMakerDrv, PageDisks, PageEnergy, PageNet, PageStress })
             p.Visibility = NavigationRules.IsVisible(p.Name, name)
                 ? Visibility.Visible : Visibility.Collapsed;
+        // Se o foco estava na página que fechou, ele cairia na janela e o
+        // teclado se perderia: devolve para o item de navegação da página.
+        if (System.Windows.Input.Keyboard.FocusedElement is FrameworkElement focused
+            && !focused.IsVisible
+            && HistoryPresentation.NavNameFor(name) is { } navName
+            && FindName(navName) is RadioButton nav)
+            nav.Focus();
     }
 
     // ---------------- Sistema ----------------
