@@ -140,8 +140,8 @@ public partial class MainWindow
         var rows = new List<DashComponent>
         {
             new("", "Processador", GameCatalog.ShortCpuName(_cpuName),
-                F(_monitor.CpuTemperature, "0", " °C"), F(_monitor.CpuLoad, "0", " %"), F(CpuClockAvg(), "0", " MHz"),
-                F(_monitor.CpuPower, "0", " W"), "PageSensors"),
+                F(CpuTempEfetiva, "0", " °C"), F(_monitor.CpuLoad, "0", " %"), F(CpuClockAvg(), "0", " MHz"),
+                F(CpuPowerEfetiva, "0", " W"), "PageSensors"),
         };
         if (_gpus.Count > 0)
         {
