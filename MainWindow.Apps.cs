@@ -17,7 +17,7 @@ public partial class MainWindow
             _installApps = AppInstaller.Catalog();
             AppsList.ItemsSource = _installApps;
             AppInstaller.RefreshInstalled(_installApps);
-            foreach (var a in _installApps) a.Selected = a.PreSelect && !a.Installed;
+            foreach (var a in _installApps) a.Selected = AppsSelectionRules.PreSelected(a.PreSelect, a.Installed);
         }
         else AppInstaller.RefreshInstalled(_installApps);
 
@@ -25,10 +25,7 @@ public partial class MainWindow
         BtnAppsStore.Visibility = winget ? Visibility.Collapsed : Visibility.Visible;
         BtnAppsInstall.IsEnabled = winget;
         int installed = _installApps.Count(a => a.Installed);
-        AppsStatus.Text = winget
-            ? $"{installed} de {_installApps.Count} já instalados. Marque o que quer e clique em INSTALAR SELECIONADOS."
-            : "O winget não foi encontrado. Em PC recém-formatado ele aparece depois que a Microsoft Store atualiza o " +
-              "\"Instalador de Aplicativo\": use o botão abaixo, espere atualizar e abra esta página de novo.";
+        AppsStatus.Text = AppsSelectionRules.InitialStatus(winget, installed, _installApps.Count);
     }
 
     private void BtnAppsAll_Click(object sender, RoutedEventArgs e)
@@ -57,7 +54,7 @@ public partial class MainWindow
 
         var sel = _installApps.Where(a => a.Selected && !a.Installed).ToList();
         if (sel.Count == 0) { AppsStatus.Text = "Nenhum app selecionado."; return; }
-        if (sel.Any(a => a.WingetId == "RARLab.WinRAR") && sel.Any(a => a.WingetId == "7zip.7zip"))
+        if (AppsSelectionRules.HasCompressorConflict(sel.Select(a => a.WingetId)))
         {
             var r = MessageBox.Show("WinRAR e 7-Zip fazem a mesma coisa. Instalar os dois mesmo assim?", "Instalar apps",
                                     MessageBoxButton.YesNo, MessageBoxImage.Question);
@@ -92,8 +89,6 @@ public partial class MainWindow
         _appsBusy = false;
         BtnAppsInstall.Content = "INSTALAR SELECIONADOS";
         BtnAppsInstall.IsEnabled = true;
-        AppsStatus.Text = $"{ok} de {sel.Count} instalados." +
-                          (failed.Count > 0 ? $" Falharam: {string.Join(", ", failed)} (veja o motivo na lista)." : "") +
-                          (_appsStop ? " Instalação interrompida." : "");
+        AppsStatus.Text = AppsSelectionRules.Summary(ok, sel.Count, failed, _appsStop);
     }
 }
