@@ -17,6 +17,17 @@ public static class CorsairSdkInstaller
     private const string Repo = "CorsairOfficial/cue-sdk";
     private const string DllName = "iCUESDK.x64_2019.dll";
 
+    /// <summary>Tetos do pacote baixado e da DLL extraída (o SDK real é bem menor).</summary>
+    internal const long MaxDownloadBytes = 200L * 1024 * 1024;
+    internal const long MaxDllBytes = 100L * 1024 * 1024;
+
+    /// <summary>Só o host inicial do GitHub: asset da release ou zipball.</summary>
+    internal static bool IsAllowedDownloadUrl(string? url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out Uri? uri)
+        && uri.Scheme == Uri.UriSchemeHttps
+        && string.IsNullOrEmpty(uri.UserInfo)
+        && uri.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase);
+
     public static string TargetPath => Path.Combine(AppSettings.Folder, DllName);
 
     private static readonly HttpClient Http = CreateClient();
@@ -48,14 +59,18 @@ public static class CorsairSdkInstaller
                 {
                     resp.EnsureSuccessStatusCode();
                     long total = resp.Content.Headers.ContentLength ?? 0;
+                    if (total > MaxDownloadBytes)
+                        throw new InvalidOperationException("Pacote do SDK maior que o esperado; download cancelado.");
                     await using var src = await resp.Content.ReadAsStreamAsync(ct);
                     await using var dst = File.Create(zipPath);
                     var buf = new byte[81920];
                     long done = 0; int n; long lastReport = 0;
                     while ((n = await src.ReadAsync(buf, ct)) > 0)
                     {
-                        await dst.WriteAsync(buf.AsMemory(0, n), ct);
                         done += n;
+                        if (done > MaxDownloadBytes)
+                            throw new InvalidOperationException("Pacote do SDK maior que o esperado; download cancelado.");
+                        await dst.WriteAsync(buf.AsMemory(0, n), ct);
                         if (done - lastReport > 1_000_000)
                         {
                             lastReport = done;
@@ -101,12 +116,12 @@ public static class CorsairSdkInstaller
                     string name = Str(a, "name") ?? "";
                     string url = Str(a, "browser_download_url") ?? "";
                     if (name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)
-                        && url.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+                        && IsAllowedDownloadUrl(url))
                         urls.Add((name, url));
                 }
             urls = urls.OrderByDescending(x => x.Name.Contains("sdk", StringComparison.OrdinalIgnoreCase)).ToList();
             string? zip = Str(root, "zipball_url");
-            if (zip != null && zip.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
+            if (zip != null && IsAllowedDownloadUrl(zip)
                 && !urls.Any(u => u.Url == zip))
                 urls.Add(("código-fonte " + tag, zip));
         }
@@ -144,8 +159,15 @@ public static class CorsairSdkInstaller
         string? chosen = SelectDllEntry(zip.Entries.Select(e => e.FullName));
         var entry = chosen == null ? null : zip.Entries.First(e => e.FullName == chosen);
         if (entry == null) return null;
+        if (entry.Length > MaxDllBytes)
+            throw new InvalidDataException("DLL do SDK maior que o esperado.");
         string outPath = Path.Combine(tmpDir, DllName);
         entry.ExtractToFile(outPath, true); // só esta DLL é extraída; nenhum outro arquivo do pacote toca o disco
+        if (new FileInfo(outPath).Length > MaxDllBytes)
+        {
+            File.Delete(outPath);
+            throw new InvalidDataException("DLL do SDK maior que o esperado.");
+        }
         return outPath;
     }
 

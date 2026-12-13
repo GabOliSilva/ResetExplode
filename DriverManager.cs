@@ -87,7 +87,30 @@ public static class DriverManager
         return c;
     }
 
-    public static string DownloadFolder => Path.Combine(Path.GetTempPath(), "ResetExplode", "drivers");
+    /// <summary>Teto do instalador baixado (drivers atuais ficam bem abaixo).</summary>
+    internal const long MaxDownloadBytes = 2L * 1024 * 1024 * 1024;
+
+    /// <summary>
+    /// URL de download aceita para baixar e executar instalador: só HTTPS,
+    /// sem credencial embutida, arquivo .exe e host oficial do fabricante.
+    /// Qualquer outra origem é recusada (fail-closed): a página oficial
+    /// continua disponível para baixar manualmente.
+    /// </summary>
+    internal static bool IsAllowedDownloadUrl(string? vendor, string? url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out Uri? uri)) return false;
+        if (uri.Scheme != Uri.UriSchemeHttps || !string.IsNullOrEmpty(uri.UserInfo)) return false;
+        if (!uri.IsDefaultPort && uri.Port != 443) return false;
+        if (!uri.AbsolutePath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) return false;
+        string host = uri.Host.ToLowerInvariant();
+        return vendor switch
+        {
+            "AMD" => host == "drivers.amd.com",
+            "NVIDIA" => host == "download.nvidia.com"
+                        || host.EndsWith(".download.nvidia.com", StringComparison.Ordinal),
+            _ => false,
+        };
+    }
 
     // ------------------------------------------------------------------ WMI
 
@@ -213,8 +236,14 @@ public static class DriverManager
                 g.Message = "A NVIDIA não devolveu um driver para esta placa. Use a página oficial.";
                 return;
             }
+            string candidate = dl!.Replace("http://", "https://");
+            if (!IsAllowedDownloadUrl("NVIDIA", candidate))
+            {
+                g.Message = "A NVIDIA devolveu um link de download fora do host oficial. Use a página oficial.";
+                return;
+            }
             g.Latest = ver!.Trim();
-            g.DownloadUrl = dl!.Replace("http://", "https://");
+            g.DownloadUrl = candidate;
             g.SizeText = size ?? "";
             g.Message = g.UpdateAvailable ? $"Há um driver mais novo: {g.Latest} (instalado: {g.Installed})." : $"Você já está com o mais recente ({g.Installed}).";
         }
@@ -310,6 +339,7 @@ public static class DriverManager
             using var resp = await Http.SendAsync(req, ct);
             string html = await resp.Content.ReadAsStringAsync(ct);
             string? hit = ExtractAmdInstaller(html);
+            if (hit != null && !IsAllowedDownloadUrl("AMD", hit)) hit = null;
             if (hit == null) { g.Message = "AMD: o site não devolveu o link do instalador (pode estar protegido). Abra a página oficial do seu modelo."; return; }
             g.DownloadUrl = hit;
             g.Latest = AmdVersionFromUrl(hit);
@@ -368,8 +398,16 @@ public static class DriverManager
     /// <summary>Baixa o instalador, confere a assinatura da NVIDIA e abre o instalador oficial.</summary>
     public static async Task<string> DownloadAndLaunchAsync(GpuDriverStatus g, Action<string, double> progress, CancellationToken ct)
     {
-        Directory.CreateDirectory(DownloadFolder);
-        string file = Path.Combine(DownloadFolder, Path.GetFileName(new Uri(g.DownloadUrl).AbsolutePath));
+        if (!IsAllowedDownloadUrl(g.Vendor, g.DownloadUrl))
+            throw new InvalidOperationException(
+                "Link de download fora do host oficial do fabricante. Baixe pela página oficial.");
+        // Pasta temporária imprevisível por download, como no SDK Corsair.
+        string folder = Path.Combine(Path.GetTempPath(),
+            "ResetExplode-driver-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        string name = Path.GetFileName(new Uri(g.DownloadUrl).AbsolutePath);
+        if (!name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) name = "driver.exe";
+        string file = Path.Combine(folder, name);
         progress("Baixando o driver…", 0);
         using var dreq = new HttpRequestMessage(HttpMethod.Get, g.DownloadUrl);
         if (g.Vendor == "AMD") dreq.Headers.Referrer = new Uri("https://www.amd.com/");
@@ -377,14 +415,18 @@ public static class DriverManager
         {
             resp.EnsureSuccessStatusCode();
             long total = resp.Content.Headers.ContentLength ?? 0;
+            if (total > MaxDownloadBytes)
+                throw new InvalidOperationException("Instalador maior que o esperado; download cancelado.");
             await using var src = await resp.Content.ReadAsStreamAsync(ct);
             await using var dst = File.Create(file);
             var buf = new byte[1 << 20]; long done = 0; int r;
             var sw = Stopwatch.StartNew();
             while ((r = await src.ReadAsync(buf, ct)) > 0)
             {
-                await dst.WriteAsync(buf.AsMemory(0, r), ct);
                 done += r;
+                if (done > MaxDownloadBytes)
+                    throw new InvalidOperationException("Instalador maior que o esperado; download cancelado.");
+                await dst.WriteAsync(buf.AsMemory(0, r), ct);
                 double mb = done / 1048576.0, speed = mb / Math.Max(0.1, sw.Elapsed.TotalSeconds);
                 progress($"Baixando… {mb:F0} de {(total > 0 ? (total / 1048576.0).ToString("F0") : "?")} MB · {speed:F1} MB/s",
                          total > 0 ? (double)done / total : 0);
@@ -397,7 +439,7 @@ public static class DriverManager
         progress("Criando ponto de restauração (se o Windows permitir)…", 1);
         string restore = await TryRestorePointAsync();
 
-        Process.Start(new ProcessStartInfo(file) { UseShellExecute = true, WorkingDirectory = DownloadFolder });
+        Process.Start(new ProcessStartInfo(file) { UseShellExecute = true, WorkingDirectory = folder });
         return $"Instalador {g.Latest} aberto (assinatura {g.Vendor} válida). {restore} Siga o instalador; a tela pode piscar durante a instalação.";
     }
 
@@ -418,7 +460,7 @@ public static class DriverManager
 #pragma warning restore SYSLIB0057
         }
         catch { }
-        if (!signer.Contains(publisher, StringComparison.OrdinalIgnoreCase))
+        if (!CorsairSdkInstaller.SignerMatches(signer, publisher))
         {
             try { File.Delete(path); } catch { }
             throw new InvalidOperationException($"O arquivo está assinado por outro fabricante ({signer}). Foi descartado.");
