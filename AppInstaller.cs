@@ -84,21 +84,28 @@ public static class AppInstaller
         return names;
     }
 
-    public static void RefreshInstalled(IEnumerable<InstallableApp> apps)
+    public static void RefreshInstalled(IEnumerable<InstallableApp> apps) =>
+        ApplyInstalled(apps, InstalledNames());
+
+    /// <summary>Regra pura: marca instalado pelo prefixo do nome e desmarca a seleção.</summary>
+    internal static void ApplyInstalled(IEnumerable<InstallableApp> apps, IEnumerable<string> installedNames)
     {
-        var names = InstalledNames();
+        var names = installedNames.ToList();
         foreach (var a in apps)
         {
-            a.Installed = names.Any(n => n.StartsWith(a.DisplayPrefix, StringComparison.OrdinalIgnoreCase));
+            a.Installed = IsInstalled(names, a.DisplayPrefix);
             if (a.Installed) a.Selected = false;
         }
     }
 
+    internal static bool IsInstalled(IEnumerable<string> installedNames, string? displayPrefix) =>
+        !string.IsNullOrEmpty(displayPrefix)
+        && installedNames.Any(n => n != null && n.StartsWith(displayPrefix, StringComparison.OrdinalIgnoreCase));
+
     /// <summary>Instala um app em silêncio. Retorna (ok, mensagem curta).</summary>
     public static async Task<(bool Ok, string Message)> InstallAsync(InstallableApp app, CancellationToken ct, bool upgrade = false)
     {
-        var psi = new ProcessStartInfo(WingetPath,
-            $"{(upgrade ? "upgrade" : "install")} --id {app.WingetId} -e --silent --accept-package-agreements --accept-source-agreements --disable-interactivity")
+        var psi = new ProcessStartInfo(WingetPath, WingetArgs(app.WingetId, upgrade))
         {
             UseShellExecute = false, CreateNoWindow = true,
             RedirectStandardOutput = true, RedirectStandardError = true,
@@ -111,18 +118,26 @@ public static class AppInstaller
         catch (OperationCanceledException) { try { p.Kill(true); } catch { } throw; }
         string output = await outTask + await errTask;
 
-        return p.ExitCode switch
-        {
-            0 => (true, "Instalado."),
-            unchecked((int)0x8A15002B) or unchecked((int)0x8A150061) => (true, "Já estava instalado."),
-            unchecked((int)0x8A150014) => (false, "Pacote não encontrado no winget."),
-            unchecked((int)0x8A150008) => (false, "Falha no download: confira a internet e tente de novo."),
-            _ => (false, $"Falhou (código 0x{p.ExitCode:X8}). {LastLine(output)}".Trim()),
-        };
+        return InterpretExitCode(p.ExitCode, output);
     }
 
+    /// <summary>Argumentos do winget para instalar/atualizar em silêncio.</summary>
+    internal static string WingetArgs(string wingetId, bool upgrade) =>
+        $"{(upgrade ? "upgrade" : "install")} --id {wingetId} -e --silent --accept-package-agreements --accept-source-agreements --disable-interactivity";
+
+    /// <summary>Traduz o código de saída do winget em resultado para o usuário.</summary>
+    internal static (bool Ok, string Message) InterpretExitCode(int exitCode, string? output) => exitCode switch
+    {
+        0 => (true, "Instalado."),
+        unchecked((int)0x8A15002B) or unchecked((int)0x8A150061) => (true, "Já estava instalado."),
+        unchecked((int)0x8A150014) => (false, "Pacote não encontrado no winget."),
+        unchecked((int)0x8A150008) => (false, "Falha no download: confira a internet e tente de novo."),
+        _ => (false, $"Falhou (código 0x{exitCode:X8}). {LastLine(output ?? "")}".Trim()),
+    };
+
     /// <summary>Última linha útil da saída do winget (sem as barras de progresso).</summary>
-    private static string LastLine(string output) =>
+    internal static string LastLine(string output) =>
         output.Split('\n', '\r').Select(l => l.Trim())
               .LastOrDefault(l => l.Length > 3 && !l.All(c => "-\\|/█▒ ".Contains(c)) && !l.Contains("KB /") && !l.Contains("MB /")) ?? "";
 }
+
