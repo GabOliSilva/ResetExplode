@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Windows;
@@ -728,12 +728,13 @@ public partial class MainWindow : Window
             mt, st, threads, Environment.ProcessorCount, CultureInfo.CurrentCulture);
 
         _settings.BenchRuns.Insert(0, new BenchRun(DateTime.Now, mt, st, sustained, GameCatalog.ShortCpuName(_cpuName)));
+        // Só grava a métrica que foi medida: zero falso poluiria a
+        // comparação antes/depois do histórico.
+        var cpuMetrics = new Dictionary<string, double>();
+        if (mt is double multiValue) cpuMetrics["multi"] = multiValue;
+        if (st is double singleValue) cpuMetrics["single"] = singleValue;
         History.RecordSafe("benchmark", "Render de CPU", BenchCpuPresentation.HistoryDetail(sustained), "sucesso",
-            new Dictionary<string, double>
-            {
-                ["multi"] = mt ?? 0,
-                ["single"] = st ?? 0,
-            });
+            cpuMetrics);
         AddEvent("\ue8b9", "RESET BENCH", "Render de CPU", BenchCpuPresentation.EventValue(mt, st, CultureInfo.CurrentCulture));
         BenchCpuRules.Trim(_settings.BenchRuns);
         _settings.Save();
@@ -1034,8 +1035,10 @@ public partial class MainWindow : Window
     {
         AddEvent("", "Benchmark concluído", summary, "");
         _settings.BenchRecords.Insert(0, new BenchRecord(DateTime.Now, test, score, summary));
+        // A chave carrega o teste (ray tracing: preset e resolução), para a
+        // comparação só juntar medições comparáveis.
         History.RecordSafe("benchmark", "Benchmark " + test, summary, "sucesso",
-            new Dictionary<string, double> { ["score"] = score });
+            new Dictionary<string, double> { ["score:" + test] = score });
         _settings.BenchRecords = BenchHistoryPresentation.Trim(_settings.BenchRecords);
         _settings.Save();
         UpdateGameBenchHistory();
