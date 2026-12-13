@@ -247,3 +247,18 @@ public sealed class HistoricoTests
         }
     }
 }
+
+public sealed class CpuSensorsTests
+{
+    [Fact]
+    public void Serialize_IndisponivelNuncaZero()
+    {
+        string texto = global::ResetExplode.Helper.CpuSensors.Serialize(new[]
+        {
+            global::ResetExplode.Core.Medicao.Indisponivel("cpu.temp", "C", "helper/lhm"),
+            global::ResetExplode.Core.Medicao.DeValor("cpu.power", 65.0, "W", "helper/lhm"),
+        });
+        Assert.Contains("cpu.temp=indisponivelC", texto);
+        Assert.Contains("cpu.power=65.0W", texto);
+    }
+}
