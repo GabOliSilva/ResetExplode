@@ -181,7 +181,7 @@ public static class NetworkTest
     /// <summary>Cartões da sessão + evento numérico para o histórico local.</summary>
     internal sealed record Result(List<DiskHealthCard> Cards, NetworkHistory.Event History);
 
-    public static async Task<Result> Run(Action<string, double> progress, CancellationToken ct)
+    internal static async Task<Result> Run(Action<string, double> progress, CancellationToken ct)
     {
         progress("Procurando a conexão ativa…", 0.02);
         NetworkInterface? nic = null;
