@@ -39,7 +39,17 @@ internal static class HelperClient
         using (var client = new NamedPipeClientStream(
             ".", pipe, PipeDirection.InOut, PipeOptions.Asynchronous))
         {
-            await client.ConnectAsync(cancellation).ConfigureAwait(false);
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+            timeout.CancelAfter(TimeSpan.FromSeconds(20));
+            try
+            {
+                await client.ConnectAsync(timeout.Token).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is OperationCanceledException
+                or IOException or UnauthorizedAccessException)
+            {
+                return null; // Helper nao subiu: degradar com honestidade
+            }
             using var hmac = new HMACSHA256(key);
             string mac = Convert.ToHexString(
                 hmac.ComputeHash(Encoding.UTF8.GetBytes(payload))).ToLowerInvariant();
