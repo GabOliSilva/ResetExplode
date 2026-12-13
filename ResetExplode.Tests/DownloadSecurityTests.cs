@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -43,6 +43,10 @@ public sealed class DownloadSecurityTests
     [InlineData("https://github.com.exemplo.com/sdk.zip", false)]
     [InlineData("https://objects.githubusercontent.com/sdk.zip", false)]
     [InlineData("https://usuario@github.com/sdk.zip", false)]
+    [InlineData("https://github.com/OutroDono/cue-sdk/releases/download/v4.0/sdk.zip", false)]
+    [InlineData("https://github.com/CorsairOfficial/outro-repo/releases/download/v4.0/sdk.zip", false)]
+    [InlineData("https://api.github.com/repos/CorsairOfficial/cue-sdk/zipball/v4.0", true)]
+    [InlineData("https://api.github.com/repos/OutroDono/cue-sdk/zipball/v4.0", false)]
     [InlineData(null, false)]
     public void Corsair_SoHostInicialDoGitHub(string? url, bool expected) =>
         Assert.Equal(expected, CorsairSdkInstaller.IsAllowedDownloadUrl(url));
@@ -58,5 +62,19 @@ public sealed class DownloadSecurityTests
             "CN=Advanced Micro Devices, Inc., O=Advanced Micro Devices", "Advanced Micro Devices"));
         Assert.False(CorsairSdkInstaller.SignerMatches(
             "CN=Advanced Micro DevicesFake", "Advanced Micro Devices"));
+        // Nome do fabricante fora de CN/O não prova o assinante.
+        Assert.False(CorsairSdkInstaller.SignerMatches(
+            "CN=Empresa Qualquer, OU=NVIDIA, L=NVIDIA", "NVIDIA"));
+        Assert.True(CorsairSdkInstaller.SignerMatches(
+            "CN=\"Corsair Memory, Inc.\", O=Corsair", "Corsair"));
     }
+
+    [Theory]
+    [InlineData("https://objects.githubusercontent.com/github-production-release-asset/sdk.zip", true)]
+    [InlineData("https://release-assets.githubusercontent.com/sdk.zip", true)]
+    [InlineData("https://codeload.github.com/CorsairOfficial/cue-sdk/zip/v4.0", true)]
+    [InlineData("https://exemplo.com/sdk.zip", false)]
+    [InlineData("http://objects.githubusercontent.com/sdk.zip", false)]
+    public void Corsair_UrlFinalAposRedirect(string url, bool expected) =>
+        Assert.Equal(expected, CorsairSdkInstaller.IsAllowedFinalUrl(url));
 }
