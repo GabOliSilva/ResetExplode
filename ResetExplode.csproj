@@ -49,7 +49,9 @@
     <InternalsVisibleTo Include="ResetExplode.Tests" />
     <!-- O projeto principal usa globbing padrão: excluir os testes dele -->
     <Compile Remove="ResetExplode.Tests\**\*.cs" />
+    <Compile Remove="ResetExplode.Helper\**\*.cs" />
     <None Remove="ResetExplode.Tests\**\*" />
+    <None Remove="ResetExplode.Helper\**\*" />
   </ItemGroup>
 
 </Project>
