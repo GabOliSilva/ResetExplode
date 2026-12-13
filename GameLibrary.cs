@@ -57,7 +57,7 @@ public static class GameLibrary
                 LibGame? g = null;
                 try
                 {
-                    var st = Vdf.Parse(File.ReadAllText(acf)).Child("AppState");
+                    var st = Vdf.Parse(LocalFiles.ReadTextCapped(acf, 1_000_000)).Child("AppState");
                     if (st == null) continue;
                     string? id = st.Get("appid"), name = st.Get("name"), dir = st.Get("installdir");
                     if (id == null || name == null || dir == null) continue;
@@ -86,7 +86,7 @@ public static class GameLibrary
             LibGame? g = null;
             try
             {
-                using var doc = JsonDocument.Parse(File.ReadAllText(f));
+                using var doc = JsonDocument.Parse(LocalFiles.ReadTextCapped(f, 1_000_000));
                 var r = doc.RootElement;
                 string? S(string k) => r.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
                 string? name = S("DisplayName"), loc = S("InstallLocation"), app = S("AppName"), ns = S("CatalogNamespace"), cat = S("CatalogItemId"), exe = S("LaunchExecutable");
@@ -231,7 +231,7 @@ public static class SteamInfo
             string f = Path.Combine(steam, "steamapps", "libraryfolders.vdf");
             if (File.Exists(f))
             {
-                var root = Vdf.Parse(File.ReadAllText(f)).Child("libraryfolders");
+                var root = Vdf.Parse(LocalFiles.ReadTextCapped(f, 2_000_000)).Child("libraryfolders");
                 if (root != null)
                     foreach (var (_, c) in root.Children)
                     {
@@ -274,7 +274,7 @@ public static class SteamInfo
         {
             string? f = LocalConfig();
             if (f == null) return null;
-            return AppsNode(Vdf.Parse(File.ReadAllText(f)), false)?.Child(appId)?.Get("LaunchOptions");
+            return AppsNode(Vdf.Parse(LocalFiles.ReadTextCapped(f, 10_000_000)), false)?.Child(appId)?.Get("LaunchOptions");
         }
         catch (Exception ex)
         {
@@ -291,7 +291,7 @@ public static class SteamInfo
         if (f == null) return "Não achei o localconfig.vdf da Steam (entre na Steam ao menos uma vez neste PC).";
         try
         {
-            var root = Vdf.Parse(File.ReadAllText(f));
+            var root = Vdf.Parse(LocalFiles.ReadTextCapped(f, 10_000_000));
             var apps = AppsNode(root, true)!;
             var app = apps.GetOrAddChild(appId);
             if (string.IsNullOrWhiteSpace(options)) app.Remove("LaunchOptions"); else app.Set("LaunchOptions", options.Trim());
