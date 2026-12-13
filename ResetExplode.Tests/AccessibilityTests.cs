@@ -278,4 +278,18 @@ public sealed class AccessibilityTests
         Assert.Equal("Polite",
             (string?)announcer.Attribute("AutomationProperties.LiveSetting"));
     }
+
+    [Fact]
+    public void TarefasDeDrivers_AnunciamDesfecho()
+    {
+        // Status visual não é região ao vivo: sem AnnounceTerminal o leitor
+        // de tela não sabe que verificar/instalar/backup terminou ou falhou.
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string driver = File.ReadAllText(Path.Combine(raiz, "MainWindow.Driver.cs"));
+        string maker = File.ReadAllText(Path.Combine(raiz, "MainWindow.Maker.cs"));
+        Assert.True(driver.Split("AnnounceTerminal(").Length - 1 >= 10,
+            "MainWindow.Driver.cs perdeu anúncio de desfecho");
+        Assert.True(maker.Split("AnnounceTerminal(").Length - 1 >= 6,
+            "MainWindow.Maker.cs perdeu anúncio de desfecho");
+    }
 }
