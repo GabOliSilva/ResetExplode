@@ -1,0 +1,197 @@
+using System.Globalization;
+using Xunit;
+
+namespace ResetExplode.Tests;
+
+/// <summary>
+/// Comparação antes/depois do histórico e regra de regressão das
+/// recomendações: só métricas comparáveis da mesma chave, mediana das
+/// anteriores, sem evento futuro e sem causa inventada.
+/// </summary>
+public sealed class HistoryComparisonTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 12, 13, 12, 0, 0, TimeSpan.Zero);
+    private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
+
+    private static HistoryEvent Bench(string key, double value, int daysAgo,
+        string title = "Benchmark gpu", string category = "benchmark") =>
+        new(Guid.NewGuid().ToString("N"), Now.AddDays(-daysAgo), category, title, "resumo",
+            "sucesso", new Dictionary<string, double> { [key] = value });
+
+    private static HistoryEvent Event(string category, string severity, DateTimeOffset when,
+        string title = "Evento") =>
+        new(Guid.NewGuid().ToString("N"), when, category, title, "Resumo", severity,
+            new Dictionary<string, double>());
+
+    [Fact]
+    public void Regressao_QuedaContraMedianaAnterior()
+    {
+        var events = new[]
+        {
+            Bench("score:gpu", 1000, 10),
+            Bench("score:gpu", 1020, 8),
+            Bench("score:gpu", 980, 6),
+            Bench("score:gpu", 900, 0),
+        };
+        MetricComparison? r = HistoryComparison.WorstRegression(events, Now);
+        Assert.NotNull(r);
+        Assert.Equal("score:gpu", r!.Key);
+        Assert.Equal(900, r.Current);
+        Assert.Equal(1000, r.MedianPrevious);
+        Assert.Equal(3, r.PreviousSamples);
+        Assert.Equal(-10, r.DeltaPercent, precision: 6);
+    }
+
+    [Fact]
+    public void SemRegressao_QuedaPequenaPoucasAmostrasOuMelhora()
+    {
+        // Queda de 3% fica dentro da variação esperada.
+        Assert.Null(HistoryComparison.WorstRegression(new[]
+        {
+            Bench("score:gpu", 1000, 6), Bench("score:gpu", 1000, 4), Bench("score:gpu", 970, 0),
+        }, Now));
+        // Só uma anterior: sem mediana confiável, não alerta.
+        Assert.Null(HistoryComparison.WorstRegression(new[]
+        {
+            Bench("score:gpu", 1000, 4), Bench("score:gpu", 800, 0),
+        }, Now));
+        // Melhora não é regressão.
+        Assert.Null(HistoryComparison.WorstRegression(new[]
+        {
+            Bench("multi", 1000, 6), Bench("multi", 1000, 4), Bench("multi", 1200, 0),
+        }, Now));
+    }
+
+    [Fact]
+    public void ChavesDiferentes_NuncaSeMisturam()
+    {
+        // Ray tracing em preset/resolução diferentes não é comparável, e
+        // métrica que não é desempenho fica fora.
+        var events = new[]
+        {
+            Bench("score:rt:alta:1080", 1000, 6),
+            Bench("score:rt:alta:1080", 1000, 4),
+            Bench("score:rt:ultra:2160", 500, 0),
+            Bench("restaurados", 10, 6, category: "otimizacao"),
+            Bench("restaurados", 10, 4, category: "otimizacao"),
+            Bench("restaurados", 1, 0, category: "otimizacao"),
+            Bench("score", 1000, 6),
+            Bench("score", 1000, 4),
+            Bench("score", 100, 0),
+        };
+        Assert.Null(HistoryComparison.WorstRegression(events, Now));
+    }
+
+    [Fact]
+    public void MedicaoAntigaOuFutura_NaoAlerta()
+    {
+        // Última medição há 40 dias: regressão velha não vira recomendação.
+        Assert.Null(HistoryComparison.WorstRegression(new[]
+        {
+            Bench("score:gpu", 1000, 50), Bench("score:gpu", 1000, 45), Bench("score:gpu", 800, 40),
+        }, Now));
+        // Medição no futuro (relógio errado) é ignorada.
+        var future = new HistoryEvent(Guid.NewGuid().ToString("N"), Now.AddDays(2),
+            "benchmark", "Benchmark gpu", "", "sucesso",
+            new Dictionary<string, double> { ["score:gpu"] = 100 });
+        Assert.Null(HistoryComparison.WorstRegression(new[]
+        {
+            Bench("score:gpu", 1000, 6), Bench("score:gpu", 1000, 4), future,
+        }, Now));
+    }
+
+    [Fact]
+    public void Recomendacao_RegressaoViraImportanteSemCausaInventada()
+    {
+        var events = new List<HistoryEvent>
+        {
+            Bench("score:gpu", 1000, 10),
+            Bench("score:gpu", 1000, 8),
+            Bench("score:gpu", 900, 0),
+            Event("relatorio", "sucesso", Now),
+            Event("diagnostico", "sucesso", Now),
+        };
+        Recommendation only = Assert.Single(RecommendationEngine.Build(events, Now, Inv));
+        Assert.Equal(80, only.Priority);
+        Assert.Equal("IMPORTANTE", only.PriorityLabel);
+        Assert.Equal("PageBench", only.PageTag);
+        Assert.Contains("-10%", only.Detail);
+        Assert.Contains("rode o mesmo benchmark de novo", only.Detail);
+    }
+
+    [Fact]
+    public void EventoFuturo_NaoEhRecenteNemCobreLacuna()
+    {
+        var events = new[]
+        {
+            Event("sistema", "erro", Now.AddDays(3), "Erro do futuro"),
+            Event("benchmark", "sucesso", Now.AddDays(3)),
+            Event("relatorio", "sucesso", Now),
+            Event("diagnostico", "sucesso", Now),
+        };
+        IReadOnlyList<Recommendation> result = RecommendationEngine.Build(events, Now, Inv);
+        Assert.DoesNotContain(result, r => r.Priority == 95);
+        Assert.Contains(result, r => r.Priority == 55);
+    }
+
+    [Fact]
+    public void AvisoDeOutraArea_ApareceMesmoComErro()
+    {
+        var events = new[]
+        {
+            Event("benchmark", "sucesso", Now),
+            Event("relatorio", "sucesso", Now),
+            Event("diagnostico", "sucesso", Now),
+            Event("sistema", "erro", Now, "Erro do sistema"),
+            Event("otimizacao", "aviso", Now, "Ajuste não aplicado"),
+        };
+        IReadOnlyList<Recommendation> result = RecommendationEngine.Build(events, Now, Inv);
+        Assert.Contains(result, r => r.Priority == 95);
+        Assert.Contains(result, r => r.Priority == 75);
+    }
+
+    [Fact]
+    public void ErrosRepetidos_ContagemApareceNoTexto()
+    {
+        var events = new[]
+        {
+            Event("benchmark", "sucesso", Now),
+            Event("relatorio", "sucesso", Now),
+            Event("diagnostico", "sucesso", Now),
+            Event("sistema", "erro", Now.AddDays(-2), "Primeiro"),
+            Event("sistema", "erro", Now.AddDays(-1), "Segundo"),
+            Event("sistema", "erro", Now, "Terceiro"),
+        };
+        Recommendation first = RecommendationEngine.Build(events, Now, Inv)[0];
+        Assert.Equal(95, first.Priority);
+        Assert.Contains("3 erros nos últimos 7 dias", first.Detail);
+        Assert.Contains("Terceiro", first.Detail);
+    }
+
+    [Fact]
+    public void MetricasComChaveColidente_NaoLancamExcecao()
+    {
+        string folder = Path.Combine(Path.GetTempPath(),
+            "reset-explode-tests-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var store = new HistoryStore(Path.Combine(folder, "history.json"));
+            string prefix = new string('a', 60);
+            HistoryEvent item = store.Append("benchmark", "Colisão", "", "sucesso",
+                new Dictionary<string, double>
+                {
+                    [prefix + "-um"] = 1,
+                    [prefix + "-dois"] = 2,
+                    [" SCORE:GPU "] = 900,
+                    ["score:gpu"] = 800,
+                }, Now);
+            Assert.Equal(2, item.Metrics.Count);
+            Assert.Equal(1, item.Metrics[prefix]);
+            Assert.Equal(900, item.Metrics["score:gpu"]);
+        }
+        finally
+        {
+            if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
+        }
+    }
+}

@@ -188,12 +188,22 @@ public sealed class HistoryStore
     }
 
     private static IReadOnlyDictionary<string, double> SanitizeMetrics(
-        IReadOnlyDictionary<string, double>? metrics) =>
-        metrics == null
-            ? new Dictionary<string, double>()
-            : metrics.Where(m => !string.IsNullOrWhiteSpace(m.Key) && double.IsFinite(m.Value))
-                .Take(20)
-                .ToDictionary(m => Truncate(m.Key, 60), m => m.Value);
+        IReadOnlyDictionary<string, double>? metrics)
+    {
+        if (metrics == null) return new Dictionary<string, double>();
+        // Chaves normalizadas (sem espaços, minúsculas, até 60) podem colidir
+        // depois do corte: mantém a primeira em vez de lançar exceção, para
+        // registrar histórico nunca derrubar o fluxo principal.
+        var result = new Dictionary<string, double>();
+        foreach ((string key, double value) in metrics)
+        {
+            if (result.Count >= 20) break;
+            if (string.IsNullOrWhiteSpace(key) || !double.IsFinite(value)) continue;
+            string normalized = Truncate(key, 60).ToLowerInvariant();
+            if (!result.ContainsKey(normalized)) result[normalized] = value;
+        }
+        return result;
+    }
 
     private sealed record HistoryFile(int Version, List<HistoryEvent> Events);
 }
