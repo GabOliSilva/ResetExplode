@@ -58,6 +58,124 @@ public partial class MainWindow
         }
     }
 
+    private void BtnSettingsExport_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.SaveFileDialog
+        {
+            Title = "Exportar preferências",
+            Filter = "Preferências JSON (*.json)|*.json",
+            DefaultExt = ".json",
+            FileName = "reset-explode-preferencias.json",
+        };
+        if (dlg.ShowDialog(this) != true) return;
+        try
+        {
+            File.WriteAllText(dlg.FileName, SettingsTransfer.Export(_settings));
+            HistorySummary.Text =
+                "Preferências exportadas sem chave da API, backups, caminhos ou comandos.";
+            AnnounceTerminal(HistorySummary.Text);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            AppLog.Warn("config", "Não foi possível exportar as preferências.", ex);
+            HistorySummary.Text = "Não foi possível gravar o arquivo de preferências: " + ex.Message;
+            AnnounceTerminal(HistorySummary.Text);
+        }
+    }
+
+    private void BtnSettingsImport_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "Importar preferências",
+            Filter = "Preferências JSON (*.json)|*.json",
+            DefaultExt = ".json",
+            CheckFileExists = true,
+        };
+        if (dlg.ShowDialog(this) != true) return;
+
+        SettingsTransfer.Parsed? parsed;
+        try
+        {
+            var info = new FileInfo(dlg.FileName);
+            if (info.Length > SettingsTransfer.MaxJsonChars)
+            {
+                HistorySummary.Text = "O arquivo de preferências é grande demais.";
+                AnnounceTerminal(HistorySummary.Text);
+                return;
+            }
+            if (!SettingsTransfer.TryParse(File.ReadAllText(dlg.FileName), out parsed, out string error) ||
+                parsed == null)
+            {
+                HistorySummary.Text = error;
+                AnnounceTerminal(HistorySummary.Text);
+                return;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            AppLog.Warn("config", "Não foi possível ler o arquivo de preferências.", ex);
+            HistorySummary.Text = "Não foi possível ler o arquivo de preferências: " + ex.Message;
+            AnnounceTerminal(HistorySummary.Text);
+            return;
+        }
+
+        MessageBoxResult choice = MessageBox.Show(this,
+            $"Importar tema, alertas, overlay e {parsed.ProfileCount} perfil(is) de jogo?\n\n" +
+            "SIM: mesclar com os perfis atuais.\n" +
+            "NÃO: substituir os perfis de lojas atuais pelos do arquivo.\n" +
+            "CANCELAR: não importar.\n\n" +
+            "A chave da API, backups, jogos manuais, executáveis, programas auxiliares " +
+            "e argumentos extras locais serão preservados.",
+            "RESET EXPLODE · Importar preferências",
+            MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
+        if (choice == MessageBoxResult.Cancel) return;
+
+        Action undo = parsed.ApplyTo(_settings, replaceProfiles: choice == MessageBoxResult.No);
+        try
+        {
+            _settings.Save();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            undo();
+            AppLog.Warn("config", "Não foi possível salvar as preferências importadas.", ex);
+            RefreshImportedSettings();
+            HistorySummary.Text =
+                "Não foi possível salvar as preferências importadas; nada foi alterado: " + ex.Message;
+            AnnounceTerminal(HistorySummary.Text);
+            return;
+        }
+
+        RefreshImportedSettings();
+        HistorySummary.Text =
+            $"Preferências importadas ({parsed.ProfileCount} perfil(is) de jogo). " +
+            "Segredos, backups e campos locais de execução foram preservados.";
+        AnnounceTerminal(HistorySummary.Text);
+    }
+
+    /// <summary>Reaplica tema, alertas, overlay e perfil aberto após importar/desfazer.</summary>
+    private void RefreshImportedSettings()
+    {
+        ThemeManager.Apply(_settings.LightTheme);
+        UpdateThemeButton();
+        _ovShow = null;
+        if (_overlayReady)
+        {
+            foreach (var rb in OvCornerPanel.Children.OfType<RadioButton>())
+                rb.IsChecked = (string)rb.Tag == _settings.OverlayCorner;
+            foreach (var rb in OvScalePanel.Children.OfType<RadioButton>())
+                rb.IsChecked = Math.Abs(
+                    UiTagParsing.DoubleOr(rb.Tag as string, -1) - _settings.OverlayScale) < 0.01;
+            BuildOverlayPicker();
+            ApplyOverlayOptions();
+            UpdateOverlay();
+        }
+        if (_launcherInited && _lg != null)
+            LGameList_Changed(LGameList, null!);
+        RefreshHistory();
+    }
+
     private void BtnHistoryClear_Click(object sender, RoutedEventArgs e)
     {
         var confirm = MessageBox.Show(this,
