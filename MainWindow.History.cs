@@ -6,34 +6,16 @@ namespace ResetExplode;
 /// <summary>Histórico unificado e central de recomendações baseados em eventos locais.</summary>
 public partial class MainWindow
 {
-    public sealed record HistoryRow(string When, string Category, string Title, string Summary, string Severity)
-    {
-        public string Headline => $"{When} · {Category.ToUpperInvariant()} · {Severity.ToUpperInvariant()}";
-    }
-
     private string? _historyCategory;
 
     private void RefreshHistory()
     {
         IReadOnlyList<HistoryEvent> all = History.QuerySafe(take: HistoryStore.MaxEvents);
-        IReadOnlyList<HistoryEvent> shown = _historyCategory == null
-            ? all.Take(100).ToList()
-            : all.Where(e => e.Category.Equals(_historyCategory, StringComparison.OrdinalIgnoreCase)).Take(100).ToList();
+        IReadOnlyList<HistoryEvent> shown = HistoryPresentation.Filter(all, _historyCategory);
 
-        HistorySummary.Text = all.Count == 0
-            ? "Nenhum evento registrado ainda. Benchmarks, relatórios, diagnósticos e verificações passarão a aparecer aqui."
-            : $"{all.Count} evento(s) no histórico local · mostrando {shown.Count} mais recente(s)" +
-              (_historyCategory == null ? "." : $" da categoria {_historyCategory}.");
-        if (History.LoadWarningSafe is string warning)
-            HistorySummary.Text += " " + warning;
-
-        HistoryList.ItemsSource = shown.Select(e => new HistoryRow(
-            e.TimestampUtc.ToLocalTime().ToString("dd/MM/yyyy HH:mm"),
-            e.Category,
-            e.Title,
-            e.Summary,
-            e.Severity)).ToList();
-
+        HistorySummary.Text = HistoryPresentation.Summary(
+            all.Count, shown.Count, _historyCategory, History.LoadWarningSafe);
+        HistoryList.ItemsSource = HistoryPresentation.Rows(shown);
         RecommendationList.ItemsSource = RecommendationEngine.Build(all);
     }
 
@@ -49,7 +31,9 @@ public partial class MainWindow
     private void RecommendationAction_Click(object sender, RoutedEventArgs e)
     {
         if ((sender as FrameworkElement)?.Tag is not string page) return;
-        RadioButton? nav = FindName("Nav" + page[4..]) as RadioButton;
+        string? navName = HistoryPresentation.NavNameFor(page);
+        if (navName == null) return; // etiqueta fora do padrão Page...: nada a abrir
+        RadioButton? nav = FindName(navName) as RadioButton;
         if (nav != null)
             nav.IsChecked = true; // dispara Nav_Checked, título e carregamento da página
         else
