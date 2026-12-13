@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -17,7 +17,8 @@ public sealed class HowManyFpsClient
     private static readonly TimeSpan CacheTtl = TimeSpan.FromDays(7);
     private static string CachePath => Path.Combine(AppSettings.Folder, "fps-cache.json");
 
-    private readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(15) };
+    // Compartilhado: HttpClient por instância esgota sockets em uso repetido.
+    private static readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(15) };
     private readonly Dictionary<string, CacheEntry> _cache;
 
     public string? ApiKey { get; set; }
