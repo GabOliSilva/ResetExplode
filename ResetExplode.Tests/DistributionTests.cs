@@ -139,4 +139,17 @@ public sealed class DistributionTests
         Assert.Contains("<clear />", nuget);
         Assert.Contains("packageSourceMapping", nuget);
     }
+
+    [Fact]
+    public void Publicacao_TemModoSimularSemRelease()
+    {
+        string publicar = Ler(".github", "workflows", "publicar.yml");
+        Assert.Contains("options: [simular, publicar]", publicar);
+        Assert.Contains("default: simular", publicar);
+        Assert.Contains("if: inputs.modo == 'publicar'", publicar);
+        Assert.Contains("hasDescribes", publicar);
+        // O arquivo de hashes também entra na atestação de proveniência.
+        int atestacao = publicar.IndexOf("attest-build-provenance@", StringComparison.Ordinal);
+        Assert.True(publicar.IndexOf("SHA256SUMS.txt", atestacao, StringComparison.Ordinal) > atestacao);
+    }
 }
