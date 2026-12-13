@@ -807,10 +807,9 @@ public partial class MainWindow : Window
     private void UpdateRamStatus()
     {
         var (total, avail) = Optimizer.MemoryStatus();
-        if (total == 0) return;
-        double used = total - avail;
-        OptRamText.Text = $"{used / 1073741824.0:0.0} de {total / 1073741824.0:0.0} GB · {used / total:P0}";
-        OptRamBar.ScaleX = used / total;
+        if (OptimizePresentation.RamStatus(total, avail, CultureInfo.CurrentCulture) is not { } ram) return;
+        OptRamText.Text = ram.Text;
+        OptRamBar.ScaleX = ram.Fraction;
     }
 
     private void RefreshApps()
@@ -824,12 +823,7 @@ public partial class MainWindow : Window
     private async void BtnOptimize_Click(object sender, RoutedEventArgs e)
     {
         var toClose = _apps.Where(a => a.Selected).ToList();
-        string list = toClose.Count == 0 ? "nenhum programa marcado"
-                                         : string.Join("\n", toClose.Select(a => $"  • {a.Title}"));
-        var r = MessageBox.Show("O RESET OTIMIZA vai:\n\n" +
-                                "1. Limpar a memória em espera e enxugar a RAM dos programas.\n" +
-                                $"2. Fechar os programas marcados:\n{list}\n\n" +
-                                "Salve o que estiver aberto nesses programas antes. Continuar?",
+        var r = MessageBox.Show(OptimizePresentation.ConfirmText(toClose.Select(a => a.Title)),
                                 "RESET OTIMIZA", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (r != MessageBoxResult.Yes) return;
 
@@ -841,12 +835,7 @@ public partial class MainWindow : Window
         BtnOptimize.IsEnabled = true;
         BtnOptimize.Content = "RESET OTIMIZA";
 
-        var parts = new List<string> { $"Memória liberada: {mem.FreedBytes / 1048576.0:N0} MB" };
-        parts.Add(mem.StandbyPurged ? "memória em espera limpa" : $"memória em espera não limpa ({mem.StandbyError})");
-        if (closeResult.Closed.Count > 0) parts.Add($"fechados: {string.Join(", ", closeResult.Closed)}");
-        if (closeResult.NotClosed.Count > 0)
-            parts.Add($"não fecharam (podem ter algo não salvo ou pedir confirmação): {string.Join(", ", closeResult.NotClosed)}");
-        OptResult.Text = string.Join(" · ", parts) + ".";
+        OptResult.Text = OptimizePresentation.ResultText(mem, closeResult, CultureInfo.CurrentCulture);
         RefreshApps();
         UpdateRamStatus();
     }
@@ -867,9 +856,7 @@ public partial class MainWindow : Window
             t.Write(turnOn, _settings);
             _settings.Save();
             t.Refresh();
-            t.Status = t.IsOn == turnOn
-                ? (turnOn ? "Aplicado." : "Desligado.") + (t.NeedsRestart ? " Reinicie o PC para valer." : "")
-                : "O Windows não aceitou a mudança (pode exigir administrador).";
+            t.Status = OptimizePresentation.TweakStatus(t.IsOn, turnOn, t.NeedsRestart);
         }
         catch (Exception ex)
         {
