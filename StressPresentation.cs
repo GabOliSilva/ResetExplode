@@ -1,0 +1,101 @@
+using System.Globalization;
+
+namespace ResetExplode;
+
+/// <summary>
+/// Apresentação pura do stress test: painel, linha de hardware, avisos sem
+/// sensor e logs de início/parada. Sem UI; a regra de parada de segurança
+/// continua em <see cref="StressRules"/>.
+/// </summary>
+internal static class StressPresentation
+{
+    /// <summary>Textos do painel do stress (— sem leitura).</summary>
+    internal sealed record Panel(
+        string Temp, string TempMax, string LoadSide, string Load, string Power,
+        string GpuTemp, string GpuTempMax, string GpuPower, string GpuCap,
+        string Fps, string FpsAvg);
+
+    internal static Panel PanelTexts(
+        float? temp, float maxTemp, float? load, float? power,
+        float? gpuTemp, float gpuMaxTemp, float? gpuPower, string? perfCap,
+        bool gpuBurnOn, double fps, double averageFps, CultureInfo culture)
+    {
+        string Temp(float? v) => v is float x ? $"{x.ToString("0.#", culture)} °C" : "—";
+        string Max(float v) => v > 0 ? $"máx. {v.ToString("0.#", culture)} °C" : "máx. —";
+        string Power(float? v) => v is float x ? $"{x.ToString("0.#", culture)} W" : "—";
+        return new Panel(
+            Temp(temp), Max(maxTemp),
+            load is float l ? $"{l.ToString("0", culture)} %" : "—",
+            load is float l2 ? $"carga {l2.ToString("0", culture)} %" : "carga —",
+            Power(power),
+            Temp(gpuTemp), Max(gpuMaxTemp), Power(gpuPower),
+            !string.IsNullOrEmpty(perfCap) ? $"limitador: {perfCap}" : "—",
+            gpuBurnOn && fps > 0 ? fps.ToString("0", culture) : "—",
+            gpuBurnOn && averageFps > 0 ? $"média {averageFps.ToString("0", culture)}" : "média —");
+    }
+
+    /// <summary>Linha CPU/GPU/RAM no topo do registro do stress.</summary>
+    internal static string HardwareLine(
+        string? cpuName, IEnumerable<string>? gpuNames, long totalRamBytes,
+        CultureInfo culture)
+    {
+        var gpus = gpuNames?.Where(n => !string.IsNullOrEmpty(n)).ToList() ?? new List<string>();
+        string ram = totalRamBytes > 0
+            ? $"{(totalRamBytes / 1073741824.0).ToString("0.#", culture)} GB" : "—";
+        return $"CPU: {(!string.IsNullOrEmpty(cpuName) ? cpuName : "—")}  ·  " +
+               $"GPU: {(gpus.Count > 0 ? string.Join(" + ", gpus) : "—")}  ·  RAM: {ram}";
+    }
+
+    /// <summary>Aviso sem sensor de temperatura da CPU (corte automático não funciona).</summary>
+    internal static string NoCpuSensorWarning(bool pawnIoInstalled) =>
+        "Nenhum sensor de temperatura da CPU foi encontrado, então o corte automático " +
+        "por temperatura da CPU NÃO funcionará. Continuar mesmo assim?" +
+        (pawnIoInstalled ? ""
+            : "\n\nCausa provável: o driver PawnIO não está instalado. Instale com:\n" +
+              "winget install namazso.PawnIO\ne reabra o RESET EXPLODE.");
+
+    /// <summary>Aviso sem sensor de temperatura da GPU.</summary>
+    internal static string NoGpuSensorWarning() =>
+        "Nenhum sensor de temperatura da GPU foi encontrado, então o corte automático " +
+        "por temperatura da GPU NÃO funcionará. Continuar mesmo assim?";
+
+    /// <summary>Descrição da parte de GPU no log de início.</summary>
+    internal static string GpuDescription(
+        bool full, string resolution, int msaa, string? intensityLabel,
+        double gpuTempLimit, CultureInfo culture) =>
+        $"sim ({(full ? "tela cheia" : resolution)}, " +
+        $"{(msaa > 1 ? $"MSAA {msaa}x" : "sem MSAA")}, {intensityLabel}, " +
+        $"limite {gpuTempLimit.ToString("0", culture)} °C)";
+
+    /// <summary>Log de início do stress.</summary>
+    internal static string StartLog(
+        bool cpu, double tempLimit, bool ram, double fraction,
+        string gpuDescription, double minutes, CultureInfo culture) =>
+        $"Iniciado · CPU {(cpu ? $"sim (limite {tempLimit.ToString("0", culture)} °C)" : "não")} · " +
+        $"RAM {(ram ? $"sim ({fraction.ToString("P0", culture)} da livre)" : "não")} · " +
+        $"GPU {gpuDescription} · " +
+        (minutes > 0 ? $"{minutes.ToString("0.##", culture)} min" : "sem limite de tempo");
+
+    /// <summary>Parada por aborto de segurança (prefixo ABORTADO).</summary>
+    internal static bool IsAborted(string? reason) =>
+        reason != null && reason.StartsWith("ABORTADO");
+
+    /// <summary>Resumo da GPU queimada no log de parada.</summary>
+    internal static string GpuSummary(
+        long frames, double averageFps, float gpuMaxTemp, CultureInfo culture) =>
+        $" · GPU: {frames.ToString("N0", culture)} frames, " +
+        $"média {averageFps.ToString("0", culture)} FPS, " +
+        $"temp. máx. {gpuMaxTemp.ToString("0.#", culture)} °C";
+
+    /// <summary>Log de parada do stress com o que foi medido.</summary>
+    internal static string StopLog(
+        string reason, TimeSpan duration, bool hadCpu, float maxTemp,
+        bool hadRam, int passes, int errors, string gpuSummary, CultureInfo culture) =>
+        $"{reason} · duração {duration.ToString(@"hh\:mm\:ss", culture)}" +
+        (hadCpu ? $" · CPU temp. máx. {maxTemp.ToString("0.#", culture)} °C" : "") +
+        (hadRam ? $" · RAM {passes} passes, {errors} erros" : "") + gpuSummary;
+
+    /// <summary>Linha do registro com horário.</summary>
+    internal static string LogLine(DateTime when, string message, CultureInfo culture) =>
+        $"{when.ToString("HH:mm:ss", culture)}  {message}";
+}
