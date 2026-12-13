@@ -1,4 +1,4 @@
-namespace ResetExplode;
+﻿namespace ResetExplode;
 
 public enum Limiter { Gpu, Cpu, Vram, Ram, Thermal, Capped }
 
@@ -112,6 +112,8 @@ public sealed class BottleneckSession
     public DateTime Start { get; } = DateTime.Now;
     public TimeSpan Duration { get; init; }
     public int Count => _samples.Count;
+    /// <summary>Cópia somente-leitura das amostras para histórico/CSV.</summary>
+    public IReadOnlyList<(LoadSample Sample, Limiter Limiter)> Samples => _samples.ToList();
     // Relógio monotônico: mudança de hora/fuso não encerra nem prorroga a sessão.
     public bool Done => System.Diagnostics.Stopwatch.GetElapsedTime(_startTimestamp) >= Duration;
 
