@@ -145,7 +145,7 @@ public static class DriverManager
                 o.Dispose();
             }
         }
-        catch { }
+        catch (Exception ex) { AppLog.Warn("drivers", "Falha ao inventariar drivers instalados.", ex); }
         return list.OrderBy(r => r.Class).ThenBy(r => r.Device).ToList();
     }
 
@@ -213,7 +213,7 @@ public static class DriverManager
                 o.Dispose();
             }
         }
-        catch { }
+        catch (Exception ex) { AppLog.Warn("drivers", "Falha ao ler as GPUs instaladas.", ex); }
         return list;
     }
 
@@ -501,7 +501,7 @@ public static class DriverManager
             if (b.Maker.Length == 0) b.Maker = sys;
             if (b.Model.Length == 0) b.Model = sysModel;
         }
-        catch { }
+        catch (Exception ex) { AppLog.Warn("drivers", "Falha ao identificar a placa-mãe.", ex); }
         return b;
     }
 
