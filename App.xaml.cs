@@ -32,6 +32,8 @@ public partial class App : Application
             return;
         }
         base.OnStartup(e);
-        new MainWindow().Show();
+        // Só o token tipado da lista fechada vira contexto; qualquer outro argumento é ignorado.
+        AdminAction? pending = Privilege.ParseRelaunchAction(e.Args);
+        new MainWindow(pending).Show();
     }
 }

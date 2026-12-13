@@ -31,7 +31,7 @@ public partial class MainWindow
     {
         if (sender is not CheckBox { Tag: StartupEntry item } box) return;
         bool turnOn = box.IsChecked == true;
-        if (item.Machine && !RequireAdmin()) { box.IsChecked = item.Enabled; return; }
+        if (item.Machine && !RequireAdmin(AdminAction.ToggleMachineStartup)) { box.IsChecked = item.Enabled; return; }
         try
         {
             StartupManager.SetEnabled(item, turnOn);
@@ -44,7 +44,7 @@ public partial class MainWindow
     private void StartupRemove_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not FrameworkElement { Tag: StartupEntry item }) return;
-        if (item.Machine && !RequireAdmin()) return;
+        if (item.Machine && !RequireAdmin(AdminAction.RemoveMachineStartup)) return;
         var r = MessageBox.Show($"Remover \"{item.Name}\" da inicialização do Windows?\n\n{item.Command}\n\n" +
                                 "O programa continua instalado, só deixa de abrir sozinho. " +
                                 "Dá para desfazer em \"Restaurar removidos\".\n\n" +
@@ -65,7 +65,7 @@ public partial class MainWindow
     {
         var removed = _settings.StartupRemoved;
         if (removed.Count == 0) return;
-        if (removed.Any(b => b.Machine) && !RequireAdmin()) return;
+        if (removed.Any(b => b.Machine) && !RequireAdmin(AdminAction.RestoreMachineStartup)) return;
         string names = string.Join("\n", removed.Take(12).Select(b => $"  • {b.Name}"))
                        + (removed.Count > 12 ? $"\n  … e mais {removed.Count - 12}" : "");
         var r = MessageBox.Show($"Devolver {removed.Count} programas à inicialização do Windows?\n\n{names}",

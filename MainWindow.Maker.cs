@@ -69,7 +69,7 @@ public partial class MainWindow
     private async void MakerReinstall_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not FrameworkElement { Tag: SerialDeviceRow row } || _makerBusy) return;
-        if (!RequireAdmin()) return;
+        if (!RequireAdmin(AdminAction.ReinstallSerialDriver)) return;
         MakerBusy(true, $"Reinstalando {row.Name}…");
         try { MakerStatus.Text = await MakerDrivers.ReinstallAsync(row.Device); }
         catch (Exception ex) { MakerStatus.Text = $"Falhou: {ex.Message}"; }
@@ -88,13 +88,13 @@ public partial class MainWindow
     private async void MakerInstallBundled_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not FrameworkElement { Tag: BundledDriver b } || _makerBusy) return;
-        if (!RequireAdmin()) return;
+        if (!RequireAdmin(AdminAction.InstallSerialDriver)) return;
         await InstallBundledAsync(new[] { b.Chip });
     }
 
     private async void BtnMakerBundleAll_Click(object sender, RoutedEventArgs e)
     {
-        if (_makerBusy || !RequireAdmin()) return;
+        if (_makerBusy || !RequireAdmin(AdminAction.InstallAllSerialDrivers)) return;
         var chips = MakerDrivers.Chips.Where(c => c.Bundle != null).ToList();
         await InstallBundledAsync(chips);
     }
@@ -117,7 +117,7 @@ public partial class MainWindow
     private async void MakerRemovePackage_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not FrameworkElement { Tag: SerialDriverPackage p } || _makerBusy) return;
-        if (!RequireAdmin()) return;
+        if (!RequireAdmin(AdminAction.RemoveSerialDriverPackage)) return;
         var r = MessageBox.Show($"Remover o driver {p.Title} ({p.PublishedName}) do Windows?\n\n" +
                                 (p.InUse ? "Ele está EM USO por uma placa conectada: o Windows troca para outra versão guardada, " +
                                            "ou a placa fica sem driver se esta for a única.\n\n" : "") +
@@ -135,7 +135,7 @@ public partial class MainWindow
 
     private async void BtnMakerRestore_Click(object sender, RoutedEventArgs e)
     {
-        if (_makerBusy || !RequireAdmin()) return;
+        if (_makerBusy || !RequireAdmin(AdminAction.RestoreSerialDrivers)) return;
         var r = MessageBox.Show("Devolver ao Windows todos os drivers seriais removidos pelo RESET MAKER?", "RESET MAKER",
                                 MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (r != MessageBoxResult.Yes) return;
