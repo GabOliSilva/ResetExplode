@@ -39,7 +39,8 @@ Os dados do programa ficam em `%AppData%\ResetExplode` (pasta do seu usuário):
 Cópias `.bak` e `.corrompido-*` podem existir ao lado de `settings.json` e
 `history.json` para recuperação. Para apagar esses dados, feche o programa e
 exclua a pasta `%AppData%\ResetExplode` — o programa recria o necessário
-na próxima abertura, com os padrões.
+na próxima abertura, com os padrões. Apagar a pasta **não desfaz** as
+alterações da seção seguinte, que ficam fora dela.
 
 Fora dessa pasta, só o que você pedir explicitamente:
 
@@ -51,6 +52,24 @@ Fora dessa pasta, só o que você pedir explicitamente:
   também usam pastas `ResetExplode-*` no `%TEMP%` durante a instalação.
 - **Exportações** — relatório e histórico exportados vão para onde você
   mandar salvar, e só existem se você exportar.
+
+## Alterações fora da pasta do programa (só sob ação sua)
+
+Estas alterações acontecem apenas quando você usa o recurso correspondente,
+e apagar `%AppData%\ResetExplode` não as desfaz — use o botão de restaurar
+do próprio recurso:
+
+- **Steam** — ao aplicar opções de inicialização de um jogo, o programa
+  edita o `localconfig.vdf` da sua conta na pasta da Steam e guarda uma
+  cópia `localconfig.vdf.resetexplode.bak` ao lado dele.
+- **Registro do Windows** — preferência de GPU e compatibilidade por jogo,
+  ajustes do Windows que você aplicar (com os valores originais guardados
+  em `settings.json` para restaurar), programas de inicialização
+  ativados/desativados/removidos e reservas de portas COM (ComDB) ao
+  liberar números de porta serial.
+- **Arduino** — a limpeza de índices do Maker apaga arquivos em
+  `%LocalAppData%\Arduino15` (índices baixados pelo Arduino IDE, que ele
+  baixa de novo quando precisar).
 
 ## Relatório exportado
 
