@@ -18,7 +18,7 @@ public sealed class CorsairDevice
     public uint[] LedIds { get; set; } = Array.Empty<uint>();
     /// <summary>Posição horizontal de cada LED, de 0 a 1 dentro do próprio dispositivo (usada pelos efeitos de onda).</summary>
     public double[] LedX { get; set; } = Array.Empty<double>();
-    public int LedCount => LedIds.Length;
+    public int LedCount => LedIds?.Length ?? 0;
 
     public string TypeName => Type switch
     {
@@ -127,14 +127,43 @@ public sealed unsafe class CorsairSdk : IDisposable
         return _connect(Marshal.GetFunctionPointerForDelegate(_cb), IntPtr.Zero);
     }
 
-    private static string AnsiString(byte* p, int max)
+    private static string AnsiString(byte* p, int max) =>
+        max <= 0 ? "" : AnsiString(new ReadOnlySpan<byte>(p, max));
+
+    /// <summary>Texto terminado em zero dentro do campo; sem zero, lê o campo inteiro.</summary>
+    internal static string AnsiString(ReadOnlySpan<byte> bytes)
     {
-        int n = 0;
-        while (n < max && p[n] != 0) n++;
-        return Encoding.UTF8.GetString(p, n);
+        int n = bytes.IndexOf((byte)0);
+        return Encoding.UTF8.GetString(n < 0 ? bytes : bytes[..n]);
     }
 
-    private static bool Printable(string s) => s.Length > 0 && s.All(c => c >= 0x20 && c < 0x7F);
+    /// <summary>ASCII imprimível e não vazio (valida a leitura da estrutura do SDK).</summary>
+    internal static bool Printable(string? s) => !string.IsNullOrEmpty(s) && s.All(c => c >= 0x20 && c < 0x7F);
+
+    /// <summary>Posições horizontais dos LEDs normalizadas para 0–1 dentro do dispositivo.</summary>
+    internal static void NormalizeLedX(double[] xs)
+    {
+        for (int i = 0; i < xs.Length; i++) if (!double.IsFinite(xs[i])) xs[i] = 0;
+        double min = xs.Length > 0 ? xs.Min() : 0, max = xs.Length > 0 ? xs.Max() : 1;
+        double span = max - min;
+        for (int i = 0; i < xs.Length; i++)
+            xs[i] = span > 1e-9 && double.IsFinite(span) ? (xs[i] - min) / span : (xs.Length > 1 ? i / (double)(xs.Length - 1) : 0);
+    }
+
+    /// <summary>Empacota { id, R, G, B, 255 } por LED (8 bytes); devolve quantos LEDs foram escritos.</summary>
+    internal static int PackColors(ReadOnlySpan<uint> ledIds, ReadOnlySpan<(byte R, byte G, byte B)> colors, Span<byte> destination)
+    {
+        int n = Math.Min(Math.Min(ledIds.Length, colors.Length), destination.Length / 8);
+        for (int i = 0; i < n; i++)
+        {
+            BitConverter.TryWriteBytes(destination.Slice(i * 8, 4), ledIds[i]);
+            destination[i * 8 + 4] = colors[i].R;
+            destination[i * 8 + 5] = colors[i].G;
+            destination[i * 8 + 6] = colors[i].B;
+            destination[i * 8 + 7] = 255;
+        }
+        return n;
+    }
 
     /// <summary>Lista os dispositivos e seus LEDs. Detecta sozinho o tamanho dos campos de texto da estrutura (64/128/256) por segurança.</summary>
     public List<CorsairDevice> ReadDevices(out string? problem)
@@ -203,11 +232,9 @@ public sealed unsafe class CorsairSdk : IDisposable
                 byte* p = (byte*)buf + i * 24; // { uint id; (4 de alinhamento); double cx; double cy }
                 ids[i] = *(uint*)p;
                 double x = *(double*)(p + 8);
-                xs[i] = double.IsFinite(x) ? x : 0;
+                xs[i] = x;
             }
-            double min = xs.Length > 0 ? xs.Min() : 0, max = xs.Length > 0 ? xs.Max() : 1;
-            double span = max - min;
-            for (int i = 0; i < n; i++) xs[i] = span > 1e-9 ? (xs[i] - min) / span : (n > 1 ? i / (double)(n - 1) : 0);
+            NormalizeLedX(xs);
             d.LedIds = ids;
             d.LedX = xs;
         }
@@ -231,16 +258,13 @@ public sealed unsafe class CorsairSdk : IDisposable
         if (n == 0) return 0;
         if (_colorCap < n)
         {
+            int cap = Math.Max(n, 64);
+            IntPtr buf = Marshal.AllocHGlobal(cap * 8); // aloca antes de liberar o antigo
             if (_colorBuf != IntPtr.Zero) Marshal.FreeHGlobal(_colorBuf);
-            _colorCap = Math.Max(n, 64);
-            _colorBuf = Marshal.AllocHGlobal(_colorCap * 8);
+            _colorBuf = buf;
+            _colorCap = cap;
         }
-        byte* p = (byte*)_colorBuf;
-        for (int i = 0; i < n; i++)
-        {
-            *(uint*)(p + i * 8) = d.LedIds[i];
-            p[i * 8 + 4] = colors[i].R; p[i * 8 + 5] = colors[i].G; p[i * 8 + 6] = colors[i].B; p[i * 8 + 7] = 255;
-        }
+        PackColors(d.LedIds, colors, new Span<byte>((void*)_colorBuf, _colorCap * 8));
         return _setColors(d.Id, n, _colorBuf);
     }
 
@@ -257,3 +281,4 @@ public sealed unsafe class CorsairSdk : IDisposable
         // A DLL fica carregada até o programa fechar (descarregar com sessão ativa trava o SDK).
     }
 }
+
