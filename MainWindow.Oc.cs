@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -211,7 +211,7 @@ public partial class MainWindow
                     float? num = MainGpuTemp();
                     stats.Add(cpu, gpu, cpuTemperature, num,
                               _monitor.CpuPower, MainGpuPower());
-                    OcProgress.ScaleX = OcPresentation.ProgressRatio(sw.Elapsed, duration);
+                    OcProgress.Value = AccessibleProgress.Percent(OcPresentation.ProgressRatio(sw.Elapsed, duration));
                     OcStatus.Text = OcPresentation.StressStatus(cpu, gpu, sw.Elapsed, duration,
                         stats.MaxCpu, stats.MaxGpu,
                         System.Globalization.CultureInfo.CurrentCulture);
@@ -238,7 +238,7 @@ public partial class MainWindow
         BtnOcCheck.Content = "INICIAR VERIFICAÇÃO";
         BtnOcCheck.Style = (Style)FindResource("PrimaryButton");
         OcTargetPanel.IsEnabled = OcDurPanel.IsEnabled = true;
-        OcProgress.ScaleX = 0.0;
+        OcProgress.Value = AccessibleProgress.Percent(0.0);
         if (ct.IsCancellationRequested && fail == null)
         {
             OcStatus.Text = "Verificação cancelada.";

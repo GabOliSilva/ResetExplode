@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.IO;
 using System.Text;
 using System.Windows;
@@ -89,7 +89,7 @@ public partial class MainWindow
         var timer = new DispatcherTimer(TimeSpan.FromMilliseconds(150), DispatcherPriority.Normal, (_, _) =>
         {
             DiskStatus.Text = progress.Phase;
-            DiskProgress.ScaleX = progress.Frac;
+            DiskProgress.Value = AccessibleProgress.Percent(progress.Frac);
         }, Dispatcher);
         timer.Start();
 
@@ -116,7 +116,7 @@ public partial class MainWindow
         {
             _gpuBenchActive = false;
             timer.Stop();
-            DiskProgress.ScaleX = 0;
+            DiskProgress.Value = AccessibleProgress.Percent(0);
             DiskDrivePanel.IsEnabled = DiskSizePanel.IsEnabled = true;
             BtnDiskScan.IsEnabled = true;
             SetGameBenchRunning(BtnDiskBench, false);

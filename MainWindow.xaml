@@ -846,11 +846,8 @@
                             <Button x:Name="BtnNetTest" Style="{StaticResource PrimaryButton}" Content="TESTAR" Padding="22,9"
                                     HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnNetTest_Click"/>
                         </Grid>
-                        <Grid Height="3" Margin="0,0,0,8" Background="{DynamicResource Line}">
-                            <Border Background="{DynamicResource Fg}" RenderTransformOrigin="0,0.5">
-                                <Border.RenderTransform><ScaleTransform x:Name="NetProgress" ScaleX="0"/></Border.RenderTransform>
-                            </Border>
-                        </Grid>
+                        <ProgressBar x:Name="NetProgress" Style="{StaticResource ThinProgress}" Height="3" Margin="0,0,0,8"
+                                     Minimum="0" Maximum="100" Value="0" AutomationProperties.Name="Progresso do teste de rede"/>
                         <TextBlock x:Name="NetStatus" Text="Pronto. O teste leva cerca de 30 segundos." Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,16"/>
                         <ItemsControl x:Name="NetCards" ItemTemplate="{StaticResource CardTemplate}"/>
                         <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap">
@@ -871,11 +868,8 @@
                             <Button x:Name="BtnDrvScan" Style="{StaticResource PrimaryButton}" Content="VERIFICAR TUDO" Padding="20,9"
                                     HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnDrvScan_Click"/>
                         </Grid>
-                        <Grid Height="3" Margin="0,0,0,8" Background="{DynamicResource Line}">
-                            <Border Background="{DynamicResource Fg}" RenderTransformOrigin="0,0.5">
-                                <Border.RenderTransform><ScaleTransform x:Name="DrvProgress" ScaleX="0"/></Border.RenderTransform>
-                            </Border>
-                        </Grid>
+                        <ProgressBar x:Name="DrvProgress" Style="{StaticResource ThinProgress}" Height="3" Margin="0,0,0,8"
+                                     Minimum="0" Maximum="100" Value="0" AutomationProperties.Name="Progresso da verificação de drivers"/>
                         <TextBlock x:Name="DrvStatus" Text="Clique em VERIFICAR TUDO." Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,16"/>
 
                         <Border Style="{StaticResource CardBorder}" Margin="0,0,0,14">
@@ -1708,13 +1702,8 @@
                                         </Grid>
                                     </Viewbox>
                                 </Border>
-                                <Grid Height="3" Margin="0,12,0,8" Background="{DynamicResource Line}">
-                                    <Border Background="{DynamicResource Fg}" RenderTransformOrigin="0,0.5">
-                                        <Border.RenderTransform>
-                                            <ScaleTransform x:Name="BenchProgress" ScaleX="0"/>
-                                        </Border.RenderTransform>
-                                    </Border>
-                                </Grid>
+                                <ProgressBar x:Name="BenchProgress" Style="{StaticResource ThinProgress}" Height="3" Margin="0,12,0,8"
+                                             Minimum="0" Maximum="100" Value="0" AutomationProperties.Name="Progresso do benchmark de GPU"/>
                                 <Grid>
                                     <TextBlock x:Name="BenchStatus" Text="Pronto" Foreground="{DynamicResource Muted}"/>
                                     <TextBlock x:Name="BenchElapsed" FontFamily="{StaticResource Mono}" Foreground="{DynamicResource Muted}" HorizontalAlignment="Right"/>
@@ -1817,11 +1806,8 @@
                                         <TextBlock x:Name="GbGpuNow" Text="—" FontFamily="{StaticResource Mono}" FontSize="20" HorizontalAlignment="Right"/>
                                     </StackPanel>
                                 </Grid>
-                                <Grid Height="3" Margin="0,14,0,8" Background="{DynamicResource Line}">
-                                    <Border Background="{DynamicResource Fg}" RenderTransformOrigin="0,0.5">
-                                        <Border.RenderTransform><ScaleTransform x:Name="GbProgress" ScaleX="0"/></Border.RenderTransform>
-                                    </Border>
-                                </Grid>
+                                <ProgressBar x:Name="GbProgress" Style="{StaticResource ThinProgress}" Height="3" Margin="0,14,0,8"
+                                             Minimum="0" Maximum="100" Value="0" AutomationProperties.Name="Progresso do benchmark de jogo"/>
                                 <TextBlock x:Name="GbStatus" Text="Pronto" Foreground="{DynamicResource Muted}"/>
                             </StackPanel>
                         </Border>
@@ -1887,11 +1873,8 @@
                                                 <TextBlock x:Name="RtPhase" Text="—" FontFamily="{StaticResource Mono}" FontSize="20" HorizontalAlignment="Right"/>
                                             </StackPanel>
                                         </Grid>
-                                        <Grid Height="3" Margin="0,14,0,8" Background="{DynamicResource Line}">
-                                            <Border Background="{DynamicResource Fg}" RenderTransformOrigin="0,0.5">
-                                                <Border.RenderTransform><ScaleTransform x:Name="RtProgress" ScaleX="0"/></Border.RenderTransform>
-                                            </Border>
-                                        </Grid>
+                                        <ProgressBar x:Name="RtProgress" Style="{StaticResource ThinProgress}" Height="3" Margin="0,14,0,8"
+                                                     Minimum="0" Maximum="100" Value="0" AutomationProperties.Name="Progresso do benchmark de ray tracing"/>
                                         <TextBlock x:Name="RtStatus" Text="Pronto" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
                                     </StackPanel>
                                 </Border>
@@ -1975,11 +1958,8 @@
                                     <TextBlock x:Name="SimIdle" Text="30 mil unidades em batalha" Foreground="{DynamicResource Faint}" FontSize="18"
                                                HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Grid>
-                                <Grid Height="3" Margin="0,12,0,8" Background="{DynamicResource Line}">
-                                    <Border Background="{DynamicResource Fg}" RenderTransformOrigin="0,0.5">
-                                        <Border.RenderTransform><ScaleTransform x:Name="SimProgress" ScaleX="0"/></Border.RenderTransform>
-                                    </Border>
-                                </Grid>
+                                <ProgressBar x:Name="SimProgress" Style="{StaticResource ThinProgress}" Height="3" Margin="0,12,0,8"
+                                             Minimum="0" Maximum="100" Value="0" AutomationProperties.Name="Progresso da simulação de jogo"/>
                                 <Grid>
                                     <TextBlock x:Name="SimStatus" Text="Pronto" Foreground="{DynamicResource Muted}"/>
                                     <TextBlock x:Name="SimFpsNow" FontFamily="{StaticResource Mono}" Foreground="{DynamicResource Muted}" HorizontalAlignment="Right"/>
@@ -2044,11 +2024,8 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-                                <Grid Height="3" Margin="0,16,0,8" Background="{DynamicResource Line}">
-                                    <Border Background="{DynamicResource Fg}" RenderTransformOrigin="0,0.5">
-                                        <Border.RenderTransform><ScaleTransform x:Name="MemProgress" ScaleX="0"/></Border.RenderTransform>
-                                    </Border>
-                                </Grid>
+                                <ProgressBar x:Name="MemProgress" Style="{StaticResource ThinProgress}" Height="3" Margin="0,16,0,8"
+                                             Minimum="0" Maximum="100" Value="0" AutomationProperties.Name="Progresso do benchmark de memória"/>
                                 <TextBlock x:Name="MemStatus" Text="Pronto" Foreground="{DynamicResource Muted}"/>
                             </StackPanel>
                         </Border>
@@ -2099,11 +2076,8 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-                                <Grid Height="3" Margin="0,16,0,8" Background="{DynamicResource Line}">
-                                    <Border Background="{DynamicResource Fg}" RenderTransformOrigin="0,0.5">
-                                        <Border.RenderTransform><ScaleTransform x:Name="DiskProgress" ScaleX="0"/></Border.RenderTransform>
-                                    </Border>
-                                </Grid>
+                                <ProgressBar x:Name="DiskProgress" Style="{StaticResource ThinProgress}" Height="3" Margin="0,16,0,8"
+                                             Minimum="0" Maximum="100" Value="0" AutomationProperties.Name="Progresso da verificação de disco"/>
                                 <TextBlock x:Name="DiskStatus" Text="Pronto" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
                             </StackPanel>
                         </Border>
@@ -2348,11 +2322,8 @@
                             <Button x:Name="BtnAppsInstall" Style="{StaticResource PrimaryButton}" Content="INSTALAR SELECIONADOS" Padding="20,9"
                                     HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnAppsInstall_Click"/>
                         </Grid>
-                        <Grid Height="3" Margin="0,0,0,8" Background="{DynamicResource Line}">
-                            <Border Background="{DynamicResource Fg}" RenderTransformOrigin="0,0.5">
-                                <Border.RenderTransform><ScaleTransform x:Name="AppsProgress" ScaleX="0"/></Border.RenderTransform>
-                            </Border>
-                        </Grid>
+                        <ProgressBar x:Name="AppsProgress" Style="{StaticResource ThinProgress}" Height="3" Margin="0,0,0,8"
+                                     Minimum="0" Maximum="100" Value="0" AutomationProperties.Name="Progresso da instalação de aplicativos"/>
                         <TextBlock x:Name="AppsStatus" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,16"/>
 
                         <Border Style="{StaticResource CardBorder}">
@@ -2723,13 +2694,8 @@
                                 <Button x:Name="BtnOcCheck" Style="{StaticResource PrimaryButton}" Content="INICIAR VERIFICAÇÃO"
                                         HorizontalAlignment="Left" Padding="24,10" Margin="0,14,0,0" Click="BtnOcCheck_Click"/>
 
-                                <Grid Height="4" Margin="0,12,0,8" Background="{DynamicResource Line}">
-                                    <Border Background="{DynamicResource Fg}" RenderTransformOrigin="0,0.5">
-                                        <Border.RenderTransform>
-                                            <ScaleTransform x:Name="OcProgress" ScaleX="0"/>
-                                        </Border.RenderTransform>
-                                    </Border>
-                                </Grid>
+                                <ProgressBar x:Name="OcProgress" Style="{StaticResource ThinProgress}" Height="4" Margin="0,12,0,8"
+                                             Minimum="0" Maximum="100" Value="0" AutomationProperties.Name="Progresso da verificação de estabilidade"/>
                                 <TextBlock x:Name="OcStatus" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
 
                                 <Border x:Name="OcVerdictCard" Background="{DynamicResource Card}" BorderBrush="{DynamicResource LineStrong}"

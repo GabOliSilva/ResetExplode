@@ -47,6 +47,24 @@
         <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
     </Style>
 
+    <!-- ===== Barra de progresso fina (consultável por leitor de tela) ===== -->
+    <Style x:Key="ThinProgress" TargetType="ProgressBar">
+        <Setter Property="Background" Value="{DynamicResource Line}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ProgressBar">
+                    <Grid>
+                        <Border x:Name="PART_Track" Background="{TemplateBinding Background}"/>
+                        <Border x:Name="PART_Indicator" Background="{TemplateBinding Foreground}"
+                                HorizontalAlignment="Left"/>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- ===== Cartão ===== -->
     <Style x:Key="CardBorder" TargetType="Border">
         <Setter Property="Background" Value="{DynamicResource Card}"/>

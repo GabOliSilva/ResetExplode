@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Threading;
 
 namespace ResetExplode;
@@ -28,7 +28,7 @@ public partial class MainWindow
         var timer = new DispatcherTimer(TimeSpan.FromMilliseconds(200), DispatcherPriority.Normal, (_, _) =>
         {
             DiskStatus.Text = progress.Phase;
-            DiskProgress.ScaleX = progress.Frac;
+            DiskProgress.Value = AccessibleProgress.Percent(progress.Frac);
         }, Dispatcher);
         timer.Start();
 
@@ -51,7 +51,7 @@ public partial class MainWindow
         {
             _gpuBenchActive = false;
             timer.Stop();
-            DiskProgress.ScaleX = 0;
+            DiskProgress.Value = AccessibleProgress.Percent(0);
             BtnDiskBench.IsEnabled = true;
             DiskDrivePanel.IsEnabled = DiskSizePanel.IsEnabled = DiskScanPanel.IsEnabled = true;
             SetGameBenchRunning(BtnDiskScan, false);

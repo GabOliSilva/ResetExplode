@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Threading;
 
 namespace ResetExplode;
@@ -44,7 +44,7 @@ public partial class MainWindow
             var culture = System.Globalization.CultureInfo.CurrentCulture;
             RtFpsNow.Text = RtPresentation.FpsNow(bench.CurrentFps, culture);
             RtPhase.Text = RtPresentation.PhaseText(bench.Phase);
-            RtProgress.ScaleX = bench.Progress;
+            RtProgress.Value = AccessibleProgress.Percent(bench.Progress);
             RtStatus.Text = RtPresentation.RunningStatus(size.Width, size.Height, preset, bench.Progress, culture);
         }, Dispatcher);
         timer.Start();
@@ -58,7 +58,7 @@ public partial class MainWindow
         _gpuBenchActive = false;
         if (overlayWasOn) ChkOverlay.IsChecked = true;
         SetGameBenchRunning(BtnRtBench, false);
-        RtProgress.ScaleX = 0;
+        RtProgress.Value = AccessibleProgress.Percent(0);
         RtFpsNow.Text = "—";
         RtPhase.Text = "—";
 

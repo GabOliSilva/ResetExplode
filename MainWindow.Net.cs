@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Threading;
 
 namespace ResetExplode;
@@ -51,22 +51,22 @@ public partial class MainWindow
         var ct = _netCts.Token;
         BtnNetTest.Content = "CANCELAR";
         NetCards.ItemsSource = null;
-        NetProgress.ScaleX = 0;
+        NetProgress.Value = AccessibleProgress.Percent(0);
         try
         {
             var cards = await NetworkTest.Run((text, frac) => Dispatcher.BeginInvoke(new Action(() =>
             {
                 NetStatus.Text = text;
-                NetProgress.ScaleX = EnergyNetPresentation.ClampFraction(frac);
+                NetProgress.Value = AccessibleProgress.Percent(EnergyNetPresentation.ClampFraction(frac));
             })), ct);
             _lastNet = cards;
             NetCards.ItemsSource = cards;
             NetStatus.Text = EnergyNetPresentation.NetCompleted(
                 DateTime.Now, System.Globalization.CultureInfo.CurrentCulture);
-            NetProgress.ScaleX = 1;
+            NetProgress.Value = AccessibleProgress.Percent(1);
         }
-        catch (OperationCanceledException) { NetStatus.Text = "Teste cancelado."; NetProgress.ScaleX = 0; }
-        catch (Exception ex) { NetStatus.Text = "Falhou: " + ex.Message; NetProgress.ScaleX = 0; }
+        catch (OperationCanceledException) { NetStatus.Text = "Teste cancelado."; NetProgress.Value = AccessibleProgress.Percent(0); }
+        catch (Exception ex) { NetStatus.Text = "Falhou: " + ex.Message; NetProgress.Value = AccessibleProgress.Percent(0); }
         finally
         {
             _netRunning = false;
