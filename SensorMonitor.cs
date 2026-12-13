@@ -82,9 +82,11 @@ public sealed class SensorMonitor : IDisposable
                                                    && r.Name == "CPU Total")?.RawValue;
 
     /// <summary>Consumo do pacote da CPU em W.</summary>
+    // 0 W e ausencia de leitura, nao consumo real (I-5).
     public float? CpuPower => Rows.FirstOrDefault(r => r.HardwareType == HardwareType.Cpu
                                                     && r.Type == SensorType.Power
-                                                    && r.Name.Contains("Package"))?.RawValue;
+                                                    && r.Name.Contains("Package")
+                                                    && r.RawValue > 0)?.RawValue;
 
     /// <summary>
     /// Driver PawnIO (necessário para temperatura/consumo da CPU via MSR/SMN).
