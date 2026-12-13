@@ -270,4 +270,12 @@ public sealed class AccessibilityTests
         Assert.Contains("AutomationProperties.SetName(b, $\"Adicionar {label}: {hint}\")",
             File.ReadAllText(Path.Combine(raiz, "MainWindow.Launcher.cs")));
     }
+
+    [Fact]
+    public void AnunciadorDeProgresso_RegiaoAoVivoEducada()
+    {
+        XElement announcer = ByName(Load("MainWindow.xaml"), "ProgressAnnouncer");
+        Assert.Equal("Polite",
+            (string?)announcer.Attribute("AutomationProperties.LiveSetting"));
+    }
 }
