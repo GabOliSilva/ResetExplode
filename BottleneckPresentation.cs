@@ -1,0 +1,104 @@
+namespace ResetExplode;
+
+/// <summary>
+/// Apresentação pura da página de gargalo: medidores ao vivo, marcador de
+/// equilíbrio GPU/CPU, resumo e distribuição da sessão. Sem UI: a janela
+/// coleta a amostra e atribui as listas aos controles.
+/// </summary>
+internal static class BottleneckPresentation
+{
+    /// <summary>
+    /// Posição do marcador de equilíbrio: escala logarítmica da razão
+    /// GPU/CPU de 0,4× a 2,5×, centro (0,5) = equilibrado. Razão inválida
+    /// (zero, negativa ou não finita) cai no centro.
+    /// </summary>
+    internal static double BalanceFraction(double ratio)
+    {
+        if (!double.IsFinite(ratio) || ratio <= 0) return 0.5;
+        return Math.Clamp((Math.Log(ratio) - Math.Log(0.4)) / (Math.Log(2.5) - Math.Log(0.4)), 0, 1);
+    }
+
+    /// <summary>Medidor percentual: "—" sem leitura, barra limitada a 0..1.</summary>
+    internal static MeterItem Meter(string label, double? pct, string? suffix = null)
+    {
+        bool valid = pct is double p && double.IsFinite(p);
+        return new MeterItem(
+            label,
+            valid ? $"{pct:0} %{suffix}" : "—",
+            valid ? Math.Clamp(pct!.Value / 100, 0, 1) : 0);
+    }
+
+    /// <summary>Medidor de temperaturas GPU/CPU; barra pela maior das duas.</summary>
+    internal static MeterItem Temperatures(float? gpuTemp, float? cpuTemp)
+    {
+        string G(float? v) => v is float x && float.IsFinite(x) ? $"{x:0} °C" : "—";
+        double hottest = Math.Max(Finite(gpuTemp), Finite(cpuTemp));
+        return new MeterItem("Temperaturas (GPU / CPU)",
+                             $"{G(gpuTemp)} / {G(cpuTemp)}",
+                             Math.Clamp(hottest / 100.0, 0, 1));
+    }
+
+    /// <summary>Medidores ao vivo a partir de uma amostra de carga.</summary>
+    internal static MeterItem[] LiveMeters(LoadSample s) => new[]
+    {
+        Meter("Carga da GPU", s.GpuLoad),
+        Meter("Carga total da CPU", s.CpuTotal),
+        Meter(s.BusiestCore != null ? $"Núcleo mais ocupado ({s.BusiestCore})" : "Núcleo mais ocupado",
+              s.CpuMaxCore),
+        Meter("VRAM em uso", s.VramPct),
+        Meter("RAM em uso", s.RamPct),
+        Temperatures(s.GpuTemp, s.CpuTemp),
+    };
+
+    /// <summary>Distribuição da sessão: % do tempo em cada limitador.</summary>
+    internal static List<MeterItem> DistributionMeters(
+        IReadOnlyList<(Limiter Limiter, double Pct)> distribution) =>
+        distribution.Select(d => new MeterItem(
+            $"{BottleneckRules.Title(d.Limiter)} — % do tempo",
+            $"{d.Pct:0} %",
+            double.IsFinite(d.Pct) ? Math.Clamp(d.Pct / 100, 0, 1) : 0)).ToList();
+
+    /// <summary>
+    /// Resumo da sessão com o que foi medido; parte sem leitura fica de fora.
+    /// </summary>
+    internal static string SessionSummary(
+        double? avgFps, double? avgGpu, double? avgCpu,
+        double? avgBusiestCore, double? maxVram, double? maxGpuTemp)
+    {
+        var parts = new List<string>();
+        if (avgFps is double fps) parts.Add($"FPS médio {fps:0}");
+        if (avgGpu is double g) parts.Add($"GPU média {g:0} %");
+        if (avgCpu is double c) parts.Add($"CPU média {c:0} %");
+        if (avgBusiestCore is double k) parts.Add($"núcleo mais ocupado {k:0} %");
+        if (maxVram is double v) parts.Add($"VRAM máx. {v:0} %");
+        if (maxGpuTemp is double gt) parts.Add($"GPU máx. {gt:0} °C");
+        return string.Join(" · ", parts);
+    }
+
+    private static double Finite(float? v) => v is float x && float.IsFinite(x) ? x : 0;
+}
+
+/// <summary>
+/// Filtro de busca puro (sensores e jogos): categoria exata e texto contido
+/// sem diferenciar caixa. Acento não casa sem acento, como antes
+/// (comparação ordinal). Campo nulo nunca casa nem quebra.
+/// </summary>
+internal static class SearchFilter
+{
+    /// <summary>Há algum filtro ativo (categoria ou texto)?</summary>
+    internal static bool IsActive(string? category, string? search) =>
+        category != null || !string.IsNullOrEmpty(search);
+
+    /// <summary>Texto contido em algum dos campos; busca vazia casa tudo.</summary>
+    internal static bool TextMatches(string? search, params string?[] fields)
+    {
+        if (string.IsNullOrEmpty(search)) return true;
+        return fields.Any(f => f != null &&
+                               f.Contains(search, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>Sensor visível: categoria (se houver) e texto em nome/hardware.</summary>
+    internal static bool SensorMatches(
+        string? category, string? search, string? rowCategory, string? name, string? hardware) =>
+        (category == null || rowCategory == category) && TextMatches(search, name, hardware);
+}

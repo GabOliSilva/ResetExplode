@@ -477,7 +477,7 @@ public partial class MainWindow : Window
     {
         if (_gameView == null) return;
         string q = GameSearch.Text.Trim();
-        _gameView.Filter = q.Length == 0 ? null : o => ((GameRow)o).Name.Contains(q, StringComparison.OrdinalIgnoreCase);
+        _gameView.Filter = q.Length == 0 ? null : o => SearchFilter.TextMatches(q, ((GameRow)o).Name);
     }
 
     private void ApiKeyBox_Changed(object sender, RoutedEventArgs e)
@@ -584,12 +584,9 @@ public partial class MainWindow : Window
     private void BnBalanceCanvas_SizeChanged(object sender, SizeChangedEventArgs e)
     {
         double w = BnBalanceCanvas.ActualWidth;
-        double t = Math.Clamp((Math.Log(_balanceRatio) - Math.Log(0.4)) / (Math.Log(2.5) - Math.Log(0.4)), 0, 1);
+        double t = BottleneckPresentation.BalanceFraction(_balanceRatio);
         Canvas.SetLeft(BnBalanceDot, t * (w - BnBalanceDot.Width));
     }
-
-    private static MeterItem Meter(string label, double? pct, string? suffix = null)
-        => new(label, pct == null ? "—" : $"{pct:0} %{suffix}", Math.Clamp((pct ?? 0) / 100, 0, 1));
 
     private void UpdateBottleneck()
     {
@@ -609,17 +606,7 @@ public partial class MainWindow : Window
             BnLiveTitle.Foreground = alert ? Ink : Fg;
             BnLiveLabel.Foreground = BnLiveGame.Foreground = BnLiveAdvice.Foreground = alert ? Ink : Muted;
 
-            BnMeters.ItemsSource = new[]
-            {
-                Meter("Carga da GPU", s.GpuLoad),
-                Meter("Carga total da CPU", s.CpuTotal),
-                Meter(s.BusiestCore != null ? $"Núcleo mais ocupado ({s.BusiestCore})" : "Núcleo mais ocupado", s.CpuMaxCore),
-                Meter("VRAM em uso", s.VramPct),
-                Meter("RAM em uso", s.RamPct),
-                new MeterItem("Temperaturas (GPU / CPU)",
-                              $"{(s.GpuTemp is float g ? $"{g:0} °C" : "—")} / {(s.CpuTemp is float c ? $"{c:0} °C" : "—")}",
-                              Math.Clamp(Math.Max(s.GpuTemp ?? 0, s.CpuTemp ?? 0) / 100.0, 0, 1)),
-            };
+            BnMeters.ItemsSource = BottleneckPresentation.LiveMeters(s);
         }
 
         if (_bnSession != null)
@@ -660,16 +647,10 @@ public partial class MainWindow : Window
 
         var main = sess.Main ?? Limiter.Capped;
         BnResultTitle.Text = $"Resultado: {BottleneckAnalyzer.Title(main)}";
-        var parts = new List<string>();
-        if (sess.AvgFps is double fps) parts.Add($"FPS médio {fps:0}");
-        if (sess.Avg(x => x.GpuLoad) is double g) parts.Add($"GPU média {g:0} %");
-        if (sess.Avg(x => x.CpuTotal) is double c) parts.Add($"CPU média {c:0} %");
-        if (sess.Avg(x => x.CpuMaxCore) is double k) parts.Add($"núcleo mais ocupado {k:0} %");
-        if (sess.Max(x => x.VramPct) is double v) parts.Add($"VRAM máx. {v:0} %");
-        if (sess.Max(x => x.GpuTemp) is double gt) parts.Add($"GPU máx. {gt:0} °C");
-        BnResultSummary.Text = string.Join(" · ", parts);
-        BnDistribution.ItemsSource = sess.Distribution()
-            .Select(d => new MeterItem($"{BottleneckAnalyzer.Title(d.Limiter)} — % do tempo", $"{d.Pct:0} %", d.Pct / 100)).ToList();
+        BnResultSummary.Text = BottleneckPresentation.SessionSummary(
+            sess.AvgFps, sess.Avg(x => x.GpuLoad), sess.Avg(x => x.CpuTotal),
+            sess.Avg(x => x.CpuMaxCore), sess.Max(x => x.VramPct), sess.Max(x => x.GpuTemp));
+        BnDistribution.ItemsSource = BottleneckPresentation.DistributionMeters(sess.Distribution());
         BnResultAdvice.Text = BottleneckAnalyzer.Advice(main);
         BnResult.Visibility = Visibility.Visible;
     }
@@ -1446,14 +1427,11 @@ public partial class MainWindow : Window
     private void ApplySensorFilter()
     {
         if (_view == null) return;
-        if (_category == null && _search.Length == 0) { _view.Filter = null; return; }
+        if (!SearchFilter.IsActive(_category, _search)) { _view.Filter = null; return; }
         _view.Filter = o =>
         {
             var r = (SensorRow)o;
-            return (_category == null || r.Category == _category)
-                && (_search.Length == 0
-                    || r.Name.Contains(_search, StringComparison.OrdinalIgnoreCase)
-                    || r.Hardware.Contains(_search, StringComparison.OrdinalIgnoreCase));
+            return SearchFilter.SensorMatches(_category, _search, r.Category, r.Name, r.Hardware);
         };
     }
 
