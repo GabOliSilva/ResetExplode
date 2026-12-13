@@ -180,6 +180,38 @@ internal static class HelperPipe
         return true;
     }
 
+    /// <summary>
+    /// Sessao longa: varias requisicoes na mesma conexao autenticada.
+    /// Encerra quando o cliente desconecta ou fica 60s sem pedir nada
+    /// (heartbeat implicito: quem monitora pede a cada poucos segundos).
+    /// </summary>
+    internal static async Task<int> ServeSessionAsync(
+        string pipeName, byte[] key, CancellationToken cancellation)
+    {
+        using NamedPipeServerStream server = CreateServer(pipeName);
+        await server.WaitForConnectionAsync(cancellation).ConfigureAwait(false);
+        int atendidas = 0;
+        while (true)
+        {
+            using var idle = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+            idle.CancelAfter(TimeSpan.FromSeconds(60));
+            string? frame;
+            try
+            {
+                frame = await ReadFrameAsync(server, idle.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                return atendidas;
+            }
+            if (frame == null)
+                return atendidas;
+            string reply = HandleFrame(key, frame);
+            await WriteFrameAsync(server, reply, cancellation).ConfigureAwait(false);
+            atendidas++;
+        }
+    }
+
     internal static string HandleFrame(byte[] key, string? frame)
     {
         if (frame == null)
