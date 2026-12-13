@@ -32,7 +32,10 @@ public static class BatteryInfo
     private static long? L(Dictionary<string, object?>? d, string k)
     {
         if (d != null && d.TryGetValue(k, out var v) && v != null)
-            try { return Convert.ToInt64(v); } catch { }
+            // Conversão por campo WMI: valor ilegível vira ausente; a leitura
+            // inteira já registra WarnOnce se o WMI falhar.
+            try { return Convert.ToInt64(v); }
+            catch (Exception ex) when (ex is FormatException or OverflowException or InvalidCastException) { }
         return null;
     }
 
