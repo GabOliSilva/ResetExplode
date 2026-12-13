@@ -816,6 +816,15 @@ public partial class MainWindow : Window
             }
         }
         catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            // Sem isto, falha fora do cancelamento deixava painéis
+            // desabilitados e o timer vivo (a restauração abaixo roda
+            // porque o catch não relança).
+            AppLog.Warn("bench", "Benchmark de CPU falhou.", ex);
+            BenchHint.Text = "Falhou: " + ex.Message;
+            AnnounceTerminal("Benchmark de CPU falhou: " + ex.Message);
+        }
 
         _benchTimer.Stop();
         UpdateBenchView();
@@ -946,11 +955,26 @@ public partial class MainWindow : Window
         System.Windows.Automation.AutomationProperties.SetName(BtnOptimize, "OTIMIZANDO (otimização em andamento)");
         OptResult.Text = "";
         AnnounceImmediate("Otimização iniciada.");
-        var closeResult = await Task.Run(() => Optimizer.CloseApps(toClose));
-        var mem = await Task.Run(Optimizer.CleanMemory); // depois de fechar, para contar a memória liberada por eles também
-        EnableRestoringFocus(BtnOptimize);
-        BtnOptimize.Content = "RESET OTIMIZA";
-        System.Windows.Automation.AutomationProperties.SetName(BtnOptimize, "RESET OTIMIZA (executar otimização)");
+        CloseResult closeResult;
+        CleanupResult mem;
+        try
+        {
+            closeResult = await Task.Run(() => Optimizer.CloseApps(toClose));
+            mem = await Task.Run(Optimizer.CleanMemory); // depois de fechar, para contar a memória liberada por eles também
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("otimizacao", "Otimização falhou.", ex);
+            OptResult.Text = "Falhou: " + ex.Message;
+            AnnounceTerminal("Otimização falhou: " + ex.Message);
+            return;
+        }
+        finally
+        {
+            EnableRestoringFocus(BtnOptimize);
+            BtnOptimize.Content = "RESET OTIMIZA";
+            System.Windows.Automation.AutomationProperties.SetName(BtnOptimize, "RESET OTIMIZA (executar otimização)");
+        }
 
         OptResult.Text = OptimizePresentation.ResultText(mem, closeResult, CultureInfo.CurrentCulture);
         AnnounceTerminal("Otimização concluída. " + OptResult.Text);
@@ -1316,14 +1340,28 @@ public partial class MainWindow : Window
         if (overlayWasOn) ChkOverlay.IsChecked = false; // o overlay também consulta a GPU
 
         // Thread dedicada: a cena roda num loop próprio com prioridade alta.
-        var r = await Task.Factory.StartNew(bench.Run, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
-        timer.Stop();
-        _gpuBenchActive = false;
-        if (overlayWasOn) ChkOverlay.IsChecked = true;
-        GbGpuNow.Text = "—";
-        SetGameBenchRunning(BtnGpuBench, false);
-        GbProgress.Value = AccessibleProgress.Percent(0);
-        GbFpsNow.Text = "—";
+        GpuGameResult? r = null;
+        try
+        {
+            r = await Task.Factory.StartNew(bench.Run, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("bench", "Benchmark de GPU falhou fora do tratamento interno.", ex);
+            GbStatus.Text = "Falhou: " + ex.Message;
+            AnnounceTerminal("Benchmark de GPU falhou: " + ex.Message);
+            return;
+        }
+        finally
+        {
+            timer.Stop();
+            _gpuBenchActive = false;
+            if (overlayWasOn) ChkOverlay.IsChecked = true;
+            GbGpuNow.Text = "—";
+            SetGameBenchRunning(BtnGpuBench, false);
+            GbProgress.Value = AccessibleProgress.Percent(0);
+            GbFpsNow.Text = "—";
+        }
 
         if (r == null)
         {
@@ -1370,12 +1408,32 @@ public partial class MainWindow : Window
         }, Dispatcher);
         timer.Start();
 
-        var r = await Task.Run(() => sim.Run(TimeSpan.FromSeconds(secs), ct));
-        timer.Stop();
+        GameSimResult r;
+        try
+        {
+            r = await Task.Run(() => sim.Run(TimeSpan.FromSeconds(secs), ct));
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested)
+        {
+            AppLog.Warn("bench", "Simulação de jogo falhou.", ex);
+            SimStatus.Text = "Falhou: " + ex.Message;
+            AnnounceTerminal("Simulação de jogo falhou: " + ex.Message);
+            return;
+        }
+        catch (OperationCanceledException)
+        {
+            SimStatus.Text = "Cancelado";
+            AnnounceTerminal("Simulação de jogo cancelada.");
+            return;
+        }
+        finally
+        {
+            timer.Stop();
+            SetGameBenchRunning(BtnSimBench, false);
+            SimProgress.Value = AccessibleProgress.Percent(0);
+            SimFpsNow.Text = "";
+        }
         bool cancelled = ct.IsCancellationRequested;
-        SetGameBenchRunning(BtnSimBench, false);
-        SimProgress.Value = AccessibleProgress.Percent(0);
-        SimFpsNow.Text = "";
         if (cancelled) { SimStatus.Text = "Cancelado"; AnnounceTerminal("Simulação de jogo cancelada."); return; }
 
         SimStatus.Text = BenchResultPresentation.SimCompleted(r, CultureInfo.CurrentCulture);
