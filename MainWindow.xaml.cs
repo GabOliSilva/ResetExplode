@@ -346,16 +346,19 @@ public partial class MainWindow : Window
     /// <summary>WM_DEVICECHANGE: unidades (pendrive, HD externo) e qualquer dispositivo USB.</summary>
     private void OnDeviceChange(int ev, IntPtr lParam)
     {
-        const int DBT_DEVNODES_CHANGED = 0x0007, DBT_DEVICEARRIVAL = 0x8000, DBT_DEVICEREMOVECOMPLETE = 0x8004, DBT_DEVTYP_VOLUME = 2;
-        if ((ev == DBT_DEVICEARRIVAL || ev == DBT_DEVICEREMOVECOMPLETE) && lParam != IntPtr.Zero &&
-            Marshal.ReadInt32(lParam, 4) == DBT_DEVTYP_VOLUME)
+        bool hasLParam = lParam != IntPtr.Zero;
+        int? deviceType = DeviceChangeRules.ShouldReadDeviceType(ev, hasLParam)
+            ? Marshal.ReadInt32(lParam, 4)
+            : null;
+        var action = DeviceChangeRules.Classify(ev, hasLParam, deviceType);
+        if (action is DeviceChangeAction.VolumeArrived or DeviceChangeAction.VolumeRemoved)
         {
             int mask = Marshal.ReadInt32(lParam, 12); // DEV_BROADCAST_VOLUME.dbcv_unitmask: bit 0 = A:
             var letters = UsbChangeDiff.LettersFromMask(mask);
             _lastVolumeEvent = DateTime.Now;
-            OnVolumes(letters, ev == DBT_DEVICEARRIVAL);
+            OnVolumes(letters, action == DeviceChangeAction.VolumeArrived);
         }
-        else if (ev == DBT_DEVNODES_CHANGED)
+        else if (action == DeviceChangeAction.DevicesChanged)
         {
             // Chega várias vezes seguidas por dispositivo: espera assentar e compara com a lista anterior.
             _usbDebounce ??= new DispatcherTimer(TimeSpan.FromMilliseconds(1500), DispatcherPriority.Normal, (_, _) =>
