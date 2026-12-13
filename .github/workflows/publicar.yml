@@ -1,7 +1,8 @@
 name: Publicar
 
-# A cada push na main, gera o ResetExplode.exe e atualiza a release "latest" (sempre a versão mais nova).
-# Ao criar uma tag (ex.: v0.12), gera também uma release fixa dessa versão.
+# Publicação MANUAL (workflow_dispatch): nada é publicado automaticamente.
+# Rodando a partir de uma branch (ex.: main), gera o ResetExplode.exe e atualiza a release "latest".
+# Rodando a partir de uma tag (ex.: v0.18), gera a release fixa dessa versão.
 on:
   workflow_dispatch:
 
@@ -22,6 +23,9 @@ jobs:
         with:
           dotnet-version: '8.0.x'
 
+      - name: Testes (trava contra release com teste vermelho)
+        run: dotnet test ResetExplode.Tests/ResetExplode.Tests.csproj -c Release -nologo
+
       - name: Publicar (arquivo único, com o .NET embutido)
         run: dotnet publish ResetExplode.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -o dist -nologo
 
@@ -35,9 +39,11 @@ jobs:
           Compress-Archive -Path dist/ResetExplode.exe, dist/LEIA-ME.txt -DestinationPath ResetExplode.zip
           Copy-Item dist32/ResetExplode.exe dist32/ResetExplode-x86.exe
           Compress-Archive -Path dist32/ResetExplode-x86.exe, dist/LEIA-ME.txt -DestinationPath ResetExplode-x86.zip
-          # SHA-256 de cada exe, para quem quiser conferir o arquivo baixado (veja SECURITY.md)
-          (Get-FileHash dist/ResetExplode.exe -Algorithm SHA256).Hash.ToLower() + "  ResetExplode.exe" | Out-File SHA256SUMS.txt -Encoding ascii
-          (Get-FileHash dist32/ResetExplode-x86.exe -Algorithm SHA256).Hash.ToLower() + "  ResetExplode-x86.exe" | Out-File SHA256SUMS.txt -Encoding ascii -Append
+          # SHA-256 de cada arquivo publicado (exes e zips), para conferir o download (veja SECURITY.md)
+          foreach ($arquivo in @("dist/ResetExplode.exe", "dist32/ResetExplode-x86.exe", "ResetExplode.zip", "ResetExplode-x86.zip")) {
+            $nome = Split-Path $arquivo -Leaf
+            (Get-FileHash $arquivo -Algorithm SHA256).Hash.ToLower() + "  " + $nome | Out-File SHA256SUMS.txt -Encoding ascii -Append
+          }
 
       - name: Atualizar release "latest"
         if: startsWith(github.ref, 'refs/heads/')
