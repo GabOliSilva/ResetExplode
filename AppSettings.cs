@@ -73,6 +73,9 @@ public sealed class AppSettings
     // Alertas de temperatura sustentada (CPU/GPU): ligados por padrão.
     public bool ThermalAlertsEnabled { get; set; } = true;
 
+    // Alertas de bateria (carga baixa fora da tomada, desgaste): ligados por padrão.
+    public bool BatteryAlertsEnabled { get; set; } = true;
+
     // Overlay
     public string OverlayCorner { get; set; } = "TL";
     public double OverlayScale { get; set; } = 1.0;

@@ -127,6 +127,7 @@ public partial class MainWindow : Window
                 _monitor.Rows.Count, DateTime.Now, CultureInfo.CurrentCulture);
             UpdateStressPanel();
             UpdateThermalAlerts();
+            if (++_batteryTick >= 300) { _batteryTick = 0; _ = UpdateBatteryAlertsAsync(); }
             UpdateGpuLive();
             UpdateCpuSensorWarning();
             CollectDashSample();
@@ -350,6 +351,8 @@ public partial class MainWindow : Window
     private DispatcherTimer? _usbDebounce;
     private ToastWindow? _toast;
     private readonly ThermalAlertTracker _thermalAlerts = new();
+    private readonly BatteryAlertTracker _batteryAlerts = new();
+    private int _batteryTick;
 
     /// <summary>
     /// Alerta de temperatura sustentada fora de testes pesados (nelas o
@@ -373,6 +376,30 @@ public partial class MainWindow : Window
                     ["temperatura"] = Math.Round(alert.Temperature, 1),
                     ["limiar"] = alert.Threshold,
                 });
+        }
+    }
+
+    /// <summary>Alerta de bateria a cada 5 minutos (leitura WMI fora da thread da janela).</summary>
+    private async Task UpdateBatteryAlertsAsync()
+    {
+        if (!_settings.BatteryAlertsEnabled) { _batteryAlerts.Reset(); return; }
+        BatterySnapshot? snapshot;
+        try { snapshot = await Task.Run(BatteryInfo.Snapshot); }
+        catch (Exception ex) { AppLog.Warn("bateria", "Falha ao ler a bateria para alertas.", ex); return; }
+        if (snapshot == null) return; // PC de mesa, sem bateria
+        if (_batteryAlerts.EvaluateLowCharge(snapshot) is { } low)
+        {
+            Toast("Bateria baixa", low, "\ue851");
+            History.RecordSafe("diagnostico", "Bateria baixa", low, "aviso",
+                new Dictionary<string, double> { ["carga"] = snapshot.ChargePercent ?? 0 });
+        }
+        if (BatteryAlertTracker.ShouldRecordWear(
+                History.QuerySafe(take: HistoryStore.MaxEvents), snapshot, DateTimeOffset.UtcNow))
+        {
+            string summary = BatteryAlertTracker.WearSummary(snapshot.WearPercent!.Value);
+            Toast(BatteryAlertTracker.WearTitle, summary, "\ue851");
+            History.RecordSafe("diagnostico", BatteryAlertTracker.WearTitle, summary, "aviso",
+                new Dictionary<string, double> { ["desgaste"] = Math.Round(snapshot.WearPercent.Value, 1) });
         }
     }
 
