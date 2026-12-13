@@ -132,21 +132,21 @@ public sealed class HelperPipeTests
     [Fact]
     public void HandleFrame_PingAutenticado_RespondePong()
     {
-        string frame = global::ResetExplode.HelperPipe.Sign(Key, "Ping") + " Ping";
-        Assert.Equal("pong", global::ResetExplode.HelperPipe.HandleFrame(Key, frame));
+        string frame = global::ResetExplode.Helper.HelperPipe.Sign(Key, "Ping") + " Ping";
+        Assert.Equal("pong", global::ResetExplode.Helper.HelperPipe.HandleFrame(Key, frame));
     }
 
     [Fact]
     public void HandleFrame_HmacErrado_Rejeita()
     {
         string frame = new string('0', 64) + " Ping";
-        Assert.Equal("erro:hmac", global::ResetExplode.HelperPipe.HandleFrame(Key, frame));
+        Assert.Equal("erro:hmac", global::ResetExplode.Helper.HelperPipe.HandleFrame(Key, frame));
     }
 
     [Fact]
     public void HandleFrame_ForaDaAllowlist_Rejeita()
     {
-        string frame = global::ResetExplode.HelperPipe.Sign(Key, "RunCommand:cmd") + " RunCommand:cmd";
+        string frame = global::ResetExplode.Helper.HelperPipe.Sign(Key, "RunCommand:cmd") + " RunCommand:cmd";
         Assert.Equal("erro:allowlist", global::ResetExplode.Helper.HelperPipe.HandleFrame(Key, frame));
     }
 
@@ -155,8 +155,8 @@ public sealed class HelperPipeTests
     {
         string pipe = "ResetExplode.S46." + Guid.NewGuid().ToString("N");
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
-        Task<string> server = global::ResetExplode.HelperPipe.ServeOnceAsync(pipe, Key, cts.Token);
-        string reply = await global::ResetExplode.HelperPipe.SendAsync(pipe, Key, "Ping", cts.Token);
+        Task<string> server = global::ResetExplode.Helper.HelperPipe.ServeOnceAsync(pipe, Key, cts.Token);
+        string reply = await global::ResetExplode.Helper.HelperPipe.SendAsync(pipe, Key, "Ping", cts.Token);
         Assert.Equal("pong", reply);
         Assert.Equal("pong", await server);
     }
