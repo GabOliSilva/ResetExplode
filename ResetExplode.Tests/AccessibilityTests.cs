@@ -105,7 +105,8 @@ public sealed class AccessibilityTests
             string? name = AccessibleName(button);
             Assert.False(string.IsNullOrWhiteSpace(name), button.ToString());
             Assert.Contains("Binding", name);
-            Assert.StartsWith((string)button.Attribute("Content")!, name);
+            // O nome falado começa pelo verbo visível (StringFormat).
+            Assert.Contains("StringFormat=" + (string)button.Attribute("Content")!, name);
         }
     }
 
