@@ -41,12 +41,70 @@ public static class ReportBuilder
     internal static bool HasSensitiveValue(string? value) =>
         !string.IsNullOrEmpty(value) && SensitiveValue.IsMatch(value);
 
+    private static readonly string[] SensitiveTitles =
+        { "série", "serial", "uuid", "guid", "mac", "endereço físico", "ip local", "hostname", "nome do computador", "gateway" };
+
+    internal static bool IsSensitiveTitle(string? title)
+    {
+        string t = (title ?? "").Trim();
+        // "IP / Gateway / DNS" e afins: título que começa com IP carrega endereço.
+        if (t.StartsWith("IP", StringComparison.OrdinalIgnoreCase) &&
+            (t.Length == 2 || !char.IsLetterOrDigit(t[2]))) return true;
+        return SensitiveTitles.Any(k => t.Contains(k, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private const string Omitted = "[omitido por privacidade]";
+
+    private static string Clean(string? value) =>
+        value == null ? "" : HasSensitiveValue(value) ? Omitted : value;
+
+    private static ReportNode? CleanNode(ReportNode? node, int depth)
+    {
+        if (node == null || depth > 32 || IsSensitiveTitle(node.Name)) return null;
+        var kids = node.Children?.Select(c => CleanNode(c, depth + 1))
+            .Where(c => c != null).Cast<ReportNode>().ToList();
+        return new ReportNode(Clean(node.Name),
+            node.Value == null ? null : Clean(node.Value),
+            kids is { Count: > 0 } ? kids : null);
+    }
+
+    private static ReportDisk CleanDisk(ReportDisk disk) => new(
+        Clean(disk.Name), Clean(disk.Details), Clean(disk.Verdict), Clean(disk.Reasons),
+        (disk.Metrics ?? new List<KeyValuePair<string, string>>())
+            .Where(m => !IsSensitiveTitle(m.Key))
+            .Select(m => new KeyValuePair<string, string>(Clean(m.Key), Clean(m.Value)))
+            .ToList());
+
+    /// <summary>Higienização única de todas as seções: nenhum formato
+    /// (HTML/JSON/CSV) publica série, MAC, UUID ou IP local, venha o dado
+    /// da seção que vier. Antes só Sistema/GPU passavam pelo filtro e a
+    /// métrica de rede com IP/gateway vazava no relatório "anonimizado".</summary>
+    internal static ReportData Sanitize(ReportData d) => new()
+    {
+        Date = d.Date,
+        Machine = HasSensitiveValue(d.Machine) || IsSensitiveTitle(d.Machine) ? "Computador" : d.Machine,
+        AppVersion = Clean(d.AppVersion),
+        LogoBase64 = d.LogoBase64,
+        System = (d.System ?? new()).Select(n => CleanNode(n, 0))
+            .Where(n => n != null).Cast<ReportNode>().ToList(),
+        Gpus = (d.Gpus ?? new()).Select(g => new ReportGpu(Clean(g.Name), Clean(g.Subtitle),
+            (g.Sections ?? new()).Select(n => CleanNode(n, 0))
+                .Where(n => n != null).Cast<ReportNode>().ToList())).ToList(),
+        Disks = (d.Disks ?? new()).Select(CleanDisk).ToList(),
+        Power = (d.Power ?? new()).Select(CleanDisk).ToList(),
+        Network = (d.Network ?? new()).Select(CleanDisk).ToList(),
+        Sensors = (d.Sensors ?? new()).Select(x => new ReportSensor(
+            Clean(x.Hardware), Clean(x.Category), Clean(x.Name),
+            Clean(x.Value), Clean(x.Min), Clean(x.Max))).ToList(),
+        Benchmarks = (d.Benchmarks ?? new()).Select(x => new ReportBench(
+            x.Date, Clean(x.Test), Clean(x.Summary))).ToList(),
+    };
+
     public static ReportNode? ToNode(InfoNode n)
     {
         string h = n.Header ?? "";
         // privacidade: o relatório costuma ser enviado a terceiros
-        string[] sensitive = { "série", "serial", "uuid", "guid", "mac", "endereço físico", "ip local", "hostname", "nome do computador" };
-        if (sensitive.Any(k => h.Contains(k, StringComparison.OrdinalIgnoreCase))) return null;
+        if (IsSensitiveTitle(h)) return null;
         var kids = n.Children.Select(ToNode).Where(k => k != null).Cast<ReportNode>().ToList();
         string? value = string.IsNullOrEmpty(n.Value) ? null
             : HasSensitiveValue(n.Value) ? "[omitido por privacidade]"
@@ -62,9 +120,19 @@ public static class ReportBuilder
         _ => Html(d),
     };
 
-    public static string Csv(ReportData d)
+    public static string Csv(ReportData raw)
     {
-        static string Q(string? value) => "\"" + (value ?? "").Replace("\"", "\"\"") + "\"";
+        ReportData d = Sanitize(raw);
+        // Neutraliza injeção de fórmula: célula começando com =, +, - ou @
+        // seguido de letra/parêntese vira texto ao abrir na planilha.
+        static string Q(string? value)
+        {
+            string v = value ?? "";
+            string t = v.TrimStart();
+            if (t.Length > 1 && "=+-@".Contains(t[0]) && !char.IsDigit(t[1]) && t[1] != '.')
+                v = "'" + v;
+            return "\"" + v.Replace("\"", "\"\"") + "\"";
+        }
         var sb = new StringBuilder();
         sb.AppendLine("tipo,grupo,item,valor,minimo,maximo,data");
         foreach (ReportSensor sensor in d.Sensors)
@@ -76,8 +144,16 @@ public static class ReportBuilder
         return sb.ToString();
     }
 
-    public static string Json(ReportData d) => JsonSerializer.Serialize(new
+    public static string Json(ReportData raw)
     {
+        ReportData d = Sanitize(raw);
+        // Métrica repetida não derruba o JSON: valores são unidos.
+        static Dictionary<string, string> Metrics(List<KeyValuePair<string, string>> metrics) =>
+            metrics.GroupBy(m => m.Key)
+                .ToDictionary(g => g.Key, g => string.Join(" · ", g.Select(m => m.Value)));
+        return JsonSerializer.Serialize(new
+        {
+        esquema = 1,
         gerado_em = d.Date.ToString("s"),
         computador = d.Machine,
         versao_do_programa = d.AppVersion,
@@ -86,13 +162,14 @@ public static class ReportBuilder
         discos = d.Disks.Select(x => new
         {
             x.Name, x.Details, saude = x.Verdict, x.Reasons,
-            metricas = x.Metrics.ToDictionary(m => m.Key, m => m.Value)
+            metricas = Metrics(x.Metrics)
         }),
-        energia = d.Power.Select(x => new { x.Name, x.Details, estado = x.Verdict, x.Reasons, metricas = x.Metrics.ToDictionary(m => m.Key, m => m.Value) }),
-        rede = d.Network.Select(x => new { x.Name, x.Details, estado = x.Verdict, x.Reasons, metricas = x.Metrics.ToDictionary(m => m.Key, m => m.Value) }),
+        energia = d.Power.Select(x => new { x.Name, x.Details, estado = x.Verdict, x.Reasons, metricas = Metrics(x.Metrics) }),
+        rede = d.Network.Select(x => new { x.Name, x.Details, estado = x.Verdict, x.Reasons, metricas = Metrics(x.Metrics) }),
         sensores = d.Sensors,
         benchmarks = d.Benchmarks,
-    }, new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+        }, new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+    }
 
     private static void Section(StringBuilder sb, string title, List<ReportDisk> items)
     {
@@ -117,8 +194,9 @@ public static class ReportBuilder
 
     private static string E(string? s) => WebUtility.HtmlEncode(s ?? "");
 
-    public static string Html(ReportData d)
+    public static string Html(ReportData raw)
     {
+        ReportData d = Sanitize(raw);
         var sb = new StringBuilder(64 * 1024);
         sb.Append("<!doctype html><html lang=\"pt-BR\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">");
         sb.Append($"<title>RESET EXPLODE · Relatório · {E(d.Machine)}</title><style>{Css}</style></head><body><div class=\"wrap\">");
@@ -178,7 +256,7 @@ public static class ReportBuilder
 
     private static void Tree(StringBuilder sb, List<ReportNode>? nodes, int depth)
     {
-        if (nodes == null || nodes.Count == 0) return;
+        if (nodes == null || nodes.Count == 0 || depth > 32) return;
         sb.Append(depth == 0 ? "<table>" : "<table class=\"nested\">");
         foreach (var n in nodes)
         {
