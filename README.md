@@ -172,8 +172,10 @@ cd ResetExplode
 dotnet run
 ```
 O app abre sem administrador e só pede elevação, com confirmação, nas ações que precisam.
-Para levar a outro PC: dê dois cliques em `publicar.bat`. Ele gera `..\ResetExplode-dist\ResetExplode.exe` (arquivo único, com o .NET embutido,
-sem caminhos do seu usuário) + `LEIA-ME.txt`. No outro PC só é preciso instalar o PawnIO. Rode de novo após cada alteração no código.
+Para levar a outro PC: dê dois cliques em `publicar.bat`. Ele gera `..\ResetExplode-dist\` com o executável
+(arquivo único, com o .NET embutido), `LEIA-ME.txt`, `LICENSE.txt` e `SHA256SUMS.txt` — o mesmo conteúdo do
+pacote da release. Com `publicar.bat x86`, gera `ResetExplode-x86.exe`. No outro PC só é preciso instalar o
+PawnIO. Rode de novo após cada alteração no código.
 
 ### Publicação (manual e verificável)
 Nada é publicado automaticamente: push na `main` só roda o CI de build e testes.
