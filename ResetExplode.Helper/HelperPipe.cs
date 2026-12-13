@@ -121,7 +121,7 @@ internal static class HelperPipe
     /// cliente reportado pelo kernel — base da identidade do cliente
     /// (handle retido + caminho/hash entram na variante real).
     /// </summary>
-    internal static async Task<(string Reply, uint ClientPid)> ServeOnceAsync(
+    internal static async Task<(string Reply, uint ClientPid, ClientIdentity.Identity? Identity)> ServeOnceAsync(
         string pipeName, byte[] key, CancellationToken cancellation)
     {
         using NamedPipeServerStream server = CreateServer(pipeName);
@@ -129,10 +129,13 @@ internal static class HelperPipe
         uint clientPid = 0;
         if (server.SafePipeHandle != null)
             GetNamedPipeClientProcessId(server.SafePipeHandle, out clientPid);
+        // Identidade resolvida com o cliente ainda conectado: depois da
+        // resposta ele pode sair e o PID deixar de resolver.
+        ClientIdentity.Identity? identity = ClientIdentity.Resolve(clientPid);
         string? frame = await ReadFrameAsync(server, cancellation).ConfigureAwait(false);
         string reply = HandleFrame(key, frame);
         await WriteFrameAsync(server, reply, cancellation).ConfigureAwait(false);
-        return (reply, clientPid);
+        return (reply, clientPid, identity);
     }
 
     internal static async Task WriteFrameAsync(
