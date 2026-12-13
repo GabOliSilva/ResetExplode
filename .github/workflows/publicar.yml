@@ -192,12 +192,17 @@ jobs:
           # mas e o maior componente dos executaveis. A versao resolvida
           # vem do deps.json de cada publish (x64 e x86).
           $runtimePacks = @{}
-          foreach ($depsPath in @("dist/ResetExplode.deps.json", "dist32/ResetExplode.deps.json")) {
-            if (-not (Test-Path $depsPath)) {
-              Write-Host "::error title=SBOM sem runtime::$depsPath nao encontrado para descrever o runtime embutido"
-              exit 1
-            }
-            $deps = Get-Content $depsPath -Raw | ConvertFrom-Json
+          # Arquivo unico nao deixa deps.json na pasta final: o do
+          # intermediario por RID (obj/.../win-x64|win-x86) e o mesmo
+          # documento que foi embutido no executavel.
+          $depsFiles = @(Get-ChildItem obj -Recurse -Filter "ResetExplode.deps.json" -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -match "win-x(64|86)" })
+          if ($depsFiles.Count -lt 2) {
+            Write-Host "::error title=SBOM sem runtime::deps.json por RID nao encontrado em obj (achados: $($depsFiles.Count))"
+            exit 1
+          }
+          foreach ($depsFile in $depsFiles) {
+            $deps = Get-Content $depsFile.FullName -Raw | ConvertFrom-Json
             foreach ($lib in $deps.libraries.PSObject.Properties) {
               if ($lib.Name -like "runtimepack.*") { $runtimePacks[$lib.Name] = $true }
             }
