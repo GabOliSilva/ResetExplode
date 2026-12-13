@@ -199,4 +199,47 @@ public sealed class AccessibilityTests
         Assert.DoesNotContain(main.Descendants(Xaml + "ScaleTransform"),
             e => ((string?)e.Attribute(X + "Name") ?? "").EndsWith("Progress"));
     }
+
+    [Fact]
+    public void BotoesQueMudamDeFuncao_TemNomeInicialEContextoNosDuplicados()
+    {
+        XDocument main = Load("MainWindow.xaml");
+        Assert.Equal("TESTAR rede", AccessibleName(ByName(main, "BtnNetTest")));
+        Assert.Equal("INICIAR ANÁLISE de gargalo", AccessibleName(ByName(main, "BtnBnSession")));
+        Assert.Equal("INICIAR VERIFICAÇÃO de estabilidade", AccessibleName(ByName(main, "BtnOcCheck")));
+        Assert.Equal("INSTALAR SELECIONADOS aplicativos", AccessibleName(ByName(main, "BtnAppsInstall")));
+        // Conteúdo duplicado precisa de nome com contexto, sem repetir igual.
+        foreach (string content in new[] { "RESET OTIMIZA", "RESTAURAR REMOVIDOS" })
+        {
+            string[] names = main.Descendants(Xaml + "Button")
+                .Where(e => (string?)e.Attribute("Content") == content)
+                .Select(AccessibleName).Cast<string>().ToArray();
+            Assert.True(names.Length >= 2, content);
+            Assert.All(names, n => Assert.False(string.IsNullOrWhiteSpace(n)));
+            Assert.Equal(names.Length, names.Distinct().Count());
+        }
+    }
+
+    [Fact]
+    public void GraficosRestantes_TemNomeEExplicacao()
+    {
+        XDocument main = Load("MainWindow.xaml");
+        foreach (string name in new[] { "BnBalanceCanvas", "TempChart", "BenchImage", "SimImage" })
+        {
+            XElement el = ByName(main, name);
+            Assert.False(string.IsNullOrWhiteSpace(AccessibleName(el)), name);
+            Assert.False(string.IsNullOrWhiteSpace(
+                (string?)el.Attribute("AutomationProperties.HelpText")), name);
+        }
+        Assert.Contains(main.Descendants(Xaml + "GridSplitter"),
+            e => !string.IsNullOrWhiteSpace(AccessibleName(e)));
+    }
+
+    [Fact]
+    public void JanelasAuxiliares_DeclaramIdiomaPtBr()
+    {
+        XNamespace xml = "http://www.w3.org/XML/1998/namespace";
+        foreach (string file in new[] { "OverlayWindow.xaml", "ToastWindow.xaml" })
+            Assert.Equal("pt-BR", (string?)Load(file).Root!.Attribute(xml + "lang"));
+    }
 }
