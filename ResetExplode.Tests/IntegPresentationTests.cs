@@ -1,4 +1,5 @@
 using System.Globalization;
+using LibreHardwareMonitor.Hardware;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -76,5 +77,66 @@ public sealed class IntegPresentationTests
         Assert.True(IntegPresentation.ShouldReportError(null, 0));
         Assert.False(IntegPresentation.ShouldReportError(0, 0));
         Assert.True(IntegPresentation.ShouldReportError(0, 5));
+    }
+
+    [Fact]
+    public void OpenRgb_OrdemDosCandidatos()
+    {
+        var dirs = IntegPresentation.OpenRgbCandidateDirs(
+            @"C:\Program Files", @"C:\Program Files (x86)", @"C:\Users\x\AppData\Local",
+            new List<(string, IReadOnlyList<string>)>
+            {
+                (@"C:\Users\x\Downloads\OpenRGB_1", new[] { @"C:\Users\x\Downloads\OpenRGB_1\bin" }),
+            },
+            new List<(string, IReadOnlyList<string>)>
+            {
+                (@"C:\Users\x\Desktop\OpenRGB", Array.Empty<string>()),
+            });
+        Assert.Equal(new[]
+        {
+            @"C:\Program Files\OpenRGB",
+            @"C:\Program Files (x86)\OpenRGB",
+            @"C:\Users\x\AppData\Local\Programs\OpenRGB",
+            @"C:\Users\x\Downloads\OpenRGB_1",
+            @"C:\Users\x\Downloads\OpenRGB_1\bin",
+            @"C:\Users\x\Desktop\OpenRGB",
+        }, dirs);
+    }
+
+    [Fact]
+    public void GpuTemperatura_PrefereCorePositivo()
+    {
+        static SensorRow Row(HardwareType hw, string name, SensorType type, float? value)
+        {
+            var row = new SensorRow { HardwareType = hw, Name = name, Type = type };
+            row.Update(value, null, null);
+            return row;
+        }
+        var rows = new[]
+        {
+            Row(HardwareType.Cpu, "CPU Core", SensorType.Temperature, 90f),
+            Row(HardwareType.GpuNvidia, "GPU Hot Spot", SensorType.Temperature, 80f),
+            Row(HardwareType.GpuNvidia, "GPU Core", SensorType.Temperature, 0f),
+            Row(HardwareType.GpuAmd, "GPU Core", SensorType.Temperature, 65f),
+            Row(HardwareType.GpuIntel, "GPU Core", SensorType.Load, 99f),
+        };
+        Assert.Equal(65f, IntegPresentation.PickGpuTemperature(rows));
+        Assert.Null(IntegPresentation.PickGpuTemperature(Array.Empty<SensorRow>()));
+        Assert.Null(IntegPresentation.PickGpuTemperature(new[]
+        {
+            Row(HardwareType.GpuNvidia, "GPU Core", SensorType.Temperature, null),
+        }));
+    }
+
+    [Fact]
+    public void SelecaoAposReconstruir()
+    {
+        var previous = new[] { ("a", true), ("b", false), ("c", false) };
+        var selected = IntegPresentation.SelectedAfterRebuild(
+            previous, new[] { "a", "b", "d", "b" });
+        Assert.Equal(new[] { true, false, true, false }, selected);
+        Assert.Equal(new[] { true, true },
+            IntegPresentation.SelectedAfterRebuild(
+                Array.Empty<(string, bool)>(), new[] { "x", "y" }));
     }
 }

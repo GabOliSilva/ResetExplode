@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.IO;
+using LibreHardwareMonitor.Hardware;
 
 namespace ResetExplode;
 
@@ -139,4 +141,56 @@ internal static class IntegPresentation
     /// <summary>Reporta o erro do dispositivo só quando ele muda.</summary>
     internal static bool ShouldReportError(int? previous, int error) =>
         previous == null || previous.Value != error;
+
+    /// <summary>
+    /// Pastas candidatas do OpenRGB, na ordem de busca: instalações
+    /// padrão e depois as pastas OpenRGB* de Downloads e da Área de
+    /// Trabalho (com as subpastas de cada uma). A janela enumera o disco
+    /// e entrega as subpastas encontradas; duplicatas são preservadas.
+    /// </summary>
+    internal static List<string> OpenRgbCandidateDirs(
+        string programFiles, string programFilesX86, string localAppData,
+        IReadOnlyList<(string Dir, IReadOnlyList<string> SubDirs)> downloads,
+        IReadOnlyList<(string Dir, IReadOnlyList<string> SubDirs)> desktop)
+    {
+        var dirs = new List<string>
+        {
+            Path.Combine(programFiles, "OpenRGB"),
+            Path.Combine(programFilesX86, "OpenRGB"),
+            Path.Combine(localAppData, "Programs", "OpenRGB"),
+        };
+        foreach (var group in new[] { downloads, desktop })
+            foreach (var (dir, subDirs) in group)
+            {
+                dirs.Add(dir);
+                dirs.AddRange(subDirs);
+            }
+        return dirs;
+    }
+
+    /// <summary>
+    /// Temperatura da GPU para o efeito ao vivo: linhas de GPU com valor
+    /// positivo, preferindo o nome com "Core".
+    /// </summary>
+    internal static float? PickGpuTemperature(IEnumerable<SensorRow> rows)
+    {
+        var temps = rows.Where(x =>
+            (x.HardwareType is HardwareType.GpuNvidia or HardwareType.GpuAmd
+                or HardwareType.GpuIntel)
+            && x.Type == SensorType.Temperature && x.RawValue is > 0).ToList();
+        return (temps.FirstOrDefault(x => x.Name.Contains("Core"))
+                ?? temps.FirstOrDefault())?.RawValue;
+    }
+
+    /// <summary>
+    /// Seleção após reconstruir a lista: quem estava desmarcado continua
+    /// desmarcado; dispositivo novo (ou que estava marcado) nasce marcado.
+    /// </summary>
+    internal static bool[] SelectedAfterRebuild(
+        IEnumerable<(string Key, bool Selected)> previous,
+        IReadOnlyList<string> newKeys)
+    {
+        var keep = previous.Where(v => !v.Selected).Select(v => v.Key).ToHashSet();
+        return newKeys.Select(key => !keep.Contains(key)).ToArray();
+    }
 }
