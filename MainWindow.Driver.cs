@@ -80,8 +80,9 @@ public partial class MainWindow
             DrvGpus.ItemsSource = null;
             DrvGpus.ItemsSource = _drvGpus;
             DrvSet($"Pronto às {DateTime.Now:HH:mm:ss}.", 1);
+            AnnounceTerminal("Verificação de drivers concluída.");
         }
-        catch (Exception ex) { DrvSet("Falhou: " + ex.Message, 0); }
+        catch (Exception ex) { DrvSet("Falhou: " + ex.Message, 0); AnnounceTerminal("Verificação de drivers falhou: " + ex.Message); }
         finally { DrvBusy(false); }
     }
 
@@ -119,8 +120,9 @@ public partial class MainWindow
         {
             string r = await DriverManager.DownloadAndLaunchAsync(g, (t, f) => Dispatcher.BeginInvoke(new Action(() => DrvSet(t, f))), _drvCts.Token);
             DrvSet(r, 1);
+            AnnounceTerminal(r);
         }
-        catch (Exception ex) { DrvSet("Falhou: " + ex.Message, 0); }
+        catch (Exception ex) { DrvSet("Falhou: " + ex.Message, 0); AnnounceTerminal("Instalação do driver falhou: " + ex.Message); }
         finally { DrvBusy(false); }
     }
 
@@ -137,8 +139,9 @@ public partial class MainWindow
                 _drvWu.Select(w => (w.Title, w.SizeBytes)),
                 System.Globalization.CultureInfo.CurrentCulture);
             DrvSet(DriverPresentation.WuFoundText(_drvWu.Count), 1);
+            AnnounceTerminal(DrvStatus.Text);
         }
-        catch (Exception ex) { DrvWuList.Text = "Falhou: " + ex.Message; DrvSet("Falhou: " + ex.Message, 0); }
+        catch (Exception ex) { DrvWuList.Text = "Falhou: " + ex.Message; DrvSet("Falhou: " + ex.Message, 0); AnnounceTerminal("Busca no Windows Update falhou: " + ex.Message); }
         finally { DrvBusy(false); }
     }
 
@@ -155,8 +158,9 @@ public partial class MainWindow
             DrvSet(r, 1);
             _drvWu = new();
             DrvWuList.Text = r;
+            AnnounceTerminal(r);
         }
-        catch (Exception ex) { DrvSet("Falhou: " + ex.Message, 0); }
+        catch (Exception ex) { DrvSet("Falhou: " + ex.Message, 0); AnnounceTerminal("Instalação pelo Windows Update falhou: " + ex.Message); }
         finally { DrvBusy(false); }
     }
 
@@ -170,8 +174,9 @@ public partial class MainWindow
         {
             string r = await DriverManager.BackupAsync(t => Dispatcher.BeginInvoke(new Action(() => DrvSet(t, 0.5))), _drvCts.Token);
             DrvSet(r, 1);
+            AnnounceTerminal(r);
         }
-        catch (Exception ex) { DrvSet("Falhou: " + ex.Message, 0); }
+        catch (Exception ex) { DrvSet("Falhou: " + ex.Message, 0); AnnounceTerminal("Backup de drivers falhou: " + ex.Message); }
         finally { DrvBusy(false); }
     }
 }
