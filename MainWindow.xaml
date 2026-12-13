@@ -2302,7 +2302,7 @@
                                                         <ColumnDefinition Width="*"/>
                                                         <ColumnDefinition Width="Auto"/>
                                                     </Grid.ColumnDefinitions>
-                                                    <CheckBox IsChecked="{Binding Enabled, Mode=OneWay}" AutomationProperties.Name="{Binding Name, StringFormat={0} na inicialização do Windows}" Tag="{Binding}" Click="StartupToggle_Click"
+                                                    <CheckBox IsChecked="{Binding Enabled, Mode=OneWay}" AutomationProperties.Name="{Binding Name, StringFormat={}{0} na inicialização do Windows}" Tag="{Binding}" Click="StartupToggle_Click"
                                                               VerticalAlignment="Top" Margin="0,1,12,0" ToolTip="Ativar / desativar na inicialização"/>
                                                     <StackPanel Grid.Column="1">
                                                         <Grid>
