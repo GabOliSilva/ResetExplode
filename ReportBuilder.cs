@@ -1,4 +1,5 @@
 ﻿using System.Net;
+using System.Text.RegularExpressions;
 using System.Text;
 using System.Text.Json;
 
@@ -29,6 +30,17 @@ public sealed class ReportData
 /// <summary>Gera o relatório em HTML (arquivo único, abre em qualquer navegador) ou JSON. Números de série ficam de fora.</summary>
 public static class ReportBuilder
 {
+    // Valor que identifica a máquina/rede mesmo sob título inocente:
+    // endereço MAC, UUID/GUID ou IPv4 local (faixas privadas).
+    private static readonly Regex SensitiveValue = new(
+        @"\b[0-9A-Fa-f]{2}([:-][0-9A-Fa-f]{2}){5}\b" +
+        @"|\b[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}\b" +
+        @"|\b(?:10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}|169\.254\.\d{1,3}\.\d{1,3})\b",
+        RegexOptions.Compiled);
+
+    internal static bool HasSensitiveValue(string? value) =>
+        !string.IsNullOrEmpty(value) && SensitiveValue.IsMatch(value);
+
     public static ReportNode? ToNode(InfoNode n)
     {
         string h = n.Header ?? "";
@@ -36,7 +48,10 @@ public static class ReportBuilder
         string[] sensitive = { "série", "serial", "uuid", "guid", "mac", "endereço físico", "ip local", "hostname", "nome do computador" };
         if (sensitive.Any(k => h.Contains(k, StringComparison.OrdinalIgnoreCase))) return null;
         var kids = n.Children.Select(ToNode).Where(k => k != null).Cast<ReportNode>().ToList();
-        return new ReportNode(h, string.IsNullOrEmpty(n.Value) ? null : n.Value, kids.Count > 0 ? kids : null);
+        string? value = string.IsNullOrEmpty(n.Value) ? null
+            : HasSensitiveValue(n.Value) ? "[omitido por privacidade]"
+            : n.Value;
+        return new ReportNode(h, value, kids.Count > 0 ? kids : null);
     }
 
     /// <summary>Relatório no formato pedido ("csv"/"json"; o resto é HTML).</summary>
