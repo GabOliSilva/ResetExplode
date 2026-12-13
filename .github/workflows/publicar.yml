@@ -86,23 +86,8 @@ jobs:
       - name: Montar pacotes e hashes
         shell: pwsh
         run: |
-          Copy-Item LEIA-ME.txt dist/LEIA-ME.txt
-          Copy-Item LICENSE dist/LICENSE.txt
-          Copy-Item THIRD-PARTY-NOTICES.txt dist/THIRD-PARTY-NOTICES.txt
-          Copy-Item PRIVACY.md dist/PRIVACY.md
-          Compress-Archive -Path dist/ResetExplode.exe, dist/LEIA-ME.txt, dist/LICENSE.txt, dist/THIRD-PARTY-NOTICES.txt, dist/PRIVACY.md -DestinationPath ResetExplode.zip
-          Copy-Item dist32/ResetExplode.exe dist32/ResetExplode-x86.exe
-          Compress-Archive -Path dist32/ResetExplode-x86.exe, dist/LEIA-ME.txt, dist/LICENSE.txt, dist/THIRD-PARTY-NOTICES.txt, dist/PRIVACY.md -DestinationPath ResetExplode-x86.zip
-          # Notas da release: versão, commit e só a seção da versão atual
-          # do NOVIDADES.md (sem acumular notas de versões antigas).
-          $cabecalho = "Versao $env:VERSAO - commit $env:GITHUB_SHA`nConfira o download com o SHA256SUMS.txt desta release (Get-FileHash no PowerShell).`n`n"
-          $secoes = (Get-Content NOVIDADES.md -Raw) -split "(?m)(?=^## Novidades da v)"
-          $atual = $secoes | Where-Object { $_ -like "## Novidades da v$env:CURTA*" } | Select-Object -First 1
-          if (-not $atual) {
-            Write-Host "::error title=Novidades ausentes::Secao da v$env:CURTA nao encontrada no NOVIDADES.md."
-            exit 1
-          }
-          ($cabecalho + $atual.Trim() + "`n") | Out-File NOTAS-RELEASE.md -Encoding utf8
+          pwsh -NoProfile -File ./scripts/distribuicao/montar-pacotes.ps1 -Versao $env:VERSAO -Curta $env:CURTA -Sha $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { exit 1 }
           # SBOM SPDX gerado do lockfile versionado: pacotes NuGet diretos
           # e transitivos com versao resolvida e hash de conteudo. As
           # secoes por RID repetem pacotes: deduplica por nome+versao,
