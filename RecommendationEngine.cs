@@ -29,7 +29,8 @@ public static class RecommendationEngine
         IReadOnlyList<HistoryEvent> events,
         DateTimeOffset? nowUtc = null,
         CultureInfo? culture = null,
-        IReadOnlyList<PowerExperimentRun>? powerRuns = null)
+        IReadOnlyList<PowerExperimentRun>? powerRuns = null,
+        TimeSpan? medianIntervalBefore = null)
     {
         DateTimeOffset now = (nowUtc ?? DateTimeOffset.UtcNow).ToUniversalTime();
         CultureInfo fmt = culture ?? CultureInfo.CurrentCulture;
@@ -40,6 +41,14 @@ public static class RecommendationEngine
         // pequena diferença de relógio.
         bool Recent(HistoryEvent e, int days) =>
             e.TimestampUtc >= now.AddDays(-days) && e.TimestampUtc <= now.AddMinutes(5);
+
+        // Experimento datado no futuro (relógio errado, histórico
+        // importado) não suprime recomendação urgente: mesmo teto
+        // de tolerância dos eventos recentes.
+        bool ExperimentAfter(DateTimeOffset moment, bool strictly) => events.Any(e =>
+            e.TimestampUtc <= now.AddMinutes(5)
+            && (strictly ? e.TimestampUtc > moment : e.TimestampUtc >= moment)
+            && e.Title.StartsWith("Experimento de energia:", StringComparison.Ordinal));
 
         var errors = events
             .Where(e => string.Equals(e.Severity, "erro", StringComparison.OrdinalIgnoreCase)
@@ -75,8 +84,7 @@ public static class RecommendationEngine
             .OrderByDescending(e => e.TimestampUtc)
             .FirstOrDefault();
         if (shutdownDiagnosis != null
-            && !events.Any(e => e.TimestampUtc >= shutdownDiagnosis.TimestampUtc
-                && e.Title.StartsWith("Experimento de energia:", StringComparison.Ordinal)))
+            && !ExperimentAfter(shutdownDiagnosis.TimestampUtc, strictly: false))
         {
             result.Add(new Recommendation(
                 90,
@@ -92,7 +100,7 @@ public static class RecommendationEngine
         // Janela de observação do checklist: vencida pede o desfecho;
         // em andamento só lembra o prazo, sem concluir nada.
         ObservationState? observation = powerRuns == null
-            ? null : ObservationWindow.Current(powerRuns, now);
+            ? null : ObservationWindow.Current(powerRuns, now, medianIntervalBefore);
         if (observation is { Due: true })
         {
             result.Add(new Recommendation(
@@ -146,9 +154,7 @@ public static class RecommendationEngine
             .OrderByDescending(e => e.TimestampUtc)
             .FirstOrDefault();
         if (interruptedSession != null
-            && !events.Any(e => e.TimestampUtc > interruptedSession.TimestampUtc
-                && e.Title.StartsWith("Experimento de energia:",
-                    StringComparison.Ordinal)))
+            && !ExperimentAfter(interruptedSession.TimestampUtc, strictly: true))
         {
             result.Add(new Recommendation(
                 88,
