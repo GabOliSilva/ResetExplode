@@ -41,6 +41,8 @@ internal static class PowerExperimentPresentation
     internal static string HistorySummary(PowerExperimentStep step, PowerExperimentRun run) =>
         $"Passo '{step.Title}': {PowerExperiment.OutcomeText(run.Outcome)}" +
         (string.IsNullOrEmpty(run.Note) ? "." : $". Nota: {run.Note}") +
-        $" Episódios de desligamento nos 30 dias anteriores ao registro: {run.EpisodesBefore}. " +
+        (run.EpisodesBefore < 0
+            ? " Episódios anteriores desconhecidos: a leitura do registro do Windows falhou no registro. "
+            : $" Episódios de desligamento nos 30 dias anteriores ao registro: {run.EpisodesBefore}. ") +
         "Desfecho registrado não afirma causa.";
 }

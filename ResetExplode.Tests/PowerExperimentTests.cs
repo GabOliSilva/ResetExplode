@@ -97,6 +97,18 @@ public sealed class PowerExperimentTests
     }
 
     [Fact]
+    public void EpisodiosDesconhecidos_NaoViramZero()
+    {
+        var run = Run("backup", ExperimentOutcome.Cortou) with { EpisodesBefore = -1 };
+        List<PowerExperimentRun> limpos = PowerExperiment.Sanitize(new[] { run }, Now);
+        Assert.Equal(-1, limpos[0].EpisodesBefore);
+        string summary = PowerExperimentPresentation.HistorySummary(
+            PowerExperiment.StepById("backup")!, limpos[0]);
+        Assert.Contains("desconhecidos", summary);
+        Assert.DoesNotContain(": -1", summary);
+    }
+
+    [Fact]
     public void SanitizeNote_TruncaELimpaSeparadores()
     {
         string nota = PowerExperiment.SanitizeNote("cortou; de novo\n" + new string('x', 300));

@@ -135,7 +135,8 @@ internal static class PowerExperiment
                 EndedAt = r.EndedAt is { } end && end >= r.StartedAt && end <= now.AddMinutes(5)
                     ? end : null,
                 Note = SanitizeNote(r.Note),
-                EpisodesBefore = Math.Clamp(r.EpisodesBefore, 0, 10_000),
+                // -1 = leitura do registro falhou (desconhecido, não zero).
+                EpisodesBefore = Math.Clamp(r.EpisodesBefore, -1, 10_000),
             })
             .OrderBy(r => r.StartedAt)
             .TakeLast(MaxRuns)
