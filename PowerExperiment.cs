@@ -95,7 +95,9 @@ internal static class PowerExperiment
         foreach (PowerExperimentStep step in Steps.OrderBy(s => s.Order))
         {
             if (latest.TryGetValue(step.Id, out PowerExperimentRun? run)
-                && run.Outcome is ExperimentOutcome.Estavel or ExperimentOutcome.Cortou)
+                && run.Outcome is ExperimentOutcome.Estavel or ExperimentOutcome.Cortou
+                    or ExperimentOutcome.Inconclusivo
+                    or ExperimentOutcome.BloqueadoSeguranca)
                 continue;
             if (step.RequiresLoad)
             {
@@ -128,6 +130,8 @@ internal static class PowerExperiment
                         && r.StartedAt > now.AddYears(-5))
             .Select(r => r with
             {
+                Outcome = Enum.IsDefined(r.Outcome)
+                    ? r.Outcome : ExperimentOutcome.Inconclusivo,
                 EndedAt = r.EndedAt is { } end && end >= r.StartedAt && end <= now.AddMinutes(5)
                     ? end : null,
                 Note = SanitizeNote(r.Note),
