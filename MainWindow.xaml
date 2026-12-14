@@ -705,6 +705,11 @@
                             <Button Style="{StaticResource OutlineButton}" Content="LIMPAR" AutomationProperties.Name="LIMPAR todo o histórico local" Padding="16,8" Margin="0,0,8,8" Click="BtnHistoryClear_Click"/>
                         </WrapPanel>
 
+                        <TextBlock Text="TENDÊNCIA DE SAÚDE" Style="{StaticResource Label}"/>
+                        <TextBlock x:Name="HealthTrendText" Foreground="{DynamicResource Muted}" FontSize="13"
+                                   TextWrapping="Wrap" Margin="0,0,0,20"
+                                   Text="Comparando avisos e erros de diagnóstico das duas últimas semanas…"/>
+
                         <TextBlock Text="CENTRAL DE RECOMENDAÇÕES" Style="{StaticResource Label}"/>
                         <ItemsControl x:Name="RecommendationList" AutomationProperties.Name="Recomendações" Margin="0,0,0,20">
                             <ItemsControl.ItemTemplate>
