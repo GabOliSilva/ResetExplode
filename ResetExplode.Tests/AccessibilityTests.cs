@@ -580,4 +580,31 @@ public sealed class AccessibilityTests
             Assert.DoesNotContain(".ShowDialog()", fonte);
         }
     }
+
+    [Fact]
+    public void BotaoPararQueSomeEIsEnabledPorExpressao_PreservamFoco()
+    {
+        // PARAR colapsando ao fim da tarefa derrubava o foco de quem
+        // navegava por teclado; IsEnabled = <expressão> escapava da
+        // guarda antiga (só casava o literal false).
+        string raiz = GuardasContencaoTests.RaizPublica();
+        foreach (string arquivo in Directory.GetFiles(raiz, "MainWindow*.cs"))
+        {
+            string fonte = File.ReadAllText(arquivo);
+            Assert.DoesNotContain("Stop.Visibility = busy", fonte);
+            foreach (System.Text.RegularExpressions.Match m in
+                     System.Text.RegularExpressions.Regex.Matches(fonte,
+                         @"(Btn\w+)\.IsEnabled\s*="))
+            {
+                string chave = $"{Path.GetFileName(arquivo)}:{m.Groups[1].Value}";
+                Assert.True(chave is "MainWindow.Oc.cs:BtnOcApply"
+                        or "MainWindow.Integ.cs:BtnLightSdk",
+                    $"{chave} atribui IsEnabled direto; use SetEnabledKeepingFocus");
+            }
+        }
+        Assert.Contains("HideKeepingFocus(BtnDrvStop, BtnDrvScan)",
+            File.ReadAllText(Path.Combine(raiz, "MainWindow.Driver.cs")));
+        Assert.Contains("HideKeepingFocus(BtnMakerStop, BtnMakerScan)",
+            File.ReadAllText(Path.Combine(raiz, "MainWindow.Maker.cs")));
+    }
 }

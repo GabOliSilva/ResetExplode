@@ -1307,7 +1307,7 @@ public partial class MainWindow : Window
             UsbComDb.Text = UsbPresentation.ComDbText(reserved, inUse);
         }
         catch (Exception ex) { UsbComDb.Text = ex.Message; }
-        BtnComDbRestore.IsEnabled = _settings.ComDbBackup != null;
+        SetEnabledKeepingFocus(BtnComDbRestore, _settings.ComDbBackup != null);
     }
 
     private void BtnUsbScan_Click(object sender, RoutedEventArgs e) => ScanUsb();
@@ -1585,6 +1585,17 @@ public partial class MainWindow : Window
                     yield return nested;
             }
         }
+    }
+
+    /// <summary>Esconde o botão PARAR ao fim da tarefa sem derrubar o
+    /// foco de quem navegava por teclado: se o foco estava nele, vai
+    /// para o botão principal da aba.</summary>
+    private void HideKeepingFocus(FrameworkElement element, FrameworkElement fallback)
+    {
+        bool hadFocus = element.IsKeyboardFocusWithin;
+        element.Visibility = Visibility.Collapsed;
+        _focusToRestore.Remove(element);
+        if (hadFocus && fallback.IsEnabled) fallback.Focus();
     }
 
     private void SetEnabledKeepingFocus(FrameworkElement element, bool enabled)
