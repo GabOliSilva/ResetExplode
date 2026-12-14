@@ -56,6 +56,21 @@ Caso "readme v0.170 recusa" 1 @{ Modo = "simular"; Confirmar = "SIMULAR"; Ref = 
 $readmeCompleto = Nova-Fixture "0.17.0" "## Novidades da v0.17" "# RESET EXPLODE v0.17.0"
 Caso "readme v0.17.0 aceita" 0 @{ Modo = "simular"; Confirmar = "SIMULAR"; Ref = "refs/heads/main"; Raiz = $readmeCompleto }
 
+Caso "ref e refname trocados recusa" 1 @{ Modo = "publicar"; Confirmar = "PUBLICAR"; Ref = "refs/tags/v9.9"; RefName = "v0.17"; Raiz = $boa }
+foreach ($versaoRuim in @("0.17", "0.17.0.1", "01.17.0", "0.17.0-beta")) {
+  $fixtureRuim = Nova-Fixture $versaoRuim "## Novidades da v0.17" "# RESET EXPLODE v0.17"
+  Caso "versao $versaoRuim recusa" 1 @{ Modo = "simular"; Confirmar = "SIMULAR"; Ref = "refs/heads/main"; Raiz = $fixtureRuim }
+  Remove-Item $fixtureRuim -Recurse -Force -ErrorAction SilentlyContinue
+}
+$readmeToken = Nova-Fixture "0.17.0" "## Novidades da v0.17" "# RESET EXPLODE v0.17.999"
+Caso "readme v0.17.999 recusa" 1 @{ Modo = "simular"; Confirmar = "SIMULAR"; Ref = "refs/heads/main"; Raiz = $readmeToken }
+Remove-Item $readmeToken -Recurse -Force -ErrorAction SilentlyContinue
+
+$leiaMeRuim = Nova-Fixture "0.17.0" "## Novidades da v0.17" "# RESET EXPLODE v0.17"
+"RESET EXPLODE v0.16" | Out-File (Join-Path $leiaMeRuim "LEIA-ME.txt") -Encoding utf8
+Caso "leia-me divergente recusa" 1 @{ Modo = "simular"; Confirmar = "SIMULAR"; Ref = "refs/heads/main"; Raiz = $leiaMeRuim }
+Remove-Item $leiaMeRuim -Recurse -Force -ErrorAction SilentlyContinue
+
 foreach ($pasta in @($boa, $novidadesRuins, $readmeRuim, $readme170, $readmeCompleto)) {
   Remove-Item $pasta -Recurse -Force -ErrorAction SilentlyContinue
 }
