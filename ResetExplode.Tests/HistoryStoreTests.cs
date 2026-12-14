@@ -54,7 +54,8 @@ public sealed class HistoryStoreTests : IDisposable
     public void Append_RespeitaRetencaoMaxima()
     {
         var store = new HistoryStore(FilePath);
-        DateTimeOffset start = DateTimeOffset.UtcNow;
+        // Passado: instante futuro alem da tolerancia e limitado ao agora.
+        DateTimeOffset start = DateTimeOffset.UtcNow.AddHours(-1);
         for (int i = 0; i < HistoryStore.MaxEvents + 5; i++)
             store.Append("sistema", "Evento " + i, "", timestampUtc: start.AddSeconds(i));
 
