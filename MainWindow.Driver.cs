@@ -70,18 +70,21 @@ public partial class MainWindow
         try
         {
             DrvSet("Lendo drivers instalados…", 0.1);
-            var inv = await Task.Run(DriverManager.Inventory);
+            var inv = await Task.Run(DriverManager.Inventory, cts.Token);
             DrvList.ItemsSource = inv;
 
+            cts.Token.ThrowIfCancellationRequested();
             DrvSet("Lendo placa de vídeo e placa-mãe…", 0.3);
-            _drvGpus = await Task.Run(DriverManager.ReadGpus);
-            _drvBoardInfo = await Task.Run(DriverManager.ReadBoard);
+            _drvGpus = await Task.Run(DriverManager.ReadGpus, cts.Token);
+            cts.Token.ThrowIfCancellationRequested();
+            _drvBoardInfo = await Task.Run(DriverManager.ReadBoard, cts.Token);
             ShowBoard();
 
             bool studio = DrvStudio.IsChecked == true;
             int i = 0;
             foreach (var g in _drvGpus)
             {
+                cts.Token.ThrowIfCancellationRequested();
                 DrvSet($"Consultando {g.Vendor.ToUpperInvariant()} para {g.GpuName}…",
                        DriverPresentation.ScanFraction(i, _drvGpus.Count));
                 switch (DriverPresentation.CheckFor(g.Vendor))
@@ -157,17 +160,19 @@ public partial class MainWindow
         DrvProgressName("drivers-wu-buscar");
         DrvSet("Procurando drivers no Windows Update (pode levar 1 minuto)…", 0.3);
         AnnounceImmediate(DrvStatus.Text);
+        var cts = _drvCts = new CancellationTokenSource();
         try
         {
-            _drvWu = await DriverManager.SearchWindowsUpdateAsync();
+            _drvWu = await DriverManager.SearchWindowsUpdateAsync(cts.Token);
             DrvWuList.Text = DriverPresentation.WuListText(
                 _drvWu.Select(w => (w.Title, w.SizeBytes)),
                 System.Globalization.CultureInfo.CurrentCulture);
             DrvSet(DriverPresentation.WuFoundText(_drvWu.Count), 1);
             AnnounceTerminal(DrvStatus.Text);
         }
+        catch (OperationCanceledException) { DrvSet("Cancelado.", 0); }
         catch (Exception ex) { AppLog.Warn("drivers", "Falha ao buscar drivers no Windows Update.", ex); DrvWuList.Text = "Falhou: " + ex.Message; DrvSet("Falhou: " + ex.Message, 0); AnnounceTerminal("Busca no Windows Update falhou: " + ex.Message); }
-        finally { DrvBusy(false); }
+        finally { cts.Dispose(); if (_drvCts == cts) _drvCts = null; DrvBusy(false); }
     }
 
     private async void BtnDrvWuInstall_Click(object sender, RoutedEventArgs e)
@@ -178,16 +183,19 @@ public partial class MainWindow
         DrvBusy(true);
         DrvProgressName("drivers-wu-instalar");
         AnnounceImmediate("Instalação pelo Windows Update iniciada.");
+        var cts = _drvCts = new CancellationTokenSource();
         try
         {
-            string r = await DriverManager.InstallWindowsUpdateAsync(_drvWu, t => Dispatcher.BeginInvoke(new Action(() => DrvSet(t, 0.5))));
+            string r = await DriverManager.InstallWindowsUpdateAsync(_drvWu,
+                (t, f) => Dispatcher.BeginInvoke(new Action(() => DrvSet(t, f))), cts.Token);
             DrvSet(r, 1);
             _drvWu = new();
             DrvWuList.Text = r;
             AnnounceTerminal(r);
         }
+        catch (OperationCanceledException) { DrvSet("Cancelado.", 0); }
         catch (Exception ex) { AppLog.Warn("drivers", "Falha ao instalar drivers pelo Windows Update.", ex); DrvSet("Falhou: " + ex.Message, 0); AnnounceTerminal("Instalação pelo Windows Update falhou: " + ex.Message); }
-        finally { DrvBusy(false); }
+        finally { cts.Dispose(); if (_drvCts == cts) _drvCts = null; DrvBusy(false); }
     }
 
     private async void BtnDrvBackup_Click(object sender, RoutedEventArgs e)
