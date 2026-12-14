@@ -1,4 +1,5 @@
 ﻿using System.Management;
+using System.Globalization;
 using LibreHardwareMonitor.Hardware;
 
 namespace ResetExplode;
@@ -34,7 +35,7 @@ public static class BatteryInfo
         if (d != null && d.TryGetValue(k, out var v) && v != null)
             // Conversão por campo WMI: valor ilegível vira ausente; a leitura
             // inteira já registra WarnOnce se o WMI falhar.
-            try { return Convert.ToInt64(v); }
+            try { return Convert.ToInt64(v, CultureInfo.InvariantCulture); }
             catch (Exception ex) when (ex is FormatException or OverflowException or InvalidCastException) { }
         return null;
     }
