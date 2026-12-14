@@ -41,7 +41,7 @@ internal static class AppsSelectionRules
     internal static bool InQueue(bool selected, bool installed) =>
         selected && !installed;
 
-    internal const string StoppingText = "Parando depois do app atual…";
+    internal const string StoppingText = "Parando a instalação atual…";
     internal const string NoneSelectedText = "Nenhum app selecionado.";
     internal const string CompressorConflictText =
         "WinRAR e 7-Zip fazem a mesma coisa. Instalar os dois mesmo assim?";
