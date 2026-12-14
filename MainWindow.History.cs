@@ -19,6 +19,8 @@ public partial class MainWindow
         ChkResourceAlerts.IsChecked = _settings.ResourceAlertsEnabled;
         HistorySummary.Text = HistoryPresentation.Summary(
             all.Count, shown.Count, _historyCategory, History.LoadWarningSafe);
+        HealthTrendResult trend = HealthTrend.Build(all, DateTimeOffset.UtcNow);
+        HealthTrendText.Text = trend.Text;
         HistoryList.ItemsSource = HistoryPresentation.Rows(shown);
         RecommendationList.ItemsSource = RecommendationEngine.Build(all);
         ComparisonList.ItemsSource = HistoryPresentation.ComparisonRows(
