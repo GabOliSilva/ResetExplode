@@ -286,6 +286,20 @@ public sealed class DistributionTests
     }
 
     [Fact]
+    public void Ci_TemSmokeDePublishSemPublicar()
+    {
+        string ci = Ler(".github", "workflows", "ci.yml");
+        Assert.Contains("smoke-publish:", ci);
+        Assert.Contains("dotnet publish ResetExplode.csproj -c Release -r win-x64", ci);
+        Assert.Contains("dotnet publish ResetExplode.csproj -c Release -r win-x86", ci);
+        Assert.Contains("--versao", ci);
+        // Smoke nao sobe artefato nem publica: upload so no publicar.yml.
+        string smoke = ci[ci.IndexOf("smoke-publish:", StringComparison.Ordinal)..];
+        Assert.DoesNotContain("upload-artifact", smoke);
+        Assert.DoesNotContain("gh release", smoke);
+    }
+
+    [Fact]
     public void Lockfile_CobreRidsDaPublicacao()
     {
         // Sem os RIDs no lockfile, o publish travado falha com NU1004
