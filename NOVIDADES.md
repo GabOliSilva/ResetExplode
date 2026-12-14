@@ -1,5 +1,8 @@
 ## Novidades da v0.17
 
+**Versão completa desta publicação: 0.17.5** (a lateral do programa e o
+`--versao` mostram a versão completa; v0.17 é a linha).
+
 **Primeira publicação deste fork**
 - Este é o fork de Gabriel do RESET EXPLODE, projeto original de Gustavo
   (github.com/GustavoReset/ResetExplode), sob a mesma licença MIT. Esta
@@ -151,6 +154,22 @@
 - **Segurança (GustavoReset/ResetExplode#5):** `SECURITY.md` (dentro dos zips) com canal privado para relatar vulnerabilidades, e `SHA256SUMS.txt` como download separado de cada release.
 - **Windows 32 bits (GustavoReset/ResetExplode#6):** a release traz também `ResetExplode-x86.exe` (experimental: sensores de CPU, ray tracing e
   iluminação Corsair podem não estar disponíveis em 32 bits).
+
+**Revisão final pré-publicação e interface (0.17.5)**
+- Release por tag agora é reconhecida pela atualização automática
+  (título oficial e tag curta concordando com a versão completa).
+- Falha de rede no download da atualização tem retorno claro em
+  português; progresso não inunda o leitor de tela e o botão de
+  cancelar se anuncia pelo nome certo.
+- Painel inteiro nos cartões de vidro do modelo visual aprovado,
+  navegação com indicador de página atual, busca Ctrl+K com seleção
+  visível e contraste corrigido nos painéis de cena no modo claro.
+- Banco de GPUs sem chave duplicada e sem casar a RX 580 2048SP com a
+  especificação da 580 comum; checklist do DDU guiado com fonte única
+  e anúncio ao leitor de tela.
+- Documentos alinhados ao comportamento real (rede ao abrir,
+  inventário de dados, drivers embutidos sem afirmação de licença
+  sem base).
 
 ## Novidades da v0.16 (herdado do projeto original, antes deste fork)
 
