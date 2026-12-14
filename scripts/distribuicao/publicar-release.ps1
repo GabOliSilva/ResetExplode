@@ -5,7 +5,7 @@
 # So roda no job release, modo publicar, com os pacotes ja conferidos.
 param(
   [Parameter(Mandatory = $true)][ValidateSet("latest", "tag")][string]$Modo,
-  [Parameter(Mandatory = $true)][string]$Versao,
+  [Parameter(Mandatory = $true)][ValidatePattern('^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$')][string]$Versao,
   [Parameter(Mandatory = $true)][string]$Sha,
   [string]$RefName = "",
   [Parameter(Mandatory = $true)][string]$Repositorio,
