@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 
 namespace ResetExplode;
 
@@ -39,7 +39,7 @@ internal static class GamePresentation
 
     /// <summary>Erro da API que não adianta repetir nos outros jogos (chave/cota).</summary>
     internal static bool IsFatalApiError(string? message) =>
-        message != null && (message.Contains("chave") || message.Contains("cota"));
+        message != null && (message.Contains("chave", StringComparison.Ordinal) || message.Contains("cota", StringComparison.Ordinal));
 
     /// <summary>Texto quando a API recusa a consulta.</summary>
     internal static string ApiRefusedText(string message) =>
