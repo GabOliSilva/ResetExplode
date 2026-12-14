@@ -25,6 +25,6 @@ internal static class ToastRules
         string body = (text ?? "").Trim();
         if (t.Length == 0) return body;
         if (body.Length == 0) return t;
-        return t.EndsWith('.', StringComparison.Ordinal) ? $"{t} {body}" : $"{t}. {body}";
+        return t.EndsWith(".", StringComparison.Ordinal) ? $"{t} {body}" : $"{t}. {body}";
     }
 }
