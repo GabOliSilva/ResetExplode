@@ -21,6 +21,18 @@ public sealed class LauncherPresentationTests
     }
 
     [Fact]
+    public void NomeContextualDoBotaoJogar()
+    {
+        Assert.Equal("JOGAR Hades", LauncherPresentation.PlayName("Hades", tracking: false));
+        Assert.Equal("PARAR ACOMPANHAMENTO de Hades",
+            LauncherPresentation.PlayName(" Hades ", tracking: true));
+        Assert.Equal("JOGAR", LauncherPresentation.PlayName(null, tracking: false));
+        Assert.Equal("PARAR ACOMPANHAMENTO", LauncherPresentation.PlayName("  ", tracking: true));
+        Assert.Contains("Iniciando Hades", LauncherPresentation.PlayStartAnnounce("Hades"));
+        Assert.Contains("para o acompanhamento", LauncherPresentation.PlayStartAnnounce(null));
+    }
+
+    [Fact]
     public void TextosDoPerfil()
     {
         Assert.Equal("Steam · C:\\Jogos", LauncherPresentation.Subtitle("Steam", "C:\\Jogos"));

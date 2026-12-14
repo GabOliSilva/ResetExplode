@@ -81,6 +81,23 @@ internal static class LauncherPresentation
         profile.Extra = (extra ?? "").Trim();
     }
 
+    /// <summary>
+    /// Nome acessível contextual do botão JOGAR/PARAR ACOMPANHAMENTO:
+    /// começa pelo verbo visível e nomeia o jogo, para o leitor de tela
+    /// não ouvir só "JOGAR". Sem jogo, cai no texto genérico.
+    /// </summary>
+    internal static string PlayName(string? game, bool tracking) =>
+        string.IsNullOrWhiteSpace(game)
+            ? tracking ? "PARAR ACOMPANHAMENTO" : "JOGAR"
+            : tracking ? $"PARAR ACOMPANHAMENTO de {game.Trim()}"
+                       : $"JOGAR {game.Trim()}";
+
+    /// <summary>Anúncio imediato ao começar a jogar/acompanhar.</summary>
+    internal static string PlayStartAnnounce(string? game) =>
+        string.IsNullOrWhiteSpace(game)
+            ? "Iniciando o jogo… O botão agora para o acompanhamento."
+            : $"Iniciando {game.Trim()}… O botão agora para o acompanhamento.";
+
     /// <summary>Status do perfil recomendado para mais FPS.</summary>
     internal const string RecommendedStatus =
         "Perfil para mais FPS ligado: prioridade alta, Alto desempenho, GPU dedicada e sem otimizações de tela cheia.";
