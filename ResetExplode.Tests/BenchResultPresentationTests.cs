@@ -61,6 +61,12 @@ public sealed class BenchResultPresentationTests
         Assert.Equal(0.95, BenchResultPresentation.LoadingFraction(1));
         Assert.Equal(1000 / 70.0 + 10 / 1.25, BenchResultPresentation.MemScore(70, 1.25));
         Assert.Equal(0, BenchResultPresentation.MemScore(0, 0));
+        Assert.True(double.IsFinite(
+            BenchResultPresentation.MemScore(double.Epsilon, double.Epsilon)));
+        Assert.Equal(0, BenchResultPresentation.SafeScore(double.NaN));
+        Assert.Equal(0, BenchResultPresentation.SafeScore(double.PositiveInfinity));
+        Assert.Equal(0, BenchResultPresentation.SafeScore(-5));
+        Assert.Equal(10_000_000, BenchResultPresentation.SafeScore(1e12));
         Assert.Equal("70 ns · 80 GB/s · mapa 1.25 s",
             BenchResultPresentation.MemSummary(70, 80, 1.25, Inv));
     }
