@@ -123,4 +123,32 @@ public sealed class SessionEpisodeAnalysisTests
         Assert.DoesNotContain(analysis.Hints, h => h.Contains("que girava ficou"));
         Assert.Contains(analysis.Hints, h => h.Contains("header vazio"));
     }
+
+    [Fact]
+    public void SaltoDeRelogio_NaoViraLacunaNemAssinaturaComparavel()
+    {
+        // Suspensão de 2 h no meio da gravação.
+        var samples = Series(120, _ => (50, 50, 80));
+        for (int i = 60; i < samples.Count; i++)
+            samples[i] = samples[i] with { At = samples[i].At.AddHours(2) };
+        EpisodeAnalysis analysis = SessionEpisodeAnalysis.Analyze(samples);
+        Assert.Equal(1, analysis.ClockJumpCount);
+        Assert.True(analysis.LargestClockJumpSeconds > 7000);
+        Assert.Equal(0, analysis.GapCount);
+        Assert.Contains(analysis.Hints, h => h.Contains("relógio saltou"));
+
+        // Salto para trás na ordem de gravação também é detectado.
+        var backwards = Series(120, _ => (50, 50, 80));
+        for (int i = 60; i < backwards.Count; i++)
+            backwards[i] = backwards[i] with { At = backwards[i].At.AddHours(-1) };
+        EpisodeAnalysis back = SessionEpisodeAnalysis.Analyze(backwards);
+        Assert.Equal(1, back.ClockJumpCount);
+        Assert.True(back.LargestClockJumpSeconds < -3000);
+
+        // Sessão normal e lacuna curta não viram salto.
+        EpisodeAnalysis normal = SessionEpisodeAnalysis.Analyze(
+            Series(120, _ => (50, 50, 80)));
+        Assert.Equal(0, normal.ClockJumpCount);
+        Assert.DoesNotContain(normal.Hints, h => h.Contains("relógio saltou"));
+    }
 }
