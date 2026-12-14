@@ -61,7 +61,11 @@
   experimental de energia** registra um passo por vez (backup,
   conectores, tomada, ventoinhas, cabo PCIe, cargas curtas) com o
   desfecho, trava carga após bloqueio de segurança e mostra o veredito
-  pós-intervenção sem afirmar causa nem "resolvido" cedo demais.
+  pós-intervenção sem afirmar causa nem "resolvido" cedo demais. Tela
+  azul mostra o código dominante traduzido (área provável, sem provar
+  causa); o resumo do episódio exportável traz a linha do tempo
+  (ligou, passo, marcador, corte) em tempo relativo; e a central de
+  recomendações avisa quando a janela de observação de um passo vence.
 - **Elevação sob demanda:** o app abre sem administrador e continua
   utilizável; ações que precisam de elevação pedem UAC na hora e
   cancelar não fecha o programa nem altera nada.
@@ -80,7 +84,7 @@
 - **Discos (GustavoReset/ResetExplode#7):** novo teste de **setores defeituosos**, só leitura (modo rápido de 10% ou completo), com cancelamento.
 - **Janela maximizada (GustavoReset/ResetExplode#7):** não fica mais atrás da barra de tarefas, em qualquer lado da tela.
 - **Segurança (GustavoReset/ResetExplode#5):** `SECURITY.md` com canal privado para relatar vulnerabilidades, e `SHA256SUMS.txt` em cada release.
-- **Windows 32 bits (GustavoReset/ResetExplode#6):** as releases trazem também `ResetExplode-x86.exe` (experimental: sensores de CPU, ray tracing e
+- **Windows 32 bits (GustavoReset/ResetExplode#6):** a release trará também `ResetExplode-x86.exe` (experimental: sensores de CPU, ray tracing e
   iluminação Corsair podem não estar disponíveis em 32 bits).
 
 ## Novidades da v0.16 (herdado do projeto original, antes deste fork)
