@@ -38,9 +38,11 @@ internal static class StressRules
     /// Motivo para parar agora, ou null para continuar. A ordem importa:
     /// temperatura da CPU, temperatura da GPU, erros de memória, GPU parada, tempo.
     /// </summary>
-    /// <summary>Segundos sem leitura de um sensor que existia no início
-    /// antes de abortar: supervisão perdida não é teste seguro.</summary>
-    internal const int SensorMissingGraceTicks = 5;
+    /// <summary>Tempo sem leitura de um sensor que existia no início
+    /// antes de abortar: supervisão perdida não é teste seguro.
+    /// Medido em relógio monotônico, não em ticks: tick atrasado ou
+    /// coalescido sob carga não estica a carência além do nominal.</summary>
+    internal static readonly TimeSpan SensorMissingGrace = TimeSpan.FromSeconds(5);
 
     /// <summary>
     /// Leitura que a supervisão pode usar: se a atualização dos sensores
@@ -67,8 +69,8 @@ internal static class StressRules
                                        bool gpuRunning, float? gpuTemp, double gpuLimit,
                                        long memoryErrors, bool burnRunning, string? burnError,
                                        TimeSpan duration, TimeSpan elapsed,
-                                       int cpuSensorMissingTicks = 0,
-                                       int gpuSensorMissingTicks = 0,
+                                       TimeSpan cpuSensorMissing = default,
+                                       TimeSpan gpuSensorMissing = default,
                                        bool ramAllocationFailed = false)
     {
         if (cpuRunning && cpuTemp >= cpuLimit)
@@ -79,11 +81,11 @@ internal static class StressRules
         // leitura não há como garantir o limite térmico. Quem começou
         // sem sensor confirmou o aviso e não entra aqui (ticks ficam 0).
         if (cpuRunning && cpuTemp == null &&
-            cpuSensorMissingTicks >= SensorMissingGraceTicks)
+            cpuSensorMissing >= SensorMissingGrace)
             return "ABORTADO: sensor de temperatura da CPU parou de responder; " +
                    "sem leitura não é seguro continuar";
         if (gpuRunning && gpuTemp == null &&
-            gpuSensorMissingTicks >= SensorMissingGraceTicks)
+            gpuSensorMissing >= SensorMissingGrace)
             return "ABORTADO: sensor de temperatura da GPU parou de responder; " +
                    "sem leitura não é seguro continuar";
         if (ramAllocationFailed)
@@ -97,5 +99,49 @@ internal static class StressRules
         if (duration > TimeSpan.Zero && elapsed >= duration)
             return "Concluído (tempo esgotado)";
         return null;
+    }
+}
+
+/// <summary>
+/// Estado da supervisão térmica: quais sensores já foram vistos e há
+/// quanto tempo (monotônico) cada um está sem leitura. Só conta
+/// ausência de sensor visto no início ou que apareceu durante o
+/// teste; quem começou sem sensor confirmou o aviso e não aborta
+/// por ausência. Leitura que volta zera a contagem.
+/// </summary>
+internal sealed class StressSupervisor
+{
+    private bool _cpuSeen, _gpuSeen;
+    private long? _cpuMissingSince, _gpuMissingSince;
+
+    internal void Reset(bool cpuSeen, bool gpuSeen)
+    {
+        _cpuSeen = cpuSeen;
+        _gpuSeen = gpuSeen;
+        _cpuMissingSince = _gpuMissingSince = null;
+    }
+
+    /// <summary>Observa as leituras efetivas (null = sem leitura ou
+    /// leitura velha) e devolve há quanto tempo cada sensor visto
+    /// está ausente.</summary>
+    internal (TimeSpan CpuMissing, TimeSpan GpuMissing) Observe(
+        float? cpuTemp, float? gpuTemp, long nowTimestamp)
+    {
+        return (ObserveOne(cpuTemp, ref _cpuSeen, ref _cpuMissingSince, nowTimestamp),
+                ObserveOne(gpuTemp, ref _gpuSeen, ref _gpuMissingSince, nowTimestamp));
+    }
+
+    private static TimeSpan ObserveOne(float? temp, ref bool seen,
+                                       ref long? missingSince, long nowTimestamp)
+    {
+        if (temp != null)
+        {
+            seen = true;
+            missingSince = null;
+            return TimeSpan.Zero;
+        }
+        if (!seen) return TimeSpan.Zero;
+        missingSince ??= nowTimestamp;
+        return StressRules.ElapsedSince(missingSince.Value, nowTimestamp);
     }
 }
