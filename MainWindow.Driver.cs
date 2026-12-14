@@ -1,4 +1,6 @@
 ﻿using System.Diagnostics;
+using System.IO;
+using System.Security.Cryptography;
 using System.Windows;
 
 namespace ResetExplode;
@@ -13,11 +15,17 @@ public partial class MainWindow
     private CancellationTokenSource? _drvCts;
     private int _drvMilestone;
     private string _drvTask = "Drivers";
+    private string _dduPath = "";
+    private string _dduHash = "";
 
     private void InitDriver()
     {
         if (_drvInit) return;
         _drvInit = true;
+        DduWhen.Text = DduGuide.WhenToUse;
+        DduNotOurs.Text = DduGuide.NotOurs;
+        DduSteps.Text = string.Join("\n", DduGuide.Steps);
+        DduRefresh();
         BtnDrvScan_Click(this, new RoutedEventArgs());
     }
 
@@ -56,6 +64,10 @@ public partial class MainWindow
         SetEnabledKeepingFocus(BtnDrvBackup, buttons.Backup);
         SetEnabledKeepingFocus(BtnDrvWuSearch, buttons.WuSearch);
         SetEnabledKeepingFocus(BtnDrvInstall, buttons.Install);
+        SetEnabledKeepingFocus(BtnDduLocate, !busy);
+        SetEnabledKeepingFocus(BtnDduVerify, !busy);
+        if (busy) SetEnabledKeepingFocus(BtnDduOpen, false);
+        else DduRefresh();
         SetEnabledKeepingFocus(BtnDrvWuInstall, buttons.WuInstall);
         if (busy) BtnDrvStop.Visibility = Visibility.Visible;
         else HideKeepingFocus(BtnDrvStop, BtnDrvScan);
@@ -238,5 +250,244 @@ public partial class MainWindow
         catch (OperationCanceledException) { DrvSet("Cancelado.", 0); }
         catch (Exception ex) { AppLog.Warn("drivers", "Falha no backup de drivers.", ex); DrvSet("Falhou: " + ex.Message, 0); AnnounceTerminal("Backup de drivers falhou: " + ex.Message); }
         finally { cts.Dispose(); if (_drvCts == cts) _drvCts = null; DrvBusy(false); }
+    }
+
+    // ---- Assistente DDU guiado (GAB-8): sem embutir/baixar/redistribuir ----
+
+    private bool[] DduChecks() => new[]
+    {
+        DduCheck1.IsChecked == true, DduCheck2.IsChecked == true,
+        DduCheck3.IsChecked == true, DduCheck4.IsChecked == true,
+        DduCheck5.IsChecked == true,
+    };
+
+    private void DduRefresh()
+    {
+        bool located = _dduPath.Length > 0;
+        DduStatus.Text = DduGuide.MissingText(DduChecks(), located)
+            + (located ? " DDU localizado e conferido; o caminho fica só nesta tela." : "");
+        SetEnabledKeepingFocus(BtnDduOpen,
+            !_drvBusy && located && DduGuide.Ready(DduChecks()));
+    }
+
+    private void DduCheck_Changed(object sender, RoutedEventArgs e) => DduRefresh();
+
+    private void BtnDduPage_Click(object sender, RoutedEventArgs e)
+    {
+        if (!DduGuide.IsOfficialUrl(DduGuide.OfficialPage)) return;
+        OpenUrl(DduGuide.OfficialPage);
+        History.RecordSafe("diagnostico", "Assistente DDU guiado",
+            DduGuide.HistorySummary(opened: false), "info");
+        AnnounceTerminal("Página oficial do DDU aberta no navegador. Baixe e extraia numa pasta local limpa, depois volte e use LOCALIZAR DDU BAIXADO.");
+    }
+
+    private void BtnDduGuide_Click(object sender, RoutedEventArgs e)
+    {
+        if (!DduGuide.IsOfficialUrl(DduGuide.OfficialGuide)) return;
+        OpenUrl(DduGuide.OfficialGuide);
+        AnnounceTerminal("Guia oficial de uso do DDU aberto no navegador.");
+    }
+
+    private void BtnDduVerify_Click(object sender, RoutedEventArgs e)
+    {
+        if (_drvBusy)
+        {
+            AnnounceImmediate("Aguarde a tarefa de drivers em andamento terminar para conferir.");
+            return;
+        }
+        BtnDrvScan_Click(BtnDduVerify, new RoutedEventArgs());
+    }
+
+    private void BtnDduLocate_Click(object sender, RoutedEventArgs e)
+    {
+        if (_drvBusy)
+        {
+            AnnounceImmediate("Aguarde a tarefa de drivers em andamento terminar para localizar o DDU.");
+            return;
+        }
+        string? found = FindDduCandidate();
+        if (found != null)
+        {
+            AcceptDdu(found);
+            return;
+        }
+        var dlg = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "Escolha o Display Driver Uninstaller.exe extraído do pacote oficial",
+            Filter = "Display Driver Uninstaller|Display Driver Uninstaller.exe|Programas (*.exe)|*.exe",
+            CheckFileExists = true,
+        };
+        if (dlg.ShowDialog(this) == true) AcceptDdu(dlg.FileName);
+        else AnnounceImmediate("Localização do DDU cancelada.");
+    }
+
+    /// <summary>
+    /// Detecção assistida só sob clique: pastas comuns, um nível de
+    /// subpasta, teto de candidatos. Mais de um nunca autoseleciona
+    /// (versão velha pode estar no meio): cai para a escolha manual.
+    /// </summary>
+    private string? FindDduCandidate()
+    {
+        string downloads = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+        var found = new List<string>();
+        foreach (string folder in DduGuide.SearchFolders(
+                     Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
+                     downloads,
+                     Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+                     Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)))
+        {
+            try
+            {
+                string direct = Path.Combine(folder, DduGuide.ExecutableName);
+                if (File.Exists(direct)) found.Add(direct);
+                foreach (string sub in Directory.EnumerateDirectories(folder))
+                {
+                    string candidate = Path.Combine(sub, DduGuide.ExecutableName);
+                    if (File.Exists(candidate)) found.Add(candidate);
+                    if (found.Count > 4) break;
+                }
+            }
+            catch (Exception ex) when (ex is IOException
+                or UnauthorizedAccessException or ArgumentException)
+            {
+                AppLog.Warn("drivers", "Falha ao procurar o DDU numa pasta comum.", ex);
+            }
+            if (found.Count > 4) break;
+        }
+        var distinct = found.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (distinct.Count == 1) return distinct[0];
+        if (distinct.Count > 1)
+            AnnounceImmediate("Encontrei mais de um DDU extraído; escolha manualmente o mais recente baixado da página oficial.");
+        return null;
+    }
+
+    private void AcceptDdu(string path)
+    {
+        string? error = ValidateDduFile(path, out string hash);
+        if (error != null)
+        {
+            _dduPath = "";
+            _dduHash = "";
+            DduRefresh();
+            DduStatus.Text = error;
+            AnnounceTerminal(error);
+            return;
+        }
+        _dduPath = Path.GetFullPath(path);
+        _dduHash = hash;
+        DduRefresh();
+        AnnounceTerminal("DDU localizado e conferido. Complete o preparo para liberar ABRIR DDU.");
+    }
+
+    /// <summary>
+    /// Nome/caminho local, sem rede nem link, metadados do produto e
+    /// assinatura de fabricante da lista fechada. Devolve o erro para a
+    /// tela ou null com o SHA-256 para reconferir antes de abrir.
+    /// </summary>
+    private string? ValidateDduFile(string path, out string hash)
+    {
+        hash = "";
+        if (!DduGuide.IsCandidatePath(path, out string error)) return error;
+        string full = Path.GetFullPath(path);
+        if (!File.Exists(full))
+            return "O arquivo localizado não existe mais. Baixe da página oficial, extraia e localize de novo.";
+        try
+        {
+            string root = Path.GetPathRoot(full) ?? "";
+            if (root.Length > 0 &&
+                new DriveInfo(root).DriveType == DriveType.Network)
+                return "O DDU precisa estar extraído num disco local, não numa unidade de rede.";
+            // Link (symlink/junction) no arquivo ou em ancestral pode
+            // apontar para outro lugar entre conferir e abrir.
+            string? current = full;
+            while (!string.IsNullOrEmpty(current))
+            {
+                var info = new FileInfo(current);
+                if ((info.Attributes & FileAttributes.ReparsePoint) != 0)
+                    return "O caminho do DDU passa por um link. Extraia o pacote oficial numa pasta local comum e localize de novo.";
+                current = Path.GetDirectoryName(current);
+            }
+            FileVersionInfo version = FileVersionInfo.GetVersionInfo(full);
+            string product = version.ProductName ?? "";
+            string company = version.CompanyName ?? "";
+            bool metadata = product.Contains("Display Driver Uninstaller", StringComparison.OrdinalIgnoreCase)
+                || company.Contains("Wagnard", StringComparison.OrdinalIgnoreCase);
+            if (!metadata)
+                return "Os metadados desse executável não são do Display Driver Uninstaller. Baixe de novo da página oficial.";
+            string signer = "";
+            foreach (string publisher in DduGuide.Publishers)
+            {
+                AuthenticodeSigner.Result result = AuthenticodeSigner.Verify(
+                    full, publisher,
+                    ex => AppLog.Warn("drivers", "Falha ao ler o certificado do DDU localizado.", ex));
+                signer = result.Signer;
+                if (result.IsValid)
+                {
+                    using var stream = File.OpenRead(full);
+                    hash = Convert.ToHexString(SHA256.HashData(stream));
+                    return null;
+                }
+            }
+            string shown = DduGuide.SignerDisplay(signer);
+            return shown.Length > 0
+                ? $"Não vou abrir pelo programa: a assinatura é de \"{shown}\", fora da lista esperada do DDU. Se você baixou da página oficial, confira em Propriedades > Assinaturas Digitais e, se estiver certo, abra o DDU manualmente."
+                : "Não vou abrir pelo programa: esse executável não tem assinatura digital válida do DDU. Baixe de novo somente da página oficial.";
+        }
+        catch (Exception ex) when (ex is IOException
+            or UnauthorizedAccessException or ArgumentException
+            or NotSupportedException)
+        {
+            AppLog.Warn("drivers", "Falha ao conferir o DDU localizado.", ex);
+            return "Não foi possível conferir esse arquivo. Extraia o pacote oficial numa pasta local e tente de novo.";
+        }
+    }
+
+    private void BtnDduOpen_Click(object sender, RoutedEventArgs e)
+    {
+        if (_drvBusy || _dduPath.Length == 0 || !DduGuide.Ready(DduChecks()))
+        {
+            DduRefresh();
+            AnnounceImmediate(DduStatus.Text);
+            return;
+        }
+        // Reconferir imediatamente antes de abrir: arquivo trocado
+        // entre localizar e abrir não passa (hash + assinatura).
+        string? error = ValidateDduFile(_dduPath, out string hash);
+        if (error != null || !string.Equals(hash, _dduHash, StringComparison.Ordinal))
+        {
+            _dduPath = "";
+            _dduHash = "";
+            DduRefresh();
+            string text = error
+                ?? "O arquivo do DDU mudou desde que foi localizado. Localize de novo para conferir.";
+            DduStatus.Text = text;
+            AnnounceTerminal(text);
+            return;
+        }
+        string confirm = DduGuide.OpenConfirm("Wagnardsoft");
+        if (MessageBox.Show(this, confirm, "RESET DRIVER", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
+        {
+            AnnounceImmediate("Abertura do DDU cancelada.");
+            return;
+        }
+        try
+        {
+            Process.Start(new ProcessStartInfo(_dduPath)
+            {
+                UseShellExecute = true,
+                WorkingDirectory = Path.GetDirectoryName(_dduPath) ?? "",
+            });
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("drivers", "Falha ao abrir o DDU localizado.", ex);
+            AnnounceTerminal("Não foi possível abrir o DDU localizado.");
+            return;
+        }
+        History.RecordSafe("diagnostico", "Assistente DDU guiado",
+            DduGuide.HistorySummary(opened: true), "info");
+        DduStatus.Text = "DDU aberto. Siga os passos abaixo: modo de segurança, GPU e marca certa, Clean and restart; depois instale o driver novo, reconecte a internet e use CONFERIR DRIVER AGORA.";
+        AnnounceTerminal(DduStatus.Text);
     }
 }
