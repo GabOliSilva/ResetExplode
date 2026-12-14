@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -12,7 +12,7 @@ public sealed class GpuBenchStatisticsTests
     public void Summarize_VazioEZeros()
     {
         Assert.Equal((0.0, 0.0, 0), GpuBenchStatistics.Summarize(Array.Empty<double>()));
-        Assert.Equal((0.0, 0.0, 3), GpuBenchStatistics.Summarize(new double[] { 0, 0, 0 }));
+        Assert.Equal((0.0, 0.0, 0), GpuBenchStatistics.Summarize(new double[] { 0, 0, 0 }));
     }
 
     [Fact]
@@ -30,11 +30,26 @@ public sealed class GpuBenchStatisticsTests
     }
 
     [Fact]
-    public void Summarize_FrametimeInfinitoNaoViraNota()
+    public void Summarize_FrametimeInvalidoEhDescartado()
     {
-        var (avg, low, _) = GpuBenchStatistics.Summarize(new[] { 10.0, double.PositiveInfinity });
-        Assert.Equal(0, avg);
-        Assert.Equal(0, low);
+        // Um frametime inválido não zera nem infla a passada inteira.
+        var (avg, low, frames) = GpuBenchStatistics.Summarize(
+            new[] { 10.0, 10.0, double.PositiveInfinity, double.NaN, -900.0, 0.0 });
+        Assert.Equal(100, avg);
+        Assert.Equal(100, low);
+        Assert.Equal(2, frames);
+    }
+
+    [Fact]
+    public void RtResult_PassadaInvalidaForaDaMediana()
+    {
+        foreach (double invalida in new[] { 0.0, double.NaN, double.PositiveInfinity, -5.0 })
+        {
+            var r = Result(invalida, 100, 100);
+            Assert.Equal(100, r.MedianFps);
+            Assert.Equal(0, r.VariationPct);
+            Assert.Equal(1000, r.Score);
+        }
     }
 
     private static GpuRtResult Result(params double[] fps) =>
