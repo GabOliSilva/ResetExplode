@@ -1,0 +1,311 @@
+﻿using System.Windows;
+using System.Windows.Threading;
+
+namespace ResetExplode;
+
+/// <summary>
+/// Interface da atualização automática (GAB-7): verificação ao abrir no
+/// máximo uma vez por dia (interruptor na página de Histórico), aviso
+/// com confirmação antes de baixar e outra antes de instalar/reiniciar,
+/// progresso anunciado e cancelável fechando o programa. Sem publicação
+/// oficial ainda, tudo fica dormente: a verificação automática não
+/// mostra erro e a manual explica honestamente.
+/// </summary>
+public partial class MainWindow
+{
+    private readonly (string Version, string Nonce)? _updatedNotice;
+    private readonly string? _revertedVersion;
+    private CancellationTokenSource? _updateCts;
+    private bool _updateBusy;
+
+    /// <summary>
+    /// Abertura: reconcilia resíduo de atualização, confirma a versão
+    /// nova (marcador só com a janela aberta), avisa reversão, grava a
+    /// maior versão já vista e agenda a verificação automática com
+    /// atraso, nunca no meio de benchmark/stress.
+    /// </summary>
+    private void InitUpdateOnLoaded()
+    {
+        string current = AppUpdateService.CurrentVersion.ToString(3);
+        bool justUpdated = _updatedNotice is { } notice &&
+                           notice.Version.Equals(current, StringComparison.Ordinal);
+        AppUpdateSwap.ReconcileOnStartup(justUpdated);
+
+        bool settingsChanged = false;
+        if (!AppUpdate.TryParseVersion(_settings.HighestSeenVersion, out Version highest) ||
+            AppUpdateService.CurrentVersion > highest)
+        {
+            _settings.HighestSeenVersion = current;
+            settingsChanged = true;
+        }
+
+        if (justUpdated && _updatedNotice is { } confirmed)
+        {
+            try { AppUpdateSwap.WriteConfirmationMarker(confirmed.Version, confirmed.Nonce); }
+            catch (Exception ex) when (ex is System.IO.IOException
+                                           or UnauthorizedAccessException)
+            {
+                AppLog.Error("atualizacao",
+                    "Não foi possível gravar a confirmação da atualização.", ex);
+            }
+            _settings.SkippedUpdateVersion = null;
+            _settings.FailedUpdateVersion = null;
+            settingsChanged = true;
+            History.RecordSafe("atualizacao", "Programa atualizado",
+                $"RESET EXPLODE atualizado para a v{current} com hash conferido; " +
+                "a versão anterior ficou guardada ao lado do executável até a " +
+                "próxima abertura.", "info");
+            Toast("Atualização concluída",
+                $"Você está na v{current}. Configurações e histórico foram mantidos.",
+                "");
+            UpdateStatusText.Text =
+                $"Atualizado para a v{current}. A versão anterior está guardada " +
+                "como .anterior ao lado do executável até a próxima abertura.";
+        }
+        else if (_revertedVersion != null)
+        {
+            _settings.FailedUpdateVersion = _revertedVersion;
+            settingsChanged = true;
+            History.RecordSafe("atualizacao", "Atualização revertida",
+                $"A v{_revertedVersion} não confirmou a abertura e a " +
+                $"v{current} foi restaurada automaticamente.", "aviso");
+            MessageBox.Show(this,
+                $"A atualização para a v{_revertedVersion} não abriu como " +
+                $"esperado, então a v{current} foi restaurada automaticamente, " +
+                "com suas configurações e histórico.\n\n" +
+                "Ela não será oferecida de novo automaticamente; você pode " +
+                "tentar pela verificação manual na página de Histórico.",
+                "RESET EXPLODE · Atualização revertida",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            UpdateStatusText.Text =
+                $"A v{_revertedVersion} falhou e foi revertida; você segue na v{current}.";
+        }
+        if (settingsChanged) _settings.Save();
+        ChkAutoUpdate.IsChecked = _settings.AutoUpdateEnabled;
+
+        if (_pendingAdminAction != null || justUpdated || _revertedVersion != null)
+            return; // relançamento com contexto: não empilhar prompt
+        if (!_settings.AutoUpdateEnabled ||
+            !AppUpdate.AutoCheckDue(_settings.LastUpdateCheckUtc, DateTime.UtcNow))
+            return;
+        var delay = new DispatcherTimer { Interval = TimeSpan.FromSeconds(8) };
+        delay.Tick += (_, _) =>
+        {
+            delay.Stop();
+            _ = CheckForUpdateAsync(manual: false);
+        };
+        delay.Start();
+    }
+
+    private void AutoUpdate_Changed(object sender, RoutedEventArgs e)
+    {
+        _settings.AutoUpdateEnabled = ChkAutoUpdate.IsChecked == true;
+        _settings.Save();
+        UpdateStatusText.Text = _settings.AutoUpdateEnabled
+            ? "Atualização automática ligada: confere a release oficial no " +
+              "máximo uma vez por dia ao abrir e só baixa com a sua confirmação."
+            : "Atualização automática desligada: nenhuma consulta ao abrir. " +
+              "O botão de verificar continua disponível.";
+        AnnounceTerminal(UpdateStatusText.Text);
+    }
+
+    private void BtnCheckUpdate_Click(object sender, RoutedEventArgs e)
+    {
+        if (_updateBusy)
+        {
+            _updateCts?.Cancel();
+            return;
+        }
+        _ = CheckForUpdateAsync(manual: true);
+    }
+
+    private bool UpdateBlockedByWork =>
+        AnyBenchRunning || TestRunning || _ocRunning || _session.IsRecording;
+
+    private async Task CheckForUpdateAsync(bool manual)
+    {
+        if (_updateBusy) return;
+        if (UpdateBlockedByWork)
+        {
+            if (manual)
+            {
+                UpdateStatusText.Text =
+                    "Termine o teste/gravação em andamento antes de atualizar: " +
+                    "a troca reinicia o programa.";
+                AnnounceTerminal(UpdateStatusText.Text);
+            }
+            return;
+        }
+        _updateBusy = true;
+        _updateCts = new CancellationTokenSource();
+        try
+        {
+            if (manual)
+            {
+                UpdateStatusText.Text = "Verificando a release oficial…";
+                AnnounceTerminal(UpdateStatusText.Text);
+            }
+            AppUpdateService.CheckResult result =
+                await AppUpdateService.CheckAsync(_updateCts.Token);
+            _settings.LastUpdateCheckUtc = DateTime.UtcNow;
+            _settings.Save();
+
+            switch (result.Outcome)
+            {
+                case AppUpdateService.CheckOutcome.NoRelease:
+                case AppUpdateService.CheckOutcome.UpToDate:
+                case AppUpdateService.CheckOutcome.Failed:
+                    if (manual)
+                    {
+                        UpdateStatusText.Text = result.Message;
+                        AnnounceTerminal(result.Message);
+                    }
+                    else
+                    {
+                        AppLog.Info("atualizacao",
+                            "Verificação automática: " + result.Message);
+                    }
+                    return;
+            }
+
+            AppUpdate.Release release = result.Release!;
+            // Anti-rollback e silêncios combinados: versão recusada ou que
+            // falhou não volta no automático; manual sempre pode.
+            if (!manual &&
+                (release.VersionText.Equals(_settings.SkippedUpdateVersion,
+                     StringComparison.Ordinal) ||
+                 release.VersionText.Equals(_settings.FailedUpdateVersion,
+                     StringComparison.Ordinal)))
+            {
+                AppLog.Info("atualizacao",
+                    $"v{release.VersionText} já recusada/falhou antes; " +
+                    "não oferecida no automático.");
+                return;
+            }
+            if (AppUpdate.TryParseVersion(_settings.HighestSeenVersion,
+                    out Version highest) && release.Version < highest)
+            {
+                AppLog.Warn("atualizacao",
+                    $"Release v{release.VersionText} abaixo da maior já vista " +
+                    $"v{highest.ToString(3)}; ignorada.", null);
+                if (manual)
+                {
+                    UpdateStatusText.Text =
+                        "A release publicada é anterior à maior versão já " +
+                        "usada aqui; por segurança, ela não será instalada.";
+                    AnnounceTerminal(UpdateStatusText.Text);
+                }
+                return;
+            }
+            if (UpdateBlockedByWork)
+            {
+                AppLog.Info("atualizacao",
+                    "Atualização disponível, mas há teste em andamento; " +
+                    "aviso adiado para a próxima abertura.");
+                return;
+            }
+
+            long exeBytes = release.Assets[
+                AppUpdate.ExeAssetName(AppUpdateService.Is64BitProcess)].Size;
+            MessageBoxResult answer = MessageBox.Show(this,
+                AppUpdate.PromptText(
+                    AppUpdateService.CurrentVersion, release, exeBytes),
+                "RESET EXPLODE · Atualização disponível",
+                MessageBoxButton.YesNo, MessageBoxImage.Information,
+                MessageBoxResult.No);
+            if (answer != MessageBoxResult.Yes)
+            {
+                _settings.SkippedUpdateVersion = release.VersionText;
+                _settings.Save();
+                UpdateStatusText.Text =
+                    $"Atualização para a v{release.VersionText} adiada; ela não " +
+                    "será oferecida de novo automaticamente, só uma versão " +
+                    "mais nova (ou a verificação manual).";
+                AnnounceTerminal(UpdateStatusText.Text);
+                return;
+            }
+
+            string? refusal = AppUpdateSwap.Preflight(exeBytes);
+            if (refusal != null)
+            {
+                UpdateStatusText.Text = refusal;
+                AnnounceTerminal(refusal);
+                MessageBox.Show(this, refusal,
+                    "RESET EXPLODE · Atualização",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            BtnCheckUpdate.Content = "CANCELAR DOWNLOAD";
+            AppUpdateService.StagedUpdate staged =
+                await AppUpdateService.DownloadAndStageAsync(release,
+                    text =>
+                    {
+                        UpdateStatusText.Text = text;
+                        StatusText.Text = text;
+                    },
+                    _updateCts.Token);
+            UpdateStatusText.Text =
+                $"v{release.VersionText} baixada e conferida (SHA-256).";
+            AnnounceTerminal(UpdateStatusText.Text);
+
+            MessageBoxResult install = MessageBox.Show(this,
+                $"A v{release.VersionText} foi baixada e o SHA-256 conferiu.\n\n" +
+                "Instalar e reiniciar agora? O programa fecha, troca o " +
+                "executável e reabre sozinho na versão nova. Se ela não " +
+                "abrir, a atual volta automaticamente.",
+                "RESET EXPLODE · Instalar atualização",
+                MessageBoxButton.YesNo, MessageBoxImage.Question,
+                MessageBoxResult.No);
+            if (install != MessageBoxResult.Yes)
+            {
+                UpdateStatusText.Text =
+                    $"v{release.VersionText} baixada e conferida, instalação " +
+                    "adiada. Verifique de novo quando quiser instalar.";
+                AnnounceTerminal(UpdateStatusText.Text);
+                return;
+            }
+            if (UpdateBlockedByWork)
+            {
+                UpdateStatusText.Text =
+                    "Um teste começou durante o download; instalação adiada " +
+                    "para não interromper. Verifique de novo ao terminar.";
+                AnnounceTerminal(UpdateStatusText.Text);
+                return;
+            }
+
+            UpdateStatusText.Text = "Instalando e reiniciando…";
+            AnnounceTerminal(UpdateStatusText.Text);
+            AppUpdateSwap.PrepareAndLaunchHelper(staged);
+            // A partir daqui quem grava é a versão nova (ou a anterior
+            // restaurada): fechar sem salvar configurações/histórico.
+            _updateBusy = false;
+            Application.Current.Shutdown();
+        }
+        catch (OperationCanceledException)
+        {
+            UpdateStatusText.Text =
+                "Download da atualização cancelado; nada foi alterado.";
+            AnnounceTerminal(UpdateStatusText.Text);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException
+                                       or System.IO.IOException
+                                       or UnauthorizedAccessException)
+        {
+            AppLog.Error("atualizacao", "Atualização não concluída.", ex);
+            UpdateStatusText.Text = ex.Message;
+            AnnounceTerminal(ex.Message);
+            if (manual)
+                MessageBox.Show(this, ex.Message,
+                    "RESET EXPLODE · Atualização",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        finally
+        {
+            _updateBusy = false;
+            _updateCts?.Dispose();
+            _updateCts = null;
+            BtnCheckUpdate.Content = "VERIFICAR ATUALIZAÇÃO";
+        }
+    }
+}
