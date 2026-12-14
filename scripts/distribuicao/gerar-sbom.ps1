@@ -89,6 +89,41 @@ foreach ($prop in $licencas.PSObject.Properties) {
     exit 1
   }
 }
+# THIRD-PARTY-NOTICES.txt viaja nos pacotes e lista nome+versao de
+# cada pacote: bump do Dependabot sem atualizar os avisos e drift
+# silencioso de licenca. Conjunto exato contra o lockfile (mesmas
+# exclusoes do SBOM: ILLink e runtime de outro sistema fora).
+$avisosPath = Join-Path $Raiz "THIRD-PARTY-NOTICES.txt"
+if (-not (Test-Path $avisosPath)) {
+  Write-Host "::error title=SBOM sem avisos::THIRD-PARTY-NOTICES.txt nao encontrado na raiz."
+  exit 1
+}
+$avisos = @{}
+foreach ($linha in Get-Content $avisosPath) {
+  if ($linha -cmatch '^- (\S+) (\d+\.\d+[^ ]*)(\s|$)') {
+    if ($avisos.ContainsKey($Matches[1])) {
+      Write-Host "::error title=SBOM avisos duplicados::Pacote $($Matches[1]) repetido no THIRD-PARTY-NOTICES.txt."
+      exit 1
+    }
+    $avisos[$Matches[1]] = $Matches[2]
+  }
+}
+foreach ($nome in $versaoPorNome.Keys) {
+  if (-not $avisos.ContainsKey($nome)) {
+    Write-Host "::error title=SBOM avisos divergentes::Pacote $nome $($versaoPorNome[$nome]) do lockfile ausente no THIRD-PARTY-NOTICES.txt."
+    exit 1
+  }
+  if ($avisos[$nome] -cne $versaoPorNome[$nome]) {
+    Write-Host "::error title=SBOM avisos divergentes::Pacote $nome no THIRD-PARTY-NOTICES.txt esta $($avisos[$nome]), lockfile resolve $($versaoPorNome[$nome])."
+    exit 1
+  }
+}
+foreach ($nome in $avisos.Keys) {
+  if (-not $versaoPorNome.ContainsKey($nome)) {
+    Write-Host "::error title=SBOM avisos divergentes::Pacote $nome $($avisos[$nome]) no THIRD-PARTY-NOTICES.txt sem pacote no lockfile."
+    exit 1
+  }
+}
 # Runtime .NET embutido (self-contained): nao esta no lockfile,
 # mas e o maior componente dos executaveis. A versao resolvida
 # vem do deps.json de cada publish (x64 e x86).
