@@ -101,7 +101,7 @@ public partial class MainWindow : Window
         // Versão da lateral vem da assembly (csproj), nunca hardcoded no
         // XAML: bump de versão não pode divergir da tela em silêncio.
         SideVersion.Text = "v" + (System.Reflection.Assembly.GetExecutingAssembly()
-            .GetName().Version?.ToString(2) ?? "");
+            .GetName().Version?.ToString(3) ?? "");
         ThemeManager.Apply(_settings.LightTheme);
         UpdateThemeButton();
         Microsoft.Win32.SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
