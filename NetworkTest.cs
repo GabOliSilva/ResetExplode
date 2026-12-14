@@ -46,14 +46,28 @@ public static class NetworkTest
         for (int i = 0; (count <= 0 || i < count) && !ct.IsCancellationRequested; i++)
         {
             var sw = Stopwatch.StartNew();
-            sent++;
             try
             {
-                var r = await p.SendPingAsync(ip, 1500);
+                // Cancelamento alcança o ping em voo; tentativa cancelada
+                // não conta como enviada/perdida.
+                var r = await p.SendPingAsync(ip, TimeSpan.FromMilliseconds(1500),
+                                              null, null, ct);
+                sent++;
                 if (r.Status == IPStatus.Success) rtts.Add(Math.Max(1, r.RoundtripTime));
             }
-            catch (PingException) { }
-            catch (InvalidOperationException) { }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { break; }
+            catch (PingException ex)
+            {
+                sent++;
+                // ICMP bloqueado não é "rede morta" sem pista: primeira
+                // falha deixa registro; o resultado parcial continua.
+                AppLog.WarnOnce("rede", "Ping falhou; resultado pode indicar bloqueio de ICMP.", ex);
+            }
+            catch (InvalidOperationException ex)
+            {
+                sent++;
+                AppLog.WarnOnce("rede", "Ping indisponível nesta tentativa.", ex);
+            }
             int wait = intervalMs - (int)sw.ElapsedMilliseconds;
             if (wait > 0) { try { await Task.Delay(wait, ct); } catch (OperationCanceledException) { break; } }
         }
