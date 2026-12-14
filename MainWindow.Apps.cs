@@ -74,6 +74,8 @@ public partial class MainWindow
         AppsProgress.Value = AccessibleProgress.Percent(0);
         int appsMilestone = 0;
 
+        try
+        {
         foreach (var app in sel)
         {
             if (_appsStop) { app.Status = AppsSelectionRules.StoppedText; continue; }
@@ -93,12 +95,19 @@ public partial class MainWindow
             AnnounceProgress("Instalação de aplicativos", AppsSelectionRules.ProgressFraction(done, sel.Count), ref appsMilestone);
         }
 
-        AnnounceTerminal(AppsSelectionRules.Summary(ok, sel.Count, failed, _appsStop));
+        string summary = AppsSelectionRules.Summary(ok, sel.Count, failed, _appsStop);
+        AnnounceTerminal(summary);
         AppInstaller.RefreshInstalled(_installApps);
-        _appsCts?.Dispose(); _appsCts = null;
-        _appsBusy = false;
-        SetActionState(BtnAppsInstall, false, "INSTALAR SELECIONADOS", "INSTALAR SELECIONADOS aplicativos", "PARAR", "PARAR instalação de aplicativos");
-        EnableRestoringFocus(BtnAppsInstall);
-        AppsStatus.Text = AppsSelectionRules.Summary(ok, sel.Count, failed, _appsStop);
+        AppsStatus.Text = summary;
+        }
+        finally
+        {
+            // Estado sempre restaurado: exceção no laço/resumo não pode
+            // deixar _appsBusy preso com o botão em PARAR para sempre.
+            _appsCts?.Dispose(); _appsCts = null;
+            _appsBusy = false;
+            SetActionState(BtnAppsInstall, false, "INSTALAR SELECIONADOS", "INSTALAR SELECIONADOS aplicativos", "PARAR", "PARAR instalação de aplicativos");
+            EnableRestoringFocus(BtnAppsInstall);
+        }
     }
 }
