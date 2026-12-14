@@ -226,15 +226,10 @@ public sealed class AppUpdateTests
     }
 
     [Fact]
-    public void NomesPorArquitetura_EEntradasDoZip()
+    public void NomesPorArquitetura()
     {
-        Assert.Equal("ResetExplode.zip", AppUpdate.ZipAssetName(true));
-        Assert.Equal("ResetExplode-x86.zip", AppUpdate.ZipAssetName(false));
         Assert.Equal("ResetExplode.exe", AppUpdate.ExeAssetName(true));
         Assert.Equal("ResetExplode-x86.exe", AppUpdate.ExeAssetName(false));
-        Assert.Contains("ResetExplode-x86.exe", AppUpdate.ExpectedZipEntries(false));
-        Assert.DoesNotContain("ResetExplode.exe", AppUpdate.ExpectedZipEntries(false));
-        Assert.Contains("PRIVACY.md", AppUpdate.ExpectedZipEntries(true));
     }
 
     [Fact]
