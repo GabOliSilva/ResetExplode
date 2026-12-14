@@ -169,8 +169,8 @@ public partial class MainWindow
     {
         if (sender is not FrameworkElement { Tag: SerialDriverPackage p } || _makerBusy) return;
         if (!RequireAdmin(AdminAction.RemoveSerialDriverPackage)) return;
-        var r = MessageBox.Show(MakerPresentation.RemovePackageConfirm(p.Title, p.PublishedName, p.InUse),
-                                "RESET MAKER", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        var r = MessageBox.Show(this, MakerPresentation.RemovePackageConfirm(p.Title, p.PublishedName, p.InUse),
+                                "RESET MAKER", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
         if (r != MessageBoxResult.Yes) return;
         MakerBusy(true, $"Removendo {p.Title}…");
         AnnounceImmediate(MakerStatus.Text);
@@ -192,8 +192,8 @@ public partial class MainWindow
     private async void BtnMakerRestore_Click(object sender, RoutedEventArgs e)
     {
         if (_makerBusy || !RequireAdmin(AdminAction.RestoreSerialDrivers)) return;
-        var r = MessageBox.Show("Devolver ao Windows todos os drivers seriais removidos pelo RESET MAKER?", "RESET MAKER",
-                                MessageBoxButton.YesNo, MessageBoxImage.Question);
+        var r = MessageBox.Show(this, "Devolver ao Windows todos os drivers seriais removidos pelo RESET MAKER?", "RESET MAKER",
+                                MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
         if (r != MessageBoxResult.Yes) return;
         MakerBusy(true, "Restaurando drivers…");
         AnnounceImmediate(MakerStatus.Text);
@@ -248,8 +248,8 @@ public partial class MainWindow
     {
         var procs = MakerDrivers.RunningPortHolders();
         if (procs.Count == 0) { MakerIdeResult.Text = "Nenhum programa conhecido prendendo portas COM."; AnnounceTerminal(MakerIdeResult.Text); RefreshMakerIde(); return; }
-        var r = MessageBox.Show(MakerPresentation.HoldersConfirm(procs.Select(p => p.ProcessName)),
-                                "RESET MAKER", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        var r = MessageBox.Show(this, MakerPresentation.HoldersConfirm(procs.Select(p => p.ProcessName)),
+                                "RESET MAKER", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
         if (r != MessageBoxResult.Yes) return;
         int closed = 0;
         foreach (var p in procs)
