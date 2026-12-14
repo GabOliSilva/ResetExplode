@@ -24,7 +24,8 @@ function Novo-Sbom([string]$Caminho, [scriptblock]$Mutar) {
   }
   $sbom = [ordered]@{
     spdxVersion = "SPDX-2.3"; SPDXID = "SPDXRef-DOCUMENT"
-    documentNamespace = "https://github.com/GabOliSilva/ResetExplode/sbom/teste"
+    name = "RESET-EXPLODE-0.17.0"
+    documentNamespace = "https://github.com/GabOliSilva/ResetExplode/sbom/" + ("a" * 40)
     hasDescribes = @("SPDXRef-Package-RESET-EXPLODE")
     packages = @(
       (& $pacote "RESET EXPLODE" "SPDXRef-Package-RESET-EXPLODE"),
@@ -167,6 +168,18 @@ $notasBoas.Replace("## Novidades da v0.17", "## Novidades da v0.16") |
 Caso "notas sem secao da versao recusa" 1 $p
 $notasBoas | Out-File (Join-Path $p "NOTAS-RELEASE.md") -Encoding utf8
 Caso "notas restauradas aceita" 0 $p
+
+# SBOM de outro commit / outro nome recusa (namespace exato)
+Novo-Sbom (Join-Path $p "sbom.spdx.json") {
+  param($s) $s.documentNamespace = "https://github.com/GabOliSilva/ResetExplode/sbom/" + ("b" * 40)
+}
+Caso "sbom de outro commit recusa" 1 $p
+Novo-Sbom (Join-Path $p "sbom.spdx.json") {
+  param($s) $s.name = "RESET-EXPLODE-0.16.0"
+}
+Caso "sbom de outra versao recusa" 1 $p
+Novo-Sbom (Join-Path $p "sbom.spdx.json") $null
+Caso "sbom restaurado aceita" 0 $p
 
 Remove-Item $p -Recurse -Force -ErrorAction SilentlyContinue
 if ($falhas -gt 0) { Write-Host "$falhas fixture(s) falharam."; exit 1 }

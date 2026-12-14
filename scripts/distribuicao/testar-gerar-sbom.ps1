@@ -60,7 +60,7 @@ function Nova-Fixture([string]$LockExtra, [bool]$ComDeps = $true) {
 }
 
 function Caso([string]$Nome, [int]$Esperado, [string]$Pasta) {
-  $saida = & pwsh -NoProfile -File $script -Versao "0.17.0" -Sha "abc123" `
+  $saida = & pwsh -NoProfile -File $script -Versao "0.17.0" -Sha ("a" * 40) `
     -Raiz $Pasta -Agora "2026-12-13T00:00:00Z" 2>&1 | Out-String
   if ($LASTEXITCODE -ne $Esperado) {
     Write-Host "::error title=Fixture falhou::$Nome - esperado exit $Esperado, veio $LASTEXITCODE. Saida: $saida"
@@ -138,6 +138,16 @@ $p9 = Nova-Fixture ""
 "- Extra 1.0.0" | Add-Content (Join-Path $p9 "THIRD-PARTY-NOTICES.txt")
 Caso "avisos pacote extra recusa" 1 $p9
 Remove-Item $p9 -Recurse -Force -ErrorAction SilentlyContinue
+
+# Sha curto/vazio recusa (namespace nao pode ficar sem commit)
+$p10 = Nova-Fixture ""
+$saida = & pwsh -NoProfile -File $script -Versao "0.17.0" -Sha "abc123" `
+  -Raiz $p10 -Agora "2026-12-13T00:00:00Z" 2>&1 | Out-String
+if ($LASTEXITCODE -eq 0) {
+  Write-Host "::error title=Fixture falhou::sha curto aceito. Saida: $saida"
+  $falhas++
+} else { Write-Host "OK sha curto recusa" }
+Remove-Item $p10 -Recurse -Force -ErrorAction SilentlyContinue
 
 if ($falhas -gt 0) { Write-Host "$falhas fixture(s) falharam."; exit 1 }
 Write-Host "Todas as fixtures de gerar-sbom passaram."

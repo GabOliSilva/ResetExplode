@@ -366,7 +366,9 @@ public sealed class DistributionTests
         Assert.Contains("checksumsRuins", verificar);
         Assert.Contains("[0-9a-f]{128}", verificar);
         Assert.Contains("[0-9a-f]{64}", verificar);
-        Assert.Contains("documentNamespace -notlike", verificar);
+        Assert.Contains("documentNamespace -cne", verificar);
+        Assert.Contains("sbom/$Sha", verificar);
+        Assert.Contains("[0-9a-f]{40}", verificar);
         // Fail-opens fechados: zip pela entrada completa, PE com
         // assinatura e FileVersion com fronteira de ponto.
         Assert.Contains("FullName", verificar);
