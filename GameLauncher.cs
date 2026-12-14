@@ -100,12 +100,17 @@ public static class GameLauncher
 
     // ---------------- Plano de energia ----------------
 
-    private static string PowerCfg(string args) =>
-        ExternalProcess.Run("powercfg.exe", args, TimeSpan.FromSeconds(5)).Output;
+    // Assíncrono de verdade: powercfg síncrono na thread da janela
+    // congelava a interface por até 5 s por chamada e tornava o
+    // cancelamento inalcançável justamente na fase lenta.
+    private static async Task<string> PowerCfgAsync(string args, CancellationToken ct) =>
+        (await ExternalProcess.RunAsync(
+            "powercfg.exe", args, TimeSpan.FromSeconds(5), ct: ct)).Output;
 
-    private static string? ActiveScheme()
+    private static async Task<string?> ActiveSchemeAsync(CancellationToken ct)
     {
-        var m = Regex.Match(PowerCfg("/getactivescheme"), @"[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}");
+        var m = Regex.Match(await PowerCfgAsync("/getactivescheme", ct),
+            @"[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}");
         return m.Success ? m.Value : null;
     }
 
@@ -143,17 +148,21 @@ public static class GameLauncher
             status("Aplicando o perfil…");
             if (p.HighPerfPlan)
             {
-                oldPlan = ActiveScheme();
+                oldPlan = await ActiveSchemeAsync(ct);
                 if (!string.Equals(oldPlan, HighPerformance, StringComparison.OrdinalIgnoreCase))
                 {
-                    if (!PowerCfg("/list").Contains(HighPerformance, StringComparison.OrdinalIgnoreCase))
-                        PowerCfg($"-duplicatescheme {HighPerformance} {HighPerformance}");
-                    PowerCfg($"/setactive {HighPerformance}");
+                    if (!(await PowerCfgAsync("/list", ct)).Contains(
+                            HighPerformance, StringComparison.OrdinalIgnoreCase))
+                        await PowerCfgAsync(
+                            $"-duplicatescheme {HighPerformance} {HighPerformance}", ct);
+                    await PowerCfgAsync($"/setactive {HighPerformance}", ct);
                 }
                 else oldPlan = null; // já estava em Alto desempenho: nada a restaurar
             }
 
-            string? exe = p.ExePath ?? g.ExePath ?? FindMainExe(g.InstallDir, g.Name);
+            ct.ThrowIfCancellationRequested();
+            string? exe = p.ExePath ?? g.ExePath ??
+                await Task.Run(() => FindMainExe(g.InstallDir, g.Name), ct);
             if (exe != null && File.Exists(exe))
             {
                 try { SetGpuPreference(exe, p.GpuHigh); } catch (Exception ex) { AppLog.Warn("jogos", "Falha ao aplicar preferência de GPU do perfil.", ex); }
@@ -226,11 +235,26 @@ public static class GameLauncher
         catch (Exception ex) { status("Falhou: " + ex.Message); }
         finally
         {
-            if (oldPlan != null) { try { PowerCfg($"/setactive {oldPlan}"); } catch (Exception ex) { AppLog.Warn("jogos", "Falha ao restaurar o plano de energia original após o jogo.", ex); } }
+            // Restaurar roda mesmo após cancelamento (token nenhum) e
+            // sem congelar a janela: espera assíncrona com teto.
+            if (oldPlan != null)
+            {
+                try { await PowerCfgAsync($"/setactive {oldPlan}", CancellationToken.None); }
+                catch (Exception ex) { AppLog.Warn("jogos", "Falha ao restaurar o plano de energia original após o jogo.", ex); }
+            }
             foreach (var (proc, close) in helpers)
             {
                 if (!close) continue;
-                try { if (!proc.HasExited) { proc.CloseMainWindow(); if (!proc.WaitForExit(1500)) proc.Kill(); } }
+                try
+                {
+                    if (!proc.HasExited)
+                    {
+                        proc.CloseMainWindow();
+                        Task exited = proc.WaitForExitAsync(CancellationToken.None);
+                        if (await Task.WhenAny(exited, Task.Delay(1500)) != exited)
+                            proc.Kill();
+                    }
+                }
                 catch (Exception ex) { AppLog.Warn("jogos", "Falha ao fechar um programa auxiliar do perfil.", ex); }
             }
         }
