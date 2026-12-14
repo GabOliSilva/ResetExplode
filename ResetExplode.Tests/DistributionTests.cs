@@ -133,7 +133,7 @@ public sealed class DistributionTests
         Assert.Contains("pacotes-release", publicar);
         Assert.Contains("simulacao-release:", publicar);
         Assert.Contains("if: inputs.modo == 'simular'", publicar);
-        Assert.Contains("Reconferir hashes antes de publicar", publicar);
+        Assert.Contains("Reconferir hashes e pacotes antes de publicar", publicar);
     }
 
     [Fact]
@@ -488,9 +488,34 @@ public sealed class DistributionTests
                      "testar-publicar-release.ps1",
                  })
             Assert.Contains(fixture, publicar);
+        // Build, job release e simulação verificam pacotes/notas com o
+        // commit: o job que publica não reconfere menos que a simulação.
+        Assert.Equal(3, publicar.Split(
+            "verificar-pacotes.ps1 -Versao $env:VERSAO -Sha $env:GITHUB_SHA").Length - 1);
+        int reconferencia = publicar.IndexOf(
+            "Reconferir hashes e pacotes antes de publicar", StringComparison.Ordinal);
+        int atestar = publicar.IndexOf("Atestar proveniência", StringComparison.Ordinal);
+        Assert.True(reconferencia >= 0 && reconferencia < atestar);
+        string verificar = Ler("scripts", "distribuicao", "verificar-pacotes.ps1");
+        Assert.Contains("NOTAS-RELEASE.md", verificar);
+        Assert.Contains("Notas divergentes", verificar);
         // Notas da release também atestadas (antes ficavam fora).
         int atestacao = publicar.IndexOf("attest-build-provenance@", StringComparison.Ordinal);
         Assert.True(publicar.IndexOf("NOTAS-RELEASE.md", atestacao, StringComparison.Ordinal) > atestacao);
+    }
+
+    [Fact]
+    public void RitualPosPublicacao_CitaDownloadSecurityENovidades()
+    {
+        string readme = Ler("README.md");
+        Assert.Contains("atualize a seção Download", readme);
+        Assert.Contains("`SECURITY.md`", readme);
+        Assert.Contains("`NOVIDADES.md`", readme);
+        Assert.Contains("Primeira publicação deste fork", readme);
+        string leiame = Ler("LEIA-ME.txt");
+        Assert.Contains("--versao", leiame);
+        Assert.Contains("--resumo-historico", leiame);
+        Assert.Contains("%AppData%\\ResetExplode", leiame);
     }
 
     [Fact]

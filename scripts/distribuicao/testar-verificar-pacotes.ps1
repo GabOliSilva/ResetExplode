@@ -70,11 +70,14 @@ function Nova-Fixture {
     (Join-Path $pasta "dist/THIRD-PARTY-NOTICES.txt"), (Join-Path $pasta "dist/PRIVACY.md"), (Join-Path $pasta "dist/SECURITY.md") `
     -DestinationPath (Join-Path $pasta "ResetExplode-x86.zip")
   Novo-Sbom (Join-Path $pasta "sbom.spdx.json") $null
+  $shaFixture = "a" * 40
+  "Versao 0.17.0 - commit $shaFixture`nConfira o download com o SHA256SUMS.txt desta release.`n`n## Novidades da v0.17`n- Item da versao.`n" |
+    Out-File (Join-Path $pasta "NOTAS-RELEASE.md") -Encoding utf8
   return $pasta
 }
 
 function Caso([string]$Nome, [int]$Esperado, [string]$Pasta) {
-  $saida = & pwsh -NoProfile -File $script -Versao "0.17.0" -Raiz $Pasta `
+  $saida = & pwsh -NoProfile -File $script -Versao "0.17.0" -Sha ("a" * 40) -Raiz $Pasta `
     -MinDrivers 1 -PularVersaoExe 2>&1 | Out-String
   if ($LASTEXITCODE -ne $Esperado) {
     Write-Host "::error title=Fixture falhou::$Nome - esperado exit $Esperado, veio $LASTEXITCODE. Saida: $saida"
@@ -148,6 +151,22 @@ Novo-Sbom (Join-Path $p "sbom.spdx.json") {
 Caso "sbom raiz outra versao recusa" 1 $p
 Novo-Sbom (Join-Path $p "sbom.spdx.json") $null
 Caso "sbom conjunto exato aceita" 0 $p
+
+# Notas ausentes, de outra versao/commit ou sem secao recusam
+$notasBoas = Get-Content (Join-Path $p "NOTAS-RELEASE.md") -Raw
+Remove-Item (Join-Path $p "NOTAS-RELEASE.md")
+Caso "notas ausentes recusa" 1 $p
+$notasBoas.Replace("Versao 0.17.0", "Versao 0.16.0") |
+  Out-File (Join-Path $p "NOTAS-RELEASE.md") -Encoding utf8
+Caso "notas de outra versao recusa" 1 $p
+$notasBoas.Replace("a" * 40, "b" * 40) |
+  Out-File (Join-Path $p "NOTAS-RELEASE.md") -Encoding utf8
+Caso "notas de outro commit recusa" 1 $p
+$notasBoas.Replace("## Novidades da v0.17", "## Novidades da v0.16") |
+  Out-File (Join-Path $p "NOTAS-RELEASE.md") -Encoding utf8
+Caso "notas sem secao da versao recusa" 1 $p
+$notasBoas | Out-File (Join-Path $p "NOTAS-RELEASE.md") -Encoding utf8
+Caso "notas restauradas aceita" 0 $p
 
 Remove-Item $p -Recurse -Force -ErrorAction SilentlyContinue
 if ($falhas -gt 0) { Write-Host "$falhas fixture(s) falharam."; exit 1 }

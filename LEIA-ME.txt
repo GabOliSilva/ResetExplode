@@ -57,6 +57,15 @@ OBSERVAÇÕES
 - Programa de código aberto (licença MIT, arquivo LICENSE.txt no pacote),
   criado originalmente por Gustavo; este pacote é do fork de modernização
   de Gabriel (https://github.com/GabOliSilva/ResetExplode).
+- Suporte (sem abrir a janela, no Prompt/PowerShell na pasta do programa):
+      .\ResetExplode.exe --versao
+  mostra a versão; e
+      .\ResetExplode.exe --resumo-historico resumo.txt
+  grava um resumo em texto do histórico local (sem nome da máquina nem
+  dados pessoais) para anexar num pedido de ajuda.
+- Para remover os dados do programa, apague a pasta %AppData%\ResetExplode
+  (configurações, histórico e logs). O driver PawnIO, se não for mais
+  usado, sai com: winget uninstall namazso.PawnIO
 - Problemas: https://github.com/GabOliSilva/ResetExplode/issues
   Vulnerabilidades: canal privado descrito no SECURITY.md do repositório
   (não abra issue pública com detalhes de vulnerabilidade).

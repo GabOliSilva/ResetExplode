@@ -124,7 +124,7 @@ jobs:
           # testáveis com fixtures no CI.
           pwsh -NoProfile -File ./scripts/distribuicao/hashes.ps1 -Modo conferir
           if ($LASTEXITCODE -ne 0) { exit 1 }
-          pwsh -NoProfile -File ./scripts/distribuicao/verificar-pacotes.ps1 -Versao $env:VERSAO
+          pwsh -NoProfile -File ./scripts/distribuicao/verificar-pacotes.ps1 -Versao $env:VERSAO -Sha $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
       - name: Smoke dos binarios publicados (--versao x64 e x86)
@@ -185,12 +185,18 @@ jobs:
         with:
           name: pacotes-release
 
-      - name: Reconferir hashes antes de publicar
+      - name: Reconferir hashes e pacotes antes de publicar
         shell: pwsh
         run: |
+          # O job que publica reconfere tudo (não só hashes): artefato
+          # substituído/corrompido entre jobs com hashes recalculados
+          # não pode atestar/publicar sem arquitetura/versão/conteúdo
+          # dos zips, SBOM e notas conferidos de novo.
           pwsh -NoProfile -File ./scripts/distribuicao/hashes.ps1 -Modo conferir
           if ($LASTEXITCODE -ne 0) { exit 1 }
-          Write-Host "Hashes reconferidos no job de release."
+          pwsh -NoProfile -File ./scripts/distribuicao/verificar-pacotes.ps1 -Versao $env:VERSAO -Sha $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Write-Host "Hashes e pacotes reconferidos no job de release."
 
       - name: Atestar proveniência dos pacotes
         uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2
@@ -245,11 +251,11 @@ jobs:
         with:
           name: pacotes-release
 
-      - name: Reconferir hashes e pacotes como no job release
+      - name: Reconferir hashes e pacotes (mesma reconferência do job release)
         shell: pwsh
         run: |
           pwsh -NoProfile -File ./scripts/distribuicao/hashes.ps1 -Modo conferir
           if ($LASTEXITCODE -ne 0) { exit 1 }
-          pwsh -NoProfile -File ./scripts/distribuicao/verificar-pacotes.ps1 -Versao $env:VERSAO
+          pwsh -NoProfile -File ./scripts/distribuicao/verificar-pacotes.ps1 -Versao $env:VERSAO -Sha $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { exit 1 }
           Write-Host "Simulacao do job release conferida: layout, hashes e pacotes."

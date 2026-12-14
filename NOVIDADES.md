@@ -39,12 +39,14 @@
   saúde de disco, bateria (carga baixa e desgaste) e recurso (RAM acima
   de 92% por 60 s e disco quase cheio), cada um com interruptor.
 - **Sessão de sensores e tendência:** grave temperatura, carga e consumo
-  de CPU/GPU a cada segundo (até 2 horas) com marcadores e exporte em
+  de CPU/GPU a cada segundo (até 2 horas) com marcadores tipados
+  (início de carga, travamento, tela apagou, clique/barulho) e exporte em
   CSV sem dados pessoais, com caixa-preta local: se o PC desligar ou
   travar durante a gravação, a sessão interrompida é recuperada na
   próxima abertura do Histórico. Ao parar, mostra a assinatura do episódio (salto de
   carga/potência sem aquecimento × aquecimento prolongado, só indícios);
-  o botão COMPARAR CSV confronta a sessão atual com um CSV exportado
+  cada marcador mostra o que as amostras fizeram 30 s antes/depois
+  dele (carga, potência e temperaturas, só indícios); o botão COMPARAR CSV confronta a sessão atual com um CSV exportado
   antes de uma intervenção, sem mesclar no histórico; a página de
   Histórico mostra a tendência de
   saúde comparando avisos/erros das duas últimas semanas. Para suporte,
