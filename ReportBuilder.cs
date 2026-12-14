@@ -209,11 +209,11 @@ public static class ReportBuilder
             string cls = disk.Verdict switch { "SAUDÁVEL" or "ESTÁVEL" or "EM USO" => "ok", "SEM DADOS" => "na", _ => "bad" };
             sb.Append(CultureInfo.CurrentCulture, $"<div class=\"card\"><div class=\"row\"><b>{E(disk.Name)}</b><span class=\"badge {cls}\">{E(disk.Verdict)}</span></div>");
             if (disk.Details.Length > 0) sb.Append(CultureInfo.CurrentCulture, $"<p class=\"muted\">{E(disk.Details)}</p>");
-            sb.Append($"<p>{E(disk.Reasons)}</p>");
+            sb.Append(CultureInfo.CurrentCulture, $"<p>{E(disk.Reasons)}</p>");
             if (disk.Metrics.Count > 0)
             {
                 sb.Append("<table>");
-                foreach (var m in disk.Metrics) sb.Append($"<tr><td class=\"k\">{E(m.Key)}</td><td>{E(m.Value)}</td></tr>");
+                foreach (var m in disk.Metrics) sb.Append(CultureInfo.CurrentCulture, $"<tr><td class=\"k\">{E(m.Key)}</td><td>{E(m.Value)}</td></tr>");
                 sb.Append("</table>");
             }
             sb.Append("</div>");
@@ -228,12 +228,12 @@ public static class ReportBuilder
         ReportData d = Sanitize(raw);
         var sb = new StringBuilder(64 * 1024);
         sb.Append("<!doctype html><html lang=\"pt-BR\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">");
-        sb.Append($"<title>RESET EXPLODE · Relatório · {E(d.Machine)}</title><style>{Css}</style></head><body><div class=\"wrap\">");
+        sb.Append(CultureInfo.CurrentCulture, $"<title>RESET EXPLODE · Relatório · {E(d.Machine)}</title><style>{Css}</style></head><body><div class=\"wrap\">");
 
         sb.Append("<header>");
-        if (!string.IsNullOrEmpty(d.LogoBase64)) sb.Append($"<img class=\"logo\" alt=\"\" src=\"data:image/png;base64,{d.LogoBase64}\">");
-        sb.Append($"<div><h1>RESET EXPLODE</h1><p class=\"sub\">Relatório de hardware · {E(d.Machine)} · {d.Date:dd/MM/yyyy HH:mm}");
-        if (d.AppVersion.Length > 0) sb.Append($" · v{E(d.AppVersion)}");
+        if (!string.IsNullOrEmpty(d.LogoBase64)) sb.Append(CultureInfo.CurrentCulture, $"<img class=\"logo\" alt=\"\" src=\"data:image/png;base64,{d.LogoBase64}\">");
+        sb.Append(CultureInfo.CurrentCulture, $"<div><h1>RESET EXPLODE</h1><p class=\"sub\">Relatório de hardware · {E(d.Machine)} · {d.Date:dd/MM/yyyy HH:mm}");
+        if (d.AppVersion.Length > 0) sb.Append(CultureInfo.CurrentCulture, $" · v{E(d.AppVersion)}");
         sb.Append("</p></div></header>");
         sb.Append("<p class=\"note\">Números de série foram omitidos deste relatório.</p>");
 
@@ -251,8 +251,8 @@ public static class ReportBuilder
 
         foreach (var g in d.Gpus)
         {
-            sb.Append($"<section><h2>Placa de vídeo · {E(g.Name)}</h2>");
-            if (g.Subtitle.Length > 0) sb.Append($"<p class=\"muted\">{E(g.Subtitle)}</p>");
+            sb.Append(CultureInfo.CurrentCulture, $"<section><h2>Placa de vídeo · {E(g.Name)}</h2>");
+            if (g.Subtitle.Length > 0) sb.Append(CultureInfo.CurrentCulture, $"<p class=\"muted\">{E(g.Subtitle)}</p>");
             foreach (var s in g.Sections) { sb.Append(CultureInfo.CurrentCulture, $"<div class=\"card\"><h3>{E(s.Name)}</h3>"); Tree(sb, s.Children, 0); sb.Append("</div>"); }
             sb.Append("</section>");
         }
@@ -264,7 +264,7 @@ public static class ReportBuilder
             {
                 sb.Append(CultureInfo.CurrentCulture, $"<div class=\"card\"><h3>{E(grp.Key)}</h3><table><tr><th>Categoria</th><th>Sensor</th><th>Valor</th><th>Mín.</th><th>Máx.</th></tr>");
                 foreach (var s in grp)
-                    sb.Append($"<tr><td class=\"muted\">{E(s.Category)}</td><td>{E(s.Name)}</td><td class=\"num\">{E(s.Value)}</td><td class=\"num muted\">{E(s.Min)}</td><td class=\"num muted\">{E(s.Max)}</td></tr>");
+                    sb.Append(CultureInfo.CurrentCulture, $"<tr><td class=\"muted\">{E(s.Category)}</td><td>{E(s.Name)}</td><td class=\"num\">{E(s.Value)}</td><td class=\"num muted\">{E(s.Min)}</td><td class=\"num muted\">{E(s.Max)}</td></tr>");
                 sb.Append("</table></div>");
             }
             sb.Append("</section>");
@@ -274,7 +274,7 @@ public static class ReportBuilder
         {
             sb.Append("<section><h2>Benchmarks e testes recentes</h2><div class=\"card\"><table><tr><th>Data</th><th>Teste</th><th>Resultado</th></tr>");
             foreach (var b in d.Benchmarks)
-                sb.Append($"<tr><td class=\"muted\">{b.Date:dd/MM/yyyy HH:mm}</td><td>{E(b.Test)}</td><td>{E(b.Summary)}</td></tr>");
+                sb.Append(CultureInfo.CurrentCulture, $"<tr><td class=\"muted\">{b.Date:dd/MM/yyyy HH:mm}</td><td>{E(b.Test)}</td><td>{E(b.Summary)}</td></tr>");
             sb.Append("</table></div></section>");
         }
 
@@ -284,7 +284,7 @@ public static class ReportBuilder
             sb.Append(ComparisonChartSvg(d.Comparisons));
             sb.Append("<div class=\"card\"><table><tr><th>Métrica</th><th>Atual</th><th>Mediana anterior</th><th>Variação</th><th>Direção</th></tr>");
             foreach (MetricComparison cmp in d.Comparisons)
-                sb.Append($"<tr><td>{E(cmp.Title)}<br><span class=\"muted\">{E(cmp.Key)} · {cmp.TimestampUtc.ToLocalTime():dd/MM/yyyy}</span></td>" +
+                sb.Append(CultureInfo.CurrentCulture, $"<tr><td>{E(cmp.Title)}<br><span class=\"muted\">{E(cmp.Key)} · {cmp.TimestampUtc.ToLocalTime():dd/MM/yyyy}</span></td>" +
                     $"<td class=\"num\">{cmp.Current:N1}</td><td class=\"num\">{cmp.MedianPrevious:N1} ({cmp.PreviousSamples})</td>" +
                     $"<td class=\"num\">{cmp.DeltaPercent:+0.0;-0.0;0.0}%</td>" +
                     $"<td>{(cmp.LowerIsBetter ? "menor é melhor" : "maior é melhor")}</td></tr>");
@@ -317,8 +317,8 @@ public static class ReportBuilder
         var sb = new StringBuilder();
         sb.Append(CultureInfo.CurrentCulture, $"<div class=\"card\"><svg class=\"chart\" viewBox=\"0 0 {width} {height}\" role=\"img\" " +
                   $"aria-label=\"Gráfico de barras comparando o valor atual com a mediana anterior de {rows.Count} métrica(s). Os números estão na tabela Antes / depois.\">");
-        sb.Append($"<text x=\"{labelW}\" y=\"14\" class=\"chart-legend\">■ atual</text>");
-        sb.Append($"<text x=\"{labelW + 90}\" y=\"14\" class=\"chart-legend muted\">■ mediana anterior</text>");
+        sb.Append(CultureInfo.CurrentCulture, $"<text x=\"{labelW}\" y=\"14\" class=\"chart-legend\">■ atual</text>");
+        sb.Append(CultureInfo.CurrentCulture, $"<text x=\"{labelW + 90}\" y=\"14\" class=\"chart-legend muted\">■ mediana anterior</text>");
         for (int i = 0; i < rows.Count; i++)
         {
             MetricComparison c = rows[i];
@@ -327,10 +327,10 @@ public static class ReportBuilder
             double wPrev = barMax * c.MedianPrevious / max;
             int y = 24 + i * rowH;
             string title = c.Title.Length > 34 ? c.Title[..34] + "…" : c.Title;
-            sb.Append($"<text x=\"0\" y=\"{y + 12}\" class=\"chart-label\">{E(title)}</text>");
-            sb.Append($"<rect x=\"{labelW}\" y=\"{y}\" width=\"{Num(wPrev)}\" height=\"9\" class=\"bar-prev\"><title>{E(c.Title)}: mediana anterior {c.MedianPrevious:N1}</title></rect>");
-            sb.Append($"<rect x=\"{labelW}\" y=\"{y + 12}\" width=\"{Num(wNow)}\" height=\"9\" class=\"bar-now\"><title>{E(c.Title)}: atual {c.Current:N1} ({c.DeltaPercent:+0.0;-0.0;0.0}%)</title></rect>");
-            sb.Append($"<text x=\"{labelW + barMax + 10}\" y=\"{y + 12}\" class=\"chart-value\">{c.Current:N1} · {c.DeltaPercent:+0.0;-0.0;0.0}%</text>");
+            sb.Append(CultureInfo.CurrentCulture, $"<text x=\"0\" y=\"{y + 12}\" class=\"chart-label\">{E(title)}</text>");
+            sb.Append(CultureInfo.CurrentCulture, $"<rect x=\"{labelW}\" y=\"{y}\" width=\"{Num(wPrev)}\" height=\"9\" class=\"bar-prev\"><title>{E(c.Title)}: mediana anterior {c.MedianPrevious:N1}</title></rect>");
+            sb.Append(CultureInfo.CurrentCulture, $"<rect x=\"{labelW}\" y=\"{y + 12}\" width=\"{Num(wNow)}\" height=\"9\" class=\"bar-now\"><title>{E(c.Title)}: atual {c.Current:N1} ({c.DeltaPercent:+0.0;-0.0;0.0}%)</title></rect>");
+            sb.Append(CultureInfo.CurrentCulture, $"<text x=\"{labelW + barMax + 10}\" y=\"{y + 12}\" class=\"chart-value\">{c.Current:N1} · {c.DeltaPercent:+0.0;-0.0;0.0}%</text>");
         }
         sb.Append("</svg></div>");
         return sb.ToString();
@@ -344,11 +344,11 @@ public static class ReportBuilder
         {
             if (n.Children != null)
             {
-                sb.Append($"<tr><td colspan=\"2\" class=\"grp\">{E(n.Name)}{(n.Value != null ? " · " + E(n.Value) : "")}</td></tr><tr><td colspan=\"2\" class=\"inner\">");
+                sb.Append(CultureInfo.CurrentCulture, $"<tr><td colspan=\"2\" class=\"grp\">{E(n.Name)}{(n.Value != null ? " · " + E(n.Value) : "")}</td></tr><tr><td colspan=\"2\" class=\"inner\">");
                 Tree(sb, n.Children, depth + 1);
                 sb.Append("</td></tr>");
             }
-            else sb.Append($"<tr><td class=\"k\">{E(n.Name)}</td><td>{E(n.Value)}</td></tr>");
+            else sb.Append(CultureInfo.CurrentCulture, $"<tr><td class=\"k\">{E(n.Name)}</td><td>{E(n.Value)}</td></tr>");
         }
         sb.Append("</table>");
     }
