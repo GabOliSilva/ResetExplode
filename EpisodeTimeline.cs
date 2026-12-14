@@ -35,9 +35,11 @@ internal static class EpisodeTimeline
                 s => new TimelineEntry(s, "PC suspendeu")))
             .Concat(sleepWake.WakeEntries.Select(w => new TimelineEntry(
                 w.At,
-                w.SleptFor is { } slept
-                    ? $"PC acordou (sono de {FormatSpan(slept)})"
-                    : "PC acordou")))
+                "PC acordou" +
+                (WakeSource.Label(w.Source) is { Length: > 0 } fonte
+                    ? $" ({fonte})" : "") +
+                (w.SleptFor is { } slept
+                    ? $" (sono de {FormatSpan(slept)})" : ""))))
             .OrderBy(e => e.When)
             .ToList();
 

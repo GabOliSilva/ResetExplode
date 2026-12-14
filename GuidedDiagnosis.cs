@@ -7,7 +7,8 @@
 internal sealed record WindowsEventSample(
     DateTimeOffset When, string Provider, int Id,
     long? BugcheckCode = null, int? SleepInProgress = null,
-    double? ClockDeltaSeconds = null);
+    double? ClockDeltaSeconds = null,
+    WakeSourceCategory WakeSource = WakeSourceCategory.Desconhecida);
 
 /// <summary>Indício ordenado: o que foi visto e o próximo passo seguro.</summary>
 internal sealed record DiagnosisFinding(string Title, string Evidence, string NextStep, int Priority);

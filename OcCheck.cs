@@ -199,9 +199,30 @@ public static class OcCheck
                 {
                     AppLog.WarnOnce("diagnostico", "Kernel-General 1 sem datas legíveis.", ex);
                 }
+                // Power-Troubleshooter 1: a fonte do despertar é texto
+                // bruto (dispositivo/tarefa/caminho). Classifica na
+                // origem para a categoria fechada e descarta o texto.
+                WakeSourceCategory wakeSource = WakeSourceCategory.Desconhecida;
+                try
+                {
+                    if (rec.ProviderName == "Microsoft-Windows-Power-Troubleshooter"
+                        && rec.Id == 1)
+                        foreach (var property in rec.Properties)
+                            if (property.Value is string raw &&
+                                WakeSource.Classify(raw) != WakeSourceCategory.Desconhecida)
+                            {
+                                wakeSource = WakeSource.Classify(raw);
+                                break;
+                            }
+                }
+                catch (Exception ex) when (ex is FormatException or InvalidCastException or OverflowException)
+                {
+                    AppLog.WarnOnce("diagnostico", "Fonte do despertar ilegível.", ex);
+                }
                 result.Add(new WindowsEventSample(
                     new DateTimeOffset(rec.TimeCreated ?? DateTime.Now),
-                    rec.ProviderName ?? "", rec.Id, bugcheck, sleep, clockDelta));
+                    rec.ProviderName ?? "", rec.Id, bugcheck, sleep, clockDelta,
+                    wakeSource));
             }
         }
         return result;
