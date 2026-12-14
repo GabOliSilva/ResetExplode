@@ -79,8 +79,10 @@ public sealed class AccessibilityTests
             (string?)ByName(main, "StressLog").Attribute("AutomationProperties.LiveSetting"));
 
         XDocument toast = Load("ToastWindow.xaml");
-        Assert.Contains(toast.Descendants(),
-            e => (string?)e.Attribute("AutomationProperties.LiveSetting") == "Polite");
+        // O toast não é região ao vivo (contêiner sem texto próprio não
+        // anuncia); quem anuncia é a janela principal, via ToastRules.
+        Assert.DoesNotContain(toast.Descendants(),
+            e => e.Attribute("AutomationProperties.LiveSetting") != null);
         // O glifo do aviso não ganha nome próprio: título e texto já dizem tudo.
         Assert.Null(AccessibleName(ByName(toast, "TIcon")));
     }

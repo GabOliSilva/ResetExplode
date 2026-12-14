@@ -550,6 +550,7 @@ public partial class MainWindow : Window
     private void Toast(string title, string text, string icon)
     {
         AddEvent(icon, title, ShellPresentation.FirstLine(text), "");
+        AnnounceTerminal(ToastRules.Announcement(title, text));
         _toast ??= new ToastWindow();
         _toast.Notify(title, text, icon);
     }
