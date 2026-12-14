@@ -599,6 +599,39 @@ public partial class MainWindow
     }
 
     /// <summary>
+    /// Fechar o programa gravando não é desligamento: espera a fila do
+    /// diário (com teto, para não prender o fechamento) e grava a parada
+    /// limpa, mantendo o arquivo para a próxima abertura restaurar as
+    /// amostras para exportar — sem o falso alarme de "interrompida".
+    /// Se a fila não drenar no teto, registra e segue: o diário sem
+    /// parada continua recuperável como interrompida.
+    /// </summary>
+    private void CloseSessionJournalCleanly()
+    {
+        bool recording = _session.IsRecording;
+        if (recording) _session.Stop(DateTimeOffset.Now);
+        try
+        {
+            if (!_journalQueue.Wait(TimeSpan.FromSeconds(2)))
+            {
+                AppLog.Warn("sessao",
+                    "Fila do diário da sessão não drenou ao fechar; " +
+                    "a sessão pode aparecer como interrompida.");
+                return;
+            }
+            if (recording && File.Exists(JournalPath))
+                File.AppendAllText(JournalPath,
+                    SessionJournal.StopLine(DateTimeOffset.Now) + "\n");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException
+            or AggregateException)
+        {
+            AppLog.Warn("sessao",
+                "Falha ao encerrar o diário da sessão ao fechar.", ex);
+        }
+    }
+
+    /// <summary>
     /// Na primeira abertura do Histórico: diário sem parada limpa é sessão
     /// interrompida (desligamento/travamento) — recupera para exportar,
     /// mostra a assinatura do episódio e registra uma única vez (o arquivo
@@ -615,8 +648,7 @@ public partial class MainWindow
             if (!File.Exists(path)) return;
             RecoveredSession? recovered = SessionJournal.Recover(
                 File.ReadLines(path).Take(SessionJournal.MaxLines + 1));
-            if (recovered == null || recovered.Samples.Count == 0 ||
-                (fresh && !recovered.Interrupted))
+            if (recovered == null || recovered.Samples.Count == 0)
             {
                 if (fresh) File.Delete(JournalPath);
                 return;
@@ -625,18 +657,25 @@ public partial class MainWindow
             UpdateSessionButtons();
             EpisodeAnalysis episode = SessionEpisodeAnalysis.Analyze(recovered.Samples);
             string correlation = MarkerCorrelationText();
-            string text = "Sessão de sensores interrompida recuperada " +
+            string text = recovered.Interrupted
+                ? "Sessão de sensores interrompida recuperada " +
                 $"({recovered.Samples.Count} amostra(s), {recovered.Markers.Count} marcador(es)): " +
-                "o programa ou o PC fechou sem parada limpa. " +
-                SessionEpisodeAnalysis.Describe(episode) +
+                "o programa ou o PC fechou sem parada limpa. "
+                : "Sessão de sensores anterior restaurada " +
+                $"({recovered.Samples.Count} amostra(s), {recovered.Markers.Count} marcador(es)): " +
+                "a gravação foi encerrada ao fechar o programa. ";
+            text += SessionEpisodeAnalysis.Describe(episode) +
                 (correlation.Length > 0 ? " " + correlation : "") +
                 " Use EXPORTAR CSV para guardar os dados.";
             SessionStatus.Text = text;
             if (fresh)
             {
                 File.Move(JournalPath, RecoveredJournalPath, overwrite: true);
-                History.RecordSafe("diagnostico", "Sessão de sensores interrompida recuperada",
-                    text, "aviso",
+                History.RecordSafe("diagnostico",
+                    recovered.Interrupted
+                        ? "Sessão de sensores interrompida recuperada"
+                        : "Sessão de sensores anterior restaurada",
+                    text, recovered.Interrupted ? "aviso" : "info",
                     new Dictionary<string, double>
                     {
                         ["amostras"] = recovered.Samples.Count,
