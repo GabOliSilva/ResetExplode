@@ -9,9 +9,17 @@ namespace ResetExplode;
 /// </summary>
 internal static class BenchCpuPresentation
 {
-    /// <summary>Fração de blocos concluídos (0 sem total conhecido).</summary>
+    /// <summary>Fração de blocos concluídos, sempre 0–1 (0 sem total).</summary>
     internal static double Fraction(int done, int total) =>
-        total > 0 ? (double)done / total : 0;
+        total > 0 ? Math.Clamp((double)done / total, 0, 1) : 0;
+
+    /// <summary>Fração saneada: não finito vira 0, fora de faixa limita.</summary>
+    private static double SafeFraction(double fraction) =>
+        double.IsFinite(fraction) ? Math.Clamp(fraction, 0, 1) : 0;
+
+    /// <summary>Nota exibível: finita e não negativa.</summary>
+    private static bool IsScore(double? value) =>
+        value is double v && double.IsFinite(v) && v >= 0;
 
     /// <summary>
     /// Status da passada atual com ETA pela velocidade até agora; o ETA só
@@ -20,10 +28,13 @@ internal static class BenchCpuPresentation
     internal static string StatusText(
         string phase, double fraction, TimeSpan phaseElapsed, CultureInfo culture)
     {
-        string eta = fraction >= 0.03
-            ? $" · faltam ~{TimeSpan.FromSeconds(phaseElapsed.TotalSeconds * (1 - fraction) / fraction).ToString(@"m\:ss", culture)}"
+        double f = SafeFraction(fraction);
+        double elapsed = double.IsFinite(phaseElapsed.TotalSeconds)
+            ? Math.Max(0, phaseElapsed.TotalSeconds) : 0;
+        string eta = f >= 0.03 && f < 1
+            ? $" · faltam ~{TimeSpan.FromSeconds(elapsed * (1 - f) / f).ToString(@"m\:ss", culture)}"
             : "";
-        return $"{phase} · {fraction.ToString("P0", culture)}{eta}";
+        return $"{phase} · {f.ToString("P0", culture)}{eta}";
     }
 
     /// <summary>Tempo decorrido do bench (mm:ss).</summary>
@@ -36,7 +47,7 @@ internal static class BenchCpuPresentation
 
     /// <summary>Nota formatada da passada.</summary>
     internal static string ScoreText(double score, CultureInfo culture) =>
-        score.ToString("N0", culture);
+        IsScore(score) ? score.ToString("N0", culture) : "—";
 
     /// <summary>
     /// Razão multi÷single com a referência de SMT; vazia sem as duas notas
@@ -44,15 +55,16 @@ internal static class BenchCpuPresentation
     /// </summary>
     internal static string RatioText(
         double? multi, double? single, int threads, int processorCount, CultureInfo culture) =>
-        multi is double m && single is double s && s > 0
+        IsScore(multi) && IsScore(single) && single is double s && s > 0 &&
+        multi is double m && double.IsFinite(m / s)
             ? $"Multi ÷ single: {(m / s).ToString("0.0", culture)}x com {threads} threads " +
               $"({processorCount / 2} núcleos com SMT costumam render 8–12x)."
             : "";
 
     /// <summary>Valor do evento do painel: multi, senão single, senão vazio.</summary>
     internal static string EventValue(double? multi, double? single, CultureInfo culture) =>
-        multi is double m ? $"{m.ToString("N0", culture)} pts"
-        : single is double s ? $"{s.ToString("N0", culture)} pts"
+        IsScore(multi) && multi is double m ? $"{m.ToString("N0", culture)} pts"
+        : IsScore(single) && single is double s ? $"{s.ToString("N0", culture)} pts"
         : "";
 
     /// <summary>Detalhe do histórico do render de CPU.</summary>
@@ -67,9 +79,9 @@ internal static class BenchCpuPresentation
     {
         new("CPU", cpuShortName),
         new("Threads", processorCount.ToString(culture)),
-        new("Temperatura", temperature is float t ? $"{t.ToString("0.#", culture)} °C" : "—"),
-        new("Clock (núcleos ativos)", clockActive is float ca ? $"{ca.ToString("0", culture)} MHz" : "—"),
-        new("Consumo", power is float p ? $"{p.ToString("0.#", culture)} W" : "—"),
-        new("Carga", load is float l ? $"{l.ToString("0", culture)} %" : "—"),
+        new("Temperatura", temperature is float t && float.IsFinite(t) ? $"{t.ToString("0.#", culture)} °C" : "—"),
+        new("Clock (núcleos ativos)", clockActive is float ca && float.IsFinite(ca) && ca >= 0 ? $"{ca.ToString("0", culture)} MHz" : "—"),
+        new("Consumo", power is float p && float.IsFinite(p) && p >= 0 ? $"{p.ToString("0.#", culture)} W" : "—"),
+        new("Carga", load is float l && float.IsFinite(l) ? $"{Math.Clamp(l, 0f, 100f).ToString("0", culture)} %" : "—"),
     };
 }
