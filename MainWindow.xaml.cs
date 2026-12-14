@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -38,6 +38,10 @@ public partial class MainWindow : Window
     private TimeSpan _stressDuration;
     private double _tempLimit = 90;
     private float _stressMaxTemp;
+    private bool _stressCpuSensorSeen, _stressGpuSensorSeen;
+    private int _stressCpuMissingTicks, _stressGpuMissingTicks;
+    private bool _stressRamPartialWarned;
+    private string? _stressStopPendingReason;
 
     // Jogos
     private readonly AppSettings _settings = AppSettings.Load();
@@ -144,7 +148,15 @@ public partial class MainWindow : Window
             // Durante a cena de GPU as leituras de sensores (NVML/driver) ficam pausadas: cada consulta trava o driver
             // por um instante e aparecia como engasgo no 1% low do benchmark.
             if (_gpuBenchActive) return;
-            _monitor.Refresh();
+            try { _monitor.Refresh(); }
+            catch (Exception ex)
+            {
+                // Supervisão do stress não pode depender da leitura:
+                // se Refresh falhar sempre, a parada térmica/duração
+                // precisa continuar rodando com a última leitura.
+                if (!_tickFalhou) AppLog.Error("leitura-ao-vivo", "Falha ao atualizar sensores; supervisão do stress segue.", ex);
+                _tickFalhou = true;
+            }
             if (_monitor.IsOpen) StatusText.Text = ShellPresentation.SensorsStatus(
                 _monitor.Rows.Count, DateTime.Now, CultureInfo.CurrentCulture);
             UpdateStressPanel();
@@ -2075,6 +2087,11 @@ public partial class MainWindow : Window
 
         _stressDuration = TimeSpan.FromMinutes(minutes);
         _stressStart = DateTime.Now;
+        _stressCpuSensorSeen = _monitor.CpuTemperature != null;
+        _stressGpuSensorSeen = gpu && MainGpuTemp() != null;
+        _stressCpuMissingTicks = _stressGpuMissingTicks = 0;
+        _stressRamPartialWarned = false;
+        _stressStopPendingReason = null;
         _stressMaxTemp = 0;
         _gpuMaxTemp = 0;
         _tempHistory.Clear();
@@ -2111,23 +2128,35 @@ public partial class MainWindow : Window
 
     private void StopStress(string reason)
     {
-        if (TestRunning) AddEvent("", "Stress test", reason, StressPresentation.IsAborted(reason) ? "abortado" : "ok");
-        if (!TestRunning) return;
+        if (!TestRunning && _stressStopPendingReason == null) return;
         var errors = _stress.MemoryErrors;
         var passes = _stress.MemoryPasses;
         bool hadRam = _stress.MemoryAllocatedBytes > 0;
         bool hadCpu = _stress.Running;
-        _stress.Stop();
+        bool cpuStopped = _stress.Stop();
 
         string gpuSummary = "";
+        bool gpuStopped = true;
         if (_gpuBurnOn)
         {
-            _burn.Stop();
-            _gpuBurnOn = false;
+            gpuStopped = _burn.Stop();
+            if (gpuStopped) _gpuBurnOn = false;
             // "Pontuação" no estilo FurMark: frames renderizados e FPS médio.
             gpuSummary = StressPresentation.GpuSummary(
                 _burn.Frames, _burn.AverageFps, _gpuMaxTemp, CultureInfo.CurrentCulture);
         }
+        if (!cpuStopped || !gpuStopped)
+        {
+            // Thread ainda gerando carga: não declara parado, não grava
+            // histórico e não libera novo teste. O tick tenta de novo.
+            _stressStopPendingReason = reason;
+            SetStatus("Parando…", alert: true);
+            SideStress.Text = "parando";
+            Log("Parando o stress test: aguardando as threads encerrarem…");
+            return;
+        }
+        _stressStopPendingReason = null;
+        AddEvent("", "Stress test", reason, StressPresentation.IsAborted(reason) ? "abortado" : "ok");
         SetStressControls(running: false);
 
         bool aborted = StressPresentation.IsAborted(reason);
@@ -2218,12 +2247,39 @@ public partial class MainWindow : Window
             StRam.Text = _stress.MemoryAllocatedBytes > 0
                 ? $"{_stress.MemoryPasses} / {_stress.MemoryErrors}"
                 : "—";
+            if (_stress.RamAllocationPartial && !_stressRamPartialWarned)
+            {
+                _stressRamPartialWarned = true;
+                string aviso = "Aviso: a RAM do stress alocou menos que o pedido; " +
+                               "o teste segue com o que coube.";
+                StressHint.Text = aviso;
+                Log(aviso);
+                AnnounceImmediate(aviso);
+            }
+            // Só conta ausência de sensor que existia no início; quem
+            // começou sem sensor confirmou o aviso explicitamente.
+            _stressCpuMissingTicks = _stressCpuSensorSeen && temp == null
+                ? _stressCpuMissingTicks + 1 : 0;
+            _stressGpuMissingTicks = _stressGpuSensorSeen && gTemp == null
+                ? _stressGpuMissingTicks + 1 : 0;
+            if (temp != null) _stressCpuSensorSeen = true;
+            if (gTemp != null) _stressGpuSensorSeen = true;
 
-            string? stop = StressRules.StopReason(_stress.Running, temp, _tempLimit,
-                                                  _gpuBurnOn, gTemp, _gpuTempLimit,
-                                                  _stress.MemoryErrors, _burn.Running, _burn.Error,
-                                                  _stressDuration, elapsed);
-            if (stop != null) StopStress(stop);
+            if (_stressStopPendingReason != null)
+            {
+                StopStress(_stressStopPendingReason);
+            }
+            else
+            {
+                string? stop = StressRules.StopReason(_stress.Running, temp, _tempLimit,
+                                                      _gpuBurnOn, gTemp, _gpuTempLimit,
+                                                      _stress.MemoryErrors, _burn.Running, _burn.Error,
+                                                      _stressDuration, elapsed,
+                                                      _stressCpuMissingTicks,
+                                                      _stressGpuMissingTicks,
+                                                      _stress.RamAllocationFailed);
+                if (stop != null) StopStress(stop);
+            }
         }
 
         if (PageStress.IsVisible) DrawChart();
