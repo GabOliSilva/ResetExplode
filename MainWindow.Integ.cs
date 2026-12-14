@@ -314,8 +314,20 @@ public partial class MainWindow
         {
             cts.Dispose(); if (_sdkCts == cts) _sdkCts = null;
             _lightBusy = false;
-            EnableRestoringFocus(BtnLightSdk);
-            EnableRestoringFocus(BtnLightConnect);
+            if (BtnLightSdk.Visibility == Visibility.Collapsed)
+            {
+                // Sucesso remove o botão focado: foco vai para o próximo
+                // controle visível, não se perde na janela.
+                BtnLightSdk.IsEnabled = true;
+                _focusToRestore.Remove(BtnLightSdk);
+                EnableRestoringFocus(BtnLightConnect);
+                BtnLightConnect.Focus();
+            }
+            else
+            {
+                EnableRestoringFocus(BtnLightSdk);
+                EnableRestoringFocus(BtnLightConnect);
+            }
         }
         await ConnectAllAsync(anunciar: true);
     }
