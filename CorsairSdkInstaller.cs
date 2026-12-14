@@ -58,6 +58,7 @@ public static class CorsairSdkInstaller
     /// <summary>Baixa, extrai e confere a DLL. Devolve um resumo para mostrar na tela; lança exceção com a explicação se falhar.</summary>
     public static async Task<string> InstallAsync(Action<string> progress, CancellationToken ct = default)
     {
+        ct.ThrowIfCancellationRequested();
         progress("Consultando a última versão do SDK no GitHub…");
         var (tag, urls) = ParseRelease(await HttpClients.GetStringCappedAsync(Http, $"https://api.github.com/repos/{Repo}/releases/latest", HttpClients.ApiMaxBytes, ct));
         if (urls.Count == 0) throw new InvalidOperationException("A release não tem nenhum arquivo .zip para baixar.");
@@ -68,6 +69,7 @@ public static class CorsairSdkInstaller
         {
             foreach (var (name, url) in urls)
             {
+                ct.ThrowIfCancellationRequested();
                 string zipPath = Path.Combine(tmpDir, "sdk.zip");
                 progress($"Baixando {name}…");
                 using (var resp = await Http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct))
@@ -97,13 +99,18 @@ public static class CorsairSdkInstaller
                     }
                 }
 
+                ct.ThrowIfCancellationRequested();
                 string? extracted;
                 try { extracted = ExtractDll(zipPath, tmpDir); }
                 catch (InvalidDataException) { continue; } // pacote corrompido: tenta o próximo candidato
                 if (extracted == null) continue; // não está neste pacote: tenta o próximo
 
+                ct.ThrowIfCancellationRequested();
                 progress("Verificando a assinatura digital…");
                 string verdict = Verify(extracted);
+                // Última checagem antes de gravar: cancelar/fechar não
+                // troca a DLL depois.
+                ct.ThrowIfCancellationRequested();
                 Directory.CreateDirectory(AppSettings.Folder);
                 File.Copy(extracted, TargetPath, true);
                 return $"SDK {tag} instalado em {TargetPath}. {verdict}";
