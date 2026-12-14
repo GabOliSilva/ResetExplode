@@ -405,6 +405,7 @@ public partial class MainWindow : Window
     private ToastWindow? _toast;
     private readonly ThermalAlertTracker _thermalAlerts = new();
     private readonly FanAlertTracker _fanAlerts = new();
+    private readonly BoardFanAlertTracker _boardFanAlerts = new();
     private readonly BatteryAlertTracker _batteryAlerts = new();
     private readonly ResourceAlertTracker _resourceAlerts = new();
     private readonly SensorSessionRecorder _session = new();
@@ -445,7 +446,13 @@ public partial class MainWindow : Window
     /// </summary>
     private void UpdateFanAlerts()
     {
-        if (!_settings.ThermalAlertsEnabled) { _fanAlerts.Reset(); return; }
+        if (!_settings.ThermalAlertsEnabled)
+        {
+            _fanAlerts.Reset();
+            _boardFanAlerts.Reset();
+            return;
+        }
+        UpdateBoardFanAlerts();
         FanAlert? alert = _fanAlerts.Evaluate(
             GpuRowValue(SensorType.Fan, "GPU Fan", startsWith: true),
             GpuRowValue(SensorType.Control, "GPU Fan", startsWith: true),
@@ -459,6 +466,30 @@ public partial class MainWindow : Window
                 ["gpuCargaPct"] = Math.Round(alert.GpuLoad, 1),
                 ["gpuTemperatura"] = Math.Round(alert.GpuTemperature, 1),
             });
+    }
+
+    /// <summary>
+    /// Ventoinha da placa-mãe parada por 60 s: a que já girou e parou
+    /// alerta sempre; a que nunca girou só com a sentinela ligada
+    /// (header vazio também lê 0 rpm). Mesmo interruptor térmico.
+    /// </summary>
+    private void UpdateBoardFanAlerts()
+    {
+        (double? fan1, double? fan2) =
+            SessionSensorSelection.BoardFans(_monitor.Rows);
+        foreach (BoardFanAlert alert in _boardFanAlerts.Evaluate(
+                     fan1, fan2, _settings.SentinelEnabled, DateTimeOffset.Now))
+        {
+            string text = BoardFanAlertTracker.Describe(alert);
+            Toast("Ventoinha da placa-mãe parada", text, "\ue7ba");
+            History.RecordSafe("diagnostico", "Ventoinha da placa-mãe parada",
+                text, "aviso",
+                new Dictionary<string, double>
+                {
+                    ["ventoinha"] = alert.FanIndex,
+                    ["nuncaGirou"] = alert.NeverSpun ? 1 : 0,
+                });
+        }
     }
 
     /// <summary>Alerta de bateria a cada 5 minutos (leitura WMI fora da thread da janela).</summary>
