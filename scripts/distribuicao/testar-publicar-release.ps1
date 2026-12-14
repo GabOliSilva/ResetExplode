@@ -10,7 +10,25 @@ $dir = $env:FIXTURE_DIR
 $cenario = $env:FIXTURE_CENARIO
 $chamada = $args -join " "
 Add-Content (Join-Path $dir "chamadas.log") $chamada
-$assets = '"assets":[{"name":"ResetExplode.zip"},{"name":"ResetExplode-x86.zip"},{"name":"ResetExplode.exe"},{"name":"ResetExplode-x86.exe"},{"name":"SHA256SUMS.txt"},{"name":"sbom.spdx.json"}]'
+function Assets-Json([bool]$DigestRuim) {
+  $mapa = [ordered]@{
+    "ResetExplode.zip" = "ResetExplode.zip"
+    "ResetExplode-x86.zip" = "ResetExplode-x86.zip"
+    "ResetExplode.exe" = "dist/ResetExplode.exe"
+    "ResetExplode-x86.exe" = "dist32/ResetExplode-x86.exe"
+    "SHA256SUMS.txt" = "SHA256SUMS.txt"
+    "sbom.spdx.json" = "sbom.spdx.json"
+  }
+  $itens = foreach ($nome in $mapa.Keys) {
+    $local = Join-Path $dir $mapa[$nome]
+    $hash = (Get-FileHash $local -Algorithm SHA256).Hash.ToLowerInvariant()
+    if ($DigestRuim -and $nome -eq "ResetExplode.zip") { $hash = "0" * 64 }
+    $tamanho = (Get-Item $local).Length
+    "{`"name`":`"$nome`",`"size`":$tamanho,`"digest`":`"sha256:$hash`",`"state`":`"uploaded`"}"
+  }
+  return '"assets":[' + ($itens -join ",") + ']'
+}
+$assets = Assets-Json $false
 function Contar([string]$nome) {
   $f = Join-Path $dir $nome
   $n = if (Test-Path $f) { [int](Get-Content $f) } else { 0 }
@@ -25,9 +43,9 @@ if ($chamada -like "release view latest*") {
     Write-Error "release not found"; $global:LASTEXITCODE = 1; return
   }
   if ($cenario -eq "latest-mesmo-commit" -and $n -eq 1) {
-    Write-Output "{`"targetCommitish`":`"abc123`",$assets}"; $global:LASTEXITCODE = 0; return
+    Write-Output "{`"targetCommitish`":`"abc123`",`"isDraft`":false,$assets}"; $global:LASTEXITCODE = 0; return
   }
-  Write-Output "{`"targetCommitish`":`"abc123`",$assets}"; $global:LASTEXITCODE = 0; return
+  Write-Output "{`"targetCommitish`":`"abc123`",`"isDraft`":false,$assets}"; $global:LASTEXITCODE = 0; return
 }
 if ($chamada -like "api repos/*/git/ref/tags/latest*") {
   if ($cenario -eq "latest-orfa-erro") { Write-Error "erro de rede"; $global:LASTEXITCODE = 1; return }
@@ -41,10 +59,17 @@ if ($chamada -like "api repos/*/git/ref/tags/v0.17*") {
 }
 if ($chamada -like "release view v0.17*") {
   $n = Contar "view-tag"
-  if ($cenario -eq "tag-nova" -and $n -eq 1) {
+  if (($cenario -eq "tag-nova" -or $cenario -eq "tag-digest-ruim") -and $n -eq 1) {
     Write-Error "release not found"; $global:LASTEXITCODE = 1; return
   }
-  Write-Output "{$assets}"; $global:LASTEXITCODE = 0; return
+  if ($cenario -eq "tag-digest-ruim" -and $n -eq 2) {
+    $ruim = Assets-Json $true
+    Write-Output "{`"isDraft`":true,$ruim}"; $global:LASTEXITCODE = 0; return
+  }
+  $draft = ($cenario -eq "tag-nova" -and $n -eq 2) -or
+           ($cenario -eq "tag-draft-existe" -and $n -le 2)
+  $draftJson = if ($draft) { "true" } else { "false" }
+  Write-Output "{`"isDraft`":$draftJson,$assets}"; $global:LASTEXITCODE = 0; return
 }
 $global:LASTEXITCODE = 0
 '@
@@ -55,11 +80,21 @@ function Caso([string]$Nome, [string]$Cenario, [string]$Modo, [int]$Esperado,
   New-Item -ItemType Directory -Path $pasta -Force | Out-Null
   $gh = Join-Path $pasta "gh-falso.ps1"
   $ghFalso | Out-File $gh -Encoding utf8
+  New-Item -ItemType Directory -Path (Join-Path $pasta "dist") -Force | Out-Null
+  New-Item -ItemType Directory -Path (Join-Path $pasta "dist32") -Force | Out-Null
+  foreach ($arquivo in @("ResetExplode.zip", "ResetExplode-x86.zip",
+      "dist/ResetExplode.exe", "dist32/ResetExplode-x86.exe",
+      "SHA256SUMS.txt", "sbom.spdx.json", "NOTAS-RELEASE.md")) {
+    "conteudo $arquivo" | Out-File (Join-Path $pasta $arquivo) -Encoding ascii
+  }
   $env:FIXTURE_DIR = $pasta
   $env:FIXTURE_CENARIO = $Cenario
-  $saida = & pwsh -NoProfile -File $script -Modo $Modo -Versao "0.17.0" `
-    -Sha "abc123" -RefName "v0.17" -Repositorio "GabOliSilva/ResetExplode" `
-    -ExecutavelGh $gh 2>&1 | Out-String
+  Push-Location $pasta
+  try {
+    $saida = & pwsh -NoProfile -File $script -Modo $Modo -Versao "0.17.0" `
+      -Sha "abc123" -RefName "v0.17" -Repositorio "GabOliSilva/ResetExplode" `
+      -ExecutavelGh $gh 2>&1 | Out-String
+  } finally { Pop-Location }
   $codigo = $LASTEXITCODE
   $log = if (Test-Path (Join-Path $pasta "chamadas.log")) {
     Get-Content (Join-Path $pasta "chamadas.log") -Raw } else { "" }
@@ -77,7 +112,9 @@ Caso "latest sem release cria" "latest-sem-release" "latest" 0 "release create l
 Caso "latest mesmo commit repara" "latest-mesmo-commit" "latest" 0 "release upload latest" "release create latest"
 Caso "latest erro de api nao vira sem release" "latest-erro" "latest" 1 "" "release create latest"
 Caso "latest tag orfa erro de api recusa" "latest-orfa-erro" "latest" 1 "" "release create latest"
-Caso "tag nova cria com verify-tag" "tag-nova" "tag" 0 "--verify-tag" "release upload v0.17"
+Caso "tag nova cria draft, confere e publica" "tag-nova" "tag" 0 "--draft" "release upload v0.17"
+Caso "tag draft existente retoma e publica" "tag-draft-existe" "tag" 0 "--draft=false" "release create v0.17"
+Caso "tag digest divergente nao publica" "tag-digest-ruim" "tag" 1 "release create v0.17" "--draft=false"
 Caso "tag existente repara" "tag-existe" "tag" 0 "release upload v0.17" "release create v0.17"
 Caso "tag movida recusa" "tag-movida" "tag" 1 "" "release create v0.17"
 Caso "latest json invalido nao apaga" "latest-json-invalido" "latest" 1 "" "release delete latest"

@@ -31,6 +31,60 @@ function Ler-JsonObrigatorio($Saida, [string[]]$Campos, [string]$Titulo) {
   }
   return $obj
 }
+
+# Assets esperados e onde estao localmente (nome publicado -> arquivo).
+$script:AssetsLocais = [ordered]@{
+  "ResetExplode.zip" = "ResetExplode.zip"
+  "ResetExplode-x86.zip" = "ResetExplode-x86.zip"
+  "ResetExplode.exe" = "dist/ResetExplode.exe"
+  "ResetExplode-x86.exe" = "dist32/ResetExplode-x86.exe"
+  "SHA256SUMS.txt" = "SHA256SUMS.txt"
+  "sbom.spdx.json" = "sbom.spdx.json"
+}
+$script:ArquivosAssets = @("ResetExplode.zip", "ResetExplode-x86.zip",
+  "dist/ResetExplode.exe", "dist32/ResetExplode-x86.exe",
+  "SHA256SUMS.txt", "sbom.spdx.json")
+
+# Conferencia dos assets RECEBIDOS: conjunto exato, state uploaded,
+# tamanho e digest sha256 iguais aos arquivos locais, isDraft como
+# esperado. Digest ausente/nulo reprova (fail-closed), nunca pula.
+# Devolve o objeto da release conferida.
+function Conferir-AssetsRecebidos([string]$Tag, [bool]$EsperadoDraft, [string]$Titulo) {
+  $saida = & $ExecutavelGh release view $Tag --json tagName,targetCommitish,isDraft,isPrerelease,assets 2>&1
+  if ($LASTEXITCODE -ne 0) {
+    Write-Host "::error title=$Titulo::Nao foi possivel conferir a release $Tag : $saida"
+    exit 1
+  }
+  $release = Ler-JsonObrigatorio $saida @("isDraft", "assets") $Titulo
+  if ([bool]$release.isDraft -ne $EsperadoDraft) {
+    Write-Host "::error title=$Titulo::Release $Tag isDraft=$($release.isDraft), esperado $EsperadoDraft."
+    exit 1
+  }
+  $assets = @($release.assets)
+  $nomes = @($assets | ForEach-Object { $_.name })
+  if ($nomes.Count -ne $script:AssetsLocais.Count -or
+      @($script:AssetsLocais.Keys | Where-Object { $nomes -notcontains $_ }).Count -gt 0 -or
+      @($nomes | Select-Object -Unique).Count -ne $nomes.Count) {
+    Write-Host "::error title=$Titulo::Assets de $Tag : $($nomes -join ', '); esperado: $($script:AssetsLocais.Keys -join ', ')."
+    exit 1
+  }
+  foreach ($asset in $assets) {
+    $local = $script:AssetsLocais[$asset.name]
+    if (-not (Test-Path $local)) {
+      Write-Host "::error title=$Titulo::Arquivo local $local ausente para conferir $($asset.name)."
+      exit 1
+    }
+    $tamanhoLocal = (Get-Item $local).Length
+    $hashLocal = (Get-FileHash $local -Algorithm SHA256).Hash.ToLowerInvariant()
+    if ($asset.state -ne "uploaded" -or [long]$asset.size -ne $tamanhoLocal -or
+        "$($asset.digest)" -cne "sha256:$hashLocal") {
+      Write-Host "::error title=$Titulo::Asset $($asset.name) recebido divergente (state=$($asset.state), size=$($asset.size)/$tamanhoLocal, digest=$($asset.digest))."
+      exit 1
+    }
+  }
+  return $release
+}
+
 if ($Modo -eq "latest") {
 # Falha de rede/autenticacao nao pode ser confundida com "sem
 # release anterior": so o "release not found" libera o caminho.
@@ -80,23 +134,13 @@ if (-not $reparar) {
   & $ExecutavelGh release create latest ResetExplode.zip ResetExplode-x86.zip dist/ResetExplode.exe dist32/ResetExplode-x86.exe SHA256SUMS.txt sbom.spdx.json --target $Sha --latest --title "RESET EXPLODE $Versao (versão mais recente)" --notes-file NOTAS-RELEASE.md
   if ($LASTEXITCODE -ne 0) { Write-Host "::error title=Release latest::Falha ao criar a release latest."; exit 1 }
 }
-# Verificacao pos-publicacao: alvo e os 6 assets exatos.
-$saidaNova = & $ExecutavelGh release view latest --json targetCommitish,assets 2>&1
-if ($LASTEXITCODE -ne 0) {
-  Write-Host "::error title=Release latest::Nao foi possivel conferir a release criada: $saidaNova"
-  exit 1
-}
-$nova = Ler-JsonObrigatorio $saidaNova @("targetCommitish", "assets") "Release latest"
+# Verificacao pos-publicacao: alvo, estado e digest/tamanho dos assets.
+$nova = Conferir-AssetsRecebidos "latest" $false "Release latest"
 if ($nova.targetCommitish -ne $Sha) {
   Write-Host "::error title=Release latest::Release criada nao aponta para $Sha."
   exit 1
 }
-$nomes = @($nova.assets | ForEach-Object { $_.name })
-if ($nomes.Count -ne $esperados.Count -or @($esperados | Where-Object { $nomes -notcontains $_ }).Count -gt 0) {
-  Write-Host "::error title=Release latest::Assets publicados: $($nomes -join ', '); esperado: $($esperados -join ', ')."
-  exit 1
-}
-Write-Host "Release latest publicada e conferida (alvo e assets)."
+Write-Host "Release latest publicada e conferida (alvo, estado e digest dos assets)."
 
   exit 0
 }
@@ -119,10 +163,11 @@ if (-not $alvoTag -or $alvoTag -ne $Sha) {
   Write-Host "::error title=Release da versao::Tag $RefName aponta para $alvoTag, nao para $Sha."
   exit 1
 }
-$saida = & $ExecutavelGh release view $RefName --json tagName,assets 2>&1
+$saida = & $ExecutavelGh release view $RefName --json tagName,isDraft,assets 2>&1
 if ($LASTEXITCODE -eq 0) {
-  Write-Host "Release $RefName ja existe; completando os assets."
-  $anterior = Ler-JsonObrigatorio $saida @("assets") "Release da versao"
+  $anterior = Ler-JsonObrigatorio $saida @("isDraft", "assets") "Release da versao"
+  $eraDraft = [bool]$anterior.isDraft
+  Write-Host "Release $RefName ja existe (draft=$eraDraft); completando os assets."
   foreach ($nome in @($anterior.assets | ForEach-Object { $_.name } | Where-Object { $esperados -notcontains $_ })) {
     & $ExecutavelGh release delete-asset $RefName $nome --yes
     if ($LASTEXITCODE -ne 0) { Write-Host "::error title=Release da versao::Falha ao remover asset estranho $nome."; exit 1 }
@@ -131,23 +176,26 @@ if ($LASTEXITCODE -eq 0) {
   if ($LASTEXITCODE -ne 0) { Write-Host "::error title=Release da versao::Falha ao completar os assets."; exit 1 }
   & $ExecutavelGh release edit $RefName --title "RESET EXPLODE $RefName" --notes-file NOTAS-RELEASE.md --latest=false
   if ($LASTEXITCODE -ne 0) { Write-Host "::error title=Release da versao::Falha ao atualizar titulo/notas."; exit 1 }
+  if ($eraDraft) {
+    # Draft interrompido/manual: confere digest ainda em draft e so
+    # entao publica (antes o reparo "passava" sem publicar nada).
+    [void](Conferir-AssetsRecebidos $RefName $true "Release da versao")
+    & $ExecutavelGh release edit $RefName --draft=false --latest=false
+    if ($LASTEXITCODE -ne 0) { Write-Host "::error title=Release da versao::Falha ao tirar a release do draft."; exit 1 }
+  }
 } elseif ("$saida" -match "release not found") {
-  & $ExecutavelGh release create $RefName ResetExplode.zip ResetExplode-x86.zip dist/ResetExplode.exe dist32/ResetExplode-x86.exe SHA256SUMS.txt sbom.spdx.json --verify-tag --title "RESET EXPLODE $RefName" --notes-file NOTAS-RELEASE.md --latest=false
-  if ($LASTEXITCODE -ne 0) { Write-Host "::error title=Release da versao::Falha ao criar a release."; exit 1 }
+  # Draft-first: cria em draft, confere digest/tamanho/estado dos
+  # assets recebidos e so entao publica. Falha antes do undraft nao
+  # publica nada e a reexecucao retoma o draft.
+  & $ExecutavelGh release create $RefName ResetExplode.zip ResetExplode-x86.zip dist/ResetExplode.exe dist32/ResetExplode-x86.exe SHA256SUMS.txt sbom.spdx.json --verify-tag --draft --title "RESET EXPLODE $RefName" --notes-file NOTAS-RELEASE.md
+  if ($LASTEXITCODE -ne 0) { Write-Host "::error title=Release da versao::Falha ao criar a release em draft."; exit 1 }
+  [void](Conferir-AssetsRecebidos $RefName $true "Release da versao")
+  & $ExecutavelGh release edit $RefName --draft=false --latest=false
+  if ($LASTEXITCODE -ne 0) { Write-Host "::error title=Release da versao::Falha ao tirar a release do draft."; exit 1 }
 } else {
   Write-Host "::error title=Release da versao::Nao foi possivel consultar a release: $saida"
   exit 1
 }
-$saidaNova = & $ExecutavelGh release view $RefName --json assets 2>&1
-if ($LASTEXITCODE -ne 0) {
-  Write-Host "::error title=Release da versao::Nao foi possivel conferir a release publicada: $saidaNova"
-  exit 1
-}
-$nova = Ler-JsonObrigatorio $saidaNova @("assets") "Release da versao"
-$nomes = @($nova.assets | ForEach-Object { $_.name })
-if ($nomes.Count -ne $esperados.Count -or @($esperados | Where-Object { $nomes -notcontains $_ }).Count -gt 0) {
-  Write-Host "::error title=Release da versao::Assets publicados: $($nomes -join ', '); esperado: $($esperados -join ', ')."
-  exit 1
-}
-Write-Host "Release da versao publicada e conferida (assets)."
+[void](Conferir-AssetsRecebidos $RefName $false "Release da versao")
+Write-Host "Release da versao publicada e conferida (estado e digest dos assets)."
 exit 0
