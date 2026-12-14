@@ -32,8 +32,11 @@ internal static class EpisodeTimeline
         ShutdownPatternResult pattern = ShutdownPattern.Analyze(events, now);
         foreach (DateTimeOffset episode in pattern.Episodes)
         {
+            // Select para anulável: FirstOrDefault de DateTimeOffset
+            // devolveria MinValue, não null, e inventaria um delta.
             DateTimeOffset? boot = boots.Where(b => b < episode)
-                .OrderByDescending(b => b).FirstOrDefault();
+                .OrderByDescending(b => b)
+                .Select(b => (DateTimeOffset?)b).FirstOrDefault();
             // O boot que registra o próprio corte fica a segundos dele;
             // só anota quando há distância real.
             string delta = boot is { } b && episode - b > ShutdownPattern.PairWindow
