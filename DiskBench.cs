@@ -99,7 +99,7 @@ public static class DiskBench
 
             // ---------- 4 KB aleatório, 8 requisições em paralelo: leitura ----------
             progress("Leitura 4 KB aleatória (8 em paralelo)", 0.80);
-            double q8 = ParallelRead(h, slots, 8, ct, progress);
+            double q8 = ParallelRead(h, slots, 8, progress, ct);
 
             progress("Concluído", 1.0);
             return new DiskBenchResult(driveRoot.TrimEnd('\\'), fileMb, seqRead, seqWrite, readIops, writeIops, readLat, writeLat, q8);
@@ -139,7 +139,7 @@ public static class DiskBench
     }
 
     private static unsafe double ParallelRead(Microsoft.Win32.SafeHandles.SafeFileHandle h, long slots, int threads,
-                                              CancellationToken ct, Action<string, double> progress)
+                                              Action<string, double> progress, CancellationToken ct)
     {
         long total = 0;
         var sw = Stopwatch.StartNew();
