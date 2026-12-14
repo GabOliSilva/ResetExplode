@@ -1,7 +1,7 @@
 # Recomeço — fundação profissional
 
-> **Estado atual (2026-12-14):** entregas até o PR #507 integradas com CI
-> verde (build-test + smoke-publish), versão 0.17.7; sem release
+> **Estado atual (2026-12-14):** entregas até o PR #512 integradas com CI
+> verde (build-test + smoke-publish), versão 0.17.8; sem release
 > publicada (decisão de Gabriel: ele decide a primeira publicação
 > manual; drivers embutidos mantidos por ora com manifesto/hashes/
 > SBOM/avisos e declaração honesta de risco, .NET 8 mantido até depois
@@ -9,6 +9,18 @@
 > Linear com escrita). Validação real no PC: v0.17.4 aprovada (RX 570
 > Polaris 20/GCN 4/8 GB GDDR5 ASUS, rodinha GAB-6 resolvida, DDU
 > guiado, relatório/histórico/CSV limpos).
+> PRs #509–#512: sucesso do pnputil conferido (backup com .inf antes
+> da remoção forçada, backup geral parcial honesto, redetecção
+> conferida, 3010/259 como sucesso, logs de falha sem argumentos);
+> vidro nas páginas Grid e depois em Benchmark/OC/Stress — todas as
+> páginas no modelo aprovado, inversão de alerta preservada sem
+> fosco escondido, aguardando revalidação visual de Gabriel; parada
+> do stress sem bloquear a janela (sondagem no tick), verificador OC
+> aguarda a parada antes do veredito, temperatura de GPU 0/NaN não é
+> leitura, RAM cancela por fatias, snapshot só da execução atual.
+> Gabriel revalidou a v0.17.6 no PC em 2026-12-14 ~18:38 -03
+> (capturas aprovadas, Ctrl+K visível, gargalo aguardando jogo,
+> benchmark 2.618, rodinha em página longa perfeita).
 > PRs #453–#461 (este checkpoint): comparador de histórico casando com
 > as chaves reais de rede/disco/jogo (antes nunca apareciam);
 > confirmação Sim/Não com padrão Não e diálogo com dono; data futura
