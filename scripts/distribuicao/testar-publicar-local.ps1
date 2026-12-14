@@ -10,7 +10,9 @@ $falhas = 0
 function Conferir([string]$Nome, [bool]$Condicao, [string]$Detalhe = "") {
   if ($Condicao) { Write-Host "OK $Nome" }
   else {
-    Write-Host "::error title=Fixture falhou::$Nome $Detalhe"
+    $resumo = ($Detalhe -replace "\s+", " ")
+    if ($resumo.Length -gt 600) { $resumo = $resumo.Substring(0, 600) }
+    Write-Host "::error title=Fixture falhou::$Nome $resumo"
     $script:falhas++
   }
 }
@@ -60,34 +62,36 @@ Novo-ExeFalso "0.16.0" $exeVelho
 $dotnetFalso = Join-Path $raizTemp "dotnet-falso.ps1"
 @'
 $ErrorActionPreference = "Stop"
+# Padrao do repo para executavel falso .ps1: return + LASTEXITCODE,
+# nunca exit (encerraria o script que chamou).
 if ($args[0] -eq "restore") {
-  if ($env:FAKE_FALHAR -eq "restore") { Write-Host "restore falso falhou"; exit 1 }
-  if ($args -notcontains "--locked-mode") { Write-Host "restore sem --locked-mode"; exit 2 }
-  exit 0
+  if ($env:FAKE_FALHAR -eq "restore") { Write-Host "restore falso falhou"; $global:LASTEXITCODE = 1; return }
+  if ($args -notcontains "--locked-mode") { Write-Host "restore sem --locked-mode"; $global:LASTEXITCODE = 2; return }
+  $global:LASTEXITCODE = 0; return
 }
 if ($args[0] -eq "publish") {
   foreach ($flag in @("-p:PublishSingleFile=true", "-p:RestoreLockedMode=true", "--self-contained")) {
-    if ($args -notcontains $flag) { Write-Host "publish sem $flag"; exit 2 }
+    if ($args -notcontains $flag) { Write-Host "publish sem $flag"; $global:LASTEXITCODE = 2; return }
   }
   $o = $args[[array]::IndexOf($args, "-o") + 1]
-  if ($o -notlike "*.staging-*") { Write-Host "publish fora do staging: $o"; exit 2 }
+  if ($o -notlike "*.staging-*") { Write-Host "publish fora do staging: $o"; $global:LASTEXITCODE = 2; return }
   New-Item -ItemType Directory -Path $o -Force | Out-Null
   $exe = if ($env:FAKE_EXE -eq "velho") { $env:FAKE_EXE_VELHO } else { $env:FAKE_EXE_NOVO }
   Copy-Item $exe (Join-Path $o "ResetExplode.exe")
   if ($args -contains "win-x64" -and $env:FAKE_SEM_DLL -ne "1") {
     "dll-falsa" | Out-File (Join-Path $o "iCUESDK.x64_2019.dll") -Encoding ascii
   }
-  if ($env:FAKE_FALHAR -eq "publish") { Write-Host "publish falso falhou"; exit 1 }
-  exit 0
+  if ($env:FAKE_FALHAR -eq "publish") { Write-Host "publish falso falhou"; $global:LASTEXITCODE = 1; return }
+  $global:LASTEXITCODE = 0; return
 }
-exit 2
+$global:LASTEXITCODE = 2
 '@ | Out-File $dotnetFalso -Encoding ascii
 
 # taskkill falso: registra os argumentos, um por linha.
 $taskkillFalso = Join-Path $raizTemp "taskkill-falso.ps1"
 @'
 ($args -join " ") | Out-File $env:FAKE_TASKKILL_LOG -Encoding ascii -Append
-exit 0
+$global:LASTEXITCODE = 0
 '@ | Out-File $taskkillFalso -Encoding ascii
 $logTaskkill = Join-Path $raizTemp "taskkill.log"
 $env:FAKE_EXE_NOVO = $exeNovo
