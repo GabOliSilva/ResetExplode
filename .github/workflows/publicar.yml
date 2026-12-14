@@ -54,6 +54,26 @@ jobs:
           pwsh -NoProfile -File ./scripts/distribuicao/conferir-origem.ps1 -Modo $env:MODO -Confirmar $env:CONFIRMAR -Ref $env:GITHUB_REF -RefName $env:GITHUB_REF_NAME -Sha $env:GITHUB_SHA -GithubEnv $env:GITHUB_ENV -GithubOutput $env:GITHUB_OUTPUT
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
+      - name: Scripts de distribuição (fixtures)
+        # Publicar por tag não pode pular as fixtures que o CI roda: a
+        # tag pode apontar para commit que nunca passou pelo CI.
+        shell: pwsh
+        run: |
+          pwsh -NoProfile -File ./scripts/distribuicao/testar-conferir-origem.ps1
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          pwsh -NoProfile -File ./scripts/distribuicao/testar-auditoria-nuget.ps1
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          pwsh -NoProfile -File ./scripts/distribuicao/testar-hashes.ps1
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          pwsh -NoProfile -File ./scripts/distribuicao/testar-verificar-pacotes.ps1
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          pwsh -NoProfile -File ./scripts/distribuicao/testar-montar-pacotes.ps1
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          pwsh -NoProfile -File ./scripts/distribuicao/testar-gerar-sbom.ps1
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          pwsh -NoProfile -File ./scripts/distribuicao/testar-publicar-release.ps1
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
       - name: Restore travado pelo lockfile
         shell: pwsh
         run: |
