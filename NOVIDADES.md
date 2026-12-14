@@ -38,8 +38,8 @@
 - **Alertas:** temperatura sustentada, ventoinha da GPU parada sob carga,
   saúde de disco, bateria (carga baixa e desgaste) e recurso (RAM acima
   de 92% por 60 s e disco quase cheio), cada um com interruptor.
-- **Sessão de sensores e tendência:** grave temperatura, carga e consumo
-  de CPU/GPU a cada segundo (até 2 horas) com marcadores tipados
+- **Sessão de sensores e tendência:** grave temperatura, carga, consumo, clocks,
+  ventoinhas (GPU e placa-mãe) e RAM de CPU/GPU a cada segundo (até 2 horas) com marcadores tipados
   (início de carga, travamento, tela apagou, clique/barulho) e exporte em
   CSV sem dados pessoais, com caixa-preta local: se o PC desligar ou
   travar durante a gravação, a sessão interrompida é recuperada na
