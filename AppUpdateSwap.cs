@@ -403,6 +403,10 @@ internal static class AppUpdateSwap
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            // Chamado em laço por até 90 s: WarnOnce, senão a reversão
+            // acontecia sem registrar que o marcador era ilegível.
+            AppLog.WarnOnce("atualizacao",
+                "Marcador de confirmação da atualização ilegível; aguardando.", ex);
             return false;
         }
     }
