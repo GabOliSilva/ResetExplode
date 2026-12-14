@@ -237,4 +237,17 @@ public sealed class QualityGuardTests
         Assert.Contains("generation != _drivesGeneration", janela);
         Assert.Contains("if (_batteryBusy) return;", janela);
     }
+    [Fact]
+    public void PararApps_CancelaInstalacaoAtual()
+    {
+        // PARAR só marcava a fila e o winget corrente rodava até o
+        // timeout de 30 min com CancellationToken.None.
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string apps = File.ReadAllText(Path.Combine(raiz, "MainWindow.Apps.cs"));
+        Assert.DoesNotContain("InstallAsync(app, CancellationToken.None)", apps);
+        Assert.Contains("_appsCts?.Cancel()", apps);
+        Assert.Contains("catch (OperationCanceledException)", apps);
+        Assert.Contains("_appsCts?.Cancel()",
+            File.ReadAllText(Path.Combine(raiz, "MainWindow.xaml.cs")));
+    }
 }
