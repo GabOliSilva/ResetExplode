@@ -74,14 +74,29 @@ public partial class App : Application
             return;
         }
 
+        // Ajudante da atualização automática: cópia do executável anterior
+        // trocando o arquivo com rollback, sem janela e sem mutex (ele
+        // espera o app fechar). Só o token exato entra; os caminhos vêm
+        // do journal gravado pelo próprio programa, nunca da linha de
+        // comando.
+        if (StartupArgs.IsUpdateHelperRequest(e.Args))
+        {
+            Shutdown(AppUpdateSwap.RunHelper());
+            return;
+        }
+
         // Só o token tipado da lista fechada vira contexto; qualquer outro argumento é ignorado.
         AdminAction? pending = Privilege.ParseRelaunchAction(e.Args);
+        bool updatedNotice = StartupArgs.TryParseUpdatedNotice(
+            e.Args, out string updatedVersion, out string updatedNonce);
+        bool revertedNotice = StartupArgs.TryParseRevertedNotice(
+            e.Args, out string revertedVersion);
 
         bool first;
         try { _single = new Mutex(true, @"Local\ResetExplode.SingleInstance", out first); }
         catch (UnauthorizedAccessException) { first = false; } // criado por outra instância com outro nível de permissão
 
-        if (!first && pending != null && _single != null)
+        if (!first && (pending != null || updatedNotice || revertedNotice) && _single != null)
         {
             // Relançamento elevado: a instância antiga ainda está fechando.
             // Esperar o mutex liberar em vez de sair e deixar o app fechado.
@@ -101,6 +116,8 @@ public partial class App : Application
             return;
         }
         base.OnStartup(e);
-        new MainWindow(pending).Show();
+        new MainWindow(pending,
+            updatedNotice ? (updatedVersion, updatedNonce) : null,
+            revertedNotice ? revertedVersion : null).Show();
     }
 }
