@@ -250,4 +250,22 @@ public sealed class QualityGuardTests
         Assert.Contains("_appsCts?.Cancel()",
             File.ReadAllText(Path.Combine(raiz, "MainWindow.xaml.cs")));
     }
+
+    [Fact]
+    public void Maker_CancelaEntreEtapasEFecharCancela()
+    {
+        // Maker não tinha CTS: fechar a janela deixava pnputil/winget
+        // órfãos e o "instalar todos" não parava entre um chip e outro.
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string maker = File.ReadAllText(Path.Combine(raiz, "MainWindow.Maker.cs"));
+        Assert.DoesNotContain("CancellationToken.None", maker);
+        Assert.Contains("_makerCts = new CancellationTokenSource()", maker);
+        Assert.Contains("cts.Token.ThrowIfCancellationRequested()", maker);
+        Assert.Contains("_makerCts?.Cancel()",
+            File.ReadAllText(Path.Combine(raiz, "MainWindow.xaml.cs")));
+        string drivers = File.ReadAllText(Path.Combine(raiz, "MakerDrivers.cs"));
+        // Redetecção após remoção interrompida roda mesmo cancelado.
+        Assert.Contains("/scan-devices\", CancellationToken.None", drivers);
+        Assert.Contains("await src.CopyToAsync(dst, ct)", drivers);
+    }
 }
