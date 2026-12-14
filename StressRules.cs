@@ -11,6 +11,9 @@ internal static class StressRules
 {
     internal sealed record Input(string? Error, double CpuLimit, double GpuLimit, double Minutes);
 
+    /// <summary>Teto da duração digitada (0 = sem limite): acima disso é erro de digitação, não teste.</summary>
+    internal const double MaxMinutes = 1440;
+
     /// <summary>Limites na cultura do usuário (vírgula decimal no pt-BR); NaN/infinito não passam.</summary>
     internal static Input Validate(string? cpuLimitText, string? gpuLimitText, string? durationText,
                                    bool gpuEnabled, CultureInfo culture)
@@ -22,6 +25,8 @@ internal static class StressRules
             return new Input("Limite da GPU deve estar entre 40 e 100 °C.", 0, 0, 0);
         if (!TryFinite(durationText, culture, out double minutes) || minutes < 0)
             return new Input("Duração inválida.", 0, 0, 0);
+        if (minutes > MaxMinutes)
+            return new Input("Duração máxima de 1440 minutos (24 h); 0 = sem limite.", 0, 0, 0);
         return new Input(null, cpuLimit, gpuLimit, minutes);
     }
 
