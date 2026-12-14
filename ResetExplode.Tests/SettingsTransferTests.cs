@@ -19,6 +19,7 @@ public sealed class SettingsTransferTests
             BatteryAlertsEnabled = true,
             ResourceAlertsEnabled = false,
             SentinelEnabled = true,
+            AutoUpdateEnabled = false,
             OverlayCorner = "BR",
             OverlayScale = 1.5,
             OverlayItems = new List<string> { "gpu_temp", "fps", "desconhecido" },
@@ -70,6 +71,7 @@ public sealed class SettingsTransferTests
         Assert.Contains("\"temaClaro\": true", json);
         Assert.Contains("\"alertasRecurso\": false", json);
         Assert.Contains("\"sentinela\": true", json);
+        Assert.Contains("\"atualizacaoAutomatica\": false", json);
         Assert.Contains("\"overlayItens\"", json);
         foreach (string forbidden in new[]
                  {
@@ -110,6 +112,7 @@ public sealed class SettingsTransferTests
         Assert.False(target.ThermalAlertsEnabled);
         Assert.False(target.ResourceAlertsEnabled);
         Assert.True(target.SentinelEnabled);
+        Assert.False(target.AutoUpdateEnabled);
         Assert.Equal("BR", target.OverlayCorner);
         Assert.Equal(1.5, target.OverlayScale);
         Assert.Equal(new[] { "fps", "gpu_temp" }, target.OverlayItems);
@@ -136,6 +139,16 @@ public sealed class SettingsTransferTests
             .Replace("\"alertasRecurso\": false", "\"alertasRecurso\": \"não\"",
                 StringComparison.Ordinal);
         Assert.False(SettingsTransfer.TryParse(invalido, out _, out _));
+
+        // Atualização automática: arquivo antigo sem o campo vale ligada.
+        string semAtualizacao = SettingsTransfer.Export(Sample())
+            .Replace("\"atualizacaoAutomatica\": false,", "", StringComparison.Ordinal);
+        Assert.True(SettingsTransfer.TryParse(semAtualizacao, out var semCampo, out error), error);
+        Assert.True(semCampo!.AutoUpdateEnabled);
+        string atualizacaoInvalida = SettingsTransfer.Export(Sample())
+            .Replace("\"atualizacaoAutomatica\": false",
+                "\"atualizacaoAutomatica\": \"sim\"", StringComparison.Ordinal);
+        Assert.False(SettingsTransfer.TryParse(atualizacaoInvalida, out _, out _));
 
         // Sentinela é opt-in: arquivo antigo sem o campo vale desligada.
         string semSentinela = SettingsTransfer.Export(Sample())
