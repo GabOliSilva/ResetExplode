@@ -1,18 +1,22 @@
 ﻿# Privacidade — RESET EXPLODE
 
 O RESET EXPLODE **não tem telemetria, conta, anúncios nem coleta de uso**.
-Nada sai do seu PC por iniciativa do programa ao abrir: todo contato de
-rede abaixo acontece quando você clica na ação correspondente ou abre a
+A única consulta que o programa faz ao abrir é a verificação de
+atualização (no máximo uma vez por dia, desligável na página de
+Histórico), que só pergunta ao GitHub qual é a release oficial mais
+recente e não envia dado nenhum do seu PC. Todo outro contato de rede
+abaixo acontece quando você clica na ação correspondente ou abre a
 página daquela função (a tabela diz qual é o gatilho de cada um), e vai
 apenas para o serviço daquela ação.
 
-## Contatos de rede (sob ação sua)
+## Contatos de rede
 
 | Ação | Para onde | O que é enviado |
 |---|---|---|
 | Estimativa de FPS (com chave configurada por você; consultada ao abrir a página de jogos, nunca na abertura do programa) | `howmanyfps.com` | Modelo de CPU e GPU, jogo, resolução, upscaling e a sua chave da API. Respostas ficam em cache local por 7 dias. |
 | Teste de rede | `speed.cloudflare.com`, `www.cloudflare.com`, `1.1.1.1`, `8.8.8.8` e o seu roteador | Tráfego de medição (download/upload), ping para o roteador, para `1.1.1.1` (Cloudflare) e `8.8.8.8` (Google) e uma consulta DNS de `www.cloudflare.com` para medir o tempo de resolução; nenhum dado do PC além do necessário para a conexão. |
 | Verificar/baixar driver de GPU (a verificação começa ao abrir a página de drivers) | `www.nvidia.com`, `gfwsl.geforce.com`, `download.nvidia.com` e seus subdomínios (como `international.download.nvidia.com` e `us.download.nvidia.com`; qualquer outro host é recusado), `www.amd.com`, `drivers.amd.com` | Modelo da GPU na consulta aos sites da NVIDIA/AMD; o download é do instalador oficial, com assinatura conferida antes de abrir. |
+| Atualização do programa (verificação automática ao abrir, no máximo uma vez por dia e desligável; download só com a sua confirmação) | `api.github.com`, `github.com`, `objects.githubusercontent.com`, `release-assets.githubusercontent.com` | Só a consulta da release oficial do fork e, se você confirmar, o download do executável dela (o GitHub redireciona o arquivo para um dos hosts de download listados; qualquer outro host é recusado). Nenhum dado do PC é enviado; o programa se identifica só como aplicativo (User-Agent `ResetExplode`). O executável baixado só substitui o atual depois de conferir o SHA-256 contra o `SHA256SUMS.txt` da release, e a versão anterior fica guardada ao lado (`.anterior`) até a próxima abertura, para voltar sozinha se a nova não abrir. |
 | Baixar o SDK da Corsair (com confirmação) | `api.github.com`, `github.com`, `objects.githubusercontent.com`, `release-assets.githubusercontent.com`, `codeload.github.com` | Consulta da release oficial e download do pacote (o GitHub redireciona o arquivo para um dos hosts de download listados; qualquer outro host é recusado); a DLL só é instalada e carregada com assinatura válida da Corsair, conferida também antes de cada carregamento. |
 | Drivers pelo Windows Update | Serviço Windows Update do próprio Windows (Microsoft) | A busca/instalação é feita pelo serviço do Windows, como na tela de Configurações; o programa só pede a lista de drivers e a instalação dos que você escolher. |
 | Instalar apps / PawnIO / Arduino IDE (Maker) | winget (Microsoft) | O identificador do pacote escolhido; o winget baixa do fabricante e confere o arquivo. Se o winget ainda não existir, um botão abre a Microsoft Store na página do "Instalador de Aplicativo" (`ms-windows-store://`) para você atualizar. |
