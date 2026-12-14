@@ -321,7 +321,12 @@ public partial class MainWindow
                 BtnLightSdk.IsEnabled = true;
                 _focusToRestore.Remove(BtnLightSdk);
                 EnableRestoringFocus(BtnLightConnect);
-                BtnLightConnect.Focus();
+                // Só foca se o foco se perdeu com o botão que sumiu;
+                // quem já navegou para outro lugar não é puxado.
+                if (System.Windows.Input.Keyboard.FocusedElement is null
+                    || ReferenceEquals(
+                        System.Windows.Input.Keyboard.FocusedElement, this))
+                    BtnLightConnect.Focus();
             }
             else
             {
