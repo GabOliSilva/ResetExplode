@@ -181,12 +181,17 @@ clonou):
 dotnet run
 ```
 O app abre sem administrador e só pede elevação, com confirmação, nas ações que precisam.
-Para levar a outro PC: dê dois cliques em `publicar.bat`. Ele gera `..\ResetExplode-dist\` com o executável
+Para levar a outro PC: dê dois cliques em `publicar.bat` (precisa do SDK
+.NET 8 na máquina que gera). Ele gera `..\ResetExplode-dist\` com o executável
 (arquivo único, com o .NET embutido), `LEIA-ME.txt`, `LICENSE.txt`, `THIRD-PARTY-NOTICES.txt`, `PRIVACY.md`, `SECURITY.md` e `SHA256SUMS.txt` — uma
-arquitetura por vez, sem o zip nem o SBOM da release; se a DLL do SDK Corsair (`iCUESDK.x64_2019.dll`) estiver em `Native\`, ela acompanha o pacote x64 e entra no `SHA256SUMS.txt`. Com `publicar.bat x86`, gera `ResetExplode-x86.exe` sem apagar o
-x64 já gerado. No outro PC o programa abre sem instalar nada; o PawnIO
-só é necessário para temperatura e consumo da CPU. Rode de novo após
-cada alteração no código.
+arquitetura por vez, sem o zip nem o SBOM da release; se a DLL do SDK Corsair (`iCUESDK.x64_2019.dll`) estiver em `Native\`, ela acompanha o pacote x64 e entra no `SHA256SUMS.txt`. O pacote novo é gerado e provado numa pasta
+temporária ao lado e só troca pelo anterior no fim (fechando à força o
+executável daquela arquitetura, se estiver aberto): se a geração falhar,
+o pacote anterior fica intacto. Para 32 bits, rode `publicar.bat x86` num
+terminal (argumento não vai no duplo clique); gera `ResetExplode-x86.exe`
+sem apagar o x64 já gerado. No outro PC o programa abre sem instalar
+nada; o PawnIO só é necessário para temperatura e consumo da CPU. Rode
+de novo após cada alteração no código.
 
 ### Publicação (manual e verificável)
 Nada é publicado automaticamente: push na `main` só roda o CI (build, testes e smoke de publicação sem publicar).
@@ -205,12 +210,16 @@ no modo real); para publicar de verdade, o disparo pede a confirmação digitada
 texto "Primeira publicação deste fork" só vale para a primeira release;
 nas seguintes, troque pela descrição da versão).
 Os dois modos só rodam a partir da `main` ou de uma tag da versão. Disparar da `main` atualiza a release `latest`;
-disparar de uma tag de versão (ex.: `v0.17`) cria a release fixa daquela versão.
+disparar de uma tag de versão (ex.: `v0.17`) cria a release fixa daquela versão — a tag precisa
+existir antes do disparo (crie-a no commit certo e envie ao GitHub; o workflow não a cria).
+Depois de publicar de verdade, confira na página da release os seis arquivos, o
+`SHA256SUMS.txt` contra um download de teste e a atestação com `gh attestation verify`.
 
 ## Download
 
-As releases deste fork são publicadas manualmente, por decisão do
-mantenedor, na
+> **Ainda não há release publicada deste fork** (publicação manual, por
+> decisão do mantenedor). Até lá, rode a partir do código ou gere o pacote
+> local com o `publicar.bat` acima. Quando houver, as releases ficam na
 [página de releases do fork](https://github.com/GabOliSilva/ResetExplode/releases),
 com `SHA256SUMS.txt` e SBOM para conferir o download. A release `latest`
 é atualizada quando o workflow é disparado manualmente a partir da `main`
