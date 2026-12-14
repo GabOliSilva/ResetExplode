@@ -16,7 +16,8 @@ internal sealed record ObservationState(
 internal static class ObservationWindow
 {
     internal static ObservationState? Current(
-        IReadOnlyList<PowerExperimentRun> runs, DateTimeOffset now)
+        IReadOnlyList<PowerExperimentRun> runs, DateTimeOffset now,
+        TimeSpan? medianIntervalBefore = null)
     {
         if (PowerExperiment.HasSafetyBlock(runs)) return null;
         PowerExperimentRun? testing = PowerExperiment.LatestByStep(runs).Values
@@ -26,7 +27,8 @@ internal static class ObservationWindow
         if (testing == null) return null;
         PowerExperimentStep? step = PowerExperiment.StepById(testing.StepId);
         if (step == null) return null;
-        DateTimeOffset due = testing.StartedAt + ExperimentOutcomeEvaluator.MinObservation;
+        DateTimeOffset due = testing.StartedAt
+            + ExperimentOutcomeEvaluator.RequiredObservation(medianIntervalBefore);
         TimeSpan remaining = due > now ? due - now : TimeSpan.Zero;
         return new ObservationState(step, testing.StartedAt, due, now >= due, remaining);
     }

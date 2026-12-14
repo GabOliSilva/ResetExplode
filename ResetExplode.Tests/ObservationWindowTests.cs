@@ -68,4 +68,52 @@ public sealed class ObservationWindowTests
         Assert.Contains(result, r => r.Priority == 35);
         Assert.DoesNotContain(result, r => r.Priority == 85);
     }
+
+    [Fact]
+    public void MedianaLonga_PrazoSegueVeredito()
+    {
+        var runs = new[] { Run("tomada", ExperimentOutcome.EmTeste, 49) };
+        var state = ObservationWindow.Current(runs, Now, TimeSpan.FromDays(7));
+        Assert.NotNull(state);
+        Assert.False(state!.Due);
+        var result = RecommendationEngine.Build(
+            Array.Empty<HistoryEvent>(), Now, powerRuns: runs,
+            medianIntervalBefore: TimeSpan.FromDays(7));
+        Assert.DoesNotContain(result, r => r.Priority == 85);
+        Assert.Contains(result, r => r.Priority == 35);
+    }
+
+    [Fact]
+    public void ExperimentoFuturo_NaoSuprimeUrgentes()
+    {
+        HistoryEvent Ev(string title, DateTimeOffset when, string sev = "aviso") =>
+            new(Guid.NewGuid().ToString(), when, "diagnostico", title, "x", sev,
+                new Dictionary<string, double> { ["max24h"] = 4 });
+        var events = new[]
+        {
+            Ev(GuidedDiagnosis.HistoryTitle, Now.AddDays(-1)),
+            Ev("Sessão de sensores interrompida recuperada", Now.AddDays(-1)),
+            Ev("Experimento de energia: tomada", Now.AddDays(30)),
+        };
+        var result = RecommendationEngine.Build(events, Now);
+        Assert.Contains(result, r => r.Priority == 90);
+        Assert.Contains(result, r => r.Priority == 88);
+    }
+
+    [Fact]
+    public void ExperimentoPassado_SuprimeUrgentes()
+    {
+        HistoryEvent Ev(string title, DateTimeOffset when) =>
+            new(Guid.NewGuid().ToString(), when, "diagnostico", title, "x", "aviso",
+                new Dictionary<string, double> { ["max24h"] = 4 });
+        var events = new[]
+        {
+            Ev(GuidedDiagnosis.HistoryTitle, Now.AddDays(-2)),
+            Ev("Sessão de sensores interrompida recuperada", Now.AddDays(-2)),
+            Ev("Experimento de energia: tomada", Now.AddDays(-1)),
+        };
+        var result = RecommendationEngine.Build(events, Now);
+        Assert.DoesNotContain(result, r => r.Priority == 90);
+        Assert.DoesNotContain(result, r => r.Priority == 88);
+    }
 }

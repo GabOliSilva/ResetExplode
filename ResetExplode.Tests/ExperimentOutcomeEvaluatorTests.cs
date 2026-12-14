@@ -78,4 +78,28 @@ public sealed class ExperimentOutcomeEvaluatorTests
         Assert.True(GuidedDiagnosis.ShouldRecordHistory(
             Array.Empty<HistoryEvent>(), "quadro A", Start));
     }
+
+    [Fact]
+    public void SemBaseAnterior_NaoAfirmaMelhora()
+    {
+        OutcomeVerdict zero = ExperimentOutcomeEvaluator.Evaluate(
+            Run(), new List<WindowsEventSample>(), Start.AddHours(49));
+        Assert.Equal("sem-base", zero.Direction);
+        Assert.Contains("sem base", zero.Text);
+        OutcomeVerdict one = ExperimentOutcomeEvaluator.Evaluate(
+            Run(), new List<WindowsEventSample> { Cut(Start.AddHours(-10)) },
+            Start.AddHours(49));
+        Assert.Equal("sem-base", one.Direction);
+    }
+
+    [Fact]
+    public void PrazoExigido_MaiorEntre48hEMediana()
+    {
+        Assert.Equal(TimeSpan.FromHours(48),
+            ExperimentOutcomeEvaluator.RequiredObservation(null));
+        Assert.Equal(TimeSpan.FromHours(48),
+            ExperimentOutcomeEvaluator.RequiredObservation(TimeSpan.FromHours(6)));
+        Assert.Equal(TimeSpan.FromDays(7),
+            ExperimentOutcomeEvaluator.RequiredObservation(TimeSpan.FromDays(7)));
+    }
 }
