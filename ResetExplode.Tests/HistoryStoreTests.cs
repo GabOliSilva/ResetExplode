@@ -106,4 +106,15 @@ public sealed class HistoryStoreTests : IDisposable
     {
         if (Directory.Exists(_folder)) Directory.Delete(_folder, recursive: true);
     }
+
+    [Fact]
+    public void Append_InstanteFuturoEhLimitadoAoAgora()
+    {
+        DateTimeOffset now = new(2026, 12, 14, 12, 0, 0, TimeSpan.Zero);
+        Assert.Equal(now, HistoryStore.ClampTimestamp(now.AddDays(30), now));
+        Assert.Equal(now.AddMinutes(4),
+            HistoryStore.ClampTimestamp(now.AddMinutes(4), now));
+        Assert.Equal(now.AddDays(-1),
+            HistoryStore.ClampTimestamp(now.AddDays(-1), now));
+    }
 }
