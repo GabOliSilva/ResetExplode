@@ -1,22 +1,26 @@
 ﻿# Recomeço — fundação profissional
 
-> **Estado atual (2026-12-14):** entregas até o PR #441 integradas com CI
+> **Estado atual (2026-12-14):** entregas até o PR #451 integradas com CI
 > verde (build-test + smoke-publish); sem release publicada.
-> PRs #436–#441 (este checkpoint): smoke headless `--resumo-historico`
-> dos binários publicados no CI e na publicação; apresentações puras
-> sem NaN/infinito nem percentual absurdo (bench de CPU, OC, Otimiza,
-> gargalo, stress, shell, RT e resultados); botão de recomendação com
-> nome acessível contextual; prontidão de evidência de tela azul
-> somente leitura (despejo, reinício automático, paginação e
-> minidespejos, sem caminho nem causa afirmada) no diagnóstico guiado
-> e no pacote de suporte.
-> Próximas frentes: publicação draft-first com conferência de
-> digest/tamanho, reconferência de documentos/SBOM contra a fonte no
-> job release, atestação só de assets recebidos, publicar.bat em
-> staging, forense de suspensão/despertar e integridade do relógio;
-> pendências de Gabriel seguem não bloqueantes (checks no PC,
-> consentimento Linear, segurança do repositório, termos dos
-> drivers, destino do .NET 8, primeira publicação manual).
+> PRs #443–#451 (este checkpoint): apresentações sem NaN/infinito/
+> negativo (FiniteText); mensagem crua de exceção fora da tela e do
+> relatório, com valor rotulado sensível omitido no log; literal WQL
+> escapado e chave de classe do driver validada; foco preservado nos
+> botões de disco; ping cancelável com registro de falha de ICMP;
+> forense de suspensão/despertar (pareamento, corte após acordar,
+> suspensão sem despertar/interrompida, desligamento limpo 6006) e
+> integridade do relógio (Kernel-General 1, salto explicado pelo sono
+> não acusa, evento futuro contado); reconferência de documentos,
+> notas e SBOM contra a fonte do commit no job release/simulação;
+> salto de relógio na sessão de sensores e histórico sem instante
+> futuro; release da tag draft-first com digest/tamanho/estado dos
+> assets recebidos conferidos antes de publicar (latest idem ao final).
+> Próximas frentes: latest via candidato draft, atestação só de assets
+> recebidos entre preparar/finalizar, publicar.bat em staging com
+> rollback, fonte do despertar por categoria; pendências de Gabriel
+> seguem não bloqueantes (checks no PC, consentimento Linear,
+> segurança do repositório, termos dos drivers, destino do .NET 8,
+> primeira publicação manual).
 > Produto 77–79 (PRs #408, #410–#411): sessão de sensores v2 — clocks
 > CPU/GPU, ventoinha da GPU (rpm/comando), ventoinhas da placa-mãe sem
 > rótulo inventado e RAM no CSV/diário com leitura de arquivos v1;
