@@ -137,11 +137,27 @@ public sealed class GpuSpecDbTests
     [Fact]
     public void ArchFeatures_CobreAsArquiteturasDoBanco()
     {
-        foreach (var arch in new[] { "Blackwell", "Ada Lovelace", "Ampere", "RDNA 4", "RDNA 3", "RDNA 2", "RDNA", "GCN 5", "GCN 4" })
+        foreach (var arch in new[] { "Blackwell", "Ada Lovelace", "Ampere", "Turing", "Pascal", "Maxwell", "Alchemist", "RDNA 4", "RDNA 3", "RDNA 2", "RDNA", "GCN 5", "GCN 4" })
         {
             Assert.True(GpuSpecDb.ArchFeatures.TryGetValue(arch, out var features), arch);
             Assert.False(string.IsNullOrWhiteSpace(features));
         }
+    }
+
+    [Theory]
+    [InlineData("10DE", "13C2", "NVIDIA GeForce GTX 970", 1664)]
+    [InlineData("10DE", "1B81", "NVIDIA GeForce GTX 1070", 1920)]
+    [InlineData("10DE", "1C82", "NVIDIA GeForce GTX 1050 Ti", 768)]
+    [InlineData("10DE", "2182", "NVIDIA GeForce GTX 1660 Ti", 1536)]
+    [InlineData("10DE", "1F08", "NVIDIA GeForce RTX 2060", 1920)]
+    [InlineData("10DE", "2584", "NVIDIA GeForce RTX 3050", 2560)]
+    [InlineData("8086", "56A0", "Intel Arc A770", 4096)]
+    [InlineData("8086", "56A5", "Intel Arc A380", 1024)]
+    public void Find_NvidiaEIntelAntigas(string vendor, string device, string name, int shaders)
+    {
+        var spec = GpuSpecDb.Find(vendor, device, name);
+        Assert.NotNull(spec);
+        Assert.Equal(shaders, spec!.Shaders);
     }
 
     [Theory]
