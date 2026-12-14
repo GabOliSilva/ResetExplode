@@ -582,7 +582,10 @@ public partial class MainWindow
         OcStatus.Text = OcPresentation.CompletedText(DateTime.Now - start, culture);
         OcVerdict.Text = OcPresentation.VerdictTitle(flag4);
         OcVerdictWhy.Text = OcPresentation.VerdictWhy(flag4, duration, fail, culture);
-        OcVerdictCard.Background = (flag4 ? Card : Fg);
+        // Aprovado: vidro do estilo (limpa o fundo local); reprovado:
+        // cartão invertido, como antes.
+        if (flag4) OcVerdictCard.ClearValue(Border.BackgroundProperty);
+        else OcVerdictCard.Background = Fg;
         TextBlock ocVerdict = OcVerdict;
         Brush foreground = (OcVerdictWhy.Foreground = (flag4 ? Fg : Ink));
         ocVerdict.Foreground = foreground;
