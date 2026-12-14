@@ -418,6 +418,22 @@ public sealed class DistributionTests
     }
 
     [Fact]
+    public void NovidadesDaVersaoAtual_ExplicamPrimeiraPublicacaoDoFork()
+    {
+        // As notas da release são só a seção atual: sem este bloco quem
+        // baixa não sabe que é o fork, de quem é o original, por que o
+        // SmartScreen avisa nem como conferir hash/SBOM/atestação.
+        string novidades = Ler("NOVIDADES.md");
+        string atual = novidades.Split("## Novidades da v")[1];
+        foreach (string marcador in new[]
+        {
+            "Primeira publicação deste fork", "Gustavo", "SmartScreen",
+            "SHA256SUMS.txt", "sbom.spdx.json", "PawnIO", "experimental",
+        })
+            Assert.Contains(marcador, atual);
+    }
+
+    [Fact]
     public void Hashes_ConjuntoExatoEmScriptTestavel()
     {
         // Reconferência antiga só olhava linhas presentes: apagar uma
