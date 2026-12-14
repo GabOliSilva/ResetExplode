@@ -1,4 +1,4 @@
-﻿using System.Management;
+using System.Management;
 using System.Globalization;
 
 namespace ResetExplode;
@@ -62,24 +62,27 @@ public sealed class StressTester : IDisposable
 
     /// <summary>True só quando todas as threads encerraram. False =
     /// ainda parando: quem chama não pode declarar "parado" nem
-    /// liberar um novo teste; tente de novo no próximo tick.</summary>
+    /// liberar um novo teste; tente de novo no próximo tick.
+    /// NÃO bloqueia: quem chama é a thread da janela (botão, tick de
+    /// 1 s, fechamento) e Join sequencial por thread congelava a
+    /// janela por até nº de threads × 2 s a cada tentativa. Cancela
+    /// e sonda; o tick repete a sondagem até liberar.</summary>
     public bool Stop()
     {
         if (_cts == null) return true;
         _cts.Cancel();
-        bool allJoined = true;
-        foreach (var t in _threads) allJoined &= t.Join(2000);
-        if (!allJoined)
+        if (_threads.Any(t => t.IsAlive))
         {
             // Thread viva com handle perdido rodaria em paralelo com o
             // próximo Start: mantém o estado "parando" e recusa reiniciar.
-            AppLog.Warn("stress", "Threads de stress não encerraram no prazo; aguardando antes de liberar.");
+            AppLog.WarnOnce("stress", "Threads de stress ainda encerrando; aguardando antes de liberar.");
             return false;
         }
         _threads.Clear();
         _cts.Dispose();
         _cts = null;
-        GC.Collect();
+        // Sem GC.Collect aqui: coleta completa na thread da janela
+        // travava a interface ao parar; a RAM volta pelo GC normal.
         return true;
     }
 
@@ -151,12 +154,13 @@ public sealed class StressTester : IDisposable
                 long pattern = unchecked((long)(pass * 0x9E3779B97F4A7C15UL));
                 foreach (var c in chunks)
                 {
-                    FillPattern(c, pattern);
-                    if (token.IsCancellationRequested) return;
+                    // Bloco de 128 MiB sem checar o token atrasava a
+                    // parada (sob paging, segundos): checa por fatias.
+                    if (!FillPattern(c, pattern, token)) return;
                 }
                 foreach (var c in chunks)
                 {
-                    long errs = CountPatternErrors(c, pattern);
+                    long errs = CountPatternErrors(c, pattern, token);
                     if (errs > 0) Interlocked.Add(ref _memErrors, errs);
                     if (token.IsCancellationRequested) return;
                 }
@@ -203,16 +207,32 @@ public sealed class StressTester : IDisposable
     internal static long RamBlockCount(long totalBytes) =>
         totalBytes <= 0 ? 0 : totalBytes / (128L << 20);
 
-    internal static void FillPattern(long[] chunk, long pattern)
+    internal static void FillPattern(long[] chunk, long pattern) =>
+        FillPattern(chunk, pattern, CancellationToken.None);
+
+    /// <summary>Preenche checando o cancelamento a cada ~1 M de
+    /// elementos; false = cancelado no meio (bloco parcial).</summary>
+    internal static bool FillPattern(long[] chunk, long pattern, CancellationToken token)
     {
-        for (int i = 0; i < chunk.Length; i++) chunk[i] = pattern ^ i;
+        for (int i = 0; i < chunk.Length; i++)
+        {
+            if ((i & 0xFFFFF) == 0 && token.IsCancellationRequested) return false;
+            chunk[i] = pattern ^ i;
+        }
+        return true;
     }
 
-    internal static long CountPatternErrors(long[] chunk, long pattern)
+    internal static long CountPatternErrors(long[] chunk, long pattern) =>
+        CountPatternErrors(chunk, pattern, CancellationToken.None);
+
+    internal static long CountPatternErrors(long[] chunk, long pattern, CancellationToken token)
     {
         long errs = 0;
         for (int i = 0; i < chunk.Length; i++)
+        {
+            if ((i & 0xFFFFF) == 0 && token.IsCancellationRequested) break;
             if (chunk[i] != (pattern ^ i)) errs++;
+        }
         return errs;
     }
 }
