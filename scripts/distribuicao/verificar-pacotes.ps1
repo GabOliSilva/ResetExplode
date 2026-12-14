@@ -4,6 +4,7 @@
 # fixtures (testar-verificar-pacotes.ps1). Hashes ficam no hashes.ps1.
 param(
   [Parameter(Mandatory = $true)][string]$Versao,
+  [string]$Sha = "",
   [string]$Raiz = ".",
   [int]$MinDrivers = 41,
   # Fixture com PE falso não tem FileVersion: só os testes usam isto.
@@ -135,5 +136,39 @@ if ($idsArquivos.Count -ne $MinDrivers -or -not $temRuntime -or -not $raizOk -or
     $refsQuebradas.Count -gt 0) {
   Falhar "SBOM invalido" "sbom.spdx.json sem drivers embutidos, sem runtime, sem SPDX-2.3, com SPDXID duplicado, checksum/campo invalido ($($checksumsRuins -join ', ')), namespace divergente, sem pacote-raiz ou com relacao quebrada"
 }
-Write-Host "Pacotes, arquiteturas, versoes e SBOM conferidos."
+# Notas da release: são atestadas e viram o corpo da release, mas nunca
+# eram lidas aqui — notas vazias, de outra versão/commit ou sem a seção
+# da versão passavam. Cabeçalho exato do montar-pacotes.ps1.
+$notasCaminho = Caminho "NOTAS-RELEASE.md"
+if (-not (Test-Path $notasCaminho) -or (Get-Item $notasCaminho).Length -eq 0) {
+  Falhar "Notas ausentes ou vazias" "NOTAS-RELEASE.md nao encontrado ou vazio"
+}
+$notas = Get-Content $notasCaminho -Raw
+$linhasNotas = $notas -split "`n"
+$curta = ($Versao -split '\.')[0..1] -join '.'
+if ($linhasNotas[0].Trim() -notmatch "^Versao $([regex]::Escape($Versao)) - commit [0-9a-f]{40}$") {
+  Falhar "Notas divergentes" "cabecalho das notas nao e da versao $Versao com commit"
+}
+if ($Sha -and $linhasNotas[0].Trim() -ne "Versao $Versao - commit $Sha") {
+  Falhar "Notas divergentes" "commit das notas difere do commit conferido"
+}
+$tituloSecao = "## Novidades da v$curta"
+$indiceSecao = -1
+for ($i = 0; $i -lt $linhasNotas.Count; $i++) {
+  if ($linhasNotas[$i].Trim() -eq $tituloSecao) { $indiceSecao = $i; break }
+}
+$corpoSecao = if ($indiceSecao -ge 0) {
+  ($linhasNotas[($indiceSecao + 1)..($linhasNotas.Count - 1)] -join "`n").Trim()
+} else { "" }
+if ($indiceSecao -lt 0 -or $corpoSecao.Length -eq 0) {
+  Falhar "Notas divergentes" "secao '$tituloSecao' ausente ou vazia nas notas"
+}
+# Documentos avulsos ao lado dos zips também não podem estar vazios.
+foreach ($doc in @("dist/LEIA-ME.txt", "dist/LICENSE.txt",
+    "dist/THIRD-PARTY-NOTICES.txt", "dist/PRIVACY.md", "dist/SECURITY.md")) {
+  if (-not (Test-Path (Caminho $doc)) -or (Get-Item (Caminho $doc)).Length -eq 0) {
+    Falhar "Documento ausente ou vazio" "$doc nao encontrado ou vazio"
+  }
+}
+Write-Host "Pacotes, arquiteturas, versoes, SBOM e notas conferidos."
 exit 0
