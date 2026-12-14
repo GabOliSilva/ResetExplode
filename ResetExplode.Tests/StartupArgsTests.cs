@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -32,6 +32,40 @@ public sealed class StartupArgsTests
             new[] { "--resumo-historico", "--versao" }, out _));
         Assert.False(StartupArgs.TryParseHeadlessReport(
             new[] { "--RESUMO-HISTORICO", "a.txt" }, out _));
+    }
+
+    [Fact]
+    public void Atualizacao_TokensEmListaFechada()
+    {
+        Assert.True(StartupArgs.IsUpdateHelperRequest(
+            new[] { "--aplicar-atualizacao" }));
+        Assert.False(StartupArgs.IsUpdateHelperRequest(
+            new[] { "--aplicar-atualizacao", @"C:\temp\x.exe" }));
+        Assert.False(StartupArgs.IsUpdateHelperRequest(
+            new[] { "--APLICAR-ATUALIZACAO" }));
+
+        string nonce = new string('a', 32);
+        Assert.True(StartupArgs.TryParseUpdatedNotice(
+            new[] { "--apos-atualizacao=0.18.0:" + nonce },
+            out string version, out string parsedNonce));
+        Assert.Equal("0.18.0", version);
+        Assert.Equal(nonce, parsedNonce);
+        Assert.False(StartupArgs.TryParseUpdatedNotice(
+            new[] { "--apos-atualizacao=0.18:" + nonce }, out _, out _));
+        Assert.False(StartupArgs.TryParseUpdatedNotice(
+            new[] { "--apos-atualizacao=0.18.0:curto" }, out _, out _));
+        Assert.False(StartupArgs.TryParseUpdatedNotice(
+            new[] { "--apos-atualizacao=0.18.0:" + new string('A', 32) },
+            out _, out _));
+        Assert.False(StartupArgs.TryParseUpdatedNotice(
+            new[] { "--apos-atualizacao=0.18.0:" + nonce, "extra" },
+            out _, out _));
+
+        Assert.True(StartupArgs.TryParseRevertedNotice(
+            new[] { "--apos-reversao=0.18.0" }, out string reverted));
+        Assert.Equal("0.18.0", reverted);
+        Assert.False(StartupArgs.TryParseRevertedNotice(
+            new[] { "--apos-reversao=latest" }, out _));
     }
 
     [Fact]

@@ -23,6 +23,16 @@
   `SHA256SUMS.txt` e `sbom.spdx.json` são downloads separados da mesma
   release, para conferir o que você baixou.
 
+**Atualização automática, sem script**
+- O programa confere a release oficial no máximo uma vez por dia ao
+  abrir (desligável na página de Histórico), avisa se houver versão
+  nova e, com a sua confirmação, baixa o executável, confere o SHA-256
+  contra o `SHA256SUMS.txt`, substitui o arquivo e reabre sozinho.
+  Configurações e histórico são mantidos; se a versão nova não abrir, a
+  anterior volta automaticamente. Nunca pede administrador para
+  atualizar. Vale a partir desta primeira publicação: as próximas
+  versões chegam sozinhas.
+
 **Diagnóstico de desligamento mais completo**
 - O diagnóstico guiado agora diz também a categoria de quem acordou o
   PC (botão, timer/tarefa, rede, dispositivo, tampa), sem expor nome de

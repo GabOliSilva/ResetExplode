@@ -228,6 +228,19 @@ da tag (ex.: `v0.17`) é o arquivo histórico daquela versão, sem correção
 retroativa — prefira sempre a mais recente e confira o hash contra o
 `SHA256SUMS.txt` da mesma release que você baixou.
 
+Depois da primeira instalação, você não precisa baixar nada à mão: o
+programa confere a release oficial no máximo uma vez por dia ao abrir
+(desligável na página de Histórico), avisa se houver versão nova e, com
+a sua confirmação, baixa o executável, confere o SHA-256 contra o
+`SHA256SUMS.txt`, substitui o arquivo e reabre sozinho — configurações e
+histórico ficam em `%AppData%\ResetExplode`. Se a versão nova não abrir,
+a anterior volta automaticamente (ela fica guardada como `.anterior` ao
+lado do executável até a próxima abertura). A atualização nunca pede
+administrador: se o programa estiver elevado ou numa pasta sem escrita,
+ele explica e aponta o download manual. Os documentos (LEIA-ME, LICENSE,
+PRIVACY, SECURITY) seguem os da instalação original; só o executável é
+trocado.
+
 Os arquivos de cada release são:
 
 | Arquivo | Para quem |

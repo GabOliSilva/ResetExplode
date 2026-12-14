@@ -90,9 +90,13 @@ public partial class MainWindow : Window
     private readonly AdminAction? _pendingAdminAction;
     private bool _tickFalhou;
 
-    public MainWindow(AdminAction? pendingAdminAction = null)
+    public MainWindow(AdminAction? pendingAdminAction = null,
+        (string Version, string Nonce)? updatedNotice = null,
+        string? revertedVersion = null)
     {
         _pendingAdminAction = pendingAdminAction;
+        _updatedNotice = updatedNotice;
+        _revertedVersion = revertedVersion;
         InitializeComponent();
         // Versão da lateral vem da assembly (csproj), nunca hardcoded no
         // XAML: bump de versão não pode divergir da tela em silêncio.
@@ -127,6 +131,7 @@ public partial class MainWindow : Window
                     "Nenhuma alteração foi feita automaticamente: repita a ação para continuar.",
                     "RESET EXPLODE", MessageBoxButton.OK, MessageBoxImage.Information);
             TryAutoArmSentinel();
+            InitUpdateOnLoaded();
             try { await LoadHardwareAsync(); }
             catch (Exception ex) { AppLog.Error("abertura", "Falha ao carregar o hardware; a janela continua aberta.", ex); }
         };
@@ -189,6 +194,7 @@ public partial class MainWindow : Window
             _gameFetch?.Cancel(); _launchCts?.Cancel();
             _gpuBench?.Cancel(); _rtBench?.Cancel(); _appsCts?.Cancel();
             _makerCts?.Cancel(); _steamCts?.Cancel(); _optCts?.Cancel();
+            _updateCts?.Cancel();
             _overlay?.Close();
             _toast?.Close();
             _frames.Dispose();

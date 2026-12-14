@@ -47,3 +47,20 @@ SHA-256 do arquivo baixado (`Get-FileHash .\ResetExplode.exe` ou `Get-FileHash .
 ## Privacidade
 
 Sem telemetria nem conta: os contatos de rede e os dados locais estão inventariados em [PRIVACY.md](PRIVACY.md).
+
+## Atualização automática
+
+O programa pode conferir a release oficial deste fork no GitHub (no
+máximo uma vez por dia ao abrir, desligável) e, só com confirmação do
+usuário, baixar o executável novo conferindo o SHA-256 contra o
+`SHA256SUMS.txt` da release antes de substituir o atual, com volta
+automática à versão anterior se a nova não abrir. Ele nunca baixa da
+branch `main`, nunca atualiza elevado e nunca pede administrador só
+para atualizar.
+
+Limite honesto: o binário não tem assinatura digital paga (custo zero do
+projeto), então o SHA-256 prova integridade contra o que a release
+declara, e a origem é a conta oficial do fork no GitHub via HTTPS — não
+é uma assinatura criptográfica do mantenedor. Quem desconfiar pode
+desligar a verificação automática e conferir o download manualmente
+contra o `SHA256SUMS.txt` e a atestação de proveniência.

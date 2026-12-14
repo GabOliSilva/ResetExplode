@@ -29,6 +29,7 @@ public partial class MainWindow
         ChkBatteryAlerts.IsChecked = _settings.BatteryAlertsEnabled;
         ChkResourceAlerts.IsChecked = _settings.ResourceAlertsEnabled;
         ChkSentinel.IsChecked = _settings.SentinelEnabled;
+        ChkAutoUpdate.IsChecked = _settings.AutoUpdateEnabled;
         HistorySummary.Text = HistoryPresentation.Summary(
             all.Count, shown.Count, _historyCategory, History.LoadWarningSafe);
         HealthTrendResult trend = HealthTrend.Build(all, DateTimeOffset.UtcNow);

@@ -57,6 +57,15 @@ OBSERVAÇÕES
   insiste sozinho.
 - Placas NVIDIA mostram mais detalhes (VBIOS, limites de energia, CUDA).
 - Configurações e histórico ficam em %AppData%\ResetExplode (não vão junto com o .exe).
+- Atualização sem script: o programa confere a release oficial no
+  máximo uma vez por dia ao abrir (desligável na página de Histórico),
+  avisa se houver versão nova e, com a sua confirmação, baixa, confere
+  o SHA-256, substitui o executável e reabre sozinho. Se a versão nova
+  não abrir, a anterior volta automaticamente; ela fica guardada como
+  ResetExplode.exe.anterior ao lado do executável até a próxima
+  abertura (resgate manual: feche o programa, apague o
+  ResetExplode.exe e renomeie o .anterior de volta). Nunca pede
+  administrador para atualizar.
 - Use os stress tests com o limite de temperatura ligado e boa ventilação.
 - Programa de código aberto (licença MIT, arquivo LICENSE.txt no pacote),
   criado originalmente por Gustavo; este pacote é do fork de modernização
