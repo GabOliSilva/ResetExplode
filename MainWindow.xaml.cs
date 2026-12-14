@@ -40,6 +40,7 @@ public partial class MainWindow : Window
     private double _tempLimit = 90;
     private float _stressMaxTemp;
     private readonly StressSupervisor _stressSupervisor = new();
+    private readonly StressWatchdog _stressWatchdog = new();
     private bool _stressRamPartialWarned;
     private bool _stressRamThisRun;
     private string? _stressStopPendingReason;
@@ -151,7 +152,7 @@ public partial class MainWindow : Window
             // por um instante e aparecia como engasgo no 1% low do benchmark.
             // A supervisão do stress NÃO pausa junto: sem leitura nova,
             // a temperatura conta como ausência e a carência aborta.
-            if (_gpuBenchActive) { SuperviseStressGuarded(sensorsPaused: true); return; }
+            if (_gpuBenchActive) { SuperviseStressGuarded(sensorsPaused: true); _stressWatchdog.Heartbeat(); return; }
             try { _monitor.Refresh(); _sensorRefreshFailed = false; }
             catch (Exception ex)
             {
@@ -167,6 +168,7 @@ public partial class MainWindow : Window
             // Segurança antes do cosmético: exceção no painel não pode
             // desligar a parada térmica/duração.
             SuperviseStressGuarded(sensorsPaused: false);
+            _stressWatchdog.Heartbeat();
             UpdateStressPanel();
             UpdateThermalAlerts();
             UpdateFanAlerts();
@@ -206,6 +208,7 @@ public partial class MainWindow : Window
             // Fechar cancela tudo: continuação de tarefa longa não pode
             // escrever na janela fechada nem gravar histórico depois.
             _timer.Stop(); _overlayTimer?.Stop();
+            _stressWatchdog.Dispose();
             CloseSessionJournalCleanly();
             _benchTimer?.Stop(); _usbDebounce?.Stop();
             _stress.Stop(); _burn.Stop();
@@ -2150,6 +2153,9 @@ public partial class MainWindow : Window
                 _gpuTempLimit, CultureInfo.CurrentCulture);
         }
 
+        // Watchdog fora da janela: se o tick travar, a carga para
+        // mesmo sem supervisão térmica rodando.
+        _stressWatchdog.Arm(() => { _stress.SignalStop(); _burn.SignalStop(); });
         SetStressControls(running: true);
         SetStatus("Rodando", alert: false);
         UpdateStressHardware();
@@ -2188,7 +2194,8 @@ public partial class MainWindow : Window
                 Log("Parando o stress test: aguardando as threads encerrarem…");
             return;
         }
-        reason = _stressStopPendingReason ?? reason;
+        _stressWatchdog.Disarm();
+        reason = _stressStopPendingReason ?? _stressWatchdog.TakePendingReason() ?? reason;
         _stressStopPendingReason = null;
         // Snapshot depois da parada confirmada (erros do desligamento
         // contam) e só da RAM desta execução: contador velho não
@@ -2298,6 +2305,8 @@ public partial class MainWindow : Window
     /// sensor congelado abaixo do limite não segura o teste.</summary>
     private void SuperviseStress(bool sensorsPaused)
     {
+        string? watchdogReason = _stressWatchdog.TakePendingReason();
+        if (watchdogReason != null) _stressStopPendingReason ??= watchdogReason;
         if (!TestRunning && _stressStopPendingReason == null) return;
         bool stale = sensorsPaused || _sensorRefreshFailed;
         long now = Stopwatch.GetTimestamp();

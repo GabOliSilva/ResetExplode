@@ -6,7 +6,7 @@ namespace ResetExplode;
 /// <summary>Gera carga sintética de CPU (todos os threads) e/ou RAM (escrita + verificação).</summary>
 public sealed class StressTester : IDisposable
 {
-    private CancellationTokenSource? _cts;
+    private volatile CancellationTokenSource? _cts;
     private readonly List<Thread> _threads = new();
     private long _memErrors;
     private long _memPasses;
@@ -84,6 +84,16 @@ public sealed class StressTester : IDisposable
         // Sem GC.Collect aqui: coleta completa na thread da janela
         // travava a interface ao parar; a RAM volta pelo GC normal.
         return true;
+    }
+
+    /// <summary>Sinaliza a parada de qualquer thread (watchdog):
+    /// só cancela o token, sem enumerar threads nem descartar nada —
+    /// a finalização continua sendo do Stop() na thread da janela.
+    /// Idempotente e seguro concorrendo com Stop().</summary>
+    public void SignalStop()
+    {
+        try { _cts?.Cancel(); }
+        catch (ObjectDisposedException) { /* Stop() já descartou */ }
     }
 
     public void Dispose() => Stop();
