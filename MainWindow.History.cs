@@ -28,6 +28,7 @@ public partial class MainWindow
         ChkThermalAlerts.IsChecked = _settings.ThermalAlertsEnabled;
         ChkBatteryAlerts.IsChecked = _settings.BatteryAlertsEnabled;
         ChkResourceAlerts.IsChecked = _settings.ResourceAlertsEnabled;
+        ChkSentinel.IsChecked = _settings.SentinelEnabled;
         HistorySummary.Text = HistoryPresentation.Summary(
             all.Count, shown.Count, _historyCategory, History.LoadWarningSafe);
         HealthTrendResult trend = HealthTrend.Build(all, DateTimeOffset.UtcNow);
@@ -334,9 +335,41 @@ public partial class MainWindow
         if (!_settings.ResourceAlertsEnabled) _resourceAlerts.Reset();
     }
 
+    private void Sentinel_Changed(object sender, RoutedEventArgs e)
+    {
+        _settings.SentinelEnabled = ChkSentinel.IsChecked == true;
+        _settings.Save();
+        if (_settings.SentinelEnabled) TryAutoArmSentinel();
+        else if (_session.IsRecording)
+            SessionStatus.Text = "Sentinela desligada; a gravação atual segue até parar ou encher.";
+    }
+
+    /// <summary>
+    /// Sentinela opt-in: ao abrir (ou ao ligar o interruptor), arma a
+    /// caixa-preta sozinha — exceto se houver sessão recuperada aguardando
+    /// exportação, que nunca é apagada por cima.
+    /// </summary>
+    private void TryAutoArmSentinel()
+    {
+        CheckRecoveredSession();
+        bool recoveredPending = _session.Samples.Count > 0;
+        if (!SentinelRules.ShouldAutoArm(
+                _settings.SentinelEnabled, _session.IsRecording, recoveredPending))
+        {
+            if (_settings.SentinelEnabled && recoveredPending && !_session.IsRecording)
+                SessionStatus.Text +=
+                    " Sentinela aguardando: exporte a sessão recuperada e inicie a gravação.";
+            return;
+        }
+        StartSession(automatic: true);
+    }
+
     // ---------------- gravação de sessão de sensores ----------------
 
-    private void BtnSessionStart_Click(object sender, RoutedEventArgs e)
+    private void BtnSessionStart_Click(object sender, RoutedEventArgs e) =>
+        StartSession(automatic: false);
+
+    private void StartSession(bool automatic)
     {
         DateTimeOffset now = DateTimeOffset.Now;
         _session.Start(now);
@@ -349,10 +382,15 @@ public partial class MainWindow
         {
             Directory.CreateDirectory(AppSettings.Folder);
             File.WriteAllText(JournalPath, SessionJournal.StartLine(id, now) + "\n");
-            if (File.Exists(RecoveredJournalPath)) File.Delete(RecoveredJournalPath);
+            // Armar automático nunca apaga evidência recuperada; início
+            // manual é decisão da pessoa e limpa a recuperada antiga.
+            if (!automatic && File.Exists(RecoveredJournalPath))
+                File.Delete(RecoveredJournalPath);
         });
         UpdateSessionButtons();
-        SessionStatus.Text = "Gravando sessão de sensores… use MARCADOR quando algo acontecer.";
+        SessionStatus.Text = automatic
+            ? "Sentinela gravando sessão de sensores (caixa-preta automática)… use MARCADOR quando algo acontecer."
+            : "Gravando sessão de sensores… use MARCADOR quando algo acontecer.";
         AnnounceTerminal(SessionStatus.Text);
     }
 
@@ -395,7 +433,10 @@ public partial class MainWindow
         SessionMarkerCorrelation.DescribeSummary(
             SessionMarkerCorrelation.Correlate(_session.Samples, _session.Markers));
 
-    private void BtnSessionStop_Click(object sender, RoutedEventArgs e)
+    private void BtnSessionStop_Click(object sender, RoutedEventArgs e) =>
+        StopSession(rearmSentinel: false);
+
+    private void StopSession(bool rearmSentinel)
     {
         SessionSummary summary = _session.Stop(DateTimeOffset.Now);
         DateTimeOffset stoppedAt = DateTimeOffset.Now;
@@ -436,6 +477,36 @@ public partial class MainWindow
             SensorSessionRecorder.Describe(summary) + " " +
             SessionEpisodeAnalysis.Describe(episode) +
             (correlation.Length > 0 ? " " + correlation : ""), "info", metrics);
+        if (rearmSentinel && _settings.SentinelEnabled) RotateSentinelCsv();
+    }
+
+    /// <summary>
+    /// Janela da sentinela cheia (2 h): guarda o CSV na pasta do programa
+    /// (mantém os últimos 5, só apaga o próprio formato), rearma a
+    /// caixa-preta e avisa. Falha ao guardar não impede o rearme: o
+    /// diário da nova janela continua sendo a proteção principal.
+    /// </summary>
+    private void RotateSentinelCsv()
+    {
+        try
+        {
+            Directory.CreateDirectory(AppSettings.Folder);
+            string name = SentinelRules.RotatedFileName(DateTimeOffset.Now);
+            File.WriteAllText(Path.Combine(AppSettings.Folder, name), _session.ToCsv());
+            foreach (string prune in SentinelRules.FilesToPrune(
+                         Directory.EnumerateFiles(AppSettings.Folder)
+                             .Select(Path.GetFileName).OfType<string>()))
+                File.Delete(Path.Combine(AppSettings.Folder, prune));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            AppLog.Warn("sessao",
+                "Falha ao guardar o CSV da janela cheia da sentinela.", ex);
+        }
+        StartSession(automatic: true);
+        SessionStatus.Text =
+            "Sentinela: janela de 2 h guardada em CSV e nova gravação armada.";
+        AnnounceTerminal(SessionStatus.Text);
     }
 
     private void BtnSessionExport_Click(object sender, RoutedEventArgs e)
@@ -531,7 +602,8 @@ public partial class MainWindow
         if (!accepted)
         {
             // Encheu as 2 horas: para sozinho e avisa, sem apagar o começo.
-            BtnSessionStop_Click(this, new RoutedEventArgs());
+            // Com a sentinela ligada, guarda o CSV e rearma a caixa-preta.
+            StopSession(rearmSentinel: _settings.SentinelEnabled);
             return;
         }
         SensorSample stored = _session.Samples[^1];
