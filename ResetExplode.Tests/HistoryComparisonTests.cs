@@ -248,18 +248,18 @@ public sealed class HistoryComparisonTests
     {
         var events = new[]
         {
-            Bench("rede:internet-ping-ms", 40, 6, "Diagnóstico de rede", "diagnostico"),
-            Bench("rede:internet-ping-ms", 20, 0, "Diagnóstico de rede", "diagnostico"),
-            Bench("disco:c:leitura-seq-mbps", 3000, 6, "Benchmark disk"),
-            Bench("disco:c:leitura-seq-mbps", 3300, 0, "Benchmark disk"),
-            Bench("jogo:fps-media", 60, 6, "Sessão de jogo", "jogo"),
-            Bench("jogo:fps-media", 66, 0, "Sessão de jogo", "jogo"),
-            Bench("jogo:uso-gpu-media-pct", 90, 6, "Sessão de jogo", "jogo"),
-            Bench("jogo:uso-gpu-media-pct", 99, 0, "Sessão de jogo", "jogo"),
+            Bench("rede:pingInternetMs", 40, 6, "Diagnóstico de rede", "diagnostico"),
+            Bench("rede:pingInternetMs", 20, 0, "Diagnóstico de rede", "diagnostico"),
+            Bench("disco:c:seqLeituraMBs", 3000, 6, "Benchmark disk"),
+            Bench("disco:c:seqLeituraMBs", 3300, 0, "Benchmark disk"),
+            Bench("jogo:fpsMedio", 60, 6, "Sessão de jogo", "jogo"),
+            Bench("jogo:fpsMedio", 66, 0, "Sessão de jogo", "jogo"),
+            Bench("jogo:usoGpuMedioPct", 90, 6, "Sessão de jogo", "jogo"),
+            Bench("jogo:usoGpuMedioPct", 99, 0, "Sessão de jogo", "jogo"),
         };
         var all = HistoryComparison.CompareAll(events, Now);
         Assert.Equal(3, all.Count);
-        MetricComparison ping = all.Single(c => c.Key == "rede:internet-ping-ms");
+        MetricComparison ping = all.Single(c => c.Key == "rede:pingInternetMs");
         Assert.True(ping.LowerIsBetter);
         Assert.Equal(-50, ping.DeltaPercent, precision: 6);
         Assert.False(all.Single(c => c.Key.StartsWith("disco:", StringComparison.Ordinal)).LowerIsBetter);
@@ -274,7 +274,7 @@ public sealed class HistoryComparisonTests
         {
             Bench("score:gpu", 900, 5),
             Bench("score:gpu", 1000, 0),
-            Bench("rede:internet-ping-ms", 20, 1, "Diagnóstico de rede", "diagnostico"),
+            Bench("rede:pingInternetMs", 20, 1, "Diagnóstico de rede", "diagnostico"),
             Bench("score:cpu", 500, 200),
         };
         var latest = HistoryComparison.LatestByKey(events, Now);
@@ -282,6 +282,33 @@ public sealed class HistoryComparisonTests
         MetricComparison gpu = latest.Single(c => c.Key == "score:gpu");
         Assert.Equal(1000, gpu.Current);
         Assert.Equal(0, gpu.PreviousSamples);
-        Assert.True(latest.Single(c => c.Key == "rede:internet-ping-ms").LowerIsBetter);
+        Assert.True(latest.Single(c => c.Key == "rede:pingInternetMs").LowerIsBetter);
+    }
+
+    [Fact]
+    public void CompareAll_ChavesReaisDosProdutoresCasam()
+    {
+        // Produtor -> comparador: as chaves que NetworkHistory,
+        // DiskPresentation.BenchMetrics e SessionExport gravam de verdade
+        // precisam aparecer na comparação (antes nenhuma casava).
+        var disco = DiskPresentation.BenchMetrics(
+            new DiskBenchResult("C:", 1024, 3000, 2500, 50000, 40000, 80, 90, 200000));
+        HistoryEvent ComMetricas(IReadOnlyDictionary<string, double> m, int dias) =>
+            new(Guid.NewGuid().ToString("N"), Now.AddDays(-dias), "benchmark",
+                "Medição", "resumo", "sucesso", new Dictionary<string, double>(m));
+        var events = new[]
+        {
+            ComMetricas(disco, 6), ComMetricas(disco, 0),
+            Bench("rede:dnsMs", 30, 6, "Diagnóstico de rede", "diagnostico"),
+            Bench("rede:dnsMs", 15, 0, "Diagnóstico de rede", "diagnostico"),
+            Bench("jogo:tempMaxGpuC", 80, 6, "Sessão de jogo", "jogo"),
+            Bench("jogo:tempMaxGpuC", 88, 0, "Sessão de jogo", "jogo"),
+        };
+        var all = HistoryComparison.CompareAll(events, Now, take: 50);
+        Assert.Contains(all, c => c.Key == "disco:c:seqLeituraMBs" && !c.LowerIsBetter);
+        Assert.Contains(all, c => c.Key == "disco:c:latenciaLeituraUs" && c.LowerIsBetter);
+        Assert.Contains(all, c => c.Key == "rede:dnsMs" && c.LowerIsBetter);
+        Assert.Contains(all, c => c.Key == "jogo:tempMaxGpuC" && c.LowerIsBetter);
+        Assert.DoesNotContain(all, c => c.Key.EndsWith("arquivoMb", StringComparison.Ordinal));
     }
 }

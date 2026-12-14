@@ -242,7 +242,7 @@ public sealed class ReportBuilderTests
         {
             Comparisons = new()
             {
-                new MetricComparison("rede:internet-ping-ms", "Diagnóstico de rede",
+                new MetricComparison("rede:pingInternetMs", "Diagnóstico de rede",
                     20, 40, 40, 2, when, LowerIsBetter: true,
                     PreviousTimestampUtc: when.AddDays(-6)),
             },
