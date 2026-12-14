@@ -126,4 +126,28 @@ public sealed class ReportComparisonTests
         Assert.Equal("praticamente igual", rows.Single(r => r.Key == "a").Verdict);
         Assert.Null(rows.Single(r => r.Key == "b").DeltaPercent);
     }
+
+    [Fact]
+    public void Parse_MetadadosHostisViramAusencia()
+    {
+        string json = """
+            { "esquema": 1,
+              "gerado_em": "C:\\Users\\nome\\relatorio.json",
+              "versao_do_programa": "AA:BB:CC:DD:EE:FF",
+              "comparacoes": [ { "chave": "ok", "titulo": "OK", "atual": 10 } ] }
+            """;
+        var report = ReportComparison.Parse(json, out _);
+        Assert.NotNull(report);
+        Assert.Equal("", report!.GeneratedAt);
+        Assert.Equal("", report.AppVersion);
+    }
+
+    [Fact]
+    public void Parse_MetadadosLegitimosPreservados()
+    {
+        var report = ReportComparison.Parse(Relatorio(
+            """{ "chave": "ok", "titulo": "OK", "atual": 10 }"""), out _);
+        Assert.Equal("2026-12-13T10:00:00", report!.GeneratedAt);
+        Assert.Equal("0.17.0", report.AppVersion);
+    }
 }
