@@ -101,8 +101,24 @@ public sealed class AppUpdateTests
         Assert.NotNull(AppUpdate.ParseRelease(ReleaseJson(tag: "v0.18"), out _));
     }
 
+    [Fact]
+    public void ReleaseDeTagCurtaComPatch_TituloDoPublicadorEhAceita()
+    {
+        // Formato real do publicar-release.ps1 no modo tag: tag curta
+        // v0.18, versão completa 0.18.4 no título e nas notas. Antes a
+        // tag curta virava 0.18.0 e a release era recusada inteira.
+        AppUpdate.Release? release = AppUpdate.ParseRelease(ReleaseJson(
+            tag: "v0.18",
+            name: "RESET EXPLODE 0.18.4 (versão v0.18)",
+            body: "Versao 0.18.4 - commit " + Commit + "\n\nNotas."), out string error);
+        Assert.Equal("", error);
+        Assert.NotNull(release);
+        Assert.Equal(new Version(0, 18, 4), release!.Version);
+    }
+
     [Theory]
     [InlineData("v0.19.0")] // tag diverge do título/notas
+    [InlineData("v0.19")] // tag curta de outra linha também diverge
     [InlineData("v0.18.1")]
     [InlineData("main")]
     [InlineData("latest-candidato")]

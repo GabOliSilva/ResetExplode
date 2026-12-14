@@ -196,7 +196,7 @@ internal static class AppUpdate
                 return null;
             }
             if (titleVersion != notesVersion ||
-                (tagVersion != null && tagVersion != titleVersion))
+                (tagVersion != null && !TagConcorda(tagVersion, titleVersion)))
             {
                 error = "A versão da release diverge entre tag, título e notas; atualização ignorada.";
                 return null;
@@ -262,15 +262,27 @@ internal static class AppUpdate
             version = full;
             return true;
         }
-        // v0.17 (sem patch) só vale se título/notas completarem com .0:
-        // a concordância é conferida contra a versão completa depois.
+        // v0.17 (sem patch): a tag declara só maior.menor; o patch vem do
+        // título/notas (0.17.4 casa com v0.17). Build -1 marca "sem patch"
+        // para a concordância não exigir .0.
         Match m = ShortTagRegexPattern.Match(rest);
         if (!m.Success) return false;
         version = new Version(
             int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture),
-            int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture), 0);
+            int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture));
         return true;
     }
+
+    /// <summary>
+    /// Tag completa precisa ser igual à versão do título; tag curta
+    /// (v0.17, Build -1) precisa concordar em maior.menor, com o patch
+    /// declarado no título/notas.
+    /// </summary>
+    internal static bool TagConcorda(Version tagVersion, Version titleVersion) =>
+        tagVersion.Build >= 0
+            ? tagVersion == titleVersion
+            : tagVersion.Major == titleVersion.Major &&
+              tagVersion.Minor == titleVersion.Minor;
 
     private static readonly Regex ShortTagRegexPattern = new(@"^(0|[1-9]\d{0,4})\.(0|[1-9]\d{0,4})$", RegexOptions.CultureInvariant);
 
