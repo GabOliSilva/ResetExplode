@@ -105,7 +105,8 @@ public partial class MainWindow
             .TryGetValue(step.Id, out PowerExperimentRun? current)
             && current.Outcome == ExperimentOutcome.EmTeste
             ? current.StartedAt : now;
-        int episodes = 0;
+        // -1 = desconhecido: falha de leitura nunca vira zero episódio.
+        int episodes = -1;
         try
         {
             episodes = await Task.Run(() => ShutdownPattern.Analyze(
@@ -137,7 +138,9 @@ public partial class MainWindow
         };
         History.RecordSafe("diagnostico", $"Experimento de energia: {step.Title}",
             PowerExperimentPresentation.HistorySummary(step, run), severity,
-            new Dictionary<string, double> { ["episodiosAntes"] = episodes });
+            episodes >= 0
+                ? new Dictionary<string, double> { ["episodiosAntes"] = episodes }
+                : null);
         AnnounceTerminal(
             $"Checklist de energia: {step.Title}, {PowerExperiment.OutcomeText(outcome)}.");
     }
