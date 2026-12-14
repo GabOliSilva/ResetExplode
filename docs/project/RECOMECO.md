@@ -472,3 +472,28 @@ publicada. Pendente: checks secundários no PC de Gabriel
 monitoramento vivo, overlay, Narrador/teclado/foco, publicar.bat local),
 consentimento de escrita no Linear e a primeira publicação manual,
 decisão dele. Sem release automática.
+
+Atualização automática no app (decisão de Gabriel em 2026-12-14, Linear
+GAB-7: usuário não roda script para atualizar), PRs #471–#473, CI verde
+antes de cada integração, sem release publicada. Núcleo puro
+(`AppUpdate.cs`): só a release oficial do fork, rascunho/pré-release
+recusados, versão concordando entre tag/título/notas, conjunto exato de
+assets e do `SHA256SUMS.txt`, nunca downgrade. Download verificado
+(`AppUpdateService.cs`): executável direto da arquitetura do processo,
+redirect manual conferido salto a salto, tamanho exato, SHA-256 contra
+sums e digest da API, PE/FileVersion conferidos; 404 é estado dormente
+honesto enquanto não houver primeira publicação. Troca com rollback
+(`AppUpdateSwap.cs`): cópia do executável atual como ajudante com token
+tipado e journal com fases, backup `.anterior` e de
+configurações/histórico, marcador de confirmação só após a janela
+aberta, reversão automática sem confirmação em 90 s, backup mantido até
+a próxima abertura e resgate manual documentado. Nunca atualiza elevado
+nem pede administrador só para atualizar. Interface: verificação ao
+abrir no máximo uma vez por dia (desligável na página de Histórico),
+dois consentimentos (baixar; instalar/reiniciar), versão recusada ou
+que falhou não volta no automático, anti-rollback pela maior versão já
+vista. Limite declarado: SHA-256 + HTTPS + allowlist não são assinatura
+do mantenedor; assinatura destacada do `SHA256SUMS.txt` é decisão
+pendente de Gabriel antes da primeira publicação manual. Validação real
+da troca no PC só depois da primeira publicação (publicar uma versão,
+instalar a anterior e deixar ela se atualizar).
