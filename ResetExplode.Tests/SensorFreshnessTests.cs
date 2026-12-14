@@ -44,7 +44,8 @@ public sealed class SensorFreshnessTests
         Assert.Equal(a, SensorFreshness.Fingerprint(new float?[] { 70f, 50f, null }));
         Assert.NotEqual(a, SensorFreshness.Fingerprint(new float?[] { 70f, 51f, null }));
         Assert.NotEqual(a, SensorFreshness.Fingerprint(new float?[] { 70f, 50f, 1f }));
-        Assert.NotEqual(a, SensorFreshness.Fingerprint(new float?[] { 70f, 50f, float.NaN }));
+        // Não-finito já vira null no SensorRow: mesma marca de ausência.
+        Assert.Equal(a, SensorFreshness.Fingerprint(new float?[] { 70f, 50f, float.NaN }));
     }
 
     [Fact]
