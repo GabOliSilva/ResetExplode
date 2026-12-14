@@ -958,7 +958,9 @@
                         </Grid>
                         <ProgressBar x:Name="DrvProgress" Style="{StaticResource ThinProgress}" Height="3" Margin="0,0,0,8"
                                      Minimum="0" Maximum="100" Value="0" AutomationProperties.Name="Progresso da verificação de drivers"/>
-                        <TextBlock x:Name="DrvStatus" Text="Clique em VERIFICAR TUDO." Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,16"/>
+                        <TextBlock x:Name="DrvStatus" Text="Clique em VERIFICAR TUDO." Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                        <Button x:Name="BtnDrvStop" Style="{StaticResource OutlineButton}" Content="PARAR" AutomationProperties.Name="PARAR a tarefa de drivers em andamento"
+                                Padding="18,8" Margin="0,0,0,16" HorizontalAlignment="Left" Visibility="Collapsed" Click="BtnDrvStop_Click"/>
 
                         <Border Style="{StaticResource CardBorder}" Margin="0,0,0,14">
                             <StackPanel>
@@ -2556,7 +2558,9 @@
                             <Button x:Name="BtnMakerScan" Style="{StaticResource PrimaryButton}" Content="VERIFICAR" AutomationProperties.Name="VERIFICAR placas e drivers seriais" Padding="20,9"
                                     HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnMakerScan_Click"/>
                         </Grid>
-                        <TextBlock x:Name="MakerStatus" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,16"/>
+                        <TextBlock x:Name="MakerStatus" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                        <Button x:Name="BtnMakerStop" Style="{StaticResource OutlineButton}" Content="PARAR" AutomationProperties.Name="PARAR a tarefa de drivers seriais em andamento"
+                                Padding="18,8" Margin="0,0,0,16" HorizontalAlignment="Left" Visibility="Collapsed" Click="BtnMakerStop_Click"/>
 
                         <!-- Conectados agora -->
                         <Border Style="{StaticResource CardBorder}" Margin="0,0,0,14">
