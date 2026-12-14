@@ -151,8 +151,8 @@ public sealed class AccessibilityTests
             GuardasContencaoTests.RaizPublica(), "MainWindow.xaml"));
         // Lote de vidro nas páginas com rolagem própria: dentro de cada
         // página, nenhum cartão fosco (CardBorder) pode voltar.
-        // Benchmark/OC/Stress ficam para lote com validação visual
-        // própria (inversão de alerta em código).
+        // Todas as páginas no vidro, incluindo Benchmark/OC/Stress
+        // (inversão de alerta em código guardada abaixo).
         foreach (string pagina in new[]
                  {
                      "PageHistory", "PageDisks", "PageDriver", "PageInteg",
@@ -162,7 +162,8 @@ public sealed class AccessibilityTests
                      // Páginas Grid (rolagem interna): Sistema, Launcher,
                      // Sensores, GPU e Jogos também no vidro.
                      "PageSystem", "PageLauncher", "PageSensors",
-                     "PageGpu", "PageGames",
+                     "PageGpu", "PageGames", "PageBench", "PageOc",
+                     "PageStress",
                  })
         {
             int inicio = janela.IndexOf($"x:Name=\"{pagina}\"", StringComparison.Ordinal);
@@ -191,6 +192,14 @@ public sealed class AccessibilityTests
             GuardasContencaoTests.RaizPublica(), "MainWindow.xaml.cs"));
         Assert.Contains("BnLiveCard.ClearValue(Border.BackgroundProperty)", codigo);
         Assert.DoesNotContain("BnLiveCard.Background = alert ? Fg : Card", codigo);
+        // Idem status do Stress e veredito do OC: sem alerta/aprovado,
+        // fundo local limpo para o vidro voltar; invertido só no alerta.
+        Assert.Contains("StatusCard.ClearValue(Border.BackgroundProperty)", codigo);
+        Assert.DoesNotContain("StatusCard.Background = alert ? Fg : Card", codigo);
+        string oc = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.Oc.cs"));
+        Assert.Contains("OcVerdictCard.ClearValue(Border.BackgroundProperty)", oc);
+        Assert.DoesNotContain("OcVerdictCard.Background = (flag4 ? Card : Fg)", oc);
     }
 
     [Fact]
