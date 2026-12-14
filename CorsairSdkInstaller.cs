@@ -102,7 +102,12 @@ public static class CorsairSdkInstaller
                 ct.ThrowIfCancellationRequested();
                 string? extracted;
                 try { extracted = ExtractDll(zipPath, tmpDir); }
-                catch (InvalidDataException) { continue; } // pacote corrompido: tenta o próximo candidato
+                catch (InvalidDataException ex)
+                {
+                    // Sem registro, "não achei a DLL" mascarava pacote corrompido.
+                    AppLog.Warn("integracao", "Pacote do SDK Corsair corrompido; tentando o próximo candidato.", ex);
+                    continue;
+                }
                 if (extracted == null) continue; // não está neste pacote: tenta o próximo
 
                 ct.ThrowIfCancellationRequested();

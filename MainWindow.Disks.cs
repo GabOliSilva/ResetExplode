@@ -35,7 +35,7 @@ public partial class MainWindow
                 (title, summary) => History.RecordSafe("diagnostico", title, summary, "erro"));
             if (anunciar) AnnounceTerminal(DiskHealthStatus.Text);
         }
-        catch (Exception ex) { DiskHealthStatus.Text = "Falhou: " + ex.Message; if (anunciar) AnnounceTerminal(DiskHealthStatus.Text); }
+        catch (Exception ex) { AppLog.Warn("discos", "Falha ao ler a saúde dos discos na página.", ex); DiskHealthStatus.Text = "Falhou: " + ex.Message; if (anunciar) AnnounceTerminal(DiskHealthStatus.Text); }
         finally
         {
             _diskHealthBusy = false;
@@ -123,6 +123,7 @@ public partial class MainWindow
         catch (OperationCanceledException) { DiskStatus.Text = "Cancelado (arquivo de teste apagado)"; AnnounceTerminal("Benchmark de disco cancelado."); }
         catch (Exception ex)
         {
+            AppLog.Warn("discos", "Falha no benchmark de disco.", ex);
             DiskStatus.Text = $"Falhou: {DiskPresentation.InnerMessage(ex)}";
             AnnounceTerminal("Benchmark de disco falhou: " + DiskPresentation.InnerMessage(ex));
         }
@@ -196,6 +197,7 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
+            AppLog.Warn("relatorio", "Falha ao gerar o relatório exportado.", ex);
             MessageBox.Show(this, "Não foi possível gerar o relatório:\n" + ex.Message, "RESET EXPLODE", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         finally

@@ -25,7 +25,7 @@ public partial class MainWindow
                 cards.Count, DateTime.Now, System.Globalization.CultureInfo.CurrentCulture);
             if (anunciar) AnnounceTerminal(EnergyStatus.Text);
         }
-        catch (Exception ex) { EnergyStatus.Text = "Falhou: " + ex.Message; if (anunciar) AnnounceTerminal(EnergyStatus.Text); }
+        catch (Exception ex) { AppLog.Warn("energia", "Falha ao atualizar os cartões de energia.", ex); EnergyStatus.Text = "Falhou: " + ex.Message; if (anunciar) AnnounceTerminal(EnergyStatus.Text); }
         finally
         {
             _energyBusy = false;
@@ -74,7 +74,7 @@ public partial class MainWindow
             AnnounceTerminal("Teste de rede concluído.");
         }
         catch (OperationCanceledException) { NetStatus.Text = "Teste cancelado."; NetProgress.Value = AccessibleProgress.Percent(0); AnnounceTerminal("Teste de rede cancelado."); }
-        catch (Exception ex) { NetStatus.Text = "Falhou: " + ex.Message; NetProgress.Value = AccessibleProgress.Percent(0); AnnounceTerminal("Teste de rede falhou: " + ex.Message); }
+        catch (Exception ex) { AppLog.Warn("rede", "Falha no teste de rede.", ex); NetStatus.Text = "Falhou: " + ex.Message; NetProgress.Value = AccessibleProgress.Percent(0); AnnounceTerminal("Teste de rede falhou: " + ex.Message); }
         finally
         {
             _netRunning = false;
