@@ -232,7 +232,7 @@ public static class DriverManager
                 g.Message = "A NVIDIA não devolveu um driver para esta placa. Use a página oficial.";
                 return;
             }
-            string candidate = dl!.Replace("http://", "https://");
+            string candidate = dl!.Replace("http://", "https://", StringComparison.Ordinal);
             if (!IsAllowedDownloadUrl("NVIDIA", candidate))
             {
                 g.Message = "A NVIDIA devolveu um link de download fora do host oficial. Use a página oficial.";
@@ -253,7 +253,7 @@ public static class DriverManager
     {
         var m = Regex.Match(gpuName ?? "", @"RX\s*(\d{4})(?!\d)\s*(XTX|XT|GRE|M)?", RegexOptions.IgnoreCase);
         if (!m.Success) return null;
-        int n = int.Parse(m.Groups[1].Value);
+        int n = int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture);
         string fam = $"radeon-rx-{n / 1000}000-series";
         string suffix = m.Groups[2].Success ? "-" + m.Groups[2].Value.ToLowerInvariant() : "";
         return $"https://www.amd.com/en/support/downloads/drivers.html/graphics/radeon-rx/{fam}/amd-radeon-rx-{n}{suffix}.html";
@@ -285,7 +285,7 @@ public static class DriverManager
         var m = Regex.Match(gpuName ?? "", @"(RTX|GTX|GT)\s*(\d{3,4})", RegexOptions.IgnoreCase);
         if (!m.Success) return null;
         string prefix = m.Groups[1].Value.ToUpperInvariant();
-        int n = int.Parse(m.Groups[2].Value);
+        int n = int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture);
         if (prefix == "RTX") return $"RTX {n / 100} Series";
         if (n >= 1600 && n < 1700) return "16 Series";
         if (n >= 1000 && n < 1100) return "10 Series";
@@ -402,7 +402,7 @@ public static class DriverManager
         var prods = ParseLookupXml(xml).Descendants("LookupValue")
             .Select(x => (Name: (string?)x.Element("Name") ?? "", Value: (string?)x.Element("Value") ?? "")).ToList();
         if (prods.Count == 0) throw new InvalidOperationException("Nenhum produto listado para a série.");
-        string key = Regex.Replace(gpuName, @"^NVIDIA\s+", "", RegexOptions.IgnoreCase).Replace("Laptop GPU", "").Trim();
+        string key = Regex.Replace(gpuName, @"^NVIDIA\s+", "", RegexOptions.IgnoreCase).Replace("Laptop GPU", "", StringComparison.Ordinal).Trim();
         var exact = prods.FirstOrDefault(p => string.Equals(p.Name.Trim(), key, StringComparison.OrdinalIgnoreCase));
         var pick = exact.Value != null ? exact : prods.FirstOrDefault(p => p.Name.Contains(m.Value, StringComparison.OrdinalIgnoreCase));
         if (pick.Value == null) pick = prods[0]; // o driver é unificado por série: qualquer produto da série devolve o mesmo
