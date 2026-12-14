@@ -54,6 +54,26 @@ public sealed class LocalFilesTests : IDisposable
         Assert.Equal(Vdf.MaxTokenChars, root.Child("root")!.Get("key")!.Length);
     }
 
+    [Fact]
+    public void Vdf_TokenSoDeEscapesRespeitaTetoEMarcaPerda()
+    {
+        string text = "\"root\" { \"key\" \"" +
+            string.Concat(Enumerable.Repeat("\\a", Vdf.MaxTokenChars + 100)) + "\" }";
+        VdfNode root = Vdf.Parse(text, out bool lossy);
+        Assert.True(lossy);
+        Assert.Equal(Vdf.MaxTokenChars, root.Child("root")!.Get("key")!.Length);
+    }
+
+    [Fact]
+    public void Vdf_NormalSemPerdaEProfundoComPerda()
+    {
+        Vdf.Parse("\"root\" { \"key\" \"valor\" }", out bool normal);
+        Assert.False(normal);
+        string deep = string.Concat(Enumerable.Repeat("\"a\" { ", Vdf.MaxDepth + 5));
+        Vdf.Parse(deep, out bool lossy);
+        Assert.True(lossy);
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(_folder)) Directory.Delete(_folder, recursive: true);
