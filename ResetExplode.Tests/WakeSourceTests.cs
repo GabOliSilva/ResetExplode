@@ -12,21 +12,21 @@ public sealed class WakeSourceTests
         new(2026, 12, 14, 12, 0, 0, TimeSpan.Zero);
 
     [Theory]
-    [InlineData("Power Button", WakeSourceCategory.Botao)]
+    [InlineData("Power Button", "Botao")]
     [InlineData("Timer - \\Microsoft\\Windows\\UpdateOrchestrator\\Reboot de gabriel",
-        WakeSourceCategory.Timer)]
-    [InlineData("Realtek PCIe GbE Family Controller (rede)", WakeSourceCategory.Rede)]
+        "Timer")]
+    [InlineData("Realtek PCIe GbE Family Controller (rede)", "Rede")]
     [InlineData("USB Root Hub (USB\\VID_1234) teclado do gabriel",
-        WakeSourceCategory.Dispositivo)]
-    [InlineData("Lid", WakeSourceCategory.Tampa)]
-    [InlineData("Unknown", WakeSourceCategory.Desconhecida)]
-    [InlineData("", WakeSourceCategory.Desconhecida)]
-    [InlineData(null, WakeSourceCategory.Desconhecida)]
-    [InlineData("coisa qualquer do gabriel", WakeSourceCategory.Desconhecida)]
-    public void Classify_SoCategoriaSemTextoBruto(string? raw, WakeSourceCategory expected)
+        "Dispositivo")]
+    [InlineData("Lid", "Tampa")]
+    [InlineData("Unknown", "Desconhecida")]
+    [InlineData("", "Desconhecida")]
+    [InlineData(null, "Desconhecida")]
+    [InlineData("coisa qualquer do gabriel", "Desconhecida")]
+    public void Classify_SoCategoriaSemTextoBruto(string? raw, string expected)
     {
         WakeSourceCategory category = WakeSource.Classify(raw);
-        Assert.Equal(expected, category);
+        Assert.Equal(expected, category.ToString());
         Assert.DoesNotContain("gabriel", WakeSource.Label(category),
             StringComparison.OrdinalIgnoreCase);
     }
