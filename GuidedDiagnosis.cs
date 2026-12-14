@@ -128,6 +128,33 @@ internal static class GuidedDiagnosis
         return findings.OrderBy(f => f.Priority).ToList();
     }
 
+    internal const string HistoryTitle = "Diagnóstico guiado de desligamentos";
+
+    /// <summary>
+    /// Grava no histórico só quando o quadro muda ou passou um dia:
+    /// rodar a análise várias vezes no mesmo dia não pode expulsar o
+    /// restante do histórico (teto de 1.000 eventos).
+    /// </summary>
+    internal static bool ShouldRecordHistory(
+        IReadOnlyList<HistoryEvent> history, string summary, DateTimeOffset now)
+    {
+        HistoryEvent? last = history
+            .Where(e => e.Title.Equals(HistoryTitle, StringComparison.Ordinal))
+            .OrderByDescending(e => e.TimestampUtc)
+            .FirstOrDefault();
+        if (last == null) return true;
+        if (!last.Summary.Equals(summary, StringComparison.Ordinal)) return true;
+        return now - last.TimestampUtc >= TimeSpan.FromHours(24);
+    }
+
+    internal static string HistorySummary(
+        IReadOnlyList<DiagnosisFinding> findings, ShutdownPatternResult pattern) =>
+        findings.Count == 0
+            ? $"Sem indícios em {DefaultWindowDays} dias; {pattern.EpisodeCount} episódio(s) de desligamento abrupto."
+            : $"{findings[0].Title}. {pattern.EpisodeCount} episódio(s) em {DefaultWindowDays} dias, " +
+              $"até {pattern.MaxIn24Hours} em 24 h, {pattern.Last7Days} nos últimos 7 dias. " +
+              "Indício não é causa afirmada; próximo passo no checklist experimental de energia.";
+
     /// <summary>Texto quando não há evidência: honesto, sem concluir saúde.</summary>
     internal static string NoEvidenceText(int windowDays = DefaultWindowDays) =>
         $"Nenhum indício no registro do Windows nos últimos {windowDays} dias. " +
