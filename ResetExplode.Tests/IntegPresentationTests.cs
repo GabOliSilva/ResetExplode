@@ -155,4 +155,12 @@ public sealed class IntegPresentationTests
         Assert.Contains(@"C:\Users\x\Downloads\OpenRGB\OpenRGB.exe",
             IntegPresentation.OpenRgbConfirmPrompt(@"C:\Users\x\Downloads\OpenRGB\OpenRGB.exe"));
     }
+    [Fact]
+    public void CurrentColorName_NomeiaAmostraOuRgb()
+    {
+        Assert.Equal("Cor atual: Azul, RGB 0, 80, 255",
+            IntegPresentation.CurrentColorName(0, 80, 255));
+        Assert.Equal("Cor atual: RGB 1, 2, 3",
+            IntegPresentation.CurrentColorName(1, 2, 3));
+    }
 }
