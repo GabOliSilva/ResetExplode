@@ -1,0 +1,77 @@
+using Xunit;
+
+namespace ResetExplode.Tests;
+
+public sealed class SessionJournalTests
+{
+    private static readonly DateTimeOffset T0 =
+        new(2026, 12, 14, 2, 0, 0, TimeSpan.FromHours(-3));
+
+    private static SensorSample Sample(int second, double gpuLoad = 90) =>
+        new(T0.AddSeconds(second), 55, 65, 30, gpuLoad, 40, 120);
+
+    [Fact]
+    public void IdaEVolta_ParadaLimpaNaoEInterrompida()
+    {
+        var lines = new[]
+        {
+            SessionJournal.StartLine("abc-123", T0),
+            SessionJournal.SampleLine(0, Sample(0)),
+            SessionJournal.SampleLine(1, Sample(1)),
+            SessionJournal.MarkerLine(new SessionMarker(T0.AddSeconds(1), "travou; aqui")),
+            SessionJournal.StopLine(T0.AddSeconds(2)),
+        };
+        RecoveredSession recovered = Assert.IsType<RecoveredSession>(
+            SessionJournal.Recover(lines));
+        Assert.Equal("abc-123", recovered.Id);
+        Assert.False(recovered.Interrupted);
+        Assert.Equal(2, recovered.Samples.Count);
+        Assert.Equal(90, recovered.Samples[0].GpuLoad);
+        Assert.Single(recovered.Markers);
+    }
+
+    [Fact]
+    public void SemParada_CaudaTruncadaELixo_RecuperaInterrompida()
+    {
+        var lines = new[]
+        {
+            SessionJournal.StartLine("xyz", T0),
+            SessionJournal.SampleLine(1, Sample(1)),
+            SessionJournal.SampleLine(0, Sample(0)),
+            SessionJournal.SampleLine(1, Sample(1, gpuLoad: 10)), // repetida: primeira vence
+            "lixo qualquer",
+            "amostra;2;2026-12-14T02:00:0", // corte no meio da escrita
+            "",
+        };
+        RecoveredSession recovered = Assert.IsType<RecoveredSession>(
+            SessionJournal.Recover(lines));
+        Assert.True(recovered.Interrupted);
+        Assert.Equal(2, recovered.Samples.Count);
+        Assert.Equal(T0, recovered.Samples[0].At); // ordenado por sequência
+        Assert.Equal(90, recovered.Samples[1].GpuLoad);
+    }
+
+    [Fact]
+    public void SemInicioValido_NadaParaRecuperar()
+    {
+        Assert.Null(SessionJournal.Recover(Array.Empty<string>()));
+        Assert.Null(SessionJournal.Recover(new[] { "amostra;0;x;;;;;;" }));
+    }
+
+    [Fact]
+    public void ValorImplausivelViraAusencia()
+    {
+        var lines = new[]
+        {
+            SessionJournal.StartLine("a", T0),
+            SessionJournal.SampleLine(0,
+                new SensorSample(T0, 9999, double.NaN, -5, 90, 40, 120)),
+        };
+        RecoveredSession recovered = Assert.IsType<RecoveredSession>(
+            SessionJournal.Recover(lines));
+        Assert.Null(recovered.Samples[0].CpuTemperature);
+        Assert.Null(recovered.Samples[0].GpuTemperature);
+        Assert.Null(recovered.Samples[0].CpuLoad);
+        Assert.Equal(90, recovered.Samples[0].GpuLoad);
+    }
+}
