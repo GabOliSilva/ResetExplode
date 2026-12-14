@@ -107,6 +107,19 @@ jobs:
           pwsh -NoProfile -File ./scripts/distribuicao/verificar-pacotes.ps1 -Versao $env:VERSAO
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
+      - name: Smoke dos binarios publicados (--versao x64 e x86)
+        shell: pwsh
+        run: |
+          foreach ($exe in @("./dist/ResetExplode.exe", "./dist32/ResetExplode-x86.exe")) {
+            $saida = & $exe --versao | Out-String
+            if ($LASTEXITCODE -ne 0) { Write-Host "::error title=Smoke falhou::$exe --versao saiu com $LASTEXITCODE"; exit 1 }
+            if ($saida.Trim() -ne "RESET EXPLODE $env:VERSAO") {
+              Write-Host "::error title=Smoke falhou::$exe --versao imprimiu '$($saida.Trim())', esperado 'RESET EXPLODE $env:VERSAO'"
+              exit 1
+            }
+            Write-Host "Smoke OK: $exe $($saida.Trim())"
+          }
+
       - name: Entregar pacotes conferidos ao job de release
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
