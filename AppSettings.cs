@@ -199,8 +199,10 @@ public sealed class AppSettings
     internal AppSettings Sanitize()
     {
         static string Text(string? value) => Truncate(value ?? "", 4096);
+        // Corte sem partir par de surrogates (emoji na fronteira
+        // geraria Unicode inválido no settings.json).
         static string Truncate(string value, int max) =>
-            value.Length <= max ? value : value[..max];
+            HistoryStore.Truncate(value, max);
         static double? Score(double? value) =>
             value is double v && double.IsFinite(v) && v >= 0 && v <= 10_000_000 ? v : null;
         static string OneOf(string? value, string fallback, params string[] allowed) =>
