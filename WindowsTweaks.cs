@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.Globalization;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
@@ -57,7 +57,16 @@ public static class WindowsTweaks
             Read = () => ActiveScheme()?.Equals(HighPerformance, StringComparison.OrdinalIgnoreCase),
             Write = (on, s) =>
             {
-                if (!s.TweakBackup.ContainsKey("power")) s.TweakBackup["power"] = ActiveScheme();
+                if (!s.TweakBackup.ContainsKey("power"))
+                {
+                    // Backup nulo faria a restauração descartar o plano
+                    // original declarando sucesso: sem leitura, não mexe.
+                    string? atual = ActiveScheme();
+                    if (atual == null)
+                        throw new InvalidOperationException(
+                            "Não consegui ler o plano de energia atual; nada foi alterado.");
+                    s.TweakBackup["power"] = atual;
+                }
                 if (on)
                 {
                     // Alguns PCs vêm sem o plano listado: duplicar o modelo padrão o recria com o mesmo GUID.
@@ -75,7 +84,10 @@ public static class WindowsTweaks
                 if (s.TweakBackup.GetValueOrDefault("power") is string prev && Guid.TryParse(prev, out Guid guid))
                     PowerCfg($"/setactive {guid}");
                 else if (s.TweakBackup.ContainsKey("power"))
-                    AppLog.Warn("ajustes", "Plano de energia guardado era inválido e foi descartado na restauração.");
+                    // Não declarar restaurado nem apagar o backup: o
+                    // plano original guardado não pôde ser reaplicado.
+                    throw new InvalidOperationException(
+                        "O plano de energia guardado era inválido e não pôde ser restaurado.");
             },
         },
         RegTweak("gamemode", "Modo de Jogo",
@@ -266,7 +278,9 @@ public static class WindowsTweaks
     }
 
     private static string PowerCfg(string args) =>
-        ExternalProcess.Run("powercfg.exe", args, TimeSpan.FromSeconds(5)).Output;
+        PowerCfgRules.OutputOrThrow(
+            ExternalProcess.Run("powercfg.exe", args, TimeSpan.FromSeconds(5)),
+            "ajustar o plano de energia");
 
     [DllImport("user32.dll")] private static extern bool SystemParametersInfo(uint action, uint param, int[] data, uint winIni);
 }
