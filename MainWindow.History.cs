@@ -16,6 +16,7 @@ public partial class MainWindow
 
         ChkThermalAlerts.IsChecked = _settings.ThermalAlertsEnabled;
         ChkBatteryAlerts.IsChecked = _settings.BatteryAlertsEnabled;
+        ChkResourceAlerts.IsChecked = _settings.ResourceAlertsEnabled;
         HistorySummary.Text = HistoryPresentation.Summary(
             all.Count, shown.Count, _historyCategory, History.LoadWarningSafe);
         HistoryList.ItemsSource = HistoryPresentation.Rows(shown);
@@ -310,6 +311,13 @@ public partial class MainWindow
         _settings.BatteryAlertsEnabled = ChkBatteryAlerts.IsChecked == true;
         _settings.Save();
         if (!_settings.BatteryAlertsEnabled) _batteryAlerts.Reset();
+    }
+
+    private void ResourceAlerts_Changed(object sender, RoutedEventArgs e)
+    {
+        _settings.ResourceAlertsEnabled = ChkResourceAlerts.IsChecked == true;
+        _settings.Save();
+        if (!_settings.ResourceAlertsEnabled) _resourceAlerts.Reset();
     }
 
     private void RecommendationAction_Click(object sender, RoutedEventArgs e)

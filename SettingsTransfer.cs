@@ -28,6 +28,7 @@ internal static class SettingsTransfer
         internal required bool LightTheme { get; init; }
         internal required bool ThermalAlertsEnabled { get; init; }
         internal required bool BatteryAlertsEnabled { get; init; }
+        internal required bool ResourceAlertsEnabled { get; init; }
         internal required string OverlayCorner { get; init; }
         internal required double OverlayScale { get; init; }
         internal required List<string>? OverlayItems { get; init; }
@@ -48,6 +49,7 @@ internal static class SettingsTransfer
             bool oldLightTheme = target.LightTheme;
             bool oldThermalAlerts = target.ThermalAlertsEnabled;
             bool oldBatteryAlerts = target.BatteryAlertsEnabled;
+            bool oldResourceAlerts = target.ResourceAlertsEnabled;
             string oldOverlayCorner = target.OverlayCorner;
             double oldOverlayScale = target.OverlayScale;
             List<string>? oldOverlayItems = target.OverlayItems?.ToList();
@@ -56,6 +58,7 @@ internal static class SettingsTransfer
             target.LightTheme = LightTheme;
             target.ThermalAlertsEnabled = ThermalAlertsEnabled;
             target.BatteryAlertsEnabled = BatteryAlertsEnabled;
+            target.ResourceAlertsEnabled = ResourceAlertsEnabled;
             target.OverlayCorner = OverlayCorner;
             target.OverlayScale = OverlayScale;
             target.OverlayItems = OverlayItems?.ToList();
@@ -94,6 +97,7 @@ internal static class SettingsTransfer
                 target.LightTheme = oldLightTheme;
                 target.ThermalAlertsEnabled = oldThermalAlerts;
                 target.BatteryAlertsEnabled = oldBatteryAlerts;
+                target.ResourceAlertsEnabled = oldResourceAlerts;
                 target.OverlayCorner = oldOverlayCorner;
                 target.OverlayScale = oldOverlayScale;
                 target.OverlayItems = oldOverlayItems;
@@ -133,6 +137,7 @@ internal static class SettingsTransfer
                 temaClaro = safe.LightTheme,
                 alertasTemperatura = safe.ThermalAlertsEnabled,
                 alertasBateria = safe.BatteryAlertsEnabled,
+                alertasRecurso = safe.ResourceAlertsEnabled,
                 overlayCanto = safe.OverlayCorner,
                 overlayEscala = safe.OverlayScale,
                 overlayItens = FilterOverlayItems(safe.OverlayItems),
@@ -191,6 +196,16 @@ internal static class SettingsTransfer
                 return false;
             }
 
+            // Campo novo: arquivo exportado antes dele não o traz e vale o
+            // padrão ligado; se vier, precisa ser booleano.
+            bool resourceAlerts = true;
+            if (prefs.TryGetProperty("alertasRecurso", out _) &&
+                !TryGetBool(prefs, "alertasRecurso", out resourceAlerts))
+            {
+                error = "As preferências do arquivo estão incompletas ou em formato inválido.";
+                return false;
+            }
+
             var profiles = new Dictionary<string, GameProfile>(StringComparer.Ordinal);
             foreach (JsonProperty property in profilesElement.EnumerateObject())
             {
@@ -223,6 +238,7 @@ internal static class SettingsTransfer
                 LightTheme = lightTheme,
                 ThermalAlertsEnabled = thermalAlerts,
                 BatteryAlertsEnabled = batteryAlerts,
+                ResourceAlertsEnabled = resourceAlerts,
                 OverlayCorner = probe.OverlayCorner,
                 OverlayScale = probe.OverlayScale,
                 OverlayItems = FilterOverlayItems(probe.OverlayItems),

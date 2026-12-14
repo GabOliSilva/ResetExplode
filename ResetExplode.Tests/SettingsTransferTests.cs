@@ -17,6 +17,7 @@ public sealed class SettingsTransferTests
             LightTheme = true,
             ThermalAlertsEnabled = false,
             BatteryAlertsEnabled = true,
+            ResourceAlertsEnabled = false,
             OverlayCorner = "BR",
             OverlayScale = 1.5,
             OverlayItems = new List<string> { "gpu_temp", "fps", "desconhecido" },
@@ -66,6 +67,7 @@ public sealed class SettingsTransferTests
         Assert.Contains("\"esquema\": 1", json);
         Assert.Contains("\"Steam:730\"", json);
         Assert.Contains("\"temaClaro\": true", json);
+        Assert.Contains("\"alertasRecurso\": false", json);
         Assert.Contains("\"overlayItens\"", json);
         foreach (string forbidden in new[]
                  {
@@ -104,6 +106,7 @@ public sealed class SettingsTransferTests
 
         Assert.True(target.LightTheme);
         Assert.False(target.ThermalAlertsEnabled);
+        Assert.False(target.ResourceAlertsEnabled);
         Assert.Equal("BR", target.OverlayCorner);
         Assert.Equal(1.5, target.OverlayScale);
         Assert.Equal(new[] { "fps", "gpu_temp" }, target.OverlayItems);
@@ -116,6 +119,20 @@ public sealed class SettingsTransferTests
         Assert.Equal("-local", profile.Extra);
         Assert.Single(profile.Helpers);
         Assert.True(target.GameProfiles.ContainsKey(@"Manual:D:\manual.exe"));
+    }
+
+    [Fact]
+    public void Importar_ArquivoAntigoSemAlertasRecursoUsaPadraoLigado()
+    {
+        string json = SettingsTransfer.Export(Sample())
+            .Replace("\"alertasRecurso\": false,", "", StringComparison.Ordinal);
+        Assert.True(SettingsTransfer.TryParse(json, out var parsed, out string error), error);
+        Assert.True(parsed!.ResourceAlertsEnabled);
+
+        string invalido = SettingsTransfer.Export(Sample())
+            .Replace("\"alertasRecurso\": false", "\"alertasRecurso\": \"não\"",
+                StringComparison.Ordinal);
+        Assert.False(SettingsTransfer.TryParse(invalido, out _, out _));
     }
 
     [Fact]

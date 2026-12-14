@@ -85,6 +85,9 @@ public sealed class AppSettings
     // Alertas de bateria (carga baixa fora da tomada, desgaste): ligados por padrão.
     public bool BatteryAlertsEnabled { get; set; } = true;
 
+    // Alertas de recurso (RAM sustentada, disco quase cheio): ligados por padrão.
+    public bool ResourceAlertsEnabled { get; set; } = true;
+
     // Overlay
     public string OverlayCorner { get; set; } = "TL";
     public double OverlayScale { get; set; } = 1.0;
