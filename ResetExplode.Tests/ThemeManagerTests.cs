@@ -38,6 +38,8 @@ public sealed class ThemeManagerTests
         Assert.Equal(keys.Length, keys.Distinct().Count());
         Assert.All(ThemeManager.Palette, entry =>
         {
+            // Só overlay/aviso sobre o jogo é translúcido de propósito.
+            if (entry.Key is "OverlayBg" or "OverlayLine") return;
             Assert.Equal(255, Parse(entry.Dark).A);
             Assert.Equal(255, Parse(entry.Light).A);
         });
