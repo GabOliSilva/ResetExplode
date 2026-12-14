@@ -200,7 +200,7 @@ public static class StartupManager
         else
         {
             int exe = cmd.IndexOf(".exe", StringComparison.OrdinalIgnoreCase);
-            int sp = cmd.IndexOf(' ');
+            int sp = cmd.IndexOf(' ', StringComparison.Ordinal);
             path = exe > 0 ? cmd[..(exe + 4)] : sp > 0 ? cmd[..sp] : cmd;
         }
         if (Path.IsPathRooted(path)) return path;

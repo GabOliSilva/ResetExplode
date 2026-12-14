@@ -1,4 +1,4 @@
-using LibreHardwareMonitor.Hardware;
+﻿using LibreHardwareMonitor.Hardware;
 
 namespace ResetExplode;
 
@@ -46,5 +46,5 @@ internal static class MainGpuSensorRules
 
     /// <summary>Texto do PerfCap nas leituras extras (vazio se ausente).</summary>
     internal static string PerfCap(IEnumerable<KeyValuePair<string, string>> extras) =>
-        extras.FirstOrDefault(kv => kv.Key.StartsWith("PerfCap")).Value ?? "";
+        extras.FirstOrDefault(kv => kv.Key.StartsWith("PerfCap", StringComparison.Ordinal)).Value ?? "";
 }

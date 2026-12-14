@@ -245,7 +245,7 @@ public sealed class AccessibilityTests
         }
         // Nenhuma barra decorativa de escala volta a esconder o avanço.
         Assert.DoesNotContain(main.Descendants(Xaml + "ScaleTransform"),
-            e => ((string?)e.Attribute(X + "Name") ?? "").EndsWith("Progress"));
+            e => ((string?)e.Attribute(X + "Name") ?? "").EndsWith("Progress", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -305,7 +305,7 @@ public sealed class AccessibilityTests
             XElement style = theme.Descendants(Xaml + "Style")
                 .Single(e => (string?)e.Attribute("TargetType") == target);
             Assert.Contains(style.Descendants(Xaml + "Trigger"),
-                t => ((string?)t.Attribute("Property") ?? "").StartsWith("IsKeyboardFocus"));
+                t => ((string?)t.Attribute("Property") ?? "").StartsWith("IsKeyboardFocus", StringComparison.Ordinal));
         }
     }
 

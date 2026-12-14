@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 
 namespace ResetExplode;
 
@@ -14,7 +14,7 @@ internal static class ShellPresentation
     /// null quando o nome não segue o padrão (sem quebrar em nomes curtos).
     /// </summary>
     internal static string? GroupName(string? itemsName) =>
-        itemsName != null && itemsName.Length > 5 && itemsName.EndsWith("Items")
+        itemsName != null && itemsName.Length > 5 && itemsName.EndsWith("Items", StringComparison.Ordinal)
             ? itemsName[..^5]
             : null;
 

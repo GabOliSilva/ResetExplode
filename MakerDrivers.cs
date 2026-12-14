@@ -34,7 +34,7 @@ public sealed class BundledDriver
     public string Date { get; init; } = "";
     public string Files { get; init; } = "";
     public bool Installed { get; init; }
-    public string Title => Version.EndsWith("pacotes") ? $"{Chip.Name} · {Version}" : $"{Chip.Name} · versão {Version}";
+    public string Title => Version.EndsWith("pacotes", StringComparison.Ordinal) ? $"{Chip.Name} · {Version}" : $"{Chip.Name} · versão {Version}";
     public string Detail => $"{Files} · {Date}";
     public string State => Installed ? "JÁ INSTALADO" : "";
 }

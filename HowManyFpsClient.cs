@@ -104,7 +104,7 @@ public sealed class HowManyFpsClient
 
     private static string NormalizePart(string? part) =>
         string.Join(' ', (part ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries))
-            .Replace("\\", "\\\\").Replace("|", "\\|")
+            .Replace("\\", "\\\\", StringComparison.Ordinal).Replace("|", "\\|", StringComparison.Ordinal)
             .ToLowerInvariant();
 
     /// <summary>Cache válido por 7 dias (a cota da API é o recurso escasso).

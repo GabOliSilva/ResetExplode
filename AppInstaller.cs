@@ -130,6 +130,6 @@ public static class AppInstaller
     /// <summary>Última linha útil da saída do winget (sem as barras de progresso).</summary>
     internal static string LastLine(string output) =>
         output.Split('\n', '\r').Select(l => l.Trim())
-              .LastOrDefault(l => l.Length > 3 && !l.All(c => "-\\|/█▒ ".Contains(c)) && !l.Contains("KB /") && !l.Contains("MB /")) ?? "";
+              .LastOrDefault(l => l.Length > 3 && !l.All(c => "-\\|/█▒ ".Contains(c, StringComparison.Ordinal)) && !l.Contains("KB /", StringComparison.Ordinal) && !l.Contains("MB /", StringComparison.Ordinal)) ?? "";
 }
 

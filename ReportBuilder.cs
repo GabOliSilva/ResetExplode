@@ -137,9 +137,9 @@ public static class ReportBuilder
         {
             string v = value ?? "";
             string t = v.TrimStart();
-            if (t.Length > 1 && "=+-@".Contains(t[0]) && !char.IsDigit(t[1]) && t[1] != '.')
+            if (t.Length > 1 && "=+-@".Contains(t[0], StringComparison.Ordinal) && !char.IsDigit(t[1]) && t[1] != '.')
                 v = "'" + v;
-            return "\"" + v.Replace("\"", "\"\"") + "\"";
+            return "\"" + v.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
         }
         var sb = new StringBuilder();
         sb.AppendLine("tipo,grupo,item,valor,minimo,maximo,data");
@@ -279,7 +279,9 @@ public static class ReportBuilder
 
         if (d.Comparisons.Count > 0)
         {
-            sb.Append("<section><h2>Antes / depois</h2><div class=\"card\"><table><tr><th>Métrica</th><th>Atual</th><th>Mediana anterior</th><th>Variação</th><th>Direção</th></tr>");
+            sb.Append("<section><h2>Antes / depois</h2>");
+            sb.Append(ComparisonChartSvg(d.Comparisons));
+            sb.Append("<div class=\"card\"><table><tr><th>Métrica</th><th>Atual</th><th>Mediana anterior</th><th>Variação</th><th>Direção</th></tr>");
             foreach (MetricComparison cmp in d.Comparisons)
                 sb.Append($"<tr><td>{E(cmp.Title)}<br><span class=\"muted\">{E(cmp.Key)} · {cmp.TimestampUtc.ToLocalTime():dd/MM/yyyy}</span></td>" +
                     $"<td class=\"num\">{cmp.Current:N1}</td><td class=\"num\">{cmp.MedianPrevious:N1} ({cmp.PreviousSamples})</td>" +
@@ -290,6 +292,46 @@ public static class ReportBuilder
 
         sb.Append("<footer>Gerado pelo RESET EXPLODE. Dados lidos do Windows, do driver da placa de vídeo e dos sensores da placa-mãe; podem variar conforme o hardware.</footer>");
         sb.Append("</div></body></html>");
+        return sb.ToString();
+    }
+
+    /// <summary>
+    /// Gráfico de barras SVG (sem script nem recurso externo) do
+    /// antes/depois: por métrica, barra atual contra a mediana anterior,
+    /// normalizadas pelo maior dos dois. A tabela ao lado continua sendo
+    /// a fonte acessível dos números; o SVG leva aria-label resumido.
+    /// Métrica com valor negativo ou zero dos dois lados fica só na tabela.
+    /// </summary>
+    internal static string ComparisonChartSvg(IReadOnlyList<MetricComparison> comparisons)
+    {
+        var rows = (comparisons ?? Array.Empty<MetricComparison>())
+            .Where(c => c != null && double.IsFinite(c.Current) && double.IsFinite(c.MedianPrevious)
+                        && c.Current >= 0 && c.MedianPrevious >= 0
+                        && Math.Max(c.Current, c.MedianPrevious) > 0)
+            .Take(12).ToList();
+        if (rows.Count == 0) return "";
+        const int width = 720, labelW = 220, barMax = 380, rowH = 34;
+        static string Num(double v) => v.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+        int height = rows.Count * rowH + 28;
+        var sb = new StringBuilder();
+        sb.Append($"<div class=\"card\"><svg class=\"chart\" viewBox=\"0 0 {width} {height}\" role=\"img\" " +
+                  $"aria-label=\"Gráfico de barras comparando o valor atual com a mediana anterior de {rows.Count} métrica(s). Os números estão na tabela Antes / depois.\">");
+        sb.Append($"<text x=\"{labelW}\" y=\"14\" class=\"chart-legend\">■ atual</text>");
+        sb.Append($"<text x=\"{labelW + 90}\" y=\"14\" class=\"chart-legend muted\">■ mediana anterior</text>");
+        for (int i = 0; i < rows.Count; i++)
+        {
+            MetricComparison c = rows[i];
+            double max = Math.Max(c.Current, c.MedianPrevious);
+            double wNow = barMax * c.Current / max;
+            double wPrev = barMax * c.MedianPrevious / max;
+            int y = 24 + i * rowH;
+            string title = c.Title.Length > 34 ? c.Title[..34] + "…" : c.Title;
+            sb.Append($"<text x=\"0\" y=\"{y + 12}\" class=\"chart-label\">{E(title)}</text>");
+            sb.Append($"<rect x=\"{labelW}\" y=\"{y}\" width=\"{Num(wPrev)}\" height=\"9\" class=\"bar-prev\"><title>{E(c.Title)}: mediana anterior {c.MedianPrevious:N1}</title></rect>");
+            sb.Append($"<rect x=\"{labelW}\" y=\"{y + 12}\" width=\"{Num(wNow)}\" height=\"9\" class=\"bar-now\"><title>{E(c.Title)}: atual {c.Current:N1} ({c.DeltaPercent:+0.0;-0.0;0.0}%)</title></rect>");
+            sb.Append($"<text x=\"{labelW + barMax + 10}\" y=\"{y + 12}\" class=\"chart-value\">{c.Current:N1} · {c.DeltaPercent:+0.0;-0.0;0.0}%</text>");
+        }
+        sb.Append("</svg></div>");
         return sb.ToString();
     }
 
@@ -326,6 +368,12 @@ table{width:100%;border-collapse:collapse}td,th{padding:5px 8px;border-bottom:1p
 th{color:var(--muted);font-weight:600;font-size:12px}.k{color:var(--muted);width:38%}.num{font-family:Consolas,monospace;text-align:right;white-space:nowrap}
 .grp{font-weight:600;padding-top:12px}.inner{padding:0 0 0 14px;border-bottom:0}.nested td{font-size:13px}
 footer{margin-top:40px;color:var(--muted);font-size:12px}
+.chart{width:100%;height:auto;display:block}
+.chart text{fill:var(--fg);font:12px 'Segoe UI',system-ui,sans-serif}
+.chart .muted{fill:var(--muted)}
+.chart .bar-now{fill:var(--fg)}
+.chart .bar-prev{fill:var(--muted);opacity:.55}
+.chart .chart-value{font-family:Consolas,monospace}
 @media print{body{background:#fff;color:#000}.card{break-inside:avoid}}
 ";
 }

@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 
 namespace ResetExplode;
 
@@ -40,7 +40,7 @@ internal static class BenchEventPresentation
     internal static (string Value, string Detail) SplitSummary(string? summary)
     {
         if (string.IsNullOrEmpty(summary)) return ("", "");
-        int i = summary.IndexOf('·');
+        int i = summary.IndexOf('·', StringComparison.Ordinal);
         return i < 0
             ? (summary.Trim(), "")
             : (summary[..i].Trim(), summary[(i + 1)..].Trim());

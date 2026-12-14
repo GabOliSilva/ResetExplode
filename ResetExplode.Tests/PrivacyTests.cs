@@ -52,7 +52,7 @@ public sealed class PrivacyTests
         {
             // Ponto escapado em regex do código (drivers\.amd\.com) é o
             // mesmo host: normaliza antes de capturar.
-            string source = File.ReadAllText(file).Replace(@"\.", ".");
+            string source = File.ReadAllText(file).Replace(@"\.", ".", StringComparison.Ordinal);
             foreach (Match m in Regex.Matches(source, @"https?://([a-z0-9.-]+)"))
                 hosts.Add(m.Groups[1].Value.TrimEnd('.').ToLowerInvariant());
             // Host de allowlist sem esquema na URL (Host.Equals) é contato

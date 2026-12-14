@@ -84,7 +84,7 @@ public sealed class SensorMonitor : IDisposable
         var temps = rows.Where(r => r.HardwareType == HardwareType.Cpu
                                  && r.Type == SensorType.Temperature
                                  && r.RawValue is > 0).ToList();
-        var main = temps.FirstOrDefault(r => r.Name.Contains("Package") || r.Name.Contains("Tctl") || r.Name.Contains("Tdie"));
+        var main = temps.FirstOrDefault(r => r.Name.Contains("Package", StringComparison.Ordinal) || r.Name.Contains("Tctl", StringComparison.Ordinal) || r.Name.Contains("Tdie", StringComparison.Ordinal));
         return main?.RawValue ?? temps.Max(r => r.RawValue);
     }
 
@@ -92,7 +92,7 @@ public sealed class SensorMonitor : IDisposable
     internal static float? SelectCpuSensor(IEnumerable<SensorRow> rows, SensorType type, string namePart, bool exact = false) =>
         rows.FirstOrDefault(r => r.HardwareType == HardwareType.Cpu
                               && r.Type == type
-                              && (exact ? r.Name == namePart : r.Name.Contains(namePart)))?.RawValue;
+                              && (exact ? r.Name == namePart : r.Name.Contains(namePart, StringComparison.Ordinal)))?.RawValue;
 
     /// <summary>Carga total da CPU em %.</summary>
     public float? CpuLoad => SelectCpuSensor(Rows, SensorType.Load, "CPU Total", exact: true);

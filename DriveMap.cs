@@ -123,7 +123,7 @@ public static class DriveMap
     internal static string? RefId(object? reference)
     {
         var m = System.Text.RegularExpressions.Regex.Match(reference?.ToString() ?? "", "DeviceID=\"(.*)\"");
-        return m.Success ? m.Groups[1].Value.Replace("\\\\", "\\") : null;
+        return m.Success ? m.Groups[1].Value.Replace("\\\\", "\\", StringComparison.Ordinal) : null;
     }
 }
 

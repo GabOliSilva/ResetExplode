@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
@@ -21,7 +22,7 @@ public static class GameLauncher
         var a = new List<string>();
         int w = 0, h = 0;
         var m = Regex.Match(p.Res ?? "", @"^(\d+)x(\d+)$");
-        if (m.Success) { w = int.Parse(m.Groups[1].Value); h = int.Parse(m.Groups[2].Value); }
+        if (m.Success) { w = int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture); h = int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture); }
 
         switch (p.Style)
         {
@@ -63,7 +64,7 @@ public static class GameLauncher
                 .Where(f => !IgnoredExe.Any(i => f.Name.Contains(i, StringComparison.OrdinalIgnoreCase))).ToList();
             if (exes.Count == 0) return null;
             string norm = Regex.Replace(gameName.ToLowerInvariant(), "[^a-z0-9]", "");
-            var match = exes.Where(f => { string n = Regex.Replace(Path.GetFileNameWithoutExtension(f.Name).ToLowerInvariant(), "[^a-z0-9]", ""); return n.Length >= 3 && (norm.Contains(n) || n.Contains(norm)); })
+            var match = exes.Where(f => { string n = Regex.Replace(Path.GetFileNameWithoutExtension(f.Name).ToLowerInvariant(), "[^a-z0-9]", ""); return n.Length >= 3 && (norm.Contains(n, StringComparison.Ordinal) || n.Contains(norm, StringComparison.Ordinal)); })
                             .OrderByDescending(f => f.Length).FirstOrDefault();
             return (match ?? exes.OrderByDescending(f => f.Length).First()).FullName;
         }

@@ -55,3 +55,18 @@ dotnet_diagnostic.CA1869.severity = error
 dotnet_diagnostic.CA1825.severity = error
 dotnet_diagnostic.CA1513.severity = error
 dotnet_diagnostic.CA2016.severity = error
+
+# Catraca lote D: comparacao de string sempre explicita (CA1307/CA1310
+# zeradas com Ordinal, incluindo Replace/IndexOf/Contains). CA1308/
+# CA1311 ficam fora: ToLowerInvariant de chave/host/GUID e normalizacao
+# deliberada, nao exibicao.
+[*.cs]
+dotnet_diagnostic.CA1307.severity = error
+dotnet_diagnostic.CA1310.severity = error
+
+# Assert.Contains/StartsWith dos testes nao e comparacao de produto:
+# a catraca vale como erro no app e sugestao aqui (secao por ultimo,
+# senao o [*.cs] do lote D sobrescreve).
+[ResetExplode.Tests/**.cs]
+dotnet_diagnostic.CA1307.severity = suggestion
+dotnet_diagnostic.CA1310.severity = suggestion

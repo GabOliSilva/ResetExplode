@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.IO;
 using LibreHardwareMonitor.Hardware;
 
@@ -219,7 +219,7 @@ internal static class IntegPresentation
             (x.HardwareType is HardwareType.GpuNvidia or HardwareType.GpuAmd
                 or HardwareType.GpuIntel)
             && x.Type == SensorType.Temperature && x.RawValue is > 0).ToList();
-        return (temps.FirstOrDefault(x => x.Name.Contains("Core"))
+        return (temps.FirstOrDefault(x => x.Name.Contains("Core", StringComparison.Ordinal))
                 ?? temps.FirstOrDefault())?.RawValue;
     }
 
