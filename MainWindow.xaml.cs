@@ -230,6 +230,7 @@ public partial class MainWindow : Window
             {
                 var g = _gpus[i];
                 var chip = new RadioButton { Content = g.Name, GroupName = "Gpu", Style = (Style)FindResource("Chip"), IsChecked = i == 0 };
+                System.Windows.Automation.AutomationProperties.SetName(chip, $"{g.Name} (placa de vídeo)");
                 chip.Checked += (_, _) => ShowGpu(g);
                 GpuChips.Children.Add(chip);
             }
@@ -1757,6 +1758,7 @@ public partial class MainWindow : Window
             Style = (Style)FindResource("Chip"),
             IsChecked = isChecked
         };
+        System.Windows.Automation.AutomationProperties.SetName(chip, $"{label} (categoria de sensor)");
         chip.Checked += (_, _) => { _category = category; ApplySensorFilter(); };
         CategoryChips.Children.Add(chip);
     }

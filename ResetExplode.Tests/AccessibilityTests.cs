@@ -308,6 +308,14 @@ public sealed class AccessibilityTests
             File.ReadAllText(Path.Combine(raiz, "MainWindow.Integ.cs")));
         Assert.Contains("AutomationProperties.SetName(b, $\"Adicionar {label}: {hint}\")",
             File.ReadAllText(Path.Combine(raiz, "MainWindow.Launcher.cs")));
+        // Chips dinâmicos com o contexto da escolha, como os estáticos.
+        string main = File.ReadAllText(Path.Combine(raiz, "MainWindow.xaml.cs"));
+        Assert.Contains("(placa de vídeo)", main);
+        Assert.Contains("(categoria de sensor)", main);
+        Assert.Contains("(unidade do benchmark de disco)",
+            File.ReadAllText(Path.Combine(raiz, "MainWindow.Disks.cs")));
+        Assert.Contains("(teto de clock)",
+            File.ReadAllText(Path.Combine(raiz, "MainWindow.Oc.cs")));
     }
 
     [Fact]
