@@ -65,11 +65,18 @@ public static class WindowsTweaks
                         PowerCfg($"-duplicatescheme {HighPerformance} {HighPerformance}");
                     PowerCfg($"/setactive {HighPerformance}");
                 }
-                else if (s.TweakBackup["power"] is string prev && !prev.Equals(HighPerformance, StringComparison.OrdinalIgnoreCase))
-                    PowerCfg($"/setactive {prev}");
+                else if (s.TweakBackup["power"] is string prev && Guid.TryParse(prev, out Guid prevGuid) &&
+                         !prev.Equals(HighPerformance, StringComparison.OrdinalIgnoreCase))
+                    PowerCfg($"/setactive {prevGuid}");
                 else PowerCfg("/setactive 381b4222-f694-41f0-9685-ff5bb260df2e"); // Equilibrado
             },
-            Restore = s => { if (s.TweakBackup.GetValueOrDefault("power") is string prev) PowerCfg($"/setactive {prev}"); },
+            Restore = s =>
+            {
+                if (s.TweakBackup.GetValueOrDefault("power") is string prev && Guid.TryParse(prev, out Guid guid))
+                    PowerCfg($"/setactive {guid}");
+                else if (s.TweakBackup.ContainsKey("power"))
+                    AppLog.Warn("ajustes", "Plano de energia guardado era inválido e foi descartado na restauração.");
+            },
         },
         RegTweak("gamemode", "Modo de Jogo",
             "Dá prioridade ao jogo e evita que o Windows Update instale ou reinicie durante a partida.",
@@ -213,7 +220,10 @@ public static class WindowsTweaks
         if (s.TweakBackup.GetValueOrDefault(backupKey) is not string prev) return;
         using var k = hive.CreateSubKey(path);
         if (prev == "<ausente>") k.DeleteValue(name, false);
-        else k.SetValue(name, int.Parse(prev, CultureInfo.InvariantCulture), RegistryValueKind.DWord);
+        else if (int.TryParse(prev, NumberStyles.Integer, CultureInfo.InvariantCulture, out int dword))
+            k.SetValue(name, dword, RegistryValueKind.DWord);
+        else
+            AppLog.Warn("ajustes", $"Valor guardado de {backupKey} era inválido e foi descartado na restauração.");
     }
 
     private const string DxPath = @"Software\Microsoft\DirectX\UserGpuPreferences";
@@ -233,14 +243,17 @@ public static class WindowsTweaks
 
     private static void ApplyMouse(string[] v)
     {
+        // Parse antes de escrever: valor inválido não deixa o registro
+        // gravado com estado que a aplicação imediata não confirmou.
+        var p = v.Select(x => int.TryParse(x, NumberStyles.Integer, CultureInfo.InvariantCulture, out int n)
+            ? Math.Clamp(n, 0, 1000) : 0).ToArray();
         using (var k = Registry.CurrentUser.CreateSubKey(@"Control Panel\Mouse"))
         {
-            k.SetValue("MouseSpeed", v[0]);
-            k.SetValue("MouseThreshold1", v[1]);
-            k.SetValue("MouseThreshold2", v[2]);
+            k.SetValue("MouseSpeed", p[0].ToString(CultureInfo.InvariantCulture));
+            k.SetValue("MouseThreshold1", p[1].ToString(CultureInfo.InvariantCulture));
+            k.SetValue("MouseThreshold2", p[2].ToString(CultureInfo.InvariantCulture));
         }
         // Aplica na hora, sem precisar sair da conta.
-        var p = v.Select(int.Parse).ToArray();
         SystemParametersInfo(0x0004 /* SPI_SETMOUSE */, 0, p, 0x01 | 0x02);
     }
 

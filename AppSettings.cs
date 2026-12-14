@@ -196,9 +196,17 @@ public sealed class AppSettings
                 Summary = Text(x.Summary),
                 Score = Score(x.Score) ?? 0,
             }).ToList();
-        TweakBackup = (TweakBackup ?? new()).Take(500)
-            .ToDictionary(kv => Truncate(kv.Key ?? "", 128),
-                kv => kv.Value == null ? null : Truncate(kv.Value, 4096));
+        // TryAdd: duas chaves que só diferem depois do corte colidiriam no
+        // ToDictionary e derrubariam a abertura (exceção fora da recuperação).
+        var tweakBackup = new Dictionary<string, string?>();
+        foreach (var kv in (TweakBackup ?? new()).Take(500))
+        {
+            string key = Truncate(kv.Key ?? "", 128);
+            string? value = kv.Value == null ? null : Truncate(kv.Value, 4096);
+            if (ValidTweakBackup(key, value))
+                tweakBackup.TryAdd(key, value);
+        }
+        TweakBackup = tweakBackup;
         if (ComDbBackup is { Length: > 1_000_000 }) ComDbBackup = null;
         if (HowManyFpsKeyProtected is { Length: > 4096 }) HowManyFpsKeyProtected = null;
         StartupRemoved = (StartupRemoved ?? new()).Where(x => x != null).Take(500).ToList();
@@ -214,9 +222,10 @@ public sealed class AppSettings
             game.Exe = Text(game.Exe);
             game.Args = Text(game.Args);
         }
-        GameProfiles = (GameProfiles ?? new())
-            .Where(kv => kv.Value != null).Take(1000)
-            .ToDictionary(kv => Truncate(kv.Key ?? "", 1024), kv => kv.Value);
+        var gameProfiles = new Dictionary<string, GameProfile>();
+        foreach (var kv in (GameProfiles ?? new()).Where(kv => kv.Value != null).Take(1000))
+            gameProfiles.TryAdd(Truncate(kv.Key ?? "", 1024), kv.Value);
+        GameProfiles = gameProfiles;
         foreach (GameProfile profile in GameProfiles.Values)
         {
             profile.Priority = OneOf(profile.Priority, "normal", "normal", "above", "high");
@@ -244,6 +253,28 @@ public sealed class AppSettings
         if (OverlayItems != null)
             OverlayItems = OverlayItems.Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => Truncate(x, 128)).Distinct().Take(100).ToList();
         return this;
+    }
+
+    /// <summary>Backup de ajuste conhecido só entra com o formato que a
+    /// restauração espera: GUID do plano de energia (nunca texto livre que
+    /// viraria argumento extra do powercfg), inteiro dos DWORDs e do mouse.
+    /// Chave desconhecida (versão futura) é preservada truncada.</summary>
+    private static bool ValidTweakBackup(string key, string? value)
+    {
+        if (value == null) return true;
+        return key switch
+        {
+            "power" => Guid.TryParse(value, out _),
+            "gamemode" or "hags" or "gamedvr.a" or "gamedvr.b" =>
+                value == "<ausente>" ||
+                int.TryParse(value, System.Globalization.NumberStyles.Integer,
+                    System.Globalization.CultureInfo.InvariantCulture, out _),
+            _ when key.StartsWith("mouse.", StringComparison.Ordinal) =>
+                int.TryParse(value, System.Globalization.NumberStyles.Integer,
+                    System.Globalization.CultureInfo.InvariantCulture, out int mouse) &&
+                mouse is >= 0 and <= 1000,
+            _ => true,
+        };
     }
 
     public void Save()
