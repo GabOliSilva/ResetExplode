@@ -39,7 +39,7 @@ public static class ReportBuilder
         @"\b[0-9A-Fa-f]{2}([:-][0-9A-Fa-f]{2}){5}\b" +
         @"|\b[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}\b" +
         @"|\b(?:10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}|169\.254\.\d{1,3}\.\d{1,3})\b" +
-        @"|(?:\b[0-9A-Fa-f]{0,4}::[0-9A-Fa-f:]*\b|\b(?:[0-9A-Fa-f]{1,4}:){7}[0-9A-Fa-f]{1,4}\b)",
+        @"|(?:[0-9A-Fa-f]{0,4}::[0-9A-Fa-f:]*[0-9A-Fa-f]|\b(?:[0-9A-Fa-f]{1,4}:){7}[0-9A-Fa-f]{1,4}\b)",
         RegexOptions.Compiled);
 
     internal static bool HasSensitiveValue(string? value) =>
