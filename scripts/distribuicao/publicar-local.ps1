@@ -23,10 +23,9 @@ function Falhar([string]$Mensagem) {
 }
 
 function Invocar([string]$Comando, [string[]]$Argumentos) {
-  # Executavel injetavel da fixture pode ser .ps1: roda em processo
-  # filho para o exit dele virar codigo, nao encerrar este script.
-  if ($Comando -like "*.ps1") { & pwsh -NoProfile -File $Comando @Argumentos | Out-Host }
-  else { & $Comando @Argumentos | Out-Host }
+  # Executavel injetavel: dotnet/taskkill reais ou .ps1 falso da fixture
+  # (padrao do repo: o falso devolve $global:LASTEXITCODE e return).
+  & $Comando @Argumentos | Out-Host
   return $LASTEXITCODE
 }
 
