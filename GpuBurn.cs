@@ -52,12 +52,14 @@ public sealed class GpuBurn
         _thread.Start();
     }
 
-    public void Stop()
+    /// <summary>True só quando a thread encerrou; false = ainda parando.</summary>
+    public bool Stop()
     {
         _stop = true;
-        if (_thread == null) return;
-        if (_thread.Join(3000)) _thread = null;
-        else AppLog.Warn("stress", "Thread do stress de GPU não encerrou no prazo; aguardando antes de liberar.");
+        if (_thread == null) return true;
+        if (_thread.Join(3000)) { _thread = null; return true; }
+        AppLog.Warn("stress", "Thread do stress de GPU não encerrou no prazo; aguardando antes de liberar.");
+        return false;
     }
 
     // ------------------------------------------------------------------ renderização
