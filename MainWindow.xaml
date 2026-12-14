@@ -652,7 +652,7 @@
                         <Border Style="{StaticResource CardBorder}" Margin="0,16,0,0" Padding="18">
                             <StackPanel>
                                 <TextBlock Text="GRAVAÇÃO DE SESSÃO DE SENSORES" Style="{StaticResource Label}"/>
-                                <TextBlock Text="Grave temperatura, carga e consumo de CPU/GPU a cada segundo (até 2 horas) com marcadores, para diagnosticar travamento ou desligamento com dados. O CSV exportado não leva nome da máquina, série nem caminho."
+                                <TextBlock Text="Grave temperatura, carga e consumo de CPU/GPU a cada segundo (até 2 horas) com marcadores, para diagnosticar travamento ou desligamento com dados; se o PC desligar durante a gravação, a sessão interrompida é recuperada aqui na próxima abertura. O CSV exportado não leva nome da máquina, série nem caminho."
                                            Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
                                 <TextBlock x:Name="SessionStatus" Foreground="{DynamicResource Muted}" FontSize="13"
                                            AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap" Margin="0,10,0,0"
