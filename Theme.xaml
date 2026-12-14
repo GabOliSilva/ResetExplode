@@ -19,6 +19,10 @@
     <SolidColorBrush x:Key="AccentInk" Color="#001A33"/>
     <SolidColorBrush x:Key="Success" Color="#6EE7A8"/>
     <SolidColorBrush x:Key="Warning" Color="#FFD166"/>
+    <SolidColorBrush x:Key="OverlayBg" Color="#E6080808"/>
+    <SolidColorBrush x:Key="OverlayFg" Color="#F5F5F5"/>
+    <SolidColorBrush x:Key="OverlayMuted" Color="#9A9A9A"/>
+    <SolidColorBrush x:Key="OverlayLine" Color="#40FFFFFF"/>
     <SolidColorBrush x:Key="GlassTop" Color="#141A24"/>
     <SolidColorBrush x:Key="GlassBottom" Color="#0B0F16"/>
     <Color x:Key="GlassTopColor">#141A24</Color>
