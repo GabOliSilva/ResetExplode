@@ -1,3 +1,5 @@
+﻿using Xunit;
+
 namespace ResetExplode.Tests;
 
 /// <summary>
@@ -5,7 +7,7 @@ namespace ResetExplode.Tests;
 /// Remove produz é restaurável. settings.json plantado não vira
 /// persistência em HKLM nem sobrescrita de arquivo arbitrário.
 /// </summary>
-public class StartupBackupValidationTests
+public sealed class StartupBackupValidationTests
 {
     private const string Backup = @"C:\Users\Ana\AppData\Roaming\ResetExplode\Startup";
     private const string UserStartup =
