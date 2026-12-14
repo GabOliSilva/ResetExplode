@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using LibreHardwareMonitor.Hardware;
 
 namespace ResetExplode;
@@ -97,8 +97,12 @@ public sealed class SensorMonitor : IDisposable
     /// <summary>Carga total da CPU em %.</summary>
     public float? CpuLoad => SelectCpuSensor(Rows, SensorType.Load, "CPU Total", exact: true);
 
-    /// <summary>Consumo do pacote da CPU em W.</summary>
-    public float? CpuPower => SelectCpuSensor(Rows, SensorType.Power, "Package");
+    /// <summary>
+    /// Consumo do pacote da CPU em W. Sem elevação/PawnIO o sensor devolve 0,
+    /// que não é leitura: vira "sem leitura" como temperatura e clock.
+    /// </summary>
+    public float? CpuPower =>
+        SelectCpuSensor(Rows, SensorType.Power, "Package") is float w && w > 0 ? w : null;
 
     /// <summary>
     /// Driver PawnIO (necessário para temperatura/consumo da CPU via MSR/SMN).
