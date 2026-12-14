@@ -10,6 +10,42 @@ public partial class MainWindow
 {
 
     private CancellationTokenSource? _ocCts;
+    private bool _diagnosisRunning;
+
+    private async void BtnGuidedDiagnosis_Click(object sender, RoutedEventArgs e)
+    {
+        if (_diagnosisRunning) return;
+        _diagnosisRunning = true;
+        BtnGuidedDiagnosis.IsEnabled = false;
+        GuidedDiagnosisSummary.Text = "Lendo o registro do Windows…";
+        AnnounceImmediate(GuidedDiagnosisSummary.Text);
+        try
+        {
+            var findings = await Task.Run(() =>
+            {
+                var events = OcCheck.ShutdownEvents(
+                    DateTime.Now.AddDays(-GuidedDiagnosis.DefaultWindowDays));
+                return GuidedDiagnosis.Analyze(events, DateTimeOffset.Now);
+            });
+            GuidedDiagnosisList.ItemsSource = findings;
+            GuidedDiagnosisSummary.Text = findings.Count == 0
+                ? GuidedDiagnosis.NoEvidenceText()
+                : $"{findings.Count} indício(s) encontrado(s), do mais importante para o menos. " +
+                  "Comece pelo primeiro e mude uma coisa de cada vez.";
+            AnnounceTerminal(GuidedDiagnosisSummary.Text);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("diagnostico", "Falha no diagnóstico guiado.", ex);
+            GuidedDiagnosisSummary.Text = "Não foi possível ler o registro do Windows agora.";
+            AnnounceTerminal(GuidedDiagnosisSummary.Text);
+        }
+        finally
+        {
+            _diagnosisRunning = false;
+            BtnGuidedDiagnosis.IsEnabled = true;
+        }
+    }
     private bool _ocRunning;
     private int _ocMilestone;
 
