@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 
 namespace ResetExplode;
 
@@ -85,11 +85,17 @@ internal static class BottleneckPresentation
 
     /// <summary>Linha do jogo ao vivo (processo, FPS e 1% low) ou aviso sem jogo.</summary>
     internal static string LiveGameText(
-        string? processName, double? fps, double? low1, CultureInfo culture) =>
-        processName != null && fps is double f && double.IsFinite(f) && f >= 0 &&
-            low1 is double l && double.IsFinite(l) && l >= 0
+        string? processName, double? fps, double? low1, CultureInfo culture)
+    {
+        // 0 não é leitura: FPS/1% low zerados viram "sem leitura",
+        // nunca "1% low 0" como se fosse medição.
+        if (processName == null || fps is not double f ||
+            !double.IsFinite(f) || f <= 0)
+            return "Nenhum jogo em primeiro plano (o FPS aparece quando o jogo estiver na tela)";
+        return low1 is double l && double.IsFinite(l) && l > 0
             ? $"{processName} · {f.ToString("0", culture)} FPS · 1% low {l.ToString("0", culture)}"
-            : "Nenhum jogo em primeiro plano (o FPS aparece quando o jogo estiver na tela)";
+            : $"{processName} · {f.ToString("0", culture)} FPS · 1% low sem leitura";
+    }
 
     /// <summary>Status da coleta da sessão de análise.</summary>
     internal static string SessionStatus(

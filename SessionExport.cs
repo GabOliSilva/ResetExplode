@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text;
 
 namespace ResetExplode;
@@ -31,6 +31,7 @@ internal static class SessionExport
             : session.Count / 60.0;
         Add("jogo:duracaoMin", durationMinutes);
         Add("jogo:amostras", session.Count);
+        Add("jogo:amostrasComJogo", session.GameCount);
         Add("jogo:fpsMedio", session.AvgFps);
         Add("jogo:usoGpuMedioPct", session.Avg(x => x.GpuLoad));
         Add("jogo:usoCpuMedioPct", session.Avg(x => x.CpuTotal));
@@ -59,17 +60,22 @@ internal static class SessionExport
 
         Limiter? main = session.Main;
         string severity = session.Count == 0 ? "erro"
+            : !session.SawGame ? "aviso"
             : main is Limiter.Thermal or Limiter.Vram or Limiter.Ram or Limiter.Cpu
                 ? "aviso"
                 : "sucesso";
         string summary = session.Count == 0
             ? "Sessão concluída sem amostras aproveitáveis."
+            : !session.SawGame
+            ? $"Sessão sem jogo detectado: {session.Count} amostra(s) de desktop " +
+              $"em {durationMinutes.ToString("0.#", culture)} min, sem diagnóstico de gargalo."
             : $"{BottleneckRules.Title(main ?? Limiter.Capped)} em " +
-              $"{distribution[0].Pct.ToString("0", culture)}% do tempo" +
+              $"{distribution[0].Pct.ToString("0", culture)}% do tempo com jogo" +
               (session.AvgFps is { } avgFps
                   ? $"; FPS médio {avgFps.ToString("0", culture)}"
                   : "; sem FPS medido") +
-              $"; {session.Count} amostra(s) em {durationMinutes.ToString("0.#", culture)} min.";
+              $"; {session.GameCount} de {session.Count} amostra(s) com jogo " +
+              $"em {durationMinutes.ToString("0.#", culture)} min.";
 
         return new Event("Sessão de jogo (gargalo)", summary, severity, metrics);
     }

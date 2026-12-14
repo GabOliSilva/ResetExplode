@@ -134,13 +134,15 @@ public sealed class BottleneckRulesTests
         session.Add(Sample(gpuLoad: 95, vramPct: 50, fps: 60));
         session.Add(Sample(gpuLoad: 96, vramPct: 60, fps: 90));
         session.Add(Sample(cpuMaxCore: 95, vramPct: 55, fps: 30));
-        session.Add(Sample(fps: 0)); // FPS zero não entra na média
+        session.Add(Sample(fps: 0)); // FPS zero = desktop, fora do diagnóstico
 
         Assert.Equal(4, session.Count);
+        Assert.Equal(3, session.GameCount);
+        Assert.True(session.SawGame);
         Assert.Equal(Limiter.Gpu, session.Main);
         var dist = session.Distribution();
         Assert.Equal(Limiter.Gpu, dist[0].Limiter);
-        Assert.Equal(50, dist[0].Pct, precision: 6);
+        Assert.Equal(100.0 * 2 / 3, dist[0].Pct, precision: 6);
         Assert.Equal(100, dist.Sum(d => d.Pct), precision: 6);
         Assert.Equal(60, session.AvgFps!.Value, precision: 6);
         Assert.Equal(95.5, session.Avg(s => s.GpuLoad)!.Value, precision: 6);
@@ -168,6 +170,22 @@ public sealed class BottleneckRulesTests
     }
 
     [Fact]
+    public void Session_DesktopNaoDominaVereditoDoJogo()
+    {
+        var session = new BottleneckSession();
+        for (int i = 0; i < 59; i++)
+            session.Add(Sample(cpuMaxCore: 100, gpuLoad: 5)); // desktop, sem FPS
+        session.Add(Sample(gpuLoad: 95, fps: 60)); // 1 s de jogo
+        Assert.Equal(60, session.Count);
+        Assert.Equal(1, session.GameCount);
+        Assert.Equal(Limiter.Gpu, session.Main);
+        var dist = session.Distribution();
+        Assert.Single(dist);
+        Assert.Equal(100, dist[0].Pct, precision: 6);
+        Assert.Equal(95, session.Avg(s => s.GpuLoad)!.Value, precision: 6);
+    }
+
+    [Fact]
     public void Session_TetoDeAmostrasEMediasSemNaN()
     {
         var session = new BottleneckSession();
@@ -176,6 +194,10 @@ public sealed class BottleneckRulesTests
         session.Add(null);
         Assert.Equal(BottleneckSession.MaxSamples, session.Count);
         Assert.Null(session.AvgFps);
-        Assert.Equal(95, session.Avg(s => s.GpuLoad)!.Value, precision: 6);
+        // Sem FPS de jogo não há média de diagnóstico (era média de desktop).
+        Assert.False(session.SawGame);
+        Assert.Null(session.Avg(s => s.GpuLoad));
+        Assert.Null(session.Main);
+        Assert.Empty(session.Distribution());
     }
 }
