@@ -7,6 +7,7 @@ namespace ResetExplode;
 public partial class MainWindow
 {
     private bool _makerInit, _makerBusy;
+    private CancellationTokenSource? _makerCts;
     private List<SerialDeviceRow> _makerDevices = new();
 
     private void InitMakerDrivers()
@@ -30,22 +31,26 @@ public partial class MainWindow
         if (_makerBusy) return;
         MakerBusy(true, "Verificando placas, conversores e drivers…");
         if (sender is System.Windows.Controls.Button) AnnounceImmediate(MakerStatus.Text);
+        var cts = _makerCts = new CancellationTokenSource();
         try
         {
             RefreshMakerDevices();
-            await RefreshMakerPackagesAsync();
+            cts.Token.ThrowIfCancellationRequested();
+            await RefreshMakerPackagesAsync(cts.Token);
+            cts.Token.ThrowIfCancellationRequested();
             RefreshMakerIde();
             int bad = _makerDevices.Count(d => !d.Ok);
             MakerStatus.Text = MakerPresentation.ScanStatus(_makerDevices.Count, bad);
             AnnounceTerminal(MakerStatus.Text);
         }
+        catch (OperationCanceledException) { MakerStatus.Text = "Cancelado."; }
         catch (Exception ex)
         {
             AppLog.Warn("maker", "Verificação de drivers seriais falhou.", ex);
             MakerStatus.Text = $"Falhou: {ex.Message}";
             AnnounceTerminal(MakerStatus.Text);
         }
-        finally { MakerBusy(false); }
+        finally { cts.Dispose(); if (_makerCts == cts) _makerCts = null; MakerBusy(false); }
     }
 
     private void RefreshMakerDevices()
@@ -56,10 +61,11 @@ public partial class MainWindow
         MakerNoDevices.Visibility = _makerDevices.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private async Task RefreshMakerPackagesAsync()
+    private async Task RefreshMakerPackagesAsync(CancellationToken ct)
     {
         List<SerialDriverPackage> pkgs;
-        try { pkgs = await MakerDrivers.DriverPackagesAsync(_makerDevices); }
+        try { pkgs = await MakerDrivers.DriverPackagesAsync(_makerDevices, ct); }
+        catch (OperationCanceledException) { throw; }
         catch (Exception ex) { AppLog.Warn("maker", "Falha ao ler pacotes de drivers seriais.", ex); MakerStatus.Text = $"Não foi possível ler os drivers: {ex.Message}"; pkgs = new(); }
         MakerPackages.ItemsSource = pkgs;
         MakerNoPackages.Visibility = pkgs.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -82,15 +88,18 @@ public partial class MainWindow
         if (!RequireAdmin(AdminAction.ReinstallSerialDriver)) return;
         MakerBusy(true, $"Reinstalando {row.Name}…");
         AnnounceImmediate(MakerStatus.Text);
+        var cts = _makerCts = new CancellationTokenSource();
         try
         {
-            try { MakerStatus.Text = await MakerDrivers.ReinstallAsync(row.Device); }
+            try { MakerStatus.Text = await MakerDrivers.ReinstallAsync(row.Device, cts.Token); }
+            catch (OperationCanceledException) { throw; }
             catch (Exception ex) { AppLog.Warn("maker", "Falha ao reinstalar driver serial.", ex); MakerStatus.Text = $"Falhou: {ex.Message}"; }
             AnnounceTerminal(MakerStatus.Text);
-            await Task.Delay(1500); // dá tempo do Windows terminar a instalação antes de reler
+            await Task.Delay(1500, cts.Token); // dá tempo do Windows terminar a instalação antes de reler
             RefreshMakerDevices();
         }
-        finally { MakerBusy(false); }
+        catch (OperationCanceledException) { MakerStatus.Text = "Cancelado."; }
+        finally { cts.Dispose(); if (_makerCts == cts) _makerCts = null; MakerBusy(false); }
     }
 
     private void MakerOfficial_Click(object sender, RoutedEventArgs e)
@@ -117,22 +126,32 @@ public partial class MainWindow
     private async Task InstallBundledAsync(IReadOnlyList<SerialChip> chips)
     {
         var results = new List<string>();
+        var cts = _makerCts = new CancellationTokenSource();
         try
         {
             foreach (var c in chips)
             {
+                // Fechar/cancelar para entre um chip e outro: o que já
+                // instalou fica, o restante não começa.
+                cts.Token.ThrowIfCancellationRequested();
                 MakerBusy(true, $"Instalando o driver do {c.Name}…");
                 AnnounceImmediate(MakerStatus.Text);
-                try { results.Add(await MakerDrivers.InstallBundledAsync(c)); }
+                try { results.Add(await MakerDrivers.InstallBundledAsync(c, cts.Token)); }
+                catch (OperationCanceledException) { throw; }
                 catch (Exception ex) { AppLog.Warn("maker", $"Falha ao instalar o driver embutido do {c.Name}.", ex); results.Add($"{c.Name}: falhou ({ex.Message})"); }
             }
-            await Task.Delay(1000);
+            await Task.Delay(1000, cts.Token);
             RefreshMakerDevices();
-            await RefreshMakerPackagesAsync();
+            await RefreshMakerPackagesAsync(cts.Token);
             MakerStatus.Text = MakerPresentation.BundledSummary(results);
             AnnounceTerminal(MakerStatus.Text);
         }
-        finally { MakerBusy(false); }
+        catch (OperationCanceledException)
+        {
+            string feito = MakerPresentation.BundledSummary(results);
+            MakerStatus.Text = feito.Length > 0 ? feito + " Cancelado: o restante não foi instalado." : "Cancelado.";
+        }
+        finally { cts.Dispose(); if (_makerCts == cts) _makerCts = null; MakerBusy(false); }
     }
 
     private async void MakerRemovePackage_Click(object sender, RoutedEventArgs e)
@@ -144,16 +163,19 @@ public partial class MainWindow
         if (r != MessageBoxResult.Yes) return;
         MakerBusy(true, $"Removendo {p.Title}…");
         AnnounceImmediate(MakerStatus.Text);
+        var cts = _makerCts = new CancellationTokenSource();
         try
         {
-            try { MakerStatus.Text = await MakerDrivers.RemovePackageAsync(p); }
+            try { MakerStatus.Text = await MakerDrivers.RemovePackageAsync(p, cts.Token); }
+            catch (OperationCanceledException) { throw; }
             catch (Exception ex) { AppLog.Warn("maker", "Falha ao remover pacote de driver serial.", ex); MakerStatus.Text = $"Falhou: {ex.Message}"; }
             AnnounceTerminal(MakerStatus.Text);
-            await Task.Delay(1000);
+            await Task.Delay(1000, cts.Token);
             RefreshMakerDevices();
-            await RefreshMakerPackagesAsync();
+            await RefreshMakerPackagesAsync(cts.Token);
         }
-        finally { MakerBusy(false); }
+        catch (OperationCanceledException) { MakerStatus.Text = "Cancelado."; }
+        finally { cts.Dispose(); if (_makerCts == cts) _makerCts = null; MakerBusy(false); }
     }
 
     private async void BtnMakerRestore_Click(object sender, RoutedEventArgs e)
@@ -164,15 +186,18 @@ public partial class MainWindow
         if (r != MessageBoxResult.Yes) return;
         MakerBusy(true, "Restaurando drivers…");
         AnnounceImmediate(MakerStatus.Text);
+        var cts = _makerCts = new CancellationTokenSource();
         try
         {
-            try { MakerStatus.Text = await MakerDrivers.RestoreBackupsAsync(); }
+            try { MakerStatus.Text = await MakerDrivers.RestoreBackupsAsync(cts.Token); }
+            catch (OperationCanceledException) { throw; }
             catch (Exception ex) { AppLog.Warn("maker", "Falha ao restaurar drivers seriais.", ex); MakerStatus.Text = $"Falhou: {ex.Message}"; }
             AnnounceTerminal(MakerStatus.Text);
             RefreshMakerDevices();
-            await RefreshMakerPackagesAsync();
+            await RefreshMakerPackagesAsync(cts.Token);
         }
-        finally { MakerBusy(false); }
+        catch (OperationCanceledException) { MakerStatus.Text = "Cancelado."; }
+        finally { cts.Dispose(); if (_makerCts == cts) _makerCts = null; MakerBusy(false); }
     }
 
     private async void BtnMakerIde_Click(object sender, RoutedEventArgs e)
@@ -191,18 +216,21 @@ public partial class MainWindow
         MakerBusy(true);
         MakerIdeResult.Text = MakerPresentation.IdeProgress(installed);
         AnnounceImmediate(MakerIdeResult.Text);
+        var cts = _makerCts = new CancellationTokenSource();
         try
         {
             try
             {
-                var (ok, msg) = await AppInstaller.InstallAsync(app, CancellationToken.None, upgrade: installed);
+                var (ok, msg) = await AppInstaller.InstallAsync(app, cts.Token, upgrade: installed);
                 MakerIdeResult.Text = MakerPresentation.IdeInstallResult(installed, ok, msg);
             }
+            catch (OperationCanceledException) { throw; }
             catch (Exception ex) { AppLog.Warn("maker", "Falha ao instalar/atualizar a Arduino IDE.", ex); MakerIdeResult.Text = $"Falhou: {ex.Message}"; }
             AnnounceTerminal(MakerIdeResult.Text);
             RefreshMakerIde();
         }
-        finally { MakerBusy(false); }
+        catch (OperationCanceledException) { MakerIdeResult.Text = "Cancelado."; }
+        finally { cts.Dispose(); if (_makerCts == cts) _makerCts = null; MakerBusy(false); }
     }
 
     private void BtnMakerHolders_Click(object sender, RoutedEventArgs e)
