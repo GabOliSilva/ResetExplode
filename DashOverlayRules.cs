@@ -25,7 +25,7 @@ internal static class DashOverlayRules
 
     /// <summary>Valor formatado com unidade (— sem leitura).</summary>
     internal static string FormatValue(float? value, string format, string unit, CultureInfo culture) =>
-        value is float v ? v.ToString(format, culture) + unit : "—";
+        value is float v && float.IsFinite(v) ? v.ToString(format, culture) + unit : "—";
 
     /// <summary>Modelo da RAM na tabela de componentes.</summary>
     internal static string RamModel(long totalBytes, CultureInfo culture) =>
@@ -33,7 +33,8 @@ internal static class DashOverlayRules
 
     /// <summary>Carga da RAM em % (— sem total).</summary>
     internal static string RamLoadText(long usedBytes, long totalBytes, CultureInfo culture) =>
-        totalBytes > 0 ? ((double)usedBytes / totalBytes).ToString("P0", culture) : "—";
+        totalBytes > 0 && usedBytes >= 0
+            ? Math.Clamp((double)usedBytes / totalBytes, 0, 1).ToString("P0", culture) : "—";
 
     /// <summary>RAM em uso em GB com uma casa.</summary>
     internal static string RamUsedText(long usedBytes, CultureInfo culture) =>
@@ -56,7 +57,7 @@ internal static class DashOverlayRules
 
     /// <summary>Percentual formatado dos anéis/legenda.</summary>
     internal static string PercentText(double fraction, CultureInfo culture) =>
-        fraction.ToString("P0", culture);
+        double.IsFinite(fraction) ? Math.Clamp(fraction, 0, 1).ToString("P0", culture) : "—";
 
     /// <summary>Saúde do PC deve atualizar? Completo ou depois de 60 s.</summary>
     internal static bool HealthDue(bool full, DateTime lastAt, DateTime now) =>
@@ -84,7 +85,8 @@ internal static class DashOverlayRules
     {
         foreach (var r in rows)
         {
-            if (r.Hardware != gpuName || r.Type != type || r.Value == null) continue;
+            if (r.Hardware != gpuName || r.Type != type ||
+                r.Value is not float value || !float.IsFinite(value)) continue;
             if (startsWith ? r.Name.StartsWith(name, StringComparison.Ordinal) : r.Name == name) return r.Value;
         }
         return null;
@@ -92,7 +94,8 @@ internal static class DashOverlayRules
 
     /// <summary>Clock da GPU: NVML primeiro; senão LHM positivo truncado.</summary>
     internal static uint? ClockFallback(uint? nvmlClock, float? lhmClock) =>
-        nvmlClock ?? (lhmClock is float v && v > 0 ? (uint)v : null);
+        nvmlClock ?? (lhmClock is float v && float.IsFinite(v) && v > 0 && v <= 100_000
+            ? (uint)v : null);
 
     /// <summary>VRAM pela NVML (bytes → GB), só com total positivo.</summary>
     internal static (double Used, double Total)? VramFromNvml(ulong usedBytes, ulong totalBytes) =>
@@ -100,9 +103,12 @@ internal static class DashOverlayRules
 
     /// <summary>VRAM pelo LHM (MB → GB), só com total positivo.</summary>
     internal static (double Used, double Total)? VramFromLhm(float? usedMb, float? totalMb) =>
-        usedMb is float u && totalMb is float t && t > 0 ? (u / 1024.0, t / 1024.0) : null;
+        usedMb is float u && float.IsFinite(u) && u >= 0 &&
+        totalMb is float t && float.IsFinite(t) && t > 0
+            ? (u / 1024.0, t / 1024.0) : null;
 
     /// <summary>RAM em uso em GB para o overlay (null sem total).</summary>
     internal static double? RamUsedGb(long totalBytes, long availableBytes) =>
-        totalBytes > 0 ? (totalBytes - availableBytes) / 1073741824.0 : null;
+        totalBytes > 0 && availableBytes >= 0 && availableBytes <= totalBytes
+            ? (totalBytes - availableBytes) / 1073741824.0 : null;
 }
