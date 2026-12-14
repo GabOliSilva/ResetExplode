@@ -81,4 +81,21 @@ public sealed class SessionCsvImportTests
         Assert.Contains("Depois — Marcadores por tipo: Travamento: 1", text);
         Assert.Contains("Ressalva:", text);
     }
+
+    [Fact]
+    public void Parse_DataExtremaEhIgnoradaSemDerrubarComparacao()
+    {
+        string csv = SessionCsvImport.Header + "\n" +
+            "0001-01-01T00:00:30+00:00;55;65;30;90;40;120;\n" +
+            "9999-12-31T23:59:59+00:00;;;;;;;travou\n" +
+            "2026-12-14T02:00:00-03:00;55;65;30;90;40;120;\n" +
+            "2026-12-14T02:00:01-03:00;56;66;31;91;41;121;\n";
+        ImportedSession imported = Assert.IsType<ImportedSession>(
+            SessionCsvImport.Parse(csv));
+        Assert.Equal(2, imported.Samples.Count);
+        Assert.Empty(imported.Markers);
+        Assert.Equal(2, imported.IgnoredLines);
+        string text = SessionCsvImport.Compare(imported.Samples, imported.Samples);
+        Assert.Contains("Antes:", text);
+    }
 }
