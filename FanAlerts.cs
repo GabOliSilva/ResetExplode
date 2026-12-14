@@ -67,3 +67,87 @@ internal sealed class FanAlertTracker
         "da placa; se houver cheiro de queimado ou cliques repetidos da " +
         "fonte, desligue e não insista em religar sob carga.";
 }
+
+/// <summary>Alerta de ventoinha da placa-mãe parada (1 = primeira, 2 = segunda).</summary>
+internal sealed record BoardFanAlert(int FanIndex, bool NeverSpun);
+
+/// <summary>
+/// Ventoinha da placa-mãe a 0 rpm sustentado por 60 s. Header vazio
+/// também lê 0 rpm, então há duas vias: ventoinha que já girou nesta
+/// sessão e parou alerta sempre; ventoinha que nunca girou só alerta
+/// com a sentinela ligada (opt-in de quem sabe o que está plugado) e o
+/// texto manda conferir qual ventoinha é. Sensor ausente nunca alerta.
+/// Um aviso por episódio e por ventoinha, cooldown de 30 minutos.
+/// Só lê sensores já expostos: nunca comanda ventoinha.
+/// </summary>
+internal sealed class BoardFanAlertTracker
+{
+    internal static readonly TimeSpan SustainedFor = TimeSpan.FromSeconds(60);
+    internal static readonly TimeSpan Cooldown = TimeSpan.FromMinutes(30);
+
+    private sealed class FanState
+    {
+        internal bool SeenSpinning;
+        internal DateTimeOffset? Since;
+        internal bool Alerted;
+        internal DateTimeOffset? LastAlert;
+    }
+
+    private readonly FanState[] _fans = { new(), new() };
+
+    internal List<BoardFanAlert> Evaluate(double? fan1Rpm, double? fan2Rpm,
+        bool allowNeverSpun, DateTimeOffset now)
+    {
+        var alerts = new List<BoardFanAlert>();
+        EvaluateOne(0, fan1Rpm, allowNeverSpun, now, alerts);
+        EvaluateOne(1, fan2Rpm, allowNeverSpun, now, alerts);
+        return alerts;
+    }
+
+    private void EvaluateOne(int index, double? rpm, bool allowNeverSpun,
+        DateTimeOffset now, List<BoardFanAlert> alerts)
+    {
+        FanState state = _fans[index];
+        if (rpm is double value && double.IsFinite(value) && value > 0)
+        {
+            state.SeenSpinning = true;
+            state.Since = null;
+            state.Alerted = false;
+            return;
+        }
+        bool stopped = rpm is double stoppedValue &&
+            double.IsFinite(stoppedValue) && stoppedValue <= 0;
+        if (!stopped || (!state.SeenSpinning && !allowNeverSpun))
+        {
+            state.Since = null;
+            state.Alerted = false;
+            return;
+        }
+        state.Since ??= now;
+        if (state.Alerted || now - state.Since.Value < SustainedFor) return;
+        if (state.LastAlert is { } last && now - last < Cooldown) return;
+        state.Alerted = true;
+        state.LastAlert = now;
+        alerts.Add(new BoardFanAlert(index + 1, NeverSpun: !state.SeenSpinning));
+    }
+
+    internal void Reset()
+    {
+        foreach (FanState state in _fans)
+        {
+            state.Since = null;
+            state.Alerted = false;
+        }
+    }
+
+    internal static string Describe(BoardFanAlert alert) =>
+        $"A ventoinha {alert.FanIndex} da placa-mãe está a 0 rpm há pelo " +
+        $"menos {SustainedFor.TotalSeconds:0} s" +
+        (alert.NeverSpun
+            ? " e não girou desde que o programa abriu. Confira qual " +
+              "ventoinha é essa: pode ser header vazio, ventoinha " +
+              "desconectada ou morta. "
+            : ", depois de já ter girado nesta sessão. ") +
+        "Verifique se ela gira, o conector na placa e poeira; ventoinha " +
+        "exaustora parada esquenta o gabinete inteiro sob carga.";
+}
