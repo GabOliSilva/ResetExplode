@@ -1,4 +1,5 @@
-﻿using System.IO;
+﻿using System.Globalization;
+using System.IO;
 using System.Text.RegularExpressions;
 using System.Text;
 
@@ -53,7 +54,10 @@ public static class AppLog
             string.IsNullOrEmpty(text)
                 ? ""
                 : RedactLocalPaths(text.Replace('\r', ' ').Replace('\n', ' ')).Trim();
-        string line = $"{when:yyyy-MM-ddTHH:mm:ss.fffzzz} [{OneLine(level)}] [{OneLine(area)}] {OneLine(message)}";
+        // Cultura invariante: em calendário não gregoriano o ano mudaria
+        // e quebraria ordenação/busca do log.
+        string line = string.Create(CultureInfo.InvariantCulture,
+            $"{when:yyyy-MM-ddTHH:mm:ss.fffzzz} [{OneLine(level)}] [{OneLine(area)}] {OneLine(message)}");
         if (ex != null)
             line += $" | {ex.GetType().Name}: {OneLine(ex.Message)}";
         return line;
@@ -62,8 +66,11 @@ public static class AppLog
     // Caminho local em mensagem de exceção entrega o nome do usuário:
     // o log promete "sem dados pessoais", então o caminho vira [caminho]
     // e o resto da mensagem continua útil para diagnóstico.
+    // Aceita C:\ e C:/ (mensagem de exceção usa os dois), UNC, /home/,
+    // /Users/, %VAR%\ e ~\; consome até aspas ou fim, para sobrenome
+    // com espaço (C:\Users\João Silva\...) não sobrar no log.
     private static readonly Regex LocalPathToken = new(
-        @"(?:[A-Za-z]:\\|\\\\[^\\\s]+\\|/home/|/Users/)[^\s""']*",
+        @"(?:[A-Za-z]:[/\\]|\\\\[^\\\s]+[/\\]|/home/|/Users/|%[A-Za-z_][A-Za-z0-9_]*%[/\\]|~[/\\])[^""']*",
         RegexOptions.Compiled);
 
     internal static string RedactLocalPaths(string text) =>
