@@ -87,6 +87,18 @@ dotnet_diagnostic.CA2300.severity = error
 [*.cs]
 dotnet_diagnostic.CA1305.severity = error
 
+# Catraca lote G: performance/confiabilidade com saldo zero ou quase
+# (CA2008 tinha 1 ponto, corrigido no DiskBench). CA1852 precisa do
+# ignore_internalsvisibleto para valer com InternalsVisibleTo dos testes.
+[*.cs]
+dotnet_diagnostic.CA1806.severity = error
+dotnet_diagnostic.CA1822.severity = error
+dotnet_diagnostic.CA1852.severity = error
+dotnet_code_quality.CA1852.ignore_internalsvisibleto = true
+dotnet_diagnostic.CA1829.severity = error
+dotnet_diagnostic.CA1860.severity = error
+dotnet_diagnostic.CA2008.severity = error
+
 # Assert.Contains/StartsWith dos testes nao e comparacao de produto:
 # a catraca vale como erro no app e sugestao aqui (secao por ultimo,
 # senao o [*.cs] do lote D sobrescreve).
