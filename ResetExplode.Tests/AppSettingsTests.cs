@@ -152,4 +152,21 @@ public sealed class AppSettingsTests
         Assert.Equal(0.5, settings.OverlayScale);
         Assert.Equal(new[] { "fps" }, settings.OverlayItems);
     }
+
+    [Fact]
+    public void SchemaVersion_LegadoMigraEFuturoAvisa()
+    {
+        var legado = JsonSerializer.Deserialize<AppSettings>("{}")!.Sanitize();
+        Assert.Equal(AppSettings.CurrentSchemaVersion, legado.SchemaVersion);
+        Assert.Null(legado.LoadWarning);
+
+        var futuro = JsonSerializer.Deserialize<AppSettings>(
+            "{\"SchemaVersion\": 99}")!.Sanitize();
+        Assert.Equal(99, futuro.SchemaVersion);
+        Assert.Contains("versão mais nova", futuro.LoadWarning);
+
+        var negativo = JsonSerializer.Deserialize<AppSettings>(
+            "{\"SchemaVersion\": -5}")!.Sanitize();
+        Assert.Equal(AppSettings.CurrentSchemaVersion, negativo.SchemaVersion);
+    }
 }
