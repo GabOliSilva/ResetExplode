@@ -61,22 +61,17 @@ public partial class MainWindow
         BtnPowerBlocked.IsEnabled = hasNext;
     }
 
-    private void BtnPowerStart_Click(object sender, RoutedEventArgs e) =>
-        RecordPowerExperiment(ExperimentOutcome.EmTeste);
+    private async void BtnPowerStart_Click(object sender, RoutedEventArgs e) => await RecordPowerExperimentAsync(ExperimentOutcome.EmTeste);
 
-    private void BtnPowerCut_Click(object sender, RoutedEventArgs e) =>
-        RecordPowerExperiment(ExperimentOutcome.Cortou);
+    private async void BtnPowerCut_Click(object sender, RoutedEventArgs e) => await RecordPowerExperimentAsync(ExperimentOutcome.Cortou);
 
-    private void BtnPowerStable_Click(object sender, RoutedEventArgs e) =>
-        RecordPowerExperiment(ExperimentOutcome.Estavel);
+    private async void BtnPowerStable_Click(object sender, RoutedEventArgs e) => await RecordPowerExperimentAsync(ExperimentOutcome.Estavel);
 
-    private void BtnPowerInconclusive_Click(object sender, RoutedEventArgs e) =>
-        RecordPowerExperiment(ExperimentOutcome.Inconclusivo);
+    private async void BtnPowerInconclusive_Click(object sender, RoutedEventArgs e) => await RecordPowerExperimentAsync(ExperimentOutcome.Inconclusivo);
 
-    private void BtnPowerBlocked_Click(object sender, RoutedEventArgs e) =>
-        RecordPowerExperiment(ExperimentOutcome.BloqueadoSeguranca);
+    private async void BtnPowerBlocked_Click(object sender, RoutedEventArgs e) => await RecordPowerExperimentAsync(ExperimentOutcome.BloqueadoSeguranca);
 
-    private async void RecordPowerExperiment(ExperimentOutcome outcome)
+    private async Task RecordPowerExperimentAsync(ExperimentOutcome outcome)
     {
         PowerExperimentStep? step = PowerExperiment.NextStep(_settings.PowerExperiments);
         if (step == null) return;
