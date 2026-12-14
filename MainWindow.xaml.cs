@@ -1824,7 +1824,7 @@ public partial class MainWindow : Window
         var f = _frames.GetForegroundStats();
         if (_overlay != null && _overlay.IsVisible)
         {
-            _overlay.Update(f, BuildOverlayLines(f), OvShow, OvShow.Contains("clock") ? DateTime.Now.ToString("HH:mm") : null);
+            _overlay.Update(f, BuildOverlayLines(f), OvShow, OvShow.Contains("clock") ? DateTime.Now.ToString("HH:mm", CultureInfo.CurrentCulture) : null);
             _overlay.KeepOnTop(); // o jogo pode ter passado na frente (janela sem borda "sempre no topo")
         }
         UpdateOverlayStatus(f);
