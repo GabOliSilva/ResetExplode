@@ -58,15 +58,6 @@ internal static class AppUpdate
         "sbom.spdx.json",
     };
 
-    /// <summary>Documentos que viajam no zip ao lado do executável.</summary>
-    internal static readonly string[] ZipDocuments =
-    {
-        "LEIA-ME.txt",
-        "LICENSE.txt",
-        "THIRD-PARTY-NOTICES.txt",
-        "PRIVACY.md",
-        "SECURITY.md",
-    };
 
     internal sealed record Asset(string Name, string Url, long Size, string? Digest);
 
@@ -122,15 +113,9 @@ internal static class AppUpdate
 
     // ---------- nomes por arquitetura ----------
 
-    internal static string ZipAssetName(bool is64Bit) =>
-        is64Bit ? "ResetExplode.zip" : "ResetExplode-x86.zip";
-
     internal static string ExeAssetName(bool is64Bit) =>
         is64Bit ? "ResetExplode.exe" : "ResetExplode-x86.exe";
 
-    /// <summary>Entradas exatas esperadas dentro do zip da arquitetura.</summary>
-    internal static string[] ExpectedZipEntries(bool is64Bit) =>
-        new[] { ExeAssetName(is64Bit) }.Concat(ZipDocuments).ToArray();
 
     // ---------- URLs ----------
 
@@ -372,11 +357,11 @@ internal static class AppUpdate
 
     // ---------- textos ----------
 
-    internal static string PromptText(Version current, Release release, long zipBytes) =>
+    internal static string PromptText(Version current, Release release, long exeBytes) =>
         $"Há uma versão nova do RESET EXPLODE: v{release.VersionText} " +
         $"(você está na v{current.ToString(3)}).\n\n" +
-        $"Atualizar agora? O programa baixa o pacote oficial " +
-        $"({ByteSize.Binary(zipBytes)}), confere o SHA-256 contra o " +
+        $Atualizar agora? O programa baixa o executável oficial " +
+        $"({ByteSize.Binary(exeBytes)}), confere o SHA-256 contra o " +
         "SHA256SUMS.txt da release, substitui o executável e reabre " +
         "sozinho. Suas configurações e o histórico ficam onde estão " +
         "(%AppData%\\ResetExplode) e, se a versão nova não abrir, a " +
