@@ -145,4 +145,17 @@ public sealed class AppLogTests
         Assert.Contains("8.8.8.8",
             AppLog.FormatLine(When, "INFO", "rede", "ping 8.8.8.8 ok", null));
     }
+
+    [Fact]
+    public void FirstFrame_SoMetodoSemCaminho()
+    {
+        Exception ex;
+        try { throw new OverflowException("estourou"); }
+        catch (OverflowException caught) { ex = caught; }
+        string frame = AppLog.FirstFrame(ex);
+        Assert.Contains("FirstFrame_SoMetodoSemCaminho", frame);
+        Assert.DoesNotContain(":\\", frame);
+        Assert.Equal("", AppLog.FirstFrame(null));
+        Assert.Equal("", AppLog.FirstFrame(new InvalidOperationException("sem pilha")));
+    }
 }
