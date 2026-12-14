@@ -497,3 +497,21 @@ do mantenedor; assinatura destacada do `SHA256SUMS.txt` é decisão
 pendente de Gabriel antes da primeira publicação manual. Validação real
 da troca no PC só depois da primeira publicação (publicar uma versão,
 instalar a anterior e deixar ela se atualizar).
+
+Rodinha do mouse (Linear GAB-6, defeito real de validação em
+2026-12-14): para cima rolava, para baixo não descia nenhuma página,
+mesmo após a interceptação da PR #470. A PR #475 (versão 0.17.1, lateral
+mostrando a versão completa) cobre as causas restantes: resíduo
+fracionário de rodinha de alta resolução acumulado
+(`WheelScrollRules.AccumulateStep`; passo de 0,4 px era truncado
+descendo e movia subindo), evento só marcado tratado se o offset mudou
+de fato (alvo interno que absorve sem mover devolve para o ancestral),
+fallback para o menor ScrollViewer visível sob o ponteiro e diagnóstico
+no log local uma vez por sentido (delta, alvo, offset antes/depois),
+além de abertura registrando versão/processo/elevação e segunda
+abertura registrando que só focou a instância antiga. O script completo
+de validação de Gabriel fecha a instância antiga antes de compilar,
+baixa a main sem cache, para se a compilação falhar e mostra
+versão/hora do executável e o processo novo. GAB-6 segue aberto até a
+revalidação no PC; se ainda não descer, o log local diz se o evento
+chegou, com que delta e se o offset moveu.
