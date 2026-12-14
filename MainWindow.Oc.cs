@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -409,6 +409,18 @@ public partial class MainWindow
         OcHistory.ItemsSource = OcPresentation.HistoryItems(
             _settings.BenchRecords, System.Globalization.CultureInfo.CurrentCulture);
 
+    /// <summary>Espera (sem bloquear a janela) as cargas da
+    /// verificação encerrarem, sondando a cada 200 ms até 30 s.</summary>
+    private static async Task<bool> WaitStoppedAsync(StressTester stress, GpuBurn burn)
+    {
+        for (int i = 0; i < 150; i++)
+        {
+            if (stress.Stop() && burn.Stop()) return true;
+            await Task.Delay(200);
+        }
+        return stress.Stop() && burn.Stop();
+    }
+
     private async void BtnOcCheck_Click(object sender, RoutedEventArgs e)
     {
         var ocDecision = BenchGuardRules.Decide(_ocRunning, AnyBenchRunning, TestRunning);
@@ -532,9 +544,16 @@ public partial class MainWindow
         }
         finally
         {
-            stress.Stop();
-            burn.Stop();
             _gpuBenchActive = false;
+        }
+        // Parada aguardada sem travar a janela e ANTES do veredito:
+        // ignorar o retorno liberava os controles (e outro teste)
+        // com carga órfã ainda rodando. Stop() só sonda; aqui espera.
+        bool ocStopped = await WaitStoppedAsync(stress, burn);
+        if (!ocStopped)
+        {
+            AppLog.Warn("oc", "Carga da verificação de estabilidade não encerrou no prazo de espera.");
+            fail ??= "A carga da verificação não encerrou no prazo; feche e reabra o programa antes de outro teste.";
         }
         bool ocCancelled = ct.IsCancellationRequested;
         cts.Dispose(); if (_ocCts == cts) _ocCts = null;
