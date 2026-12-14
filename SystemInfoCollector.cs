@@ -238,7 +238,7 @@ public static class SystemInfoCollector
 
         // ---- Resumo ----
         var sum = n.Add("Resumo");
-        sum.Add("Módulos instalados", slots > 0 ? $"{mods.Count} de {slots} slots" : mods.Count.ToString());
+        sum.Add("Módulos instalados", slots > 0 ? $"{mods.Count} de {slots} slots" : mods.Count.ToString(CultureInfo.CurrentCulture));
         if (maxBytes > 0) sum.Add("Capacidade máxima suportada pela placa", Bytes(maxBytes));
         if (mods.Count > 0)
         {
