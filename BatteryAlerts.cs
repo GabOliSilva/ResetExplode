@@ -1,4 +1,4 @@
-namespace ResetExplode;
+﻿namespace ResetExplode;
 
 /// <summary>Leitura resumida da bateria para alertas (sem identificação).</summary>
 internal sealed record BatterySnapshot(double? WearPercent, long? ChargePercent, bool OnAc);
@@ -38,7 +38,7 @@ internal sealed class BatteryAlertTracker
     internal static bool ShouldRecordWear(
         IReadOnlyList<HistoryEvent> events, BatterySnapshot snapshot, DateTimeOffset nowUtc) =>
         snapshot.WearPercent is double wear && double.IsFinite(wear)
-        && wear >= CriticalWearPercent
+        && wear >= CriticalWearPercent && wear <= 100
         && !events.Any(e =>
             string.Equals(e.Title, WearTitle, StringComparison.OrdinalIgnoreCase)
             && e.TimestampUtc >= nowUtc.AddDays(-7)
@@ -46,6 +46,12 @@ internal sealed class BatteryAlertTracker
 
     internal const string WearTitle = "Bateria desgastada";
 
-    internal static string WearSummary(double wearPercent) =>
-        $"A bateria perdeu {wearPercent:0}% da capacidade original: a autonomia é metade do que era. Vale trocar a bateria.";
+    internal static string WearSummary(double wearPercent)
+    {
+        double wear = double.IsFinite(wearPercent)
+            ? Math.Clamp(wearPercent, 0, 100) : 0;
+        return wear >= 90
+            ? $"A bateria perdeu {wear:0}% da capacidade original: quase não segura carga. Vale trocar a bateria."
+            : $"A bateria perdeu {wear:0}% da capacidade original: a autonomia é metade do que era. Vale trocar a bateria.";
+    }
 }
