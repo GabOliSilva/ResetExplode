@@ -129,7 +129,7 @@ public sealed class QualityGuardTests
         Assert.Contains("Falha ao aplicar opções de inicialização da Steam", launcher);
         Assert.Contains("Falha ao iniciar/acompanhar o jogo", launcher);
         Assert.Contains("Falha ao adicionar jogo manual", launcher);
-        // Checklist de energia: os 5 handlers async void delegam para um
+        // Checklist de energia: os 5 handlers delegam para um
         // método contido, com log e anúncio de falha.
         string oc = File.ReadAllText(Path.Combine(raiz, "MainWindow.Oc.cs"));
         Assert.Contains("Falha ao registrar o checklist de energia", oc);
