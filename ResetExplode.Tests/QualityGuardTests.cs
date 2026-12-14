@@ -376,6 +376,9 @@ public sealed class QualityGuardTests
         Assert.Contains("Privilege.IsElevated", launcher);
         string integ = File.ReadAllText(Path.Combine(raiz, "MainWindow.Integ.cs"));
         Assert.Contains("confirmElevated", integ);
+        // Fechar a Steam também avisa elevação herdada (steam.exe
+        // -shutdown a partir de instância elevada).
+        Assert.Contains("steam.exe herdar esse privilégio", launcher);
         // Auxiliar .bat/.cmd: matar só o pai deixava o filho órfão.
         string game = File.ReadAllText(Path.Combine(raiz, "GameLauncher.cs"));
         Assert.Contains("proc.Kill(entireProcessTree: true)", game);
