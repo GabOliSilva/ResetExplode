@@ -25,6 +25,11 @@ public partial class MainWindow
         DduWhen.Text = DduGuide.WhenToUse;
         DduNotOurs.Text = DduGuide.NotOurs;
         DduSteps.Text = string.Join("\n", DduGuide.Steps);
+        // Checklist com fonte única: o texto exibido é o de
+        // DduGuide.Checklist (o Content do XAML é só reserva pré-init).
+        System.Windows.Controls.CheckBox[] dduChecks = { DduCheck1, DduCheck2, DduCheck3, DduCheck4, DduCheck5 };
+        for (int i = 0; i < dduChecks.Length && i < DduGuide.Checklist.Length; i++)
+            dduChecks[i].Content = DduGuide.Checklist[i];
         DduRefresh();
         BtnDrvScan_Click(this, new RoutedEventArgs());
     }
@@ -270,7 +275,13 @@ public partial class MainWindow
             !_drvBusy && located && DduGuide.Ready(DduChecks()));
     }
 
-    private void DduCheck_Changed(object sender, RoutedEventArgs e) => DduRefresh();
+    private void DduCheck_Changed(object sender, RoutedEventArgs e)
+    {
+        DduRefresh();
+        // Quem usa leitor de tela precisa saber o que falta — e quando
+        // o último item libera o ABRIR DDU (o status não é região viva).
+        AnnounceImmediate(DduStatus.Text);
+    }
 
     private void BtnDduPage_Click(object sender, RoutedEventArgs e)
     {
