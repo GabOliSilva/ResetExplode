@@ -178,4 +178,24 @@ public sealed class ThemeManagerTests
         Assert.Contains("SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged", janela);
         Assert.Contains("SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged", janela);
     }
+
+    [Fact]
+    public void OverlayEAviso_SemHexFixoESeguemAltoContraste()
+    {
+        string raiz = GuardasContencaoTests.RaizPublica();
+        foreach (string arquivo in new[] { "ToastWindow.xaml", "OverlayWindow.xaml" })
+        {
+            string xaml = File.ReadAllText(Path.Combine(raiz, arquivo));
+            Assert.DoesNotContain("Foreground=\"#", xaml);
+            Assert.DoesNotContain("Background=\"#", xaml);
+            Assert.Contains("DynamicResource OverlayBg", xaml);
+        }
+        var system = new ThemeManager.SystemPalette(
+            "#FFFFFF", "#000000", "#000000", "#FFFFFF", "#000000", "#000000");
+        var resolved = ThemeManager.Resolve(light: false, highContrast: true, system)
+            .Where(p => p.Key is string)
+            .ToDictionary(p => (string)p.Key, p => p.Hex);
+        Assert.Equal("#FFFFFF", resolved["OverlayBg"]);
+        Assert.Equal("#000000", resolved["OverlayFg"]);
+    }
 }
