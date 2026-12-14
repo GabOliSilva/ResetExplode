@@ -193,7 +193,7 @@ public static class StartupManager
         string path;
         if (cmd[0] == '"')
         {
-            int end = cmd.IndexOf('"', 1, StringComparison.Ordinal);
+            int end = cmd.IndexOf('"', 1);
             if (end <= 1) return null;
             path = cmd[1..end];
         }
