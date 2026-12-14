@@ -346,7 +346,9 @@ public partial class MainWindow
     {
         SessionSummary summary = _session.Stop(DateTimeOffset.Now);
         UpdateSessionButtons();
-        SessionStatus.Text = SensorSessionRecorder.Describe(summary) +
+        EpisodeAnalysis episode = SessionEpisodeAnalysis.Analyze(_session.Samples);
+        SessionStatus.Text = SensorSessionRecorder.Describe(summary) + " " +
+            SessionEpisodeAnalysis.Describe(episode) +
             " Use EXPORTAR CSV para guardar os dados.";
         AnnounceTerminal(SessionStatus.Text);
         var metrics = new Dictionary<string, double>
@@ -357,8 +359,15 @@ public partial class MainWindow
         };
         if (summary.CpuTemperature is { } cpu) metrics["cpuTempMax"] = Math.Round(cpu.Max, 1);
         if (summary.GpuTemperature is { } gpu) metrics["gpuTempMax"] = Math.Round(gpu.Max, 1);
+        if (episode.GpuLoadP95LastMinute is { } loadP95)
+            metrics["gpuCargaP95UltimoMin"] = Math.Round(loadP95, 1);
+        if (episode.GpuPowerMaxLastMinute is { } powerMax)
+            metrics["gpuPotenciaMaxUltimoMin"] = Math.Round(powerMax, 1);
+        if (episode.LargestGpuPowerJumpInTenSeconds is { } jump)
+            metrics["gpuSaltoPotencia10s"] = Math.Round(jump, 1);
         History.RecordSafe("diagnostico", "Sessão de sensores gravada",
-            SensorSessionRecorder.Describe(summary), "info", metrics);
+            SensorSessionRecorder.Describe(summary) + " " +
+            SessionEpisodeAnalysis.Describe(episode), "info", metrics);
     }
 
     private void BtnSessionExport_Click(object sender, RoutedEventArgs e)
