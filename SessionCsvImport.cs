@@ -20,6 +20,10 @@ internal static class SessionCsvImport
 {
     internal const string Header =
         "instante;cpu_temp_c;gpu_temp_c;cpu_carga_pct;gpu_carga_pct;cpu_w;gpu_w;marcador";
+    internal const string HeaderV2 =
+        "instante;cpu_temp_c;gpu_temp_c;cpu_carga_pct;gpu_carga_pct;cpu_w;gpu_w;" +
+        "cpu_clock_mhz;gpu_clock_mhz;gpu_ventoinha_rpm;gpu_ventoinha_pct;" +
+        "placa_ventoinha1_rpm;placa_ventoinha2_rpm;ram_carga_pct;ram_usada_gb;marcador";
     internal const int MaxChars = 2_000_000;
 
     internal static ImportedSession? Parse(string? text)
@@ -27,7 +31,10 @@ internal static class SessionCsvImport
         if (string.IsNullOrWhiteSpace(text) || text.Length > MaxChars) return null;
         string[] lines = text.Replace("\r\n", "\n", StringComparison.Ordinal)
             .Split('\n');
-        if (lines.Length == 0 || lines[0].Trim() != Header) return null;
+        bool v2 = lines.Length > 0 && lines[0].Trim() == HeaderV2;
+        if (lines.Length == 0 || (!v2 && lines[0].Trim() != Header)) return null;
+        int columns = v2 ? 16 : 8;
+        int markerIndex = columns - 1;
         var samples = new List<SensorSample>();
         var markers = new List<SessionMarker>();
         int ignored = 0;
@@ -41,7 +48,7 @@ internal static class SessionCsvImport
                 continue;
             }
             string[] parts = raw.Split(';');
-            if (parts.Length != 8 ||
+            if (parts.Length != columns ||
                 !DateTimeOffset.TryParseExact(parts[0].Trim(),
                     "yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture,
                     DateTimeStyles.None, out DateTimeOffset at))
@@ -50,16 +57,24 @@ internal static class SessionCsvImport
                 continue;
             }
             (SessionMarkerKind kind, string label) = SessionMarkerKinds.Decode(
-                parts[7].Trim().TrimStart('\''));
-            bool hasReading = parts.Skip(1).Take(6).Any(p => p.Trim().Length > 0);
+                parts[markerIndex].Trim().TrimStart('\''));
+            bool hasReading = parts.Skip(1).Take(markerIndex - 1).Any(p => p.Trim().Length > 0);
             if (hasReading && samples.Count < SensorSessionRecorder.MaxSamples)
             {
                 samples.Add(new SensorSample(at,
                     Cell(parts[1], 0, 130), Cell(parts[2], 0, 130),
                     Cell(parts[3], 0, 100), Cell(parts[4], 0, 100),
-                    Cell(parts[5], 0, 2000), Cell(parts[6], 0, 2000)));
+                    Cell(parts[5], 0, 2000), Cell(parts[6], 0, 2000),
+                    v2 ? Cell(parts[7], 0, 10000) : null,
+                    v2 ? Cell(parts[8], 0, 10000) : null,
+                    v2 ? Cell(parts[9], 0, 30000) : null,
+                    v2 ? Cell(parts[10], 0, 100) : null,
+                    v2 ? Cell(parts[11], 0, 30000) : null,
+                    v2 ? Cell(parts[12], 0, 30000) : null,
+                    v2 ? Cell(parts[13], 0, 100) : null,
+                    v2 ? Cell(parts[14], 0, 4096) : null));
             }
-            else if (parts[7].Trim().Length > 0 &&
+            else if (parts[markerIndex].Trim().Length > 0 &&
                      markers.Count < SensorSessionRecorder.MaxMarkers)
             {
                 markers.Add(new SessionMarker(at, label, kind));
