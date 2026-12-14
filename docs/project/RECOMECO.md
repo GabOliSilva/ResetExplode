@@ -1,11 +1,14 @@
 # Recomeço — fundação profissional
 
-> **Estado atual (2026-12-14):** entregas até o PR #467 integradas com CI
-> verde (build-test + smoke-publish); sem release publicada (decisão de
-> Gabriel: fechar revisão final/checks e ele decide a primeira
-> publicação manual; drivers embutidos mantidos por ora com
-> manifesto/hashes/SBOM/avisos, .NET 8 mantido até depois da primeira
-> publicação, relato privado de vulnerabilidade ativado).
+> **Estado atual (2026-12-14):** entregas até o PR #493 integradas com CI
+> verde (build-test + smoke-publish), versão 0.17.5; sem release
+> publicada (decisão de Gabriel: ele decide a primeira publicação
+> manual; drivers embutidos mantidos por ora com manifesto/hashes/
+> SBOM/avisos e declaração honesta de risco, .NET 8 mantido até depois
+> da primeira publicação, relato privado de vulnerabilidade ativado,
+> Linear com escrita). Validação real no PC: v0.17.4 aprovada (RX 570
+> Polaris 20/GCN 4/8 GB GDDR5 ASUS, rodinha GAB-6 resolvida, DDU
+> guiado, relatório/histórico/CSV limpos).
 > PRs #453–#461 (este checkpoint): comparador de histórico casando com
 > as chaves reais de rede/disco/jogo (antes nunca apareciam);
 > confirmação Sim/Não com padrão Não e diálogo com dono; data futura
@@ -576,3 +579,31 @@ Pendente: revalidação no PC com o script completo conferindo v0.17.4
 na lateral (RX 570 reconhecida com 8 GB, driver AMD, polimentos) e a
 decisão da primeira publicação manual de Gabriel. Sem release
 automática.
+
+## Lote PRs #488–#493 (2026-12-14, pós-revalidação v0.17.4)
+
+- #488 Distribuição 56: release por tag compatível com a atualização
+  automática (título oficial, latest do GitHub, tag curta concorda em
+  maior.menor com o patch do título/notas) — achado alto da revisão
+  final: antes o updater nunca veria uma release só por tag.
+- #489 Qualidade 35: falha de rede/timeout do download com retorno em
+  português, progresso sem inundar o Narrador, botão cancelar com
+  nome acessível certo.
+- #490–#491 Interface 08–09: contraste dos painéis de cena (AA no
+  modo claro), item da busca Ctrl+K no padrão, painel inteiro em
+  vidro, barrinha de navegação selecionada, raios overlay/toast,
+  Faint na guarda de contraste.
+- #492 Qualidade 36: banco de GPUs sem duplicata e sem 2048SP errada,
+  cortes sem partir emoji, categorias de sensor traduzidas, NVML 0
+  sem valor cru, DDU com checklist de fonte única e anúncio.
+  (CI falhou 2x por escape/classe no teste novo, corrigido no PR.)
+- #493 Produto 114: documentos pré-publicação honestos (README rede
+  ao abrir, PRIVACY inventário completo, drivers sem afirmação de
+  redistribuição sem base, Vortice.Dxc.Native NOASSERTION).
+- Pendências de Gabriel (não bloqueiam): revalidar v0.17.5 no PC com o
+  script completo (vidro do painel, barrinha de navegação, busca
+  Ctrl+K, modo claro nos benches), decisão da primeira publicação
+  manual e da assinatura destacada do SHA256SUMS.txt. Sem frente
+  segura conhecida além de manutenção, defeitos novos de validação e
+  vidro das páginas internas em lotes com validação visual.
+
