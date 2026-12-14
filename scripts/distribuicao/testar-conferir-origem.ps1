@@ -12,6 +12,7 @@ function Nova-Fixture([string]$Versao, [string]$Novidades, [string]$Readme) {
     Out-File (Join-Path $pasta "ResetExplode.csproj") -Encoding utf8
   $Novidades | Out-File (Join-Path $pasta "NOVIDADES.md") -Encoding utf8
   $Readme | Out-File (Join-Path $pasta "README.md") -Encoding utf8
+  "RESET EXPLODE v0.17" | Out-File (Join-Path $pasta "LEIA-ME.txt") -Encoding utf8
   return $pasta
 }
 
@@ -70,6 +71,13 @@ $leiaMeRuim = Nova-Fixture "0.17.0" "## Novidades da v0.17" "# RESET EXPLODE v0.
 "RESET EXPLODE v0.16" | Out-File (Join-Path $leiaMeRuim "LEIA-ME.txt") -Encoding utf8
 Caso "leia-me divergente recusa" 1 @{ Modo = "simular"; Confirmar = "SIMULAR"; Ref = "refs/heads/main"; Raiz = $leiaMeRuim }
 Remove-Item $leiaMeRuim -Recurse -Force -ErrorAction SilentlyContinue
+
+$semLeiaMe = Nova-Fixture "0.17.0" "## Novidades da v0.17" "# RESET EXPLODE v0.17"
+Remove-Item (Join-Path $semLeiaMe "LEIA-ME.txt") -Force
+Caso "sem leia-me recusa" 1 @{ Modo = "simular"; Confirmar = "SIMULAR"; Ref = "refs/heads/main"; Raiz = $semLeiaMe }
+Remove-Item $semLeiaMe -Recurse -Force -ErrorAction SilentlyContinue
+Caso "sha curto recusa" 1 @{ Modo = "simular"; Confirmar = "SIMULAR"; Ref = "refs/heads/main"; Raiz = $boa; Sha = "abc123" }
+Caso "sha completo aceita" 0 @{ Modo = "simular"; Confirmar = "SIMULAR"; Ref = "refs/heads/main"; Raiz = $boa; Sha = ("a" * 40) }
 
 foreach ($pasta in @($boa, $novidadesRuins, $readmeRuim, $readme170, $readmeCompleto)) {
   Remove-Item $pasta -Recurse -Force -ErrorAction SilentlyContinue
