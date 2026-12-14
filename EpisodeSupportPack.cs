@@ -33,12 +33,12 @@ internal static class EpisodeSupportPack
             sb.AppendLine(string.Create(CultureInfo.InvariantCulture, $"  Próximo passo seguro: {f.NextStep}"));
         }
         sb.AppendLine();
+        string medianText = pattern.MedianInterval is { } median
+            ? ", intervalo mediano de " +
+              median.TotalHours.ToString("0.#", CultureInfo.InvariantCulture) + " h."
+            : ".";
         sb.AppendLine(string.Create(CultureInfo.InvariantCulture,
-            $"Padrão temporal: {pattern.EpisodeCount} episódio(s) em {GuidedDiagnosis.DefaultWindowDays} dias, " +
-            $"até {pattern.MaxIn24Hours} em 24 h, {pattern.Last7Days} nos últimos 7 dias, " +
-            $"{pattern.SoonAfterBoot} logo após ligar/acordar" +
-            (pattern.MedianInterval is { } median
-                ? $", intervalo mediano de {median.TotalHours:0.#} h." : ".")));
+            $"Padrão temporal: {pattern.EpisodeCount} episódio(s) em {GuidedDiagnosis.DefaultWindowDays} dias, até {pattern.MaxIn24Hours} em 24 h, {pattern.Last7Days} nos últimos 7 dias, {pattern.SoonAfterBoot} logo após ligar/acordar{medianText}"));
         sb.AppendLine();
         sb.AppendLine("Checklist experimental de energia (uma variável por vez):");
         var latest = PowerExperiment.LatestByStep(runs);
@@ -48,10 +48,9 @@ internal static class EpisodeSupportPack
         {
             if (!latest.TryGetValue(step.Id, out PowerExperimentRun? run)) continue;
             string note = PowerExperiment.SanitizeNote(run.Note);
+            string noteText = note.Length == 0 ? "." : ". Nota: " + note;
             sb.AppendLine(string.Create(CultureInfo.InvariantCulture,
-                $"- {step.Title}: {PowerExperiment.OutcomeText(run.Outcome)} " +
-                $"em {run.StartedAt.UtcDateTime:yyyy-MM-dd HH:mm} UTC" +
-                (note.Length == 0 ? "." : $". Nota: {note}")));
+                $"- {step.Title}: {PowerExperiment.OutcomeText(run.Outcome)} em {run.StartedAt.UtcDateTime:yyyy-MM-dd HH:mm} UTC{noteText}"));
         }
         sb.AppendLine();
         sb.AppendLine("Assinatura da sessão de sensores:");
