@@ -7,11 +7,14 @@ namespace ResetExplode;
 /// <summary>Busca de páginas da barra superior (Ctrl+K).</summary>
 public partial class MainWindow
 {
+    private System.Windows.IInputElement? _focusBeforeSearch;
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key == Key.K && Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
         {
             e.Handled = true;
+            if (!PageSearchBox.IsKeyboardFocusWithin)
+                _focusBeforeSearch = Keyboard.FocusedElement;
             PageSearchBox.Focus();
             PageSearchBox.SelectAll();
             UpdatePageSearchResults();
@@ -32,9 +35,8 @@ public partial class MainWindow
         PageSearchResults.SelectedIndex = results.Count > 0 ? 0 : -1;
         PageSearchPanel.Visibility = PageSearchBox.IsKeyboardFocusWithin
             ? Visibility.Visible : Visibility.Collapsed;
-        PageSearchStatus.Text = results.Count == 0
-            ? "Nenhuma página encontrada."
-            : $"{results.Count} página(s) encontrada(s). Use as setas e Enter.";
+        PageSearchStatus.Text = PageSearch.StatusText(results.Count,
+            (PageSearchResults.SelectedItem as PageSearchEntry)?.Title);
     }
 
     private void PageSearchBox_KeyDown(object sender, KeyEventArgs e)
@@ -68,6 +70,8 @@ public partial class MainWindow
         int next = PageSearchResults.SelectedIndex + delta;
         PageSearchResults.SelectedIndex = Math.Clamp(next, 0, count - 1);
         PageSearchResults.ScrollIntoView(PageSearchResults.SelectedItem);
+        PageSearchStatus.Text = PageSearch.StatusText(count,
+            (PageSearchResults.SelectedItem as PageSearchEntry)?.Title);
     }
 
     private void PageSearchResults_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
@@ -102,10 +106,32 @@ public partial class MainWindow
         AnnounceTerminal($"Página {entry.Title} aberta.");
     }
 
+    private void PageSearchBox_LostKeyboardFocus(object sender,
+        KeyboardFocusChangedEventArgs e)
+    {
+        // Tab ou clique fora fecha o painel (antes ficava aberto
+        // sobre o conteúdo); foco indo para os resultados mantém.
+        if (e.NewFocus is DependencyObject next &&
+            (next == PageSearchResults || IsDescendantOf(next, PageSearchPanel)))
+            return;
+        PageSearchPanel.Visibility = Visibility.Collapsed;
+    }
+
+    private static bool IsDescendantOf(DependencyObject child, DependencyObject parent)
+    {
+        for (DependencyObject? current = child; current != null;
+             current = System.Windows.Media.VisualTreeHelper.GetParent(current))
+            if (current == parent) return true;
+        return false;
+    }
+
     private void ClosePageSearch()
     {
         PageSearchPanel.Visibility = Visibility.Collapsed;
         PageSearchBox.Text = "";
+        // Esc devolve o foco a onde a pessoa estava antes do Ctrl+K.
+        if (_focusBeforeSearch is UIElement previous && previous.Focus())
+            return;
         if (FindName("NavDash") is RadioButton nav && nav.IsChecked == true)
             nav.Focus();
         else
