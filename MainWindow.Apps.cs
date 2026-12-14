@@ -24,7 +24,7 @@ public partial class MainWindow
 
         bool winget = AppInstaller.WingetAvailable;
         BtnAppsStore.Visibility = winget ? Visibility.Collapsed : Visibility.Visible;
-        BtnAppsInstall.IsEnabled = winget;
+        SetEnabledKeepingFocus(BtnAppsInstall, winget);
         int installed = _installApps.Count(a => a.Installed);
         AppsStatus.Text = AppsSelectionRules.InitialStatus(winget, installed, _installApps.Count);
     }
