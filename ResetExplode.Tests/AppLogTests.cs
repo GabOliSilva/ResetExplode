@@ -62,4 +62,17 @@ public sealed class AppLogTests
         Assert.EndsWith("reset-explode.log", AppLog.FilePath);
         Assert.StartsWith(AppLog.Folder, AppLog.FilePath);
     }
+
+    [Fact]
+    public void FormatLine_CaminhoLocalDaExcecaoERedigido()
+    {
+        var line = AppLog.FormatLine(When, "WARN", "config", "falha ao salvar",
+            new System.IO.IOException(
+                @"Não foi possível gravar em C:\Users\gabriel\AppData\x.json (negado)."));
+        Assert.DoesNotContain("gabriel", line, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(@"C:\Users", line);
+        Assert.Contains("[caminho]", line);
+        Assert.Contains("falha ao salvar", line);
+        Assert.Contains("IOException", line);
+    }
 }
