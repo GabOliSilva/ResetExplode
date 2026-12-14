@@ -199,24 +199,30 @@ public static class HistoryComparison
     {
         string k = (key ?? "").Trim().ToLowerInvariant();
         if (IsPerformanceKey(k)) return true;
+        // Chaves exatamente como os produtores gravam (NetworkHistory,
+        // DiskPresentation.BenchMetrics, SessionExport), em minúsculas:
+        // inventar outra grafia aqui fazia rede/disco/jogo nunca casarem.
         if (k.StartsWith("rede:", StringComparison.Ordinal))
-            return k is "rede:roteador-ping-ms" or "rede:roteador-jitter-ms" or
-                "rede:roteador-perda-pct" or "rede:internet-ping-ms" or
-                "rede:internet-jitter-ms" or "rede:internet-perda-pct" or
-                "rede:dns-ms" or "rede:download-mbps" or "rede:upload-mbps" or
-                "rede:latencia-carga-ms";
+            return k is "rede:pingroteadorms" or "rede:jitterroteadorms" or
+                "rede:perdaroteadorpct" or "rede:pinginternetms" or
+                "rede:jitterinternetms" or "rede:perdainternetpct" or
+                "rede:dnsms" or "rede:downloadmbps" or "rede:uploadmbps" or
+                "rede:latenciasobcargams";
         if (k.StartsWith("disco:", StringComparison.Ordinal))
-            return k.Contains(":leitura-seq-mbps", StringComparison.Ordinal) || k.Contains(":escrita-seq-mbps", StringComparison.Ordinal) ||
-                k.Contains(":iops-", StringComparison.Ordinal) || k.Contains(":latencia-", StringComparison.Ordinal);
-        return k is "jogo:fps-media" or "jogo:fps-minimo" or
-            "jogo:temp-gpu-max-c" or "jogo:temp-cpu-max-c";
+            return k.EndsWith(":seqleiturambs", StringComparison.Ordinal) ||
+                k.EndsWith(":seqescritambs", StringComparison.Ordinal) ||
+                k.EndsWith("iops", StringComparison.Ordinal) ||
+                k.EndsWith(":latencialeituraus", StringComparison.Ordinal) ||
+                k.EndsWith(":latenciaescritaus", StringComparison.Ordinal);
+        return k is "jogo:fpsmedio" or "jogo:fpsminimo" or
+            "jogo:tempmaxgpuc" or "jogo:tempmaxcpuc";
     }
 
     internal static bool LowerIsBetter(string? key)
     {
         string k = (key ?? "").Trim().ToLowerInvariant();
         return k.Contains("ping", StringComparison.Ordinal) || k.Contains("jitter", StringComparison.Ordinal) || k.Contains("perda", StringComparison.Ordinal) ||
-            k.Contains("dns-ms", StringComparison.Ordinal) || k.Contains("latencia", StringComparison.Ordinal) || k.Contains("temp-", StringComparison.Ordinal);
+            k.Contains("dnsms", StringComparison.Ordinal) || k.Contains("latencia", StringComparison.Ordinal) || k.Contains("tempmax", StringComparison.Ordinal);
     }
 
     /// <summary>Chave de métrica de desempenho comparável.</summary>
