@@ -368,18 +368,8 @@ public static class DriverManager
     internal static bool TryParseNvidiaId(string? value, out int id) =>
         int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out id) && id is > 0 and <= 1_000_000;
 
-    private static XDocument ParseLookupXml(string xml)
-    {
-        var settings = new System.Xml.XmlReaderSettings
-        {
-            DtdProcessing = System.Xml.DtdProcessing.Prohibit,
-            XmlResolver = null,
-            MaxCharactersInDocument = HttpClients.ApiMaxBytes,
-        };
-        using var text = new System.IO.StringReader(xml);
-        using var reader = System.Xml.XmlReader.Create(text, settings);
-        return XDocument.Load(reader);
-    }
+    private static XDocument ParseLookupXml(string xml) =>
+        SafeXml.Parse(xml, HttpClients.ApiMaxBytes);
 
     /// <summary>Descobre os códigos de série (psid) e produto (pfid) da placa na base de drivers da NVIDIA.</summary>
     private static async Task<(int psid, int pfid)> ResolveNvidiaIdsAsync(string gpuName, CancellationToken ct)
