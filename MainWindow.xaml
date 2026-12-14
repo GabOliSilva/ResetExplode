@@ -52,7 +52,7 @@
             </Border>
         </DataTemplate>
         <DataTemplate x:Key="GpuSection">
-            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,14" Padding="20,16,20,8">
+            <Border Style="{StaticResource GlassCard}" Margin="0,0,0,14" Padding="20,16,20,8">
                 <StackPanel>
                     <TextBlock Text="{Binding Header}" Style="{StaticResource Label}" Margin="0,0,0,2"/>
                     <ItemsControl ItemsSource="{Binding Children}" ItemTemplate="{StaticResource GpuTile}">
@@ -861,7 +861,7 @@
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
                         </ListBox>
-                        <Border Grid.Column="2" Style="{StaticResource CardBorder}" Padding="26,8,26,22">
+                        <Border Grid.Column="2" Style="{StaticResource GlassCard}" Padding="26,8,26,22">
                             <ScrollViewer VerticalScrollBarVisibility="Auto">
                                 <StackPanel>
                                     <TextBlock x:Name="InfoTitle" FontSize="20" FontWeight="SemiBold" Margin="0,16,0,8"/>
@@ -1360,7 +1360,7 @@
                             <TextBlock x:Name="LStatus" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,16"/>
 
                             <!-- Desempenho -->
-                            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,14">
+                            <Border Style="{StaticResource GlassCard}" Margin="0,0,0,14">
                                 <StackPanel>
                                     <TextBlock Text="DESEMPENHO" Style="{StaticResource Label}"/>
                                     <TextBlock Text="Prioridade do processo" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,8,0,0"/>
@@ -1385,7 +1385,7 @@
                             </Border>
 
                             <!-- Gráficos -->
-                            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,14">
+                            <Border Style="{StaticResource GlassCard}" Margin="0,0,0,14">
                                 <StackPanel>
                                     <TextBlock Text="GRÁFICOS (ARGUMENTOS DE INICIALIZAÇÃO)" Style="{StaticResource Label}"/>
                                     <TextBlock Text="Modo de janela" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,8,0,0"/>
@@ -1433,7 +1433,7 @@
                             </Border>
 
                             <!-- Programas auxiliares -->
-                            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,14">
+                            <Border Style="{StaticResource GlassCard}" Margin="0,0,0,14">
                                 <StackPanel>
                                     <TextBlock Text="PROGRAMAS AUXILIARES" Style="{StaticResource Label}"/>
                                     <TextBlock Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,10">
@@ -1477,7 +1477,7 @@
                                  Tag="Buscar sensor ou hardware…" TextChanged="SensorSearch_Changed"/>
                     </Grid>
                     <WrapPanel x:Name="CategoryChips" Grid.Row="1" Margin="0,0,0,14"/>
-                    <Border Grid.Row="2" Style="{StaticResource CardBorder}" Padding="6,14,6,6">
+                    <Border Grid.Row="2" Style="{StaticResource GlassCard}" Padding="6,14,6,6">
                         <DataGrid x:Name="SensorGrid" AutomationProperties.Name="Tabela de sensores" AutomationProperties.HelpText="Sensores agrupados por hardware, com valor atual, mínimo e máximo" AutoGenerateColumns="False" IsReadOnly="True"
                                   CanUserResizeColumns="False">
                             <DataGrid.GroupStyle>
@@ -1517,7 +1517,7 @@
                     </Grid>
 
                     <!-- Destaque -->
-                    <Border Grid.Row="1" Style="{StaticResource CardBorder}" Margin="0,0,0,14" Padding="24,20">
+                    <Border Grid.Row="1" Style="{StaticResource GlassCard}" Margin="0,0,0,14" Padding="24,20">
                         <Grid>
                             <StackPanel>
                                 <TextBlock x:Name="GpuName" FontSize="24" FontWeight="SemiBold"/>
@@ -1540,7 +1540,7 @@
                         </ScrollViewer>
 
                         <!-- Sensores (equivalente à aba Sensors do GPU-Z) -->
-                        <Border Grid.Column="2" Style="{StaticResource CardBorder}" Padding="20,16,12,12">
+                        <Border Grid.Column="2" Style="{StaticResource GlassCard}" Padding="20,16,12,12">
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Top" Text="SENSORES AO VIVO" Style="{StaticResource Label}" Margin="0,0,0,6"/>
                                 <ItemsControl x:Name="GpuExtras" AutomationProperties.Name="Detalhes extras da placa de vídeo" DockPanel.Dock="Top" Margin="0,0,8,6">
@@ -1594,7 +1594,7 @@
                     </Grid>
 
                     <!-- Configuração -->
-                    <Border Grid.Row="1" Style="{StaticResource CardBorder}" Margin="0,0,0,14">
+                    <Border Grid.Row="1" Style="{StaticResource GlassCard}" Margin="0,0,0,14">
                         <WrapPanel>
                             <StackPanel Margin="0,0,32,0">
                                 <TextBlock Text="RESOLUÇÃO" Style="{StaticResource Label}"/>
@@ -1625,7 +1625,7 @@
                     </Border>
 
                     <!-- Fonte dos dados -->
-                    <Border Grid.Row="2" Style="{StaticResource CardBorder}" Margin="0,0,0,14" Padding="18,14">
+                    <Border Grid.Row="2" Style="{StaticResource GlassCard}" Margin="0,0,0,14" Padding="18,14">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
@@ -1657,7 +1657,7 @@
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Style="{StaticResource CardBorder}" Margin="0,0,10,10" Padding="16,14">
+                                    <Border Style="{StaticResource GlassCard}" Margin="0,0,10,10" Padding="16,14">
                                         <StackPanel>
                                             <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14" TextTrimming="CharacterEllipsis"/>
                                             <TextBlock Text="{Binding Genre}" Foreground="{DynamicResource Faint}" FontSize="11" Margin="0,2,0,10"/>
