@@ -37,6 +37,16 @@ internal static class IntegPresentation
         ("Azul", 0, 80, 255), ("Roxo", 150, 0, 255), ("Rosa", 255, 0, 160),
     };
 
+    /// <summary>Nome falado da cor atual: nome da amostra quando o RGB
+    /// bate exatamente, senão os valores. A prévia é só cor visual.</summary>
+    internal static string CurrentColorName(byte r, byte g, byte b)
+    {
+        foreach (var (name, sr, sg, sb) in Swatches)
+            if (sr == r && sg == g && sb == b)
+                return $"Cor atual: {name}, RGB {r}, {g}, {b}";
+        return $"Cor atual: RGB {r}, {g}, {b}";
+    }
+
     /// <summary>Dica da lista de dispositivos de iluminação.</summary>
     internal static string DevicesHint(int count, int totalLeds) => count == 0
         ? "Nenhum dispositivo encontrado ainda. Conecte pelo menos uma integração acima."
