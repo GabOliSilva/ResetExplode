@@ -2099,14 +2099,14 @@ public partial class MainWindow : Window
         _tempLimit = input.CpuLimit;
         if (gpu) _gpuTempLimit = input.GpuLimit;
         double minutes = input.Minutes;
-        if ((cpu || ram) && _monitor.CpuTemperature == null)
+        if ((cpu || ram) && SupervisedCpuTemp(Stopwatch.GetTimestamp()) == null)
         {
             var r = MessageBox.Show(this, 
                 StressPresentation.NoCpuSensorWarning(SensorMonitor.IsPawnIOInstalled),
                 "RESET EXPLODE", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
             if (r != MessageBoxResult.Yes) return;
         }
-        if (gpu && MainGpuTemp() == null)
+        if (gpu && SupervisedGpuTemp(Stopwatch.GetTimestamp()) == null)
         {
             var r = MessageBox.Show(this, StressPresentation.NoGpuSensorWarning(),
                                     "RESET EXPLODE", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
@@ -2117,8 +2117,9 @@ public partial class MainWindow : Window
 
         _stressDuration = TimeSpan.FromMinutes(minutes);
         _stressStartTimestamp = Stopwatch.GetTimestamp();
-        _stressSupervisor.Reset(_monitor.CpuTemperature != null,
-                                gpu && MainGpuTemp() != null);
+        long startNow = Stopwatch.GetTimestamp();
+        _stressSupervisor.Reset(SupervisedCpuTemp(startNow) != null,
+                                gpu && SupervisedGpuTemp(startNow) != null);
         _stressRamPartialWarned = false;
         _stressRamThisRun = ram;
         _stressStopPendingReason = null;
@@ -2242,6 +2243,26 @@ public partial class MainWindow : Window
     private float? MainGpuTemp() =>
         MainGpuSensorRules.Temp(_monitor.Rows, _gpus.Count > 0 ? _gpus[0].Name : null);
 
+    /// <summary>Temperatura da CPU para supervisão: fresca e de grupo
+    /// não congelado; velha/congelada conta como ausência.</summary>
+    private float? SupervisedCpuTemp(long now)
+    {
+        var group = _monitor.GroupState(_monitor.CpuHardwareName);
+        return SensorFreshness.Effective(_monitor.CpuTemperature,
+            _monitor.CpuTempLastSeen, group?.ChangedAt, group?.Count ?? 0, now);
+    }
+
+    /// <summary>Temperatura da GPU para supervisão, idem CPU.</summary>
+    private float? SupervisedGpuTemp(long now)
+    {
+        string? name = _gpus.Count > 0 ? _gpus[0].Name : null;
+        var row = MainGpuSensorRules.TempRow(_monitor.Rows, name, now);
+        var group = _monitor.GroupState(name);
+        float? temp = row?.RawValue is > 0 ? row.RawValue : null;
+        return SensorFreshness.Effective(temp, row?.LastSeenTimestamp ?? 0,
+            group?.ChangedAt, group?.Count ?? 0, now);
+    }
+
     /// <summary>Consumo da GPU principal: NVML quando disponível, senão LibreHardwareMonitor.</summary>
     private float? MainGpuPower()
     {
@@ -2279,9 +2300,9 @@ public partial class MainWindow : Window
     {
         if (!TestRunning && _stressStopPendingReason == null) return;
         bool stale = sensorsPaused || _sensorRefreshFailed;
-        float? cpuTemp = StressRules.EffectiveTemp(_monitor.CpuTemperature, stale);
-        float? gpuTemp = StressRules.EffectiveTemp(MainGpuTemp(), stale);
         long now = Stopwatch.GetTimestamp();
+        float? cpuTemp = StressRules.EffectiveTemp(SupervisedCpuTemp(now), stale);
+        float? gpuTemp = StressRules.EffectiveTemp(SupervisedGpuTemp(now), stale);
         var (cpuMissing, gpuMissing) = _stressSupervisor.Observe(cpuTemp, gpuTemp, now);
         if (_stressStopPendingReason != null)
         {

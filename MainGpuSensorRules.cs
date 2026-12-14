@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using LibreHardwareMonitor.Hardware;
 
 namespace ResetExplode;
@@ -14,14 +15,27 @@ internal static class MainGpuSensorRules
     /// primeira temperatura da GPU. Se a linha escolhida não tiver valor,
     /// o resultado é nulo (não procura outra).
     /// </summary>
-    internal static float? Temp(IEnumerable<SensorRow> rows, string? gpuName)
+    internal static float? Temp(IEnumerable<SensorRow> rows, string? gpuName) =>
+        Temp(rows, gpuName, Stopwatch.GetTimestamp());
+
+    /// <summary>Linha da temperatura da GPU (fresca); principal velha
+    /// cai para outra linha viva em vez de vencer congelada.</summary>
+    internal static SensorRow? TempRow(IEnumerable<SensorRow> rows, string? gpuName,
+                                       long nowTimestamp)
     {
         if (gpuName == null) return null;
         var temps = rows
-            .Where(r => r.Hardware == gpuName && r.Type == SensorType.Temperature)
+            .Where(r => r.Hardware == gpuName && r.Type == SensorType.Temperature
+                        && r.IsFresh(nowTimestamp))
             .ToList();
-        float? raw = (temps.FirstOrDefault(r => r.Name == "GPU Core")
-                      ?? temps.FirstOrDefault())?.RawValue;
+        return temps.FirstOrDefault(r => r.Name == "GPU Core")
+               ?? temps.FirstOrDefault();
+    }
+
+    internal static float? Temp(IEnumerable<SensorRow> rows, string? gpuName,
+                                long nowTimestamp)
+    {
+        float? raw = TempRow(rows, gpuName, nowTimestamp)?.RawValue;
         // 0/NaN não é leitura (mesmo filtro da CPU): contar como
         // válido cegava a supervisão térmica do stress de GPU.
         return raw is > 0 && float.IsFinite(raw.Value) ? raw : null;

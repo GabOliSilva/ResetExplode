@@ -513,15 +513,17 @@ public partial class MainWindow
                 // existia e sumiu além da carência torna o veredito
                 // inconclusivo em vez de "estável" com sensor congelado.
                 var supervisor = new StressSupervisor();
-                supervisor.Reset(cpu && _monitor.CpuTemperature != null,
-                                 gpu && MainGpuTemp() != null);
+                long ocStartNow = Stopwatch.GetTimestamp();
+                supervisor.Reset(cpu && SupervisedCpuTemp(ocStartNow) != null,
+                                 gpu && SupervisedGpuTemp(ocStartNow) != null);
                 Stopwatch sw = Stopwatch.StartNew();
                 while (sw.Elapsed < duration && !ct.IsCancellationRequested)
                 {
                     await Task.Delay(1000);
                     bool stale = _sensorRefreshFailed;
-                    float? cpuTemperature = StressRules.EffectiveTemp(_monitor.CpuTemperature, stale);
-                    float? num = StressRules.EffectiveTemp(MainGpuTemp(), stale);
+                    long ocNow = Stopwatch.GetTimestamp();
+                    float? cpuTemperature = StressRules.EffectiveTemp(SupervisedCpuTemp(ocNow), stale);
+                    float? num = StressRules.EffectiveTemp(SupervisedGpuTemp(ocNow), stale);
                     var (cpuMissing, gpuMissing) = supervisor.Observe(
                         cpuTemperature, num, Stopwatch.GetTimestamp());
                     stats.Add(cpu, gpu, cpuTemperature, num,

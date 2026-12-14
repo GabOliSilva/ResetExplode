@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using LibreHardwareMonitor.Hardware;
 
 namespace ResetExplode;
@@ -8,6 +9,9 @@ public sealed class SensorMonitor : IDisposable
 {
     private readonly Computer _computer;
     private readonly Dictionary<string, SensorRow> _index = new();
+    // Impressão digital por hardware (nome): último valor do grupo e
+    // quando ele mudou pela última vez (monotônico).
+    private readonly Dictionary<string, (long Fingerprint, long ChangedAt, int Count)> _groups = new();
     private readonly object _gate = new();
     private volatile bool _open;
     private bool _disposed;
@@ -45,13 +49,21 @@ public sealed class SensorMonitor : IDisposable
     public void Refresh()
     {
         if (!_open) return;
+        long now = Stopwatch.GetTimestamp();
         foreach (var hw in _computer.Hardware)
-            Walk(hw);
+            Walk(hw, now);
     }
 
-    private void Walk(IHardware hw)
+    /// <summary>Quando o grupo deste hardware mudou de valor pela
+    /// última vez e quantos sensores ele tem; null se desconhecido.</summary>
+    internal (long ChangedAt, int Count)? GroupState(string? hardwareName) =>
+        hardwareName != null && _groups.TryGetValue(hardwareName, out var g)
+            ? (g.ChangedAt, g.Count) : null;
+
+    private void Walk(IHardware hw, long now)
     {
         hw.Update();
+        var values = new List<float?>();
         foreach (var s in hw.Sensors)
         {
             string id = s.Identifier.ToString();
@@ -69,21 +81,54 @@ public sealed class SensorMonitor : IDisposable
                 _index[id] = row;
                 Rows.Add(row);
             }
-            row.Update(s.Value, s.Min, s.Max);
+            row.Update(s.Value, s.Min, s.Max, now);
+            values.Add(row.RawValue);
         }
+        long fingerprint = SensorFreshness.Fingerprint(values);
+        if (!_groups.TryGetValue(hw.Name, out var group) ||
+            group.Fingerprint != fingerprint)
+            _groups[hw.Name] = (fingerprint, now, values.Count);
+        else
+            _groups[hw.Name] = (fingerprint, group.ChangedAt, values.Count);
         foreach (var sub in hw.SubHardware)
-            Walk(sub);
+            Walk(sub, now);
     }
 
-    /// <summary>Temperatura principal da CPU: Package (Intel) / Tctl-Tdie (AMD), senão a maior entre os núcleos.</summary>
-    public float? CpuTemperature => SelectCpuTemperature(Rows);
+    /// <summary>Temperatura principal da CPU fresca: Package (Intel) /
+    /// Tctl-Tdie (AMD), senão a maior entre os núcleos. Linha velha
+    /// (sumiu ou parou de atualizar) não vence núcleo vivo.</summary>
+    public float? CpuTemperature => SelectCpuTemperature(Rows, Stopwatch.GetTimestamp());
 
-    /// <summary>Regra pura: Package/Tctl/Tdie primeiro; senão a maior temperatura válida da CPU.</summary>
-    internal static float? SelectCpuTemperature(IEnumerable<SensorRow> rows)
+    /// <summary>Nome do hardware da CPU (para o estado do grupo).</summary>
+    internal string? CpuHardwareName =>
+        Rows.FirstOrDefault(r => r.HardwareType == HardwareType.Cpu)?.Hardware;
+
+    /// <summary>Carimbo da linha que fornece a temperatura da CPU.</summary>
+    internal long CpuTempLastSeen =>
+        SelectCpuTemperatureRow(Rows, Stopwatch.GetTimestamp())?.LastSeenTimestamp ?? 0;
+
+    internal static SensorRow? SelectCpuTemperatureRow(
+        IEnumerable<SensorRow> rows, long nowTimestamp)
     {
         var temps = rows.Where(r => r.HardwareType == HardwareType.Cpu
                                  && r.Type == SensorType.Temperature
-                                 && r.RawValue is > 0).ToList();
+                                 && r.RawValue is > 0
+                                 && r.IsFresh(nowTimestamp)).ToList();
+        return temps.FirstOrDefault(r => r.Name.Contains("Package", StringComparison.Ordinal) || r.Name.Contains("Tctl", StringComparison.Ordinal) || r.Name.Contains("Tdie", StringComparison.Ordinal))
+               ?? temps.OrderByDescending(r => r.RawValue).FirstOrDefault();
+    }
+
+    /// <summary>Regra pura: Package/Tctl/Tdie primeiro; senão a maior
+    /// temperatura válida e fresca da CPU.</summary>
+    internal static float? SelectCpuTemperature(IEnumerable<SensorRow> rows) =>
+        SelectCpuTemperature(rows, Stopwatch.GetTimestamp());
+
+    internal static float? SelectCpuTemperature(IEnumerable<SensorRow> rows, long nowTimestamp)
+    {
+        var temps = rows.Where(r => r.HardwareType == HardwareType.Cpu
+                                 && r.Type == SensorType.Temperature
+                                 && r.RawValue is > 0
+                                 && r.IsFresh(nowTimestamp)).ToList();
         var main = temps.FirstOrDefault(r => r.Name.Contains("Package", StringComparison.Ordinal) || r.Name.Contains("Tctl", StringComparison.Ordinal) || r.Name.Contains("Tdie", StringComparison.Ordinal));
         return main?.RawValue ?? temps.Max(r => r.RawValue);
     }

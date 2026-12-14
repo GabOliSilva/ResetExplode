@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using LibreHardwareMonitor.Hardware;
 
 namespace ResetExplode;
@@ -16,6 +17,15 @@ public sealed class SensorRow : INotifyPropertyChanged
     private float? _value, _min, _max;
     public float? RawValue => _value;
 
+    /// <summary>Carimbo monotônico da última visita no Refresh
+    /// (0 = nunca visitada). Linha que some da enumeração ou cujo
+    /// hardware para de atualizar fica velha em vez de viva para sempre.</summary>
+    public long LastSeenTimestamp { get; private set; }
+
+    /// <summary>Leitura ainda fresca neste instante monotônico?</summary>
+    internal bool IsFresh(long nowTimestamp) =>
+        SensorFreshness.IsFresh(LastSeenTimestamp, nowTimestamp);
+
     /// <summary>Ordem de exibição por tipo (clocks e temperaturas primeiro, como no GPU-Z).</summary>
     public int Order => Type switch
     {
@@ -27,8 +37,12 @@ public sealed class SensorRow : INotifyPropertyChanged
     public string Min => Format(_min);
     public string Max => Format(_max);
 
-    public void Update(float? value, float? min, float? max)
+    public void Update(float? value, float? min, float? max) =>
+        Update(value, min, max, Stopwatch.GetTimestamp());
+
+    public void Update(float? value, float? min, float? max, long nowTimestamp)
     {
+        LastSeenTimestamp = nowTimestamp;
         // Leitura não finita de sensor vira "sem leitura", nunca "NaN °C".
         static float? Clean(float? v) => v is { } f && float.IsFinite(f) ? f : null;
         _value = Clean(value); _min = Clean(min); _max = Clean(max);

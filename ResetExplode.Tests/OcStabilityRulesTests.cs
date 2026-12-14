@@ -119,7 +119,7 @@ public sealed class OcSensorMissingTests
     {
         string oc = File.ReadAllText(Path.Combine(
             GuardasContencaoTests.RaizPublica(), "MainWindow.Oc.cs"));
-        Assert.Contains("StressRules.EffectiveTemp(_monitor.CpuTemperature, stale)", oc);
+        Assert.Contains("StressRules.EffectiveTemp(SupervisedCpuTemp(ocNow), stale)", oc);
         Assert.Contains("new StressSupervisor()", oc);
         int decide = oc.IndexOf("OcStabilityRules.EvaluateFailure(", StringComparison.Ordinal);
         int cosmetico = oc.IndexOf("OcProgress.Value", decide, StringComparison.Ordinal);
