@@ -151,14 +151,18 @@ public sealed class AccessibilityTests
             GuardasContencaoTests.RaizPublica(), "MainWindow.xaml"));
         // Lote de vidro nas páginas com rolagem própria: dentro de cada
         // página, nenhum cartão fosco (CardBorder) pode voltar.
-        // Benchmark/OC/Stress e páginas Grid ficam para lote com
-        // validação visual própria.
+        // Benchmark/OC/Stress ficam para lote com validação visual
+        // própria (inversão de alerta em código).
         foreach (string pagina in new[]
                  {
                      "PageHistory", "PageDisks", "PageDriver", "PageInteg",
                      "PageOverlay", "PageOptimize", "PageStartup",
                      "PageApps", "PageMakerPorts", "PageMakerDrv",
                      "PageBottleneck",
+                     // Páginas Grid (rolagem interna): Sistema, Launcher,
+                     // Sensores, GPU e Jogos também no vidro.
+                     "PageSystem", "PageLauncher", "PageSensors",
+                     "PageGpu", "PageGames",
                  })
         {
             int inicio = janela.IndexOf($"x:Name=\"{pagina}\"", StringComparison.Ordinal);
@@ -174,6 +178,12 @@ public sealed class AccessibilityTests
         int template = theme.IndexOf("x:Key=\"CardTemplate\"", StringComparison.Ordinal);
         Assert.True(template >= 0);
         Assert.Contains("GlassCard", theme[template..(template + 300)]);
+        // Template das seções da GPU fica em Window.Resources, antes de
+        // qualquer página: a guarda por trecho não o alcança.
+        int gpuSection = janela.IndexOf("x:Key=\"GpuSection\"", StringComparison.Ordinal);
+        Assert.True(gpuSection >= 0);
+        Assert.Contains("GlassCard", janela[gpuSection..(gpuSection + 300)]);
+        Assert.DoesNotContain("CardBorder", janela[gpuSection..(gpuSection + 300)]);
         // Cartão de alerta do Gargalo: sem alerta, o fundo local é
         // limpo para o vidro do estilo voltar (fundo fosco em código
         // passaria despercebido pela guarda do XAML acima).
