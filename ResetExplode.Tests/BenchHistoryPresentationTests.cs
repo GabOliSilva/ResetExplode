@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -104,5 +104,17 @@ public sealed class BenchHistoryPresentationTests
         Assert.DoesNotContain(trimmed, r => r.Summary is "gpu10" or "gpu11" or "sim10" or "sim11");
         Assert.Equal(trimmed.OrderByDescending(r => r.Date).Select(r => r.Summary),
                      trimmed.Select(r => r.Summary));
+    }
+
+    [Fact]
+    public void CpuRuns_UmInvalidoNaoZeraBarraDosValidos()
+    {
+        var items = BenchHistoryPresentation.CpuRuns(new[]
+        {
+            Run(1000, 500), Run(double.NaN, -1, dayOffset: 1), Run(500, 250, dayOffset: 2),
+        }, Inv);
+        Assert.Equal(1.0, items[0].Fraction);
+        Assert.Equal(0.5, items[2].Fraction);
+        Assert.Equal("— / —", items[1].Value);
     }
 }
