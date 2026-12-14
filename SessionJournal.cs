@@ -53,10 +53,10 @@ internal static class SessionJournal
         {
             if (++read > MaxLines) break;
             string[] parts = (raw ?? "").Trim().Split(';');
-            try
+            // Linha truncada/corrompida (corte no meio da escrita) cai
+            // nos TryParse e é ignorada, sem exceção.
+            switch (parts[0])
             {
-                switch (parts[0])
-                {
                     case "inicio" when parts.Length == 3 && id == null:
                         id = SanitizeId(parts[1]);
                         startedAt = ParseInstant(parts[2]);
@@ -81,11 +81,6 @@ internal static class SessionJournal
                     case "parada" when parts.Length == 2 && ParseInstant(parts[1]) != null:
                         stopped = true;
                         break;
-                }
-            }
-            catch (Exception ex) when (ex is FormatException or OverflowException)
-            {
-                // Linha truncada/corrompida (corte no meio da escrita): ignora.
             }
         }
         if (id == null) return null;
