@@ -65,4 +65,23 @@ public sealed class StressPresentationTests
         Assert.Equal("08:05:09  oi", StressPresentation.LogLine(
             new DateTime(2026, 12, 13, 8, 5, 9), "oi", Inv));
     }
+
+    [Fact]
+    public void PainelELogs_SemNaoFinito()
+    {
+        var p = StressPresentation.PanelTexts(float.NaN, float.PositiveInfinity,
+            250, float.NaN, float.PositiveInfinity, float.NaN, -1, null,
+            true, double.PositiveInfinity, double.NaN, Inv);
+        Assert.Equal("—", p.Temp);
+        Assert.Equal("máx. —", p.TempMax);
+        Assert.Equal("100 %", p.LoadSide);
+        Assert.Equal("—", p.Power);
+        Assert.Equal("—", p.Fps);
+        Assert.Equal("média —", p.FpsAvg);
+        string gpu = StressPresentation.GpuSummary(-5, double.NaN, float.NaN, Inv);
+        Assert.DoesNotContain("NaN", gpu);
+        string stop = StressPresentation.StopLog("Parado", TimeSpan.FromMinutes(1),
+            true, float.NaN, false, 0, 0, "", Inv);
+        Assert.DoesNotContain("NaN", stop);
+    }
 }

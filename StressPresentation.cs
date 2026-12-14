@@ -20,18 +20,18 @@ internal static class StressPresentation
         float? gpuTemp, float gpuMaxTemp, float? gpuPower, string? perfCap,
         bool gpuBurnOn, double fps, double averageFps, CultureInfo culture)
     {
-        string Temp(float? v) => v is float x ? $"{x.ToString("0.#", culture)} °C" : "—";
-        string Max(float v) => v > 0 ? $"máx. {v.ToString("0.#", culture)} °C" : "máx. —";
-        string Power(float? v) => v is float x ? $"{x.ToString("0.#", culture)} W" : "—";
+        string Temp(float? v) => v is float x && float.IsFinite(x) ? $"{x.ToString("0.#", culture)} °C" : "—";
+        string Max(float v) => float.IsFinite(v) && v > 0 ? $"máx. {v.ToString("0.#", culture)} °C" : "máx. —";
+        string Power(float? v) => v is float x && float.IsFinite(x) && x >= 0 ? $"{x.ToString("0.#", culture)} W" : "—";
         return new Panel(
             Temp(temp), Max(maxTemp),
-            load is float l ? $"{l.ToString("0", culture)} %" : "—",
-            load is float l2 ? $"carga {l2.ToString("0", culture)} %" : "carga —",
+            load is float l && float.IsFinite(l) ? $"{Math.Clamp(l, 0f, 100f).ToString("0", culture)} %" : "—",
+            load is float l2 && float.IsFinite(l2) ? $"carga {Math.Clamp(l2, 0f, 100f).ToString("0", culture)} %" : "carga —",
             Power(power),
             Temp(gpuTemp), Max(gpuMaxTemp), Power(gpuPower),
             !string.IsNullOrEmpty(perfCap) ? $"limitador: {perfCap}" : "—",
-            gpuBurnOn && fps > 0 ? fps.ToString("0", culture) : "—",
-            gpuBurnOn && averageFps > 0 ? $"média {averageFps.ToString("0", culture)}" : "média —");
+            gpuBurnOn && double.IsFinite(fps) && fps > 0 ? fps.ToString("0", culture) : "—",
+            gpuBurnOn && double.IsFinite(averageFps) && averageFps > 0 ? $"média {averageFps.ToString("0", culture)}" : "média —");
     }
 
     /// <summary>Linha CPU/GPU/RAM no topo do registro do stress.</summary>
@@ -83,16 +83,16 @@ internal static class StressPresentation
     /// <summary>Resumo da GPU queimada no log de parada.</summary>
     internal static string GpuSummary(
         long frames, double averageFps, float gpuMaxTemp, CultureInfo culture) =>
-        $" · GPU: {frames.ToString("N0", culture)} frames, " +
-        $"média {averageFps.ToString("0", culture)} FPS, " +
-        $"temp. máx. {gpuMaxTemp.ToString("0.#", culture)} °C";
+        $" · GPU: {Math.Max(0, frames).ToString("N0", culture)} frames, " +
+        $"média {(double.IsFinite(averageFps) && averageFps >= 0 ? averageFps.ToString("0", culture) : "—")} FPS, " +
+        $"temp. máx. {(float.IsFinite(gpuMaxTemp) && gpuMaxTemp > 0 ? gpuMaxTemp.ToString("0.#", culture) + " °C" : "—")}";
 
     /// <summary>Log de parada do stress com o que foi medido.</summary>
     internal static string StopLog(
         string reason, TimeSpan duration, bool hadCpu, float maxTemp,
         bool hadRam, long passes, long errors, string gpuSummary, CultureInfo culture) =>
         $"{reason} · duração {duration.ToString(@"hh\:mm\:ss", culture)}" +
-        (hadCpu ? $" · CPU temp. máx. {maxTemp.ToString("0.#", culture)} °C" : "") +
+        (hadCpu && float.IsFinite(maxTemp) && maxTemp > 0 ? $" · CPU temp. máx. {maxTemp.ToString("0.#", culture)} °C" : "") +
         (hadRam ? $" · RAM {passes} passes, {errors} erros" : "") + gpuSummary;
 
     /// <summary>
