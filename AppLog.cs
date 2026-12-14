@@ -1,4 +1,5 @@
 ﻿using System.IO;
+using System.Text.RegularExpressions;
 using System.Text;
 
 namespace ResetExplode;
@@ -49,12 +50,24 @@ public static class AppLog
     internal static string FormatLine(DateTimeOffset when, string level, string? area, string? message, Exception? ex)
     {
         static string OneLine(string? text) =>
-            string.IsNullOrEmpty(text) ? "" : text.Replace('\r', ' ').Replace('\n', ' ').Trim();
+            string.IsNullOrEmpty(text)
+                ? ""
+                : RedactLocalPaths(text.Replace('\r', ' ').Replace('\n', ' ')).Trim();
         string line = $"{when:yyyy-MM-ddTHH:mm:ss.fffzzz} [{OneLine(level)}] [{OneLine(area)}] {OneLine(message)}";
         if (ex != null)
             line += $" | {ex.GetType().Name}: {OneLine(ex.Message)}";
         return line;
     }
+
+    // Caminho local em mensagem de exceção entrega o nome do usuário:
+    // o log promete "sem dados pessoais", então o caminho vira [caminho]
+    // e o resto da mensagem continua útil para diagnóstico.
+    private static readonly Regex LocalPathToken = new(
+        @"(?:[A-Za-z]:\\|\\\\[^\\\s]+\\|/home/|/Users/)[^\s\"']*",
+        RegexOptions.Compiled);
+
+    internal static string RedactLocalPaths(string text) =>
+        LocalPathToken.Replace(text, "[caminho]");
 
     private static void Write(string level, string area, string message, Exception? ex)
     {
