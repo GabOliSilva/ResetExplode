@@ -4,7 +4,7 @@
 # fixtures (testar-verificar-pacotes.ps1). Hashes ficam no hashes.ps1.
 param(
   [Parameter(Mandatory = $true)][ValidatePattern('^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$')][string]$Versao,
-  [string]$Sha = "",
+  [Parameter(Mandatory = $true)][ValidatePattern('^[0-9a-f]{40}$')][string]$Sha,
   [string]$Raiz = ".",
   [int]$MinDrivers = 41,
   # Fixture com PE falso não tem FileVersion: só os testes usam isto.
@@ -131,7 +131,8 @@ if ($idsArquivos.Count -ne $MinDrivers -or -not $temRuntime -or -not $raizOk -or
     $idsArquivosUnicos.Count -ne $idsArquivos.Count -or
     $idsTodosUnicos.Count -ne $idsTodos.Count -or
     $checksumsRuins.Count -gt 0 -or
-    $sbom.documentNamespace -notlike "https://github.com/GabOliSilva/ResetExplode/sbom/*" -or
+    $sbom.documentNamespace -cne "https://github.com/GabOliSilva/ResetExplode/sbom/$Sha" -or
+    $sbom.name -cne "RESET-EXPLODE-$Versao" -or
     @($sbom.hasDescribes) -notcontains "SPDXRef-Package-RESET-EXPLODE" -or
     $refsQuebradas.Count -gt 0) {
   Falhar "SBOM invalido" "sbom.spdx.json sem drivers embutidos, sem runtime, sem SPDX-2.3, com SPDXID duplicado, checksum/campo invalido ($($checksumsRuins -join ', ')), namespace divergente, sem pacote-raiz ou com relacao quebrada"
@@ -149,7 +150,7 @@ $curta = ($Versao -split '\.')[0..1] -join '.'
 if ($linhasNotas[0].Trim() -notmatch "^Versao $([regex]::Escape($Versao)) - commit [0-9a-f]{40}$") {
   Falhar "Notas divergentes" "cabecalho das notas nao e da versao $Versao com commit"
 }
-if ($Sha -and $linhasNotas[0].Trim() -ne "Versao $Versao - commit $Sha") {
+if ($linhasNotas[0].Trim() -ne "Versao $Versao - commit $Sha") {
   Falhar "Notas divergentes" "commit das notas difere do commit conferido"
 }
 $tituloSecao = "## Novidades da v$curta"
