@@ -71,6 +71,16 @@ public static class OcCheck
     internal const int MaxSleepWakeEvents = 200;
 
     /// <summary>
+    /// Consulta de mudança de relógio (Kernel-General 1), classe própria:
+    /// dispara em quase todo despertar e jamais pode expulsar cortes.
+    /// </summary>
+    internal static string ClockQuery(DateTime since) =>
+        $"*[System[Provider[@Name='Microsoft-Windows-Kernel-General'] and EventID=1 and TimeCreated[@SystemTime>='{since.ToUniversalTime():o}']]]";
+
+    /// <summary>Teto dos eventos de relógio por leitura.</summary>
+    internal const int MaxClockEvents = 100;
+
+    /// <summary>
     /// Funde as duas leituras aplicando o teto de cada classe: os
     /// críticos sobrevivem mesmo com milhares de WHEA/vídeo.
     /// </summary>
@@ -115,8 +125,19 @@ public static class OcCheck
                     "Falha ao ler eventos de suspensão/despertar.", ex);
                 sleepWake = new List<WindowsEventSample>();
             }
+            List<WindowsEventSample> clock;
+            try { clock = Read(ClockQuery(since), MaxClockEvents); }
+            catch (Exception ex)
+            {
+                AppLog.WarnOnce("diagnostico",
+                    "Falha ao ler eventos de relógio.", ex);
+                clock = new List<WindowsEventSample>();
+            }
             return MergeCapped(critical, noisy, sleepWake,
-                               max, MaxNoisyEvents, MaxSleepWakeEvents);
+                               max, MaxNoisyEvents, MaxSleepWakeEvents)
+                .Concat(clock.Take(MaxClockEvents))
+                .OrderByDescending(e => e.When)
+                .ToList();
         }
         catch (Exception ex)
         {
@@ -156,9 +177,31 @@ public static class OcCheck
                 {
                     AppLog.WarnOnce("diagnostico", "Kernel-Power 41 sem campos legíveis.", ex);
                 }
+                // Kernel-General 1: só o delta entre as duas datas
+                // legíveis (antiga/nova), nunca processo/caminho.
+                // Formato inesperado deixa o delta nulo, sem concluir.
+                double? clockDelta = null;
+                try
+                {
+                    if (rec.ProviderName == "Microsoft-Windows-Kernel-General"
+                        && rec.Id == 1 && rec.Properties.Count >= 2)
+                    {
+                        var dates = rec.Properties
+                            .Select(p => p.Value)
+                            .OfType<DateTime>()
+                            .Take(2)
+                            .ToList();
+                        if (dates.Count == 2)
+                            clockDelta = (dates[1] - dates[0]).TotalSeconds;
+                    }
+                }
+                catch (Exception ex) when (ex is FormatException or InvalidCastException or OverflowException)
+                {
+                    AppLog.WarnOnce("diagnostico", "Kernel-General 1 sem datas legíveis.", ex);
+                }
                 result.Add(new WindowsEventSample(
                     new DateTimeOffset(rec.TimeCreated ?? DateTime.Now),
-                    rec.ProviderName ?? "", rec.Id, bugcheck, sleep));
+                    rec.ProviderName ?? "", rec.Id, bugcheck, sleep, clockDelta));
             }
         }
         return result;
