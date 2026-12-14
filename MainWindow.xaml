@@ -649,6 +649,8 @@
                                   Margin="0,6,0,0" Click="BatteryAlerts_Changed"/>
                         <CheckBox x:Name="ChkResourceAlerts" Content="Alertas de recurso (RAM acima de 92% por 60 s e disco quase cheio)"
                                   Margin="0,6,0,0" Click="ResourceAlerts_Changed"/>
+                        <CheckBox x:Name="ChkSentinel" Content="Sentinela (caixa-preta automática): grava a sessão de sensores ao abrir, só com o programa aberto; ao encher 2 h guarda o CSV e rearma"
+                                  Margin="0,6,0,0" Click="Sentinel_Changed"/>
                         <Border Style="{StaticResource CardBorder}" Margin="0,16,0,0" Padding="18">
                             <StackPanel>
                                 <TextBlock Text="GRAVAÇÃO DE SESSÃO DE SENSORES" Style="{StaticResource Label}"/>
