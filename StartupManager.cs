@@ -214,11 +214,11 @@ public static class StartupManager
             return false;
         // A cópia do Remove é "yyyyMMdd-HHmmss-<nome original>".
         string backupName = Path.GetFileName(backupFull);
-        return backupName.Length == 15 + originalName.Length &&
-            backupName[8] == '-' &&
+        return backupName.Length == 16 + originalName.Length &&
+            backupName[8] == '-' && backupName[15] == '-' &&
             backupName[..8].All(char.IsAsciiDigit) &&
             backupName[9..15].All(char.IsAsciiDigit) &&
-            backupName[15..].Equals(originalName, StringComparison.OrdinalIgnoreCase);
+            backupName[16..].Equals(originalName, StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool IsDirectChild(string fullPath, string folder)
