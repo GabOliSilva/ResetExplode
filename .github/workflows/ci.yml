@@ -118,10 +118,14 @@ jobs:
         run: |
           [xml]$csproj = Get-Content ResetExplode.csproj -Raw
           $versao = $csproj.Project.PropertyGroup.Version
-          $saida = & ./dist/ResetExplode.exe --versao | Out-String
-          if ($LASTEXITCODE -ne 0) { Write-Host "::error title=Smoke falhou::--versao saiu com $LASTEXITCODE"; exit 1 }
-          if ($saida.Trim() -ne "RESET EXPLODE $versao") {
-            Write-Host "::error title=Smoke falhou::--versao imprimiu '$($saida.Trim())', esperado 'RESET EXPLODE $versao'"
-            exit 1
+          # Os dois binarios executam: o x86 era publicado sem nunca
+          # abrir, e regressao de 32 bits so apareceria no PC do usuario.
+          foreach ($exe in @("./dist/ResetExplode.exe", "./dist32/ResetExplode-x86.exe")) {
+            $saida = & $exe --versao | Out-String
+            if ($LASTEXITCODE -ne 0) { Write-Host "::error title=Smoke falhou::$exe --versao saiu com $LASTEXITCODE"; exit 1 }
+            if ($saida.Trim() -ne "RESET EXPLODE $versao") {
+              Write-Host "::error title=Smoke falhou::$exe --versao imprimiu '$($saida.Trim())', esperado 'RESET EXPLODE $versao'"
+              exit 1
+            }
+            Write-Host "Smoke OK: $exe $($saida.Trim())"
           }
-          Write-Host "Smoke OK: $($saida.Trim())"
