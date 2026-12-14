@@ -56,4 +56,25 @@ internal static class WheelScrollRules
             : lines * (logicalUnits ? 1 : LineHeight);
         return Math.Clamp(current - delta / 120.0 * step, 0, max);
     }
+
+    /// <summary>
+    /// Acumula o passo fracionário da rodinha de alta resolução: só a
+    /// parte inteira (1 px ou 1 item) é aplicada agora e o resíduo fica
+    /// para os próximos eventos. Sem isso, descer 0,4 px por evento era
+    /// truncado pelo offset inteiro e nunca saía do lugar, enquanto
+    /// subir 0,4 px movia — a assimetria vista em validação real
+    /// (GAB-6). Trocar de sentido descarta o resíduo anterior, para a
+    /// página não andar para o lado errado ao inverter a rodinha.
+    /// </summary>
+    internal static (double Step, double Remainder) AccumulateStep(
+        double remainder, double rawStep)
+    {
+        if (!double.IsFinite(rawStep) || rawStep == 0)
+            return (0, double.IsFinite(remainder) ? remainder : 0);
+        double kept = double.IsFinite(remainder)
+            && Math.Sign(remainder) == Math.Sign(rawStep) ? remainder : 0;
+        double total = kept + rawStep;
+        double step = Math.Truncate(total);
+        return (step, total - step);
+    }
 }
