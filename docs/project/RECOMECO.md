@@ -1,7 +1,17 @@
 ﻿# Recomeço — fundação profissional
 
-> **Estado atual (2026-12-14):** entregas até o PR #406 integradas com CI
+> **Estado atual (2026-12-14):** entregas até o PR #415 integradas com CI
 > verde (build-test + smoke-publish); sem release publicada.
+> Produto 77–79 (PRs #408, #410–#411): sessão de sensores v2 — clocks
+> CPU/GPU, ventoinha da GPU (rpm/comando), ventoinhas da placa-mãe sem
+> rótulo inventado e RAM no CSV/diário com leitura de arquivos v1;
+> assinatura do episódio com indícios sustentados de ventoinha parada
+> e RAM cheia, sem afirmar causa. Qualidade 19–20 (PRs #409, #412):
+> bateria plausível, reserva do bench RT, recomendação da sessão
+> interrompida para o Histórico e privacidade MAC/e-mail. Distribuição
+> 47 (PR #413): SBOM/origem fail-closed (licença órfã, driver duplicado,
+> runtime exato, LEIA-ME obrigatório, SHA completo). Acessibilidade 39
+> (PR #414): foco após SDK Corsair e nomes de arquivo invariantes.
 > Produto 42–43 (PRs #344–#345): diagnóstico guiado de desligamentos e
 > travamentos na página de OC (Kernel-Power 41/6008, WER 1001, WHEA,
 > driver de vídeo; indícios ordenados, sem causa afirmada).
