@@ -2847,6 +2847,39 @@
                             </StackPanel>
                         </Border>
 
+                        <!-- Diagnóstico guiado: desligando / travando -->
+                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBlock Text="DIAGNÓSTICO GUIADO · DESLIGANDO OU TRAVANDO" Style="{StaticResource Label}"/>
+                                <TextBlock Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,12">
+                                    Lê o registro do Windows dos últimos 30 dias (cortes de energia, telas azuis, erros WHEA e
+                                    reinícios do driver de vídeo) e mostra indícios ordenados com próximos passos seguros.
+                                    Indício não é causa afirmada. Somente leitura: nada é alterado.
+                                </TextBlock>
+                                <Button x:Name="BtnGuidedDiagnosis" Style="{StaticResource PrimaryButton}" Content="ANALISAR DESLIGAMENTOS"
+                                        AutomationProperties.Name="ANALISAR DESLIGAMENTOS e travamentos no registro do Windows"
+                                        HorizontalAlignment="Left" Padding="24,10" Click="BtnGuidedDiagnosis_Click"/>
+                                <TextBlock x:Name="GuidedDiagnosisSummary" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,12,0,0"
+                                           AutomationProperties.LiveSetting="Polite"/>
+                                <ItemsControl x:Name="GuidedDiagnosisList" AutomationProperties.Name="Indícios do diagnóstico guiado" Margin="0,10,0,0">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,10" Padding="18">
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Title}" Foreground="{DynamicResource Fg}"
+                                                               FontSize="15" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                                                    <TextBlock Text="{Binding Evidence}" Foreground="{DynamicResource Muted}"
+                                                               FontSize="12.5" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                                                    <TextBlock Text="{Binding NextStep}" Foreground="{DynamicResource Fg}"
+                                                               FontSize="12.5" TextWrapping="Wrap"/>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+
                         <!-- Guia de overclock na BIOS -->
                         <Border Style="{StaticResource CardBorder}">
                             <StackPanel>
