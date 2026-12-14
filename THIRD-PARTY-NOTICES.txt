@@ -1,4 +1,4 @@
-RESET EXPLODE — avisos de terceiros
+﻿RESET EXPLODE — avisos de terceiros
 ====================================
 
 O código do RESET EXPLODE é distribuído sob a licença MIT (arquivo
@@ -33,8 +33,9 @@ Bibliotecas incluídas no executável
 Dependências transitivas incluídas no executável
 ------------------------------------------------
 Pacotes que acompanham as bibliotecas acima (versões resolvidas no
-packages.lock.json; a lista completa com hashes está no sbom.spdx.json
-da release). Licenças predominantes por família: Microsoft/.NET e
+packages.lock.json do repositório; na release oficial, a lista completa
+com hashes está no sbom.spdx.json, download separado — pacote gerado
+localmente pelo publicar.bat não traz SBOM). Licenças predominantes por família: Microsoft/.NET e
 Vortice/SharpGen sob MIT; Blacktempel (BlackSharp.Core, DiskInfoToolkit,
 RAMSPDToolkit-NDD) sob Mozilla Public License 2.0; HidSharp sob Apache
 License 2.0; Mono.Posix.NETStandard sob MIT (projeto Mono). Cada pacote

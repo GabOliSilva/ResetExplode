@@ -32,8 +32,8 @@ Inclua, se possível: versão do programa, passos para reproduzir, o impacto que
 ## Versões que recebem correções
 
 Apenas a **versão mais recente** publicada na página de Releases deste
-repositório. Enquanto a primeira release deste fork não sai, a correção
-entra direto no código-fonte (branch `main`). Releases fixas de tag são
+repositório; antes dela, a correção entra direto no código-fonte
+(branch `main`). Releases fixas de tag são
 retratos históricos e não recebem correção retroativa: a correção sai
 numa nova versão mais recente.
 

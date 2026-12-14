@@ -184,8 +184,9 @@ O app abre sem administrador e só pede elevação, com confirmação, nas açõ
 Para levar a outro PC: dê dois cliques em `publicar.bat`. Ele gera `..\ResetExplode-dist\` com o executável
 (arquivo único, com o .NET embutido), `LEIA-ME.txt`, `LICENSE.txt`, `THIRD-PARTY-NOTICES.txt`, `PRIVACY.md`, `SECURITY.md` e `SHA256SUMS.txt` — uma
 arquitetura por vez, sem o zip nem o SBOM da release; se a DLL do SDK Corsair (`iCUESDK.x64_2019.dll`) estiver em `Native\`, ela acompanha o pacote x64 e entra no `SHA256SUMS.txt`. Com `publicar.bat x86`, gera `ResetExplode-x86.exe` sem apagar o
-x64 já gerado. No outro PC só é preciso instalar o
-PawnIO. Rode de novo após cada alteração no código.
+x64 já gerado. No outro PC o programa abre sem instalar nada; o PawnIO
+só é necessário para temperatura e consumo da CPU. Rode de novo após
+cada alteração no código.
 
 ### Publicação (manual e verificável)
 Nada é publicado automaticamente: push na `main` só roda o CI (build, testes e smoke de publicação sem publicar).
@@ -200,17 +201,16 @@ Ritual de quem publica: primeiro dispare o workflow no modo `simular` (confirma�
 digitada `SIMULAR`; exercita build, testes, pacotes, hashes, SBOM e a reconferência
 do artefato, sem atestar nem publicar — a atestação e a criação da release só rodam
 no modo real); para publicar de verdade, o disparo pede a confirmação digitada
-`PUBLICAR`. Depois de publicar, atualize a seção Download abaixo, o `SECURITY.md` e a
-seção da versão no `NOVIDADES.md` (o texto "Primeira publicação deste fork"
-só vale para a primeira release; nas seguintes, troque pela descrição da
-versão), que falam da fase anterior à primeira release.
+`PUBLICAR`. Depois de publicar, atualize a seção da versão no `NOVIDADES.md` (o
+texto "Primeira publicação deste fork" só vale para a primeira release;
+nas seguintes, troque pela descrição da versão).
 Os dois modos só rodam a partir da `main` ou de uma tag da versão. Disparar da `main` atualiza a release `latest`;
 disparar de uma tag de versão (ex.: `v0.17`) cria a release fixa daquela versão.
 
 ## Download
 
-Este fork **ainda não publicou uma release**: a primeira publicação é manual
-e depende de decisão do mantenedor do fork. Quando sair, ficará na
+As releases deste fork são publicadas manualmente, por decisão do
+mantenedor, na
 [página de releases do fork](https://github.com/GabOliSilva/ResetExplode/releases),
 com `SHA256SUMS.txt` e SBOM para conferir o download. A release `latest`
 é atualizada quando o workflow é disparado manualmente a partir da `main`
@@ -219,12 +219,12 @@ da tag (ex.: `v0.17`) é o arquivo histórico daquela versão, sem correção
 retroativa — prefira sempre a mais recente e confira o hash contra o
 `SHA256SUMS.txt` da mesma release que você baixou.
 
-Quando a release existir, os arquivos serão:
+Os arquivos de cada release são:
 
 | Arquivo | Para quem |
 |---|---|
 | `ResetExplode.zip` | Windows 10/11 de 64 bits (recomendado): executável + LEIA-ME, LICENSE, avisos de terceiros, PRIVACY e SECURITY |
-| `ResetExplode-x86.zip` | Windows de 32 bits (experimental) |
+| `ResetExplode-x86.zip` | Windows de 32 bits (experimental): executável + os mesmos documentos do zip x64 |
 | `ResetExplode.exe` / `ResetExplode-x86.exe` | Executável avulso, sem os documentos do zip |
 | `SHA256SUMS.txt` | Hashes para conferir o download (arquivo separado, não vem no zip) |
 | `sbom.spdx.json` | Inventário de componentes da release |

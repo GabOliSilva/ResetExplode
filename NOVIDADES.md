@@ -83,8 +83,8 @@
   "Computador / notebook" com fabricante, modelo, família e SKU (útil em notebooks Acer Nitro e outros que só trazem um código na placa-mãe).
 - **Discos (GustavoReset/ResetExplode#7):** novo teste de **setores defeituosos**, só leitura (modo rápido de 10% ou completo), com cancelamento.
 - **Janela maximizada (GustavoReset/ResetExplode#7):** não fica mais atrás da barra de tarefas, em qualquer lado da tela.
-- **Segurança (GustavoReset/ResetExplode#5):** `SECURITY.md` com canal privado para relatar vulnerabilidades, e `SHA256SUMS.txt` em cada release.
-- **Windows 32 bits (GustavoReset/ResetExplode#6):** a release trará também `ResetExplode-x86.exe` (experimental: sensores de CPU, ray tracing e
+- **Segurança (GustavoReset/ResetExplode#5):** `SECURITY.md` (dentro dos zips) com canal privado para relatar vulnerabilidades, e `SHA256SUMS.txt` como download separado de cada release.
+- **Windows 32 bits (GustavoReset/ResetExplode#6):** a release traz também `ResetExplode-x86.exe` (experimental: sensores de CPU, ray tracing e
   iluminação Corsair podem não estar disponíveis em 32 bits).
 
 ## Novidades da v0.16 (herdado do projeto original, antes deste fork)
