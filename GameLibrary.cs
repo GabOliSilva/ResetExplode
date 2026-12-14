@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Text.Json;
 using Microsoft.Win32;
@@ -177,7 +178,7 @@ public static class GameLibrary
 
     /// <summary>StateFlags da Steam: bit 4 = instalado por completo. Ausente/ilegível não exclui.</summary>
     internal static bool IsFullyInstalled(string? stateFlags) =>
-        !long.TryParse(stateFlags, out long flags) || (flags & 4) != 0;
+        !long.TryParse(stateFlags, NumberStyles.Integer, CultureInfo.InvariantCulture, out long flags) || (flags & 4) != 0;
 
     /// <summary>Ferramentas/runtimes da Steam que não são jogos.</summary>
     internal static bool IsSteamTool(string? id, string? name) =>
