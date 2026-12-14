@@ -19,8 +19,9 @@ REQUISITOS
 - O programa abre sem pedir administrador. Algumas ações (sensores completos, drivers, ajustes)
   pedem elevação na hora em que são usadas; aceite o pedido do Windows nesses momentos.
 - Se a temperatura/consumo da CPU não aparecerem, o menu lateral mostra o motivo e um
-  botão CORRIGIR, que instala o PawnIO com um clique. Depois feche e abra o programa.
-  Se instalou o PawnIO e mesmo assim não aparecer, reinicie o PC.
+  botão CORRIGIR, que faz a ação do caso: reabrir como administrador, ou instalar o
+  PawnIO com confirmação (depois feche e abra o programa). Se instalou o PawnIO e
+  mesmo assim não aparecer, reinicie o PC.
 
 COMO USAR
 - Antes da primeira execução, confira a integridade do download: baixe também o
@@ -55,4 +56,7 @@ OBSERVAÇÕES
 - Use os stress tests com o limite de temperatura ligado e boa ventilação.
 - Programa de código aberto (licença MIT, arquivo LICENSE.txt no pacote),
   criado originalmente por Gustavo; este pacote é do fork de modernização
-  de Gabriel (github.com/GabOliSilva/ResetExplode).
+  de Gabriel (https://github.com/GabOliSilva/ResetExplode).
+- Problemas: https://github.com/GabOliSilva/ResetExplode/issues
+  Vulnerabilidades: canal privado descrito no SECURITY.md do repositório
+  (não abra issue pública com detalhes de vulnerabilidade).
