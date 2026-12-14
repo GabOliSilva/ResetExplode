@@ -1,5 +1,5 @@
-﻿RESET EXPLODE
-=============
+﻿RESET EXPLODE v0.17
+===================
 
 Ferramenta de diagnóstico de hardware: informações do sistema, sensores, placa de vídeo,
 saúde dos discos, FPS estimado em jogos, detector de gargalo, overlay de FPS,

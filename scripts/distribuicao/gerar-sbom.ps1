@@ -3,7 +3,7 @@
 # por RID) e drivers seriais embutidos (manifesto SHA-256). Extraido
 # do publicar.yml para ser testavel com fixtures (testar-gerar-sbom.ps1).
 param(
-  [Parameter(Mandatory = $true)][string]$Versao,
+  [Parameter(Mandatory = $true)][ValidatePattern('^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$')][string]$Versao,
   [string]$Sha = "",
   [string]$Raiz = ".",
   [string]$Agora = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
