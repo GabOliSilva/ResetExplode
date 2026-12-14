@@ -102,6 +102,35 @@ public partial class MainWindow
         }
     }
 
+    private bool _crashEvidenceBusy;
+
+    private async void BtnCrashEvidence_Click(object sender, RoutedEventArgs e)
+    {
+        if (_crashEvidenceBusy) return;
+        _crashEvidenceBusy = true;
+        DisableKeepingFocus(BtnCrashEvidence);
+        try
+        {
+            string text = await Task.Run(
+                () => CrashEvidenceAudit.DescribeText(CrashEvidenceAudit.Read()));
+            GuidedDiagnosisSummary.Text = text;
+            AnnounceTerminal(
+                "Prontidão de evidência de tela azul verificada, somente leitura.");
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("evidencia", "Falha na auditoria de evidência.", ex);
+            GuidedDiagnosisSummary.Text =
+                "Não foi possível verificar a evidência de tela azul agora; nada foi alterado.";
+            AnnounceTerminal(GuidedDiagnosisSummary.Text);
+        }
+        finally
+        {
+            _crashEvidenceBusy = false;
+            EnableRestoringFocus(BtnCrashEvidence);
+        }
+    }
+
     private bool _powerBusy;
     private bool _episodePackBusy;
 
@@ -247,7 +276,8 @@ public partial class MainWindow
                     EpisodeTimeline.Build(events,
                         _settings.PowerExperiments, sessionMarkers, now),
                     ShutdownContext.Analyze(events, now),
-                    PowerAudit.Read());
+                    PowerAudit.Read(),
+                    CrashEvidenceAudit.Read());
             });
             await System.IO.File.WriteAllTextAsync(dlg.FileName, pack);
             History.RecordSafe("relatorio", "Resumo do episódio exportado",
