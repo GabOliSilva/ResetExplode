@@ -380,7 +380,7 @@ public sealed class RazerChromaBackend : ILightBackend
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
         {
-            return (list, "Razer Chroma não encontrado. Instale o Razer Synapse (com o módulo Chroma) e deixe-o aberto.");
+            return (list, ConnectFailureText(ex is TaskCanceledException));
         }
         catch (Exception ex) { return (list, "falha no Razer Chroma: " + ex.Message); }
     }
@@ -422,6 +422,12 @@ public sealed class RazerChromaBackend : ILightBackend
     }
 
     internal static bool HeartbeatDue(long nowMs, long lastBeatMs) => nowMs - lastBeatMs > 8000;
+
+    /// <summary>Timeout do HttpClient não é ausência: Synapse lento
+    /// merece mensagem diferente de Synapse não instalado.</summary>
+    internal static string ConnectFailureText(bool timedOut) => timedOut
+        ? "O Razer Synapse demorou para responder. Confira se ele está aberto e tente conectar de novo."
+        : "Razer Chroma não encontrado. Instale o Razer Synapse (com o módulo Chroma) e deixe-o aberto.";
 
     /// <summary>Sessão só pode apontar para loopback HTTP, sem credencial/query.</summary>
     internal static bool IsAllowedSessionUri(string? value) =>
@@ -506,8 +512,13 @@ public sealed class RazerChromaBackend : ILightBackend
         var uri = _uri;
         _uri = null;
         if (uri == null) return;
-        try { Task.Run(async () => { using var r = await Http.DeleteAsync(uri); }).Wait(1500); }
-        catch (Exception ex) { AppLog.WarnOnce("integracao", "Falha ao encerrar a sessão Razer Chroma.", ex); }
+        // Sem bloquear a thread que fecha (Wait travava o fechamento):
+        // o DELETE vai em segundo plano e falha só deixa log.
+        _ = Task.Run(async () =>
+        {
+            try { using var r = await Http.DeleteAsync(uri); }
+            catch (Exception ex) { AppLog.WarnOnce("integracao", "Falha ao encerrar a sessão Razer Chroma.", ex); }
+        });
     }
 
     public string ErrorText(int e) => e == 0 ? "ok" : "sessão do Razer Chroma indisponível";
