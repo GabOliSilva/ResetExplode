@@ -55,9 +55,8 @@ public static class DiskBench
         if (di.TotalFreeSpace < fileBytes + (512L << 20))
             throw new IOException($"Pouco espaço livre em {driveRoot} (precisa de {fileMb + 512} MB).");
 
-        string dir = Path.Combine(driveRoot, "ResetExplodeBench");
+        string dir = BenchTemp.Create(driveRoot);
         string path = Path.Combine(dir, "bench.tmp");
-        Directory.CreateDirectory(dir);
 
         void* seqMem = NativeMemory.AlignedAlloc((nuint)Block, 4096);
         try
@@ -109,7 +108,7 @@ public static class DiskBench
             NativeMemory.AlignedFree(seqMem);
             try { if (File.Exists(path)) File.Delete(path); }
             catch (Exception ex) { AppLog.Warn("discos", "Não foi possível apagar o arquivo de teste do benchmark de disco.", ex); }
-            try { if (Directory.Exists(dir)) Directory.Delete(dir); }
+            try { BenchTemp.DeleteOwn(dir); }
             catch (Exception ex) { AppLog.Warn("discos", "Não foi possível apagar a pasta de teste do benchmark de disco.", ex); }
         }
     }
