@@ -145,10 +145,12 @@
                      HorizontalAlignment="Center" VerticalAlignment="Center"
                      Margin="0,0,150,0" Tag="Buscar página…  (Ctrl+K)"
                      AutomationProperties.Name="Buscar página do RESET EXPLODE"
-                     AutomationProperties.HelpText="Digite para filtrar páginas. Use as setas para escolher, Enter para abrir e Esc para fechar."
+                     AutomationProperties.AcceleratorKey="Ctrl+K"
+                     AutomationProperties.HelpText="Atalho Ctrl+K. Digite para filtrar páginas. Use as setas para escolher, Enter para abrir e Esc para fechar."
                      WindowChrome.IsHitTestVisibleInChrome="True"
                      TextChanged="PageSearchBox_TextChanged"
                      GotFocus="PageSearchBox_GotFocus"
+                     LostKeyboardFocus="PageSearchBox_LostKeyboardFocus"
                      KeyDown="PageSearchBox_KeyDown"/>
             <Border x:Name="PageSearchPanel" Grid.Row="1" Grid.Column="1" Width="400"
                     HorizontalAlignment="Center" VerticalAlignment="Top"
