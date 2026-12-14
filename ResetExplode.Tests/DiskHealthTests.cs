@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -87,6 +87,15 @@ public sealed class DiskHealthTests : IDisposable
         Assert.Null(DiskHealth.Num(-1));
         Assert.Null(DiskHealth.Num(1e13));
         Assert.Null(DiskHealth.Num("não é número"));
+        Assert.Null(DiskHealth.Num(double.NaN));
+        Assert.Null(DiskHealth.Num(double.PositiveInfinity));
+        // Sentinela de contador não suportado fora da faixa do campo.
+        Assert.Null(DiskHealth.Num(255, 1, 130));
+        Assert.Null(DiskHealth.Num(0, 1, 130));
+        Assert.Equal(52, DiskHealth.Num(52, 1, 130));
+        Assert.Null(DiskHealth.Num(255, 0, 100));
+        Assert.Equal(0, DiskHealth.Num(0, 0, 100));
+        Assert.Equal(100, DiskHealth.Num(100, 0, 100));
     }
 
     [Theory]
@@ -110,5 +119,22 @@ public sealed class DiskHealthTests : IDisposable
         Assert.Equal(isAlert, card.IsAlert);
         var custom = new DiskHealthCard { Verdict = verdict, Label = "EM USO" };
         Assert.Equal("EM USO", custom.VerdictText);
+    }
+
+    [Fact]
+    public void ModeloVazio_NaoCasaComSensorDeOutroDisco()
+    {
+        Assert.False(DiskHealth.ModelMatches("", "Kingston A400"));
+        Assert.False(DiskHealth.ModelMatches("Kingston A400", ""));
+        Assert.False(DiskHealth.ModelMatches("  ", "  "));
+        Assert.False(DiskHealth.ModelMatches("AB", "AB SSD"));
+        Assert.True(DiskHealth.ModelMatches(
+            "Kingston SA400S37480G", "Kingston SA400S37480G"));
+        Assert.True(DiskHealth.ModelMatches(
+            "Samsung SSD 970", "Samsung SSD 970 EVO Plus"));
+        Assert.Equal("Disco 2", DiskHealth.ModelOrFallback("   ", 2));
+        Assert.Equal("Disco 2", DiskHealth.ModelOrFallback(null, 2));
+        Assert.Equal("Kingston A400",
+            DiskHealth.ModelOrFallback(" Kingston A400 ", 2));
     }
 }
