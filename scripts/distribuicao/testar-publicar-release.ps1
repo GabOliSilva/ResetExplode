@@ -130,8 +130,8 @@ function Caso([string]$Nome, [string]$Cenario, [string]$Modo, [int]$Esperado,
   Remove-Item $pasta -Recurse -Force -ErrorAction SilentlyContinue
 }
 
-Caso "latest sem release promove candidato" "latest-sem-release" "latest" 0 "release edit latest-candidato --tag latest --draft=false --latest" "release create latest"
-Caso "latest outro commit substitui via candidato" "latest-outro-commit" "latest" 0 "release delete latest" "release create latest"
+Caso "latest sem release promove candidato" "latest-sem-release" "latest" 0 "release edit latest-candidato --tag latest --draft=false --latest" "release create latest ResetExplode"
+Caso "latest outro commit substitui via candidato" "latest-outro-commit" "latest" 0 "release delete latest" "release create latest ResetExplode"
 Caso "latest mesmo commit completa nao toca" "latest-mesmo-commit" "latest" 0 "" "release upload"
 Caso "latest erro de api nao vira sem release" "latest-erro" "latest" 1 "" "release create latest-candidato"
 Caso "latest tag orfa erro de api recusa sem promover" "latest-orfa-erro" "latest" 1 "release create latest-candidato" "--tag latest"
