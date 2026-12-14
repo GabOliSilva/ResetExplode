@@ -353,6 +353,38 @@ public sealed class QualityGuardTests
     }
 
     [Fact]
+    public void ProcessosFilhos_SemShellOrfaoNemElevacaoHerdadaSilenciosa()
+    {
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string janela = File.ReadAllText(Path.Combine(raiz, "MainWindow.xaml.cs"));
+        // cmd /k deixava shell sem dono nem prazo (elevado, se o app
+        // estivesse elevado); /c com pause de leitura fecha depois.
+        Assert.DoesNotContain("\"/k ", janela);
+        Assert.Contains("Privilege.IsElevated", janela);
+        string installer = File.ReadAllText(Path.Combine(raiz, "AppInstaller.cs"));
+        Assert.Contains("if (Privilege.IsElevated)", installer);
+        string launcher = File.ReadAllText(Path.Combine(raiz, "MainWindow.Launcher.cs"));
+        Assert.Contains("Privilege.IsElevated", launcher);
+        string integ = File.ReadAllText(Path.Combine(raiz, "MainWindow.Integ.cs"));
+        Assert.Contains("confirmElevated", integ);
+        // Auxiliar .bat/.cmd: matar só o pai deixava o filho órfão.
+        string game = File.ReadAllText(Path.Combine(raiz, "GameLauncher.cs"));
+        Assert.Contains("proc.Kill(entireProcessTree: true)", game);
+        Assert.Contains("finally { proc.Dispose(); }", game);
+    }
+
+    [Fact]
+    public void AppsInstall_EstadoRestauradoNoFinally()
+    {
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string apps = File.ReadAllText(Path.Combine(raiz, "MainWindow.Apps.cs"));
+        int finallyAt = apps.IndexOf("finally", StringComparison.Ordinal);
+        int busyOff = apps.IndexOf("_appsBusy = false;", StringComparison.Ordinal);
+        Assert.True(finallyAt >= 0 && busyOff > finallyAt,
+            "_appsBusy precisa ser restaurado no finally");
+    }
+
+    [Fact]
     public void BenchRt_ReservaEstadoAntesDeVerificarSuporte()
     {
         string raiz = GuardasContencaoTests.RaizPublica();
