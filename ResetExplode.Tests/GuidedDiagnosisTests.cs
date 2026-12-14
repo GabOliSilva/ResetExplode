@@ -41,14 +41,74 @@ public sealed class GuidedDiagnosisTests
     }
 
     [Fact]
-    public void SuspencaoInterrompidaNaoEhCorte()
+    public void SuspencaoInterrompidaNaoEhCorte_MasViraIndicioProprio()
     {
         var events = new[]
         {
             new WindowsEventSample(Now.AddDays(-1),
                 "Microsoft-Windows-Kernel-Power", 41, 0, 6),
         };
-        Assert.Empty(GuidedDiagnosis.Analyze(events, Now));
+        // Único sinal da janela: indício próprio, zero episódio abrupto.
+        var finding = Assert.Single(GuidedDiagnosis.Analyze(events, Now));
+        Assert.Equal("Suspensões interrompidas", finding.Title);
+        Assert.Equal(0, ShutdownPattern.Analyze(events, Now).EpisodeCount);
+
+        // Repetida ao lado de corte: continua indício, sem virar corte.
+        var repetida = events.Concat(new[]
+        {
+            new WindowsEventSample(Now.AddDays(-2),
+                "Microsoft-Windows-Kernel-Power", 41, 0, 6),
+            Abrupt(1),
+        }).ToArray();
+        var findings = GuidedDiagnosis.Analyze(repetida, Now);
+        Assert.Contains(findings, f => f.Title == "Suspensões interrompidas");
+        Assert.Equal(1, ShutdownPattern.Analyze(repetida, Now).EpisodeCount);
+
+        // Uma isolada ao lado de corte fica só no contexto.
+        var isolada = events.Concat(new[] { Abrupt(1) }).ToArray();
+        Assert.DoesNotContain(GuidedDiagnosis.Analyze(isolada, Now),
+            f => f.Title == "Suspensões interrompidas");
+    }
+
+    [Fact]
+    public void TelaAzulDuranteSuspensaoEhAnotada()
+    {
+        var events = new[]
+        {
+            new WindowsEventSample(Now.AddDays(-1),
+                "Microsoft-Windows-Kernel-Power", 41, 0x9F, 6),
+        };
+        var finding = Assert.Single(GuidedDiagnosis.Analyze(events, Now));
+        Assert.Contains("durante suspensão/retomada", finding.Evidence);
+    }
+
+    [Fact]
+    public void UltimoDesligamento_LimpoInesperadoOuNaoIdentificado()
+    {
+        WindowsEventSample Ev(DateTimeOffset when, string provider, int id,
+            long? bug = null, int? sleep = null) => new(when, provider, id, bug, sleep);
+        var limpo = new[]
+        {
+            Ev(Now.AddHours(-3), "EventLog", 6006),
+            Ev(Now.AddHours(-2), "EventLog", 6005),
+        };
+        ShutdownContextResult c1 = ShutdownContext.Analyze(limpo, Now);
+        Assert.Equal("limpo", c1.LastShutdownKind);
+        Assert.Contains("Inicialização Rápida", ShutdownContext.Describe(c1));
+
+        var inesperado = new[]
+        {
+            Ev(Now.AddHours(-3), "Microsoft-Windows-Kernel-Power", 41, 0, 0),
+            Ev(Now.AddHours(-2), "EventLog", 6005),
+        };
+        Assert.Equal("inesperado",
+            ShutdownContext.Analyze(inesperado, Now).LastShutdownKind);
+
+        var soBoot = new[] { Ev(Now.AddHours(-2), "EventLog", 6005) };
+        Assert.Equal("não identificado",
+            ShutdownContext.Analyze(soBoot, Now).LastShutdownKind);
+        Assert.Contains("EventID=6006",
+            OcCheck.CriticalShutdownQuery(Now.UtcDateTime.AddDays(-30)));
     }
 
     [Fact]

@@ -46,11 +46,11 @@ public static class OcCheck
 
     /// <summary>
     /// Consulta dos eventos críticos do diagnóstico: Kernel-Power 41,
-    /// EventLog 6008/6005 e WER 1001. Leitura separada da ruidosa para
+    /// EventLog 6008/6005/6006 e WER 1001. Leitura separada da ruidosa para
     /// uma tempestade WHEA/vídeo não expulsar os cortes do teto.
     /// </summary>
     internal static string CriticalShutdownQuery(DateTime since) =>
-        $"*[System[((Provider[@Name='Microsoft-Windows-Kernel-Power'] and EventID=41) or (Provider[@Name='EventLog'] and (EventID=6008 or EventID=6005)) or (Provider[@Name='Microsoft-Windows-WER-SystemErrorReporting'] and EventID=1001)) and TimeCreated[@SystemTime>='{since.ToUniversalTime():o}']]]";
+        $"*[System[((Provider[@Name='Microsoft-Windows-Kernel-Power'] and EventID=41) or (Provider[@Name='EventLog'] and (EventID=6008 or EventID=6005 or EventID=6006)) or (Provider[@Name='Microsoft-Windows-WER-SystemErrorReporting'] and EventID=1001)) and TimeCreated[@SystemTime>='{since.ToUniversalTime():o}']]]";
 
     /// <summary>Consulta dos eventos ruidosos (WHEA e reinícios de vídeo), com teto próprio menor.</summary>
     internal static string NoisyShutdownQuery(DateTime since) =>
@@ -60,6 +60,27 @@ public static class OcCheck
     internal const int MaxNoisyEvents = 100;
 
     /// <summary>
+    /// Consulta de suspensão/despertar (Kernel-Power 42/107/506/507 e
+    /// Power-Troubleshooter 1), classe própria: PC que dorme e acorda o
+    /// dia todo não pode expulsar os cortes do teto crítico.
+    /// </summary>
+    internal static string SleepWakeQuery(DateTime since) =>
+        $"*[System[((Provider[@Name='Microsoft-Windows-Kernel-Power'] and (EventID=42 or EventID=107 or EventID=506 or EventID=507)) or (Provider[@Name='Microsoft-Windows-Power-Troubleshooter'] and EventID=1)) and TimeCreated[@SystemTime>='{since.ToUniversalTime():o}']]]";
+
+    /// <summary>Teto dos eventos de suspensão/despertar por leitura.</summary>
+    internal const int MaxSleepWakeEvents = 200;
+
+    /// <summary>
+    /// Consulta de mudança de relógio (Kernel-General 1), classe própria:
+    /// dispara em quase todo despertar e jamais pode expulsar cortes.
+    /// </summary>
+    internal static string ClockQuery(DateTime since) =>
+        $"*[System[Provider[@Name='Microsoft-Windows-Kernel-General'] and EventID=1 and TimeCreated[@SystemTime>='{since.ToUniversalTime():o}']]]";
+
+    /// <summary>Teto dos eventos de relógio por leitura.</summary>
+    internal const int MaxClockEvents = 100;
+
+    /// <summary>
     /// Funde as duas leituras aplicando o teto de cada classe: os
     /// críticos sobrevivem mesmo com milhares de WHEA/vídeo.
     /// </summary>
@@ -67,8 +88,18 @@ public static class OcCheck
         IReadOnlyList<WindowsEventSample> critical,
         IReadOnlyList<WindowsEventSample> noisy,
         int criticalMax, int noisyMax) =>
+        MergeCapped(critical, noisy, Array.Empty<WindowsEventSample>(),
+                    criticalMax, noisyMax, 0);
+
+    /// <summary>Funde as três classes, cada uma com seu teto.</summary>
+    internal static List<WindowsEventSample> MergeCapped(
+        IReadOnlyList<WindowsEventSample> critical,
+        IReadOnlyList<WindowsEventSample> noisy,
+        IReadOnlyList<WindowsEventSample> sleepWake,
+        int criticalMax, int noisyMax, int sleepWakeMax) =>
         critical.Take(Math.Max(1, criticalMax))
             .Concat(noisy.Take(Math.Max(0, noisyMax)))
+            .Concat(sleepWake.Take(Math.Max(0, sleepWakeMax)))
             .OrderByDescending(e => e.When)
             .ToList();
 
@@ -84,7 +115,29 @@ public static class OcCheck
         {
             var critical = Read(CriticalShutdownQuery(since), Math.Max(1, max));
             var noisy = Read(NoisyShutdownQuery(since), MaxNoisyEvents);
-            return MergeCapped(critical, noisy, max, MaxNoisyEvents);
+            // Suspensão/despertar é contexto: falha só nesta classe não
+            // derruba o diagnóstico dos cortes.
+            List<WindowsEventSample> sleepWake;
+            try { sleepWake = Read(SleepWakeQuery(since), MaxSleepWakeEvents); }
+            catch (Exception ex)
+            {
+                AppLog.WarnOnce("diagnostico",
+                    "Falha ao ler eventos de suspensão/despertar.", ex);
+                sleepWake = new List<WindowsEventSample>();
+            }
+            List<WindowsEventSample> clock;
+            try { clock = Read(ClockQuery(since), MaxClockEvents); }
+            catch (Exception ex)
+            {
+                AppLog.WarnOnce("diagnostico",
+                    "Falha ao ler eventos de relógio.", ex);
+                clock = new List<WindowsEventSample>();
+            }
+            return MergeCapped(critical, noisy, sleepWake,
+                               max, MaxNoisyEvents, MaxSleepWakeEvents)
+                .Concat(clock.Take(MaxClockEvents))
+                .OrderByDescending(e => e.When)
+                .ToList();
         }
         catch (Exception ex)
         {
@@ -124,9 +177,31 @@ public static class OcCheck
                 {
                     AppLog.WarnOnce("diagnostico", "Kernel-Power 41 sem campos legíveis.", ex);
                 }
+                // Kernel-General 1: só o delta entre as duas datas
+                // legíveis (antiga/nova), nunca processo/caminho.
+                // Formato inesperado deixa o delta nulo, sem concluir.
+                double? clockDelta = null;
+                try
+                {
+                    if (rec.ProviderName == "Microsoft-Windows-Kernel-General"
+                        && rec.Id == 1 && rec.Properties.Count >= 2)
+                    {
+                        var dates = rec.Properties
+                            .Select(p => p.Value)
+                            .OfType<DateTime>()
+                            .Take(2)
+                            .ToList();
+                        if (dates.Count == 2)
+                            clockDelta = (dates[1] - dates[0]).TotalSeconds;
+                    }
+                }
+                catch (Exception ex) when (ex is FormatException or InvalidCastException or OverflowException)
+                {
+                    AppLog.WarnOnce("diagnostico", "Kernel-General 1 sem datas legíveis.", ex);
+                }
                 result.Add(new WindowsEventSample(
                     new DateTimeOffset(rec.TimeCreated ?? DateTime.Now),
-                    rec.ProviderName ?? "", rec.Id, bugcheck, sleep));
+                    rec.ProviderName ?? "", rec.Id, bugcheck, sleep, clockDelta));
             }
         }
         return result;

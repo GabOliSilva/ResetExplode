@@ -26,8 +26,20 @@ internal static class EpisodeTimeline
         var entries = new List<TimelineEntry>();
         var boots = events.Where(ShutdownPattern.IsBoot)
             .Select(e => e.When).OrderBy(t => t).ToList();
+        SleepWakeResult sleepWake = SleepWakeForensics.Analyze(events, now);
         var bootEntries = boots
-            .Select(b => new TimelineEntry(b, "PC ligou/acordou")).ToList();
+            .Select(b => new TimelineEntry(b, "PC ligou"))
+            .Concat(events.Where(GuidedDiagnosis.IsCleanShutdown)
+                .Select(e => new TimelineEntry(e.When, "desligamento limpo")))
+            .Concat(sleepWake.SleepTimes.Select(
+                s => new TimelineEntry(s, "PC suspendeu")))
+            .Concat(sleepWake.WakeEntries.Select(w => new TimelineEntry(
+                w.At,
+                w.SleptFor is { } slept
+                    ? $"PC acordou (sono de {FormatSpan(slept)})"
+                    : "PC acordou")))
+            .OrderBy(e => e.When)
+            .ToList();
 
         ShutdownPatternResult pattern = ShutdownPattern.Analyze(events, now);
         foreach (DateTimeOffset episode in pattern.Episodes)
