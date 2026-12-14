@@ -49,7 +49,7 @@ public sealed class DistributionTests
             {
                 string nome = dep.Name;
                 if (nome == "Microsoft.NET.ILLink.Tasks") continue;
-                if (nome.StartsWith("runtime.") && !nome.StartsWith("runtime.win-")) continue;
+                if (nome.StartsWith("runtime.", StringComparison.Ordinal) && !nome.StartsWith("runtime.win-", StringComparison.Ordinal)) continue;
                 string versao = dep.Value.GetProperty("resolved").GetString()!;
                 if (!vistos.Add(nome + "@" + versao)) continue;
                 Assert.Contains($"{nome} {versao}", notices);
@@ -293,6 +293,10 @@ public sealed class DistributionTests
         Assert.Contains("dotnet publish ResetExplode.csproj -c Release -r win-x64", ci);
         Assert.Contains("dotnet publish ResetExplode.csproj -c Release -r win-x86", ci);
         Assert.Contains("--versao", ci);
+        // O binario x86 tambem executa no smoke (ci e publicar).
+        Assert.Contains("./dist32/ResetExplode-x86.exe", ci);
+        Assert.Contains("./dist32/ResetExplode-x86.exe",
+            Ler(".github", "workflows", "publicar.yml"));
         // Smoke nao sobe artefato nem publica: upload so no publicar.yml.
         string smoke = ci[ci.IndexOf("smoke-publish:", StringComparison.Ordinal)..];
         Assert.DoesNotContain("upload-artifact", smoke);
@@ -376,7 +380,7 @@ public sealed class DistributionTests
             foreach (var dep in tfm.Value.EnumerateObject())
             {
                 if (dep.Name == "Microsoft.NET.ILLink.Tasks") continue;
-                if (dep.Name.StartsWith("runtime.") && !dep.Name.StartsWith("runtime.win-")) continue;
+                if (dep.Name.StartsWith("runtime.", StringComparison.Ordinal) && !dep.Name.StartsWith("runtime.win-", StringComparison.Ordinal)) continue;
                 noLock.Add(dep.Name);
             }
         Assert.Equal(noLock.OrderBy(n => n), noMapa.OrderBy(n => n));
