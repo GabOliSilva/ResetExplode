@@ -210,7 +210,9 @@ public sealed class AppSettings
                 tweakBackup.TryAdd(key, value);
         }
         TweakBackup = tweakBackup;
-        if (ComDbBackup is { Length: > 1_000_000 }) ComDbBackup = null;
+        // ComDB real é um bitmap de portas (dezenas de bytes); teto folgado
+        // mas finito para não gravar blob arbitrário no HKLM ao restaurar.
+        if (ComDbBackup is { Length: > 512 }) ComDbBackup = null;
         if (HowManyFpsKeyProtected is { Length: > 4096 }) HowManyFpsKeyProtected = null;
         StartupRemoved = (StartupRemoved ?? new()).Where(x => x != null).Take(500).ToList();
         foreach (StartupBackup item in StartupRemoved)
@@ -218,6 +220,9 @@ public sealed class AppSettings
             item.Kind = Text(item.Kind);
             item.Name = Text(item.Name);
         }
+        // Só o formato que o próprio programa produz sobrevive à carga:
+        // o restante não pode ser restaurado de qualquer forma.
+        StartupRemoved = StartupRemoved.Where(StartupManager.IsRestorable).ToList();
         CustomGames = (CustomGames ?? new()).Where(x => x != null).Take(500).ToList();
         foreach (CustomGame game in CustomGames)
         {
