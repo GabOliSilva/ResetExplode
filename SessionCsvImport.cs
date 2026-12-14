@@ -48,10 +48,15 @@ internal static class SessionCsvImport
                 continue;
             }
             string[] parts = raw.Split(';');
+            // Instante extremo (ano 0001/9999, futuro distante) passava no
+            // parse e derrubava a comparação com exceção fora dos catches
+            // (AddSeconds além do limite) ou gerava duração absurda: mesma
+            // faixa do histórico, linha contada como ignorada.
             if (parts.Length != columns ||
                 !DateTimeOffset.TryParseExact(parts[0].Trim(),
                     "yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture,
-                    DateTimeStyles.None, out DateTimeOffset at))
+                    DateTimeStyles.None, out DateTimeOffset at) ||
+                at.Year < 2000 || at > DateTimeOffset.UtcNow.AddMinutes(5))
             {
                 ignored++;
                 continue;
