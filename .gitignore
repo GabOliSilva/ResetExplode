@@ -3,6 +3,13 @@ bin/
 obj/
 publish/
 ResetExplode-dist/
+dist/
+dist32/
+ResetExplode*.zip
+/SHA256SUMS.txt
+NOTAS-RELEASE.md
+sbom.spdx.json
+TestResults/
 *.exe
 *.dll
 *.pdb

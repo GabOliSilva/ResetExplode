@@ -26,7 +26,10 @@ REQUISITOS
 COMO USAR
 - Antes da primeira execução, confira a integridade do download: baixe também o
   arquivo SHA256SUMS.txt da mesma release (ele é um download separado, não vem
-  dentro do .zip). No PowerShell, na pasta do programa, rode:
+  dentro do .zip). Se baixou o .zip, confira o hash dele antes de extrair
+  (linha ResetExplode.zip ou ResetExplode-x86.zip, do mesmo jeito abaixo) e,
+  depois de extrair, confira também o executável. No PowerShell, na pasta do
+  programa, rode:
       Get-FileHash .\ResetExplode.exe -Algorithm SHA256
   (na versão 32 bits, troque por ResetExplode-x86.exe) e compare o resultado com a
   linha correspondente no SHA256SUMS.txt. Se não bater, não execute: baixe de novo
@@ -58,10 +61,12 @@ OBSERVAÇÕES
 - Programa de código aberto (licença MIT, arquivo LICENSE.txt no pacote),
   criado originalmente por Gustavo; este pacote é do fork de modernização
   de Gabriel (https://github.com/GabOliSilva/ResetExplode).
-- Suporte (sem abrir a janela, no Prompt/PowerShell na pasta do programa):
-      .\ResetExplode.exe --versao
+- Suporte (sem abrir a janela, no PowerShell na pasta do programa; o
+  programa é gráfico, então o PowerShell não espera por ele — o
+  "| Out-Host" faz a saída aparecer antes do próximo comando):
+      .\ResetExplode.exe --versao | Out-Host
   mostra a versão; e
-      .\ResetExplode.exe --resumo-historico resumo.txt
+      .\ResetExplode.exe --resumo-historico resumo.txt | Out-Host
   grava um resumo em texto do histórico local (sem nome da máquina nem
   dados pessoais) para anexar num pedido de ajuda.
 - Para remover os dados do programa, apague a pasta %AppData%\ResetExplode
