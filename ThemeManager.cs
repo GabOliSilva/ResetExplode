@@ -40,6 +40,12 @@ public static class ThemeManager
         ("AccentInk", "#001A33", "#FFFFFF"),
         ("Success", "#6EE7A8", "#067647"),
         ("Warning", "#FFD166", "#8A5A00"),
+        // Overlay/aviso sobre o jogo: escuros nos dois modos normais;
+        // no alto contraste seguem o sistema (ver Resolve).
+        ("OverlayBg", "#E6080808", "#E6080808"),
+        ("OverlayFg", "#F5F5F5", "#F5F5F5"),
+        ("OverlayMuted", "#9A9A9A", "#9A9A9A"),
+        ("OverlayLine", "#40FFFFFF", "#40FFFFFF"),
         ("GlassTop", "#141A24", "#FFFFFF"),
         ("GlassBottom", "#0B0F16", "#F4F7FC"),
         (SystemColors.ControlBrushKey, "#000000", "#FFFFFF"),
@@ -74,6 +80,8 @@ public static class ThemeManager
             ("Accent", text), ("AccentInk", surface),
             ("Success", text), ("Warning", text),
             ("GlassTop", surface), ("GlassBottom", surface),
+            ("OverlayBg", surface), ("OverlayFg", text),
+            ("OverlayMuted", text), ("OverlayLine", text),
             (SystemColors.ControlBrushKey, surface),
             (SystemColors.HighlightBrushKey, system.Highlight),
             (SystemColors.InactiveSelectionHighlightBrushKey, system.Highlight),
