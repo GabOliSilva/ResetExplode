@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 
 namespace ResetExplode;
 
@@ -54,7 +54,7 @@ internal static class OcPresentation
             ? $"Não foi possível ler o registro: {errors.Error}"
             : errors.Total == 0
             ? "Nenhum erro de hardware nem reinício do driver de vídeo nos últimos 7 dias."
-            : $"Últimos 7 dias: {errors.Whea} erros WHEA · {errors.GpuResets} reinícios do driver de vídeo.\n" +
+            : $"Últimos 7 dias: {HardwareErrors.CountText(errors.Whea, errors.WheaCapped)} erros WHEA · {HardwareErrors.CountText(errors.GpuResets, errors.GpuCapped)} reinícios do driver de vídeo.\n" +
               $"Último: {errors.LastDetail}";
 
     /// <summary>Alvos da verificação a partir da tag (cpu/gpu/both).</summary>

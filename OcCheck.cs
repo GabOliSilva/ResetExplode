@@ -6,14 +6,22 @@ namespace ResetExplode;
 /// <summary>Apoio da aba RESET OC: procura erros de hardware no registro do Windows e identifica a placa-mãe.</summary>
 public static class OcCheck
 {
+    /// <summary>
+    /// Teto da contagem de erros: tempestade WHEA (milhares de eventos)
+    /// não pode congelar quem chama na thread da janela. Acima do teto,
+    /// a contagem é "1000+" — o número exato não muda a decisão.
+    /// </summary>
+    internal const int MaxCountedErrors = 1000;
+
     /// <summary>Conta erros WHEA (CPU/RAM/PCIe) e reinícios do driver de vídeo desde o instante informado.</summary>
     public static HardwareErrors ErrorsSince(DateTime since)
     {
         try
         {
-            int whea = Count(WheaQuery(since), out string? lastWhea);
-            int gpu = Count(GpuQuery(since), out string? lastGpu);
-            return new HardwareErrors(whea, gpu, lastWhea ?? lastGpu, null);
+            int whea = Count(WheaQuery(since), out string? lastWhea, out bool wheaCapped);
+            int gpu = Count(GpuQuery(since), out string? lastGpu, out bool gpuCapped);
+            return new HardwareErrors(whea, gpu, lastWhea ?? lastGpu, null,
+                wheaCapped, gpuCapped);
         }
         catch (Exception ex)
         {
@@ -99,9 +107,10 @@ public static class OcCheck
         return result;
     }
 
-    private static int Count(string xpath, out string? last)
+    private static int Count(string xpath, out string? last, out bool capped)
     {
         last = null;
+        capped = false;
         int n = 0;
         using var reader = new EventLogReader(new EventLogQuery("System", PathType.LogName, xpath) { ReverseDirection = true });
         for (EventRecord? rec = reader.ReadEvent(); rec != null; rec = reader.ReadEvent())
@@ -115,6 +124,13 @@ public static class OcCheck
                     last = FormatLast(rec.TimeCreated, rec.ProviderName, rec.Id, text);
                 }
                 n++;
+                if (n >= MaxCountedErrors)
+                {
+                    // Para no teto: ler o resto da tempestade não muda
+                    // o diagnóstico e congelaria a janela.
+                    capped = true;
+                    break;
+                }
             }
         }
         return n;
