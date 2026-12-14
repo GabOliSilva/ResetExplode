@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -122,4 +122,16 @@ public sealed class DriverManagerTests
     [InlineData(4, false, "Instalação terminou com código 4.")]
     public void FormatWuResult_Codigos(int code, bool reboot, string expected) =>
         Assert.Equal(expected, DriverManager.FormatWuResult(code, reboot));
+
+    [Fact]
+    public async Task WindowsUpdate_CanceladoAntes_NaoTocaNoCom()
+    {
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => DriverManager.SearchWindowsUpdateAsync(cts.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => DriverManager.InstallWindowsUpdateAsync(
+                new List<WuDriver>(), (_, _) => { }, cts.Token));
+    }
 }
