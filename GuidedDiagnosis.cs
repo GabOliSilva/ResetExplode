@@ -95,11 +95,18 @@ internal static class GuidedDiagnosis
 
         var bugchecks = window.Where(IsBugcheck).ToList();
         if (bugchecks.Count > 0)
+        {
+            var codes = bugchecks.Select(e => e.BugcheckCode).ToList();
+            string described = BugcheckCatalog.Describe(codes);
+            string? step = BugcheckCatalog.DominantNextStep(codes);
             findings.Add(new DiagnosisFinding(
                 "Telas azuis registradas",
-                $"{bugchecks.Count} tela(s) azul(is) nos últimos {windowDays} dias; a mais recente em {bugchecks[0].When:dd/MM HH:mm}.",
-                "Guarde o código da tela azul e o arquivo de despejo (Minidump) antes de mudar driver ou ajuste: o código separa driver, memória e hardware. Desfaça o último ajuste/driver alterado e teste de novo.",
+                $"{bugchecks.Count} tela(s) azul(is) nos últimos {windowDays} dias; a mais recente em {bugchecks[0].When:dd/MM HH:mm}." +
+                    (described.Length > 0 ? " " + char.ToUpperInvariant(described[0]) + described[1..] : ""),
+                "Guarde o código da tela azul e o arquivo de despejo (Minidump) antes de mudar driver ou ajuste: o código separa driver, memória e hardware. " +
+                    (step ?? "Desfaça o último ajuste/driver alterado e teste de novo."),
                 2));
+        }
 
         var whea = window.Where(IsWhea).ToList();
         if (whea.Count > 0)
