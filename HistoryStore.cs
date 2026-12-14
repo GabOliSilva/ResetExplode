@@ -1,4 +1,5 @@
 ﻿using System.IO;
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -292,7 +293,7 @@ public sealed class HistoryStore
             try
             {
                 File.Copy(_filePath,
-                    _filePath + ".corrompido-" + DateTime.Now.ToString("yyyyMMdd-HHmmss"), overwrite: false);
+                    _filePath + ".corrompido-" + DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture), overwrite: false);
             }
             catch (Exception copyEx) when (copyEx is IOException or UnauthorizedAccessException)
             {

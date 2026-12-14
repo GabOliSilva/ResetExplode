@@ -129,7 +129,7 @@ internal static class DiskPresentation
     {
         string root = rootTag ?? "";
         if (root.Length == 0) return new BenchRequest(root, 1024, "Escolha uma unidade.");
-        long fileMb = long.TryParse(sizeTag, out long parsed) ? parsed : 1024;
+        long fileMb = long.TryParse(sizeTag, NumberStyles.Integer, CultureInfo.InvariantCulture, out long parsed) ? parsed : 1024;
         return new BenchRequest(root, fileMb, null);
     }
 }

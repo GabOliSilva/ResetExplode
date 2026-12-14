@@ -64,7 +64,7 @@ internal static class DashOverlayRules
 
     /// <summary>Intervalo do gráfico em segundos (padrão 300).</summary>
     internal static int RangeSeconds(string? tag) =>
-        int.TryParse(tag, out int range) && range > 0 ? range : 300;
+        int.TryParse(tag, NumberStyles.Integer, CultureInfo.InvariantCulture, out int range) && range > 0 ? range : 300;
 
     /// <summary>
     /// Seleção inicial do overlay: lista salva vira conjunto (cópia); nula

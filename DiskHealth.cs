@@ -62,7 +62,7 @@ public static class DiskHealth
             using var s = new ManagementObjectSearcher("SELECT Index, Model, SerialNumber, FirmwareRevision, InterfaceType, Size, PNPDeviceID, MediaType FROM Win32_DiskDrive");
             foreach (ManagementObject d in s.Get())
             {
-                int idx = Convert.ToInt32(d["Index"] ?? 0);
+                int idx = Convert.ToInt32(d["Index"] ?? 0, CultureInfo.InvariantCulture);
                 string pnp = d["PNPDeviceID"]?.ToString() ?? "";
                 raws[idx] = new Raw
                 {
@@ -71,7 +71,7 @@ public static class DiskHealth
                     Serial = d["SerialNumber"]?.ToString()?.Trim() ?? "",
                     Firmware = d["FirmwareRevision"]?.ToString()?.Trim() ?? "",
                     Bus = pnp.StartsWith("USBSTOR", StringComparison.OrdinalIgnoreCase) ? "USB" : (d["InterfaceType"]?.ToString() ?? ""),
-                    Size = Convert.ToInt64(d["Size"] ?? 0L),
+                    Size = Convert.ToInt64(d["Size"] ?? 0L, CultureInfo.InvariantCulture),
                     Pnp = pnp,
                 };
             }
@@ -88,11 +88,11 @@ public static class DiskHealth
                 foreach (ManagementObject d in s.Get())
                 {
                     string devId = d["DeviceId"]?.ToString() ?? "";
-                    if (!int.TryParse(devId, out int idx) || !raws.TryGetValue(idx, out var r)) continue;
+                    if (!int.TryParse(devId, NumberStyles.Integer, CultureInfo.InvariantCulture, out int idx) || !raws.TryGetValue(idx, out var r)) continue;
                     idByDeviceId[devId] = idx;
-                    r.Health = Convert.ToInt32(d["HealthStatus"] ?? 5);
-                    r.Media = Convert.ToInt32(d["MediaType"] ?? 0) switch { 3 => "HDD", 4 => "SSD", 5 => "SCM", _ => "" };
-                    int bus = Convert.ToInt32(d["BusType"] ?? 0);
+                    r.Health = Convert.ToInt32(d["HealthStatus"] ?? 5, CultureInfo.InvariantCulture);
+                    r.Media = Convert.ToInt32(d["MediaType"] ?? 0, CultureInfo.InvariantCulture) switch { 3 => "HDD", 4 => "SSD", 5 => "SCM", _ => "" };
+                    int bus = Convert.ToInt32(d["BusType"] ?? 0, CultureInfo.InvariantCulture);
                     r.Bus = bus switch { 17 => "NVMe", 11 => "SATA", 7 => "USB", 10 => "SAS", 8 => "RAID", _ => r.Bus };
                 }
 
@@ -166,7 +166,7 @@ public static class DiskHealth
         if (v == null) return null;
         try
         {
-            double d = Convert.ToDouble(v);
+            double d = Convert.ToDouble(v, CultureInfo.InvariantCulture);
             // 0xFFFF.. / valores gigantes = "não suportado" em vários drivers
             return d < 0 || d > 1e12 ? null : d;
         }

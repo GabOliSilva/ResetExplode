@@ -366,7 +366,7 @@ public static class DriverManager
     }
 
     internal static bool TryParseNvidiaId(string? value, out int id) =>
-        int.TryParse(value, out id) && id is > 0 and <= 1_000_000;
+        int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out id) && id is > 0 and <= 1_000_000;
 
     private static XDocument ParseLookupXml(string xml)
     {
@@ -448,7 +448,7 @@ public static class DriverManager
                     throw new InvalidOperationException("Instalador maior que o esperado; download cancelado.");
                 await dst.WriteAsync(buf.AsMemory(0, r), ct);
                 double mb = done / 1048576.0, speed = mb / Math.Max(0.1, sw.Elapsed.TotalSeconds);
-                progress($"Baixando… {mb:F0} de {(total > 0 ? (total / 1048576.0).ToString("F0") : "?")} MB · {speed:F1} MB/s",
+                progress($"Baixando… {mb:F0} de {(total > 0 ? (total / 1048576.0).ToString("F0", CultureInfo.CurrentCulture) : "?")} MB · {speed:F1} MB/s",
                          total > 0 ? (double)done / total : 0);
             }
         }
@@ -547,7 +547,7 @@ public static class DriverManager
         dynamic result = searcher.Search("IsInstalled=0 and Type='Driver' and IsHidden=0");
         ct.ThrowIfCancellationRequested();
         foreach (dynamic u in result.Updates)
-            list.Add(new WuDriver { Title = (string)u.Title, SizeBytes = (long)Convert.ToInt64(u.MaxDownloadSize), Update = u });
+            list.Add(new WuDriver { Title = (string)u.Title, SizeBytes = (long)Convert.ToInt64(u.MaxDownloadSize, CultureInfo.InvariantCulture), Update = u });
         return list;
     }, ct);
 
@@ -588,7 +588,7 @@ public static class DriverManager
     public static async Task<string> BackupAsync(Action<string> progress, CancellationToken ct)
     {
         string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
-                                  "ResetExplode-Drivers", DateTime.Now.ToString("yyyyMMdd-HHmm"));
+                                  "ResetExplode-Drivers", DateTime.Now.ToString("yyyyMMdd-HHmm", CultureInfo.InvariantCulture));
         Directory.CreateDirectory(dir);
         int n = 0;
         ExternalProcessResult result = await ExternalProcess.RunAsync(

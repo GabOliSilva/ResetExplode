@@ -1,4 +1,5 @@
 ﻿using System.IO;
+using System.Globalization;
 using System.Management;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
@@ -83,7 +84,7 @@ public static class GpuInfoCollector
         var (ven, dev, subDev, subVen, rev) = ParsePnp(pnp);
         string vendor = VendorName(ven);
         var spec = GpuSpecDb.Find(ven, dev, name);
-        var dx = adapters.FirstOrDefault(a => a.VendorId.ToString("X4") == ven && a.DeviceId.ToString("X4") == dev);
+        var dx = adapters.FirstOrDefault(a => a.VendorId.ToString("X4", CultureInfo.InvariantCulture) == ven && a.DeviceId.ToString("X4", CultureInfo.InvariantCulture) == dev);
 
         IntPtr h = IntPtr.Zero;
         if (ven == "10DE")
@@ -363,13 +364,13 @@ public static class GpuInfoCollector
 
     internal static uint? AsUInt(object? v)
     {
-        try { return v == null || v is DBNull ? null : Convert.ToUInt32(v); }
+        try { return v == null || v is DBNull ? null : Convert.ToUInt32(v, CultureInfo.InvariantCulture); }
         catch { return null; }
     }
 
     internal static ulong? AsULong(object? v)
     {
-        try { return v == null || v is DBNull ? null : Convert.ToUInt64(v); }
+        try { return v == null || v is DBNull ? null : Convert.ToUInt64(v, CultureInfo.InvariantCulture); }
         catch { return null; }
     }
 

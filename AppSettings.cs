@@ -1,4 +1,5 @@
 ﻿using System.IO;
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -150,7 +151,7 @@ public sealed class AppSettings
             try
             {
                 File.Copy(FilePath,
-                    FilePath + ".corrompido-" + DateTime.Now.ToString("yyyyMMdd-HHmmss"), overwrite: false);
+                    FilePath + ".corrompido-" + DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture), overwrite: false);
             }
             catch (Exception copyEx) when (copyEx is IOException or UnauthorizedAccessException)
             {

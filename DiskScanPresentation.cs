@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace ResetExplode;
 
 /// <summary>
@@ -26,8 +28,8 @@ internal static class DiskScanPresentation
         new()
         {
             ("Resultado", Badge(r.BadSectors, r.SlowReads), Verdict(r.BadSectors, r.SlowReads)),
-            ("Setores ilegíveis (4 KB)", r.BadSectors.ToString("N0"), BadLocations(r.BadRanges)),
-            ("Leituras lentas", r.SlowReads.ToString("N0"), "Blocos de 4 MB que demoraram mais de 0,7 s. Poucos são normais em HD."),
+            ("Setores ilegíveis (4 KB)", r.BadSectors.ToString("N0", CultureInfo.CurrentCulture), BadLocations(r.BadRanges)),
+            ("Leituras lentas", r.SlowReads.ToString("N0", CultureInfo.CurrentCulture), "Blocos de 4 MB que demoraram mais de 0,7 s. Poucos são normais em HD."),
             ("Lido", $"{r.ScannedBytes / 1073741824.0:0.0} GB", full ? "Volume inteiro." : "Amostra de cerca de 10% do volume (modo rápido)."),
             ("Velocidade média", $"{r.AvgMBs:N0} MB/s", "Quedas fortes no meio da varredura indicam região com problema."),
         };
