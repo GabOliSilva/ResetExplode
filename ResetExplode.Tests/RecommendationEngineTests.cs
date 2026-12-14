@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -47,5 +47,61 @@ public sealed class RecommendationEngineTests
         Recommendation only = Assert.Single(RecommendationEngine.Build(events, now));
         Assert.Equal(10, only.Priority);
         Assert.Equal("PageDash", only.PageTag);
+    }
+
+    private static HistoryEvent Diagnosis(DateTimeOffset when, double max24h) =>
+        new(Guid.NewGuid().ToString("N"), when, "diagnostico",
+            GuidedDiagnosis.HistoryTitle, "Rajada", "aviso",
+            new Dictionary<string, double> { ["max24h"] = max24h, ["episodios"] = 9 });
+
+    [Fact]
+    public void RajadaSemExperimento_RecomendaChecklist()
+    {
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        var events = new[]
+        {
+            Event("benchmark", "sucesso", now),
+            Event("relatorio", "sucesso", now),
+            Diagnosis(now.AddDays(-1), 4),
+        };
+        Recommendation rec = Assert.Single(
+            RecommendationEngine.Build(events, now),
+            r => r.Title.Contains("checklist"));
+        Assert.Equal(90, rec.Priority);
+        Assert.Equal("PageOc", rec.PageTag);
+    }
+
+    [Fact]
+    public void RajadaComExperimentoDepois_NaoRecomendaChecklist()
+    {
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        var events = new[]
+        {
+            Event("benchmark", "sucesso", now),
+            Event("relatorio", "sucesso", now),
+            Diagnosis(now.AddDays(-2), 4),
+            Event("diagnostico", "info", now.AddDays(-1),
+                "Experimento de energia: Backup confirmado"),
+        };
+        Assert.DoesNotContain(RecommendationEngine.Build(events, now),
+            r => r.Title.Contains("checklist"));
+    }
+
+    [Fact]
+    public void SemRajada_NaoRecomendaChecklist()
+    {
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        var events = new[]
+        {
+            Event("benchmark", "sucesso", now),
+            Event("relatorio", "sucesso", now),
+            Diagnosis(now.AddDays(-1), 1) with
+            {
+                Metrics = new Dictionary<string, double>
+                    { ["max24h"] = 1, ["episodios"] = 2 },
+            },
+        };
+        Assert.DoesNotContain(RecommendationEngine.Build(events, now),
+            r => r.Title.Contains("checklist"));
     }
 }
