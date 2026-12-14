@@ -10,7 +10,7 @@ namespace ResetExplode.Tests;
 /// </summary>
 public sealed class QualityGuardTests
 {
-    private static IEnumerable<string> Fontes() =>
+    private static string[] Fontes() =>
         Directory.GetFiles(GuardasContencaoTests.RaizPublica(), "*.cs");
 
     [Fact]
