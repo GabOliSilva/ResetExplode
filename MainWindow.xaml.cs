@@ -143,6 +143,7 @@ public partial class MainWindow : Window
                 _monitor.Rows.Count, DateTime.Now, CultureInfo.CurrentCulture);
             UpdateStressPanel();
             UpdateThermalAlerts();
+            UpdateFanAlerts();
             UpdateResourceAlerts();
             CollectSessionSample();
             if (++_batteryTick >= 300) { _batteryTick = 0; _ = UpdateBatteryAlertsAsync(); }
@@ -398,6 +399,7 @@ public partial class MainWindow : Window
     private DispatcherTimer? _usbDebounce;
     private ToastWindow? _toast;
     private readonly ThermalAlertTracker _thermalAlerts = new();
+    private readonly FanAlertTracker _fanAlerts = new();
     private readonly BatteryAlertTracker _batteryAlerts = new();
     private readonly ResourceAlertTracker _resourceAlerts = new();
     private readonly SensorSessionRecorder _session = new();
@@ -430,6 +432,28 @@ public partial class MainWindow : Window
                     ["limiar"] = alert.Threshold,
                 });
         }
+    }
+
+    /// <summary>
+    /// Ventoinha da GPU parada sob carga: vale também durante bench/stress,
+    /// que é quando a parada machuca. Mesmo interruptor dos alertas térmicos.
+    /// </summary>
+    private void UpdateFanAlerts()
+    {
+        if (!_settings.ThermalAlertsEnabled) { _fanAlerts.Reset(); return; }
+        FanAlert? alert = _fanAlerts.Evaluate(
+            GpuRowValue(SensorType.Fan, "GPU Fan", startsWith: true),
+            GpuRowValue(SensorType.Control, "GPU Fan", startsWith: true),
+            MainGpuLoad(), MainGpuTemp(), DateTimeOffset.Now);
+        if (alert == null) return;
+        string text = FanAlertTracker.Describe(alert);
+        Toast("Ventoinha da GPU parada sob carga", text, "\ue7ba");
+        History.RecordSafe("diagnostico", "Ventoinha da GPU parada sob carga", text, "aviso",
+            new Dictionary<string, double>
+            {
+                ["gpuCargaPct"] = Math.Round(alert.GpuLoad, 1),
+                ["gpuTemperatura"] = Math.Round(alert.GpuTemperature, 1),
+            });
     }
 
     /// <summary>Alerta de bateria a cada 5 minutos (leitura WMI fora da thread da janela).</summary>
