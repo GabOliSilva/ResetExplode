@@ -309,9 +309,12 @@ public partial class MainWindow : Window
                                 "Quando terminar, feche o RESET EXPLODE e abra de novo.",
                                 "RESET EXPLODE", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (r != MessageBoxResult.Yes) return;
-        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe",
-            "/k winget install --id namazso.PawnIO -e --accept-package-agreements --accept-source-agreements" +
-            " && echo. && echo Pronto! Feche esta janela e reabra o RESET EXPLODE.")
+        // cmd e winget por caminho absoluto: nome nu acharia executável
+        // plantado na pasta do app antes do System32/WindowsApps.
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
+            ExternalProcess.ResolveSystemTool("cmd.exe"),
+            "/k \"\"" + winget + "\" install --id namazso.PawnIO -e --accept-package-agreements --accept-source-agreements" +
+            " && echo. && echo Pronto! Feche esta janela e reabra o RESET EXPLODE.\"")
         { UseShellExecute = true });
     }
 

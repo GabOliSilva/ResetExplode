@@ -2,6 +2,10 @@
 using System.Threading;
 using System.Windows;
 
+// P/Invoke só procura DLL em System32: nvml.dll/user32.dll plantadas ao
+// lado do .exe não carregam dentro do processo (inclusive elevado).
+[assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+
 namespace ResetExplode;
 
 public partial class App : Application

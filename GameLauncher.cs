@@ -178,7 +178,7 @@ public static class GameLauncher
             else if (g.LaunchUri != null) Process.Start(new ProcessStartInfo(g.LaunchUri) { UseShellExecute = true });
             else if (exe != null)
             {
-                if (args.Length == 0) Process.Start("explorer.exe", $"\"{exe}\""); // abre sem privilégio de administrador
+                if (args.Length == 0) Process.Start(ExternalProcess.ResolveSystemTool("explorer.exe"), $"\"{exe}\""); // abre sem privilégio de administrador
                 else Process.Start(new ProcessStartInfo(exe, args) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(exe) ?? "" });
             }
             else throw new InvalidOperationException("Não achei o executável deste jogo. Escolha o .exe na seção Desempenho.");

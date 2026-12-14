@@ -1,4 +1,6 @@
-﻿using Xunit;
+﻿using System.Reflection;
+using System.Runtime.InteropServices;
+using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -35,6 +37,47 @@ public sealed class ExternalProcessTests
             "-NoProfile -NonInteractive -Command \"Start-Sleep -Seconds 30\"",
             TimeSpan.FromMilliseconds(300));
         Assert.True(result.TimedOut);
+    }
+
+    [Theory]
+    [InlineData("cmd.exe", "cmd.exe")]
+    [InlineData("PNPUTIL.EXE", "pnputil.exe")]
+    [InlineData("powercfg.exe", "powercfg.exe")]
+    public void ResolveSystemTool_FerramentaConhecidaVaiParaSystem32(string nome, string esperado)
+    {
+        string resolvido = ExternalProcess.ResolveSystemTool(nome, @"C:\Windows\System32");
+        Assert.Equal(Path.Combine(@"C:\Windows\System32", esperado), resolvido);
+    }
+
+    [Fact]
+    public void ResolveSystemTool_PowershellEExplorerNosLugaresCertos()
+    {
+        Assert.Equal(
+            Path.Combine(@"C:\Windows\System32", "WindowsPowerShell", "v1.0", "powershell.exe"),
+            ExternalProcess.ResolveSystemTool("powershell.exe", @"C:\Windows\System32"));
+        Assert.Equal(
+            Path.Combine(@"C:\Windows", "explorer.exe"),
+            ExternalProcess.ResolveSystemTool("explorer.exe", @"C:\Windows\System32"));
+    }
+
+    [Fact]
+    public void ResolveSystemTool_AbsolutoPassaEDesconhecidoRecusa()
+    {
+        Assert.Equal(@"C:\Ferramentas\winget.exe",
+            ExternalProcess.ResolveSystemTool(@"C:\Ferramentas\winget.exe", @"C:\Windows\System32"));
+        Assert.Throws<InvalidOperationException>(() =>
+            ExternalProcess.ResolveSystemTool("desconhecido.exe", @"C:\Windows\System32"));
+        Assert.Throws<InvalidOperationException>(() =>
+            ExternalProcess.ResolveSystemTool(@"sub\cmd.exe", @"C:\Windows\System32"));
+    }
+
+    [Fact]
+    public void PInvoke_SoProcuraDllEmSystem32()
+    {
+        var atributo = typeof(App).Assembly
+            .GetCustomAttribute<DefaultDllImportSearchPathsAttribute>();
+        Assert.NotNull(atributo);
+        Assert.Equal(DllImportSearchPath.System32, atributo!.Paths);
     }
 
     [Fact]
