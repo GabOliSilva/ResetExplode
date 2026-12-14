@@ -3,7 +3,7 @@
 # estrutura do SBOM. Extraído do publicar.yml para ser testável com
 # fixtures (testar-verificar-pacotes.ps1). Hashes ficam no hashes.ps1.
 param(
-  [Parameter(Mandatory = $true)][string]$Versao,
+  [Parameter(Mandatory = $true)][ValidatePattern('^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$')][string]$Versao,
   [string]$Sha = "",
   [string]$Raiz = ".",
   [int]$MinDrivers = 41,
