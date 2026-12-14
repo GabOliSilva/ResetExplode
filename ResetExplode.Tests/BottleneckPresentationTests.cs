@@ -77,7 +77,7 @@ public sealed class BottleneckPresentationTests
         // Acento não casa sem acento (ordinal), campo nulo não quebra.
         Assert.False(SearchFilter.TextMatches("nucleo", "Núcleo 3"));
         Assert.False(SearchFilter.TextMatches("gpu", null!, null!));
-        Assert.True(SearchFilter.TextMatches("", null));
+        Assert.True(SearchFilter.TextMatches("", null!));
     }
 
     [Fact]
