@@ -1,0 +1,105 @@
+using System.Globalization;
+using Xunit;
+
+namespace ResetExplode.Tests;
+
+/// <summary>Apresentações nunca exibem NaN/infinito/negativo como medição.</summary>
+public sealed class FiniteTextTests
+{
+    private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
+    private static readonly DateTime Day = new(2026, 12, 14, 10, 0, 0);
+
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    [InlineData(-1)]
+    public void Num_InvalidoViraTraco(double value) =>
+        Assert.Equal("—", FiniteText.Num(value, "N0", Inv));
+
+    [Fact]
+    public void Num_ValidoEZero()
+    {
+        Assert.Equal("1,234", FiniteText.Num(1234, "N0", Inv));
+        Assert.Equal("0", FiniteText.Num(0, "N0", Inv));
+        Assert.False(FiniteText.IsScore(null));
+        Assert.True(FiniteText.IsScore(0));
+        Assert.Equal(0, FiniteText.Progress(double.NaN));
+        Assert.Equal(1, FiniteText.Progress(2));
+        Assert.Equal(0, FiniteText.Progress(-1));
+    }
+
+    [Fact]
+    public void NotasInvalidasNaoViramEventoNemNotaDoPainel()
+    {
+        var runs = new List<BenchRun>
+        {
+            new(Day, double.NaN, double.PositiveInfinity, false, "CPU"),
+            new(Day.AddDays(-1), -5, 2100, false, "CPU"),
+        };
+        var events = BenchEventPresentation.Saved(runs, new List<BenchRecord>(), Inv);
+        Assert.Single(events);
+        Assert.Equal("2,100 pts", events[0].Value);
+
+        var scores = DashSummaryPresentation.BuildScores(runs, new List<BenchRecord>(), Inv);
+        Assert.Equal("—", scores.Score);
+        Assert.Equal("2,100 pts", scores.Rows[0].Value);
+        Assert.DoesNotContain("NaN", ReportBenchPresentation.RunSummary(runs[0], Inv));
+    }
+
+    [Fact]
+    public void DiscoEVarreduraInvalidosViramTraco()
+    {
+        var bench = new DiskBenchResult("C:\\", 1024, double.NaN, -1,
+            double.PositiveInfinity, 100, double.NaN, 50, 200);
+        string rows = string.Join(" ", DiskPresentation.BenchRows(bench, Inv)
+            .Select(r => r.Value + " " + r.Hint));
+        Assert.DoesNotContain("NaN", rows);
+        Assert.DoesNotContain("∞", rows);
+        Assert.Contains("— MB/s", rows);
+        Assert.DoesNotContain("NaN", DiskPresentation.BenchSummary(bench, Inv));
+
+        var scan = new SurfaceScanResult("C:\\", true, -1, 0, -2, -3, double.NaN,
+            new List<(long, long)> { (-1048576, 4096) }, false);
+        string scanRows = string.Join(" ", DiskScanPresentation.Rows(scan, true, Inv)
+            .Select(r => r.Value + " " + r.Hint));
+        Assert.DoesNotContain("NaN", scanRows);
+        Assert.Contains("— MB/s", scanRows);
+        Assert.Contains("— GB", scanRows);
+    }
+
+    [Fact]
+    public void OverlaySimulacaoEGraficoInvalidos()
+    {
+        var stats = new FrameStats(1, "jogo", double.NaN, double.PositiveInfinity, -1,
+            new List<double>());
+        var view = OverlayPlacement.BuildView(stats, 1,
+            new HashSet<string> { "fps", "frametime", "low1" }, null, Inv);
+        Assert.Equal("—", view.FpsText);
+        Assert.Equal("— ms", view.FrameTimeText);
+        Assert.Equal("1% low —", view.LowText);
+
+        Assert.Equal("Simulando · 0 %", SimView.RunningText(double.NaN, Inv));
+        Assert.Equal("", SimView.FpsText(double.PositiveInfinity, Inv));
+
+        var header = DashChartMath.Header(
+            new List<float?> { float.NaN }, new List<float?> { float.PositiveInfinity },
+            "temp", 300, Inv);
+        Assert.Equal("—", header.CpuValue);
+        Assert.Equal("—", header.GpuValue);
+        Assert.DoesNotContain("NaN", header.Delta);
+        Assert.Equal("—", DashChartMath.GridLabel(double.NaN, "temp", Inv));
+    }
+
+    [Fact]
+    public void ComparacaoInvalidaFicaFora()
+    {
+        var rows = HistoryPresentation.ComparisonRows(new List<MetricComparison>
+        {
+            new("cpu", "CPU", double.NaN, 1, 1, 3, DateTimeOffset.UtcNow),
+            new("gpu", "GPU", 110, 100, 100, 3, DateTimeOffset.UtcNow),
+        }, Inv);
+        Assert.Single(rows);
+        Assert.Equal("GPU", rows[0].Title);
+    }
+}
