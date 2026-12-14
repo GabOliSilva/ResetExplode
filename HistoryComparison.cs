@@ -15,9 +15,24 @@ public sealed record MetricComparison(
     bool LowerIsBetter = false,
     DateTimeOffset PreviousTimestampUtc = default)
 {
-    /// <summary>Variação percentual contra a mediana anterior (negativa = queda).</summary>
-    public double DeltaPercent =>
-        MedianPrevious > 0 ? (Current - MedianPrevious) / MedianPrevious * 100.0 : 0;
+    /// <summary>
+    /// Variação percentual contra a mediana anterior (negativa = queda).
+    /// Métrica extrema importada (atual 1e308, mediana 1e-308) não pode
+    /// transbordar para Infinity e derrubar JSON/alerta: o resultado é
+    /// sempre finito, com teto de ±1.000.000%.
+    /// </summary>
+    public double DeltaPercent
+    {
+        get
+        {
+            if (!double.IsFinite(Current) || !double.IsFinite(MedianPrevious) ||
+                MedianPrevious <= 0)
+                return 0;
+            double delta = (Current - MedianPrevious) / MedianPrevious * 100.0;
+            if (double.IsNaN(delta)) return 0;
+            return Math.Clamp(delta, -1_000_000, 1_000_000);
+        }
+    }
 }
 
 /// <summary>
