@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Diagnostics;
 using System.Text;
 
@@ -55,6 +55,12 @@ internal static class ExternalProcess
         Encoding? encoding = null,
         CancellationToken ct = default)
     {
+        // Validar antes de iniciar: timeout inválido lançava no
+        // CancelAfter depois do Process.Start, deixando filho órfão.
+        if (timeout != Timeout.InfiniteTimeSpan &&
+            (timeout < TimeSpan.Zero || timeout.TotalMilliseconds > int.MaxValue))
+            throw new ArgumentOutOfRangeException(nameof(timeout), timeout,
+                "Timeout deve ser infinito ou entre zero e o teto do temporizador.");
         var psi = new ProcessStartInfo(ResolveSystemTool(fileName), arguments)
         {
             UseShellExecute = false,
@@ -90,7 +96,17 @@ internal static class ExternalProcess
                 AppLog.Warn("processo",
                     $"Não foi possível encerrar {fileName} após timeout/cancelamento.", ex);
             }
-            try { await process.WaitForExitAsync(CancellationToken.None); }
+            // Espera pós-kill com teto: processo que não morre não pode
+            // prender timeout/cancelamento para sempre.
+            try
+            {
+                Task exited = process.WaitForExitAsync(CancellationToken.None);
+                if (await Task.WhenAny(exited, Task.Delay(TimeSpan.FromSeconds(5), CancellationToken.None)) != exited)
+                    AppLog.Warn("processo",
+                        $"{fileName} não encerrou em 5 s após o kill; seguindo sem aguardar.");
+                else
+                    await exited;
+            }
             catch (Exception ex)
             {
                 AppLog.Warn("processo", $"Falha ao aguardar {fileName} encerrar.", ex);
@@ -119,7 +135,7 @@ internal static class ExternalProcess
     private static async Task DrainWithCapAsync(Task drainOut, Task drainErr, string fileName)
     {
         Task drains = Task.WhenAll(drainOut, drainErr);
-        Task winner = await Task.WhenAny(drains, Task.Delay(TimeSpan.FromSeconds(5)));
+        Task winner = await Task.WhenAny(drains, Task.Delay(TimeSpan.FromSeconds(5), CancellationToken.None));
         if (winner != drains)
             AppLog.Warn("processo",
                 $"Saída de {fileName} não fechou em 5 s após o encerramento; seguindo sem o restante.");
@@ -146,7 +162,7 @@ internal static class ExternalProcess
             {
                 if (buffer[i] == '\n')
                 {
-                    onLine(line.ToString().TrimEnd('\r'));
+                    NotifyLine(onLine, line.ToString().TrimEnd('\r'));
                     line.Clear();
                 }
                 else if (line.Length < 4096)
@@ -156,7 +172,18 @@ internal static class ExternalProcess
             }
         }
         if (onLine != null && line.Length > 0)
-            onLine(line.ToString().TrimEnd('\r'));
+            NotifyLine(onLine, line.ToString().TrimEnd('\r'));
+    }
+
+    /// <summary>Callback de linha contido: exceção dele não mata o dreno
+    /// (pipe cheio travaria o filho e mascararia o desfecho).</summary>
+    private static void NotifyLine(Action<string> onLine, string line)
+    {
+        try { onLine(line); }
+        catch (Exception ex)
+        {
+            AppLog.WarnOnce("processo", "Falha no acompanhamento de saída do processo externo.", ex);
+        }
     }
 
     private sealed class CappedText
