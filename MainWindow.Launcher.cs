@@ -14,6 +14,7 @@ public partial class MainWindow
     private GameProfile? _lp;
     private bool _lLoading, _launcherInited;
     private CancellationTokenSource? _launchCts;
+    private string? _launchGameName;
     private CancellationTokenSource? _steamCts;
     private readonly Dictionary<string, string?> _exeGuess = new();
 
@@ -130,6 +131,14 @@ public partial class MainWindow
         {
         _lp = p;
         LTitle.Text = g.Name;
+        // Nome contextual do JOGAR segue a seleção, mas durante o
+        // acompanhamento continua sendo o jogo em execução (o clique
+        // para ele, não o recém-selecionado).
+        if (_launchCts == null)
+            SetActionState(BtnPlay, false, "JOGAR",
+                LauncherPresentation.PlayName(g.Name, tracking: false),
+                "PARAR ACOMPANHAMENTO",
+                LauncherPresentation.PlayName(g.Name, tracking: true));
         LSub.Text = LauncherPresentation.Subtitle(g.Store, g.InstallDir);
         SetChip(LPriorityPanel, p.Priority);
         LChkPlan.IsChecked = p.HighPerfPlan;
@@ -294,13 +303,25 @@ public partial class MainWindow
 
     private async void BtnPlay_Click(object sender, RoutedEventArgs e)
     {
-        if (_launchCts != null) { _launchCts.Cancel(); AnnounceImmediate("Parando o acompanhamento do jogo…"); return; }
+        if (_launchCts != null)
+        {
+            _launchCts.Cancel();
+            AnnounceImmediate(_launchGameName != null
+                ? $"Parando o acompanhamento de {_launchGameName}…"
+                : "Parando o acompanhamento do jogo…");
+            return;
+        }
         var g = _lg;
         var p = _lp;
         if (g == null || p == null) return;
 
         _launchCts = new CancellationTokenSource();
-        BtnPlay.Content = "PARAR ACOMPANHAMENTO";
+        _launchGameName = g.Name;
+        SetActionState(BtnPlay, true, "JOGAR",
+            LauncherPresentation.PlayName(g.Name, tracking: false),
+            "PARAR ACOMPANHAMENTO",
+            LauncherPresentation.PlayName(g.Name, tracking: true));
+        AnnounceImmediate(LauncherPresentation.PlayStartAnnounce(g.Name));
         string ultimoStatus = "";
         try
         {
@@ -316,7 +337,7 @@ public partial class MainWindow
                     }
                 })),
                 _launchCts.Token);
-            // Só o desfecho é falado; estados intermediários inundariam o leitor.
+            // Início e desfecho são falados; estados intermediários inundariam o leitor.
             AnnounceTerminal(ultimoStatus);
         }
         catch (OperationCanceledException) { AnnounceTerminal("Acompanhamento do jogo parado."); }
@@ -330,7 +351,13 @@ public partial class MainWindow
         {
             _launchCts?.Dispose();
             _launchCts = null;
-            BtnPlay.Content = "JOGAR";
+            _launchGameName = null;
+            // O nome de início volta a refletir a seleção atual, que pode
+            // ter mudado durante o acompanhamento.
+            SetActionState(BtnPlay, false, "JOGAR",
+                LauncherPresentation.PlayName(_lg?.Name, tracking: false),
+                "PARAR ACOMPANHAMENTO",
+                LauncherPresentation.PlayName(_lg?.Name, tracking: true));
         }
     }
 }
