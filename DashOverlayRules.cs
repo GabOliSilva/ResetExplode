@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 
 namespace ResetExplode;
 
@@ -85,7 +85,7 @@ internal static class DashOverlayRules
         foreach (var r in rows)
         {
             if (r.Hardware != gpuName || r.Type != type || r.Value == null) continue;
-            if (startsWith ? r.Name.StartsWith(name) : r.Name == name) return r.Value;
+            if (startsWith ? r.Name.StartsWith(name, StringComparison.Ordinal) : r.Name == name) return r.Value;
         }
         return null;
     }
