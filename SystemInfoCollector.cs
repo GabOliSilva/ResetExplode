@@ -38,13 +38,13 @@ public static class SystemInfoCollector
 
     internal static double SafeDouble(object? v)
     {
-        try { return v == null || v is DBNull ? double.NaN : Convert.ToDouble(v); }
+        try { return v == null || v is DBNull ? double.NaN : Convert.ToDouble(v, CultureInfo.InvariantCulture); }
         catch { return double.NaN; }
     }
 
     internal static int SafeInt(object? v)
     {
-        try { return v == null || v is DBNull ? 0 : Convert.ToInt32(v); }
+        try { return v == null || v is DBNull ? 0 : Convert.ToInt32(v, CultureInfo.InvariantCulture); }
         catch { return 0; }
     }
 
@@ -74,7 +74,7 @@ public static class SystemInfoCollector
     internal static string WmiDate(string? v)
     {
         // Data WMI malformada é dado ausente, não falha: vira "—" sem log.
-        try { if (!string.IsNullOrEmpty(v)) return ManagementDateTimeConverter.ToDateTime(v).ToString("dd/MM/yyyy"); } catch { }
+        try { if (!string.IsNullOrEmpty(v)) return ManagementDateTimeConverter.ToDateTime(v).ToString("dd/MM/yyyy", CultureInfo.CurrentCulture); } catch { }
         return "—";
     }
 
@@ -207,15 +207,15 @@ public static class SystemInfoCollector
                              string Serial, int DataW, int TotalW, string Rank, string VoltCfg, string VoltRange)>();
         foreach (var m in Query("SELECT * FROM Win32_PhysicalMemory"))
         {
-            int attr = Convert.ToInt32(m["Attributes"] ?? 0);
+            int attr = Convert.ToInt32(m["Attributes"] ?? 0, CultureInfo.InvariantCulture);
             string rank = attr switch { 1 => "1 (single)", 2 => "2 (dual)", 3 => "3", 4 => "4 (quad)", _ => "—" };
             string range = m["MinVoltage"] != null && m["MaxVoltage"] != null
                 ? $"{Volt(m["MinVoltage"])} – {Volt(m["MaxVoltage"])}" : "—";
-            mods.Add((S(m, "BankLabel"), S(m, "DeviceLocator"), Convert.ToUInt64(m["Capacity"] ?? 0UL),
+            mods.Add((S(m, "BankLabel"), S(m, "DeviceLocator"), Convert.ToUInt64(m["Capacity"] ?? 0UL, CultureInfo.InvariantCulture),
                       RamType(m["SMBIOSMemoryType"], m["MemoryType"]), RamForm(m["FormFactor"]),
-                      Convert.ToInt32(m["Speed"] ?? 0), Convert.ToInt32(m["ConfiguredClockSpeed"] ?? 0),
+                      Convert.ToInt32(m["Speed"] ?? 0, CultureInfo.InvariantCulture), Convert.ToInt32(m["ConfiguredClockSpeed"] ?? 0, CultureInfo.InvariantCulture),
                       S(m, "Manufacturer"), S(m, "PartNumber"), S(m, "SerialNumber"),
-                      Convert.ToInt32(m["DataWidth"] ?? 0), Convert.ToInt32(m["TotalWidth"] ?? 0),
+                      Convert.ToInt32(m["DataWidth"] ?? 0, CultureInfo.InvariantCulture), Convert.ToInt32(m["TotalWidth"] ?? 0, CultureInfo.InvariantCulture),
                       rank, Volt(m["ConfiguredVoltage"]), range));
         }
 
@@ -227,8 +227,8 @@ public static class SystemInfoCollector
         {
             foreach (var a in Query("SELECT * FROM Win32_PhysicalMemoryArray"))
             {
-                slots += Convert.ToInt32(a["MemoryDevices"] ?? 0);
-                ulong kb = a["MaxCapacityEx"] != null ? Convert.ToUInt64(a["MaxCapacityEx"]) : Convert.ToUInt64(a["MaxCapacity"] ?? 0UL);
+                slots += Convert.ToInt32(a["MemoryDevices"] ?? 0, CultureInfo.InvariantCulture);
+                ulong kb = a["MaxCapacityEx"] != null ? Convert.ToUInt64(a["MaxCapacityEx"], CultureInfo.InvariantCulture) : Convert.ToUInt64(a["MaxCapacity"] ?? 0UL, CultureInfo.InvariantCulture);
                 maxBytes += kb * 1024;
             }
         }
@@ -278,8 +278,8 @@ public static class SystemInfoCollector
         {
             foreach (var os in Query("SELECT TotalVisibleMemorySize, FreePhysicalMemory, TotalVirtualMemorySize, FreeVirtualMemory FROM Win32_OperatingSystem"))
             {
-                double totKb = Convert.ToDouble(os["TotalVisibleMemorySize"]), freeKb = Convert.ToDouble(os["FreePhysicalMemory"]);
-                double virtTot = Convert.ToDouble(os["TotalVirtualMemorySize"]), virtFree = Convert.ToDouble(os["FreeVirtualMemory"]);
+                double totKb = Convert.ToDouble(os["TotalVisibleMemorySize"], CultureInfo.InvariantCulture), freeKb = Convert.ToDouble(os["FreePhysicalMemory"], CultureInfo.InvariantCulture);
+                double virtTot = Convert.ToDouble(os["TotalVirtualMemorySize"], CultureInfo.InvariantCulture), virtFree = Convert.ToDouble(os["FreeVirtualMemory"], CultureInfo.InvariantCulture);
                 sum.Add("Em uso (no momento da leitura)", $"{Bytes((totKb - freeKb) * 1024)} de {Bytes(totKb * 1024)} ({UsedFraction(totKb, freeKb):P0})");
                 sum.Add("Memória virtual em uso (RAM + arquivo de paginação)", $"{Bytes((virtTot - virtFree) * 1024)} de {Bytes(virtTot * 1024)}");
             }
