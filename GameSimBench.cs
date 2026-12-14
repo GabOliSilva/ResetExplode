@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 
 namespace ResetExplode;
 
@@ -47,14 +47,12 @@ public sealed class GameSimBench
     private int _frames;
 
 
-    /// <summary>Resumo da medição: FPS médio, 1% low pelo frametime no índice de 99% e médias por frame.</summary>
+    /// <summary>Resumo da medição: FPS médio, 1% low pela média dos piores 1% e médias por frame.</summary>
     internal static GameSimResult Summarize(IReadOnlyList<double> frameTimes, double seconds, double mainMsTotal, double parallelMsTotal)
     {
         int n = Math.Max(1, frameTimes.Count);
-        var sorted = frameTimes.OrderBy(x => x).ToArray();
-        double p99 = sorted.Length > 0 ? sorted[Math.Min(sorted.Length - 1, (int)(sorted.Length * 0.99))] : 0;
         return new GameSimResult(frameTimes.Count > 0 && seconds > 0 ? frameTimes.Count / seconds : 0,
-                                 p99 > 0 ? 1000 / p99 : 0,
+                                 GpuBenchStatistics.Low1Fps(frameTimes),
                                  mainMsTotal / n, parallelMsTotal / n, frameTimes.Count, seconds);
     }
 
