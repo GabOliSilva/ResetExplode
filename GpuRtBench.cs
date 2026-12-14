@@ -17,7 +17,13 @@ public sealed record RtPass(double AvgFps, double Low1Fps, int Frames);
 /// </summary>
 public sealed record GpuRtResult(IReadOnlyList<RtPass> Passes, int Width, int Height, string Preset, string Adapter, double GigaRaysPerSec)
 {
-    private RtPass[] ValidPasses => Passes is null ? Array.Empty<RtPass>() : Passes.Where(p => p is not null).ToArray();
+    // Passada com FPS inválido (0/NaN/∞) não entra na mediana nem na
+    // variação: antes uma passada NaN gravava nota "instável" no
+    // histórico e uma zerada inflava a variação para 100%.
+    private RtPass[] ValidPasses => Passes is null ? Array.Empty<RtPass>()
+        : Passes.Where(p => p is not null && double.IsFinite(p.AvgFps) && p.AvgFps > 0)
+                .Select(p => double.IsFinite(p.Low1Fps) && p.Low1Fps >= 0
+                    ? p : p with { Low1Fps = 0 }).ToArray();
     public double MedianFps => Median(ValidPasses.Select(p => p.AvgFps));
     public double MedianLow1 => Median(ValidPasses.Select(p => p.Low1Fps));
     /// <summary>(maior − menor) ÷ mediana, em %.</summary>
