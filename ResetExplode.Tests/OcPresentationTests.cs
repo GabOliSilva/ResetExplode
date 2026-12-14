@@ -96,6 +96,26 @@ public sealed class OcPresentationTests
     }
 
     [Fact]
+    public void RunStats_AmostraNaoFinitaNaoEnvenenaMaximaNemMedia()
+    {
+        var stats = new OcRunStats();
+        stats.Add(cpu: true, gpu: true, float.NaN, float.PositiveInfinity,
+            float.NaN, float.PositiveInfinity);
+        stats.Add(cpu: true, gpu: true, 80, 70, 100, 200);
+        Assert.Equal(80, stats.MaxCpu);
+        Assert.Equal(70, stats.MaxGpu);
+        Assert.Equal(100, stats.AvgCpuW);
+        Assert.Equal(200, stats.AvgGpuW);
+        var rows = OcPresentation.ResultRows("PBO", double.NaN,
+            double.PositiveInfinity, float.NaN, float.PositiveInfinity,
+            double.NaN, double.PositiveInfinity,
+            new HardwareErrors(0, 0, null, null), Inv);
+        Assert.Equal(2, rows.Count); // configuração + erros
+        Assert.Equal("estável · PBO",
+            OcPresentation.Summary(true, "PBO", double.NaN, null, Inv));
+    }
+
+    [Fact]
     public void HistoricoCadenciaEFalha()
     {
         var inv = System.Globalization.CultureInfo.InvariantCulture;

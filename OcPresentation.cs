@@ -74,7 +74,7 @@ internal static class OcPresentation
         bool cpu, bool gpu, TimeSpan elapsed, TimeSpan duration,
         float maxCpu, float maxGpu, CultureInfo culture)
     {
-        string Max(float v) => v > 0 ? $"{v.ToString("0", culture)} °C" : "—";
+        string Max(float v) => float.IsFinite(v) && v > 0 ? $"{v.ToString("0", culture)} °C" : "—";
         string target = cpu && gpu ? "CPU + RAM + GPU" : cpu ? "CPU + RAM" : "GPU";
         return $"Stress {target} · {elapsed.ToString(@"mm\:ss", culture)} de " +
                $"{duration.ToString(@"mm\:ss", culture)} · máx. CPU {Max(maxCpu)} · máx. GPU {Max(maxGpu)}";
@@ -105,12 +105,12 @@ internal static class OcPresentation
         HardwareErrors errors, CultureInfo culture)
     {
         var rows = new List<KeyValuePair<string, string>> { new("Configuração", label) };
-        if (cpuScore is double cs) rows.Add(new("Nota CPU (render)", $"{cs.ToString("N0", culture)} pts"));
-        if (gpuScore is double gs) rows.Add(new("Nota GPU (cena)", $"{gs.ToString("N0", culture)} pts"));
-        if (maxCpu > 0) rows.Add(new("Temp. máx. CPU", $"{maxCpu.ToString("0", culture)} °C"));
-        if (maxGpu > 0) rows.Add(new("Temp. máx. GPU", $"{maxGpu.ToString("0", culture)} °C"));
-        if (avgCpuW is double cw) rows.Add(new("Consumo médio CPU", $"{cw.ToString("0", culture)} W"));
-        if (avgGpuW is double gw) rows.Add(new("Consumo médio GPU", $"{gw.ToString("0", culture)} W"));
+        if (cpuScore is double cs && double.IsFinite(cs) && cs >= 0) rows.Add(new("Nota CPU (render)", $"{cs.ToString("N0", culture)} pts"));
+        if (gpuScore is double gs && double.IsFinite(gs) && gs >= 0) rows.Add(new("Nota GPU (cena)", $"{gs.ToString("N0", culture)} pts"));
+        if (float.IsFinite(maxCpu) && maxCpu > 0) rows.Add(new("Temp. máx. CPU", $"{maxCpu.ToString("0", culture)} °C"));
+        if (float.IsFinite(maxGpu) && maxGpu > 0) rows.Add(new("Temp. máx. GPU", $"{maxGpu.ToString("0", culture)} °C"));
+        if (avgCpuW is double cw && double.IsFinite(cw) && cw >= 0) rows.Add(new("Consumo médio CPU", $"{cw.ToString("0", culture)} W"));
+        if (avgGpuW is double gw && double.IsFinite(gw) && gw >= 0) rows.Add(new("Consumo médio GPU", $"{gw.ToString("0", culture)} W"));
         rows.Add(new("Erros WHEA / resets de vídeo", $"{errors.Whea} / {errors.GpuResets}"));
         return rows;
     }
@@ -119,8 +119,8 @@ internal static class OcPresentation
     internal static string Summary(bool stable, string label, double? cpuScore, double? gpuScore,
         CultureInfo culture) =>
         (stable ? "estável" : "INSTÁVEL") + $" · {label}" +
-        (cpuScore is double cs ? $" · CPU {cs.ToString("N0", culture)}" : "") +
-        (gpuScore is double gs ? $" · GPU {gs.ToString("N0", culture)}" : "");
+        (cpuScore is double cs && double.IsFinite(cs) && cs >= 0 ? $" · CPU {cs.ToString("N0", culture)}" : "") +
+        (gpuScore is double gs && double.IsFinite(gs) && gs >= 0 ? $" · GPU {gs.ToString("N0", culture)}" : "");
 
     /// <summary>Nota da verificação no histórico (barra).</summary>
     internal static double RecordScore(bool stable) => stable ? 1.0 : 0.15;
@@ -165,10 +165,12 @@ internal sealed class OcRunStats
     internal void Add(bool cpu, bool gpu, float? cpuTemp, float? gpuTemp,
         float? cpuPower, float? gpuPower)
     {
-        if (cpuTemp is float ct) MaxCpu = Math.Max(MaxCpu, ct);
-        if (gpuTemp is float gt) MaxGpu = Math.Max(MaxGpu, gt);
-        if (cpu && cpuPower is float cw) { _sumCpuW += cw; _nCpuW++; }
-        if (gpu && gpuPower is float gw) { _sumGpuW += gw; _nGpuW++; }
+        // Amostra não finita é ignorada: Math.Max propaga NaN e a
+        // máxima ficaria perdida para o resto da verificação.
+        if (cpuTemp is float ct && float.IsFinite(ct)) MaxCpu = Math.Max(MaxCpu, ct);
+        if (gpuTemp is float gt && float.IsFinite(gt)) MaxGpu = Math.Max(MaxGpu, gt);
+        if (cpu && cpuPower is float cw && float.IsFinite(cw) && cw >= 0) { _sumCpuW += cw; _nCpuW++; }
+        if (gpu && gpuPower is float gw && float.IsFinite(gw) && gw >= 0) { _sumGpuW += gw; _nGpuW++; }
     }
 
     internal double? AvgCpuW => _nCpuW > 0 ? _sumCpuW / _nCpuW : null;

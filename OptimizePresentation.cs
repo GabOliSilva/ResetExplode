@@ -12,8 +12,10 @@ internal static class OptimizePresentation
     internal static (string Text, double Fraction)? RamStatus(
         long total, long available, CultureInfo culture)
     {
-        if (total == 0) return null;
-        double used = total - available;
+        if (total <= 0) return null;
+        // Leitura implausível (disponível fora de 0..total) é limitada:
+        // fração negativa inverteria a barra na janela.
+        double used = total - Math.Clamp(available, 0, total);
         string text = $"{(used / 1073741824.0).ToString("0.0", culture)} de " +
                       $"{(total / 1073741824.0).ToString("0.0", culture)} GB · " +
                       (used / total).ToString("P0", culture);

@@ -26,10 +26,30 @@ public sealed class BottleneckPresentationTests
                       BottleneckPresentation.Meter("Carga", (double?)null).Value,
                       BottleneckPresentation.Meter("Carga", (double?)null).Fraction));
         var over = BottleneckPresentation.Meter("Carga", 150);
-        Assert.Equal("150 %", over.Value);
+        Assert.Equal("100 %", over.Value); // texto acompanha a barra limitada
         Assert.Equal(1.0, over.Fraction);
         Assert.Equal("—", BottleneckPresentation.Meter("Carga", double.NaN).Value);
         Assert.Equal("50 % (pico)", BottleneckPresentation.Meter("Carga", 50, " (pico)").Value);
+    }
+
+    [Fact]
+    public void DistribuicaoResumoEJogo_SemNaoFinito()
+    {
+        var dist = BottleneckPresentation.DistributionMeters(new[]
+        {
+            (Limiter.Gpu, double.NaN), (Limiter.Cpu, 150.0),
+        });
+        Assert.Equal("—", dist[0].Value);
+        Assert.Equal("100 %", dist[1].Value);
+        string summary = BottleneckPresentation.SessionSummary(
+            double.NaN, double.PositiveInfinity, 150, null, -5, 80);
+        Assert.DoesNotContain("NaN", summary);
+        Assert.Contains("CPU média 100 %", summary);
+        Assert.Contains("VRAM máx. 0 %", summary);
+        Assert.Contains("GPU máx. 80 °C", summary);
+        string live = BottleneckPresentation.LiveGameText(
+            "jogo", double.NaN, 90, System.Globalization.CultureInfo.InvariantCulture);
+        Assert.DoesNotContain("NaN", live);
     }
 
     [Fact]

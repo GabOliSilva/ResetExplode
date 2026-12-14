@@ -20,6 +20,18 @@ public sealed class OptimizePresentationTests
     }
 
     [Fact]
+    public void RamStatus_LeituraImplausivelLimitada()
+    {
+        Assert.Null(OptimizePresentation.RamStatus(-16 * Gb, 0, Inv));
+        var over = OptimizePresentation.RamStatus(16 * Gb, 20 * Gb, Inv);
+        Assert.Equal(0, over!.Value.Fraction);
+        Assert.Contains("0 %", over.Value.Text);
+        var under = OptimizePresentation.RamStatus(16 * Gb, -1, Inv);
+        Assert.Equal(1, under!.Value.Fraction);
+        Assert.Contains("100 %", under.Value.Text);
+    }
+
+    [Fact]
     public void ConfirmText_ComESemProgramas()
     {
         Assert.Contains("nenhum programa marcado", OptimizePresentation.ConfirmText(null));

@@ -26,7 +26,7 @@ internal static class BottleneckPresentation
         bool valid = pct is double p && double.IsFinite(p);
         return new MeterItem(
             label,
-            valid ? $"{pct:0} %{suffix}" : "—",
+            valid ? $"{Math.Clamp(pct!.Value, 0, 100):0} %{suffix}" : "—",
             valid ? Math.Clamp(pct!.Value / 100, 0, 1) : 0);
     }
 
@@ -57,7 +57,7 @@ internal static class BottleneckPresentation
         IReadOnlyList<(Limiter Limiter, double Pct)> distribution) =>
         distribution.Select(d => new MeterItem(
             $"{BottleneckRules.Title(d.Limiter)} — % do tempo",
-            $"{d.Pct:0} %",
+            double.IsFinite(d.Pct) ? $"{Math.Clamp(d.Pct, 0, 100):0} %" : "—",
             double.IsFinite(d.Pct) ? Math.Clamp(d.Pct / 100, 0, 1) : 0)).ToList();
 
     /// <summary>
@@ -68,12 +68,14 @@ internal static class BottleneckPresentation
         double? avgBusiestCore, double? maxVram, double? maxGpuTemp)
     {
         var parts = new List<string>();
-        if (avgFps is double fps) parts.Add($"FPS médio {fps:0}");
-        if (avgGpu is double g) parts.Add($"GPU média {g:0} %");
-        if (avgCpu is double c) parts.Add($"CPU média {c:0} %");
-        if (avgBusiestCore is double k) parts.Add($"núcleo mais ocupado {k:0} %");
-        if (maxVram is double v) parts.Add($"VRAM máx. {v:0} %");
-        if (maxGpuTemp is double gt) parts.Add($"GPU máx. {gt:0} °C");
+        static bool Ok(double? v) => v is double x && double.IsFinite(x);
+        static double Pct(double v) => Math.Clamp(v, 0, 100);
+        if (Ok(avgFps) && avgFps!.Value >= 0) parts.Add($"FPS médio {avgFps:0}");
+        if (Ok(avgGpu)) parts.Add($"GPU média {Pct(avgGpu!.Value):0} %");
+        if (Ok(avgCpu)) parts.Add($"CPU média {Pct(avgCpu!.Value):0} %");
+        if (Ok(avgBusiestCore)) parts.Add($"núcleo mais ocupado {Pct(avgBusiestCore!.Value):0} %");
+        if (Ok(maxVram)) parts.Add($"VRAM máx. {Pct(maxVram!.Value):0} %");
+        if (Ok(maxGpuTemp)) parts.Add($"GPU máx. {maxGpuTemp:0} °C");
         return string.Join(" · ", parts);
     }
 
@@ -84,7 +86,8 @@ internal static class BottleneckPresentation
     /// <summary>Linha do jogo ao vivo (processo, FPS e 1% low) ou aviso sem jogo.</summary>
     internal static string LiveGameText(
         string? processName, double? fps, double? low1, CultureInfo culture) =>
-        processName != null && fps is double f && low1 is double l
+        processName != null && fps is double f && double.IsFinite(f) && f >= 0 &&
+            low1 is double l && double.IsFinite(l) && l >= 0
             ? $"{processName} · {f.ToString("0", culture)} FPS · 1% low {l.ToString("0", culture)}"
             : "Nenhum jogo em primeiro plano (o FPS aparece quando o jogo estiver na tela)";
 
