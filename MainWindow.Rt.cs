@@ -24,8 +24,25 @@ public partial class MainWindow
         string adapterName = _gpus.Count > 0 ? _gpus[0].Name : "";
         RtStatus.Text = "Verificando suporte a ray tracing…";
         AnnounceImmediate(RtStatus.Text);
-        string? why = await Task.Run(() => GpuRtBench.CheckSupport(adapterName));
-        if (why != null) { RtStatus.Text = why; AnnounceImmediate(why); return; }
+        // Reserva o estado ANTES do await: sem isso, um segundo clique
+        // (RT ou outro bench) passava na guarda durante a verificação
+        // e dois testes rodavam juntos, com o primeiro órfão.
+        SetGameBenchRunning(BtnRtBench, true);
+        string? why;
+        try { why = await Task.Run(() => GpuRtBench.CheckSupport(adapterName)); }
+        catch (Exception ex)
+        {
+            SetGameBenchRunning(BtnRtBench, false);
+            AppLog.Warn("bench", "Verificação de suporte RT falhou.", ex);
+            RtStatus.Text = "Não foi possível verificar o suporte a ray tracing.";
+            AnnounceTerminal(RtStatus.Text);
+            return;
+        }
+        if (why != null)
+        {
+            SetGameBenchRunning(BtnRtBench, false);
+            RtStatus.Text = why; AnnounceImmediate(why); return;
+        }
 
         var size = UiTagParsing.Resolution(CheckedTag(RtResPanel), 2560, 1440);
         var config = RtPresentation.FromTags(CheckedTag(RtPresetPanel), CheckedTag(RtModePanel));
@@ -36,7 +53,6 @@ public partial class MainWindow
             Passes = config.Passes, Warmup = config.Warmup, PassDuration = config.PassDuration,
         };
         var bench = _rtBench;
-        SetGameBenchRunning(BtnRtBench, true);
         AnnounceImmediate("Benchmark de ray tracing iniciado. O botão agora cancela o teste.");
         _rtMilestone = 0;
         RtResult.ItemsSource = null;

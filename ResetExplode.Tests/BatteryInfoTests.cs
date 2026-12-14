@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -103,4 +103,15 @@ public sealed class BatteryInfoTests : IDisposable
     [InlineData(null, false)]
     public void IsHighPerformancePlan_NomesPtEEn(string? plan, bool expected) =>
         Assert.Equal(expected, BatteryInfo.IsHighPerformancePlan(plan));
+
+    [Fact]
+    public void DesgasteImplausivel_NaoViraVeredito()
+    {
+        Assert.Equal(DiskVerdict.Unknown, BatteryInfo.ClassifyWear(double.NaN, null).Verdict);
+        Assert.Equal(DiskVerdict.Unknown, BatteryInfo.ClassifyWear(150, null).Verdict);
+        Assert.Equal(DiskVerdict.Unknown, BatteryInfo.ClassifyWear(-5, null).Verdict);
+        Assert.Contains("quase não segura", BatteryInfo.ClassifyWear(99, null).Reason);
+        Assert.Equal(0, BatteryInfo.WearPercent(100, 50000));
+        Assert.Equal(50, BatteryInfo.WearPercent(100, 50));
+    }
 }

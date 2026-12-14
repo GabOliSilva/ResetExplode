@@ -336,4 +336,15 @@ public sealed class QualityGuardTests
         Assert.Contains("BtnMakerStop.Visibility = busy", maker);
         Assert.Contains("_makerCts.Cancel()", maker);
     }
+
+    [Fact]
+    public void BenchRt_ReservaEstadoAntesDeVerificarSuporte()
+    {
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string rt = File.ReadAllText(Path.Combine(raiz, "MainWindow.Rt.cs"));
+        int reserva = rt.IndexOf("SetGameBenchRunning(BtnRtBench, true)", StringComparison.Ordinal);
+        int verifica = rt.IndexOf("GpuRtBench.CheckSupport", StringComparison.Ordinal);
+        Assert.True(reserva >= 0 && verifica > reserva,
+            "reserva do bench RT precisa vir antes do await de verificação");
+    }
 }
