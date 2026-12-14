@@ -12,6 +12,12 @@ using LibreHardwareMonitor.Hardware;
 
 namespace ResetExplode;
 
+// Os campos descartáveis (CTS, timers, monitores) são encerrados no
+// evento Closed da janela, que é o ciclo de vida do WPF; IDisposable
+// numa Window não seria chamado por ninguém.
+[System.Diagnostics.CodeAnalysis.SuppressMessage(
+    "Design", "CA1001:Types that own disposable fields should be disposable",
+    Justification = "Campos descartáveis encerrados no evento Closed da janela WPF.")]
 public partial class MainWindow : Window
 {
     private readonly SensorMonitor _monitor;
