@@ -1003,14 +1003,27 @@ public partial class MainWindow : Window
     // ---------------- RESET OTIMIZA ----------------
 
     /// <summary>Carrega a página RESET OTIMIZA quando ela é aberta (os ajustes do Windows só na primeira vez).</summary>
-    private void InitOptimize()
+    private async void InitOptimize()
     {
         if (!_optInit)
         {
             _optInit = true;
-            foreach (var t in _tweaks)
-                try { t.Refresh(); } catch (Exception ex) { t.Status = $"Não foi possível ler: {ex.Message}"; }
             OptTweaks.ItemsSource = _tweaks;
+            // Ler o plano de energia chama powercfg (até 5 s): fora da
+            // thread da janela, senão abrir a página congela a UI.
+            try
+            {
+                var estados = await Task.Run(() => _tweaks
+                    .Select(t => { try { return (On: t.ReadState(), Erro: (string?)null); }
+                                   catch (Exception ex) { return (On: false, Erro: (string?)ex.Message); } })
+                    .ToList());
+                for (int i = 0; i < _tweaks.Count; i++)
+                {
+                    _tweaks[i].IsOn = estados[i].On;
+                    if (estados[i].Erro is { } erro) _tweaks[i].Status = $"Não foi possível ler: {erro}";
+                }
+            }
+            catch (Exception ex) { AppLog.Warn("otimizacao", "Falha ao ler os ajustes do Windows.", ex); }
         }
         RefreshApps();
         UpdateRamStatus();
@@ -1093,23 +1106,40 @@ public partial class MainWindow : Window
         UpdateRamStatus();
     }
 
-    private void Tweak_Click(object sender, RoutedEventArgs e)
+    private bool _tweakBusy;
+
+    private async void Tweak_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not CheckBox { Tag: Tweak t } box) return;
         bool turnOn = box.IsChecked == true;
+        if (_tweakBusy)
+        {
+            box.IsChecked = t.IsOn;
+            AnnounceImmediate("Aguarde o ajuste anterior terminar.");
+            return;
+        }
         if (t.NeedsAdmin && !RequireAdmin(AdminAction.ApplyAdminTweak))
         {
-            t.Refresh();
             t.Status = "Requer administrador: nenhuma alteração foi feita.";
             box.IsChecked = t.IsOn;
             AnnounceTerminal($"{t.Title}: {t.Status}");
             return;
         }
+        // O plano de energia chama powercfg até 3 vezes (5 s cada no pior
+        // caso): aplicar fora da thread da janela, com a caixa travada.
+        _tweakBusy = true;
+        DisableKeepingFocus(box);
+        t.Status = turnOn ? "Aplicando…" : "Desligando…";
+        AnnounceImmediate($"{t.Title}: {t.Status}");
         try
         {
-            t.Write(turnOn, _settings);
-            _settings.Save();
-            t.Refresh();
+            bool isOn = await Task.Run(() =>
+            {
+                t.Write(turnOn, _settings);
+                _settings.Save();
+                return t.ReadState();
+            });
+            t.IsOn = isOn;
             t.Status = OptimizePresentation.TweakStatus(t.IsOn, turnOn, t.NeedsRestart);
             History.RecordSafe("otimizacao",
                 turnOn ? "Ajuste aplicado" : "Ajuste desligado",
@@ -1118,10 +1148,17 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            t.Refresh();
+            AppLog.Warn("otimizacao", "Falha ao aplicar ajuste do Windows.", ex);
+            try { t.IsOn = await Task.Run(t.ReadState); }
+            catch (Exception readEx) { AppLog.Warn("otimizacao", "Falha ao reler ajuste após erro.", readEx); }
             t.Status = $"Falhou: {ex.Message}";
             History.RecordSafe("otimizacao", "Ajuste não aplicado",
                 $"{t.Title}: {ex.Message}", "aviso");
+        }
+        finally
+        {
+            _tweakBusy = false;
+            EnableRestoringFocus(box);
         }
         box.IsChecked = t.IsOn; // o binding é só leitura: volta ao estado real
         AnnounceTerminal($"{t.Title}: {t.Status}");
@@ -1240,8 +1277,9 @@ public partial class MainWindow : Window
         ScanUsb();
     }
 
-    private void BtnRestoreTweaks_Click(object sender, RoutedEventArgs e)
+    private async void BtnRestoreTweaks_Click(object sender, RoutedEventArgs e)
     {
+        if (_tweakBusy) { AnnounceImmediate("Aguarde o ajuste anterior terminar."); return; }
         if (_settings.TweakBackup.Count == 0)
         {
             MessageBox.Show("Nenhum ajuste foi alterado pelo RESET EXPLODE ainda.", "RESET OTIMIZA",
@@ -1253,7 +1291,21 @@ public partial class MainWindow : Window
                                 "RESET OTIMIZA", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (r != MessageBoxResult.Yes) return;
         bool restart = _tweaks.Any(t => t.NeedsRestart && _settings.TweakBackup.ContainsKey(t.Id));
-        WindowsTweaks.RestoreResult result = WindowsTweaks.RestoreAll(_tweaks, _settings);
+        _tweakBusy = true;
+        WindowsTweaks.RestoreResult result;
+        try
+        {
+            // Restaurar inclui powercfg: fora da thread da janela.
+            result = await Task.Run(() => WindowsTweaks.RestoreAll(_tweaks, _settings));
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("otimizacao", "Falha ao restaurar ajustes do Windows.", ex);
+            MessageBox.Show($"Falhou: {ex.Message}", "RESET OTIMIZA",
+                            MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        finally { _tweakBusy = false; }
         History.RecordSafe("otimizacao", "Restauração de ajustes",
             result.FullSuccess ? "Todos os ajustes foram restaurados." : "Restauração parcial; backup preservado.",
             result.FullSuccess ? "sucesso" : "aviso",
@@ -1262,10 +1314,12 @@ public partial class MainWindow : Window
                 ["restaurados"] = result.Restored.Count,
                 ["falhas"] = result.Failed.Count,
             });
-        foreach (var t in _tweaks)
+        var estados = await Task.Run(() => _tweaks
+            .Select(t => { try { return t.ReadState(); } catch (Exception ex) { AppLog.WarnOnce("otimizacao", "Falha ao reler ajuste restaurado.", ex); return t.IsOn; } }).ToList());
+        for (int i = 0; i < _tweaks.Count; i++)
         {
-            t.Refresh();
-            t.Status = result.FullSuccess ? "Restaurado." : "Verifique a restauração.";
+            _tweaks[i].IsOn = estados[i];
+            _tweaks[i].Status = result.FullSuccess ? "Restaurado." : "Verifique a restauração.";
         }
         if (!result.FullSuccess)
             MessageBox.Show("Nem todos os ajustes puderam ser restaurados. O backup foi preservado.\n\n" +
