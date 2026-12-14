@@ -97,7 +97,7 @@ public sealed class QualityGuardTests
         string raiz = GuardasContencaoTests.RaizPublica();
         string maker = File.ReadAllText(Path.Combine(raiz, "MainWindow.Maker.cs"));
         string launcher = File.ReadAllText(Path.Combine(raiz, "MainWindow.Launcher.cs"));
-        Assert.True(Regex.Matches(maker, @"finally\s*\{ MakerBusy\(false\); \}").Count >= 5,
+        Assert.True(Regex.Matches(maker, @"finally \{[^}]*MakerBusy\(false\); \}").Count >= 5,
             "MakerBusy(false) precisa estar em finally nos handlers do Maker");
         Assert.Contains("Falha ao reinstalar driver serial", maker);
         Assert.Contains("Falha ao instalar o driver embutido", maker);
@@ -164,7 +164,7 @@ public sealed class QualityGuardTests
             "_benchCts?.Cancel()", "_gameBenchCts?.Cancel()", "_netCts?.Cancel()",
             "_ocCts?.Cancel()", "_drvCts?.Cancel()", "_gameFetch?.Cancel()",
             "_launchCts?.Cancel()", "_gpuBench?.Cancel()", "_rtBench?.Cancel()",
-            "_benchTimer?.Stop()", "_usbDebounce?.Stop()",
+            "_benchTimer?.Stop()", "_usbDebounce?.Stop()", "_makerCts?.Cancel()",
         })
             Assert.Contains(trecho, fechamento);
         string driver = File.ReadAllText(Path.Combine(raiz, "MainWindow.Driver.cs"));
@@ -194,6 +194,7 @@ public sealed class QualityGuardTests
             ("MainWindow.Oc.cs", "_ocCts", 1),
             ("MainWindow.Net.cs", "_netCts", 1),
             ("MainWindow.Launcher.cs", "_launchCts", 1),
+            ("MainWindow.Maker.cs", "_makerCts", 6),
         };
         foreach (var (arquivo, campo, minimo) in casos)
         {
@@ -264,8 +265,10 @@ public sealed class QualityGuardTests
         Assert.Contains("_makerCts?.Cancel()",
             File.ReadAllText(Path.Combine(raiz, "MainWindow.xaml.cs")));
         string drivers = File.ReadAllText(Path.Combine(raiz, "MakerDrivers.cs"));
-        // Redetecção após remoção interrompida roda mesmo cancelado.
+        // Etapa destrutiva não é morta no meio: remoção, instalação e
+        // redetecção rodam com None; cancelar vale entre as etapas.
         Assert.Contains("/scan-devices\", CancellationToken.None", drivers);
+        Assert.Contains("/delete-driver {p.PublishedName} /uninstall /force\", CancellationToken.None", drivers);
         Assert.Contains("await src.CopyToAsync(dst, ct)", drivers);
     }
 }
