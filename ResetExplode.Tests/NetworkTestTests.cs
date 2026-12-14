@@ -160,4 +160,15 @@ public sealed class NetworkTestTests : IDisposable
         Assert.Equal("RUIM", soRoteador.Label);
         Assert.Contains("Nenhum dos servidores", soRoteador.Reasons);
     }
+
+    [Fact]
+    public void PingLoop_CancelamentoAlcançaPingEFalhaDeixaRegistro()
+    {
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string fonte = File.ReadAllText(Path.Combine(raiz, "NetworkTest.cs"));
+        Assert.Contains("SendPingAsync(ip, TimeSpan.FromMilliseconds(1500)", fonte);
+        Assert.Contains("null, null, ct)", fonte);
+        Assert.Contains("bloqueio de ICMP", fonte);
+        Assert.DoesNotContain("catch (PingException) { }", fonte);
+    }
 }
