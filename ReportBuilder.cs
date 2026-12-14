@@ -203,12 +203,12 @@ public static class ReportBuilder
     private static void Section(StringBuilder sb, string title, List<ReportDisk> items)
     {
         if (items.Count == 0) return;
-        sb.Append($"<section><h2>{E(title)}</h2>");
+        sb.Append(CultureInfo.CurrentCulture, $"<section><h2>{E(title)}</h2>");
         foreach (var disk in items)
         {
             string cls = disk.Verdict switch { "SAUDÁVEL" or "ESTÁVEL" or "EM USO" => "ok", "SEM DADOS" => "na", _ => "bad" };
-            sb.Append($"<div class=\"card\"><div class=\"row\"><b>{E(disk.Name)}</b><span class=\"badge {cls}\">{E(disk.Verdict)}</span></div>");
-            if (disk.Details.Length > 0) sb.Append($"<p class=\"muted\">{E(disk.Details)}</p>");
+            sb.Append(CultureInfo.CurrentCulture, $"<div class=\"card\"><div class=\"row\"><b>{E(disk.Name)}</b><span class=\"badge {cls}\">{E(disk.Verdict)}</span></div>");
+            if (disk.Details.Length > 0) sb.Append(CultureInfo.CurrentCulture, $"<p class=\"muted\">{E(disk.Details)}</p>");
             sb.Append($"<p>{E(disk.Reasons)}</p>");
             if (disk.Metrics.Count > 0)
             {
@@ -245,7 +245,7 @@ public static class ReportBuilder
         if (d.System.Count > 0)
         {
             sb.Append("<section><h2>Sistema</h2>");
-            foreach (var n in d.System) { sb.Append($"<div class=\"card\"><h3>{E(n.Name)}</h3>"); Tree(sb, n.Children, 0); sb.Append("</div>"); }
+            foreach (var n in d.System) { sb.Append(CultureInfo.CurrentCulture, $"<div class=\"card\"><h3>{E(n.Name)}</h3>"); Tree(sb, n.Children, 0); sb.Append("</div>"); }
             sb.Append("</section>");
         }
 
@@ -253,7 +253,7 @@ public static class ReportBuilder
         {
             sb.Append($"<section><h2>Placa de vídeo · {E(g.Name)}</h2>");
             if (g.Subtitle.Length > 0) sb.Append($"<p class=\"muted\">{E(g.Subtitle)}</p>");
-            foreach (var s in g.Sections) { sb.Append($"<div class=\"card\"><h3>{E(s.Name)}</h3>"); Tree(sb, s.Children, 0); sb.Append("</div>"); }
+            foreach (var s in g.Sections) { sb.Append(CultureInfo.CurrentCulture, $"<div class=\"card\"><h3>{E(s.Name)}</h3>"); Tree(sb, s.Children, 0); sb.Append("</div>"); }
             sb.Append("</section>");
         }
 
@@ -262,7 +262,7 @@ public static class ReportBuilder
             sb.Append("<section><h2>Sensores (leitura no momento da exportação)</h2>");
             foreach (var grp in d.Sensors.GroupBy(s => s.Hardware))
             {
-                sb.Append($"<div class=\"card\"><h3>{E(grp.Key)}</h3><table><tr><th>Categoria</th><th>Sensor</th><th>Valor</th><th>Mín.</th><th>Máx.</th></tr>");
+                sb.Append(CultureInfo.CurrentCulture, $"<div class=\"card\"><h3>{E(grp.Key)}</h3><table><tr><th>Categoria</th><th>Sensor</th><th>Valor</th><th>Mín.</th><th>Máx.</th></tr>");
                 foreach (var s in grp)
                     sb.Append($"<tr><td class=\"muted\">{E(s.Category)}</td><td>{E(s.Name)}</td><td class=\"num\">{E(s.Value)}</td><td class=\"num muted\">{E(s.Min)}</td><td class=\"num muted\">{E(s.Max)}</td></tr>");
                 sb.Append("</table></div>");
@@ -315,7 +315,7 @@ public static class ReportBuilder
         static string Num(double v) => v.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
         int height = rows.Count * rowH + 28;
         var sb = new StringBuilder();
-        sb.Append($"<div class=\"card\"><svg class=\"chart\" viewBox=\"0 0 {width} {height}\" role=\"img\" " +
+        sb.Append(CultureInfo.CurrentCulture, $"<div class=\"card\"><svg class=\"chart\" viewBox=\"0 0 {width} {height}\" role=\"img\" " +
                   $"aria-label=\"Gráfico de barras comparando o valor atual com a mediana anterior de {rows.Count} métrica(s). Os números estão na tabela Antes / depois.\">");
         sb.Append($"<text x=\"{labelW}\" y=\"14\" class=\"chart-legend\">■ atual</text>");
         sb.Append($"<text x=\"{labelW + 90}\" y=\"14\" class=\"chart-legend muted\">■ mediana anterior</text>");
