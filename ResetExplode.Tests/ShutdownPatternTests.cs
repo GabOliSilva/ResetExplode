@@ -31,7 +31,7 @@ public sealed class ShutdownPatternTests
     }
 
     [Fact]
-    public void 6008SozinhoEhEpisodio_6005Nao()
+    public void Evento6008SozinhoEhEpisodio_6005Nao()
     {
         var events = new[] { Unexpected(Now.AddDays(-1)), Boot(Now.AddDays(-1)) };
         ShutdownPatternResult pattern = ShutdownPattern.Analyze(events, Now);
