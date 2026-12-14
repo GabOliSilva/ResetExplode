@@ -305,7 +305,9 @@ public static class SteamInfo
         if (f == null) return "Não achei o localconfig.vdf da Steam (entre na Steam ao menos uma vez neste PC).";
         try
         {
-            var root = Vdf.Parse(LocalFiles.ReadTextCapped(f, 10_000_000));
+            var root = Vdf.Parse(LocalFiles.ReadTextCapped(f, 10_000_000), out bool lossy);
+            if (lossy)
+                return "O localconfig.vdf é grande ou profundo demais para reescrever sem perda; nada foi alterado.";
             var apps = AppsNode(root, true)!;
             var app = apps.GetOrAddChild(appId);
             if (string.IsNullOrWhiteSpace(options)) app.Remove("LaunchOptions"); else app.Set("LaunchOptions", options.Trim());

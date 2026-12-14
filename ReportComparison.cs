@@ -54,8 +54,16 @@ internal static class ReportComparison
                 error = "O arquivo não é um relatório do RESET EXPLODE (esquema 1).";
                 return null;
             }
-            string generatedAt = Text(root, "gerado_em");
-            string appVersion = Text(root, "versao_do_programa");
+            // Metadados também são exibidos/anunciados: só entram no
+            // formato exato que o próprio programa grava; caminho, MAC
+            // ou e-mail disfarçados nesses campos viram ausência.
+            string generatedAt = DateTime.TryParseExact(
+                Text(root, "gerado_em"), "s", CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out DateTime parsed)
+                ? parsed.ToString("s", CultureInfo.InvariantCulture) : "";
+            string rawVersion = Text(root, "versao_do_programa");
+            string appVersion = System.Text.RegularExpressions.Regex.IsMatch(
+                rawVersion, @"^\d+(\.\d+){1,3}$") ? rawVersion : "";
             var metrics = new List<ImportedMetric>();
             var seen = new HashSet<string>(StringComparer.Ordinal);
             if (root.TryGetProperty("comparacoes", out JsonElement list)
@@ -94,8 +102,7 @@ internal static class ReportComparison
     {
         if (!obj.TryGetProperty(name, out JsonElement el)
             || el.ValueKind != JsonValueKind.String) return "";
-        string text = (el.GetString() ?? "").Trim();
-        return text.Length > MaxTextChars ? text[..MaxTextChars] : text;
+        return HistoryStore.Truncate(el.GetString(), MaxTextChars);
     }
 
     /// <summary>

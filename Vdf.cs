@@ -46,38 +46,47 @@ public static class Vdf
     internal const int MaxNodes = 100_000;
     internal const int MaxTokenChars = 65_536;
 
-    public static VdfNode Parse(string text)
+    public static VdfNode Parse(string text) => Parse(text, out _);
+
+    /// <summary>
+    /// Lê marcando perda: teto de nós/profundidade/token atingido
+    /// significa árvore incompleta — quem reescreve o arquivo do
+    /// usuário precisa recusar em vez de gravar a versão truncada.
+    /// </summary>
+    public static VdfNode Parse(string text, out bool lossy)
     {
         int i = 0;
         int nodes = 0;
-        return Block(text ?? "", ref i, 0, ref nodes);
+        lossy = false;
+        return Block(text ?? "", ref i, 0, ref nodes, ref lossy);
     }
 
-    private static VdfNode Block(string s, ref int i, int depth, ref int nodes)
+    private static VdfNode Block(string s, ref int i, int depth, ref int nodes, ref bool lossy)
     {
         var node = new VdfNode();
         while (true)
         {
-            string? key = Token(s, ref i, out bool close);
+            string? key = Token(s, ref i, out bool close, ref lossy);
             if (close || key == null) return node;
             SkipSpace(s, ref i);
             if (++nodes > MaxNodes)
             {
+                lossy = true;
                 // Consome o restante sem guardar: arquivo hostil não
                 // aloca nós sem limite nem trunca em silêncio o que já leu.
                 if (i < s.Length && s[i] == '{') { i++; SkipBlock(s, ref i); }
-                else Token(s, ref i, out _);
+                else Token(s, ref i, out _, ref lossy);
                 continue;
             }
             if (i < s.Length && s[i] == '{')
             {
                 i++;
-                if (depth >= MaxDepth) SkipBlock(s, ref i);
-                else node.Items.Add(new(key, Block(s, ref i, depth + 1, ref nodes)));
+                if (depth >= MaxDepth) { lossy = true; SkipBlock(s, ref i); }
+                else node.Items.Add(new(key, Block(s, ref i, depth + 1, ref nodes, ref lossy)));
             }
             else
             {
-                string? val = Token(s, ref i, out _);
+                string? val = Token(s, ref i, out _, ref lossy);
                 node.Items.Add(new(key, val ?? ""));
             }
         }
@@ -117,7 +126,7 @@ public static class Vdf
         }
     }
 
-    private static string? Token(string s, ref int i, out bool close)
+    private static string? Token(string s, ref int i, out bool close, ref bool lossy)
     {
         close = false;
         SkipSpace(s, ref i);
@@ -129,12 +138,15 @@ public static class Vdf
             var sb = new StringBuilder();
             while (i < s.Length && s[i] != '"')
             {
+                char decoded;
                 if (s[i] == '\\' && i + 1 < s.Length)
                 {
                     i++;
-                    sb.Append(s[i] switch { 'n' => '\n', 't' => '\t', '\\' => '\\', '"' => '"', var c => c });
+                    decoded = s[i] switch { 'n' => '\n', 't' => '\t', '\\' => '\\', '"' => '"', var c => c };
                 }
-                else if (sb.Length < MaxTokenChars) sb.Append(s[i]);
+                else decoded = s[i];
+                if (sb.Length < MaxTokenChars) sb.Append(decoded);
+                else lossy = true;
                 i++;
             }
             i++; // aspas finais
@@ -142,6 +154,7 @@ public static class Vdf
         }
         int start = i;
         while (i < s.Length && !char.IsWhiteSpace(s[i]) && s[i] != '{' && s[i] != '}' && s[i] != '"') i++;
+        if (i - start > MaxTokenChars) lossy = true;
         return s[start..Math.Min(i, start + MaxTokenChars)];
     }
 
