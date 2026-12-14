@@ -163,7 +163,7 @@ public static class MakerDrivers
         var list = new List<SerialDriverPackage>();
         if (code != 0 || !xml.TrimStart().StartsWith('<')) return list; // Windows sem /format xml (10 antigo): só não lista
         var used = new HashSet<string>(connected.Select(r => r.Inf ?? ""), StringComparer.OrdinalIgnoreCase);
-        foreach (var d in XDocument.Parse(xml).Root?.Elements("Driver") ?? Enumerable.Empty<XElement>())
+        foreach (var d in SafeXml.Parse(xml, 2_000_000).Root?.Elements("Driver") ?? Enumerable.Empty<XElement>())
         {
             string orig = d.Element("OriginalName")?.Value ?? "", prov = d.Element("ProviderName")?.Value ?? "";
             var chip = Chips.FirstOrDefault(c => c.Infs.Contains(orig, StringComparer.OrdinalIgnoreCase)

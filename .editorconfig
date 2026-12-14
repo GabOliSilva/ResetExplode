@@ -142,3 +142,22 @@ dotnet_diagnostic.CA1307.severity = suggestion
 dotnet_diagnostic.CA1310.severity = suggestion
 dotnet_diagnostic.CA1305.severity = suggestion
 dotnet_diagnostic.CA1861.severity = suggestion
+
+# Catraca lote J: XML externo sempre via SafeXml (DTD proibido, sem
+# resolvedor, teto de caracteres) e desserializacao insegura proibida.
+[*.cs]
+dotnet_diagnostic.CA3075.severity = error
+dotnet_diagnostic.CA2301.severity = error
+dotnet_diagnostic.CA2302.severity = error
+dotnet_diagnostic.CA2305.severity = error
+dotnet_diagnostic.CA2326.severity = error
+dotnet_diagnostic.CA2327.severity = error
+dotnet_diagnostic.CA2328.severity = error
+dotnet_diagnostic.CA2329.severity = error
+dotnet_diagnostic.CA2330.severity = error
+
+[ResetExplode.Tests/**.cs]
+dotnet_diagnostic.CA1307.severity = suggestion
+dotnet_diagnostic.CA1310.severity = suggestion
+dotnet_diagnostic.CA1305.severity = suggestion
+dotnet_diagnostic.CA1861.severity = suggestion
