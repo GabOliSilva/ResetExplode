@@ -1,4 +1,4 @@
-﻿# Recomeço — fundação profissional
+# Recomeço — fundação profissional
 
 > **Estado atual (2026-12-14):** entregas até o PR #467 integradas com CI
 > verde (build-test + smoke-publish); sem release publicada (decisão de
@@ -558,3 +558,21 @@ os valores reais dos dois sentidos e da forma com sinal estendido de
 32 bits. GAB-6 segue aberto até Gabriel revalidar no PC com o script
 completo conferindo v0.17.3 na lateral (rodinha baixo/cima no meio de
 página longa e Ctrl+Shift+O do overlay).
+
+GAB-6 resolvido e revalidado no PC (v0.17.3, Gabriel confirmou a
+rodinha nos dois sentidos) e fechado no Linear. Na sequência, GAB-9
+(banco de GPUs antigas e variantes) e os polimentos da validação
+(PRs #483–#486, versão 0.17.4): AMD RX 400/500/Vega/5000/6000 e
+7600 XT, NVIDIA Maxwell/Pascal/Turing/Ampere restante e Intel Arc,
+com desempate de variantes pelo modelo em tokens inteiros e fallback
+honesto sem nome confirmado; unidades corrigidas por arquitetura
+(SM Turing 64, Xe-core 128). Polimentos: zeros de sensor sem leitura
+viram "—", bool do WMI vira Sim/Não, linha de VRAM do WMI (teto de
+4 GB) fora da página Sistema, RESTAURAR/slider de OC contidos nascem
+desabilitados, selo de ajuste em coluna própria, apps sem
+pré-seleção, gargalo sem jogo aguarda em vez de diagnosticar e driver
+AMD legado (RX 400/500/Vega) reconhecido na página oficial do modelo.
+Pendente: revalidação no PC com o script completo conferindo v0.17.4
+na lateral (RX 570 reconhecida com 8 GB, driver AMD, polimentos) e a
+decisão da primeira publicação manual de Gabriel. Sem release
+automática.

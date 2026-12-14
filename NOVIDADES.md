@@ -1,4 +1,4 @@
-﻿## Novidades da v0.17
+## Novidades da v0.17
 
 **Primeira publicação deste fork**
 - Este é o fork de Gabriel do RESET EXPLODE, projeto original de Gustavo
@@ -22,6 +22,25 @@
   Windows de 32 bits. Os executáveis avulsos vão sem os documentos;
   `SHA256SUMS.txt` e `sbom.spdx.json` são downloads separados da mesma
   release, para conferir o que você baixou.
+
+**Banco de placas de vídeo antigas e variantes**
+- A página Placa de vídeo agora reconhece também placas mais antigas:
+  AMD RX 400/500 (incluindo a RX 570), RX Vega, RX 5000/6000, NVIDIA
+  GTX 900/1000/1600, RTX 2000/3000 e Intel Arc A380–A770, com chip,
+  arquitetura, processo, shaders, ROPs/TMUs, memória, clocks de
+  referência, TDP e lançamento. Quando o mesmo código de hardware cobre
+  vários modelos (ex.: RX 470/480/570/580/590), o modelo é confirmado
+  pelo nome; sem confirmação, o programa prefere dizer que a placa está
+  fora do banco a mostrar especificação de outra placa.
+- A página Sistema não mostra mais a memória de vídeo limitada a 4 GB
+  do WMI; o total real continua na página Placa de vídeo.
+- O driver AMD das RX 400/500 e RX Vega também é procurado na página
+  oficial do modelo.
+- Polimentos da validação: sensor de CPU sem leitura não aparece mais
+  como 0, "False" virou "Não", apps não vêm pré-selecionados, o selo do
+  ajuste não sobrepõe o título, controles de OC contidos nascem
+  desabilitados e a página de gargalo aguarda um jogo antes de
+  diagnosticar.
 
 **Limpeza profunda de driver com DDU guiado**
 - Na página de Drivers, um assistente guia a limpeza profunda com o
