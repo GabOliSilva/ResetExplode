@@ -146,6 +146,18 @@ public sealed class QualityGuardTests
             ("MainWindow.Driver.cs", "Falha ao verificar drivers de GPU"),
             ("MainWindow.Driver.cs", "Falha no backup de drivers"),
             ("MainWindow.Integ.cs", "Falha na ação do OpenRGB"),
+            ("MainWindow.Apps.cs", "Falha ao abrir a Microsoft Store"),
+            ("MainWindow.Apps.cs", "Falha ao instalar aplicativo"),
+            ("MainWindow.DiskScan.cs", "Falha na verificação de superfície do disco"),
+            ("MainWindow.Disks.cs", "Falha no benchmark de disco"),
+            ("MainWindow.Disks.cs", "Falha ao gerar o relatório exportado"),
+            ("MainWindow.Net.cs", "Falha no teste de rede"),
+            ("MainWindow.Startup.cs", "Falha ao listar programas de inicialização"),
+            ("MainWindow.Startup.cs", "Falha ao restaurar programa de inicialização"),
+            ("MainWindow.History.cs", "Falha ao gravar o CSV da sessão"),
+            ("MainWindow.Integ.cs", "Falha geral ao conectar a iluminação"),
+            ("AppUpdateSwap.cs", "Marcador de confirmação da atualização ilegível"),
+            ("CorsairSdkInstaller.cs", "Pacote do SDK Corsair corrompido"),
             ("MainWindow.Integ.cs", "Falha ao baixar/instalar o SDK Corsair"),
             ("DiskHealth.cs", "Falha geral ao ler a saúde dos discos"),
             ("FrameMonitor.cs", "Sessão ETW de frames parou com erro"),
@@ -376,6 +388,9 @@ public sealed class QualityGuardTests
         Assert.Contains("Privilege.IsElevated", launcher);
         string integ = File.ReadAllText(Path.Combine(raiz, "MainWindow.Integ.cs"));
         Assert.Contains("confirmElevated", integ);
+        // Fechar a Steam também avisa elevação herdada (steam.exe
+        // -shutdown a partir de instância elevada).
+        Assert.Contains("steam.exe herdar esse privilégio", launcher);
         // Auxiliar .bat/.cmd: matar só o pai deixava o filho órfão.
         string game = File.ReadAllText(Path.Combine(raiz, "GameLauncher.cs"));
         Assert.Contains("proc.Kill(entireProcessTree: true)", game);
