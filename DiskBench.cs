@@ -168,7 +168,9 @@ public static class DiskBench
                 finally { NativeMemory.AlignedFree(mem); }
             }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
         }
-        while (!Task.WaitAll(tasks, 150))
+        // Join sem cancelamento de propósito: as threads usam o handle e
+        // precisam terminar (elas mesmas param ao ver o ct) antes de sair.
+        while (!Task.WaitAll(tasks, 150, CancellationToken.None))
             progress("Leitura 4 KB aleatória (8 em paralelo)", 0.80 + 0.19 * Math.Min(1, sw.Elapsed.TotalSeconds / RandomSeconds));
         ct.ThrowIfCancellationRequested();
         return Iops(total, sw.Elapsed.TotalSeconds);
