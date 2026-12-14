@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -45,5 +45,32 @@ public sealed class EpisodeSupportPackTests
             Array.Empty<PowerExperimentRun>(), null, Now);
         Assert.Contains("não prova", pack);
         Assert.Contains("Nenhum passo registrado", pack);
+        Assert.Contains("Sem marcadores na sessão", pack);
+    }
+
+    [Fact]
+    public void Build_MarcadoresSemRotuloLivreNemInstanteAbsoluto()
+    {
+        var samples = new List<SensorSample>();
+        for (int i = 0; i < 120; i++)
+            samples.Add(new SensorSample(
+                Now.AddSeconds(i - 120), 60, 65, 40, i < 60 ? 10 : 95,
+                60, i < 60 ? 30 : 170));
+        var markers = new[]
+        {
+            new SessionMarker(Now.AddSeconds(-60),
+                @"travou, log em C:\Users\gabriel\x",
+                SessionMarkerKind.Travamento),
+        };
+        string pack = EpisodeSupportPack.Build(
+            Array.Empty<DiagnosisFinding>(), Pattern(),
+            Array.Empty<PowerExperimentRun>(),
+            SessionEpisodeAnalysis.Analyze(samples), Now,
+            SessionMarkerCorrelation.Correlate(samples, markers));
+        Assert.Contains("Marcadores e correlação", pack);
+        Assert.Contains("Travamento: 1", pack);
+        Assert.Contains("antes do fim da sessão", pack);
+        Assert.DoesNotContain("gabriel", pack, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(@"C:\Users", pack);
     }
 }

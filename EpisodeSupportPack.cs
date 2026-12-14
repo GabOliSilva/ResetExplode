@@ -17,7 +17,8 @@ internal static class EpisodeSupportPack
         ShutdownPatternResult pattern,
         IReadOnlyList<PowerExperimentRun> runs,
         EpisodeAnalysis? episode,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        IReadOnlyList<MarkerCorrelation>? correlations = null)
     {
         var sb = new StringBuilder();
         sb.AppendLine("RESET EXPLODE - resumo do episódio de desligamento/travamento");
@@ -57,6 +58,29 @@ internal static class EpisodeSupportPack
         sb.AppendLine(episode == null || episode.SampleCount == 0
             ? "- Sem sessão gravada/recuperada para analisar."
             : "- " + SessionEpisodeAnalysis.Describe(episode));
+        sb.AppendLine();
+        sb.AppendLine("Marcadores e correlação (30 s antes/depois):");
+        var symptoms = (correlations ?? Array.Empty<MarkerCorrelation>())
+            .Where(c => SessionMarkerKinds.Normalize(c.Marker.Kind) is
+                SessionMarkerKind.Travamento or
+                SessionMarkerKind.TelaApagou or
+                SessionMarkerKind.CliqueBarulho)
+            .ToList();
+        if (correlations == null || correlations.Count == 0)
+            sb.AppendLine("- Sem marcadores na sessão.");
+        else
+        {
+            // Só tipo e tempo relativo: rótulo livre e instante absoluto
+            // do marcador não entram no pacote anonimizado.
+            sb.AppendLine("- " +
+                SessionMarkerCorrelation.DescribeSummary(correlations));
+            // O resumo já traz o último sintoma; aqui vão os anteriores.
+            foreach (MarkerCorrelation c in symptoms.SkipLast(1).TakeLast(4))
+                sb.AppendLine("- " + SessionMarkerCorrelation.Describe(c, latest: false));
+            if (symptoms.Count > 5)
+                sb.AppendLine(string.Create(CultureInfo.InvariantCulture,
+                    $"- ({symptoms.Count} marcadores de sintoma no total; acima, os 5 últimos.)"));
+        }
         return sb.ToString();
     }
 }

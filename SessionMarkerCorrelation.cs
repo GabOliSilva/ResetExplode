@@ -1,4 +1,4 @@
-namespace ResetExplode;
+﻿namespace ResetExplode;
 
 /// <summary>
 /// Correlação de um marcador com as amostras de 30 s antes e 30 s depois
@@ -77,7 +77,8 @@ internal static class SessionMarkerCorrelation
     }
 
     /// <summary>Texto de um marcador, com os números dos dois lados.</summary>
-    internal static string Describe(MarkerCorrelation correlation)
+    internal static string Describe(
+        MarkerCorrelation correlation, bool latest = true)
     {
         string kind = SessionMarkerKinds.Display(
             SessionMarkerKinds.Normalize(correlation.Marker.Kind));
@@ -105,7 +106,9 @@ internal static class SessionMarkerCorrelation
         string gap = correlation.HasGap
             ? " Houve lacuna de amostragem maior que 3 s na janela do marcador."
             : "";
-        return $"Último marcador de sintoma ({kind}, {when}; " +
+        string title = latest
+            ? "Último marcador de sintoma" : "Marcador de sintoma";
+        return $"{title} ({kind}, {when}; " +
                $"n={correlation.SamplesBefore} antes, " +
                $"n={correlation.SamplesAfter} depois): {numbers}{gap}";
     }
