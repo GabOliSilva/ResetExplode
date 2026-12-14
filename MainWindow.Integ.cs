@@ -268,7 +268,7 @@ public partial class MainWindow
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)))
         {
             var confirm = MessageBox.Show(this, IntegPresentation.OpenRgbConfirmPrompt(exe),
-                "RESET EXPLODE · OpenRGB", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                "RESET EXPLODE · OpenRGB", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
             if (confirm != MessageBoxResult.Yes)
             {
                 OrgbStatus.Text = "OpenRGB: abertura cancelada. Se não foi você que baixou esse arquivo, apague a pasta.";
@@ -292,7 +292,7 @@ public partial class MainWindow
         if (_lightBusy) return;
         var ok = MessageBox.Show(this,
             IntegPresentation.SdkInstallPrompt(CorsairSdkInstaller.TargetPath),
-            "RESET EXPLODE · SDK da Corsair", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            "RESET EXPLODE · SDK da Corsair", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
         if (ok != MessageBoxResult.Yes) return;
 
         _lightBusy = true;
