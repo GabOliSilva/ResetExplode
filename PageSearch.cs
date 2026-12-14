@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text;
 
 namespace ResetExplode;
@@ -32,7 +32,7 @@ internal static class PageSearch
         new PageSearchEntry("Overlay", "PageOverlay", "NavOverlay", "fps temperatura sobre jogo"),
         new PageSearchEntry("Benchmark", "PageBench", "NavBench", "teste desempenho cpu gpu disco memoria ray tracing"),
         new PageSearchEntry("Stress test", "PageStress", "NavStress", "estabilidade temperatura carga"),
-        new PageSearchEntry("Overclock", "PageOc", "NavOc", "gpu clock energia limite"),
+        new PageSearchEntry("Overclock", "PageOc", "NavOc", "gpu clock energia limite desligando cortando fonte checklist diagnostico travando"),
         new PageSearchEntry("Otimização", "PageOptimize", "NavOptimize", "ajustes limpeza desempenho"),
         new PageSearchEntry("Inicialização", "PageStartup", "NavStartup", "boot programas windows iniciar"),
         new PageSearchEntry("Instalar apps", "PageApps", "NavApps", "programas aplicativos winget"),
