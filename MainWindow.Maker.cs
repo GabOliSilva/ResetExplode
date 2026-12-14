@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Windows;
 
 namespace ResetExplode;
@@ -91,7 +91,7 @@ public partial class MainWindow
         MakerIde.Text = MakerPresentation.IdeLine(v, MakerDrivers.IdeRunning);
         BtnMakerIde.Content = MakerPresentation.IdeButton(v);
         MakerHolders.Text = MakerPresentation.HoldersLine(
-            MakerDrivers.RunningPortHolders().Select(p => p.ProcessName));
+            MakerDrivers.RunningPortHolders().Select(p => p.Name));
     }
 
     private async void MakerReinstall_Click(object sender, RoutedEventArgs e)
@@ -272,13 +272,12 @@ public partial class MainWindow
     {
         var procs = MakerDrivers.RunningPortHolders();
         if (procs.Count == 0) { MakerIdeResult.Text = "Nenhum programa conhecido prendendo portas COM."; AnnounceTerminal(MakerIdeResult.Text); RefreshMakerIde(); return; }
-        var r = MessageBox.Show(this, MakerPresentation.HoldersConfirm(procs.Select(p => p.ProcessName)),
+        var r = MessageBox.Show(this, MakerPresentation.HoldersConfirm(procs.Select(p => p.Name)),
                                 "RESET MAKER", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
         if (r != MessageBoxResult.Yes) return;
         int closed = 0;
         foreach (var p in procs)
-            try { p.Kill(entireProcessTree: true); closed++; }
-            catch (Exception ex) { AppLog.Warn("maker", "Falha ao fechar um programa que prendia a porta COM.", ex); }
+            if (MakerDrivers.ClosePortHolder(p)) closed++;
         MakerIdeResult.Text = MakerPresentation.ClosedText(closed);
         AnnounceTerminal(MakerIdeResult.Text);
         RefreshMakerIde();
