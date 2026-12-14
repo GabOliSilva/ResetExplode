@@ -66,6 +66,19 @@ internal static class GuidedDiagnosis
     internal static bool IsUnexpectedShutdown(WindowsEventSample e) =>
         e.Provider == "EventLog" && e.Id == 6008;
 
+    /// <summary>Desligamento limpo registrado (EventLog 6006).</summary>
+    internal static bool IsCleanShutdown(WindowsEventSample e) =>
+        e.Provider == "EventLog" && e.Id == 6006;
+
+    /// <summary>
+    /// Suspensão interrompida: Kernel-Power 41 durante suspensão/retomada
+    /// sem código de tela azul. Não é corte abrupto, mas repetido é
+    /// indício próprio. O valor fino de SleepInProgress não é decodificado.
+    /// </summary>
+    internal static bool IsInterruptedSleep(WindowsEventSample e) =>
+        e.Provider == "Microsoft-Windows-Kernel-Power" && e.Id == 41
+        && (e.BugcheckCode ?? 0) == 0 && (e.SleepInProgress ?? 0) > 0;
+
     internal static bool IsWhea(WindowsEventSample e) =>
         e.Provider == "Microsoft-Windows-WHEA-Logger";
 
@@ -102,7 +115,9 @@ internal static class GuidedDiagnosis
                 (pattern.Accelerating
                     ? $"; acelerando ({pattern.Last7Days} nos últimos 7 dias contra {pattern.Previous23Days} nos 23 anteriores)" : "") +
                 (pattern.SoonAfterBoot > 0
-                    ? $"; {pattern.SoonAfterBoot} corte(s) logo após ligar/acordar" : "") +
+                    ? $"; {pattern.SoonAfterBoot} corte(s) registrado(s) logo após ligar" : "") +
+                (pattern.SoonAfterWake > 0
+                    ? $"; {pattern.SoonAfterWake} corte(s) registrado(s) logo após acordar de suspensão" : "") +
                 ". Rajada e aceleração apontam para defeito presente agora, não evento isolado.";
             findings.Add(new DiagnosisFinding(
                 "Rajada de desligamentos abruptos",
@@ -133,6 +148,8 @@ internal static class GuidedDiagnosis
             findings.Add(new DiagnosisFinding(
                 "Telas azuis registradas",
                 $"{bugchecks.Count} tela(s) azul(is) nos últimos {windowDays} dias; a mais recente em {bugchecks[0].When:dd/MM HH:mm}." +
+                    (bugchecks.Any(e => (e.SleepInProgress ?? 0) > 0)
+                        ? " Pelo menos uma foi registrada durante suspensão/retomada." : "") +
                     (described.Length > 0 ? " " + char.ToUpperInvariant(described[0]) + described[1..] : ""),
                 "Guarde o código da tela azul e o arquivo de despejo (Minidump) antes de mudar driver ou ajuste: o código separa driver, memória e hardware. " +
                     (step ?? "Desfaça o último ajuste/driver alterado e teste de novo."),
@@ -162,6 +179,20 @@ internal static class GuidedDiagnosis
                 $"{unexpected.Count} registro(s) de desligamento inesperado (EventLog 6008) nos últimos {windowDays} dias, sem Kernel-Power 41 correspondente na janela.",
                 "Pode ser corte de energia, botão segurado ou falha ao suspender/retomar. Observe o padrão (sob carga? ao acordar?) e confira as opções de energia e a Inicialização Rápida.",
                 5));
+
+        var interruptedSleeps = window.Where(IsInterruptedSleep).ToList();
+        // Repetido, ou único sinal da janela: vira indício. Um isolado
+        // ao lado de corte/tela azul fica só no contexto, sem poluir.
+        if (interruptedSleeps.Count >= 2
+            || (interruptedSleeps.Count == 1 && findings.Count == 0))
+            findings.Add(new DiagnosisFinding(
+                "Suspensões interrompidas",
+                $"{interruptedSleeps.Count} registro(s) de falha ao suspender/retomar " +
+                $"(Kernel-Power 41 durante suspensão) nos últimos {windowDays} dias; " +
+                $"o mais recente em {interruptedSleeps[0].When:dd/MM HH:mm}. " +
+                "Não contam como corte abrupto: o PC falhou no caminho de dormir ou acordar.",
+                "Observe se acontece ao suspender ou ao acordar e teste, como variável única do checklist, desligar a Inicialização Rápida. Confira também drivers de vídeo/rede e dispositivos que acordam o PC. Não atualize BIOS nem troque bateria CMOS com a energia instável.",
+                6));
 
         return findings.OrderBy(f => f.Priority).ToList();
     }
