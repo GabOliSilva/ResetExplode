@@ -174,6 +174,7 @@ public partial class MainWindow : Window
             _netCts?.Cancel(); _ocCts?.Cancel(); _drvCts?.Cancel();
             _gameFetch?.Cancel(); _launchCts?.Cancel();
             _gpuBench?.Cancel(); _rtBench?.Cancel(); _appsCts?.Cancel();
+            _makerCts?.Cancel();
             _overlay?.Close();
             _toast?.Close();
             _frames.Dispose();
