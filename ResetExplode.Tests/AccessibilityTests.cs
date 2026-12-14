@@ -217,6 +217,15 @@ public sealed class AccessibilityTests
     }
 
     [Fact]
+    public void RestaurarFoco_PainelFocaDescendenteMarcado()
+    {
+        string janela = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.xaml.cs"));
+        Assert.Contains("ToggleButton { IsChecked: true }", janela);
+        Assert.Contains("Descendants(element)", janela);
+    }
+
+    [Fact]
     public void BarrasDeProgresso_SaoConsultaveisComNomeEPercentual()
     {
         XDocument main = Load("MainWindow.xaml");
