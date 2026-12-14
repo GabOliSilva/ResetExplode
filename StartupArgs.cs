@@ -28,7 +28,8 @@ internal static class StartupArgs
             return false;
         string candidate = args[1].Trim();
         if (candidate.Length == 0 || candidate.Length > 1024 ||
-            candidate.Contains('*') || candidate.Contains('?') ||
+            candidate.Contains('*', StringComparison.Ordinal) ||
+            candidate.Contains('?', StringComparison.Ordinal) ||
             candidate.StartsWith("--", StringComparison.Ordinal))
             return false;
         path = candidate;
