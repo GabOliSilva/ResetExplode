@@ -163,7 +163,7 @@ App WPF (.NET 8) com:
 ## Requisitos
 Para **usar** o pacote publicado (`.exe` único, .NET embutido):
 - Windows 10/11 (x64; o pacote x86 é experimental e pode não ter sensores de CPU, ray tracing nem iluminação Corsair).
-- Driver **PawnIO** para temperatura/consumo da CPU: `winget install namazso.PawnIO`
+- Driver **PawnIO** para temperatura/consumo da CPU: o botão **CORRIGIR** do aviso de sensores instala com um clique (com confirmação); manualmente, `winget install namazso.PawnIO`.
   A LibreHardwareMonitorLib 0.9.6+ usa o PawnIO no lugar do antigo WinRing0, que o Windows Defender bloqueia.
 - O binário não tem assinatura digital paga, então o SmartScreen pode avisar na primeira abertura.
   Antes de abrir, confira o hash no PowerShell e compare com o `SHA256SUMS.txt` da release:
@@ -181,7 +181,7 @@ dotnet run
 O app abre sem administrador e só pede elevação, com confirmação, nas ações que precisam.
 Para levar a outro PC: dê dois cliques em `publicar.bat`. Ele gera `..\ResetExplode-dist\` com o executável
 (arquivo único, com o .NET embutido), `LEIA-ME.txt`, `LICENSE.txt`, `THIRD-PARTY-NOTICES.txt`, `PRIVACY.md` e `SHA256SUMS.txt` — uma
-arquitetura por vez, sem o zip nem o SBOM da release. Com `publicar.bat x86`, gera `ResetExplode-x86.exe` sem apagar o
+arquitetura por vez, sem o zip nem o SBOM da release; se a DLL do SDK Corsair (`iCUESDK.x64_2019.dll`) estiver em `Native\`, ela acompanha o pacote x64 e entra no `SHA256SUMS.txt`. Com `publicar.bat x86`, gera `ResetExplode-x86.exe` sem apagar o
 x64 já gerado. No outro PC só é preciso instalar o
 PawnIO. Rode de novo após cada alteração no código.
 

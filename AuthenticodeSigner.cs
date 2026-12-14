@@ -1,4 +1,4 @@
-using System.Runtime.InteropServices;
+﻿using System.Runtime.InteropServices;
 using System.Security.Cryptography.X509Certificates;
 using System.Text.RegularExpressions;
 
@@ -68,6 +68,9 @@ internal static class AuthenticodeSigner
     {
         try
         {
+// SYSLIB0057: esta leitura é o caminho no .NET 8; a substituta
+            // (X509CertificateLoader) só existe no .NET 9+. Revisitar na
+            // decisão do destino do .NET 8.
 #pragma warning disable SYSLIB0057
             using var cert = X509Certificate.CreateFromSignedFile(path);
             using var cert2 = new X509Certificate2(cert);

@@ -97,4 +97,16 @@ public sealed class PrivacyTests
         Assert.Contains("ComDB", privacy);
         Assert.Contains(@"%LocalAppData%\Arduino15", privacy);
     }
+
+    [Fact]
+    public void Privacy_CobreLojasAbertasPeloPrograma()
+    {
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string privacy = File.ReadAllText(Path.Combine(raiz, "PRIVACY.md"));
+        Assert.Contains("ms-windows-store://", privacy);
+        Assert.Contains("steam://rungameid/", privacy);
+        string readme = File.ReadAllText(Path.Combine(raiz, "README.md"));
+        Assert.Contains("iCUESDK.x64_2019.dll", readme);
+        Assert.Contains("CORRIGIR", readme);
+    }
 }
