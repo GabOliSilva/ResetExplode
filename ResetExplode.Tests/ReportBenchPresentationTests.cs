@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -72,8 +72,13 @@ public sealed class ReportBenchPresentationTests
         Assert.Equal("App removido da inicialização.", StartupPresentation.RemoveResult("App"));
         Assert.Contains("não foi possível remover", StartupPresentation.RemoveFailed("App", "x"));
         Assert.Equal("App: falhou (x).", StartupPresentation.ToggleFailed("App", "x"));
-        var names = Enumerable.Range(1, 15).Select(i => $"App{i}").ToList();
+        var names = Enumerable.Range(1, 15)
+            .Select(i => new StartupBackup
+            {
+                Kind = "Run", Name = $"App{i}", Command = $"C:\\Apps\\App{i}.exe",
+            }).ToList();
         string restore = StartupPresentation.RestoreConfirm(names);
+        Assert.Contains("App1 — C:\\Apps\\App1.exe", restore);
         Assert.Contains("Devolver 15 programas", restore);
         Assert.Contains("… e mais 3", restore);
         Assert.DoesNotContain("App13", restore);
