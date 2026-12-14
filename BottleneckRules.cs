@@ -124,12 +124,31 @@ public sealed class BottleneckSession
         _samples.Add((s, s.Classify()));
     }
 
-    public IReadOnlyList<(Limiter Limiter, double Pct)> Distribution() =>
-        _samples.GroupBy(x => x.Limiter)
-                .Select(g => (g.Key, 100.0 * g.Count() / Math.Max(1, _samples.Count)))
-                .OrderByDescending(x => x.Item2).ToList();
+    /// <summary>Amostra com jogo de verdade: FPS finito e positivo.
+    /// Desktop/menu sem FPS não entra no diagnóstico da sessão.</summary>
+    private static bool HasGame(LoadSample s) =>
+        s.Fps is { } fps && double.IsFinite(fps) && fps > 0;
 
-    public Limiter? Main => _samples.Count == 0 ? null : Distribution()[0].Limiter;
+    private List<(LoadSample Sample, Limiter Limiter)> GameSamples =>
+        _samples.Where(x => HasGame(x.Sample)).ToList();
+
+    /// <summary>Amostras com FPS de jogo (o restante é desktop).</summary>
+    public int GameCount => _samples.Count(x => HasGame(x.Sample));
+    public bool SawGame => GameCount > 0;
+
+    // Distribuição, limitador principal e médias/maximos são só das
+    // amostras com jogo: 59 s de desktop + 1 s de jogo não podem gerar
+    // veredito dominado pelo desktop. As amostras brutas (Samples/CSV)
+    // continuam completas, segundo a segundo.
+    public IReadOnlyList<(Limiter Limiter, double Pct)> Distribution()
+    {
+        var game = GameSamples;
+        return game.GroupBy(x => x.Limiter)
+                .Select(g => (g.Key, 100.0 * g.Count() / Math.Max(1, game.Count)))
+                .OrderByDescending(x => x.Item2).ToList();
+    }
+
+    public Limiter? Main => GameCount == 0 ? null : Distribution()[0].Limiter;
 
     public double? AvgFps
     {
@@ -142,13 +161,13 @@ public sealed class BottleneckSession
 
     public double? Avg(Func<LoadSample, float?> sel)
     {
-        var v = _samples.Select(x => sel(x.Sample)).Where(x => x is { } f && float.IsFinite(f)).Select(x => (double)x!.Value).ToList();
+        var v = GameSamples.Select(x => sel(x.Sample)).Where(x => x is { } f && float.IsFinite(f)).Select(x => (double)x!.Value).ToList();
         return v.Count > 0 ? v.Average() : null;
     }
 
     public double? Max(Func<LoadSample, double?> sel)
     {
-        var v = _samples.Select(x => sel(x.Sample)).Where(x => x is { } d && double.IsFinite(d)).Select(x => x!.Value).ToList();
+        var v = GameSamples.Select(x => sel(x.Sample)).Where(x => x is { } d && double.IsFinite(d)).Select(x => x!.Value).ToList();
         return v.Count > 0 ? v.Max() : null;
     }
 }
