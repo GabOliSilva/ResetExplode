@@ -193,14 +193,14 @@ public static class StartupManager
         string path;
         if (cmd[0] == '"')
         {
-            int end = cmd.IndexOf('"', 1);
+            int end = cmd.IndexOf('"', 1, StringComparison.Ordinal);
             if (end <= 1) return null;
             path = cmd[1..end];
         }
         else
         {
             int exe = cmd.IndexOf(".exe", StringComparison.OrdinalIgnoreCase);
-            int sp = cmd.IndexOf(' ');
+            int sp = cmd.IndexOf(' ', StringComparison.Ordinal);
             path = exe > 0 ? cmd[..(exe + 4)] : sp > 0 ? cmd[..sp] : cmd;
         }
         if (Path.IsPathRooted(path)) return path;
