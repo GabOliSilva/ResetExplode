@@ -36,12 +36,23 @@ internal static class OcStabilityRules
         long memoryErrors,
         bool gpuBurnRunning, string? gpuBurnError,
         HardwareErrors? hardwareErrors,
-        bool ramAllocationFailed = false)
+        bool ramAllocationFailed = false,
+        TimeSpan cpuSensorMissing = default,
+        TimeSpan gpuSensorMissing = default)
     {
         if (cpu && cpuTemp >= CpuLimitC)
             return $"CPU chegou a {cpuTemp:0} °C (limite de segurança {CpuLimitC:0} °C)";
         if (gpu && gpuTemp >= GpuLimitC)
             return $"GPU chegou a {gpuTemp:0} °C (limite de segurança {GpuLimitC:0} °C)";
+        // Sensor que existia e sumiu além da carência (inclui leitura
+        // velha por atualização falhada): sem leitura não há como
+        // garantir o limite, e o veredito é inconclusivo, não estável.
+        if (cpu && cpuTemp == null && cpuSensorMissing >= StressRules.SensorMissingGrace)
+            return "o sensor de temperatura da CPU parou de responder; " +
+                   "o resultado é inconclusivo, não estável";
+        if (gpu && gpuTemp == null && gpuSensorMissing >= StressRules.SensorMissingGrace)
+            return "o sensor de temperatura da GPU parou de responder; " +
+                   "o resultado é inconclusivo, não estável";
         if (cpu && ramAllocationFailed)
             return "a RAM pedida não conseguiu alocar nenhum bloco; " +
                    "o resultado é inconclusivo, não estável";
