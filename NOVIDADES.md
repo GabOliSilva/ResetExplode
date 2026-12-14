@@ -23,6 +23,12 @@
   `SHA256SUMS.txt` e `sbom.spdx.json` são downloads separados da mesma
   release, para conferir o que você baixou.
 
+**Diagnóstico de desligamento mais completo**
+- O diagnóstico guiado agora diz também a categoria de quem acordou o
+  PC (botão, timer/tarefa, rede, dispositivo, tampa), sem expor nome de
+  dispositivo ou tarefa, e a comparação antes/depois do histórico
+  passou a incluir rede, disco e sessão de jogo de verdade.
+
 **Evidência de tela azul**
 - No diagnóstico guiado, o botão **EVIDÊNCIA DE TELA AZUL** verifica
   (somente leitura) se o Windows gravaria despejo de memória numa tela

@@ -1,26 +1,27 @@
 ﻿# Recomeço — fundação profissional
 
-> **Estado atual (2026-12-14):** entregas até o PR #451 integradas com CI
-> verde (build-test + smoke-publish); sem release publicada.
-> PRs #443–#451 (este checkpoint): apresentações sem NaN/infinito/
-> negativo (FiniteText); mensagem crua de exceção fora da tela e do
-> relatório, com valor rotulado sensível omitido no log; literal WQL
-> escapado e chave de classe do driver validada; foco preservado nos
-> botões de disco; ping cancelável com registro de falha de ICMP;
-> forense de suspensão/despertar (pareamento, corte após acordar,
-> suspensão sem despertar/interrompida, desligamento limpo 6006) e
-> integridade do relógio (Kernel-General 1, salto explicado pelo sono
-> não acusa, evento futuro contado); reconferência de documentos,
-> notas e SBOM contra a fonte do commit no job release/simulação;
-> salto de relógio na sessão de sensores e histórico sem instante
-> futuro; release da tag draft-first com digest/tamanho/estado dos
-> assets recebidos conferidos antes de publicar (latest idem ao final).
-> Próximas frentes: latest via candidato draft, atestação só de assets
-> recebidos entre preparar/finalizar, publicar.bat em staging com
-> rollback, fonte do despertar por categoria; pendências de Gabriel
-> seguem não bloqueantes (checks no PC, consentimento Linear,
-> segurança do repositório, termos dos drivers, destino do .NET 8,
-> primeira publicação manual).
+> **Estado atual (2026-12-14):** entregas até o PR #461 integradas com CI
+> verde (build-test + smoke-publish); sem release publicada (decisão de
+> Gabriel: fechar revisão final/checks e ele decide a primeira
+> publicação manual; drivers embutidos mantidos por ora com
+> manifesto/hashes/SBOM/avisos, .NET 8 mantido até depois da primeira
+> publicação, relato privado de vulnerabilidade ativado).
+> PRs #453–#461 (este checkpoint): comparador de histórico casando com
+> as chaves reais de rede/disco/jogo (antes nunca apareciam);
+> confirmação Sim/Não com padrão Não e diálogo com dono; data futura
+> fora do topo do histórico local e dos benches; CSV de sessão com data
+> extrema ignorado sem derrubar a comparação, frametime/passada RT
+> inválidos descartados e barra de CPU sem NaN; fonte do despertar por
+> categoria fechada sem texto bruto (linha do tempo e contexto);
+> latest via candidato draft com fases preparar/finalizar e atestação
+> só dos seis assets recebidos entre elas (NOTAS fora dos sujeitos);
+> foco preservado ao esconder o PARAR e em IsEnabled por expressão;
+> overlay/RAM sem valor implausível; página oficial só https e redação
+> do log com teto/timeout.
+> Próximas frentes: publicar.bat em staging com rollback/prova,
+> InstallBundledAsync com catch anunciado, BtnPlay com nome contextual,
+> revisão final pré-publicação; pendências de Gabriel não bloqueantes
+> (checks no PC, primeira publicação manual quando ele decidir).
 > Produto 77–79 (PRs #408, #410–#411): sessão de sensores v2 — clocks
 > CPU/GPU, ventoinha da GPU (rpm/comando), ventoinhas da placa-mãe sem
 > rótulo inventado e RAM no CSV/diário com leitura de arquivos v1;
