@@ -118,7 +118,7 @@ public sealed class FrameMonitor : IDisposable
     {
         var hwnd = GetForegroundWindow();
         if (hwnd == IntPtr.Zero) return null;
-        GetWindowThreadProcessId(hwnd, out uint pid);
+        _ = GetWindowThreadProcessId(hwnd, out uint pid);
         return pid == 0 || pid == Environment.ProcessId ? null : GetStats((int)pid);
     }
 
