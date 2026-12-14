@@ -45,7 +45,7 @@ internal static class SessionEpisodeAnalysis
         double? cpuTempMax = Max(lastFive.Select(s => Plausible(s.CpuTemperature, 0, 130)));
         double secondsHighLoad = SecondsAtLeast(lastFive, s => Plausible(s.GpuLoad, 0, 100), 90);
         double? slope = SlopePerMinute(lastFive, s => Plausible(s.GpuTemperature, 0, 130));
-        double? jump = LargestJump(ordered, s => Plausible(s.GpuPower, 0, 2000), TimeSpan.FromSeconds(10));
+        double? jump = LargestJump(lastFive, s => Plausible(s.GpuPower, 0, 2000), TimeSpan.FromSeconds(10));
         int gaps = 0;
         for (int i = 1; i < ordered.Count; i++)
             if (ordered[i].At - ordered[i - 1].At > TimeSpan.FromSeconds(3)) gaps++;
@@ -83,17 +83,34 @@ internal static class SessionEpisodeAnalysis
             hints.Add($"Indício: ventoinha da GPU a 0 rpm sob comando/carga por " +
                       $"cerca de {gpuFanStopped:0} s nos últimos 5 minutos — " +
                       "verificar se gira, poeira e conector, sem afirmar causa.");
+        // Header vazio lê 0 rpm a sessão inteira: só vira indício a
+        // ventoinha que já girou nesta sessão e depois parou (mesma
+        // regra do alerta ao vivo). Nunca girou = pode ser header vazio.
+        double BoardFanStoppedAfterSpinning(
+            Func<SensorSample, double?> select)
+        {
+            if (!ordered.Any(x => Plausible(select(x), 0, 30000) is > 0))
+                return 0;
+            return SecondsWhere(lastFive,
+                x => Plausible(select(x), 0, 30000) is 0);
+        }
         double boardFanStopped = Math.Max(
-            SecondsWhere(lastFive, s => Plausible(s.BoardFan1Rpm, 0, 30000) is 0),
-            SecondsWhere(lastFive, s => Plausible(s.BoardFan2Rpm, 0, 30000) is 0));
-        bool boardFanPresent = lastFive.Any(s =>
-            Plausible(s.BoardFan1Rpm, 0, 30000) != null
-            || Plausible(s.BoardFan2Rpm, 0, 30000) != null);
-        if (boardFanPresent && boardFanStopped >= 60)
-            hints.Add($"Indício: uma ventoinha da placa-mãe ficou a 0 rpm por " +
+            BoardFanStoppedAfterSpinning(s => s.BoardFan1Rpm),
+            BoardFanStoppedAfterSpinning(s => s.BoardFan2Rpm));
+        bool boardFanNeverSpun =
+            (ordered.Any(s => Plausible(s.BoardFan1Rpm, 0, 30000) != null)
+                && !ordered.Any(s => Plausible(s.BoardFan1Rpm, 0, 30000) is > 0))
+            || (ordered.Any(s => Plausible(s.BoardFan2Rpm, 0, 30000) != null)
+                && !ordered.Any(s => Plausible(s.BoardFan2Rpm, 0, 30000) is > 0));
+        if (boardFanStopped >= 60)
+            hints.Add($"Indício: uma ventoinha da placa-mãe que girava ficou a 0 rpm por " +
                       $"cerca de {boardFanStopped:0} s nos últimos 5 minutos — " +
                       "verificar qual é (CPU/exaustora), conector e poeira; " +
                       "o programa não sabe qual ventoinha é qual.");
+        else if (boardFanNeverSpun)
+            hints.Add("Uma ventoinha da placa-mãe nunca girou nesta sessão: " +
+                      "pode ser header vazio (sem ventoinha ligada) ou " +
+                      "ventoinha parada — conferir no gabinete antes de concluir.");
         double ramFull = SecondsAtLeast(lastFive,
             s => Plausible(s.RamLoadPct, 0, 100), 95);
         if (ramFull >= 60)
