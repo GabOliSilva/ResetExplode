@@ -250,7 +250,7 @@ public partial class MainWindow
             Filter = "Texto (*.txt)|*.txt",
             FileName = "resumo-episodio-reset-explode.txt",
         };
-        if (dlg.ShowDialog() != true) return;
+        if (dlg.ShowDialog(this) != true) return;
         _episodePackBusy = true;
         DisableKeepingFocus(BtnEpisodePack);
         // Snapshot antes da tarefa: a gravação pode seguir na UI e a

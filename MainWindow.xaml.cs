@@ -122,7 +122,7 @@ public partial class MainWindow : Window
         {
             // Contexto do relançamento elevado: só informa; nada é executado sozinho.
             if (_pendingAdminAction is { } pending && Privilege.IsElevated)
-                MessageBox.Show(
+                MessageBox.Show(this, 
                     $"O RESET EXPLODE reabriu como administrador para {Privilege.Describe(pending)}.\n\n" +
                     "Nenhuma alteração foi feita automaticamente: repita a ação para continuar.",
                     "RESET EXPLODE", MessageBoxButton.OK, MessageBoxImage.Information);
@@ -278,20 +278,20 @@ public partial class MainWindow : Window
         string why = SensorMonitor.Explain(p);
         if (p == SensorMonitor.CpuSensorProblem.NotElevated)
         {
-            var answer = MessageBox.Show(why + "\n\nReabrir agora como administrador? " +
+            var answer = MessageBox.Show(this, why + "\n\nReabrir agora como administrador? " +
                     "Se cancelar, o programa continua aberto e utilizável, só sem temperatura e consumo da CPU.",
-                "RESET EXPLODE", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                "RESET EXPLODE", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
             if (answer == MessageBoxResult.Yes)
             {
                 if (Privilege.TryRelaunchElevated(AdminAction.ReadCpuSensors)) Close();
-                else MessageBox.Show("Elevação cancelada. O programa continua aberto, sem os sensores internos da CPU.",
+                else MessageBox.Show(this, "Elevação cancelada. O programa continua aberto, sem os sensores internos da CPU.",
                     "RESET EXPLODE", MessageBoxButton.OK, MessageBoxImage.Information);
             }
             return;
         }
         if (p != SensorMonitor.CpuSensorProblem.PawnIOMissing)
         {
-            MessageBox.Show(why, "RESET EXPLODE", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(this, why, "RESET EXPLODE", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
@@ -300,16 +300,16 @@ public partial class MainWindow : Window
                                                @"Microsoft\WindowsApps\winget.exe");
         if (!System.IO.File.Exists(winget))
         {
-            MessageBox.Show(why + "\n\nO instalador de pacotes do Windows (winget) não foi encontrado neste PC. " +
+            MessageBox.Show(this, why + "\n\nO instalador de pacotes do Windows (winget) não foi encontrado neste PC. " +
                             "Atualize o \"Instalador de Aplicativo\" pela Microsoft Store e use o botão de novo, " +
                             "ou instale o PawnIO (autor: namazso) manualmente.",
                             "RESET EXPLODE", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
-        var r = MessageBox.Show(why + "\n\nInstalar o PawnIO agora? Vai abrir uma janela com o instalador do Windows (winget). " +
+        var r = MessageBox.Show(this, why + "\n\nInstalar o PawnIO agora? Vai abrir uma janela com o instalador do Windows (winget). " +
                                 "Quando terminar, feche o RESET EXPLODE e abra de novo.",
-                                "RESET EXPLODE", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                                "RESET EXPLODE", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
         if (r != MessageBoxResult.Yes) return;
         // cmd e winget por caminho absoluto: nome nu acharia executável
         // plantado na pasta do app antes do System32/WindowsApps.
@@ -1171,8 +1171,8 @@ public partial class MainWindow : Window
     private async void BtnOptimize_Click(object sender, RoutedEventArgs e)
     {
         var toClose = _apps.Where(a => a.Selected).ToList();
-        var r = MessageBox.Show(OptimizePresentation.ConfirmText(toClose.Select(a => a.Title)),
-                                "RESET OTIMIZA", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        var r = MessageBox.Show(this, OptimizePresentation.ConfirmText(toClose.Select(a => a.Title)),
+                                "RESET OTIMIZA", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
         if (r != MessageBoxResult.Yes) return;
 
         DisableKeepingFocus(BtnOptimize);
@@ -1321,16 +1321,16 @@ public partial class MainWindow : Window
     private bool RequireAdmin(AdminAction action)
     {
         if (Privilege.Decide(Privilege.IsElevated) == ElevationDecision.Allowed) return true;
-        MessageBoxResult answer = MessageBox.Show(
+        MessageBoxResult answer = MessageBox.Show(this, 
             $"Para {Privilege.Describe(action)} são necessários privilégios de administrador.\n\n" +
             "O RESET EXPLODE normalmente roda sem elevação. Reabrir agora como administrador? " +
             "Nenhuma alteração será feita automaticamente: você repete a ação depois de reabrir.",
-            "RESET EXPLODE", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            "RESET EXPLODE", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
         if (answer == MessageBoxResult.Yes)
         {
             if (Privilege.TryRelaunchElevated(action)) Close();
             else
-                MessageBox.Show("Elevação cancelada. Nenhuma alteração foi feita.", "RESET EXPLODE",
+                MessageBox.Show(this, "Elevação cancelada. Nenhuma alteração foi feita.", "RESET EXPLODE",
                                 MessageBoxButton.OK, MessageBoxImage.Information);
         }
         return false;
@@ -1341,9 +1341,9 @@ public partial class MainWindow : Window
         var sel = _usb.Where(d => d.Selected && !d.Present).ToList();
         if (sel.Count == 0) { UsbResult.Text = "Nenhum registro selecionado."; AnnounceImmediate(UsbResult.Text); return; }
         if (!RequireAdmin(AdminAction.RemoveUsbGhosts)) return;
-        var r = MessageBox.Show(
+        var r = MessageBox.Show(this, 
             UsbPresentation.RemoveConfirm(sel.Select(d => (d.Name, d.Port, d.Class)).ToList()),
-            "RESET MAKER", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            "RESET MAKER", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
         if (r != MessageBoxResult.Yes) return;
 
         DisableKeepingFocus(BtnUsbRemove);
@@ -1366,8 +1366,8 @@ public partial class MainWindow : Window
         var (reserved, inUse) = UsbCleaner.ComStatus();
         var freed = UsbPresentation.FreedNumbers(reserved, inUse);
         if (freed.Count == 0) { UsbResult.Text = "Nenhum número COM preso: todos os reservados estão em uso."; AnnounceTerminal(UsbResult.Text); return; }
-        var r = MessageBox.Show(UsbPresentation.FreeComConfirm(freed, inUse),
-                                "RESET MAKER", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        var r = MessageBox.Show(this, UsbPresentation.FreeComConfirm(freed, inUse),
+                                "RESET MAKER", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
         if (r != MessageBoxResult.Yes) return;
         try
         {
@@ -1401,13 +1401,13 @@ public partial class MainWindow : Window
         if (_tweakBusy) { AnnounceImmediate("Aguarde o ajuste anterior terminar."); return; }
         if (_settings.TweakBackup.Count == 0)
         {
-            MessageBox.Show("Nenhum ajuste foi alterado pelo RESET EXPLODE ainda.", "RESET OTIMIZA",
+            MessageBox.Show(this, "Nenhum ajuste foi alterado pelo RESET EXPLODE ainda.", "RESET OTIMIZA",
                             MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
         if (WindowsTweaks.RestoreNeedsAdmin(_tweaks, _settings) && !RequireAdmin(AdminAction.RestoreTweaks)) return;
-        var r = MessageBox.Show("Voltar todos os ajustes do Windows para como estavam antes do RESET EXPLODE alterá-los?",
-                                "RESET OTIMIZA", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        var r = MessageBox.Show(this, "Voltar todos os ajustes do Windows para como estavam antes do RESET EXPLODE alterá-los?",
+                                "RESET OTIMIZA", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
         if (r != MessageBoxResult.Yes) return;
         bool restart = _tweaks.Any(t => t.NeedsRestart && _settings.TweakBackup.ContainsKey(t.Id));
         _tweakBusy = true;
@@ -1420,7 +1420,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             AppLog.Warn("otimizacao", "Falha ao restaurar ajustes do Windows.", ex);
-            MessageBox.Show($"Falhou: {ex.Message}", "RESET OTIMIZA",
+            MessageBox.Show(this, $"Falhou: {ex.Message}", "RESET OTIMIZA",
                             MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
@@ -1441,10 +1441,10 @@ public partial class MainWindow : Window
             _tweaks[i].Status = result.FullSuccess ? "Restaurado." : "Verifique a restauração.";
         }
         if (!result.FullSuccess)
-            MessageBox.Show("Nem todos os ajustes puderam ser restaurados. O backup foi preservado.\n\n" +
+            MessageBox.Show(this, "Nem todos os ajustes puderam ser restaurados. O backup foi preservado.\n\n" +
                             string.Join("\n", result.Failed),
                             "RESET OTIMIZA", MessageBoxButton.OK, MessageBoxImage.Warning);
-        if (restart) MessageBox.Show("Alguns ajustes só voltam ao original depois de reiniciar o PC.", "RESET OTIMIZA");
+        if (restart) MessageBox.Show(this, "Alguns ajustes só voltam ao original depois de reiniciar o PC.", "RESET OTIMIZA");
     }
 
     // ---------------- RESET BENCH: benchmarks de jogo ----------------
@@ -2032,15 +2032,15 @@ public partial class MainWindow : Window
         double minutes = input.Minutes;
         if ((cpu || ram) && _monitor.CpuTemperature == null)
         {
-            var r = MessageBox.Show(
+            var r = MessageBox.Show(this, 
                 StressPresentation.NoCpuSensorWarning(SensorMonitor.IsPawnIOInstalled),
-                "RESET EXPLODE", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                "RESET EXPLODE", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
             if (r != MessageBoxResult.Yes) return;
         }
         if (gpu && MainGpuTemp() == null)
         {
-            var r = MessageBox.Show(StressPresentation.NoGpuSensorWarning(),
-                                    "RESET EXPLODE", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+            var r = MessageBox.Show(this, StressPresentation.NoGpuSensorWarning(),
+                                    "RESET EXPLODE", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
             if (r != MessageBoxResult.Yes) return;
         }
 

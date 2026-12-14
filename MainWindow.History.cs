@@ -121,7 +121,7 @@ public partial class MainWindow
             "Eventos locais existentes vencem duplicados. O histórico mantém " +
             "no máximo 1.000 eventos, os mais recentes.",
             "RESET EXPLODE · Importar histórico",
-            MessageBoxButton.YesNo, MessageBoxImage.Question);
+            MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
         if (confirm != MessageBoxResult.Yes) return;
 
         if (!History.ApplyImportSafe(preview, out var result, out string applyError) ||
@@ -254,7 +254,7 @@ public partial class MainWindow
             "A chave da API, backups, jogos manuais, executáveis, programas auxiliares " +
             "e argumentos extras locais serão preservados.",
             "RESET EXPLODE · Importar preferências",
-            MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
+            MessageBoxButton.YesNoCancel, MessageBoxImage.Question, MessageBoxResult.Cancel);
         if (choice == MessageBoxResult.Cancel) return;
 
         Action undo = parsed.ApplyTo(_settings, replaceProfiles: choice == MessageBoxResult.No);
@@ -307,7 +307,7 @@ public partial class MainWindow
         var confirm = MessageBox.Show(this,
             "Apagar todo o histórico local e as recomendações derivadas dele? " +
             "Isso não apaga configurações nem relatórios já exportados, e não pode ser desfeito.",
-            "RESET EXPLODE · Limpar histórico", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+            "RESET EXPLODE · Limpar histórico", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
         if (confirm != MessageBoxResult.Yes) return;
         bool ok = History.ClearSafe();
         RefreshHistory();

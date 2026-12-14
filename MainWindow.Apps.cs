@@ -59,8 +59,8 @@ public partial class MainWindow
         if (sel.Count == 0) { AppsStatus.Text = AppsSelectionRules.NoneSelectedText; AnnounceImmediate(AppsStatus.Text); return; }
         if (AppsSelectionRules.HasCompressorConflict(sel.Select(a => a.WingetId)))
         {
-            var r = MessageBox.Show(AppsSelectionRules.CompressorConflictText, "Instalar apps",
-                                    MessageBoxButton.YesNo, MessageBoxImage.Question);
+            var r = MessageBox.Show(this, AppsSelectionRules.CompressorConflictText, "Instalar apps",
+                                    MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
             if (r != MessageBoxResult.Yes) return;
         }
 
