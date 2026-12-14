@@ -2226,7 +2226,9 @@ public partial class MainWindow : Window
     private void SetStatus(string text, bool alert)
     {
         StStatus.Text = text;
-        StatusCard.Background = alert ? Fg : Card;
+        // Sem alerta: vidro do estilo; alerta: cartão invertido.
+        if (alert) StatusCard.Background = Fg;
+        else StatusCard.ClearValue(Border.BackgroundProperty);
         StStatus.Foreground = alert ? Ink : Fg;
         StStatusLabel.Foreground = alert ? Ink : Muted;
     }
