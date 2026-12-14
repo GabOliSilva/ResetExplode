@@ -105,7 +105,8 @@ public static class GpuInfoCollector
         id.Add("Arquitetura", spec?.Arch ?? "—");
         id.Add("Revisão", rev.Length > 0 ? rev : "—");
         id.Add("Fabricante da placa", subVen.Length > 0 ? GpuSpecDb.SubvendorName(subVen) : "—");
-        id.Add("Device ID", $"{ven} {dev} · {subVen} {subDev}".Trim(' ', '·'));
+        string deviceId = $"{ven} {dev} · {subVen} {subDev}".Trim(' ', '·');
+        id.Add("Device ID", deviceId.Length > 0 ? deviceId : "—");
         id.Add("Processo", spec?.Process ?? "—");
         id.Add("Área do die", spec != null ? $"{spec.DieMm2} mm²" : "—");
         id.Add("Transistores", spec != null ? $"{spec.TransistorsBi:0.#} bilhões" : "—");
@@ -168,13 +169,13 @@ public static class GpuInfoCollector
 
         uint? bus = h != IntPtr.Zero ? Nvml.BusWidth(h) : null;
         uint? memClock = h != IntPtr.Zero ? Nvml.MaxClock(h, Nvml.ClockMem) : null;
-        if (bus is uint b) mem.Add("Barramento", $"{b} bits");
-        if (memClock is uint mc)
+        if (bus is uint b && b > 0) mem.Add("Barramento", $"{b} bits");
+        if (memClock is uint mc && mc > 0)
         {
             // A NVML reporta metade da taxa efetiva (GDDR6/6X/7): 14001 MHz → 28 Gbps.
             double gbps = EffectiveGbps(mc);
             mem.Add("Clock da memória", $"{mc} MHz ({gbps:0.0} Gbps efetivos)");
-            if (bus is uint bw) mem.Add("Largura de banda", $"{MemoryBandwidthGBs(mc, bw):0.0} GB/s");
+            if (bus is uint bw && bw > 0) mem.Add("Largura de banda", $"{MemoryBandwidthGBs(mc, bw):0.0} GB/s");
         }
         if (h != IntPtr.Zero && Nvml.Bar1(h) is Nvml.Memory bar)
             mem.Add("Resizable BAR", bar.Total > 256UL * 1024 * 1024 ? $"Ativado (BAR1 {Bytes(bar.Total)})" : "Desativado");
@@ -188,8 +189,8 @@ public static class GpuInfoCollector
         }
         if (h != IntPtr.Zero)
         {
-            if (Nvml.MaxClock(h, Nvml.ClockGraphics) is uint g) clk.Add("Máximo (curva V/F)", $"{g} MHz");
-            if (Nvml.MaxClock(h, Nvml.ClockVideo) is uint v) clk.Add("Video engine máx.", $"{v} MHz");
+            if (Nvml.MaxClock(h, Nvml.ClockGraphics) is uint g && g > 0) clk.Add("Máximo (curva V/F)", $"{g} MHz");
+            if (Nvml.MaxClock(h, Nvml.ClockVideo) is uint v && v > 0) clk.Add("Video engine máx.", $"{v} MHz");
         }
         if (clk.Children.Count == 0) clk.Add("Sem dados", "—");
 
@@ -213,8 +214,8 @@ public static class GpuInfoCollector
             if (spec?.TdpW > 0) pwr.Add("TDP (referência)", $"{spec.TdpW} W");
             if (h != IntPtr.Zero)
             {
-                if (Nvml.PowerLimitMw(h) is uint lim) pwr.Add("Limite atual", $"{lim / 1000.0:0} W");
-                if (Nvml.PowerDefaultMw(h) is uint def) pwr.Add("Limite padrão da placa", $"{def / 1000.0:0} W");
+                if (Nvml.PowerLimitMw(h) is uint lim && lim > 0) pwr.Add("Limite atual", $"{lim / 1000.0:0} W");
+                if (Nvml.PowerDefaultMw(h) is uint def && def > 0) pwr.Add("Limite padrão da placa", $"{def / 1000.0:0} W");
                 if (Nvml.PowerConstraintsMw(h) is { } pc) pwr.Add("Faixa ajustável", $"{pc.Min / 1000.0:0} – {pc.Max / 1000.0:0} W");
             }
         }
