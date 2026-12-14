@@ -178,6 +178,22 @@ public sealed class AccessibilityTests
     }
 
     [Fact]
+    public void TitulosDePaginaEMarcoDeNavegacao_SaoDeclarados()
+    {
+        // H1 visual sem HeadingLevel é invisível para navegação por
+        // títulos; a barra lateral sem marco não é achada por marcos.
+        XDocument theme = Load("Theme.xaml");
+        XElement h1 = theme.Descendants(Xaml + "Style")
+            .Single(e => (string?)e.Attribute(X + "Key") == "H1");
+        Assert.Contains(h1.Elements(Xaml + "Setter"), e =>
+            (string?)e.Attribute("Property") == "AutomationProperties.HeadingLevel"
+            && (string?)e.Attribute("Value") == "Level1");
+        XElement sidebar = ByName(Load("MainWindow.xaml"), "Sidebar");
+        Assert.Equal("Navigation", (string?)sidebar.Attribute("AutomationProperties.LandmarkType"));
+        Assert.Equal("Navegação principal", AccessibleName(sidebar));
+    }
+
+    [Fact]
     public void BarrasDeProgresso_SaoConsultaveisComNomeEPercentual()
     {
         XDocument main = Load("MainWindow.xaml");
