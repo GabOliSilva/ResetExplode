@@ -35,8 +35,11 @@ internal static class OverlayLines
     internal static List<OverlayLine> Build(IReadOnlySet<string> show, OverlaySnapshot s)
     {
         var lines = new List<OverlayLine>();
-        string T(float? v) => v is float x ? $"{x:0} °C" : "—";
-        string P(double? v) => v is double x ? $"{x:0}%" : "—";
+        // Não finito é ausência, igual a nulo: nunca "NaN °C" na tela.
+        static float? F(float? v) => v is float x && float.IsFinite(x) ? x : null;
+        static double? D(double? v) => v is double x && double.IsFinite(x) ? x : null;
+        string T(float? v) => F(v) is float x ? $"{x:0} °C" : "—";
+        string P(double? v) => D(v) is double x ? $"{x:0}%" : "—";
         void Line(string label, List<string> parts)
         {
             if (parts.Count > 0) lines.Add(new OverlayLine(label, string.Join("  ", parts)));
@@ -48,32 +51,32 @@ internal static class OverlayLines
         if (show.Contains("gpu_hotspot")) gpu.Add("HS " + T(s.GpuHotspot));
         if (show.Contains("gpu_clock")) gpu.Add(s.GpuClockMhz is uint c ? $"{c} MHz" : "— MHz");
         if (show.Contains("gpu_memclock")) gpu.Add(s.GpuMemClockMhz is uint mc ? $"mem {mc} MHz" : "mem —");
-        if (show.Contains("gpu_power")) gpu.Add(s.GpuPowerW is float w ? $"{w:0} W" : "— W");
-        if (show.Contains("gpu_volt")) gpu.Add(s.GpuVoltage is float v ? $"{v:0.000} V" : "— V");
+        if (show.Contains("gpu_power")) gpu.Add(F(s.GpuPowerW) is float w ? $"{w:0} W" : "— W");
+        if (show.Contains("gpu_volt")) gpu.Add(F(s.GpuVoltage) is float v ? $"{v:0.000} V" : "— V");
         if (show.Contains("gpu_fan"))
-            gpu.Add(s.GpuFanRpm is float rpm && rpm > 0 ? $"{rpm:0} RPM"
-                  : s.GpuFanPct is float pct ? $"fan {pct:0}%" : "fan —");
+            gpu.Add(F(s.GpuFanRpm) is float rpm && rpm > 0 ? $"{rpm:0} RPM"
+                  : F(s.GpuFanPct) is float pct ? $"fan {pct:0}%" : "fan —");
         if (show.Contains("gpu_perfcap") && s.GpuPerfCap is { Length: > 0 } cap) gpu.Add(cap);
         Line("GPU", gpu);
 
         var vram = new List<string>();
-        if (show.Contains("vram_used")) vram.Add(s.VramUsedGb is double used ? $"{used:0.0} GB" : "—");
+        if (show.Contains("vram_used")) vram.Add(D(s.VramUsedGb) is double used && used >= 0 ? $"{used:0.0} GB" : "—");
         if (show.Contains("vram_pct")) vram.Add(P(s.VramPct));
         if (show.Contains("vram_temp")) vram.Add(T(s.VramTemp));
         Line("VRAM", vram);
 
         var cpu = new List<string>();
         if (show.Contains("cpu_load")) cpu.Add(P(s.CpuTotal));
-        if (show.Contains("cpu_maxcore")) cpu.Add(s.CpuMaxCore is float mx ? $"núcleo {mx:0}%" : "núcleo —");
+        if (show.Contains("cpu_maxcore")) cpu.Add(F(s.CpuMaxCore) is float mx ? $"núcleo {mx:0}%" : "núcleo —");
         if (show.Contains("cpu_temp")) cpu.Add(T(s.CpuTemp));
-        if (show.Contains("cpu_clock")) cpu.Add(s.CpuClockAvgMhz is float ca ? $"{ca / 1000:0.00} GHz" : "— GHz");
-        if (show.Contains("cpu_clockmax")) cpu.Add(s.CpuClockMaxMhz is float cm ? $"pico {cm / 1000:0.00} GHz" : "pico —");
+        if (show.Contains("cpu_clock")) cpu.Add(F(s.CpuClockAvgMhz) is float ca && ca > 0 ? $"{ca / 1000:0.00} GHz" : "— GHz");
+        if (show.Contains("cpu_clockmax")) cpu.Add(F(s.CpuClockMaxMhz) is float cm && cm > 0 ? $"pico {cm / 1000:0.00} GHz" : "pico —");
         // 0 = sem leitura (precisa de administrador)
-        if (show.Contains("cpu_power")) cpu.Add(s.CpuPowerW is float cw && cw > 0 ? $"{cw:0} W" : "— W");
+        if (show.Contains("cpu_power")) cpu.Add(F(s.CpuPowerW) is float cw && cw > 0 ? $"{cw:0} W" : "— W");
         Line("CPU", cpu);
 
         var ram = new List<string>();
-        if (show.Contains("ram_used")) ram.Add(s.RamUsedGb is double ru ? $"{ru:0.0} GB" : "—");
+        if (show.Contains("ram_used")) ram.Add(D(s.RamUsedGb) is double ru && ru >= 0 ? $"{ru:0.0} GB" : "—");
         if (show.Contains("ram_pct")) ram.Add(P(s.RamPct));
         Line("RAM", ram);
 
