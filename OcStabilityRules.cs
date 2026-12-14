@@ -1,4 +1,4 @@
-namespace ResetExplode;
+﻿namespace ResetExplode;
 
 /// <summary>
 /// Regras puras de falha do verificador de estabilidade de overclock, na
@@ -35,12 +35,16 @@ internal static class OcStabilityRules
         float? cpuTemp, float? gpuTemp,
         long memoryErrors,
         bool gpuBurnRunning, string? gpuBurnError,
-        HardwareErrors? hardwareErrors)
+        HardwareErrors? hardwareErrors,
+        bool ramAllocationFailed = false)
     {
         if (cpu && cpuTemp >= CpuLimitC)
             return $"CPU chegou a {cpuTemp:0} °C (limite de segurança {CpuLimitC:0} °C)";
         if (gpu && gpuTemp >= GpuLimitC)
             return $"GPU chegou a {gpuTemp:0} °C (limite de segurança {GpuLimitC:0} °C)";
+        if (cpu && ramAllocationFailed)
+            return "a RAM pedida não conseguiu alocar nenhum bloco; " +
+                   "o resultado é inconclusivo, não estável";
         if (cpu && memoryErrors > 0)
             return $"{memoryErrors} erros de memória (RAM/EXPO instável)";
         if (gpu && !gpuBurnRunning)

@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -514,7 +514,8 @@ public partial class MainWindow
                         ? OcCheck.ErrorsSince(start) : null;
                     fail = OcStabilityRules.EvaluateFailure(
                         cpu, gpu, cpuTemperature, num, stress.MemoryErrors,
-                        burn.Running, burn.Error, hardwareErrors);
+                        burn.Running, burn.Error, hardwareErrors,
+                        stress.RamAllocationFailed);
                     if (fail != null) break;
                 }
             }

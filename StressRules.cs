@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 
 namespace ResetExplode;
 
@@ -37,15 +37,36 @@ internal static class StressRules
     /// Motivo para parar agora, ou null para continuar. A ordem importa:
     /// temperatura da CPU, temperatura da GPU, erros de memória, GPU parada, tempo.
     /// </summary>
+    /// <summary>Segundos sem leitura de um sensor que existia no início
+    /// antes de abortar: supervisão perdida não é teste seguro.</summary>
+    internal const int SensorMissingGraceTicks = 5;
+
     internal static string? StopReason(bool cpuRunning, float? cpuTemp, double cpuLimit,
                                        bool gpuRunning, float? gpuTemp, double gpuLimit,
                                        long memoryErrors, bool burnRunning, string? burnError,
-                                       TimeSpan duration, TimeSpan elapsed)
+                                       TimeSpan duration, TimeSpan elapsed,
+                                       int cpuSensorMissingTicks = 0,
+                                       int gpuSensorMissingTicks = 0,
+                                       bool ramAllocationFailed = false)
     {
         if (cpuRunning && cpuTemp >= cpuLimit)
             return $"ABORTADO: CPU a {cpuTemp:0.#} °C atingiu o limite de {cpuLimit:0} °C";
         if (gpuRunning && gpuTemp >= gpuLimit)
             return $"ABORTADO: GPU a {gpuTemp:0.#} °C atingiu o limite de {gpuLimit:0} °C";
+        // Sensor que existia no início e sumiu além da carência: sem
+        // leitura não há como garantir o limite térmico. Quem começou
+        // sem sensor confirmou o aviso e não entra aqui (ticks ficam 0).
+        if (cpuRunning && cpuTemp == null &&
+            cpuSensorMissingTicks >= SensorMissingGraceTicks)
+            return "ABORTADO: sensor de temperatura da CPU parou de responder; " +
+                   "sem leitura não é seguro continuar";
+        if (gpuRunning && gpuTemp == null &&
+            gpuSensorMissingTicks >= SensorMissingGraceTicks)
+            return "ABORTADO: sensor de temperatura da GPU parou de responder; " +
+                   "sem leitura não é seguro continuar";
+        if (ramAllocationFailed)
+            return "ABORTADO: a RAM pedida não conseguiu alocar nenhum bloco; " +
+                   "o teste de memória não rodou";
         if (memoryErrors > 0)
             return $"ABORTADO: {memoryErrors} erros de memória detectados";
         if (gpuRunning && !burnRunning)

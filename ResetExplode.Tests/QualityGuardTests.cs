@@ -272,9 +272,14 @@ public sealed class QualityGuardTests
         string raiz = GuardasContencaoTests.RaizPublica();
         Assert.Contains("allJoined &= t.Join(2000)",
             File.ReadAllText(Path.Combine(raiz, "StressTester.cs")));
-        Assert.Contains("if (_thread.Join(3000)) _thread = null;",
+        Assert.Contains("if (_thread.Join(3000)) { _thread = null; return true; }",
             File.ReadAllText(Path.Combine(raiz, "GpuBurn.cs")));
         string janela = File.ReadAllText(Path.Combine(raiz, "MainWindow.xaml.cs"));
+        // "Parado" só depois de confirmar o encerramento: retorno do
+        // Stop consumido e estado pendente tentado de novo no tick.
+        Assert.Contains("bool cpuStopped = _stress.Stop();", janela);
+        Assert.Contains("gpuStopped = _burn.Stop();", janela);
+        Assert.Contains("_stressStopPendingReason", janela);
         Assert.Contains("generation != _drivesGeneration", janela);
         Assert.Contains("if (_batteryBusy) return;", janela);
     }

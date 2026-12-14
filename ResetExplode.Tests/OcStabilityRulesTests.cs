@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -35,6 +35,18 @@ public sealed class OcStabilityRulesTests
     {
         Assert.Null(Eval(cpu: false, cpuTemp: 110, memoryErrors: 5));
         Assert.Null(Eval(gpu: false, gpuTemp: 110, burnRunning: false, burnError: "x"));
+    }
+
+    [Fact]
+    public void RamQueNaoAlocou_InconclusivoNuncaEstavel()
+    {
+        Assert.Contains("inconclusivo",
+            OcStabilityRules.EvaluateFailure(true, false, 70, null, 0,
+                true, null, null, ramAllocationFailed: true));
+        Assert.Null(OcStabilityRules.EvaluateFailure(true, false, 70, null, 0,
+            true, null, null, ramAllocationFailed: false));
+        Assert.Null(OcStabilityRules.EvaluateFailure(false, false, 70, null, 0,
+            true, null, null, ramAllocationFailed: true));
     }
 
     [Fact]

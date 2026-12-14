@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -68,6 +68,41 @@ public sealed class StressRulesTests
         Assert.Null(Stop(gpuRunning: false, gpuTemp: 120));
         Assert.Null(Stop(durationMin: 0, elapsedMin: 999)); // sem limite de tempo
         Assert.Null(Stop(durationMin: 10, elapsedMin: 9.9));
+    }
+
+    [Fact]
+    public void StopReason_SensorQueSumiuAlemDaCarenciaAborta()
+    {
+        // Dentro da carência continua; no limite aborta (CPU e GPU).
+        Assert.Null(StressRules.StopReason(true, null, 90, false, null, 85, 0,
+            true, null, TimeSpan.Zero, TimeSpan.FromMinutes(1),
+            cpuSensorMissingTicks: StressRules.SensorMissingGraceTicks - 1));
+        Assert.Contains("sensor de temperatura da CPU",
+            StressRules.StopReason(true, null, 90, false, null, 85, 0,
+                true, null, TimeSpan.Zero, TimeSpan.FromMinutes(1),
+                cpuSensorMissingTicks: StressRules.SensorMissingGraceTicks));
+        Assert.Contains("sensor de temperatura da GPU",
+            StressRules.StopReason(false, null, 90, true, null, 85, 0,
+                true, null, TimeSpan.Zero, TimeSpan.FromMinutes(1),
+                gpuSensorMissingTicks: StressRules.SensorMissingGraceTicks));
+        // Leitura presente zera o problema mesmo com ticks antigos, e
+        // quem começou sem sensor (ticks 0) não é abortado por isso.
+        Assert.Null(StressRules.StopReason(true, 70, 90, false, null, 85, 0,
+            true, null, TimeSpan.Zero, TimeSpan.FromMinutes(1),
+            cpuSensorMissingTicks: 99));
+        Assert.Null(Stop(cpuTemp: null));
+    }
+
+    [Fact]
+    public void StopReason_RamQueNaoAlocouAborta()
+    {
+        Assert.Contains("não conseguiu alocar",
+            StressRules.StopReason(true, 70, 90, false, null, 85, 0,
+                true, null, TimeSpan.Zero, TimeSpan.FromMinutes(1),
+                ramAllocationFailed: true));
+        Assert.Null(StressRules.StopReason(true, 70, 90, false, null, 85, 0,
+            true, null, TimeSpan.Zero, TimeSpan.FromMinutes(1),
+            ramAllocationFailed: false));
     }
 
     [Fact]

@@ -15,6 +15,19 @@ public sealed class StressTester : IDisposable
     public long MemoryErrors => Interlocked.Read(ref _memErrors);
     public long MemoryPasses => Interlocked.Read(ref _memPasses);
     public long MemoryAllocatedBytes { get; private set; }
+    /// <summary>Bytes de RAM pedidos na alocação (0 = RAM não pedida).</summary>
+    public long MemoryRequestedBytes { get; private set; }
+    private volatile bool _ramAllocationDone;
+    /// <summary>Alocação da RAM terminou (com ou sem sucesso).</summary>
+    public bool RamAllocationDone => _ramAllocationDone;
+    /// <summary>RAM pedida, alocação terminada e nenhum bloco: o teste
+    /// de memória não rodou e nenhum veredito pode sair dele.</summary>
+    public bool RamAllocationFailed =>
+        MemoryRequestedBytes > 0 && _ramAllocationDone && MemoryAllocatedBytes == 0;
+    /// <summary>Alocou menos que o pedido (segue testando o que coube).</summary>
+    public bool RamAllocationPartial =>
+        MemoryRequestedBytes > 0 && _ramAllocationDone &&
+        MemoryAllocatedBytes > 0 && MemoryAllocatedBytes < MemoryRequestedBytes;
 
     /// <param name="cpu">Carga em todos os processadores lógicos.</param>
     /// <param name="ram">Aloca uma fração da RAM livre e grava/verifica padrões continuamente.</param>
@@ -27,6 +40,8 @@ public sealed class StressTester : IDisposable
         Interlocked.Exchange(ref _memErrors, 0);
         Interlocked.Exchange(ref _memPasses, 0);
         MemoryAllocatedBytes = 0;
+        MemoryRequestedBytes = 0;
+        _ramAllocationDone = false;
 
         int cpuThreads = CpuThreadCount(cpu, ram, Environment.ProcessorCount);
 
@@ -40,14 +55,17 @@ public sealed class StressTester : IDisposable
         if (ram)
         {
             long bytes = RamBytes(FreePhysicalMemory(), ramFraction, Environment.Is64BitProcess);
-            MemoryAllocatedBytes = bytes;
+            MemoryRequestedBytes = bytes;
             StartThread(() => RamWorker(bytes, token), "Stress RAM");
         }
     }
 
-    public void Stop()
+    /// <summary>True só quando todas as threads encerraram. False =
+    /// ainda parando: quem chama não pode declarar "parado" nem
+    /// liberar um novo teste; tente de novo no próximo tick.</summary>
+    public bool Stop()
     {
-        if (_cts == null) return;
+        if (_cts == null) return true;
         _cts.Cancel();
         bool allJoined = true;
         foreach (var t in _threads) allJoined &= t.Join(2000);
@@ -56,12 +74,13 @@ public sealed class StressTester : IDisposable
             // Thread viva com handle perdido rodaria em paralelo com o
             // próximo Start: mantém o estado "parando" e recusa reiniciar.
             AppLog.Warn("stress", "Threads de stress não encerraram no prazo; aguardando antes de liberar.");
-            return;
+            return false;
         }
         _threads.Clear();
         _cts.Dispose();
         _cts = null;
         GC.Collect();
+        return true;
     }
 
     public void Dispose() => Stop();
@@ -116,9 +135,13 @@ public sealed class StressTester : IDisposable
             }
             catch (OutOfMemoryException)
             {
-                // Segue com o que conseguiu alocar.
+                // Segue com o que conseguiu alocar, mas registra: parcial
+                // ou vazio muda o que o veredito pode afirmar.
+                AppLog.Warn("stress",
+                    $"RAM do stress alocou {allocated} de {totalBytes} bytes pedidos.");
             }
             MemoryAllocatedBytes = allocated;
+            _ramAllocationDone = true;
             if (chunks.Count == 0) return;
 
             ulong pass = 0;
