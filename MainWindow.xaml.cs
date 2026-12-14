@@ -894,7 +894,10 @@ public partial class MainWindow : Window
             BnLiveGame.Text = BottleneckPresentation.LiveGameText(
                 frames?.ProcessName, frames?.Fps, frames?.Low1Fps, CultureInfo.CurrentCulture);
             bool alert = frames != null && BottleneckPresentation.IsAlert(lim);
-            BnLiveCard.Background = alert ? Fg : Card;
+            // Sem alerta, limpa o fundo local para o vidro do estilo
+            // voltar; com alerta, cartão invertido como antes.
+            if (alert) BnLiveCard.Background = Fg;
+            else BnLiveCard.ClearValue(Border.BackgroundProperty);
             BnLiveTitle.Foreground = alert ? Ink : Fg;
             BnLiveLabel.Foreground = BnLiveGame.Foreground = BnLiveAdvice.Foreground = alert ? Ink : Muted;
 
