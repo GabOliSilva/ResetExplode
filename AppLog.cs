@@ -80,7 +80,11 @@ public static class AppLog
         string line = string.Create(CultureInfo.InvariantCulture,
             $"{when:yyyy-MM-ddTHH:mm:ss.fffzzz} [{OneLine(level)}] [{OneLine(area)}] {OneLine(message)}");
         if (ex != null)
+        {
             line += $" | {ex.GetType().Name}: {OneLine(ex.Message)}";
+            string frame = FirstFrame(ex);
+            if (frame.Length > 0) line += $" | em {frame}";
+        }
         // Teto por linha: uma mensagem gigante não estoura a rotação.
         if (line.Length > MaxLineChars)
         {
@@ -89,6 +93,29 @@ public static class AppLog
             line = line[..cut] + "…";
         }
         return line;
+    }
+
+    /// <summary>
+    /// Primeiro método da pilha (sem arquivo/linha/caminho): sem isso,
+    /// uma OverflowException contida na interface não dizia onde
+    /// estourou e o diagnóstico da rodinha (GAB-6) ficou cego.
+    /// </summary>
+    internal static string FirstFrame(Exception? ex)
+    {
+        string trace = ex?.StackTrace ?? "";
+        foreach (string raw in trace.Split('\n'))
+        {
+            string line = raw.Trim();
+            int at = line.IndexOf("at ", StringComparison.Ordinal);
+            if (at < 0) continue;
+            string rest = line[(at + 3)..];
+            int paren = rest.IndexOf('(', StringComparison.Ordinal);
+            if (paren > 0) rest = rest[..paren];
+            rest = rest.Trim();
+            if (rest.Length > 120) rest = rest[..120];
+            return rest;
+        }
+        return "";
     }
 
     // Caminho local em mensagem de exceção entrega o nome do usuário:

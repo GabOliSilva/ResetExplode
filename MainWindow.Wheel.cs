@@ -78,6 +78,52 @@ public partial class MainWindow
     /// </summary>
     private bool TryWheelScroll(ScrollViewer viewer, int delta)
     {
+        try
+        {
+            return TryWheelScrollCore(viewer, delta);
+        }
+        catch (Exception ex) when (ex is OverflowException
+            or InvalidOperationException)
+        {
+            // Um alvo que estoura ao descer não pode abortar a rota do
+            // evento (GAB-6: rajadas de OverflowException contidas e
+            // nenhuma descida). Registra o diagnóstico uma vez e tenta
+            // o passo de linha do próprio ScrollViewer; se nem isso
+            // mover, o próximo alvo ancestral assume.
+            AppLog.WarnOnce("rodinha",
+                "Rodinha estourou no alvo " + ViewerName(viewer)
+                + ": delta " + delta.ToString(CultureInfo.InvariantCulture)
+                + ", offset " + viewer.VerticalOffset.ToString("0.##", CultureInfo.InvariantCulture)
+                + ", rolável " + viewer.ScrollableHeight.ToString("0.##", CultureInfo.InvariantCulture)
+                + ", viewport " + viewer.ViewportHeight.ToString("0.##", CultureInfo.InvariantCulture)
+                + ", linhas " + SystemParameters.WheelScrollLines.ToString(CultureInfo.InvariantCulture)
+                + ". Tentando passo de linha.", ex);
+            _wheelRemainder = 0;
+            _wheelViewer = null;
+            double before = viewer.VerticalOffset;
+            try
+            {
+                if (delta < 0) viewer.LineDown(); else viewer.LineUp();
+            }
+            catch (Exception fallbackEx) when (fallbackEx is OverflowException
+                or InvalidOperationException)
+            {
+                AppLog.WarnOnce("rodinha",
+                    "Passo de linha também estourou no alvo " + ViewerName(viewer) + ".",
+                    fallbackEx);
+                return false;
+            }
+            return Math.Abs(viewer.VerticalOffset - before) >= 0.001;
+        }
+    }
+
+    private static string ViewerName(ScrollViewer viewer) =>
+        viewer.Name.Length > 0
+            ? viewer.Name
+            : viewer.TemplatedParent?.GetType().Name ?? "ScrollViewer";
+
+    private bool TryWheelScrollCore(ScrollViewer viewer, int delta)
+    {
         if (!WheelScrollRules.CanScroll(
                 viewer.VerticalOffset, viewer.ScrollableHeight, delta))
             return false;
@@ -124,9 +170,7 @@ public partial class MainWindow
     private static void LogWheelOnce(
         int delta, ScrollViewer viewer, double before, double after)
     {
-        string alvo = viewer.Name.Length > 0
-            ? viewer.Name
-            : viewer.TemplatedParent?.GetType().Name ?? "ScrollViewer";
+        string alvo = ViewerName(viewer);
         AppLog.InfoOnce("rodinha",
             "Rodinha " + (delta < 0 ? "para baixo" : "para cima")
             + ": delta " + delta.ToString(CultureInfo.InvariantCulture)

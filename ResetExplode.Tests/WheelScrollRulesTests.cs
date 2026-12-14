@@ -146,4 +146,20 @@ public sealed class WheelScrollRulesTests
         // Diagnóstico uma vez por sentido no log local.
         Assert.Contains("AppLog.InfoOnce(\"rodinha\"", wheel);
     }
+
+    [Fact]
+    public void ValoresAbsurdos_PresosSemEstourar()
+    {
+        // GAB-6: descer lançava OverflowException no PC real. Delta e
+        // linhas gigantes vindos do sistema/mouse ficam numa faixa sã
+        // e o resultado continua dentro do rolável, nos dois sentidos.
+        Assert.Equal(1000, WheelScrollRules.NewOffset(
+            0, 1000, 600, int.MinValue, int.MaxValue));
+        Assert.Equal(0, WheelScrollRules.NewOffset(
+            1000, 1000, 600, int.MaxValue, int.MaxValue));
+        double desce = WheelScrollRules.NewOffset(0, 100000, 600, -240, 3);
+        Assert.Equal(96, desce);
+        var (step, _) = WheelScrollRules.AccumulateStep(0, double.MaxValue);
+        Assert.True(step <= 100000);
+    }
 }

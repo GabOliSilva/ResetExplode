@@ -50,11 +50,17 @@ internal static class WheelScrollRules
         double current = double.IsFinite(offset) ? Math.Clamp(offset, 0, max) : 0;
         if (delta == 0 || max == 0 || !double.IsFinite(offset))
             return current;
-        double lines = wheelLines == 0 ? DefaultWheelLines : wheelLines;
+        // Valores absurdos vindos do sistema/mouse (linhas gigantes,
+        // delta agregado enorme) são presos a uma faixa sã: em
+        // validação real (GAB-6) descer lançava OverflowException
+        // contida e a página não movia, enquanto subir funcionava.
+        double safeDelta = Math.Clamp((double)delta, -1200, 1200);
+        double lines = wheelLines == 0 ? DefaultWheelLines
+            : Math.Clamp(wheelLines, 1, 100);
         double step = wheelLines < 0
-            ? (double.IsFinite(viewport) ? Math.Max(0, viewport) : 0)
+            ? Math.Min(max, double.IsFinite(viewport) ? Math.Max(0, viewport) : 0)
             : lines * (logicalUnits ? 1 : LineHeight);
-        return Math.Clamp(current - delta / 120.0 * step, 0, max);
+        return Math.Clamp(current - safeDelta / 120.0 * step, 0, max);
     }
 
     /// <summary>
@@ -73,7 +79,7 @@ internal static class WheelScrollRules
             return (0, double.IsFinite(remainder) ? remainder : 0);
         double kept = double.IsFinite(remainder)
             && Math.Sign(remainder) == Math.Sign(rawStep) ? remainder : 0;
-        double total = kept + rawStep;
+        double total = Math.Clamp(kept + rawStep, -100000, 100000);
         double step = Math.Truncate(total);
         return (step, total - step);
     }
