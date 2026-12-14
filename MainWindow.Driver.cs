@@ -147,7 +147,7 @@ public partial class MainWindow
         if (g == null || _drvBusy) return;
         string msg = DriverPresentation.InstallConfirm(
             g.Vendor, g.Latest, g.SizeText, g.Installed, g.UpdateAvailable);
-        if (MessageBox.Show(this, msg, "RESET DRIVER", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        if (MessageBox.Show(this, msg, "RESET DRIVER", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
 
         DrvBusy(true);
         DrvProgressName("drivers-instalar");
@@ -190,7 +190,7 @@ public partial class MainWindow
     {
         if (_drvBusy || _drvWu.Count == 0) return;
         if (MessageBox.Show(this, DriverPresentation.WuInstallConfirm(_drvWu.Count), "RESET DRIVER",
-                MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+                MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         DrvBusy(true);
         DrvProgressName("drivers-wu-instalar");
         AnnounceImmediate("Instalação pelo Windows Update iniciada.");
