@@ -95,4 +95,23 @@ public sealed class OverlayLinesTests : IDisposable
         var ordered = OverlayLines.OrderedSelection(Show("ram_used", "fps", "inexistente", "gpu_load"));
         Assert.Equal(new[] { "fps", "gpu_load", "ram_used" }, ordered);
     }
+
+    [Fact]
+    public void Build_NaoFinitoViraAusencia()
+    {
+        var lines = OverlayLines.Build(
+            OverlayMetrics.All.Select(m => m.Key).ToHashSet(),
+            Snap(gpuLoad: float.NaN, gpuTemp: float.PositiveInfinity,
+                 hotspot: float.NaN, gpuPower: float.NaN, volt: float.NaN,
+                 fanRpm: float.NaN, fanPct: float.NaN,
+                 vramUsed: double.NaN, vramPct: double.PositiveInfinity,
+                 vramTemp: float.NaN, cpuTotal: float.NaN, cpuMax: float.NaN,
+                 cpuTemp: float.NaN, cpuAvg: float.PositiveInfinity,
+                 cpuMaxClock: float.NaN, cpuPower: float.NaN,
+                 ramUsed: -1, ramPct: float.NaN));
+        string all = string.Join(" ", lines.Select(l => l.Value));
+        Assert.DoesNotContain("NaN", all);
+        Assert.DoesNotContain("∞", all);
+        Assert.Contains("—", all);
+    }
 }
