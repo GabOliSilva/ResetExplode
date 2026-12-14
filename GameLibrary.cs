@@ -62,6 +62,7 @@ public static class GameLibrary
                     if (st == null) continue;
                     string? id = st.Get("appid"), name = st.Get("name"), dir = st.Get("installdir");
                     if (id == null || name == null || dir == null) continue;
+                    if (!IsSteamAppId(id)) continue;
                     if (!IsFullyInstalled(st.Get("StateFlags"))) continue;
                     if (IsSteamTool(id, name)) continue;
                     string common = Path.Combine(apps, "common");
@@ -179,6 +180,18 @@ public static class GameLibrary
     /// <summary>StateFlags da Steam: bit 4 = instalado por completo. Ausente/ilegível não exclui.</summary>
     internal static bool IsFullyInstalled(string? stateFlags) =>
         !long.TryParse(stateFlags, NumberStyles.Integer, CultureInfo.InvariantCulture, out long flags) || (flags & 4) != 0;
+
+    /// <summary>
+    /// AppID da Steam é só dígitos (1 a 10). Manifesto .acf corrompido ou
+    /// plantado com separadores não vira URI steam:// com parâmetros
+    /// injetados nem chave de perfil estranha.
+    /// </summary>
+    internal static bool IsSteamAppId(string? id) =>
+        id is { Length: >= 1 and <= 10 } && id.All(char.IsAsciiDigit);
+
+    /// <summary>URI de lançamento da Steam; appid fora do formato não tem URI.</summary>
+    internal static string? SteamLaunchUri(string? id) =>
+        IsSteamAppId(id) ? $"steam://rungameid/{id}" : null;
 
     /// <summary>Ferramentas/runtimes da Steam que não são jogos.</summary>
     internal static bool IsSteamTool(string? id, string? name) =>
