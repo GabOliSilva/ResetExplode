@@ -47,7 +47,7 @@ public partial class MainWindow
     {
         // Página do "Instalador de Aplicativo" (App Installer), que traz o winget.
         try { Process.Start(new ProcessStartInfo("ms-windows-store://pdp/?productid=9NBLGGH4NNS1") { UseShellExecute = true }); }
-        catch (Exception ex) { AppsStatus.Text = $"Não foi possível abrir a Microsoft Store: {ex.Message}"; AnnounceTerminal(AppsStatus.Text); }
+        catch (Exception ex) { AppLog.Warn("apps", "Falha ao abrir a Microsoft Store.", ex); AppsStatus.Text = $"Não foi possível abrir a Microsoft Store: {ex.Message}"; AnnounceTerminal(AppsStatus.Text); }
     }
 
     private async void BtnAppsInstall_Click(object sender, RoutedEventArgs e)
@@ -89,7 +89,7 @@ public partial class MainWindow
                 else failed.Add(app.Name);
             }
             catch (OperationCanceledException) { app.Status = AppsSelectionRules.StoppedText; }
-            catch (Exception ex) { app.Status = $"Falhou: {ex.Message}"; failed.Add(app.Name); }
+            catch (Exception ex) { AppLog.Warn("apps", $"Falha ao instalar aplicativo ({app.Name}).", ex); app.Status = $"Falhou: {ex.Message}"; failed.Add(app.Name); }
             done++;
             AppsProgress.Value = AccessibleProgress.Percent(AppsSelectionRules.ProgressFraction(done, sel.Count));
             AnnounceProgress("Instalação de aplicativos", AppsSelectionRules.ProgressFraction(done, sel.Count), ref appsMilestone);
