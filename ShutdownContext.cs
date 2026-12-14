@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 
 namespace ResetExplode;
 
@@ -15,7 +15,8 @@ internal sealed record ShutdownContextResult(
     int SleepsWithoutWake = 0,
     int SoonAfterWake = 0,
     TimeSpan? MedianSleep = null,
-    string LastShutdownKind = "");
+    string LastShutdownKind = "",
+    string WakeSourceSummary = "");
 
 /// <summary>
 /// Contexto do corte a partir dos eventos já lidos, sem nova consulta:
@@ -102,8 +103,17 @@ internal static class ShutdownContext
             age, pattern.MinInterval, interruptedSleeps,
             wheaNear, displayNear, bootGap,
             sleepWake.Sleeps, sleepWake.Wakes, sleepWake.WithoutWake,
-            pattern.SoonAfterWake, sleepWake.MedianSleep, lastShutdownKind);
+            pattern.SoonAfterWake, sleepWake.MedianSleep, lastShutdownKind,
+            WakeSourceSummaryOf(sleepWake));
     }
+
+    /// <summary>Contagem por categoria conhecida; desconhecida não entra.</summary>
+    private static string WakeSourceSummaryOf(SleepWakeResult sleepWake) =>
+        string.Join(", ", sleepWake.WakeEntries
+            .Where(w => w.Source != WakeSourceCategory.Desconhecida)
+            .GroupBy(w => w.Source)
+            .OrderByDescending(g => g.Count())
+            .Select(g => WakeSource.Label(g.Key) + " " + g.Count() + "x"));
 
     /// <summary>Texto curto do contexto; vazio quando não há o que dizer.</summary>
     internal static string Describe(ShutdownContextResult context)
@@ -136,6 +146,8 @@ internal static class ShutdownContext
                 sleepText += ", " + context.SleepsWithoutWake +
                     " suspensão(ões) sem despertar registrado antes do " +
                     "boot/corte seguinte";
+            if (context.WakeSourceSummary.Length > 0)
+                sleepText += "; fonte do despertar: " + context.WakeSourceSummary;
             if (context.SoonAfterWake > 0)
                 sleepText += ", " + context.SoonAfterWake +
                     " episódio(s) registrado(s) logo após acordar " +
