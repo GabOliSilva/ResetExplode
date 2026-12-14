@@ -1,6 +1,6 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.7** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.8** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
 
 **Primeira publicação deste fork**
@@ -215,6 +215,21 @@
 - Processo externo que não morre após timeout/cancelamento não
   prende mais a operação: a espera tem teto e a desistência fica
   registrada.
+
+**Vidro em todas as páginas e parada do stress (0.17.8)**
+- Todas as páginas com cartões de vidro do modelo visual aprovado,
+  incluindo Sistema, Launcher, Sensores, Placa de vídeo, Jogos,
+  Benchmark, Overclock e Stress; cartão de alerta continua
+  invertido quando há alerta.
+- Parar o stress test não trava mais a janela enquanto as threads
+  encerram; a verificação de estabilidade só dá o veredito depois
+  que a carga realmente parou.
+- Temperatura de GPU zerada ou inválida não conta mais como leitura
+  na supervisão térmica.
+- Drivers seriais: backup conferido antes de remover pacote, backup
+  geral parcial declarado como parcial, redetecção do dispositivo
+  conferida e códigos de sucesso do Windows (reiniciar para
+  finalizar) tratados como sucesso.
 
 ## Novidades da v0.16 (herdado do projeto original, antes deste fork)
 
