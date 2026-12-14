@@ -267,7 +267,7 @@ public partial class MainWindow
                 var ask = MessageBox.Show(this,
                     "A Steam precisa ser fechada para gravar as opções de inicialização (senão ela as sobrescreve ao sair).\n\n" +
                     "Fechar a Steam agora? Jogos abertos serão encerrados. Feito um backup do arquivo antes de alterar.",
-                    "RESET JOGOS · Steam", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                    "RESET JOGOS · Steam", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
                 if (ask != MessageBoxResult.Yes) return;
                 LStatus.Text = "Fechando a Steam…";
                 AnnounceImmediate(LStatus.Text);
