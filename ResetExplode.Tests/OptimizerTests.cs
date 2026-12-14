@@ -89,6 +89,29 @@ public sealed class OptimizerTests
     }
 
     [Fact]
+    public void MatchesIdentity_SoOProcessoListado()
+    {
+        Assert.True(Optimizer.MatchesIdentity(100, 500, 100, 500, 1, 1, "App", "app"));
+        // PID reusado: mesmo PID, início diferente.
+        Assert.False(Optimizer.MatchesIdentity(100, 500, 100, 900, 1, 1, "App", "App"));
+        // Outra sessão ou outro nome nunca casa.
+        Assert.False(Optimizer.MatchesIdentity(100, 500, 100, 500, 2, 1, "App", "App"));
+        Assert.False(Optimizer.MatchesIdentity(100, 500, 100, 500, 1, 1, "Outro", "App"));
+        Assert.False(Optimizer.MatchesIdentity(0, 0, 0, 0, 1, 1, "App", "App"));
+        // Início ilegível de um lado: PID+nome+sessão decidem.
+        Assert.True(Optimizer.MatchesIdentity(100, 0, 100, 500, 1, 1, "App", "App"));
+    }
+
+    [Fact]
+    public void CloseApps_NaoReconsultaPorNome()
+    {
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string optimizer = File.ReadAllText(Path.Combine(raiz, "Optimizer.cs"));
+        Assert.DoesNotContain("GetProcessesByName", optimizer);
+        Assert.Contains("MatchesIdentity", optimizer);
+    }
+
+    [Fact]
     public void CloseApps_Cancelado_DevolveParcialSemFecharNada()
     {
         using var cts = new CancellationTokenSource();
