@@ -132,14 +132,9 @@ public static class ReportBuilder
     public static string Csv(ReportData raw)
     {
         ReportData d = Sanitize(raw);
-        // Neutraliza injeção de fórmula: célula começando com =, +, - ou @
-        // seguido de letra/parêntese vira texto ao abrir na planilha.
         static string Q(string? value)
         {
-            string v = value ?? "";
-            string t = v.TrimStart();
-            if (t.Length > 1 && "=+-@".Contains(t[0], StringComparison.Ordinal) && !char.IsDigit(t[1]) && t[1] != '.')
-                v = "'" + v;
+            string v = CsvCell.Neutralize(value);
             return "\"" + v.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
         }
         var sb = new StringBuilder();
