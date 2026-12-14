@@ -125,7 +125,7 @@ public static class GpuInfoCollector
                 units.Add("Tensor cores", $"{shaders / perUnit * 4}");
                 units.Add("RT cores", $"{shaders / perUnit}");
             }
-            else if (!nv && spec != null && (spec.Arch?.StartsWith("RDNA") ?? false))
+            else if (!nv && spec != null && (spec.Arch?.StartsWith("RDNA", StringComparison.Ordinal) ?? false))
                 units.Add("Ray accelerators", $"{shaders / perUnit}");
         }
         if (spec != null)
@@ -144,7 +144,7 @@ public static class GpuInfoCollector
         if (vram == 0 && dx != null) vram = dx.DedicatedVideo;
         if (vram == 0 && reg.TryGetValue("HardwareInformation.qwMemorySize", out var q)) vram = AsULong(q) ?? 0;
         gpu.VramBytes = vram;
-        bool igpu = spec?.MemType?.StartsWith("Memória do sistema") == true;
+        bool igpu = spec?.MemType?.StartsWith("Memória do sistema", StringComparison.Ordinal) == true;
         if (igpu || vram < 1UL << 30) mem.Add(igpu ? "Reservada (dedicada)" : "Tamanho", Bytes(vram));
         else
         {
@@ -237,7 +237,7 @@ public static class GpuInfoCollector
         tech.Add("APIs", apis.Count > 0 ? string.Join(" · ", apis) : "—");
         if (spec?.Arch != null && GpuSpecDb.ArchFeatures.TryGetValue(spec.Arch, out var feats)) tech.Add("Recursos da arquitetura", feats);
 
-        string memLabel = spec?.MemType?.StartsWith("GDDR") == true ? spec.MemType : "";
+        string memLabel = spec?.MemType?.StartsWith("GDDR", StringComparison.Ordinal) == true ? spec.MemType : "";
         gpu.Subtitle = string.Join("  ·  ", new[]
         {
             spec?.Chip, spec?.Arch, spec?.Process,
@@ -291,7 +291,7 @@ public static class GpuInfoCollector
             using var key = Registry.LocalMachine.OpenSubKey($@"SYSTEM\CurrentControlSet\Control\Class\{driverKey}");
             if (key == null) return dict;
             foreach (var n in key.GetValueNames())
-                if (n.StartsWith("HardwareInformation.") && key.GetValue(n) is object v) dict[n] = v;
+                if (n.StartsWith("HardwareInformation.", StringComparison.Ordinal) && key.GetValue(n) is object v) dict[n] = v;
         }
         catch (Exception ex) { AppLog.WarnOnce("gpu", "Falha ao ler o registro da GPU.", ex); }
         return dict;
