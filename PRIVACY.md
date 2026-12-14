@@ -35,6 +35,10 @@ Os dados do programa ficam em `%AppData%\ResetExplode` (pasta do seu usuário):
   otimizações, relatórios, alertas), sem nome da máquina; o diagnóstico de rede grava só números e veredito, sem IP local, gateway, DNS ou adaptador, séries ou caminhos.
 - `fps-cache.json` — respostas da estimativa de FPS (7 dias).
 - `logs\reset-explode.log` — log de diagnóstico local, com rotação por tamanho.
+- `sessao-sensores.diario` / `sessao-sensores-recuperada.diario` — caixa-preta
+  da gravação de sessão de sensores (só as leituras gravadas), para recuperar
+  a sessão se o PC desligar durante a gravação; apagada na parada limpa ou
+  ao iniciar outra gravação.
 - `DriversSeriais\`, `Startup\` — backups para desfazer remoções.
 - `iCUESDK.x64_2019.dll` — somente se você baixar o SDK da Corsair.
 
