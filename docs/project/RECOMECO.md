@@ -1,6 +1,6 @@
 ﻿# Recomeço — fundação profissional
 
-> **Estado atual (2026-12-14):** entregas até o PR #382 integradas com CI
+> **Estado atual (2026-12-14):** entregas até o PR #393 integradas com CI
 > verde (build-test + smoke-publish); sem release publicada.
 > Produto 42–43 (PRs #344–#345): diagnóstico guiado de desligamentos e
 > travamentos na página de OC (Kernel-Power 41/6008, WER 1001, WHEA,
@@ -85,8 +85,29 @@
 > arquitetura, Windows, origem/hash e PawnIO/administrador.
 > Produto 65 (PR #382): resumo do episódio exportável em um clique
 > (diagnóstico, padrão, checklist e assinatura da sessão, anonimizado).
-> Produto 66: este checkpoint.
-> **Pendências:** checks secundários no PC de Gabriel (checklist experimental de
+> Produto 66 (PR #383): checkpoint anterior.
+> Produto 67–70 (PRs #384–#387): marcadores tipados da sessão de
+> sensores (início de carga, travamento, tela apagou, clique/barulho,
+> geral) com codec retrocompatível no CSV e no diário da caixa-preta,
+> correlação de cada marcador com as amostras de 30 s antes/depois,
+> radios na tela com anúncio e correlação ao parar/recuperar/comparar
+> CSV/no histórico, e seção de marcadores no pacote de suporte
+> anonimizado (só tipo e tempo relativo, sem rótulo livre).
+> Qualidade 12–14 e Segurança 12 (PRs #388–#391): Restore da sessão
+> saneia como a gravação e CsvCell cobre fórmula após quebras; disco
+> sem falso alarme de sentinela (255 °C/255%) nem modelo vazio casando
+> com sensor alheio; comparação extrema não transborda para Infinity
+> nem derruba o relatório e logo só entra se for base64 válido; texto
+> sensível (caminho local/MAC/UUID/IP) fora do histórico na gravação,
+> leitura e importação, e caminho local redigido no log.
+> Acessibilidade 37 (PR #392): Ctrl+K exato (Ctrl+Shift+K e AltGr+K
+> ficam para o campo) e Esc devolve o foco à página atual.
+> Distribuição 43 (PR #393): job release reconfere hashes e pacotes
+> antes de atestar (como a simulação), notas da release validadas
+> (versão+commit+seção) e documentos do ritual/marcadores alinhados.
+> Produto 71: este checkpoint.
+> **Pendências:** checks secundários no PC de Gabriel (marcadores tipados e
+> correlação na sessão, checklist experimental de
 > energia e resumo do episódio, caixa-preta e recuperação de sessão,
 > comparar CSV, padrão temporal, alerta de
 > ventoinha, assinatura do episódio, alertas de recurso, tendência de
@@ -100,9 +121,9 @@
 > termos de redistribuição dos drivers embutidos, destino do .NET 8 e a
 > primeira publicação manual (decisão dele, inclusive número/texto
 > da release e ritual latest x tag).
-> **Próxima frente:** checklist experimental guiado de energia com
-> registro de resultado, simulação de publicação verde na main atual e
-> revisão final pré-publicação, sempre verificando branches, PRs, CI e
+> **Próxima frente:** simulação de publicação verde na main atual,
+> revisão final pré-publicação e integrações maiores validadas, sempre
+> verificando branches, PRs, CI e
 > tarefas. Decisões só de Gabriel: exe avulso sem documentos ao lado,
 > tag canônica (v0.17 x v0.17.0), relato privado, .NET 8, drivers
 > embutidos e primeira publicação manual.
