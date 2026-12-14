@@ -378,7 +378,7 @@ public sealed class HistoryStore
     }
 
     private static readonly Regex LocalPath = new(
-        @"(?:[A-Za-z]:\\|\\\\[^\\\s]+\\|/home/|/Users/)",
+        @"(?:[A-Za-z]:[/\\]|\\\\[^\\\s]+[/\\]|/home/|/Users/|%[A-Za-z_][A-Za-z0-9_]*%[/\\]|~[/\\])",
         RegexOptions.Compiled);
 
     internal static bool ContainsLocalPath(string? value) =>
