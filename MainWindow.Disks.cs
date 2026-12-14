@@ -62,11 +62,16 @@ public partial class MainWindow
         BtnDiskBench.IsEnabled = true;
         string pick = DiskPresentation.PickDrive(keep, drives.Select(d => d.Root)) ?? drives[0].Root;
         foreach (var (root, text) in drives)
-            DiskDrivePanel.Children.Add(new RadioButton
+        {
+            var chip = new RadioButton
             {
                 Content = text, Tag = root, GroupName = "DiskDrive",
                 Style = (Style)FindResource("Chip"), IsChecked = root == pick,
-            });
+            };
+            System.Windows.Automation.AutomationProperties.SetName(
+                chip, $"{text} (unidade do benchmark de disco)");
+            DiskDrivePanel.Children.Add(chip);
+        }
     }
 
     private async void BtnDiskBench_Click(object sender, RoutedEventArgs e)
