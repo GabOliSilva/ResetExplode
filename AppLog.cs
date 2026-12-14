@@ -14,6 +14,7 @@ public static class AppLog
     private static readonly object Gate = new();
     private static readonly HashSet<string> WarnedOnce = new();
     private const long MaxBytes = 1_000_000;
+    internal const int MaxLineChars = 2000;
 
     public static string Folder => Path.Combine(AppSettings.Folder, "logs");
     public static string FilePath => Path.Combine(Folder, "reset-explode.log");
@@ -53,13 +54,21 @@ public static class AppLog
         static string OneLine(string? text) =>
             string.IsNullOrEmpty(text)
                 ? ""
-                : RedactLocalPaths(text.Replace('\r', ' ').Replace('\n', ' ')).Trim();
+                : RedactSensitive(RedactLocalPaths(
+                    text.Replace('\r', ' ').Replace('\n', ' '))).Trim();
         // Cultura invariante: em calendário não gregoriano o ano mudaria
         // e quebraria ordenação/busca do log.
         string line = string.Create(CultureInfo.InvariantCulture,
             $"{when:yyyy-MM-ddTHH:mm:ss.fffzzz} [{OneLine(level)}] [{OneLine(area)}] {OneLine(message)}");
         if (ex != null)
             line += $" | {ex.GetType().Name}: {OneLine(ex.Message)}";
+        // Teto por linha: uma mensagem gigante não estoura a rotação.
+        if (line.Length > MaxLineChars)
+        {
+            int cut = MaxLineChars;
+            if (char.IsHighSurrogate(line[cut - 1])) cut--;
+            line = line[..cut] + "…";
+        }
         return line;
     }
 
@@ -75,6 +84,18 @@ public static class AppLog
 
     internal static string RedactLocalPaths(string text) =>
         LocalPathToken.Replace(text, "[caminho]");
+
+    // MAC, UUID, IP local e e-mail em mensagem de exceção também são
+    // dado pessoal: o log pode ser anexado a um pedido de ajuda.
+    private static readonly Regex SensitiveToken = new(
+        @"\b[0-9A-Fa-f]{2}([:-][0-9A-Fa-f]{2}){5}\b" +
+        @"|\b[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}\b" +
+        @"|\b(?:10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}|169\.254\.\d{1,3}\.\d{1,3})\b" +
+        @"|\b[\w.+-]+@[\w-]+\.[\w.-]+\b",
+        RegexOptions.Compiled);
+
+    internal static string RedactSensitive(string text) =>
+        SensitiveToken.Replace(text, "[omitido]");
 
     private static void Write(string level, string area, string message, Exception? ex)
     {
@@ -93,7 +114,11 @@ public static class AppLog
                 File.AppendAllText(FilePath, line + Environment.NewLine, Encoding.UTF8);
             }
         }
-        catch (Exception logEx) when (logEx is IOException or UnauthorizedAccessException)
+        catch (Exception logEx) when (logEx is IOException
+            or UnauthorizedAccessException
+            or System.Security.SecurityException
+            or NotSupportedException
+            or ArgumentException)
         {
             // Diagnóstico é acessório: nunca transformar falha de log em crash.
         }
