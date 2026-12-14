@@ -74,6 +74,34 @@ public partial class MainWindow
         }
     }
 
+    private bool _powerAuditBusy;
+
+    private async void BtnPowerAudit_Click(object sender, RoutedEventArgs e)
+    {
+        if (_powerAuditBusy) return;
+        _powerAuditBusy = true;
+        DisableKeepingFocus(BtnPowerAudit);
+        try
+        {
+            string text = await Task.Run(
+                () => PowerAudit.DescribeText(PowerAudit.Read()));
+            GuidedDiagnosisSummary.Text = text;
+            AnnounceTerminal("Auditoria de energia concluída, somente leitura.");
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("energia", "Falha na auditoria de energia.", ex);
+            GuidedDiagnosisSummary.Text =
+                "Não foi possível auditar a energia agora; nada foi alterado.";
+            AnnounceTerminal(GuidedDiagnosisSummary.Text);
+        }
+        finally
+        {
+            _powerAuditBusy = false;
+            EnableRestoringFocus(BtnPowerAudit);
+        }
+    }
+
     private bool _powerBusy;
     private bool _episodePackBusy;
 
@@ -218,7 +246,8 @@ public partial class MainWindow
                         sessionSamples, sessionMarkers),
                     EpisodeTimeline.Build(events,
                         _settings.PowerExperiments, sessionMarkers, now),
-                    ShutdownContext.Analyze(events, now));
+                    ShutdownContext.Analyze(events, now),
+                    PowerAudit.Read());
             });
             await System.IO.File.WriteAllTextAsync(dlg.FileName, pack);
             History.RecordSafe("relatorio", "Resumo do episódio exportado",
