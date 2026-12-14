@@ -34,7 +34,9 @@
   de 92% por 60 s e disco quase cheio), cada um com interruptor.
 - **Sessão de sensores e tendência:** grave temperatura, carga e consumo
   de CPU/GPU a cada segundo (até 2 horas) com marcadores e exporte em
-  CSV sem dados pessoais e, ao parar, a assinatura do episódio (salto de
+  CSV sem dados pessoais, com caixa-preta local: se o PC desligar ou
+  travar durante a gravação, a sessão interrompida é recuperada na
+  próxima abertura do Histórico. Ao parar, mostra a assinatura do episódio (salto de
   carga/potência sem aquecimento × aquecimento prolongado, só indícios);
   a página de Histórico mostra a tendência de
   saúde comparando avisos/erros das duas últimas semanas. Para suporte,
