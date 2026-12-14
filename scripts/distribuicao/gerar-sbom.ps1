@@ -23,6 +23,7 @@ $mapaLicencas = Get-Content (Join-Path $Raiz "scripts/distribuicao/licencas.json
 $licencas = $mapaLicencas.packages
 $licencasDrivers = $mapaLicencas.drivers
 $vistos = @{}
+$versaoPorNome = @{}
 $pacotes = @()
 $relacoes = @()
 $diretos = @()
@@ -46,6 +47,14 @@ foreach ($tfm in $lock.dependencies.PSObject.Properties) {
         }
       }
     }
+    if ($versaoPorNome.ContainsKey($dep.Name) -and
+        $versaoPorNome[$dep.Name] -ne $info.resolved) {
+      # SPDXID e so o nome: duas versoes gerariam ID duplicado e o
+      # erro so apareceria generico no verificador.
+      Write-Host "::error title=SBOM versoes multiplas::Pacote $($dep.Name) em $($versaoPorNome[$dep.Name]) e $($info.resolved); resolva para uma versao no lockfile."
+      exit 1
+    }
+    $versaoPorNome[$dep.Name] = $info.resolved
     if ($vistos.ContainsKey($chave)) { continue }
     $vistos[$chave] = $true
     $licenca = $licencas.PSObject.Properties[$dep.Name].Value
@@ -81,8 +90,12 @@ $runtimePacks = @{}
 # documento que foi embutido no executavel.
 $depsFiles = @(Get-ChildItem (Join-Path $Raiz "obj") -Recurse -Filter "ResetExplode.deps.json" -ErrorAction SilentlyContinue |
   Where-Object { $_.FullName -match "win-x(64|86)" })
-if ($depsFiles.Count -lt 2) {
-  Write-Host "::error title=SBOM sem runtime::deps.json por RID nao encontrado em obj (achados: $($depsFiles.Count))"
+$depsX64 = @($depsFiles | Where-Object { $_.FullName -match "win-x64" })
+$depsX86 = @($depsFiles | Where-Object { $_.FullName -match "win-x86" })
+if ($depsX64.Count -ne 1 -or $depsX86.Count -ne 1) {
+  # Dois do mesmo RID (residuo de obj) e nenhum do outro passava no
+  # minimo antigo e o SBOM saia sem o runtime de uma arquitetura.
+  Write-Host "::error title=SBOM sem runtime::deps.json precisa ser exatamente um win-x64 e um win-x86 (achados x64: $($depsX64.Count), x86: $($depsX86.Count))"
   exit 1
 }
 foreach ($depsFile in $depsFiles) {
