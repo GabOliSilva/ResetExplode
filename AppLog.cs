@@ -94,8 +94,20 @@ public static class AppLog
         @"|\b[\w.+-]+@[\w-]+\.[\w.-]+\b",
         RegexOptions.Compiled);
 
+    // Valor rotulado identifica a máquina/pessoa mesmo sem formato
+    // próprio: "Serial: ABC123", "hostname=PC-DO-GABRIEL", "usuário: joao".
+    // Só o valor some; o rótulo e o resto da mensagem continuam úteis.
+    // IPv4 público rotulado como IP também some (o solto pode ser DNS
+    // público citado de propósito, ex.: 8.8.8.8).
+    private static readonly Regex LabeledSensitive = new(
+        @"(?<rotulo>\b(?:n[ºo°.]?\s*de\s*s[ée]rie|s[ée]rie|serial(?:\s*number)?|hostname|nome\s+do\s+computador|usu[áa]rio|user(?:name)?|ip(?:\s+(?:local|p[úu]blico|externo))?)\s*[:=]\s*)" +
+        @"(?<valor>[^\s,;|)\]]+)",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
     internal static string RedactSensitive(string text) =>
-        SensitiveToken.Replace(text, "[omitido]");
+        LabeledSensitive.Replace(
+            SensitiveToken.Replace(text, "[omitido]"),
+            m => m.Groups["rotulo"].Value + "[omitido]");
 
     private static void Write(string level, string area, string message, Exception? ex)
     {
