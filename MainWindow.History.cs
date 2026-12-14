@@ -123,6 +123,51 @@ public partial class MainWindow
         AnnounceTerminal(HistorySummary.Text);
     }
 
+    private void BtnReportCompare_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "Comparar com relatório de outro PC",
+            Filter = "Relatório JSON (*.json)|*.json",
+            DefaultExt = ".json",
+            CheckFileExists = true,
+        };
+        if (dlg.ShowDialog(this) != true) return;
+        try
+        {
+            if (new FileInfo(dlg.FileName).Length > ReportComparison.MaxJsonChars)
+            {
+                ReportCompareSummary.Text = "O arquivo é grande demais para um relatório.";
+                AnnounceTerminal(ReportCompareSummary.Text);
+                return;
+            }
+            ImportedReport? other = ReportComparison.Parse(
+                File.ReadAllText(dlg.FileName), out string error);
+            if (other == null)
+            {
+                ReportCompareSummary.Text = error;
+                AnnounceTerminal(ReportCompareSummary.Text);
+                return;
+            }
+            IReadOnlyList<HistoryEvent> all = History.QuerySafe(take: HistoryStore.MaxEvents);
+            var rows = ReportComparison.Compare(
+                HistoryComparison.LatestByKey(all, DateTimeOffset.UtcNow), other);
+            ReportCompareList.ItemsSource = ReportComparison.Rows(rows);
+            int paired = rows.Count(r => r.Local != null && r.Other != null);
+            ReportCompareSummary.Text =
+                $"Relatório de {other.GeneratedAt} (versão {other.AppVersion}): " +
+                $"{paired} métrica(s) comparada(s) com este PC, " +
+                $"{rows.Count - paired} sem par. Nada foi mesclado no seu histórico.";
+            AnnounceTerminal(ReportCompareSummary.Text);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            AppLog.Warn("historico", "Não foi possível ler o relatório para comparar.", ex);
+            ReportCompareSummary.Text = "Não foi possível ler o arquivo do relatório: " + ex.Message;
+            AnnounceTerminal(ReportCompareSummary.Text);
+        }
+    }
+
     private void BtnSettingsExport_Click(object sender, RoutedEventArgs e)
     {
         var dlg = new Microsoft.Win32.SaveFileDialog
