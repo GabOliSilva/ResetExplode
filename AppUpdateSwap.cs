@@ -207,6 +207,14 @@ internal static class AppUpdateSwap
     /// </summary>
     internal static int RunHelper()
     {
+        // O ajudante nunca roda elevado: journal mora em pasta gravável
+        // pelo usuário e não pode virar troca/execução como administrador.
+        if (Privilege.IsElevated)
+        {
+            AppLog.Warn("atualizacao",
+                "Atualizador recusado em processo elevado; nada foi alterado.", null);
+            return 3;
+        }
         Journal? journal = ReadJournal();
         if (journal == null || journal.Phase != "preparado")
             return 3;
@@ -409,6 +417,12 @@ internal static class AppUpdateSwap
     {
         Journal? journal = ReadJournal();
         if (journal == null) return;
+        // Limpeza só toca arquivos ao lado DESTE executável: journal
+        // apontando para outra pasta (adulterado ou de instalação
+        // movida) não apaga nada, nem em abertura elevada.
+        if (!string.Equals(journal.TargetExe, Environment.ProcessPath,
+                StringComparison.OrdinalIgnoreCase))
+            return;
         string current = AppUpdateService.CurrentVersion.ToString(3);
         try
         {
@@ -461,8 +475,21 @@ internal static class AppUpdateSwap
         try
         {
             if (!File.Exists(JournalPath)) return null;
-            return JsonSerializer.Deserialize<Journal>(
+            Journal? journal = JsonSerializer.Deserialize<Journal>(
                 File.ReadAllText(JournalPath));
+            if (!IsValidJournal(journal))
+            {
+                // Journal fora do formato que a preparação grava é
+                // descartado sem tocar em nenhum caminho que ele cite:
+                // ele mora em pasta gravável pelo usuário e a limpeza
+                // roda também em abertura elevada.
+                AppLog.Warn("atualizacao",
+                    "Journal de atualização fora do formato esperado; descartado.",
+                    null);
+                AppUpdateService.TryDelete(JournalPath);
+                return null;
+            }
+            return journal;
         }
         catch (Exception ex) when (ex is IOException or JsonException
                                        or UnauthorizedAccessException)
@@ -470,6 +497,73 @@ internal static class AppUpdateSwap
             AppLog.Warn("atualizacao", "Journal de atualização ilegível.", ex);
             return null;
         }
+    }
+
+    /// <summary>
+    /// Formato fechado do journal: só o que PrepareAndLaunchHelper
+    /// grava é aceito. Caminhos derivados do executável alvo
+    /// (backup ".anterior", temporário ".novo-&lt;8 hex&gt;" na mesma
+    /// pasta), versões estritas de três componentes com destino maior
+    /// que a origem, hash e nonce hexadecimais exatos. Puro para teste.
+    /// </summary>
+    internal static bool IsValidJournal(Journal? journal)
+    {
+        if (journal == null) return false;
+        if (journal.Phase is not ("preparado" or "trocando" or "aguardando"
+                or "confirmado" or "revertido")) return false;
+        if (journal.MainPid <= 0) return false;
+        if (!IsStrictVersion(journal.FromVersion, out Version from) ||
+            !IsStrictVersion(journal.ToVersion, out Version to) ||
+            to <= from) return false;
+        if (!IsLowerHex(journal.Sha256, 64) ||
+            !IsLowerHex(journal.Nonce, 32)) return false;
+        string target = journal.TargetExe ?? "";
+        if (!Path.IsPathFullyQualified(target) ||
+            target.StartsWith(@"\\", StringComparison.Ordinal) ||
+            !target.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+            return false;
+        string? dir = Path.GetDirectoryName(target);
+        string name = Path.GetFileName(target);
+        if (string.IsNullOrEmpty(dir) || name.Length <= 4) return false;
+        if (!string.Equals(journal.BackupExe, target + ".anterior",
+                StringComparison.OrdinalIgnoreCase)) return false;
+        string tempName = Path.GetFileName(journal.NewExeTemp ?? "");
+        string tempPrefix = "." + name + ".novo-";
+        if (!string.Equals(Path.GetDirectoryName(journal.NewExeTemp ?? ""), dir,
+                StringComparison.OrdinalIgnoreCase) ||
+            !tempName.StartsWith(tempPrefix, StringComparison.OrdinalIgnoreCase) ||
+            !IsLowerHex(tempName[tempPrefix.Length..], 8)) return false;
+        return journal.CreatedUtc != default &&
+               journal.CreatedUtc.Kind == DateTimeKind.Utc;
+    }
+
+    private static bool IsStrictVersion(string? text, out Version version)
+    {
+        version = new Version(0, 0, 0);
+        if (string.IsNullOrEmpty(text)) return false;
+        string[] parts = text.Split('.');
+        if (parts.Length != 3) return false;
+        var numbers = new int[3];
+        for (int i = 0; i < 3; i++)
+        {
+            if (parts[i].Length == 0 || parts[i].Length > 9 ||
+                (parts[i].Length > 1 && parts[i][0] == '0') ||
+                !int.TryParse(parts[i],
+                    System.Globalization.NumberStyles.None,
+                    System.Globalization.CultureInfo.InvariantCulture,
+                    out numbers[i])) return false;
+        }
+        version = new Version(numbers[0], numbers[1], numbers[2]);
+        return true;
+    }
+
+    private static bool IsLowerHex(string? text, int length)
+    {
+        if (text == null || text.Length != length) return false;
+        foreach (char c in text)
+            if (c is not ((>= '0' and <= '9') or (>= 'a' and <= 'f')))
+                return false;
+        return true;
     }
 
     private static void WriteJournal(Journal journal)
