@@ -80,6 +80,51 @@ public sealed class WheelScrollRulesTests
     }
 
     [Fact]
+    public void AltaResolucao_ResiduoAcumulaNosDoisSentidos()
+    {
+        // GAB-6: passo de 0,4 px por evento era truncado descendo (nunca
+        // saía do lugar) e movia subindo. Com resíduo, três eventos de
+        // 0,4 somam 1 px inteiro nos dois sentidos.
+        double resto = 0;
+        double total = 0;
+        for (int i = 0; i < 3; i++)
+        {
+            (double passo, resto) = WheelScrollRules.AccumulateStep(resto, 0.4);
+            total += passo;
+        }
+        Assert.Equal(1, total);
+        Assert.Equal(0.2, resto, precision: 10);
+
+        resto = 0;
+        total = 0;
+        for (int i = 0; i < 3; i++)
+        {
+            (double passo, resto) = WheelScrollRules.AccumulateStep(resto, -0.4);
+            total += passo;
+        }
+        Assert.Equal(-1, total);
+        Assert.Equal(-0.2, resto, precision: 10);
+    }
+
+    [Fact]
+    public void Residuo_TrocaDeSentidoDescartaAnterior()
+    {
+        // Inverter a rodinha não pode andar para o lado errado com o
+        // resíduo do sentido anterior.
+        (double passo, double resto) = WheelScrollRules.AccumulateStep(0.9, -0.4);
+        Assert.Equal(0, passo);
+        Assert.Equal(-0.4, resto, precision: 10);
+        // Passo inteiro passa direto, sem resíduo.
+        (passo, resto) = WheelScrollRules.AccumulateStep(0, 48);
+        Assert.Equal(48, passo);
+        Assert.Equal(0, resto);
+        // Entrada inválida não move nem envenena o resíduo.
+        (passo, resto) = WheelScrollRules.AccumulateStep(0.5, double.NaN);
+        Assert.Equal(0, passo);
+        Assert.Equal(0.5, resto);
+    }
+
+    [Fact]
     public void Janela_LigaARodinhaExplicita()
     {
         // Guarda do defeito real: sem o PreviewMouseWheel na janela e o
@@ -89,8 +134,16 @@ public sealed class WheelScrollRulesTests
         string xaml = File.ReadAllText(Path.Combine(raiz, "MainWindow.xaml"));
         Assert.Contains("PreviewMouseWheel=\"Window_PreviewMouseWheel\"", xaml);
         string wheel = File.ReadAllText(Path.Combine(raiz, "MainWindow.Wheel.cs"));
-        Assert.Contains("ScrollToVerticalOffset(WheelScrollRules.NewOffset(", wheel);
+        Assert.Contains("WheelScrollRules.NewOffset(", wheel);
+        Assert.Contains("viewer.ScrollToVerticalOffset(before + step)", wheel);
         Assert.Contains("WheelScrollRules.CanScroll(", wheel);
+        Assert.Contains("WheelScrollRules.AccumulateStep(", wheel);
         Assert.Contains("viewer.TemplatedParent is ItemsControl", wheel);
+        // Só marca tratado se moveu: alvo interno que absorve sem mover
+        // devolve falso e o próximo ancestral assume (GAB-6).
+        Assert.Contains("Math.Abs(after - before) < 0.001", wheel);
+        Assert.Contains("ViewerUnderPoint(e.GetPosition(this), e.Delta, tried)", wheel);
+        // Diagnóstico uma vez por sentido no log local.
+        Assert.Contains("AppLog.InfoOnce(\"rodinha\"", wheel);
     }
 }
