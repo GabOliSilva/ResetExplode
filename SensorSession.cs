@@ -87,6 +87,19 @@ internal sealed class SensorSessionRecorder
         return true;
     }
 
+    /// <summary>Carrega sessão recuperada da caixa-preta para exportar (não grava).</summary>
+    internal void Restore(
+        IReadOnlyList<SensorSample> samples, IReadOnlyList<SessionMarker> markers,
+        DateTimeOffset? startedAt)
+    {
+        _samples.Clear();
+        _markers.Clear();
+        _samples.AddRange(samples.Take(MaxSamples));
+        _markers.AddRange(markers.Take(MaxMarkers));
+        StartedAt = startedAt ?? (_samples.Count > 0 ? _samples[0].At : null);
+        IsRecording = false;
+    }
+
     internal SessionSummary Summarize(DateTimeOffset now)
     {
         DateTimeOffset start = StartedAt ?? now;
