@@ -168,8 +168,15 @@ public sealed class QualityGuardTests
         })
             Assert.Contains(trecho, fechamento);
         string driver = File.ReadAllText(Path.Combine(raiz, "MainWindow.Driver.cs"));
-        Assert.True(Regex.Matches(driver, "catch \\(OperationCanceledException\\)").Count >= 3,
+        Assert.True(Regex.Matches(driver, "catch \\(OperationCanceledException\\)").Count >= 5,
             "handlers de driver precisam tratar cancelamento sem mascarar como falha");
+        // Windows Update: cancelar entre baixar e instalar é o ponto
+        // que impede fechar a janela e instalar depois.
+        int baixar = manager.IndexOf("dl.Download();", StringComparison.Ordinal);
+        int checarWu = manager.IndexOf("ct.ThrowIfCancellationRequested();", baixar, StringComparison.Ordinal);
+        int instalar = manager.IndexOf("inst.Install();", StringComparison.Ordinal);
+        Assert.True(baixar >= 0 && checarWu > baixar && instalar > checarWu,
+            "Windows Update precisa checar cancelamento entre baixar e instalar");
         string manager = File.ReadAllText(Path.Combine(raiz, "DriverManager.cs"));
         int checagem = manager.LastIndexOf("ct.ThrowIfCancellationRequested();", StringComparison.Ordinal);
         int abertura = manager.IndexOf("Process.Start(new ProcessStartInfo(file)", StringComparison.Ordinal);
@@ -190,7 +197,7 @@ public sealed class QualityGuardTests
             ("MainWindow.xaml.cs", "_gameFetch", 1),
             ("MainWindow.DiskScan.cs", "_gameBenchCts", 1),
             ("MainWindow.Disks.cs", "_gameBenchCts", 1),
-            ("MainWindow.Driver.cs", "_drvCts", 3),
+            ("MainWindow.Driver.cs", "_drvCts", 5),
             ("MainWindow.Oc.cs", "_ocCts", 1),
             ("MainWindow.Net.cs", "_netCts", 1),
             ("MainWindow.Launcher.cs", "_launchCts", 1),
