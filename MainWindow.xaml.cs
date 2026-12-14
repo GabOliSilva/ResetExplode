@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -34,7 +35,7 @@ public partial class MainWindow : Window
     private readonly StressTester _stress = new();
     private readonly List<double> _tempHistory = new();
     private const int HistoryLength = 300; // 5 min a 1 amostra/s
-    private DateTime _stressStart;
+    private long _stressStartTimestamp;
     private TimeSpan _stressDuration;
     private double _tempLimit = 90;
     private float _stressMaxTemp;
@@ -2111,7 +2112,7 @@ public partial class MainWindow : Window
         double fraction = UiTagParsing.DoubleOr(CheckedTag(RamFractionPanel), 0.6);
 
         _stressDuration = TimeSpan.FromMinutes(minutes);
-        _stressStart = DateTime.Now;
+        _stressStartTimestamp = Stopwatch.GetTimestamp();
         _stressCpuSensorSeen = _monitor.CpuTemperature != null;
         _stressGpuSensorSeen = gpu && MainGpuTemp() != null;
         _stressCpuMissingTicks = _stressGpuMissingTicks = 0;
@@ -2196,7 +2197,8 @@ public partial class MainWindow : Window
 
         bool aborted = StressPresentation.IsAborted(reason);
         SetStatus(aborted ? "Abortado" : "Parado", alert: aborted);
-        string stopLog = StressPresentation.StopLog(reason, DateTime.Now - _stressStart,
+        string stopLog = StressPresentation.StopLog(reason,
+            StressRules.ElapsedSince(_stressStartTimestamp, Stopwatch.GetTimestamp()),
             hadCpu, _stressMaxTemp, hadRam, passes, errors, gpuSummary,
             CultureInfo.CurrentCulture);
         Log(stopLog);
@@ -2279,7 +2281,7 @@ public partial class MainWindow : Window
 
         if (TestRunning)
         {
-            var elapsed = DateTime.Now - _stressStart;
+            var elapsed = StressRules.ElapsedSince(_stressStartTimestamp, Stopwatch.GetTimestamp());
             StElapsed.Text = elapsed.ToString(@"hh\:mm\:ss", CultureInfo.CurrentCulture);
             StRam.Text = _stress.MemoryAllocatedBytes > 0
                 ? $"{_stress.MemoryPasses} / {_stress.MemoryErrors}"
