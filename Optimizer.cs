@@ -122,7 +122,12 @@ public static class Optimizer
     private static long StartTicks(Process p)
     {
         try { return p.StartTime.ToUniversalTime().Ticks; }
-        catch { return 0; } // sem acesso ao início: identidade cai para PID+nome+sessão
+        catch (Exception ex)
+        {
+            // Sem acesso ao início: identidade cai para PID+nome+sessão.
+            AppLog.WarnOnce("otimizacao", "Início de processo ilegível ao conferir identidade.", ex);
+            return 0;
+        }
     }
 
     /// <summary>
@@ -194,7 +199,12 @@ public static class Optimizer
             var sw = Stopwatch.StartNew();
             bool AllExited() => targets.All(p =>
             {
-                try { return p.HasExited; } catch { return true; }
+                try { return p.HasExited; }
+                catch (Exception ex)
+                {
+                    AppLog.WarnOnce("otimizacao", "Estado de processo listado ilegível; tratado como encerrado.", ex);
+                    return true;
+                }
             });
             while (sw.Elapsed.TotalSeconds < 4 && !ct.IsCancellationRequested
                    && !AllExited()) Thread.Sleep(200);
