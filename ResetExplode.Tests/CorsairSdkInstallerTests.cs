@@ -85,4 +85,13 @@ public sealed class CorsairSdkInstallerTests
         Assert.Equal("Baixando sdk.zip… 1.0 MB",
             CorsairSdkInstaller.FormatDownloadProgress("sdk.zip", 1_048_576, 0));
     }
+
+    [Fact]
+    public async Task Install_CanceladoAntes_NaoBaixaNada()
+    {
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => CorsairSdkInstaller.InstallAsync(_ => { }, cts.Token));
+    }
 }

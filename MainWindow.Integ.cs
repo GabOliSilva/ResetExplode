@@ -31,6 +31,7 @@ public partial class MainWindow
     private List<LightDeviceVm> _lightVms = new();
     private DispatcherTimer? _lightTimer;
     private bool _lightRunning, _lightBusy, _lightInited;
+    private CancellationTokenSource? _sdkCts;
     private string _effect = "static";
     private (byte R, byte G, byte B) _lightColor = (255, 255, 255);
     private readonly Stopwatch _lightClock = Stopwatch.StartNew();
@@ -298,16 +299,20 @@ public partial class MainWindow
         DisableKeepingFocus(BtnLightSdk);
         DisableKeepingFocus(BtnLightConnect);
         AnnounceImmediate("Baixando e instalando o SDK da Corsair…");
+        var cts = _sdkCts = new CancellationTokenSource();
         try
         {
-            string msg = await CorsairSdkInstaller.InstallAsync(t => Dispatcher.BeginInvoke(new Action(() => LightStatus.Text = t)));
+            string msg = await CorsairSdkInstaller.InstallAsync(
+                t => Dispatcher.BeginInvoke(new Action(() => LightStatus.Text = t)), cts.Token);
             LightStatus.Text = msg;
             AnnounceTerminal(msg);
             BtnLightSdk.Visibility = Visibility.Collapsed;
         }
+        catch (OperationCanceledException) { LightStatus.Text = "Instalação do SDK cancelada."; return; }
         catch (Exception ex) { AppLog.Warn("integracao", "Falha ao baixar/instalar o SDK Corsair.", ex); LightStatus.Text = "Não foi possível instalar o SDK: " + ex.Message; AnnounceTerminal(LightStatus.Text); return; }
         finally
         {
+            cts.Dispose(); if (_sdkCts == cts) _sdkCts = null;
             _lightBusy = false;
             EnableRestoringFocus(BtnLightSdk);
             EnableRestoringFocus(BtnLightConnect);
@@ -371,6 +376,7 @@ public partial class MainWindow
 
     private void ShutdownInteg()
     {
+        _sdkCts?.Cancel();
         try { StopLighting(true); }
         catch (Exception ex) { AppLog.WarnOnce("integracao", "Falha ao parar a iluminação no fechamento.", ex); }
         try { _cue?.Dispose(); }

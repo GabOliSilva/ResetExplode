@@ -204,6 +204,7 @@ public sealed class QualityGuardTests
             ("MainWindow.Net.cs", "_netCts", 1),
             ("MainWindow.Launcher.cs", "_launchCts", 1),
             ("MainWindow.Maker.cs", "_makerCts", 6),
+            ("MainWindow.Integ.cs", "_sdkCts", 1),
         };
         foreach (var (arquivo, campo, minimo) in casos)
         {
