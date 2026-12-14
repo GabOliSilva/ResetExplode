@@ -24,6 +24,46 @@ public sealed class ReportBuilderTests
         Assert.Null(ReportBuilder.ToNode(node));
     }
 
+    [Theory]
+    [InlineData(@"C:\Users\gabriel\Documentos")]
+    [InlineData(@"\\\\PC-DA-SALA\\compartilhado")]
+    [InlineData("fe80::1a2b:3c4d:5e6f:7788")]
+    [InlineData("2001:db8:85a3:8d3:1319:8a2e:370:7348")]
+    [InlineData("::1")]
+    public void HasSensitiveValue_CaminhoLocalEIpv6SaoSensiveis(string valor) =>
+        Assert.True(ReportBuilder.HasSensitiveValue(valor));
+
+    [Theory]
+    [InlineData("RTX 4060")]
+    [InlineData("1920x1080")]
+    [InlineData("12:34:56")]
+    [InlineData("65 °C")]
+    public void HasSensitiveValue_ValorComumNaoEhSensivel(string valor) =>
+        Assert.False(ReportBuilder.HasSensitiveValue(valor));
+
+    [Fact]
+    public void Sanitize_CaminhoEIpv6OmitidosEmTodasAsSecoes()
+    {
+        var data = new ReportData
+        {
+            System = new() { new ReportNode("Pasta", @"C:\Users\gabriel\AppData", null) },
+            Network = new()
+            {
+                new ReportDisk("Ethernet", "fe80::1a2b:3c4d", "ok", "",
+                    new() { new("Endereço", "2001:db8::1") }),
+            },
+            Benchmarks = new()
+            {
+                new ReportBench(new DateTime(2026, 12, 14), "disco", @"salvo em \\NAS\backup"),
+            },
+        };
+        ReportData limpo = ReportBuilder.Sanitize(data);
+        Assert.Equal("[omitido por privacidade]", limpo.System[0].Value);
+        Assert.Equal("[omitido por privacidade]", limpo.Network[0].Details);
+        Assert.Equal("[omitido por privacidade]", limpo.Network[0].Metrics[0].Value);
+        Assert.Equal("[omitido por privacidade]", limpo.Benchmarks[0].Summary);
+    }
+
     [Fact]
     public void ToNode_FiltraFilhosSensiveisEMantemOsDemais()
     {
