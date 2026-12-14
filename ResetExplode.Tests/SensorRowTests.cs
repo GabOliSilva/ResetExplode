@@ -90,6 +90,9 @@ public sealed class SensorRowTests : IDisposable
     [InlineData(SensorType.Data, "Dados")]
     [InlineData(SensorType.SmallData, "Dados")]
     [InlineData(SensorType.Throughput, "Taxa")]
+    [InlineData(SensorType.TimeSpan, "Tempo")]
+    [InlineData(SensorType.Noise, "Ruído")]
+    [InlineData(SensorType.Conductivity, "Condutividade")]
     public void CategoryName_TraduzOTipo(SensorType type, string expected)
     {
         Assert.Equal(expected, SensorRow.CategoryName(type));

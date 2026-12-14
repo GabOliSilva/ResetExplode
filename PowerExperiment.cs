@@ -151,7 +151,7 @@ internal static class PowerExperiment
             .ToArray();
         string text = new string(chars).Trim();
         if (ReportBuilder.HasSensitiveValue(text)) return "";
-        return text.Length <= MaxNoteChars ? text.TrimEnd() : text[..MaxNoteChars].TrimEnd();
+        return HistoryStore.Truncate(text, MaxNoteChars).TrimEnd();
     }
 
     internal static string OutcomeText(ExperimentOutcome outcome) => outcome switch

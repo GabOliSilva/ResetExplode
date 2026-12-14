@@ -253,7 +253,7 @@ internal sealed class SensorSessionRecorder
             .ToArray();
         string clean = new string(chars).Trim();
         if (clean.Length == 0) return "Marcador";
-        return clean.Length <= MaxLabelChars ? clean : clean[..MaxLabelChars].TrimEnd();
+        return HistoryStore.Truncate(clean, MaxLabelChars).TrimEnd();
     }
 
     /// <summary>Mesmo saneamento na gravação e na recuperação: valor

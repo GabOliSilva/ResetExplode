@@ -134,4 +134,15 @@ public sealed class SensorSessionTests
         // Uma linha por amostra/marcador: o rótulo não injeta linha nova.
         Assert.Equal(3, csv.TrimEnd('\n').Split('\n').Length);
     }
+
+    [Fact]
+    public void SanitizeLabel_EmojiNaFronteiraNaoParteSurrogate()
+    {
+        // 79 letras + emoji (par de surrogates) cruzando o corte de 80:
+        // o corte antigo deixava meio emoji (Unicode inválido no CSV).
+        string label = new string('a', 79) + "\U0001F600" + "fim";
+        string clean = SensorSessionRecorder.SanitizeLabel(label);
+        Assert.False(char.IsHighSurrogate(clean[^1]));
+        Assert.Equal(79, clean.Length);
+    }
 }

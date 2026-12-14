@@ -81,7 +81,11 @@ public sealed class SensorRow : INotifyPropertyChanged
         SensorType.Flow => "Fluxo",
         SensorType.Humidity => "Umidade",
         SensorType.Factor => "Fator",
-        _ => t.ToString()
+        SensorType.TimeSpan => "Tempo",
+        SensorType.Noise => "Ruído",
+        SensorType.Conductivity => "Condutividade",
+        // Tipo futuro/desconhecido nunca vaza o nome em inglês do enum.
+        _ => "Outros"
     };
 
     public event PropertyChangedEventHandler? PropertyChanged;
