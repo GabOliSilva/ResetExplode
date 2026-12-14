@@ -56,10 +56,10 @@ public partial class MainWindow
         if (drives.Count == 0)
         {
             DiskStatus.Text = "Nenhuma unidade com espaço livre suficiente (1,5 GB).";
-            BtnDiskBench.IsEnabled = false;
+            DisableKeepingFocus(BtnDiskBench);
             return;
         }
-        BtnDiskBench.IsEnabled = true;
+        EnableRestoringFocus(BtnDiskBench);
         string pick = DiskPresentation.PickDrive(keep, drives.Select(d => d.Root)) ?? drives[0].Root;
         foreach (var (root, text) in drives)
         {
@@ -92,7 +92,7 @@ public partial class MainWindow
         AnnounceImmediate("Benchmark de disco iniciado. O botão agora cancela o teste.");
         _diskBenchMilestone = 0;
         System.Windows.Automation.AutomationProperties.SetName(DiskProgress, AccessibleProgress.ProgressName("disco-benchmark"));
-        BtnDiskScan.IsEnabled = false;
+        DisableKeepingFocus(BtnDiskScan);
         SetEnabledKeepingFocus(DiskDrivePanel, false); SetEnabledKeepingFocus(DiskSizePanel, false);
         DiskResult.ItemsSource = null;
         (string Phase, double Frac) progress = ("Preparando…", 0);
@@ -132,7 +132,7 @@ public partial class MainWindow
             timer.Stop();
             DiskProgress.Value = AccessibleProgress.Percent(0);
             SetEnabledKeepingFocus(DiskDrivePanel, true); SetEnabledKeepingFocus(DiskSizePanel, true);
-            BtnDiskScan.IsEnabled = true;
+            EnableRestoringFocus(BtnDiskScan);
             cts.Dispose(); if (_gameBenchCts == cts) _gameBenchCts = null;
             SetGameBenchRunning(BtnDiskBench, false);
         }

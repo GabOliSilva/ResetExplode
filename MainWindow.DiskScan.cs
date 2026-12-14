@@ -24,7 +24,7 @@ public partial class MainWindow
         SetGameBenchRunning(BtnDiskScan, true);
         AnnounceImmediate("Verificação de superfície do disco iniciada. O botão agora cancela o teste.");
         System.Windows.Automation.AutomationProperties.SetName(DiskProgress, AccessibleProgress.ProgressName("disco-superficie"));
-        BtnDiskBench.IsEnabled = false;
+        DisableKeepingFocus(BtnDiskBench);
         SetEnabledKeepingFocus(DiskDrivePanel, false); SetEnabledKeepingFocus(DiskSizePanel, false); SetEnabledKeepingFocus(DiskScanPanel, false);
         DiskResult.ItemsSource = null;
         (string Phase, double Frac) progress = ("Preparando…", 0);
@@ -59,7 +59,7 @@ public partial class MainWindow
             _gpuBenchActive = false;
             timer.Stop();
             DiskProgress.Value = AccessibleProgress.Percent(0);
-            BtnDiskBench.IsEnabled = true;
+            EnableRestoringFocus(BtnDiskBench);
             SetEnabledKeepingFocus(DiskDrivePanel, true); SetEnabledKeepingFocus(DiskSizePanel, true); SetEnabledKeepingFocus(DiskScanPanel, true);
             cts.Dispose(); if (_gameBenchCts == cts) _gameBenchCts = null;
             SetGameBenchRunning(BtnDiskScan, false);

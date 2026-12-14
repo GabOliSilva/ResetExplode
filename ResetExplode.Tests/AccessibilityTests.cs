@@ -511,14 +511,11 @@ public sealed class AccessibilityTests
     {
         // Desabilitar direto o botão clicado derruba o foco de teclado:
         // o caminho é DisableKeepingFocus/EnableRestoringFocus. Restam só
-        // exceções auditadas: botão vizinho durante o teste, sem unidade
-        // elegível e contenção do OC.
+        // exceção auditada: contenção do OC (botões vizinhos de disco
+        // também passam pelos helpers desde a Acessibilidade 42).
         string raiz = GuardasContencaoTests.RaizPublica();
         var permitidos = new HashSet<string>
         {
-            "MainWindow.DiskScan.cs:BtnDiskBench",
-            "MainWindow.Disks.cs:BtnDiskBench",
-            "MainWindow.Disks.cs:BtnDiskScan",
             "MainWindow.Oc.cs:BtnOcApply",
         };
         foreach (string arquivo in Directory.GetFiles(raiz, "MainWindow*.cs"))
