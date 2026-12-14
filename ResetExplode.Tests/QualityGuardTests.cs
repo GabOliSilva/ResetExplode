@@ -36,6 +36,25 @@ public sealed class QualityGuardTests
     }
 
     [Fact]
+    public void CatchComRetornoSilencioso_NaoCresce()
+    {
+        // catch { return ...; } também mascara falha (a guarda de catch
+        // vazio não via). O restante é sonda legítima documentada
+        // (processo que some, janela segura, conversão WMI); falha nova
+        // precisa de log ou tratamento. Código de saída ilegível nunca
+        // vira 0 = sucesso.
+        int total = Fontes().Sum(f =>
+            Regex.Matches(File.ReadAllText(f),
+                @"catch\s*\{\s*(?:return\b[^;]*;|[A-Za-z_][\w.]*\s*=[^;]*;)\s*\}").Count);
+        Assert.True(total <= 12,
+            $"catch com retorno silencioso cresceu para {total} (teto 12)");
+        string processo = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "ExternalProcess.cs"));
+        Assert.DoesNotContain("timedOut ? -1 : 0", processo);
+        Assert.Contains("tratado como falha", processo);
+    }
+
+    [Fact]
     public void FalhaRealMascarada_DeixaRegistro()
     {
         // Falhas que antes sumiam sem pista (cache corrompido, JSON da
