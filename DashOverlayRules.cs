@@ -29,7 +29,9 @@ internal static class DashOverlayRules
 
     /// <summary>Modelo da RAM na tabela de componentes.</summary>
     internal static string RamModel(long totalBytes, CultureInfo culture) =>
-        $"{(totalBytes / 1073741824.0).ToString("0", culture)} GB instalados";
+        totalBytes > 0
+            ? $"{(totalBytes / 1073741824.0).ToString("0", culture)} GB instalados"
+            : "—";
 
     /// <summary>Carga da RAM em % (— sem total).</summary>
     internal static string RamLoadText(long usedBytes, long totalBytes, CultureInfo culture) =>
@@ -38,7 +40,8 @@ internal static class DashOverlayRules
 
     /// <summary>RAM em uso em GB com uma casa.</summary>
     internal static string RamUsedText(long usedBytes, CultureInfo culture) =>
-        $"{(usedBytes / 1073741824.0).ToString("0.0", culture)} GB";
+        usedBytes >= 0
+            ? $"{(usedBytes / 1073741824.0).ToString("0.0", culture)} GB" : "—";
 
     /// <summary>Modelo do disco: nome físico ou tipo.</summary>
     internal static string DiskModel(string? disk, string kind) =>
@@ -48,7 +51,7 @@ internal static class DashOverlayRules
     internal static (string Hero, string Sub) MemHero(
         long totalBytes, long availableBytes, CultureInfo culture) =>
         totalBytes > 0
-            ? (RamUsedText(totalBytes - availableBytes, culture),
+            ? (RamUsedText(totalBytes - Math.Clamp(availableBytes, 0, totalBytes), culture),
                $"de RAM em uso · {(totalBytes / 1073741824.0).ToString("0", culture)} GB instalados")
             : ("—", "");
 
