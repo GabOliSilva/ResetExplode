@@ -1077,6 +1077,36 @@
 
                         <Border Style="{StaticResource CardBorder}" Margin="0,0,0,14">
                             <StackPanel>
+                                <TextBlock Text="LIMPEZA PROFUNDA COM DDU (GUIADO)" Style="{StaticResource Label}"/>
+                                <TextBlock x:Name="DduWhen" Margin="0,10,0,0" TextWrapping="Wrap"/>
+                                <TextBlock x:Name="DduNotOurs" Margin="0,8,0,0" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"/>
+                                <WrapPanel Margin="0,14,0,0">
+                                    <Button x:Name="BtnDduPage" Style="{StaticResource OutlineButton}" Content="ABRIR PÁGINA OFICIAL DO DDU" AutomationProperties.Name="ABRIR PÁGINA OFICIAL DO DDU no navegador" Padding="18,8" Margin="0,0,10,8" Click="BtnDduPage_Click"/>
+                                    <Button x:Name="BtnDduGuide" Style="{StaticResource OutlineButton}" Content="GUIA OFICIAL" AutomationProperties.Name="GUIA OFICIAL de uso do DDU no navegador" Padding="18,8" Margin="0,0,10,8" Click="BtnDduGuide_Click"/>
+                                    <Button x:Name="BtnDduLocate" Style="{StaticResource OutlineButton}" Content="LOCALIZAR DDU BAIXADO" AutomationProperties.Name="LOCALIZAR DDU BAIXADO e extraído por você" Padding="18,8" Margin="0,0,10,8" Click="BtnDduLocate_Click"/>
+                                </WrapPanel>
+                                <TextBlock Text="PREPARO — confira cada item antes de abrir o DDU" Style="{StaticResource Label}" Margin="0,10,0,6"/>
+                                <CheckBox x:Name="DduCheck1" Margin="0,4,0,0" Checked="DduCheck_Changed" Unchecked="DduCheck_Changed"
+                                          Content="Já baixei o driver novo da placa pela página oficial do fabricante e sei onde ele está, sem instalar ainda."/>
+                                <CheckBox x:Name="DduCheck2" Margin="0,4,0,0" Checked="DduCheck_Changed" Unchecked="DduCheck_Changed"
+                                          Content="Fiz backup do importante e/ou criei um ponto de restauração."/>
+                                <CheckBox x:Name="DduCheck3" Margin="0,4,0,0" Checked="DduCheck_Changed" Unchecked="DduCheck_Changed"
+                                          Content="Se uso BitLocker, tenho a chave de recuperação em mãos; também sei minha senha do Windows (o PIN pode não funcionar no modo de segurança)."/>
+                                <CheckBox x:Name="DduCheck4" Margin="0,4,0,0" Checked="DduCheck_Changed" Unchecked="DduCheck_Changed"
+                                          Content="Vou desconectar a internet antes de limpar e só reconectar depois de instalar o driver novo."/>
+                                <CheckBox x:Name="DduCheck5" Margin="0,4,0,0" Checked="DduCheck_Changed" Unchecked="DduCheck_Changed"
+                                          Content="Salvei meu trabalho, fechei os programas e, se for notebook, ele está na tomada. Entendi: modo de segurança, só GPU e a marca certa, Clean and restart (Clean and shutdown só ao trocar a placa)."/>
+                                <TextBlock x:Name="DduStatus" Margin="0,12,0,0" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"/>
+                                <WrapPanel Margin="0,14,0,0">
+                                    <Button x:Name="BtnDduOpen" Style="{StaticResource PrimaryButton}" Content="ABRIR DDU" AutomationProperties.Name="ABRIR DDU localizado com preparo completo" Padding="18,8" Margin="0,0,10,8" Click="BtnDduOpen_Click" IsEnabled="False"/>
+                                    <Button x:Name="BtnDduVerify" Style="{StaticResource OutlineButton}" Content="CONFERIR DRIVER AGORA" AutomationProperties.Name="CONFERIR DRIVER AGORA depois da limpeza e reinstalação" Padding="18,8" Margin="0,0,10,8" Click="BtnDduVerify_Click"/>
+                                </WrapPanel>
+                                <TextBlock x:Name="DduSteps" Margin="0,6,0,0" TextWrapping="Wrap" Foreground="{DynamicResource Faint}" FontSize="11"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,14">
+                            <StackPanel>
                                 <TextBlock Text="PLACA-MÃE / FABRICANTE" Style="{StaticResource Label}"/>
                                 <TextBlock x:Name="DrvBoard" Margin="0,10,0,0" TextWrapping="Wrap"/>
                                 <Button x:Name="BtnDrvBoardPage" Style="{StaticResource OutlineButton}" Content="ABRIR SUPORTE DO FABRICANTE" Padding="18,8" Margin="0,14,0,8"
