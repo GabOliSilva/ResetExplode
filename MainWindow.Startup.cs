@@ -47,8 +47,8 @@ public partial class MainWindow
     {
         if (sender is not FrameworkElement { Tag: StartupEntry item }) return;
         if (StartupPresentation.NeedsAdmin(item.Machine) && !RequireAdmin(AdminAction.RemoveMachineStartup)) return;
-        var r = MessageBox.Show(StartupPresentation.RemoveConfirm(item.Name, item.Command),
-                                "Inicialização", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        var r = MessageBox.Show(this, StartupPresentation.RemoveConfirm(item.Name, item.Command),
+                                "Inicialização", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
         if (r != MessageBoxResult.Yes) return;
         try
         {
@@ -66,8 +66,8 @@ public partial class MainWindow
         var removed = _settings.StartupRemoved;
         if (removed.Count == 0) return;
         if (StartupPresentation.RestoreNeedsAdmin(removed.Select(b => b.Machine)) && !RequireAdmin(AdminAction.RestoreMachineStartup)) return;
-        var r = MessageBox.Show(StartupPresentation.RestoreConfirm(removed),
-                                "Inicialização", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        var r = MessageBox.Show(this, StartupPresentation.RestoreConfirm(removed),
+                                "Inicialização", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
         if (r != MessageBoxResult.Yes) return;
 
         var failed = new List<string>();
