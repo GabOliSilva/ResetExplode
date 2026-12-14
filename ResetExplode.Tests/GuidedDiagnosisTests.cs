@@ -101,7 +101,7 @@ public sealed class GuidedDiagnosisTests
         string noisy = OcCheck.NoisyShutdownQuery(since);
         Assert.Contains("Microsoft-Windows-WHEA-Logger", noisy);
         Assert.Contains("EventID=4101", noisy);
-        Assert.DoesNotContain("EventID=41", noisy);
+        Assert.DoesNotContain("EventID=41)", noisy);
     }
 
     [Fact]
