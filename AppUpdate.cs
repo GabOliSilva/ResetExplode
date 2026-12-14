@@ -145,6 +145,7 @@ internal static class AppUpdate
         IsAllowedDownloadUrl(url, tag, assetName) ||
         (Uri.TryCreate(url, UriKind.Absolute, out Uri? uri) &&
          uri.Scheme == Uri.UriSchemeHttps &&
+         uri.IsDefaultPort &&
          string.IsNullOrEmpty(uri.UserInfo) &&
          (uri.Host.Equals("objects.githubusercontent.com", StringComparison.OrdinalIgnoreCase) ||
           uri.Host.Equals("release-assets.githubusercontent.com", StringComparison.OrdinalIgnoreCase)));
