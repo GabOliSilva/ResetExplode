@@ -41,9 +41,9 @@ foreach ($zip in @("ResetExplode.zip", "ResetExplode-x86.zip")) {
       $hashArquivo = (Get-FileHash $origem -Algorithm SHA256).Hash
       $fluxo = $entrada.Open()
       try {
-        $sha = [System.Security.Cryptography.SHA256]::Create()
-        try { $hashEntrada = [System.BitConverter]::ToString($sha.ComputeHash($fluxo)).Replace("-", "") }
-        finally { $sha.Dispose() }
+        $sha256Obj = [System.Security.Cryptography.SHA256]::Create()
+        try { $hashEntrada = [System.BitConverter]::ToString($sha256Obj.ComputeHash($fluxo)).Replace("-", "") }
+        finally { $sha256Obj.Dispose() }
       } finally { $fluxo.Dispose() }
       if ($hashEntrada -ne $hashArquivo) {
         Falhar "Zip divergente" "$zip/$($entrada.FullName) difere do arquivo avulso $origem"
