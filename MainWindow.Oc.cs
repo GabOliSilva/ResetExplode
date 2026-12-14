@@ -175,6 +175,16 @@ public partial class MainWindow
         {
             await RecordPowerExperimentCoreAsync(step, outcome);
         }
+        catch (Exception ex)
+        {
+            // Os 5 handlers delegam para cá: sem esta contenção, falha fora
+            // dos catches internos caía no handler global e o usuário não
+            // recebia retorno nenhum do clique.
+            AppLog.Warn("diagnostico", "Falha ao registrar o checklist de energia.", ex);
+            AnnounceTerminal(
+                "Não foi possível registrar o checklist de energia. " +
+                "Confira e tente de novo.");
+        }
         finally
         {
             _powerBusy = false;
