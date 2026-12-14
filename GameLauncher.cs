@@ -251,7 +251,7 @@ public static class GameLauncher
                     {
                         proc.CloseMainWindow();
                         Task exited = proc.WaitForExitAsync(CancellationToken.None);
-                        if (await Task.WhenAny(exited, Task.Delay(1500)) != exited)
+                        if (await Task.WhenAny(exited, Task.Delay(1500, CancellationToken.None)) != exited)
                             proc.Kill();
                     }
                 }
