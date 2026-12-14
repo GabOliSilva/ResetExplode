@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -46,6 +46,24 @@ public sealed class SessionExportTests
         Assert.Equal(100.0 / 3, history.Metrics["jogo:tempoCpuPct"], precision: 6);
         Assert.Contains("GPU no limite", history.Summary);
         Assert.DoesNotContain("núcleo", history.Summary);
+    }
+
+    [Fact]
+    public void Build_SemJogoNaoInventaDiagnostico()
+    {
+        var session = new BottleneckSession { Duration = TimeSpan.FromMinutes(1) };
+        for (int i = 0; i < 10; i++)
+            session.Add(new LoadSample(
+                GpuLoad: 5, CpuTotal: 100, CpuMaxCore: 100, BusiestCore: null,
+                VramPct: 10, RamPct: 50, GpuTemp: 40, CpuTemp: 60,
+                GpuThermalCap: false, Fps: null));
+        var history = SessionExport.Build(session, CultureInfo.InvariantCulture);
+        Assert.Equal("aviso", history.Severity);
+        Assert.Contains("sem jogo detectado", history.Summary);
+        Assert.Equal(0, history.Metrics["jogo:amostrasComJogo"]);
+        Assert.False(history.Metrics.ContainsKey("jogo:usoCpuMedioPct"));
+        Assert.False(history.Metrics.ContainsKey("jogo:limitadorPrincipalPct"));
+        Assert.False(history.Metrics.ContainsKey("jogo:tempoCpuPct"));
     }
 
     [Fact]
