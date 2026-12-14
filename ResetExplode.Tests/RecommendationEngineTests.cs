@@ -104,4 +104,36 @@ public sealed class RecommendationEngineTests
         Assert.DoesNotContain(RecommendationEngine.Build(events, now),
             r => r.Title.Contains("checklist"));
     }
+
+    [Fact]
+    public void SessaoInterrompida_ApontaParaHistoricoSemDuplicarAviso()
+    {
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        var events = new[]
+        {
+            Event("diagnostico", "aviso", now.AddHours(-2),
+                "Sessão de sensores interrompida recuperada"),
+        };
+        IReadOnlyList<Recommendation> result = RecommendationEngine.Build(events, now);
+        Recommendation rec = Assert.Single(result,
+            r => r.Title == "Examinar a sessão interrompida recuperada");
+        Assert.Equal("PageHistory", rec.PageTag);
+        Assert.Equal(88, rec.Priority);
+        Assert.DoesNotContain(result, r => r.Title == "Revisar aviso recente");
+    }
+
+    [Fact]
+    public void SessaoInterrompida_ComExperimentoDepois_Some()
+    {
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        var events = new[]
+        {
+            Event("diagnostico", "aviso", now.AddDays(-1),
+                "Sessão de sensores interrompida recuperada"),
+            Event("diagnostico", "info", now.AddHours(-1),
+                "Experimento de energia: conectores"),
+        };
+        Assert.DoesNotContain(RecommendationEngine.Build(events, now),
+            r => r.Title == "Examinar a sessão interrompida recuperada");
+    }
 }
