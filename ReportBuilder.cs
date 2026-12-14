@@ -1,4 +1,5 @@
 ﻿using System.Net;
+using System.Globalization;
 using System.Text.RegularExpressions;
 using System.Text;
 using System.Text.Json;
@@ -145,17 +146,17 @@ public static class ReportBuilder
         sb.AppendLine("tipo,grupo,item,valor,minimo,maximo,data");
         foreach (ReportSensor sensor in d.Sensors)
             sb.AppendLine(string.Join(",", Q("sensor"), Q(sensor.Hardware), Q(sensor.Category + " · " + sensor.Name),
-                Q(sensor.Value), Q(sensor.Min), Q(sensor.Max), Q(d.Date.ToString("s"))));
+                Q(sensor.Value), Q(sensor.Min), Q(sensor.Max), Q(d.Date.ToString("s", CultureInfo.InvariantCulture))));
         foreach (ReportBench bench in d.Benchmarks)
             sb.AppendLine(string.Join(",", Q("benchmark"), Q(bench.Test), Q(bench.Summary), Q(""), Q(""), Q(""),
-                Q(bench.Date.ToString("s"))));
+                Q(bench.Date.ToString("s", CultureInfo.InvariantCulture))));
         foreach (MetricComparison cmp in d.Comparisons)
             sb.AppendLine(string.Join(",", Q("comparacao"), Q(cmp.Key),
                 Q(cmp.Title + (cmp.LowerIsBetter ? " (menor é melhor)" : " (maior é melhor)")),
                 Q(cmp.Current.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)),
                 Q(cmp.MedianPrevious.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)),
                 Q(cmp.DeltaPercent.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)),
-                Q(cmp.TimestampUtc.ToString("s"))));
+                Q(cmp.TimestampUtc.ToString("s", CultureInfo.InvariantCulture))));
         return sb.ToString();
     }
 
@@ -169,7 +170,7 @@ public static class ReportBuilder
         return JsonSerializer.Serialize(new
         {
         esquema = 1,
-        gerado_em = d.Date.ToString("s"),
+        gerado_em = d.Date.ToString("s", CultureInfo.InvariantCulture),
         computador = d.Machine,
         versao_do_programa = d.AppVersion,
         sistema = d.System,
@@ -193,8 +194,8 @@ public static class ReportBuilder
             amostras_anteriores = x.PreviousSamples,
             variacao_percentual = x.DeltaPercent,
             menor_e_melhor = x.LowerIsBetter,
-            data = x.TimestampUtc.ToString("s"),
-            data_anterior = x.PreviousTimestampUtc.ToString("s"),
+            data = x.TimestampUtc.ToString("s", CultureInfo.InvariantCulture),
+            data_anterior = x.PreviousTimestampUtc.ToString("s", CultureInfo.InvariantCulture),
         }),
         }, JsonOptions.IndentedRelaxed);
     }
