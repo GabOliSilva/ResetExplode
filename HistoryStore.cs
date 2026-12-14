@@ -74,8 +74,8 @@ public sealed class HistoryStore
             Guid.NewGuid().ToString("N"),
             (timestampUtc ?? DateTimeOffset.UtcNow).ToUniversalTime(),
             Normalize(category, Categories, "sistema"),
-            Truncate(title, 120),
-            Truncate(summary, 500),
+            CleanSensitiveText(Truncate(title, 120)),
+            CleanSensitiveText(Truncate(summary, 500)),
             Normalize(severity, Severities, "info"),
             SanitizeMetrics(metrics));
         lock (_gate)
@@ -355,26 +355,21 @@ public sealed class HistoryStore
         e.Id.Trim(),
         e.TimestampUtc.ToUniversalTime(),
         Normalize(e.Category, Categories, "sistema"),
-        Truncate(e.Title, 120),
-        Truncate(e.Summary, 500),
+        CleanSensitiveText(Truncate(e.Title, 120)),
+        CleanSensitiveText(Truncate(e.Summary, 500)),
         Normalize(e.Severity, Severities, "info"),
         SanitizeMetrics(e.Metrics));
 
-    private static HistoryEvent SanitizeImported(HistoryEvent e)
-    {
-        HistoryEvent clean = SanitizeLoaded(e);
-        return clean with
-        {
-            Title = CleanImportedText(clean.Title),
-            Summary = CleanImportedText(clean.Summary),
-            Metrics = clean.Metrics
-                .Where(m => !ReportBuilder.HasSensitiveValue(m.Key) &&
-                            !ContainsLocalPath(m.Key))
-                .ToDictionary(m => m.Key, m => m.Value),
-        };
-    }
+    private static HistoryEvent SanitizeImported(HistoryEvent e) =>
+        SanitizeLoaded(e);
 
-    private static string CleanImportedText(string? value)
+    /// <summary>
+    /// Título/resumo com caminho local, MAC, UUID ou IP local não entram
+    /// no histórico (nem na gravação, nem na leitura, nem na importação):
+    /// mensagem de exceção com C:\Users\&lt;nome&gt; vazava para a
+    /// exportação e para o resumo headless "anonimizado".
+    /// </summary>
+    private static string CleanSensitiveText(string? value)
     {
         string text = value ?? "";
         return ReportBuilder.HasSensitiveValue(text) || ContainsLocalPath(text)
@@ -414,7 +409,9 @@ public sealed class HistoryStore
         foreach ((string key, double value) in metrics)
         {
             if (result.Count >= 20) break;
-            if (string.IsNullOrWhiteSpace(key) || !double.IsFinite(value)) continue;
+            if (string.IsNullOrWhiteSpace(key) || !double.IsFinite(value) ||
+                ReportBuilder.HasSensitiveValue(key) || ContainsLocalPath(key))
+                continue;
             string normalized = Truncate(key, 60).ToLowerInvariant();
             if (!result.ContainsKey(normalized)) result[normalized] = value;
         }
