@@ -141,7 +141,7 @@
                 <TextBlock x:Name="ProgressAnnouncer" Width="0" Height="0" Opacity="0"
                            AutomationProperties.LiveSetting="Polite"/>
             </StackPanel>
-            <TextBox x:Name="PageSearchBox" Grid.Column="1" Width="400" Height="34"
+            <TextBox x:Name="PageSearchBox" Grid.Column="1" Width="400" MinHeight="34"
                      HorizontalAlignment="Center" VerticalAlignment="Center"
                      Margin="0,0,150,0" Tag="Buscar página…  (Ctrl+K)"
                      AutomationProperties.Name="Buscar página do RESET EXPLODE"
@@ -1252,7 +1252,7 @@
                             <StackPanel>
                                 <TextBlock Text="DIAGNÓSTICO" Style="{StaticResource Label}"/>
                                 <TextBox x:Name="LightDiag" AutomationProperties.Name="Diagnóstico da iluminação" IsReadOnly="True" FontFamily="{StaticResource Mono}" FontSize="11" TextWrapping="Wrap"
-                                         MinHeight="90" MaxHeight="260" VerticalScrollBarVisibility="Auto" AcceptsReturn="True"/>
+                                         MinHeight="90" MaxHeight="260" VerticalScrollBarVisibility="Auto" AcceptsReturn="True" VerticalContentAlignment="Top"/>
                                 <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap" Margin="0,6,0,0">
                                     Se as luzes não mudarem, copie este quadro e me envie.
                                 </TextBlock>

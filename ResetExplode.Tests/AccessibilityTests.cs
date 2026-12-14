@@ -401,6 +401,29 @@ public sealed class AccessibilityTests
     }
 
     [Fact]
+    public void BuscaCtrlK_TextoDigitadoVisivelEBarraRolaNosDoisSentidos()
+    {
+        // Defeitos reais de validação (2026-12-14): caracteres invisíveis
+        // na busca Ctrl+K (altura fixa + host centrado recortava a linha;
+        // seleção translúcida diluía o contraste) e rolagem que não descia
+        // pelo clique na trilha (template sem botões de página).
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string tema = File.ReadAllText(Path.Combine(raiz, "Theme.xaml"));
+        Assert.DoesNotContain(
+            "PART_ContentHost\" Margin=\"{TemplateBinding Padding}\" VerticalAlignment=\"Center\"", tema);
+        Assert.Equal(2, tema.Split("SelectionOpacity\" Value=\"1\"").Length - 1);
+        foreach (string comando in new[]
+                 { "ScrollBar.PageUpCommand", "ScrollBar.PageDownCommand",
+                   "ScrollBar.PageLeftCommand", "ScrollBar.PageRightCommand" })
+            Assert.Contains(comando, tema);
+        Assert.Contains("MinHeight=\"28\"", tema);
+        Assert.Contains("MinWidth=\"28\"", tema);
+        XElement busca = ByName(Load("MainWindow.xaml"), "PageSearchBox");
+        Assert.Null(busca.Attribute("Height"));
+        Assert.Equal("34", (string?)busca.Attribute("MinHeight"));
+    }
+
+    [Fact]
     public void GargaloUsbLauncher_AnunciamDesfecho()
     {
         string raiz = GuardasContencaoTests.RaizPublica();
