@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Text.RegularExpressions;
@@ -104,8 +104,9 @@ public static class GameLauncher
     // congelava a interface por até 5 s por chamada e tornava o
     // cancelamento inalcançável justamente na fase lenta.
     private static async Task<string> PowerCfgAsync(string args, CancellationToken ct) =>
-        (await ExternalProcess.RunAsync(
-            "powercfg.exe", args, TimeSpan.FromSeconds(5), ct: ct)).Output;
+        PowerCfgRules.OutputOrThrow(await ExternalProcess.RunAsync(
+            "powercfg.exe", args, TimeSpan.FromSeconds(5), ct: ct),
+            "ajustar o plano de energia");
 
     private static async Task<string?> ActiveSchemeAsync(CancellationToken ct)
     {
@@ -148,8 +149,17 @@ public static class GameLauncher
             status("Aplicando o perfil…");
             if (p.HighPerfPlan)
             {
+              try
+              {
                 oldPlan = await ActiveSchemeAsync(ct);
-                if (!string.Equals(oldPlan, HighPerformance, StringComparison.OrdinalIgnoreCase))
+                if (oldPlan == null)
+                {
+                    // Sem saber o plano atual, ativar alto desempenho
+                    // deixaria o PC nele sem restauração possível.
+                    AppLog.Warn("jogos", "Plano de energia atual ilegível; alto desempenho não foi ativado para o jogo.");
+                    status("Não consegui ler o plano de energia atual; o jogo segue sem alto desempenho temporário.");
+                }
+                else if (!string.Equals(oldPlan, HighPerformance, StringComparison.OrdinalIgnoreCase))
                 {
                     if (!(await PowerCfgAsync("/list", ct)).Contains(
                             HighPerformance, StringComparison.OrdinalIgnoreCase))
@@ -158,6 +168,16 @@ public static class GameLauncher
                     await PowerCfgAsync($"/setactive {HighPerformance}", ct);
                 }
                 else oldPlan = null; // já estava em Alto desempenho: nada a restaurar
+              }
+              catch (OperationCanceledException) { throw; }
+              catch (Exception ex)
+              {
+                // Falha do powercfg não impede o jogo, mas também não
+                // vira "ajuste aplicado": registra e segue sem o plano.
+                oldPlan = null;
+                AppLog.Warn("jogos", "Falha ao aplicar o plano de alto desempenho do perfil.", ex);
+                status("Não consegui aplicar o plano de alto desempenho; o jogo segue sem ele.");
+              }
             }
 
             ct.ThrowIfCancellationRequested();
