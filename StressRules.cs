@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 
 namespace ResetExplode;
@@ -48,6 +49,19 @@ internal static class StressRules
     /// </summary>
     internal static float? EffectiveTemp(float? temp, bool refreshFailed) =>
         refreshFailed ? null : temp;
+
+    /// <summary>
+    /// Tempo decorrido por relógio monotônico (Stopwatch): ajuste de
+    /// hora, sincronização ou troca de fuso durante o teste não
+    /// encerra antes nem prorroga a carga além do configurado.
+    /// Carimbo regressivo (não deveria ocorrer) vira zero, nunca
+    /// duração negativa no painel/histórico.
+    /// </summary>
+    internal static TimeSpan ElapsedSince(long startTimestamp, long nowTimestamp)
+    {
+        if (nowTimestamp <= startTimestamp) return TimeSpan.Zero;
+        return Stopwatch.GetElapsedTime(startTimestamp, nowTimestamp);
+    }
 
     internal static string? StopReason(bool cpuRunning, float? cpuTemp, double cpuLimit,
                                        bool gpuRunning, float? gpuTemp, double gpuLimit,
