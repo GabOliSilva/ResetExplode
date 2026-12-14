@@ -70,4 +70,22 @@ public sealed class BenchResultPresentationTests
         Assert.Equal("70 ns · 80 GB/s · mapa 1.25 s",
             BenchResultPresentation.MemSummary(70, 80, 1.25, Inv));
     }
+
+    [Fact]
+    public void ValoresNaoFinitos_NaoViramTexto()
+    {
+        Assert.Equal("—", BenchResultPresentation.FpsNow(
+            double.PositiveInfinity, Inv));
+        Assert.DoesNotContain("NaN",
+            BenchResultPresentation.GpuRunning(1920, 1080, double.NaN, Inv));
+        var gpu = new GpuGameResult(double.NaN, double.PositiveInfinity,
+            0, 60, 1920, 1080, "RTX");
+        foreach (var row in BenchResultPresentation.GpuRows(gpu, Inv))
+            Assert.DoesNotContain("NaN", row.Value);
+        Assert.DoesNotContain("∞", BenchResultPresentation.GpuSummary(gpu, Inv));
+        Assert.Equal(0.35, BenchResultPresentation.LoadingFraction(double.NaN));
+        Assert.Equal(0.95, BenchResultPresentation.LoadingFraction(1.5));
+        Assert.DoesNotContain("NaN", BenchResultPresentation.MemSummary(
+            double.NaN, double.PositiveInfinity, double.NaN, Inv));
+    }
 }
