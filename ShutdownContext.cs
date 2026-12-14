@@ -1,0 +1,115 @@
+using System.Globalization;
+
+namespace ResetExplode;
+
+/// <summary>Contexto do episódio mais recente e vizinhança dos cortes.</summary>
+internal sealed record ShutdownContextResult(
+    TimeSpan? LastEpisodeAge,
+    TimeSpan? MinInterval,
+    int InterruptedSleeps,
+    int WheaNearEpisodes,
+    int DisplayNearEpisodes,
+    TimeSpan? LastBootGap);
+
+/// <summary>
+/// Contexto do corte a partir dos eventos já lidos, sem nova consulta:
+/// idade do último episódio, intervalo mínimo entre cortes, suspensões
+/// interrompidas (Kernel-Power 41 com SleepInProgress, hoje descartadas
+/// em silêncio), WHEA/driver de vídeo registrados perto do registro de
+/// um episódio e tempo entre a inicialização anterior e o registro.
+/// Atenção ao relógio: o instante do 41/6008 é o registro na
+/// inicialização seguinte, não o instante do corte — a redação diz
+/// "registrado", nunca "cortou X depois de ligar". Proximidade não é
+/// causa afirmada.
+/// </summary>
+internal static class ShutdownContext
+{
+    internal static readonly TimeSpan NearWindow = TimeSpan.FromMinutes(15);
+
+    internal static ShutdownContextResult Analyze(
+        IReadOnlyList<WindowsEventSample> events, DateTimeOffset now)
+    {
+        var window = events
+            .Where(e => e.When <= now.AddMinutes(5))
+            .ToList();
+        ShutdownPatternResult pattern = ShutdownPattern.Analyze(window, now);
+        IReadOnlyList<DateTimeOffset> episodes = pattern.Episodes;
+
+        TimeSpan? age = episodes.Count == 0
+            ? null
+            : now - episodes.Max();
+        if (age is { } a && a < TimeSpan.Zero) age = TimeSpan.Zero;
+
+        int interruptedSleeps = window.Count(e =>
+            e.Provider == "Microsoft-Windows-Kernel-Power" && e.Id == 41 &&
+            (e.SleepInProgress ?? 0) > 0);
+
+        int wheaNear = episodes.Count(episode => window.Any(e =>
+            GuidedDiagnosis.IsWhea(e) &&
+            e.When <= episode && episode - e.When <= NearWindow));
+        int displayNear = episodes.Count(episode => window.Any(e =>
+            GuidedDiagnosis.IsDisplayReset(e) &&
+            e.When <= episode && episode - e.When <= NearWindow));
+
+        TimeSpan? bootGap = null;
+        if (episodes.Count > 0)
+        {
+            DateTimeOffset last = episodes.Max();
+            // O 6005 da inicialização que registrou o corte fica a
+            // segundos dele; só a inicialização claramente anterior
+            // conta como "ligou e depois registrou o corte".
+            DateTimeOffset? boot = window
+                .Where(ShutdownPattern.IsBoot)
+                .Select(e => e.When)
+                .Where(t => last - t > ShutdownPattern.PairWindow)
+                .OrderByDescending(t => t)
+                .Cast<DateTimeOffset?>()
+                .FirstOrDefault();
+            if (boot is { } b) bootGap = last - b;
+        }
+
+        return new ShutdownContextResult(
+            age, pattern.MinInterval, interruptedSleeps,
+            wheaNear, displayNear, bootGap);
+    }
+
+    /// <summary>Texto curto do contexto; vazio quando não há o que dizer.</summary>
+    internal static string Describe(ShutdownContextResult context)
+    {
+        var parts = new List<string>();
+        if (context.LastEpisodeAge is { } age)
+            parts.Add("último episódio registrado há " + FormatAge(age));
+        if (context.MinInterval is { } min)
+            parts.Add("menor intervalo entre cortes de " + FormatAge(min));
+        if (context.LastBootGap is { } gap)
+            parts.Add("o último episódio foi registrado " + FormatAge(gap) +
+                      " após a inicialização anterior (o registro acontece " +
+                      "ao religar, não no instante do corte)");
+        if (context.InterruptedSleeps > 0)
+            parts.Add(context.InterruptedSleeps +
+                      " suspensão(ões) interrompida(s) no registro " +
+                      "(Kernel-Power 41 durante suspensão; não contam " +
+                      "como corte abrupto)");
+        if (context.WheaNearEpisodes > 0)
+            parts.Add("erro WHEA registrado até 15 min antes do registro " +
+                      "de " + context.WheaNearEpisodes +
+                      " episódio(s) (proximidade, não causa)");
+        if (context.DisplayNearEpisodes > 0)
+            parts.Add("reinício do driver de vídeo registrado até 15 min " +
+                      "antes do registro de " + context.DisplayNearEpisodes +
+                      " episódio(s) (proximidade, não causa)");
+        return parts.Count == 0
+            ? ""
+            : "Contexto: " + string.Join("; ", parts) + ".";
+    }
+
+    internal static string FormatAge(TimeSpan span)
+    {
+        if (span < TimeSpan.FromMinutes(2)) return "menos de 2 min";
+        if (span < TimeSpan.FromHours(2))
+            return span.TotalMinutes.ToString("0", CultureInfo.InvariantCulture) + " min";
+        if (span < TimeSpan.FromDays(2))
+            return span.TotalHours.ToString("0.#", CultureInfo.InvariantCulture) + " h";
+        return span.TotalDays.ToString("0.#", CultureInfo.InvariantCulture) + " dia(s)";
+    }
+}
