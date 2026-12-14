@@ -24,7 +24,7 @@
   rede, disco, sessão de jogo e gargalo), antes/depois completo,
   exportação e importação por merge validado e recomendações a partir
   do que foi medido. Relatório em HTML/JSON/CSV sem nome da máquina,
-  com opção anonimizada que mascara IP/MAC.
+  anonimizado por padrão, sem nome da máquina e com IP/MAC omitidos.
 - **Preferências transferíveis:** exportar/importar ajustes por arquivo
   manual, sem segredos, backups ou caminhos do seu PC.
 - **Alertas:** temperatura sustentada, saúde de disco e bateria (carga
@@ -36,21 +36,21 @@
   iCUE, OpenRGB e Razer Chroma), RESET DRIVER (inventário, NVIDIA/AMD,
   Windows Update e backup de drivers) e RESET JOGOS (inicializador,
   perfil por jogo e opções da Steam) são primeiras versões — use com
-  atenção e relate problemas pelo canal do SECURITY.md.
+  atenção e relate problemas pela issue de bug deste repositório; vulnerabilidades, pelo canal privado do SECURITY.md.
 
 **Correções e melhorias pedidas pela comunidade**
-- **Clock da CPU (#13):** a Visão Geral, o overlay e o RESET BENCH agora mostram o clock dos núcleos que estão trabalhando
+- **Clock da CPU (GustavoReset/ResetExplode#13):** a Visão Geral, o overlay e o RESET BENCH agora mostram o clock dos núcleos que estão trabalhando
   (carga a partir de 10%), como o Gerenciador de Tarefas, em vez da média de todos os núcleos, que caía por causa dos parados.
-- **Stress test (#7):** o registro agora é redimensionável (arraste a divisória entre o gráfico e o registro) e mostra CPU, GPU e RAM da máquina.
-- **Sistema (#7):** a data de instalação do Windows aparece em Sistema operacional, e Placa-mãe e BIOS ganhou o bloco
+- **Stress test (GustavoReset/ResetExplode#7):** o registro agora é redimensionável (arraste a divisória entre o gráfico e o registro) e mostra CPU, GPU e RAM da máquina.
+- **Sistema (GustavoReset/ResetExplode#7):** a data de instalação do Windows aparece em Sistema operacional, e Placa-mãe e BIOS ganhou o bloco
   "Computador / notebook" com fabricante, modelo, família e SKU (útil em notebooks Acer Nitro e outros que só trazem um código na placa-mãe).
-- **Discos (#7):** novo teste de **setores defeituosos**, só leitura (modo rápido de 10% ou completo), com cancelamento.
-- **Janela maximizada (#7):** não fica mais atrás da barra de tarefas, em qualquer lado da tela.
-- **Segurança (#5):** `SECURITY.md` com canal privado para relatar vulnerabilidades, e `SHA256SUMS.txt` em cada release.
-- **Windows 32 bits (#6):** as releases trazem também `ResetExplode-x86.exe` (experimental: sensores de CPU, ray tracing e
+- **Discos (GustavoReset/ResetExplode#7):** novo teste de **setores defeituosos**, só leitura (modo rápido de 10% ou completo), com cancelamento.
+- **Janela maximizada (GustavoReset/ResetExplode#7):** não fica mais atrás da barra de tarefas, em qualquer lado da tela.
+- **Segurança (GustavoReset/ResetExplode#5):** `SECURITY.md` com canal privado para relatar vulnerabilidades, e `SHA256SUMS.txt` em cada release.
+- **Windows 32 bits (GustavoReset/ResetExplode#6):** as releases trazem também `ResetExplode-x86.exe` (experimental: sensores de CPU, ray tracing e
   iluminação Corsair podem não estar disponíveis em 32 bits).
 
-## Novidades da v0.16
+## Novidades da v0.16 (herdado do projeto original, antes deste fork)
 
 **Nova página · RESET FERRAMENTAS › Inicialização**
 - Lista os programas que abrem junto com o Windows: chaves Run do registro (usuário, todos os usuários, 32 e 64 bits)

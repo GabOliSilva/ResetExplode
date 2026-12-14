@@ -22,7 +22,7 @@
   com ações tipadas, modularização gradual da lógica pura com testes, histórico unificado com recomendações e
   distribuição manual verificável (testes antes de empacotar e hashes recalculados antes da release).
 
-### Novidades da v0.16
+### Novidades da v0.16 (herdado do projeto original, antes deste fork)
 - **Inicialização** (RESET FERRAMENTAS): veja, desative ou remova os programas que abrem junto com o Windows, com opção de desfazer.
 - **Instalar apps** (RESET FERRAMENTAS): Steam, Chrome, Discord, Lightshot, 7-Zip, WinRAR (opcional, pago após o teste; vem desmarcado) e VLC de uma vez depois de formatar, pelo winget.
 - **RESET MAKER** (nova categoria): Portas COM (fantasmas e números COM presos, que saiu de Otimização) e Drivers seriais
@@ -89,6 +89,7 @@ App WPF (.NET 8) com:
   processos, e fecha os programas marcados (pré-marca só os seguros: OneDrive, Teams, Widgets, Adobe...; programas com janela são
   fechados sem forçar). Ajustes do Windows com interruptor e "Restaurar originais": plano Alto desempenho, Modo de Jogo, desativar
   Game DVR, HAGS, otimizações para jogos em janela, aceleração do mouse. Nada que reduza a segurança (Defender, VBS, UAC, Update).
+- **RESET DRIVER** (`DriverManager.cs`, primeira versão, em teste): inventário de drivers, verificação e download oficial NVIDIA/AMD com assinatura conferida, página oficial da placa-mãe (ASUS/MSI/Gigabyte), drivers pelo Windows Update e backup de drivers.
 - **RESET MAKER** (Arduino, ESP32 e conversores USB-serial):
   - *Portas COM* (`UsbCleaner.cs`): lista e remove registros de dispositivos USB/seriais ausentes ("fantasmas" de Arduino,
     ESP32, CH340, FTDI, CP210x...) e libera os números COM presos no ComDB, com backup para desfazer. Resolve a IDE do Arduino
@@ -166,7 +167,8 @@ Para **usar** o pacote publicado (`.exe` único, .NET embutido):
 - Driver **PawnIO** para temperatura/consumo da CPU: o botão **CORRIGIR** do aviso de sensores instala com um clique (com confirmação); manualmente, `winget install namazso.PawnIO`.
   A LibreHardwareMonitorLib 0.9.6+ usa o PawnIO no lugar do antigo WinRing0, que o Windows Defender bloqueia.
 - O binário não tem assinatura digital paga, então o SmartScreen pode avisar na primeira abertura.
-  Antes de abrir, confira o hash no PowerShell e compare com o `SHA256SUMS.txt` da release:
+  Antes de abrir, confira o hash no PowerShell e compare com o `SHA256SUMS.txt` da release
+  (vale para o exe x64, o `ResetExplode-x86.exe` e os zips — troque o nome do arquivo):
   `Get-FileHash .\ResetExplode.exe -Algorithm SHA256`
 
 Para **compilar** a partir do código:
@@ -191,9 +193,13 @@ A release é gerada apenas quando alguém dispara manualmente o workflow
 `.github/workflows/publicar.yml` (aba *Actions*), que roda os testes antes de empacotar,
 gera os pacotes x64/x86 com `SHA256SUMS.txt`, recalcula os hashes antes de criar a release
 e anexa `sbom.spdx.json` (inventário SPDX de pacotes, runtime .NET e drivers embutidos, com
-licença e fornecedor por componente) com atestação de proveniência do
-GitHub Actions, verificável com `gh attestation verify <arquivo> --repo GabOliSilva/ResetExplode`.
+licença e fornecedor quando conhecidos — drivers entram como `NOASSERTION`) com atestação de
+proveniência do GitHub Actions, verificável com `gh attestation verify <arquivo> --repo GabOliSilva/ResetExplode`.
 Confira sempre o hash do arquivo baixado contra o `SHA256SUMS.txt` da mesma release.
+Ritual de quem publica: primeiro dispare o workflow no modo `simular` (exercita build,
+pacotes, SBOM e o job de release sem publicar nada); para publicar de verdade, o disparo
+pede a confirmação digitada `PUBLICAR`. Disparar da `main` atualiza a release `latest`;
+disparar de uma tag de versão (ex.: `v0.17`) cria a release fixa daquela versão.
 
 ## Download
 
