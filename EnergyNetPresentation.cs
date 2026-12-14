@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 
 namespace ResetExplode;
 
@@ -28,11 +28,14 @@ internal static class EnergyNetPresentation
     internal static string ThemeIcon(bool light) => light ? "\uE708" : "\uE706";
 
     /// <summary>Dica do botão de tema: o modo para onde o clique leva.</summary>
-    internal static string ThemeTooltip(bool light) => light ? "Modo escuro" : "Modo claro";
+    internal static string ThemeTooltip(bool light, bool highContrast = false) =>
+        highContrast ? "Tema segue o alto contraste do Windows" : light ? "Modo escuro" : "Modo claro";
 
     /// <summary>Nome acessível do botão de tema: diz a ação, não só "alternar".</summary>
-    internal static string ThemeAccessibleName(bool light) =>
-        light ? "Usar tema escuro" : "Usar tema claro";
+    internal static string ThemeAccessibleName(bool light, bool highContrast = false) =>
+        highContrast
+            ? "Tema segue o alto contraste do Windows; a preferência escuro ou claro fica salva para quando ele sair"
+            : light ? "Usar tema escuro" : "Usar tema claro";
 
     /// <summary>Nome acessível de maximizar/restaurar conforme o estado da janela.</summary>
     internal static string MaximizeAccessibleName(bool maximized) =>
