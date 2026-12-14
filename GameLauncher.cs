@@ -174,7 +174,13 @@ public static class GameLauncher
 
             status($"Iniciando {g.Name}…");
             string args = (g.Args + " " + BuildArgs(p)).Trim();
-            if (g.IsSteam) Process.Start(new ProcessStartInfo($"steam://rungameid/{g.Id}") { UseShellExecute = true });
+            if (g.IsSteam)
+            {
+                string uri = GameLibrary.SteamLaunchUri(g.Id)
+                    ?? throw new InvalidOperationException(
+                        "Identificador Steam inválido; o jogo não foi iniciado.");
+                Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true });
+            }
             else if (g.LaunchUri != null) Process.Start(new ProcessStartInfo(g.LaunchUri) { UseShellExecute = true });
             else if (exe != null)
             {
