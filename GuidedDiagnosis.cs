@@ -1,0 +1,118 @@
+namespace ResetExplode;
+
+/// <summary>
+/// Um evento do registro do Windows já reduzido ao que o diagnóstico usa.
+/// BugcheckCode/SleepInProgress vêm do Kernel-Power 41 quando legíveis.
+/// </summary>
+internal sealed record WindowsEventSample(
+    DateTimeOffset When, string Provider, int Id,
+    long? BugcheckCode = null, int? SleepInProgress = null);
+
+/// <summary>Indício ordenado: o que foi visto e o próximo passo seguro.</summary>
+internal sealed record DiagnosisFinding(string Title, string Evidence, string NextStep, int Priority);
+
+/// <summary>
+/// Diagnóstico guiado por sintoma ("desligando / travando / lento") a partir
+/// do registro de eventos do Windows. Regra de ouro: isto levanta indícios
+/// ordenados e próximos passos seguros e reversíveis — nunca afirma a
+/// causa. Sem evidência, diz que não há evidência em vez de concluir.
+/// </summary>
+internal static class GuidedDiagnosis
+{
+    internal const int DefaultWindowDays = 30;
+
+    /// <summary>Desligamento abrupto sem tela azul: Kernel-Power 41 com BugcheckCode 0 fora de suspensão.</summary>
+    internal static bool IsAbruptShutdown(WindowsEventSample e) =>
+        e.Provider == "Microsoft-Windows-Kernel-Power" && e.Id == 41
+        && (e.BugcheckCode ?? 0) == 0 && (e.SleepInProgress ?? 0) == 0;
+
+    /// <summary>Tela azul registrada: Kernel-Power 41 com código ou WER 1001.</summary>
+    internal static bool IsBugcheck(WindowsEventSample e) =>
+        (e.Provider == "Microsoft-Windows-Kernel-Power" && e.Id == 41
+            && (e.BugcheckCode ?? 0) != 0)
+        || (e.Provider == "Microsoft-Windows-WER-SystemErrorReporting" && e.Id == 1001);
+
+    internal static bool IsUnexpectedShutdown(WindowsEventSample e) =>
+        e.Provider == "EventLog" && e.Id == 6008;
+
+    internal static bool IsWhea(WindowsEventSample e) =>
+        e.Provider == "Microsoft-Windows-WHEA-Logger";
+
+    internal static bool IsDisplayReset(WindowsEventSample e) =>
+        (e.Provider == "Display" && e.Id == 4101)
+        || (e.Provider == "nvlddmkm" && e.Id is 13 or 153)
+        || e.Provider == "amdkmdag";
+
+    /// <summary>
+    /// Analisa os eventos da janela e devolve indícios ordenados por
+    /// prioridade (menor = olhar primeiro). Lista vazia significa sem
+    /// evidência no registro, não "PC saudável".
+    /// </summary>
+    internal static List<DiagnosisFinding> Analyze(
+        IReadOnlyList<WindowsEventSample> events,
+        DateTimeOffset now,
+        int windowDays = DefaultWindowDays)
+    {
+        DateTimeOffset since = now.AddDays(-Math.Max(1, windowDays));
+        var window = events
+            .Where(e => e.When >= since && e.When <= now.AddMinutes(5))
+            .OrderByDescending(e => e.When)
+            .ToList();
+        var findings = new List<DiagnosisFinding>();
+
+        var abrupt = window.Where(IsAbruptShutdown).ToList();
+        if (abrupt.Count > 0)
+        {
+            bool repeated = abrupt.Count >= 3;
+            findings.Add(new DiagnosisFinding(
+                "Desligamentos abruptos sem tela azul",
+                $"{abrupt.Count} corte(s) de energia sem código de erro nos últimos {windowDays} dias; o mais recente em {abrupt[0].When:dd/MM HH:mm}. Sem tela azul nem despejo, o Windows não teve chance de registrar um defeito de software.",
+                repeated
+                    ? "Indício forte de entrega de energia ou proteção térmica. Antes de trocar peça: faça backup, confira cabos e conectores (24 pinos, CPU e PCIe da placa de vídeo, sem reutilizar conector suspeito), teste em outra tomada sem filtro/régua e observe se corta só sob carga de GPU/CPU. Não atualize BIOS nem troque bateria CMOS com a energia instável."
+                    : "Confira cabos e conectores de energia e observe se repete sob carga. Se repetir, trate como entrega de energia/proteção térmica e faça backup antes de qualquer troca.",
+                1));
+        }
+
+        var bugchecks = window.Where(IsBugcheck).ToList();
+        if (bugchecks.Count > 0)
+            findings.Add(new DiagnosisFinding(
+                "Telas azuis registradas",
+                $"{bugchecks.Count} tela(s) azul(is) nos últimos {windowDays} dias; a mais recente em {bugchecks[0].When:dd/MM HH:mm}.",
+                "Guarde o código da tela azul e o arquivo de despejo (Minidump) antes de mudar driver ou ajuste: o código separa driver, memória e hardware. Desfaça o último ajuste/driver alterado e teste de novo.",
+                2));
+
+        var whea = window.Where(IsWhea).ToList();
+        if (whea.Count > 0)
+            findings.Add(new DiagnosisFinding(
+                "Erros de hardware (WHEA)",
+                $"{whea.Count} erro(s) WHEA de CPU/RAM/PCIe nos últimos {windowDays} dias; o mais recente em {whea[0].When:dd/MM HH:mm}.",
+                "Volte clocks e tensões ao padrão (sem overclock/undervolt) e teste a memória. Se o WHEA some no padrão, o ajuste estava instável; se continua, investigue RAM, encaixe e temperatura.",
+                3));
+
+        var display = window.Where(IsDisplayReset).ToList();
+        if (display.Count > 0)
+            findings.Add(new DiagnosisFinding(
+                "Reinícios do driver de vídeo",
+                $"{display.Count} reinício(s) do driver de vídeo nos últimos {windowDays} dias; o mais recente em {display[0].When:dd/MM HH:mm}.",
+                "Confira temperatura da GPU sob carga e o conector PCIe de alimentação. Depois, reinstale o driver oficial da placa (limpo) antes de suspeitar da placa em si.",
+                4));
+
+        var unexpected = window.Where(IsUnexpectedShutdown).ToList();
+        if (unexpected.Count > 0 && abrupt.Count == 0 && bugchecks.Count == 0)
+            findings.Add(new DiagnosisFinding(
+                "Desligamentos inesperados sem detalhe",
+                $"{unexpected.Count} registro(s) de desligamento inesperado (EventLog 6008) nos últimos {windowDays} dias, sem Kernel-Power 41 correspondente na janela.",
+                "Pode ser corte de energia, botão segurado ou falha ao suspender/retomar. Observe o padrão (sob carga? ao acordar?) e confira as opções de energia e a Inicialização Rápida.",
+                5));
+
+        return findings.OrderBy(f => f.Priority).ToList();
+    }
+
+    /// <summary>Texto quando não há evidência: honesto, sem concluir saúde.</summary>
+    internal static string NoEvidenceText(int windowDays = DefaultWindowDays) =>
+        $"Nenhum indício no registro do Windows nos últimos {windowDays} dias. " +
+        "Isso não prova que está tudo bem: corte de energia e travamento sem " +
+        "registro não deixam rastro. Se o sintoma continua, anote quando " +
+        "acontece (sob carga, ao acordar, em um jogo específico) e compare " +
+        "com temperatura e consumo na página de sensores.";
+}
