@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -84,5 +84,18 @@ public sealed class DashOverlayRulesTests
         Assert.Null(DashOverlayRules.VramFromLhm(8192, 0));
         Assert.Equal(24.0, DashOverlayRules.RamUsedGb(32 * Gb, 8 * Gb));
         Assert.Null(DashOverlayRules.RamUsedGb(0, 0));
+    }
+
+    [Fact]
+    public void NaoFinitoENegativoViramAusencia()
+    {
+        var culture = System.Globalization.CultureInfo.InvariantCulture;
+        Assert.Equal("—", DashOverlayRules.FormatValue(float.NaN, "0", " °C", culture));
+        Assert.Equal("—", DashOverlayRules.PercentText(double.NaN, culture));
+        Assert.Null(DashOverlayRules.ClockFallback(null, float.PositiveInfinity));
+        Assert.Null(DashOverlayRules.VramFromLhm(float.NaN, 16384));
+        Assert.Null(DashOverlayRules.RamUsedGb(32 * Gb, 40 * Gb));
+        var rows = new[] { ("RTX", "Fan", "GPU Fan", (float?)float.NaN) };
+        Assert.Null(DashOverlayRules.PickGpuSensor(rows, "RTX", "Fan", "GPU Fan"));
     }
 }
