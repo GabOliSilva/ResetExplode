@@ -1,0 +1,523 @@
+﻿using System.Diagnostics;
+using System.IO;
+using System.Text.Json;
+
+namespace ResetExplode;
+
+/// <summary>
+/// Troca do executável com rollback real (GAB-7). Quem troca não é o
+/// processo atual nem o binário novo: é uma cópia do executável atual
+/// (código conhecido) lançada como ajudante com o token tipado
+/// --aplicar-atualizacao, lendo um journal em
+/// %AppData%\ResetExplode\atualizacao\journal.json.
+///
+/// Sequência: o app baixa e confere tudo, prepara o executável novo ao
+/// lado do atual (hash reconferido), grava o journal, lança o ajudante e
+/// fecha sem salvar mais nada. O ajudante espera o app sair (mutex
+/// livre, sem corrida de configurações), renomeia o atual para
+/// ".anterior", move o novo para o lugar, reconfere o hash final, abre
+/// a versão nova com token de confirmação e espera o marcador
+/// (nonce + pid + versão, gravado só depois da janela aberta). Sem
+/// marcador em 90 s ou com o processo morto, ele mata a versão nova,
+/// restaura o ".anterior" e o backup de configurações/histórico, e
+/// reabre a versão anterior avisando a falha. O backup fica ao lado do
+/// executável até a próxima abertura bem-sucedida — e serve de resgate
+/// manual (renomear de volta) se nada mais rodar.
+///
+/// Recusas de segurança: nunca atualizar elevado (o filho nasceria
+/// administrador e o staging gravável viraria escalada), nunca pedir
+/// UAC só para atualizar (pasta sem escrita = download manual), nunca
+/// em arquitetura desconhecida.
+/// </summary>
+internal static class AppUpdateSwap
+{
+    internal const string HelperArgument = "--aplicar-atualizacao";
+    internal const string UpdatedArgumentPrefix = "--apos-atualizacao=";
+    internal const string RevertedArgumentPrefix = "--apos-reversao=";
+
+    internal static string UpdateFolder =>
+        Path.Combine(AppSettings.Folder, "atualizacao");
+    private static string JournalPath => Path.Combine(UpdateFolder, "journal.json");
+    private static string MarkerPath => Path.Combine(UpdateFolder, "confirmada.txt");
+    private static string HelperFolder => Path.Combine(UpdateFolder, "ajudante");
+
+    internal sealed class Journal
+    {
+        public string Phase { get; set; } = ""; // preparado|trocando|aguardando|confirmado|revertido
+        public string TargetExe { get; set; } = "";
+        public string NewExeTemp { get; set; } = "";
+        public string BackupExe { get; set; } = "";
+        public string FromVersion { get; set; } = "";
+        public string ToVersion { get; set; } = "";
+        public string Sha256 { get; set; } = "";
+        public string Nonce { get; set; } = "";
+        public int MainPid { get; set; }
+        public DateTime CreatedUtc { get; set; }
+    }
+
+    // ---------- preflight ----------
+
+    /// <summary>
+    /// Tudo que pode falhar, falha antes do download: elevação, pasta sem
+    /// escrita, espaço em disco, arquitetura, journal pendente. Devolve
+    /// o motivo da recusa ou null se pode atualizar.
+    /// </summary>
+    internal static string? Preflight(long exeBytes)
+    {
+        if (!AppUpdateService.IsSupportedArchitecture)
+            return "A atualização automática não está disponível nesta arquitetura; " +
+                   "baixe a versão nova na página de releases.";
+        if (Privilege.IsElevated)
+            return "Feche o RESET EXPLODE e abra sem administrador para atualizar: " +
+                   "atualizar elevado deixaria o programa como administrador e " +
+                   "enfraqueceria a segurança da troca.";
+        string? exePath = Environment.ProcessPath;
+        if (string.IsNullOrEmpty(exePath) || !File.Exists(exePath))
+            return "Não foi possível localizar o executável atual para atualizar.";
+        string dir = Path.GetDirectoryName(exePath)!;
+        if (dir.StartsWith(@"\\", StringComparison.Ordinal))
+            return "O programa está numa pasta de rede; atualize manualmente " +
+                   "pela página de releases.";
+        Journal? pending = ReadJournal();
+        if (pending != null && pending.Phase is "preparado" or "trocando" or "aguardando" &&
+            DateTime.UtcNow - pending.CreatedUtc < TimeSpan.FromHours(1))
+            return "Já há uma atualização em andamento; feche e abra o programa " +
+                   "antes de tentar de novo.";
+        try
+        {
+            string probe = Path.Combine(dir,
+                ".resetexplode-escrita-" + Guid.NewGuid().ToString("N")[..8]);
+            using (new FileStream(probe, FileMode.CreateNew, FileAccess.Write,
+                       FileShare.None)) { }
+            File.Delete(probe);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            AppLog.Warn("atualizacao", "Pasta do executável sem escrita para atualizar.", ex);
+            return "A pasta do programa não permite substituir o executável " +
+                   "(sem pedir administrador só para atualizar). Baixe a versão " +
+                   "nova na página de releases ou mova o programa para uma " +
+                   "pasta sua, como Documentos.";
+        }
+        try
+        {
+            long needed = exeBytes * 3 + 64L * 1024 * 1024;
+            foreach (string root in new[] { dir, AppSettings.Folder })
+            {
+                string? driveRoot = Path.GetPathRoot(Path.GetFullPath(root));
+                if (driveRoot == null) continue;
+                var drive = new DriveInfo(driveRoot);
+                if (drive.IsReady && drive.AvailableFreeSpace < needed)
+                    return "Espaço em disco insuficiente para atualizar com " +
+                           "segurança (download, cópia nova e backup da atual).";
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException
+                                       or ArgumentException)
+        {
+            AppLog.Warn("atualizacao", "Não foi possível conferir o espaço em disco.", ex);
+        }
+        return null;
+    }
+
+    // ---------- preparação (processo atual) ----------
+
+    /// <summary>
+    /// Prepara a troca e lança o ajudante. Depois desta chamada o app
+    /// deve fechar sem salvar configurações nem histórico: quem grava a
+    /// partir daqui é a versão nova (ou a anterior restaurada).
+    /// </summary>
+    internal static void PrepareAndLaunchHelper(AppUpdateService.StagedUpdate staged)
+    {
+        string exePath = Environment.ProcessPath
+            ?? throw new InvalidOperationException("Executável atual não localizado.");
+        string dir = Path.GetDirectoryName(exePath)!;
+        string exeName = Path.GetFileName(exePath);
+        string suffix = Guid.NewGuid().ToString("N")[..8];
+        string newTemp = Path.Combine(dir, "." + exeName + ".novo-" + suffix);
+        string backup = Path.Combine(dir, exeName + ".anterior");
+
+        Directory.CreateDirectory(UpdateFolder);
+        Directory.CreateDirectory(HelperFolder);
+
+        // Executável novo ao lado do atual, hash reconferido já no lugar:
+        // o que o ajudante move é exatamente o que foi verificado.
+        CopyNew(staged.ExePath, newTemp);
+        if (!AppUpdateService.Sha256OfFile(newTemp)
+                .Equals(staged.Sha256, StringComparison.Ordinal))
+        {
+            AppUpdateService.TryDelete(newTemp);
+            throw new InvalidOperationException(
+                "A cópia do executável novo não conferiu; atualização cancelada " +
+                "e nada foi alterado.");
+        }
+
+        // Backup de configurações/histórico: se a versão nova migrar o
+        // formato e precisar voltar, a anterior lê o que ela mesma gravou.
+        string dataBackup = Path.Combine(UpdateFolder,
+            "dados-" + AppUpdateService.CurrentVersion.ToString(3));
+        Directory.CreateDirectory(dataBackup);
+        foreach (string file in new[] { "settings.json", "history.json" })
+        {
+            string source = Path.Combine(AppSettings.Folder, file);
+            if (File.Exists(source))
+                File.Copy(source, Path.Combine(dataBackup, file), overwrite: true);
+        }
+
+        // Ajudante = cópia do executável atual (código conhecido), fora da
+        // pasta que será trocada.
+        string helperExe = Path.Combine(HelperFolder, "ResetExplode-atualizador.exe");
+        CopyNew(exePath, helperExe, overwrite: true);
+
+        var journal = new Journal
+        {
+            Phase = "preparado",
+            TargetExe = exePath,
+            NewExeTemp = newTemp,
+            BackupExe = backup,
+            FromVersion = AppUpdateService.CurrentVersion.ToString(3),
+            ToVersion = staged.Release.VersionText,
+            Sha256 = staged.Sha256,
+            Nonce = Guid.NewGuid().ToString("N"),
+            MainPid = Environment.ProcessId,
+            CreatedUtc = DateTime.UtcNow,
+        };
+        WriteJournal(journal);
+        AppUpdateService.TryDelete(MarkerPath);
+
+        var start = new ProcessStartInfo(helperExe, HelperArgument)
+        {
+            UseShellExecute = false,
+            WorkingDirectory = HelperFolder,
+        };
+        using Process? helper = Process.Start(start);
+        if (helper == null)
+            throw new InvalidOperationException(
+                "Não foi possível iniciar o atualizador; nada foi alterado.");
+        AppLog.Info("atualizacao",
+            $"Atualização preparada: v{journal.FromVersion} -> v{journal.ToVersion}; " +
+            "ajudante lançado e o programa vai fechar para trocar.");
+    }
+
+    // ---------- ajudante (cópia do executável anterior) ----------
+
+    /// <summary>
+    /// Roda sem janela, com o token --aplicar-atualizacao. Devolve o
+    /// código de saída: 0 confirmado, 2 revertido, 3 nada a fazer.
+    /// </summary>
+    internal static int RunHelper()
+    {
+        Journal? journal = ReadJournal();
+        if (journal == null || journal.Phase != "preparado")
+            return 3;
+        try
+        {
+            // Espera o app fechar de vez: mutex livre e nenhuma gravação
+            // concorrente de configurações/histórico.
+            WaitForExit(journal.MainPid, TimeSpan.FromSeconds(30));
+
+            // Trava ao lado do executável: outra sessão/usuário atualizando
+            // o mesmo arquivo ao mesmo tempo é recusada aqui.
+            string lockPath = journal.TargetExe + ".atualizando";
+            using FileStream lockFile = new(lockPath, FileMode.OpenOrCreate,
+                FileAccess.Write, FileShare.None);
+            try
+            {
+                return SwapAndConfirm(journal);
+            }
+            finally
+            {
+                lockFile.Dispose();
+                AppUpdateService.TryDelete(lockPath);
+            }
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("atualizacao", "O atualizador falhou antes da troca.", ex);
+            return Revert(journal, launched: null);
+        }
+    }
+
+    private static int SwapAndConfirm(Journal journal)
+    {
+        journal.Phase = "trocando";
+        WriteJournal(journal);
+
+        // Backup anterior de atualização já confirmada sai agora; o novo
+        // backup é o executável que está rodando hoje.
+        AppUpdateService.TryDelete(journal.BackupExe);
+        MoveWithRetry(journal.TargetExe, journal.BackupExe);
+        try
+        {
+            MoveWithRetry(journal.NewExeTemp, journal.TargetExe);
+        }
+        catch
+        {
+            // Sem executável no caminho é o pior estado: volta já.
+            MoveWithRetry(journal.BackupExe, journal.TargetExe);
+            throw;
+        }
+        if (!AppUpdateService.Sha256OfFile(journal.TargetExe)
+                .Equals(journal.Sha256, StringComparison.Ordinal))
+        {
+            AppLog.Error("atualizacao",
+                "Hash final divergiu após a troca; revertendo.", null);
+            return Revert(journal, launched: null);
+        }
+
+        journal.Phase = "aguardando";
+        WriteJournal(journal);
+        AppUpdateService.TryDelete(MarkerPath);
+        DateTime launchedAt = DateTime.UtcNow;
+        Process? launched = Process.Start(new ProcessStartInfo(
+            journal.TargetExe,
+            UpdatedArgumentPrefix + journal.ToVersion + ":" + journal.Nonce)
+        {
+            UseShellExecute = false,
+            WorkingDirectory = Path.GetDirectoryName(journal.TargetExe)!,
+        });
+        if (launched == null) return Revert(journal, launched: null);
+
+        // Primeira abertura extrai bibliotecas e passa por antivírus:
+        // prazo generoso, conferindo processo vivo e marcador exato.
+        DateTime deadline = launchedAt + TimeSpan.FromSeconds(90);
+        while (DateTime.UtcNow < deadline)
+        {
+            if (MarkerMatches(journal, launched.Id, launchedAt))
+            {
+                journal.Phase = "confirmado";
+                WriteJournal(journal);
+                AppLog.Info("atualizacao",
+                    $"Atualização confirmada: v{journal.ToVersion} abriu; " +
+                    "backup da anterior mantido até a próxima abertura.");
+                return 0;
+            }
+            if (launched.HasExited)
+                break;
+            Thread.Sleep(500);
+        }
+        AppLog.Error("atualizacao",
+            "A versão nova não confirmou a abertura; revertendo.", null);
+        return Revert(journal, launched);
+    }
+
+    private static int Revert(Journal journal, Process? launched)
+    {
+        try
+        {
+            if (launched is { HasExited: false })
+            {
+                try { launched.CloseMainWindow(); } catch (InvalidOperationException) { }
+                if (!launched.WaitForExit(5000))
+                {
+                    launched.Kill(entireProcessTree: true);
+                    launched.WaitForExit(10000);
+                }
+            }
+            // Tira a versão que falhou do caminho (fica como .falhou para
+            // diagnóstico, apagada na próxima abertura) e restaura a anterior.
+            if (File.Exists(journal.BackupExe))
+            {
+                if (File.Exists(journal.TargetExe))
+                {
+                    string failed = journal.TargetExe + ".falhou-" +
+                                    Guid.NewGuid().ToString("N")[..8];
+                    MoveWithRetry(journal.TargetExe, failed);
+                }
+                MoveWithRetry(journal.BackupExe, journal.TargetExe);
+            }
+            RestoreDataBackup(journal.FromVersion);
+            journal.Phase = "revertido";
+            WriteJournal(journal);
+            Process.Start(new ProcessStartInfo(
+                journal.TargetExe, RevertedArgumentPrefix + journal.ToVersion)
+            {
+                UseShellExecute = false,
+                WorkingDirectory = Path.GetDirectoryName(journal.TargetExe)!,
+            });
+            AppLog.Warn("atualizacao",
+                $"Atualização para v{journal.ToVersion} revertida; " +
+                $"v{journal.FromVersion} restaurada.", null);
+            return 2;
+        }
+        catch (Exception ex)
+        {
+            // Último recurso documentado no LEIA-ME: renomear o .anterior
+            // de volta à mão. O journal fica para a próxima abertura.
+            AppLog.Error("atualizacao", "A reversão da atualização falhou.", ex);
+            return 2;
+        }
+    }
+
+    private static void RestoreDataBackup(string fromVersion)
+    {
+        string dataBackup = Path.Combine(UpdateFolder, "dados-" + fromVersion);
+        foreach (string file in new[] { "settings.json", "history.json" })
+        {
+            string source = Path.Combine(dataBackup, file);
+            if (File.Exists(source))
+                File.Copy(source, Path.Combine(AppSettings.Folder, file),
+                    overwrite: true);
+        }
+    }
+
+    // ---------- confirmação e limpeza (versão nova / aberturas seguintes) ----------
+
+    /// <summary>
+    /// A versão nova grava o marcador só depois da janela aberta e das
+    /// configurações carregadas: processo que nasceu e caiu no construtor
+    /// não conta como sucesso.
+    /// </summary>
+    internal static void WriteConfirmationMarker(string version, string nonce)
+    {
+        Directory.CreateDirectory(UpdateFolder);
+        string temp = MarkerPath + ".tmp-" + Guid.NewGuid().ToString("N")[..8];
+        File.WriteAllText(temp,
+            $"{nonce}\n{Environment.ProcessId}\n{version}\n");
+        File.Move(temp, MarkerPath, overwrite: true);
+    }
+
+    private static bool MarkerMatches(Journal journal, int pid, DateTime launchedAt)
+    {
+        try
+        {
+            if (!File.Exists(MarkerPath)) return false;
+            if (File.GetLastWriteTimeUtc(MarkerPath) < launchedAt.AddSeconds(-2))
+                return false;
+            string[] lines = File.ReadAllText(MarkerPath)
+                .Split('\n', StringSplitOptions.TrimEntries);
+            return lines.Length >= 3 &&
+                   lines[0].Equals(journal.Nonce, StringComparison.Ordinal) &&
+                   lines[1].Equals(pid.ToString(
+                       System.Globalization.CultureInfo.InvariantCulture),
+                       StringComparison.Ordinal) &&
+                   lines[2].Equals(journal.ToVersion, StringComparison.Ordinal);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Reconciliação em toda abertura normal: atualização confirmada e
+    /// esta já é uma abertura seguinte bem-sucedida → backup e resíduos
+    /// saem. Journal velho de preparação que nunca trocou também limpa.
+    /// Nunca apaga backup de atualização ainda não confirmada.
+    /// </summary>
+    internal static void ReconcileOnStartup(bool justUpdated)
+    {
+        Journal? journal = ReadJournal();
+        if (journal == null) return;
+        string current = AppUpdateService.CurrentVersion.ToString(3);
+        try
+        {
+            if (journal.Phase == "confirmado" &&
+                current.Equals(journal.ToVersion, StringComparison.Ordinal) &&
+                !justUpdated)
+            {
+                AppUpdateService.TryDelete(journal.BackupExe);
+                AppUpdateService.TryDelete(journal.NewExeTemp);
+                CleanFailedLeftovers(journal.TargetExe);
+                AppUpdateService.TryDelete(JournalPath);
+                AppUpdateService.TryDelete(MarkerPath);
+            }
+            else if (journal.Phase == "revertido" &&
+                     current.Equals(journal.FromVersion, StringComparison.Ordinal) &&
+                     !justUpdated)
+            {
+                CleanFailedLeftovers(journal.TargetExe);
+                AppUpdateService.TryDelete(journal.NewExeTemp);
+                AppUpdateService.TryDelete(JournalPath);
+                AppUpdateService.TryDelete(MarkerPath);
+            }
+            else if (journal.Phase == "preparado" &&
+                     DateTime.UtcNow - journal.CreatedUtc > TimeSpan.FromHours(1))
+            {
+                // Preparação abandonada (app fechou antes do ajudante):
+                // o executável instalado nunca foi tocado.
+                AppUpdateService.TryDelete(journal.NewExeTemp);
+                AppUpdateService.TryDelete(JournalPath);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            AppLog.Warn("atualizacao", "Limpeza pós-atualização incompleta.", ex);
+        }
+    }
+
+    private static void CleanFailedLeftovers(string targetExe)
+    {
+        string dir = Path.GetDirectoryName(targetExe)!;
+        string pattern = Path.GetFileName(targetExe) + ".falhou-*";
+        foreach (string file in Directory.GetFiles(dir, pattern))
+            AppUpdateService.TryDelete(file);
+    }
+
+    // ---------- utilidades ----------
+
+    internal static Journal? ReadJournal()
+    {
+        try
+        {
+            if (!File.Exists(JournalPath)) return null;
+            return JsonSerializer.Deserialize<Journal>(
+                File.ReadAllText(JournalPath));
+        }
+        catch (Exception ex) when (ex is IOException or JsonException
+                                       or UnauthorizedAccessException)
+        {
+            AppLog.Warn("atualizacao", "Journal de atualização ilegível.", ex);
+            return null;
+        }
+    }
+
+    private static void WriteJournal(Journal journal)
+    {
+        Directory.CreateDirectory(UpdateFolder);
+        string temp = JournalPath + ".tmp-" + Guid.NewGuid().ToString("N")[..8];
+        File.WriteAllText(temp, JsonSerializer.Serialize(journal));
+        using (var fs = new FileStream(temp, FileMode.Open, FileAccess.ReadWrite))
+            fs.Flush(flushToDisk: true);
+        File.Move(temp, JournalPath, overwrite: true);
+    }
+
+    private static void CopyNew(string source, string destination,
+        bool overwrite = false)
+    {
+        if (overwrite && File.Exists(destination)) File.Delete(destination);
+        using FileStream src = File.OpenRead(source);
+        using var dst = new FileStream(destination, FileMode.CreateNew,
+            FileAccess.Write, FileShare.None, 81920);
+        src.CopyTo(dst);
+        dst.Flush(flushToDisk: true);
+    }
+
+    private static void MoveWithRetry(string source, string destination)
+    {
+        // Antivírus/pasta sincronizada pode travar por instantes o arquivo
+        // recém-escrito: retry curto antes de desistir.
+        for (int attempt = 0; ; attempt++)
+        {
+            try { File.Move(source, destination); return; }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException
+                                           && attempt < 10)
+            {
+                Thread.Sleep(500);
+            }
+        }
+    }
+
+    private static void WaitForExit(int pid, TimeSpan timeout)
+    {
+        try
+        {
+            using Process process = Process.GetProcessById(pid);
+            process.WaitForExit((int)timeout.TotalMilliseconds);
+        }
+        catch (ArgumentException)
+        {
+            // Já saiu: é o estado esperado.
+        }
+    }
+}
