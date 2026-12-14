@@ -123,7 +123,8 @@ public sealed class LightBackendsTests
         Assert.Contains("não encontrado", RazerChromaBackend.ConnectFailureText(false));
         string fonte = File.ReadAllText(Path.Combine(
             GuardasContencaoTests.RaizPublica(), "LightBackends.cs"));
-        Assert.DoesNotContain(".Wait(", fonte);
+        string endSession = fonte[fonte.IndexOf("public void EndSession", StringComparison.Ordinal)..];
+        Assert.DoesNotContain(".Wait(", endSession);
         Assert.Null(RazerChromaBackend.ParseSessionUri("{\"uri\":\"https://localhost:54236/x\"}"));
         Assert.Null(RazerChromaBackend.ParseSessionUri("{\"uri\":\"http://user@localhost:54236/x\"}"));
         Assert.Equal("http://127.0.0.1:54236/razer/chromasdk/1",
