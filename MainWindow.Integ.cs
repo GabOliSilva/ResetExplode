@@ -63,7 +63,7 @@ public partial class MainWindow
                 Template = SwatchTemplate(),
             };
             System.Windows.Automation.AutomationProperties.SetName(btn, $"Cor {name}");
-            btn.Click += (_, _) => { var (rr, gg, bb) = ((byte, byte, byte))btn.Tag; LightR.Value = rr; LightG.Value = gg; LightB.Value = bb; };
+            btn.Click += (_, _) => { var (rr, gg, bb) = ((byte, byte, byte))btn.Tag; LightR.Value = rr; LightG.Value = gg; LightB.Value = bb; AnnounceImmediate(IntegPresentation.CurrentColorName(rr, gg, bb)); };
             LightSwatches.Children.Add(btn);
         }
         _lightTimer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(33) };
@@ -80,7 +80,14 @@ public partial class MainWindow
         border.SetBinding(Border.BackgroundProperty, new System.Windows.Data.Binding("Background") { RelativeSource = System.Windows.Data.RelativeSource.TemplatedParent });
         border.SetBinding(Border.BorderBrushProperty, new System.Windows.Data.Binding("BorderBrush") { RelativeSource = System.Windows.Data.RelativeSource.TemplatedParent });
         border.SetValue(Border.BorderThicknessProperty, new Thickness(1));
-        return new ControlTemplate(typeof(Button)) { VisualTree = border };
+        var template = new ControlTemplate(typeof(Button)) { VisualTree = border };
+        // Anel de foco do teclado: sem ele a amostra focada é
+        // indistinguível das outras para quem navega sem mouse.
+        var focused = new Trigger { Property = UIElement.IsKeyboardFocusedProperty, Value = true };
+        focused.Setters.Add(new Setter(Border.BorderThicknessProperty, new Thickness(3), "border"));
+        border.Name = "border";
+        template.Triggers.Add(focused);
+        return template;
     }
 
     // ---------------- Conexões ----------------
@@ -387,6 +394,8 @@ public partial class MainWindow
         if (LightLive == null) return;
         _lightColor = IntegPresentation.RgbFromSliders(LightR.Value, LightG.Value, LightB.Value);
         LightPreview.Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(_lightColor.R, _lightColor.G, _lightColor.B));
+        System.Windows.Automation.AutomationProperties.SetName(LightPreview,
+            IntegPresentation.CurrentColorName(_lightColor.R, _lightColor.G, _lightColor.B));
         var culture = System.Globalization.CultureInfo.CurrentCulture;
         LightBrightText.Text = IntegPresentation.BrightnessText(LightBright.Value, culture);
         LightSpeedText.Text = IntegPresentation.SpeedText(LightSpeed.Value, culture);
