@@ -63,7 +63,7 @@ public static class AppLog
     // o log promete "sem dados pessoais", então o caminho vira [caminho]
     // e o resto da mensagem continua útil para diagnóstico.
     private static readonly Regex LocalPathToken = new(
-        @"(?:[A-Za-z]:\\|\\\\[^\\\s]+\\|/home/|/Users/)[^\s\"']*",
+        @"(?:[A-Za-z]:\\|\\\\[^\\\s]+\\|/home/|/Users/)[^\s""']*",
         RegexOptions.Compiled);
 
     internal static string RedactLocalPaths(string text) =>
