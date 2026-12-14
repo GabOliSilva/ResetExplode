@@ -55,7 +55,62 @@ public static class GpuSpecDb
             new GpuSpec("Navi 32", "RDNA 3", "TSMC 5 nm + 6 nm", 346, 28.1, 3840, 96, 240, "GDDR6", 1295, 2430, 263, "06/09/2023", "7800"),
             new GpuSpec("Navi 32", "RDNA 3", "TSMC 5 nm + 6 nm", 346, 28.1, 3456, 96, 216, "GDDR6", 1435, 2544, 245, "06/09/2023", "7700"),
         },
-        ["1002:7480"] = new[] { new GpuSpec("Navi 33", "RDNA 3", "TSMC 6 nm", 204, 13.3, 2048, 64, 128, "GDDR6", 1720, 2655, 165, "25/05/2023") },
+        ["1002:7480"] = new[]
+        {
+            new GpuSpec("Navi 33", "RDNA 3", "TSMC 6 nm", 204, 13.3, 2048, 64, 128, "GDDR6", 1720, 2755, 190, "24/01/2024", "7600 XT"),
+            new GpuSpec("Navi 33", "RDNA 3", "TSMC 6 nm", 204, 13.3, 2048, 64, 128, "GDDR6", 1720, 2655, 165, "25/05/2023", "7600"),
+        },
+        // ---- AMD RDNA 2 (RX 6000) ----
+        ["1002:73A5"] = new[] { new GpuSpec("Navi 21", "RDNA 2", "TSMC 7 nm", 520, 26.8, 5120, 128, 320, "GDDR6", 1890, 2310, 335, "10/05/2022") },
+        ["1002:73AF"] = new[] { new GpuSpec("Navi 21", "RDNA 2", "TSMC 7 nm", 520, 26.8, 5120, 128, 320, "GDDR6", 1825, 2250, 300, "08/12/2020") },
+        ["1002:73BF"] = new[]
+        {
+            new GpuSpec("Navi 21", "RDNA 2", "TSMC 7 nm", 520, 26.8, 5120, 128, 320, "GDDR6", 1825, 2250, 300, "08/12/2020", "6900 XT"),
+            new GpuSpec("Navi 21", "RDNA 2", "TSMC 7 nm", 520, 26.8, 4608, 128, 288, "GDDR6", 1825, 2250, 300, "18/11/2020", "6800 XT"),
+            new GpuSpec("Navi 21", "RDNA 2", "TSMC 7 nm", 520, 26.8, 3840, 96, 240, "GDDR6", 1700, 2105, 250, "18/11/2020", "6800"),
+        },
+        ["1002:73DF"] = new[]
+        {
+            new GpuSpec("Navi 22", "RDNA 2", "TSMC 7 nm", 336, 17.2, 2560, 64, 160, "GDDR6", 2150, 2600, 250, "10/05/2022", "6750 XT"),
+            new GpuSpec("Navi 22", "RDNA 2", "TSMC 7 nm", 336, 17.2, 2560, 64, 160, "GDDR6", 2321, 2581, 230, "18/03/2021", "6700 XT"),
+        },
+        ["1002:73EF"] = new[] { new GpuSpec("Navi 23", "RDNA 2", "TSMC 7 nm", 237, 11.1, 2048, 64, 128, "GDDR6", 2055, 2635, 180, "10/05/2022") },
+        ["1002:73FF"] = new[]
+        {
+            new GpuSpec("Navi 23", "RDNA 2", "TSMC 7 nm", 237, 11.1, 2048, 64, 128, "GDDR6", 1968, 2589, 160, "11/08/2021", "6600 XT"),
+            new GpuSpec("Navi 23", "RDNA 2", "TSMC 7 nm", 237, 11.1, 1792, 64, 112, "GDDR6", 1626, 2491, 132, "13/10/2021", "6600"),
+        },
+        ["1002:743F"] = new[] { new GpuSpec("Navi 24", "RDNA 2", "TSMC 6 nm", 107, 5.4, 1024, 32, 64, "GDDR6", 2310, 2815, 107, "19/01/2022", "6500 XT") },
+
+        // ---- AMD RDNA (RX 5000) ----
+        ["1002:731F"] = new[]
+        {
+            new GpuSpec("Navi 10", "RDNA", "TSMC 7 nm", 251, 10.3, 2560, 64, 160, "GDDR6", 1605, 1905, 225, "07/07/2019", "5700 XT"),
+            new GpuSpec("Navi 10", "RDNA", "TSMC 7 nm", 251, 10.3, 2304, 64, 144, "GDDR6", 1465, 1725, 180, "07/07/2019", "5700"),
+            new GpuSpec("Navi 10", "RDNA", "TSMC 7 nm", 251, 10.3, 2304, 64, 144, "GDDR6", 1130, 1560, 150, "21/01/2020", "5600 XT"),
+        },
+        ["1002:7340"] = new[] { new GpuSpec("Navi 14", "RDNA", "TSMC 7 nm", 158, 6.4, 1408, 32, 88, "GDDR6", 1607, 1845, 130, "12/12/2019", "5500 XT") },
+
+        // ---- AMD GCN 5 (RX Vega) e GCN 4 (RX 400/500) ----
+        ["1002:687F"] = new[]
+        {
+            new GpuSpec("Vega 10", "GCN 5", "GlobalFoundries 14 nm", 486, 12.5, 4096, 64, 256, "HBM2", 1247, 1546, 295, "14/08/2017", "Vega 64"),
+            new GpuSpec("Vega 10", "GCN 5", "GlobalFoundries 14 nm", 486, 12.5, 3584, 64, 224, "HBM2", 1156, 1471, 210, "28/08/2017", "Vega 56"),
+        },
+        ["1002:67DF"] = new[]
+        {
+            new GpuSpec("Polaris 30", "GCN 4", "GlobalFoundries 12 nm", 232, 5.7, 2304, 32, 144, "GDDR5", 1469, 1545, 225, "15/11/2018", "590"),
+            new GpuSpec("Polaris 20", "GCN 4", "GlobalFoundries 14 nm", 232, 5.7, 2304, 32, 144, "GDDR5", 1257, 1340, 185, "18/04/2017", "580"),
+            new GpuSpec("Polaris 20", "GCN 4", "GlobalFoundries 14 nm", 232, 5.7, 2048, 32, 128, "GDDR5", 1168, 1244, 150, "18/04/2017", "570"),
+            new GpuSpec("Polaris 10", "GCN 4", "GlobalFoundries 14 nm", 232, 5.7, 2304, 32, 144, "GDDR5", 1120, 1266, 150, "29/06/2016", "480"),
+            new GpuSpec("Polaris 10", "GCN 4", "GlobalFoundries 14 nm", 232, 5.7, 2048, 32, 128, "GDDR5", 926, 1206, 120, "04/08/2016", "470"),
+        },
+        ["1002:67FF"] = new[] { new GpuSpec("Polaris 21", "GCN 4", "GlobalFoundries 14 nm", 123, 3.0, 1024, 16, 64, "GDDR5", 1175, 1275, 75, "18/04/2017", "560") },
+        ["1002:67EF"] = new[]
+        {
+            new GpuSpec("Polaris 21", "GCN 4", "GlobalFoundries 14 nm", 123, 3.0, 1024, 16, 64, "GDDR5", 1175, 1275, 75, "18/04/2017", "560"),
+            new GpuSpec("Polaris 11", "GCN 4", "GlobalFoundries 14 nm", 123, 3.0, 896, 16, 56, "GDDR5", 1090, 1200, 75, "08/08/2016", "460"),
+        },
         ["1002:164E"] = new[] { new GpuSpec("Raphael (iGPU)", "RDNA 2", "TSMC 6 nm", 122, 3.4, 128, 4, 8, "Memória do sistema (DDR5)", 400, 2200, 0, "27/09/2022") },
     };
 
@@ -68,16 +123,37 @@ public static class GpuSpecDb
         ["RDNA 4"] = "FSR 4 · Ray Accelerators 3ª ger. · AI Accelerators · Anti-Lag 2 · AV1",
         ["RDNA 3"] = "FSR 3 · Ray Accelerators 2ª ger. · AI Accelerators · AV1",
         ["RDNA 2"] = "FSR · Ray Accelerators 1ª ger.",
+        ["RDNA"] = "FSR · FidelityFX · Radeon Anti-Lag · Image Sharpening",
+        ["GCN 5"] = "FSR · HBCC · Rapid Packed Math (FP16) · FreeSync",
+        ["GCN 4"] = "FSR · FreeSync · Polaris (4ª ger. GCN)",
     };
 
     public static GpuSpec? Find(string vendorId, string deviceId, string? name)
     {
         if (!Db.TryGetValue($"{vendorId}:{deviceId}", out var specs)) return null;
-        // Nome ausente não pode derrubar a consulta: sem desempate, vale a primeira variante.
-        return specs.FirstOrDefault(s => s.NameMatch != null && name != null &&
-                                         name.Contains(s.NameMatch, StringComparison.OrdinalIgnoreCase))
-               ?? specs[0];
+        if (specs.Length == 1 && specs[0].NameMatch == null) return specs[0];
+        // Mesmo Device ID cobre variantes (ex.: 67DF = RX 470/480/570/580/590):
+        // só vale a variante cujo modelo aparece no nome, por tokens inteiros
+        // ("570" não casa com "5700"). Sem confirmação, nada de chutar modelo:
+        // a página mostra "fora do banco" em vez de especificação errada.
+        return specs.FirstOrDefault(s => s.NameMatch != null && NameMatches(name, s.NameMatch));
     }
+
+    /// <summary>Modelo aparece no nome como sequência de tokens inteiros (sem caixa).</summary>
+    internal static bool NameMatches(string? name, string model)
+    {
+        var tokens = Tokens(name);
+        var wanted = Tokens(model);
+        if (wanted.Length == 0 || tokens.Length < wanted.Length) return false;
+        for (int i = 0; i + wanted.Length <= tokens.Length; i++)
+            if (tokens.Skip(i).Take(wanted.Length).SequenceEqual(wanted, StringComparer.OrdinalIgnoreCase))
+                return true;
+        return false;
+    }
+
+    private static string[] Tokens(string? text) =>
+        (text ?? "").Split(new[] { ' ', '-', '_', '/', '(', ')' },
+            StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
     public static string SubvendorName(string id) => id.ToUpperInvariant() switch
     {
