@@ -65,4 +65,14 @@ public sealed class OcStabilityRulesTests
                      OcStabilityRules.HardwareFailure(new HardwareErrors(2, 1, null, null)));
         Assert.Null(OcStabilityRules.HardwareFailure(new HardwareErrors(0, 0, null, null)));
     }
+
+    [Fact]
+    public void RegistroIlegivel_NaoViraEstavel()
+    {
+        string? failure = OcStabilityRules.HardwareFailure(
+            new HardwareErrors(0, 0, null, "acesso negado"));
+        Assert.NotNull(failure);
+        Assert.Contains("inconclusivo", failure);
+        Assert.Equal(failure, Eval(hw: new HardwareErrors(0, 0, null, "acesso negado")));
+    }
 }
