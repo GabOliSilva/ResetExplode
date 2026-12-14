@@ -554,4 +554,30 @@ public sealed class AccessibilityTests
         Assert.Contains("Predefinição do overlay aplicada",
             File.ReadAllText(Path.Combine(raiz, "MainWindow.Overlay.cs")));
     }
+
+    [Fact]
+    public void ConfirmacaoSimNao_PadraoSeguroEDono()
+    {
+        // Enter/Espaço num diálogo Sim/Não nunca pode confirmar a ação
+        // (apagar histórico, fechar programas, remover driver): o botão
+        // padrão é Não (Cancelar no Sim/Não/Cancelar) e todo diálogo tem
+        // dono, para não ficar atrás da janela nem devolver foco errado.
+        string raiz = GuardasContencaoTests.RaizPublica();
+        foreach (string arquivo in Directory.GetFiles(raiz, "MainWindow*.cs"))
+        {
+            string fonte = File.ReadAllText(arquivo);
+            foreach (System.Text.RegularExpressions.Match m in
+                     System.Text.RegularExpressions.Regex.Matches(fonte,
+                         @"MessageBoxButton\.YesNo(?!Cancel)[^)]*\)"))
+                Assert.True(m.Value.Contains("MessageBoxResult.No", StringComparison.Ordinal),
+                    $"{Path.GetFileName(arquivo)}: YesNo sem padrão Não: {m.Value}");
+            foreach (System.Text.RegularExpressions.Match m in
+                     System.Text.RegularExpressions.Regex.Matches(fonte,
+                         @"MessageBoxButton\.YesNoCancel[^)]*\)"))
+                Assert.True(m.Value.Contains("MessageBoxResult.Cancel", StringComparison.Ordinal),
+                    $"{Path.GetFileName(arquivo)}: YesNoCancel sem padrão Cancelar");
+            Assert.DoesNotContain("MessageBox.Show(", fonte.Replace("MessageBox.Show(this", ""));
+            Assert.DoesNotContain(".ShowDialog()", fonte);
+        }
+    }
 }
