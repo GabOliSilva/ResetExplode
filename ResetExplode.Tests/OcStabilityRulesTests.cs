@@ -88,3 +88,42 @@ public sealed class OcStabilityRulesTests
         Assert.Equal(failure, Eval(hw: new HardwareErrors(0, 0, null, "acesso negado")));
     }
 }
+
+public sealed class OcSensorMissingTests
+{
+    [Fact]
+    public void SensorQueSumiuAlemDaCarencia_InconclusivoNuncaEstavel()
+    {
+        Assert.Null(OcStabilityRules.EvaluateFailure(true, false, null, null, 0,
+            true, null, null,
+            cpuSensorMissing: StressRules.SensorMissingGrace - TimeSpan.FromMilliseconds(1)));
+        Assert.Contains("sensor de temperatura da CPU",
+            OcStabilityRules.EvaluateFailure(true, false, null, null, 0,
+                true, null, null,
+                cpuSensorMissing: StressRules.SensorMissingGrace));
+        Assert.Contains("sensor de temperatura da GPU",
+            OcStabilityRules.EvaluateFailure(false, true, null, null, 0,
+                true, null, null,
+                gpuSensorMissing: StressRules.SensorMissingGrace));
+        // Leitura presente ou alvo desligado não falha por ausência.
+        Assert.Null(OcStabilityRules.EvaluateFailure(true, false, 70, null, 0,
+            true, null, null, cpuSensorMissing: TimeSpan.FromSeconds(99)));
+        Assert.Null(OcStabilityRules.EvaluateFailure(false, false, null, null, 0,
+            true, null, null,
+            cpuSensorMissing: TimeSpan.FromSeconds(99),
+            gpuSensorMissing: TimeSpan.FromSeconds(99)));
+    }
+
+    [Fact]
+    public void Janela_OcUsaLeituraEfetivaEDecideAntesDoCosmetico()
+    {
+        string oc = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.Oc.cs"));
+        Assert.Contains("StressRules.EffectiveTemp(_monitor.CpuTemperature, stale)", oc);
+        Assert.Contains("new StressSupervisor()", oc);
+        int decide = oc.IndexOf("OcStabilityRules.EvaluateFailure(", StringComparison.Ordinal);
+        int cosmetico = oc.IndexOf("OcProgress.Value", decide, StringComparison.Ordinal);
+        Assert.True(decide >= 0 && cosmetico > decide,
+            "avaliação de falha do OC precisa vir antes do progresso cosmético");
+    }
+}
