@@ -446,8 +446,14 @@
         <Setter Property="CaretBrush" Value="{DynamicResource Fg}"/>
         <Setter Property="SelectionBrush" Value="{DynamicResource Accent}"/>
         <Setter Property="SelectionTextBrush" Value="{DynamicResource AccentInk}"/>
+        <!-- Sem opacidade 1 a selecao renderiza diluida (padrao 0,4) e o
+             texto selecionado some sobre o fundo: contraste validado e
+             o da cor cheia. -->
+        <Setter Property="SelectionOpacity" Value="1"/>
         <Setter Property="FontSize" Value="13"/>
-        <Setter Property="Padding" Value="8,7"/>
+        <Setter Property="Padding" Value="8,4"/>
+        <Setter Property="MinHeight" Value="34"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TextBox">
@@ -457,7 +463,10 @@
                             <TextBlock x:Name="ph" Text="{TemplateBinding Tag}" Foreground="{DynamicResource Faint}"
                                        Margin="{TemplateBinding Padding}" Padding="2,0,0,0" Visibility="Collapsed"
                                        VerticalAlignment="Center" IsHitTestVisible="False"/>
-                            <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="Center"/>
+                            <!-- Stretch (padrao): Center com altura fixa
+                                 recortava a linha digitada no viewport;
+                                 o placeholder (TextBlock) seguia visivel. -->
+                            <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="Stretch" Focusable="False"/>
                         </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -485,14 +494,17 @@
         <Setter Property="CaretBrush" Value="{DynamicResource Fg}"/>
         <Setter Property="SelectionBrush" Value="{DynamicResource Accent}"/>
         <Setter Property="SelectionTextBrush" Value="{DynamicResource AccentInk}"/>
+        <Setter Property="SelectionOpacity" Value="1"/>
         <Setter Property="FontSize" Value="13"/>
-        <Setter Property="Padding" Value="8,7"/>
+        <Setter Property="Padding" Value="8,4"/>
+        <Setter Property="MinHeight" Value="34"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="PasswordBox">
                     <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="10">
-                        <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="Center"/>
+                        <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="Stretch" Focusable="False"/>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsKeyboardFocused" Value="True">
@@ -523,6 +535,20 @@
         </Setter>
     </Style>
 
+    <!-- Botao de pagina da trilha: transparente, sem foco (clique rola
+         uma pagina; teclado usa as setas no conteudo). -->
+    <Style x:Key="ScrollPage" TargetType="RepeatButton">
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="IsTabStop" Value="False"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RepeatButton">
+                    <Border Background="Transparent"/>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style TargetType="ScrollBar">
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="Width" Value="8"/>
@@ -530,10 +556,18 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ScrollBar">
+                    <!-- Botoes de pagina transparentes: sem eles, clicar na
+                         trilha acima/abaixo do thumb nao rolava nada. -->
                     <Track x:Name="PART_Track" IsDirectionReversed="True" Margin="1">
+                        <Track.DecreaseRepeatButton>
+                            <RepeatButton Command="ScrollBar.PageUpCommand" Style="{StaticResource ScrollPage}"/>
+                        </Track.DecreaseRepeatButton>
                         <Track.Thumb>
-                            <Thumb Style="{StaticResource ScrollThumb}"/>
+                            <Thumb Style="{StaticResource ScrollThumb}" MinHeight="28"/>
                         </Track.Thumb>
+                        <Track.IncreaseRepeatButton>
+                            <RepeatButton Command="ScrollBar.PageDownCommand" Style="{StaticResource ScrollPage}"/>
+                        </Track.IncreaseRepeatButton>
                     </Track>
                 </ControlTemplate>
             </Setter.Value>
@@ -548,9 +582,15 @@
                     <Setter.Value>
                         <ControlTemplate TargetType="ScrollBar">
                             <Track x:Name="PART_Track" IsDirectionReversed="False" Margin="1">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton Command="ScrollBar.PageLeftCommand" Style="{StaticResource ScrollPage}"/>
+                                </Track.DecreaseRepeatButton>
                                 <Track.Thumb>
-                                    <Thumb Style="{StaticResource ScrollThumb}"/>
+                                    <Thumb Style="{StaticResource ScrollThumb}" MinWidth="28"/>
                                 </Track.Thumb>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Command="ScrollBar.PageRightCommand" Style="{StaticResource ScrollPage}"/>
+                                </Track.IncreaseRepeatButton>
                             </Track>
                         </ControlTemplate>
                     </Setter.Value>
