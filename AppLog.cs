@@ -109,7 +109,7 @@ public static class AppLog
             int at = line.IndexOf("at ", StringComparison.Ordinal);
             if (at < 0) continue;
             string rest = line[(at + 3)..];
-            int paren = rest.IndexOf('(');
+            int paren = rest.IndexOf('(', StringComparison.Ordinal);
             if (paren > 0) rest = rest[..paren];
             rest = rest.Trim();
             if (rest.Length > 120) rest = rest[..120];
