@@ -173,8 +173,73 @@ public static class StartupManager
         return b;
     }
 
+    /// <summary>
+    /// Backup de inicialização só é restaurável no formato que o próprio
+    /// Remove produz: tipo fechado, comando com teto, cópia dentro da
+    /// pasta de backup com o carimbo de data e original como filho direto
+    /// da pasta Inicializar correspondente. settings.json plantado não
+    /// vira persistência em HKLM nem sobrescrita de arquivo arbitrário
+    /// quando a pessoa eleva o programa e clica em restaurar.
+    /// </summary>
+    internal static bool IsRestorable(StartupBackup b, string backupFolder,
+        string userStartupFolder, string commonStartupFolder)
+    {
+        if (b == null || string.IsNullOrWhiteSpace(b.Name) ||
+            b.Name.Length > 255 || b.Name.Contains('\0', StringComparison.Ordinal)) return false;
+        if (b.Kind is "Run" or "Run32")
+        {
+            if (b.Kind == "Run32" && !b.Machine) return false;
+            return b.Backup == null && b.Original == null &&
+                !string.IsNullOrWhiteSpace(b.Command) &&
+                b.Command.Length <= 4096 && !b.Command.Contains('\0', StringComparison.Ordinal);
+        }
+        if (b.Kind != "Folder" || b.Command != null ||
+            string.IsNullOrEmpty(b.Backup) || string.IsNullOrEmpty(b.Original))
+            return false;
+        string startupFolder = b.Machine ? commonStartupFolder : userStartupFolder;
+        if (string.IsNullOrEmpty(backupFolder) ||
+            string.IsNullOrEmpty(startupFolder)) return false;
+        string backupFull, originalFull;
+        try
+        {
+            backupFull = Path.GetFullPath(b.Backup);
+            originalFull = Path.GetFullPath(b.Original);
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException
+            or PathTooLongException) { return false; }
+        if (!IsDirectChild(backupFull, backupFolder) ||
+            !IsDirectChild(originalFull, startupFolder)) return false;
+        string originalName = Path.GetFileName(originalFull);
+        if (originalName.Equals("desktop.ini", StringComparison.OrdinalIgnoreCase))
+            return false;
+        // A cópia do Remove é "yyyyMMdd-HHmmss-<nome original>".
+        string backupName = Path.GetFileName(backupFull);
+        return backupName.Length == 16 + originalName.Length &&
+            backupName[8] == '-' && backupName[15] == '-' &&
+            backupName[..8].All(char.IsAsciiDigit) &&
+            backupName[9..15].All(char.IsAsciiDigit) &&
+            backupName[16..].Equals(originalName, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsDirectChild(string fullPath, string folder)
+    {
+        string parent = Path.GetDirectoryName(fullPath) ?? "";
+        string expected = Path.GetFullPath(folder)
+            .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        return parent.Equals(expected, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Validação com as pastas reais desta máquina.</summary>
+    internal static bool IsRestorable(StartupBackup b) => IsRestorable(b,
+        BackupFolder,
+        Environment.GetFolderPath(Environment.SpecialFolder.Startup),
+        Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup));
+
     public static void Restore(StartupBackup b)
     {
+        if (!IsRestorable(b))
+            throw new InvalidOperationException(
+                "Backup de inicialização fora do formato esperado; nada foi restaurado.");
         if (b.Kind == "Folder")
         {
             if (b.Backup == null || b.Original == null || !File.Exists(b.Backup)) return;
