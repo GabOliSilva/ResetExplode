@@ -22,7 +22,14 @@ public static class SystemInfoCollector
     {
         var node = new InfoNode { Header = title };
         try { fill(node); }
-        catch (Exception ex) { node.Add("Erro ao ler", ex.Message); }
+        catch (Exception ex)
+        {
+            // Mensagem crua pode trazer hostname/usuário/serial: na tela e
+            // no relatório vai texto genérico; o detalhe fica no log local
+            // (que redige dado pessoal antes de gravar).
+            AppLog.WarnOnce("sistema", $"Falha ao ler {title}.", ex);
+            node.Add("Erro ao ler", "não foi possível ler esta seção (detalhe no log local)");
+        }
         roots.Add(node);
     }
 
@@ -321,7 +328,11 @@ public static class SystemInfoCollector
     {
         n.Children.Clear();
         try { CollectDisks(n); }
-        catch (Exception ex) { n.Add("Erro ao ler", ex.Message); }
+        catch (Exception ex)
+        {
+            AppLog.WarnOnce("sistema", "Falha ao reler os discos.", ex);
+            n.Add("Erro ao ler", "não foi possível ler esta seção (detalhe no log local)");
+        }
     }
 
     private static void CollectDisks(InfoNode n)
