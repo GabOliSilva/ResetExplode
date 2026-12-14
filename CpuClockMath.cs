@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using System.Globalization;
 using LibreHardwareMonitor.Hardware;
 
 namespace ResetExplode;
@@ -23,10 +24,10 @@ internal static class CpuClockMath
         {
             if (r.HardwareType != HardwareType.Cpu || r.RawValue is not float v || !float.IsFinite(v)) continue;
             if (r.Type == SensorType.Clock && v > 0 && ClockName.Match(r.Name) is { Success: true } mc
-                && int.TryParse(mc.Groups[1].Value, out int clockIndex))
+                && int.TryParse(mc.Groups[1].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int clockIndex))
                 clocks.Add((clockIndex, v));
             else if (r.Type == SensorType.Load && LoadName.Match(r.Name) is { Success: true } ml
-                     && int.TryParse(ml.Groups[1].Value, out int loadIndex))
+                     && int.TryParse(ml.Groups[1].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int loadIndex))
                 loads[loadIndex] = v;
         }
         if (clocks.Count == 0) return (null, null);
