@@ -1,0 +1,166 @@
+using System.Globalization;
+using System.Text;
+
+namespace ResetExplode;
+
+/// <summary>Amostra de sensores de um segundo da sessão gravada (null = sem leitura).</summary>
+internal sealed record SensorSample(
+    DateTimeOffset At,
+    double? CpuTemperature, double? GpuTemperature,
+    double? CpuLoad, double? GpuLoad,
+    double? CpuPower, double? GpuPower);
+
+/// <summary>Marcador manual durante a gravação (ex.: "começou a travar").</summary>
+internal sealed record SessionMarker(DateTimeOffset At, string Label);
+
+/// <summary>Resumo de uma métrica da sessão (mínimo/média/máximo).</summary>
+internal sealed record MetricSummary(double Min, double Average, double Max, int Count);
+
+/// <summary>Resumo da sessão gravada para tela e histórico.</summary>
+internal sealed record SessionSummary(
+    int SampleCount, int MarkerCount, TimeSpan Duration,
+    MetricSummary? CpuTemperature, MetricSummary? GpuTemperature,
+    MetricSummary? CpuLoad, MetricSummary? GpuLoad,
+    MetricSummary? CpuPower, MetricSummary? GpuPower);
+
+/// <summary>
+/// Gravação de sessão de sensores com marcadores, para diagnosticar
+/// travamentos e desligamentos com dados: amostras de 1 s (CPU/GPU
+/// temperatura, carga e consumo), no máximo 2 horas (7.200 amostras) e
+/// 200 marcadores; ao encher, para de aceitar amostra nova em vez de
+/// apagar o começo em silêncio. Valor implausível vira ausência (null),
+/// nunca entra no resumo. Exporta CSV com ponto e vírgula (Excel em
+/// português) e números em cultura invariante, sem nome da máquina,
+/// série ou caminho. Sem UI e sem hardware: recebe as leituras já feitas.
+/// </summary>
+internal sealed class SensorSessionRecorder
+{
+    internal const int MaxSamples = 7200;
+    internal const int MaxMarkers = 200;
+    internal const int MaxLabelChars = 80;
+
+    private readonly List<SensorSample> _samples = new();
+    private readonly List<SessionMarker> _markers = new();
+
+    internal bool IsRecording { get; private set; }
+    internal DateTimeOffset? StartedAt { get; private set; }
+    internal IReadOnlyList<SensorSample> Samples => _samples;
+    internal IReadOnlyList<SessionMarker> Markers => _markers;
+    internal bool IsFull => _samples.Count >= MaxSamples;
+
+    internal void Start(DateTimeOffset now)
+    {
+        _samples.Clear();
+        _markers.Clear();
+        StartedAt = now;
+        IsRecording = true;
+    }
+
+    /// <summary>Para a gravação e devolve o resumo (amostras continuam para exportar).</summary>
+    internal SessionSummary Stop(DateTimeOffset now)
+    {
+        IsRecording = false;
+        return Summarize(now);
+    }
+
+    /// <summary>Registra uma amostra saneada; false se não está gravando ou já encheu.</summary>
+    internal bool Add(SensorSample sample)
+    {
+        if (!IsRecording || IsFull) return false;
+        _samples.Add(sample with
+        {
+            CpuTemperature = Plausible(sample.CpuTemperature, 0, 130),
+            GpuTemperature = Plausible(sample.GpuTemperature, 0, 130),
+            CpuLoad = Plausible(sample.CpuLoad, 0, 100),
+            GpuLoad = Plausible(sample.GpuLoad, 0, 100),
+            CpuPower = Plausible(sample.CpuPower, 0, 2000),
+            GpuPower = Plausible(sample.GpuPower, 0, 2000),
+        });
+        return true;
+    }
+
+    /// <summary>Marcador com rótulo saneado; false fora de gravação ou no limite.</summary>
+    internal bool Mark(string? label, DateTimeOffset now)
+    {
+        if (!IsRecording || _markers.Count >= MaxMarkers) return false;
+        _markers.Add(new SessionMarker(now, SanitizeLabel(label)));
+        return true;
+    }
+
+    internal SessionSummary Summarize(DateTimeOffset now)
+    {
+        DateTimeOffset start = StartedAt ?? now;
+        DateTimeOffset end = _samples.Count > 0 ? _samples[^1].At : now;
+        TimeSpan duration = end > start ? end - start : TimeSpan.Zero;
+        return new SessionSummary(
+            _samples.Count, _markers.Count, duration,
+            Metric(_samples.Select(s => s.CpuTemperature)),
+            Metric(_samples.Select(s => s.GpuTemperature)),
+            Metric(_samples.Select(s => s.CpuLoad)),
+            Metric(_samples.Select(s => s.GpuLoad)),
+            Metric(_samples.Select(s => s.CpuPower)),
+            Metric(_samples.Select(s => s.GpuPower)));
+    }
+
+    /// <summary>CSV da sessão: uma linha por amostra e por marcador, em ordem de tempo.</summary>
+    internal string ToCsv()
+    {
+        var sb = new StringBuilder();
+        sb.Append("instante;cpu_temp_c;gpu_temp_c;cpu_carga_pct;gpu_carga_pct;cpu_w;gpu_w;marcador\n");
+        var rows = _samples
+            .Select(s => (s.At, Text: SampleRow(s)))
+            .Concat(_markers.Select(m => (m.At, Text: MarkerRow(m))))
+            .OrderBy(r => r.At);
+        foreach ((_, string text) in rows)
+            sb.Append(text).Append('\n');
+        return sb.ToString();
+    }
+
+    /// <summary>Texto curto do resumo para histórico e tela.</summary>
+    internal static string Describe(SessionSummary summary)
+    {
+        string minutes = summary.Duration.TotalMinutes.ToString("0.0", CultureInfo.CurrentCulture);
+        string text = $"Sessão de sensores gravada: {summary.SampleCount} amostra(s) em " +
+                      $"{minutes} min, {summary.MarkerCount} marcador(es).";
+        if (summary.CpuTemperature is { } cpu)
+            text += $" CPU até {cpu.Max:0} °C (média {cpu.Average:0} °C).";
+        if (summary.GpuTemperature is { } gpu)
+            text += $" GPU até {gpu.Max:0} °C (média {gpu.Average:0} °C).";
+        return text;
+    }
+
+    internal static string SanitizeLabel(string? label)
+    {
+        if (string.IsNullOrWhiteSpace(label)) return "Marcador";
+        var chars = label.Trim()
+            .Select(c => c is ';' or ',' or '\n' or '\r' or '"' ? ' ' : c)
+            .ToArray();
+        string clean = new string(chars).Trim();
+        if (clean.Length == 0) return "Marcador";
+        return clean.Length <= MaxLabelChars ? clean : clean[..MaxLabelChars].TrimEnd();
+    }
+
+    private static double? Plausible(double? value, double min, double max) =>
+        value is double v && double.IsFinite(v) && v >= min && v <= max ? v : null;
+
+    private static MetricSummary? Metric(IEnumerable<double?> values)
+    {
+        var present = values.Where(v => v.HasValue).Select(v => v!.Value).ToList();
+        return present.Count == 0
+            ? null
+            : new MetricSummary(present.Min(), present.Average(), present.Max(), present.Count);
+    }
+
+    private static string Cell(double? value) =>
+        value?.ToString("0.0", CultureInfo.InvariantCulture) ?? "";
+
+    private static string Instant(DateTimeOffset at) =>
+        at.ToString("yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture);
+
+    private static string SampleRow(SensorSample s) => string.Join(";",
+        Instant(s.At), Cell(s.CpuTemperature), Cell(s.GpuTemperature),
+        Cell(s.CpuLoad), Cell(s.GpuLoad), Cell(s.CpuPower), Cell(s.GpuPower), "");
+
+    private static string MarkerRow(SessionMarker m) => string.Join(";",
+        Instant(m.At), "", "", "", "", "", "", m.Label);
+}
