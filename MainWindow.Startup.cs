@@ -15,7 +15,7 @@ public partial class MainWindow
         StartupList.ItemsSource = list;
         int on = list.Count(e => e.Enabled);
         StartupSummary.Text = StartupPresentation.Summary(list.Count, on);
-        BtnStartupRestore.IsEnabled = _settings.StartupRemoved.Count > 0;
+        SetEnabledKeepingFocus(BtnStartupRestore, _settings.StartupRemoved.Count > 0);
         BtnStartupRestore.Content = StartupPresentation.RestoreLabel(_settings.StartupRemoved.Count);
         System.Windows.Automation.AutomationProperties.SetName(BtnStartupRestore,
             StartupPresentation.RestoreAccessibleName(_settings.StartupRemoved.Count));
