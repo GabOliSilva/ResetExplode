@@ -1,4 +1,4 @@
-﻿using Xunit;
+using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -79,17 +79,65 @@ public sealed class GpuSpecDbTests
     }
 
     [Fact]
-    public void Find_NomeAusente_NaoLancaEValeAPrimeiraVariante()
+    public void Find_NomeAusenteComVariantes_NaoChutaModelo()
     {
-        var spec = GpuSpecDb.Find("1002", "7550", null);
+        // Mesmo Device ID com variantes: sem nome que confirme o modelo,
+        // melhor "fora do banco" do que especificação de outra placa.
+        Assert.Null(GpuSpecDb.Find("1002", "7550", null));
+        Assert.Null(GpuSpecDb.Find("1002", "67DF", "AMD Radeon Graphics"));
+        Assert.Null(GpuSpecDb.Find("1002", "67DF", null));
+    }
+
+    [Theory]
+    [InlineData("AMD Radeon RX 570", 2048, "Polaris 20")]
+    [InlineData("Radeon RX 580 Series", 2304, "Polaris 20")]
+    [InlineData("AMD Radeon RX 590", 2304, "Polaris 30")]
+    [InlineData("AMD Radeon RX 480", 2304, "Polaris 10")]
+    [InlineData("AMD Radeon RX 470", 2048, "Polaris 10")]
+    public void Find_PolarisMesmoId_DesempataPeloModelo(string name, int shaders, string chip)
+    {
+        var spec = GpuSpecDb.Find("1002", "67DF", name);
         Assert.NotNull(spec);
-        Assert.Equal(4096, spec!.Shaders);
+        Assert.Equal(shaders, spec!.Shaders);
+        Assert.Equal(chip, spec.Chip);
+        Assert.Equal("GDDR5", spec.MemType);
+    }
+
+    [Fact]
+    public void Find_ModeloPorTokenInteiro_570NaoCasaCom5700()
+    {
+        // "570" dentro de "5700" não pode casar: são placas de gerações distintas.
+        Assert.Null(GpuSpecDb.Find("1002", "67DF", "AMD Radeon RX 5700 XT"));
+        var xt = GpuSpecDb.Find("1002", "731F", "AMD Radeon RX 5700 XT");
+        Assert.NotNull(xt);
+        Assert.Equal(2560, xt!.Shaders);
+        var comum = GpuSpecDb.Find("1002", "731F", "AMD Radeon RX 5700");
+        Assert.NotNull(comum);
+        Assert.Equal(2304, comum!.Shaders);
+    }
+
+    [Theory]
+    [InlineData("687F", "Radeon RX Vega 64", 4096)]
+    [InlineData("687F", "Radeon RX Vega 56", 3584)]
+    [InlineData("73BF", "AMD Radeon RX 6900 XT", 5120)]
+    [InlineData("73BF", "AMD Radeon RX 6800 XT", 4608)]
+    [InlineData("73BF", "AMD Radeon RX 6800", 3840)]
+    [InlineData("73FF", "AMD Radeon RX 6600 XT", 2048)]
+    [InlineData("73FF", "AMD Radeon RX 6600", 1792)]
+    [InlineData("7480", "AMD Radeon RX 7600 XT", 2048)]
+    [InlineData("67FF", "AMD Radeon RX 560", 1024)]
+    [InlineData("67EF", "AMD Radeon RX 460", 896)]
+    public void Find_AmdAntigasEVariantes(string device, string name, int shaders)
+    {
+        var spec = GpuSpecDb.Find("1002", device, name);
+        Assert.NotNull(spec);
+        Assert.Equal(shaders, spec!.Shaders);
     }
 
     [Fact]
     public void ArchFeatures_CobreAsArquiteturasDoBanco()
     {
-        foreach (var arch in new[] { "Blackwell", "Ada Lovelace", "Ampere", "RDNA 4", "RDNA 3", "RDNA 2" })
+        foreach (var arch in new[] { "Blackwell", "Ada Lovelace", "Ampere", "RDNA 4", "RDNA 3", "RDNA 2", "RDNA", "GCN 5", "GCN 4" })
         {
             Assert.True(GpuSpecDb.ArchFeatures.TryGetValue(arch, out var features), arch);
             Assert.False(string.IsNullOrWhiteSpace(features));
