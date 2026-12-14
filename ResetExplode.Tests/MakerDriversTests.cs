@@ -136,4 +136,39 @@ public sealed class MakerDriversTests
             () => MakerDrivers.DriverPackagesAsync(
                 Array.Empty<SerialDeviceRow>(), cts.Token));
     }
+
+    [Theory]
+    [InlineData("oem12.inf", true)]
+    [InlineData("OEM0.INF", true)]
+    [InlineData("oem12.inf /force", false)]
+    [InlineData("oem.inf", false)]
+    [InlineData("../oem12.inf", false)]
+    [InlineData("ch341ser.inf", false)]
+    [InlineData("", false)]
+    [InlineData(null, false)]
+    public void IsPublishedName_SoOemNumerico(string? nome, bool esperado) =>
+        Assert.Equal(esperado, MakerDrivers.IsPublishedName(nome));
+
+    [Theory]
+    [InlineData("2.12.36.20", "2.12.36.20")]
+    [InlineData(@"1\..\..\y", "1-.-.-y")]
+    [InlineData("..", "sem-versao")]
+    [InlineData("", "sem-versao")]
+    [InlineData(null, "sem-versao")]
+    public void SafeFolderSegment_NuncaEscapaDaPasta(string? valor, string esperado) =>
+        Assert.Equal(esperado, MakerDrivers.SafeFolderSegment(valor));
+
+    [Fact]
+    public async Task RemovePackage_NomeInvalidoNaoRemoveNada()
+    {
+        var pacote = new SerialDriverPackage
+        {
+            PublishedName = "oem12.inf /uninstall /force",
+            OriginalName = "ch341ser.inf",
+            Version = "1.0",
+            Chip = MakerDrivers.Chips[0],
+        };
+        string resultado = await MakerDrivers.RemovePackageAsync(pacote, CancellationToken.None);
+        Assert.Contains("nada foi removido", resultado);
+    }
 }
