@@ -38,6 +38,7 @@ function Novo-Sbom([string]$Caminho, [scriptblock]$Mutar) {
       [ordered]@{
         fileName = "./Drivers/CH340/ch341ser.sys"; SPDXID = "SPDXRef-File-ch341ser"
         licenseConcluded = "LicenseRef-Teste"
+        fileContributors = @("Contribuidor Teste")
         checksums = @([ordered]@{ algorithm = "SHA256"; checksumValue = ("a" * 64) })
       }
     )
@@ -77,9 +78,11 @@ function Nova-Fixture {
   return $pasta
 }
 
-function Caso([string]$Nome, [int]$Esperado, [string]$Pasta) {
-  $saida = & pwsh -NoProfile -File $script -Versao "0.17.0" -Sha ("a" * 40) -Raiz $Pasta `
-    -MinDrivers 1 -PularVersaoExe 2>&1 | Out-String
+function Caso([string]$Nome, [int]$Esperado, [string]$Pasta, [string]$Fonte = "") {
+  $argumentos = @("-Versao", "0.17.0", "-Sha", ("a" * 40), "-Raiz", $Pasta,
+    "-MinDrivers", "1", "-PularVersaoExe")
+  if ($Fonte) { $argumentos += @("-RaizFonte", $Fonte) }
+  $saida = & pwsh -NoProfile -File $script @argumentos 2>&1 | Out-String
   if ($LASTEXITCODE -ne $Esperado) {
     Write-Host "::error title=Fixture falhou::$Nome - esperado exit $Esperado, veio $LASTEXITCODE. Saida: $saida"
     $script:falhas++
@@ -180,6 +183,74 @@ Novo-Sbom (Join-Path $p "sbom.spdx.json") {
 Caso "sbom de outra versao recusa" 1 $p
 Novo-Sbom (Join-Path $p "sbom.spdx.json") $null
 Caso "sbom restaurado aceita" 0 $p
+
+
+# Reconferencia contra a fonte: fonte integra aceita; documento/notas/
+# SBOM forjados de forma consistente (zip remontado) recusam.
+$fonte = Join-Path ([System.IO.Path]::GetTempPath()) ("re-fonte-" + [guid]::NewGuid().ToString("N"))
+New-Item -ItemType Directory -Path (Join-Path $fonte "scripts/distribuicao") -Force | Out-Null
+New-Item -ItemType Directory -Path (Join-Path $fonte "Drivers") -Force | Out-Null
+foreach ($doc in @("LEIA-ME.txt", "LICENSE", "THIRD-PARTY-NOTICES.txt", "PRIVACY.md", "SECURITY.md")) {
+  "doc" | Out-File (Join-Path $fonte $doc) -Encoding ascii
+}
+"## Novidades da v0.17`n- Item da versao.`n" |
+  Out-File (Join-Path $fonte "NOVIDADES.md") -Encoding utf8
+'{"version":1,"dependencies":{}}' |
+  Out-File (Join-Path $fonte "packages.lock.json") -Encoding ascii
+'{"packages":{},"drivers":{"CH340":{"licenseConcluded":"LicenseRef-Teste","contributor":"Contribuidor Teste"}}}' |
+  Out-File (Join-Path $fonte "scripts/distribuicao/licencas.json") -Encoding ascii
+(("a" * 64) + "  CH340/ch341ser.sys") |
+  Out-File (Join-Path $fonte "Drivers/SHA256SUMS.txt") -Encoding ascii
+Caso "fonte integra aceita" 0 $p $fonte
+
+# PRIVACY adulterado no dist E nos zips (autoconsistente) recusa com fonte
+"adulterado" | Out-File (Join-Path $p "dist/PRIVACY.md") -Encoding ascii
+foreach ($zipPar in @(@("ResetExplode.zip", "dist/ResetExplode.exe"),
+                      @("ResetExplode-x86.zip", "dist32/ResetExplode-x86.exe"))) {
+  Remove-Item (Join-Path $p $zipPar[0])
+  Compress-Archive -Path (Join-Path $p $zipPar[1]),
+    (Join-Path $p "dist/LEIA-ME.txt"), (Join-Path $p "dist/LICENSE.txt"),
+    (Join-Path $p "dist/THIRD-PARTY-NOTICES.txt"), (Join-Path $p "dist/PRIVACY.md"),
+    (Join-Path $p "dist/SECURITY.md") -DestinationPath (Join-Path $p $zipPar[0])
+}
+Caso "documento forjado consistente recusa com fonte" 1 $p $fonte
+"doc" | Out-File (Join-Path $p "dist/PRIVACY.md") -Encoding ascii
+foreach ($zipPar in @(@("ResetExplode.zip", "dist/ResetExplode.exe"),
+                      @("ResetExplode-x86.zip", "dist32/ResetExplode-x86.exe"))) {
+  Remove-Item (Join-Path $p $zipPar[0])
+  Compress-Archive -Path (Join-Path $p $zipPar[1]),
+    (Join-Path $p "dist/LEIA-ME.txt"), (Join-Path $p "dist/LICENSE.txt"),
+    (Join-Path $p "dist/THIRD-PARTY-NOTICES.txt"), (Join-Path $p "dist/PRIVACY.md"),
+    (Join-Path $p "dist/SECURITY.md") -DestinationPath (Join-Path $p $zipPar[0])
+}
+Caso "documento restaurado aceita com fonte" 0 $p $fonte
+
+# Corpo das notas forjado mantendo cabecalho/secao recusa com fonte
+$notasBoas.Replace("- Item da versao.", "- Item forjado.") |
+  Out-File (Join-Path $p "NOTAS-RELEASE.md") -Encoding utf8
+Caso "notas forjadas recusa com fonte" 1 $p $fonte
+$notasBoas | Out-File (Join-Path $p "NOTAS-RELEASE.md") -Encoding utf8
+
+# Hash de driver forjado no SBOM recusa com fonte
+Novo-Sbom (Join-Path $p "sbom.spdx.json") {
+  param($s) $s.files[0].checksums[0].checksumValue = ("b" * 64)
+}
+Caso "sbom driver forjado recusa com fonte" 1 $p $fonte
+
+# Pacote NuGet fora do lockfile recusa com fonte
+Novo-Sbom (Join-Path $p "sbom.spdx.json") {
+  param($s) $s.packages = @($s.packages) + @([ordered]@{
+    name = "Pacote.Forjado"; SPDXID = "SPDXRef-Package-Pacote-Forjado"
+    versionInfo = "9.9.9"
+    downloadLocation = "https://api.nuget.org/v3-flatcontainer/pacote.forjado/9.9.9/pacote.forjado.9.9.9.nupkg"
+    licenseConcluded = "MIT"; supplier = "Organization: Teste"
+    checksums = @([ordered]@{ algorithm = "SHA512"; checksumValue = ("c" * 128) })
+    externalRefs = @([ordered]@{ referenceType = "purl"; referenceLocator = "pkg:nuget/Pacote.Forjado@9.9.9" }) })
+}
+Caso "sbom pacote fora do lockfile recusa com fonte" 1 $p $fonte
+Novo-Sbom (Join-Path $p "sbom.spdx.json") $null
+Caso "sbom restaurado aceita com fonte" 0 $p $fonte
+Remove-Item $fonte -Recurse -Force -ErrorAction SilentlyContinue
 
 Remove-Item $p -Recurse -Force -ErrorAction SilentlyContinue
 if ($falhas -gt 0) { Write-Host "$falhas fixture(s) falharam."; exit 1 }
