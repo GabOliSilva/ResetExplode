@@ -67,16 +67,29 @@ internal static class ExternalProcess
             {
                 AppLog.Warn("processo", $"Falha ao aguardar {fileName} encerrar.", ex);
             }
-            await Task.WhenAll(drainOut, drainErr);
+            await DrainWithCapAsync(drainOut, drainErr, fileName);
             if (ct.IsCancellationRequested) throw;
         }
-        await Task.WhenAll(drainOut, drainErr);
+        await DrainWithCapAsync(drainOut, drainErr, fileName);
         int exitCode;
         try { exitCode = process.ExitCode; }
         catch { exitCode = timedOut ? -1 : 0; }
         return new ExternalProcessResult(
             exitCode, output.Text, error.Text, timedOut,
             output.Truncated || error.Truncated);
+    }
+
+    /// <summary>Teto do dreno: neto que herdou o pipe e não fecha
+    /// travaria timeout/cancelamento para sempre no WhenAll.</summary>
+    private static async Task DrainWithCapAsync(Task drainOut, Task drainErr, string fileName)
+    {
+        Task drains = Task.WhenAll(drainOut, drainErr);
+        Task winner = await Task.WhenAny(drains, Task.Delay(TimeSpan.FromSeconds(5)));
+        if (winner != drains)
+            AppLog.Warn("processo",
+                $"Saída de {fileName} não fechou em 5 s após o encerramento; seguindo sem o restante.");
+        else
+            await drains; // propaga falha real do dreno
     }
 
     /// <summary>Versão síncrona curta (powercfg e afins).</summary>

@@ -47,4 +47,12 @@ public sealed class ExternalProcessTests
             Assert.DoesNotContain("RedirectStandardOutput", File.ReadAllText(file));
         }
     }
+    [Fact]
+    public void Fonte_DrenoTemTetoAposEncerrar()
+    {
+        string fonte = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "ExternalProcess.cs"));
+        Assert.Contains("DrainWithCapAsync", fonte);
+        Assert.DoesNotContain("await Task.WhenAll(drainOut, drainErr);", fonte);
+    }
 }
