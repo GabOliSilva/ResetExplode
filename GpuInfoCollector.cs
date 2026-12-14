@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Globalization;
 using System.Management;
 using System.Text.RegularExpressions;
@@ -118,16 +118,27 @@ public static class GpuInfoCollector
         if (shaders > 0)
         {
             bool nv = ven == "10DE";
-            int perUnit = nv ? 128 : 64;
-            units.Add(nv ? "CUDA cores" : "Stream processors", $"{shaders:N0}");
-            units.Add(nv ? "SMs" : "Compute units", $"{shaders / perUnit}");
+            bool intel = ven == "8086";
+            // Shaders por unidade: SM Turing tem 64 CUDA cores (demais NVIDIA, 128);
+            // CU AMD tem 64 stream processors; Xe-core Intel tem 128 shaders FP32.
+            int perUnit = intel ? 128 : nv && spec?.Arch != "Turing" ? 128 : 64;
+            units.Add(nv ? "CUDA cores" : intel ? "Shaders (FP32)" : "Stream processors", $"{shaders:N0}");
+            units.Add(nv ? "SMs" : intel ? "Xe-cores" : "Compute units", $"{shaders / perUnit}");
             if (nv && spec != null && spec.Arch is "Blackwell" or "Ada Lovelace" or "Ampere")
             {
                 units.Add("Tensor cores", $"{shaders / perUnit * 4}");
                 units.Add("RT cores", $"{shaders / perUnit}");
             }
-            else if (!nv && spec != null && (spec.Arch?.StartsWith("RDNA", StringComparison.Ordinal) ?? false))
+            else if (nv && spec?.Arch == "Turing" && shaders >= 1920)
+            {
+                // Só as RTX (TU102/104/106) têm RT/Tensor; GTX 16 (TU116/117) não.
+                units.Add("Tensor cores", $"{shaders / perUnit * 8}");
+                units.Add("RT cores", $"{shaders / perUnit}");
+            }
+            else if (!nv && !intel && spec != null && (spec.Arch?.StartsWith("RDNA", StringComparison.Ordinal) ?? false))
                 units.Add("Ray accelerators", $"{shaders / perUnit}");
+            else if (intel && spec?.Arch == "Alchemist")
+                units.Add("Unidades de ray tracing", $"{shaders / perUnit}");
         }
         if (spec != null)
         {
