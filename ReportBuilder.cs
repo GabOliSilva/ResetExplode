@@ -60,6 +60,22 @@ public static class ReportBuilder
 
     private const string Omitted = "[omitido por privacidade]";
 
+    /// <summary>
+    /// Logo só entra se for base64 de verdade (alfabeto e tamanho): o
+    /// valor é interpolado no atributo src do HTML, então qualquer outro
+    /// conteúdo é descartado em vez de virar injeção no relatório.
+    /// </summary>
+    private static string? ValidLogo(string? logo)
+    {
+        if (string.IsNullOrEmpty(logo) || logo.Length > 2_000_000 ||
+            logo.Length % 4 != 0)
+            return null;
+        foreach (char c in logo)
+            if (!char.IsAsciiLetterOrDigit(c) && c is not ('+' or '/' or '='))
+                return null;
+        return logo;
+    }
+
     private static string Clean(string? value) =>
         value == null ? "" : HasSensitiveValue(value) ? Omitted : value;
 
@@ -89,7 +105,7 @@ public static class ReportBuilder
         Date = d.Date,
         Machine = HasSensitiveValue(d.Machine) || IsSensitiveTitle(d.Machine) ? "Computador" : d.Machine,
         AppVersion = Clean(d.AppVersion),
-        LogoBase64 = d.LogoBase64,
+        LogoBase64 = ValidLogo(d.LogoBase64),
         System = (d.System ?? new()).Select(n => CleanNode(n, 0))
             .Where(n => n != null).Cast<ReportNode>().ToList(),
         Gpus = (d.Gpus ?? new()).Select(g => new ReportGpu(Clean(g.Name), Clean(g.Subtitle),
@@ -105,7 +121,9 @@ public static class ReportBuilder
             x.Date, Clean(x.Test), Clean(x.Summary))).ToList(),
         Comparisons = (d.Comparisons ?? new())
             .Where(x => x != null && double.IsFinite(x.Current) &&
+                        double.IsFinite(x.Previous) &&
                         double.IsFinite(x.MedianPrevious) &&
+                        double.IsFinite(x.DeltaPercent) &&
                         !HasSensitiveValue(x.Key) &&
                         !HistoryStore.ContainsLocalPath(x.Key))
             .Select(x => x with { Key = Clean(x.Key), Title = Clean(x.Title) })
