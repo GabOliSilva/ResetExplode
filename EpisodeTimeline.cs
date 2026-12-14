@@ -45,7 +45,7 @@ internal static class EpisodeTimeline
             entries.Add(new TimelineEntry(episode, "corte abrupto" + delta));
         }
 
-        foreach (WindowsEventSample e in events.Where(GuidedDiagnosis.IsBugcheck))
+        foreach (WindowsEventSample e in GuidedDiagnosis.BugcheckEpisodes(events.ToList()))
         {
             string code = e.BugcheckCode is { } c && c != 0
                 ? " " + BugcheckCatalog.Format(c) : "";

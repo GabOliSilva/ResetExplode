@@ -45,14 +45,32 @@ public static class OcCheck
     }
 
     /// <summary>
-    /// Consulta XPath dos eventos do diagnóstico guiado: Kernel-Power 41
-    /// (corte/tela azul), EventLog 6008 (desligamento inesperado) e 6005
-    /// (ligou/acordou, para o padrão temporal), WER
-    /// 1001 (tela azul), WHEA e reinícios do driver de vídeo desde o
-    /// instante informado.
+    /// Consulta dos eventos críticos do diagnóstico: Kernel-Power 41,
+    /// EventLog 6008/6005 e WER 1001. Leitura separada da ruidosa para
+    /// uma tempestade WHEA/vídeo não expulsar os cortes do teto.
     /// </summary>
-    internal static string ShutdownQuery(DateTime since) =>
-        $"*[System[((Provider[@Name='Microsoft-Windows-Kernel-Power'] and EventID=41) or (Provider[@Name='EventLog'] and (EventID=6008 or EventID=6005)) or (Provider[@Name='Microsoft-Windows-WER-SystemErrorReporting'] and EventID=1001) or Provider[@Name='Microsoft-Windows-WHEA-Logger'] or (Provider[@Name='Display'] and EventID=4101) or (Provider[@Name='nvlddmkm'] and (EventID=13 or EventID=153)) or Provider[@Name='amdkmdag']) and TimeCreated[@SystemTime>='{since.ToUniversalTime():o}']]]";
+    internal static string CriticalShutdownQuery(DateTime since) =>
+        $"*[System[((Provider[@Name='Microsoft-Windows-Kernel-Power'] and EventID=41) or (Provider[@Name='EventLog'] and (EventID=6008 or EventID=6005)) or (Provider[@Name='Microsoft-Windows-WER-SystemErrorReporting'] and EventID=1001)) and TimeCreated[@SystemTime>='{since.ToUniversalTime():o}']]]";
+
+    /// <summary>Consulta dos eventos ruidosos (WHEA e reinícios de vídeo), com teto próprio menor.</summary>
+    internal static string NoisyShutdownQuery(DateTime since) =>
+        $"*[System[(Provider[@Name='Microsoft-Windows-WHEA-Logger'] or (Provider[@Name='Display'] and EventID=4101) or (Provider[@Name='nvlddmkm'] and (EventID=13 or EventID=153)) or Provider[@Name='amdkmdag']) and TimeCreated[@SystemTime>='{since.ToUniversalTime():o}']]]";
+
+    /// <summary>Teto dos eventos ruidosos por leitura do diagnóstico.</summary>
+    internal const int MaxNoisyEvents = 100;
+
+    /// <summary>
+    /// Funde as duas leituras aplicando o teto de cada classe: os
+    /// críticos sobrevivem mesmo com milhares de WHEA/vídeo.
+    /// </summary>
+    internal static List<WindowsEventSample> MergeCapped(
+        IReadOnlyList<WindowsEventSample> critical,
+        IReadOnlyList<WindowsEventSample> noisy,
+        int criticalMax, int noisyMax) =>
+        critical.Take(Math.Max(1, criticalMax))
+            .Concat(noisy.Take(Math.Max(0, noisyMax)))
+            .OrderByDescending(e => e.When)
+            .ToList();
 
     /// <summary>
     /// Lê os eventos de desligamento/tela azul para o diagnóstico guiado.
@@ -62,47 +80,54 @@ public static class OcCheck
     /// </summary>
     internal static List<WindowsEventSample> ShutdownEvents(DateTime since, int max = 400)
     {
-        var result = new List<WindowsEventSample>();
         try
         {
-            using var reader = new EventLogReader(
-                new EventLogQuery("System", PathType.LogName, ShutdownQuery(since)) { ReverseDirection = true });
-            for (EventRecord? rec = reader.ReadEvent();
-                 rec != null && result.Count < Math.Max(1, max);
-                 rec = reader.ReadEvent())
-            {
-                using (rec)
-                {
-                    long? bugcheck = null;
-                    int? sleep = null;
-                    // Kernel-Power 41: BugcheckCode é a 1ª propriedade e
-                    // SleepInProgress a 6ª. Leitura defensiva: formato
-                    // inesperado deixa os campos nulos, sem derrubar.
-                    try
-                    {
-                        if (rec.ProviderName == "Microsoft-Windows-Kernel-Power" && rec.Id == 41
-                            && rec.Properties.Count > 5)
-                        {
-                            bugcheck = Convert.ToInt64(rec.Properties[0].Value,
-                                System.Globalization.CultureInfo.InvariantCulture);
-                            sleep = Convert.ToInt32(rec.Properties[5].Value,
-                                System.Globalization.CultureInfo.InvariantCulture);
-                        }
-                    }
-                    catch (Exception ex) when (ex is FormatException or InvalidCastException or OverflowException)
-                    {
-                        AppLog.WarnOnce("diagnostico", "Kernel-Power 41 sem campos legíveis.", ex);
-                    }
-                    result.Add(new WindowsEventSample(
-                        new DateTimeOffset(rec.TimeCreated ?? DateTime.Now),
-                        rec.ProviderName ?? "", rec.Id, bugcheck, sleep));
-                }
-            }
+            var critical = Read(CriticalShutdownQuery(since), Math.Max(1, max));
+            var noisy = Read(NoisyShutdownQuery(since), MaxNoisyEvents);
+            return MergeCapped(critical, noisy, max, MaxNoisyEvents);
         }
         catch (Exception ex)
         {
             AppLog.Warn("diagnostico", "Falha ao ler eventos de desligamento do Windows.", ex);
             throw;
+        }
+    }
+
+    private static List<WindowsEventSample> Read(string query, int max)
+    {
+        var result = new List<WindowsEventSample>();
+        using var reader = new EventLogReader(
+            new EventLogQuery("System", PathType.LogName, query) { ReverseDirection = true });
+        for (EventRecord? rec = reader.ReadEvent();
+             rec != null && result.Count < max;
+             rec = reader.ReadEvent())
+        {
+            using (rec)
+            {
+                long? bugcheck = null;
+                int? sleep = null;
+                // Kernel-Power 41: BugcheckCode é a 1ª propriedade e
+                // SleepInProgress a 6ª. Leitura defensiva: formato
+                // inesperado deixa os campos nulos, sem derrubar.
+                try
+                {
+                    if (rec.ProviderName == "Microsoft-Windows-Kernel-Power" && rec.Id == 41
+                        && rec.Properties.Count > 5)
+                    {
+                        bugcheck = Convert.ToInt64(rec.Properties[0].Value,
+                            System.Globalization.CultureInfo.InvariantCulture);
+                        sleep = Convert.ToInt32(rec.Properties[5].Value,
+                            System.Globalization.CultureInfo.InvariantCulture);
+                    }
+                }
+                catch (Exception ex) when (ex is FormatException or InvalidCastException or OverflowException)
+                {
+                    AppLog.WarnOnce("diagnostico", "Kernel-Power 41 sem campos legíveis.", ex);
+                }
+                result.Add(new WindowsEventSample(
+                    new DateTimeOffset(rec.TimeCreated ?? DateTime.Now),
+                    rec.ProviderName ?? "", rec.Id, bugcheck, sleep));
+            }
         }
         return result;
     }
