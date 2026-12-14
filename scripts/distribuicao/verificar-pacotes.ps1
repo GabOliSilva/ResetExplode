@@ -92,8 +92,19 @@ $idsTodos = $idsSbom + $idsArquivos
 $refsQuebradas = @($sbom.relationships | Where-Object {
   $idsTodos -notcontains $_.spdxElementId -or $idsTodos -notcontains $_.relatedSpdxElement })
 $nomesSbom = @($sbom.packages | ForEach-Object { $_.name })
-$temRuntime = @($nomesSbom | Where-Object { $_ -like "runtimepack.Microsoft.NETCore.App.*" }).Count -gt 0 -and
-  @($nomesSbom | Where-Object { $_ -like "runtimepack.Microsoft.WindowsDesktop.App.*" }).Count -gt 0
+# Conjunto exato do runtime: NETCore + WindowsDesktop nos dois RIDs.
+# Antes bastava um de cada familia (de qualquer RID) e um SBOM sem
+# os packs x86 passava.
+$runtimeEsperado = @(
+  "runtimepack.Microsoft.NETCore.App.Runtime.win-x64",
+  "runtimepack.Microsoft.NETCore.App.Runtime.win-x86",
+  "runtimepack.Microsoft.WindowsDesktop.App.Runtime.win-x64",
+  "runtimepack.Microsoft.WindowsDesktop.App.Runtime.win-x86")
+$runtimePresente = @($nomesSbom | Where-Object { $_ -like "runtimepack.*" } | Sort-Object)
+$temRuntime = ($runtimePresente.Count -eq $runtimeEsperado.Count) -and
+  @($runtimeEsperado | Where-Object { $runtimePresente -notcontains $_ }).Count -eq 0
+$raizSbom = @($sbom.packages | Where-Object { $_.SPDXID -eq "SPDXRef-Package-RESET-EXPLODE" })
+$raizOk = $raizSbom.Count -eq 1 -and $raizSbom[0].versionInfo -eq $Versao
 $idsArquivosUnicos = @($idsArquivos | Select-Object -Unique)
 $idsTodosUnicos = @($idsTodos | Select-Object -Unique)
 $checksumsRuins = @()
@@ -113,7 +124,7 @@ foreach ($arquivoSbom in @($sbom.files)) {
   if (-not $arquivoSbom.fileName -or $sha256.Count -ne 1 -or
       -not $arquivoSbom.licenseConcluded) { $checksumsRuins += $arquivoSbom.SPDXID }
 }
-if ($idsArquivos.Count -lt $MinDrivers -or -not $temRuntime -or
+if ($idsArquivos.Count -ne $MinDrivers -or -not $temRuntime -or -not $raizOk -or
     $sbom.spdxVersion -ne "SPDX-2.3" -or @($sbom.packages).Count -le 1 -or
     $idsUnicos.Count -ne $idsSbom.Count -or
     $idsArquivosUnicos.Count -ne $idsArquivos.Count -or
