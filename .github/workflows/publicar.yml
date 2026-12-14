@@ -227,6 +227,28 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit 1 }
           Write-Host "Hashes e pacotes reconferidos no job de release."
 
+      # Preparar: draft (candidato latest ou tag) recebe os seis assets
+      # e o digest recebido e conferido, sem publicar nada.
+      - name: Preparar release "latest" (candidato draft)
+        if: github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pwsh -NoProfile -File ./scripts/distribuicao/publicar-release.ps1 -Modo latest -Fase preparar -Versao $env:VERSAO -Sha $env:GITHUB_SHA -Repositorio $env:GITHUB_REPOSITORY
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Preparar release da versão (tag, draft)
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pwsh -NoProfile -File ./scripts/distribuicao/publicar-release.ps1 -Modo tag -Fase preparar -Versao $env:VERSAO -Sha $env:GITHUB_SHA -RefName $env:GITHUB_REF_NAME -Repositorio $env:GITHUB_REPOSITORY
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      # Atesta so os seis assets ja recebidos e conferidos no draft
+      # (NOTAS-RELEASE.md vira o corpo da release, nao e asset baixavel).
       - name: Atestar proveniência dos pacotes
         uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2
         with:
@@ -237,15 +259,15 @@ jobs:
             dist32/ResetExplode-x86.exe
             sbom.spdx.json
             SHA256SUMS.txt
-            NOTAS-RELEASE.md
 
+      # Finalizar: reconfere o draft e promove/publica.
       - name: Atualizar release "latest"
         if: github.ref == 'refs/heads/main'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          pwsh -NoProfile -File ./scripts/distribuicao/publicar-release.ps1 -Modo latest -Versao $env:VERSAO -Sha $env:GITHUB_SHA -Repositorio $env:GITHUB_REPOSITORY
+          pwsh -NoProfile -File ./scripts/distribuicao/publicar-release.ps1 -Modo latest -Fase finalizar -Versao $env:VERSAO -Sha $env:GITHUB_SHA -Repositorio $env:GITHUB_REPOSITORY
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
       - name: Release da versão (tag)
@@ -254,7 +276,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          pwsh -NoProfile -File ./scripts/distribuicao/publicar-release.ps1 -Modo tag -Versao $env:VERSAO -Sha $env:GITHUB_SHA -RefName $env:GITHUB_REF_NAME -Repositorio $env:GITHUB_REPOSITORY
+          pwsh -NoProfile -File ./scripts/distribuicao/publicar-release.ps1 -Modo tag -Fase finalizar -Versao $env:VERSAO -Sha $env:GITHUB_SHA -RefName $env:GITHUB_REF_NAME -Repositorio $env:GITHUB_REPOSITORY
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
   simulacao-release:

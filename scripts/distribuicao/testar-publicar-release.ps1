@@ -1,4 +1,4 @@
-# Fixtures do publicar-release.ps1 com gh falso (script PowerShell
+﻿# Fixtures do publicar-release.ps1 com gh falso (script PowerShell
 # roteirizado por cenário, registrando cada chamada). É o caminho que
 # a simulação nunca exercita. Roda no CI; nada é publicado.
 $ErrorActionPreference = "Stop"
@@ -34,18 +34,41 @@ function Contar([string]$nome) {
   $n = if (Test-Path $f) { [int](Get-Content $f) } else { 0 }
   $n++; Set-Content $f $n; return $n
 }
+if ($chamada -like "release view latest-candidato*") {
+  $n = Contar "view-candidato"
+  if ($cenario -eq "latest-candidato-publicado") {
+    Write-Output "{`"targetCommitish`":`"abc123`",`"isDraft`":false,$assets}"; $global:LASTEXITCODE = 0; return
+  }
+  if ($cenario -eq "latest-candidato-digest-ruim") {
+    $ruim = Assets-Json $true
+    Write-Output "{`"targetCommitish`":`"abc123`",`"isDraft`":true,$ruim}"; $global:LASTEXITCODE = 0; return
+  }
+  if ($cenario -eq "latest-finalizar-sem-candidato" -or
+      (($cenario -eq "latest-sem-release" -or $cenario -eq "latest-outro-commit" -or
+        $cenario -eq "latest-orfa-erro" -or $cenario -eq "latest-preparar") -and $n -eq 1)) {
+    Write-Error "release not found"; $global:LASTEXITCODE = 1; return
+  }
+  Write-Output "{`"targetCommitish`":`"abc123`",`"isDraft`":true,$assets}"; $global:LASTEXITCODE = 0; return
+}
 if ($chamada -like "release view latest*") {
   $n = Contar "view-latest"
   if ($cenario -eq "latest-json-invalido") { Write-Output "nao e json"; $global:LASTEXITCODE = 0; return }
   if ($cenario -eq "latest-sem-campos") { Write-Output "{}"; $global:LASTEXITCODE = 0; return }
   if ($cenario -eq "latest-erro") { Write-Error "erro de rede"; $global:LASTEXITCODE = 1; return }
-  if (($cenario -eq "latest-sem-release" -or $cenario -eq "latest-orfa-erro") -and $n -eq 1) {
+  if (($cenario -eq "latest-sem-release" -or $cenario -eq "latest-orfa-erro" -or
+       $cenario -eq "latest-preparar") -and $n -le 2) {
     Write-Error "release not found"; $global:LASTEXITCODE = 1; return
   }
-  if ($cenario -eq "latest-mesmo-commit" -and $n -eq 1) {
-    Write-Output "{`"targetCommitish`":`"abc123`",`"isDraft`":false,$assets}"; $global:LASTEXITCODE = 0; return
+  if ($cenario -eq "latest-outro-commit" -or $cenario -eq "latest-candidato-digest-ruim" -or
+      $cenario -eq "latest-candidato-publicado" -or
+      $cenario -eq "latest-finalizar-sem-candidato") {
+    $alvo = if ($n -ge 3 -and $cenario -eq "latest-outro-commit") { "abc123" } else { "outrosha" }
+    Write-Output "{`"targetCommitish`":`"$alvo`",`"isDraft`":false,$assets}"; $global:LASTEXITCODE = 0; return
   }
   Write-Output "{`"targetCommitish`":`"abc123`",`"isDraft`":false,$assets}"; $global:LASTEXITCODE = 0; return
+}
+if ($chamada -like "api repos/*/git/ref/tags/latest-candidato*") {
+  Write-Error "not found"; $global:LASTEXITCODE = 1; return
 }
 if ($chamada -like "api repos/*/git/ref/tags/latest*") {
   if ($cenario -eq "latest-orfa-erro") { Write-Error "erro de rede"; $global:LASTEXITCODE = 1; return }
@@ -64,18 +87,17 @@ if ($chamada -like "release view v0.17*") {
   }
   if ($cenario -eq "tag-digest-ruim" -and $n -eq 2) {
     $ruim = Assets-Json $true
-    Write-Output "{`"isDraft`":true,$ruim}"; $global:LASTEXITCODE = 0; return
+    Write-Output "{`"isDraft`":true,`"targetCommitish`":`"abc123`",$ruim}"; $global:LASTEXITCODE = 0; return
   }
-  $draft = ($cenario -eq "tag-nova" -and $n -eq 2) -or
-           ($cenario -eq "tag-draft-existe" -and $n -le 2)
+  $draft = ($cenario -in @("tag-nova", "tag-draft-existe") -and $n -le 4)
   $draftJson = if ($draft) { "true" } else { "false" }
-  Write-Output "{`"isDraft`":$draftJson,$assets}"; $global:LASTEXITCODE = 0; return
+  Write-Output "{`"isDraft`":$draftJson,`"targetCommitish`":`"abc123`",$assets}"; $global:LASTEXITCODE = 0; return
 }
 $global:LASTEXITCODE = 0
 '@
 
 function Caso([string]$Nome, [string]$Cenario, [string]$Modo, [int]$Esperado,
-              [string]$DeveConter, [string]$NaoDeveConter) {
+              [string]$DeveConter, [string]$NaoDeveConter, [string]$Fase = "completo") {
   $pasta = Join-Path ([System.IO.Path]::GetTempPath()) ("re-rel-" + [guid]::NewGuid().ToString("N"))
   New-Item -ItemType Directory -Path $pasta -Force | Out-Null
   $gh = Join-Path $pasta "gh-falso.ps1"
@@ -93,7 +115,7 @@ function Caso([string]$Nome, [string]$Cenario, [string]$Modo, [int]$Esperado,
   try {
     $saida = & pwsh -NoProfile -File $script -Modo $Modo -Versao "0.17.0" `
       -Sha "abc123" -RefName "v0.17" -Repositorio "GabOliSilva/ResetExplode" `
-      -ExecutavelGh $gh 2>&1 | Out-String
+      -ExecutavelGh $gh -Fase $Fase 2>&1 | Out-String
   } finally { Pop-Location }
   $codigo = $LASTEXITCODE
   $log = if (Test-Path (Join-Path $pasta "chamadas.log")) {
@@ -108,10 +130,15 @@ function Caso([string]$Nome, [string]$Cenario, [string]$Modo, [int]$Esperado,
   Remove-Item $pasta -Recurse -Force -ErrorAction SilentlyContinue
 }
 
-Caso "latest sem release cria" "latest-sem-release" "latest" 0 "release create latest" "release delete latest"
-Caso "latest mesmo commit repara" "latest-mesmo-commit" "latest" 0 "release upload latest" "release create latest"
-Caso "latest erro de api nao vira sem release" "latest-erro" "latest" 1 "" "release create latest"
-Caso "latest tag orfa erro de api recusa" "latest-orfa-erro" "latest" 1 "" "release create latest"
+Caso "latest sem release promove candidato" "latest-sem-release" "latest" 0 "release edit latest-candidato --tag latest --draft=false --latest" "release create latest ResetExplode"
+Caso "latest outro commit substitui via candidato" "latest-outro-commit" "latest" 0 "release delete latest" "release create latest ResetExplode"
+Caso "latest mesmo commit completa nao toca" "latest-mesmo-commit" "latest" 0 "" "release upload"
+Caso "latest erro de api nao vira sem release" "latest-erro" "latest" 1 "" "release create latest-candidato"
+Caso "latest tag orfa erro de api recusa sem promover" "latest-orfa-erro" "latest" 1 "release create latest-candidato" "--tag latest"
+Caso "candidato digest divergente nao apaga latest" "latest-candidato-digest-ruim" "latest" 1 "" "release delete latest"
+Caso "candidato publicado nao apaga latest" "latest-candidato-publicado" "latest" 1 "" "release delete latest"
+Caso "preparar nao promove nem apaga" "latest-preparar" "latest" 0 "release create latest-candidato" "--tag latest" "preparar"
+Caso "finalizar sem candidato nao apaga" "latest-finalizar-sem-candidato" "latest" 1 "" "release delete latest" "finalizar"
 Caso "tag nova cria draft, confere e publica" "tag-nova" "tag" 0 "--draft" "release upload v0.17"
 Caso "tag draft existente retoma e publica" "tag-draft-existe" "tag" 0 "--draft=false" "release create v0.17"
 Caso "tag digest divergente nao publica" "tag-digest-ruim" "tag" 1 "release create v0.17" "--draft=false"
