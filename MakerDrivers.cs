@@ -159,8 +159,8 @@ public static class MakerDrivers
         // antes de começar (acima) e nas etapas seguintes do fluxo.
         var (c1, o1) = await RunAsync("pnputil.exe", $"/remove-device \"{d.InstanceId}\"", CancellationToken.None);
         await Task.Delay(800, CancellationToken.None);
-        await RunAsync("pnputil.exe", "/scan-devices", CancellationToken.None);
-        return c1 == 0 ? "Reinstalado: o Windows detectou o dispositivo de novo." : $"pnputil não conseguiu remover: {LastLine(o1)}";
+        var (cs, _) = await RunAsync("pnputil.exe", "/scan-devices", CancellationToken.None);
+        return ReinstallVerdict(c1, cs, LastLine(o1));
     }
 
     // ------------------------------------------------------------------ pacotes no driver store
@@ -170,7 +170,13 @@ public static class MakerDrivers
         ct.ThrowIfCancellationRequested();
         var (code, xml) = await RunAsync("pnputil.exe", "/enum-drivers /format xml", ct);
         var list = new List<SerialDriverPackage>();
-        if (code != 0 || !xml.TrimStart().StartsWith('<')) return list; // Windows sem /format xml (10 antigo): só não lista
+        if (code != 0 || !xml.TrimStart().StartsWith('<'))
+        {
+            // Lista vazia por falha não é driver store vazio: sem o
+            // registro, o diagnóstico depois é impossível.
+            AppLog.WarnOnce("maker", $"Enumeração de pacotes do pnputil falhou (código {code}); lista de pacotes indisponível.");
+            return list; // Windows sem /format xml (10 antigo): só não lista
+        }
         var used = new HashSet<string>(connected.Select(r => r.Inf ?? ""), StringComparer.OrdinalIgnoreCase);
         foreach (var d in SafeXml.Parse(xml, 2_000_000).Root?.Elements("Driver") ?? Enumerable.Empty<XElement>())
         {
@@ -225,13 +231,20 @@ public static class MakerDrivers
         Directory.CreateDirectory(dir);
         var (ce, oe) = await RunAsync("pnputil.exe", $"/export-driver {p.PublishedName} \"{dir}\"", ct);
         if (ce != 0) return $"Backup falhou, nada foi removido: {LastLine(oe)}";
+        // Export com código 0 mas sem nenhum .inf não é backup: remover
+        // depois disso deixaria o usuário sem como voltar.
+        if (!HasExportedInf(dir))
+        {
+            AppLog.Warn("maker", "Backup do pacote exportou sem nenhum .inf; remoção cancelada.");
+            return "Backup vazio (nenhum .inf exportado), nada foi removido.";
+        }
         // Cancelar entre o backup e a remoção é limpo: nada foi tirado.
         // A remoção em si não é morta no meio (driver store parcial);
         // ela e a redetecção terminam, o cancelamento vale depois.
         ct.ThrowIfCancellationRequested();
         var (cd, od) = await RunAsync("pnputil.exe", $"/delete-driver {p.PublishedName} /uninstall /force", CancellationToken.None);
-        await RunAsync("pnputil.exe", "/scan-devices", CancellationToken.None);
-        return cd == 0 ? $"{p.Title} removido (backup em {dir})." : $"Não foi possível remover: {LastLine(od)}";
+        var (cs, _) = await RunAsync("pnputil.exe", "/scan-devices", CancellationToken.None);
+        return RemoveVerdict(cd, cs, p.Title, dir, LastLine(od));
     }
 
     public static bool HasBackups => Directory.Exists(BackupFolder) && Directory.EnumerateFiles(BackupFolder, "*.inf", SearchOption.AllDirectories).Any();
@@ -241,7 +254,7 @@ public static class MakerDrivers
     {
         ct.ThrowIfCancellationRequested();
         var (c, o) = await RunAsync("pnputil.exe", $"/add-driver \"{Path.Combine(BackupFolder, "*.inf")}\" /subdirs /install", CancellationToken.None);
-        return c is 0 or 3010 ? "Drivers restaurados." + (c == 3010 ? " Reinicie o PC para finalizar." : "") : $"Falhou: {LastLine(o)}";
+        return RestoreVerdict(c, LastLine(o));
     }
 
     // ------------------------------------------------------------------ drivers oficiais embutidos no .exe
@@ -477,13 +490,80 @@ public static class MakerDrivers
         return failed == 0 ? result : result + $" {failed} item(ns) não puderam ser apagados (em uso?).";
     }
 
+    // ------------------------------------------------------------------ vereditos do pnputil (puros)
+
+    /// <summary>3010 = sucesso com reinicialização pendente
+    /// (ERROR_SUCCESS_REBOOT_REQUIRED), não falha: tratar como falha
+    /// convida a repetir uma operação destrutiva já concluída.</summary>
+    internal static bool PnputilSuccess(int code) => code is 0 or 3010;
+
+    /// <summary>Reinstalar: remoção e redetecção são etapas distintas;
+    /// sem redetecção confirmada não se afirma que detectou de novo.</summary>
+    internal static string ReinstallVerdict(int removeCode, int scanCode, string lastLine)
+    {
+        if (!PnputilSuccess(removeCode))
+            return $"pnputil não conseguiu remover: {lastLine}";
+        if (!PnputilSuccess(scanCode))
+            return "Dispositivo removido, mas a redetecção falhou: desconecte e reconecte a placa ou reinicie o PC.";
+        return "Reinstalado: o Windows detectou o dispositivo de novo."
+               + (removeCode == 3010 || scanCode == 3010 ? " Reinicie o PC para finalizar." : "");
+    }
+
+    /// <summary>Remover pacote: idem, sem prometer redetecção que falhou.</summary>
+    internal static string RemoveVerdict(int deleteCode, int scanCode, string title, string dir, string lastLine)
+    {
+        if (!PnputilSuccess(deleteCode))
+            return $"Não foi possível remover: {lastLine}";
+        string baseText = $"{title} removido (backup em {dir}).";
+        if (!PnputilSuccess(scanCode))
+            return baseText + " A redetecção falhou: reconecte a placa ou reinicie o PC.";
+        return baseText + (deleteCode == 3010 || scanCode == 3010 ? " Reinicie o PC para finalizar." : "");
+    }
+
+    /// <summary>Restaurar: 259 (ERROR_NO_MORE_ITEMS) é o mesmo
+    /// sucesso-adicionado da instalação embutida — pacotes de volta ao
+    /// driver store, usados quando a placa for conectada.</summary>
+    internal static string RestoreVerdict(int code, string lastLine) => code switch
+    {
+        0 => "Drivers restaurados.",
+        3010 => "Drivers restaurados. Reinicie o PC para finalizar.",
+        259 => "Drivers devolvidos ao Windows: serão usados quando a placa for conectada.",
+        _ => $"Falhou: {lastLine}",
+    };
+
+    /// <summary>Backup exportado de verdade tem ao menos um .inf
+    /// (em qualquer subpasta); pasta ausente/ilegível conta como vazio.</summary>
+    internal static bool HasExportedInf(string dir)
+    {
+        try
+        {
+            return Directory.Exists(dir)
+                   && Directory.EnumerateFiles(dir, "*.inf", SearchOption.AllDirectories).Any();
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("maker", "Falha ao conferir o backup exportado do pacote.", ex);
+            return false;
+        }
+    }
+
     // ------------------------------------------------------------------ utilidades
 
     private static async Task<(int Code, string Output)> RunAsync(string exe, string args, CancellationToken ct)
     {
         ExternalProcessResult result = await ExternalProcess.RunAsync(
             exe, args, TimeSpan.FromMinutes(10), maxOutputChars: 2_000_000, ct: ct);
-        return (result.ExitCode, result.Output + result.Error);
+        // Só o verbo da operação e o código: argumentos carregam
+        // identificador de dispositivo e caminhos do usuário.
+        string verb = args.Split(' ')[0];
+        if (result.TimedOut)
+            AppLog.Warn("maker", $"pnputil {verb} demorou demais e foi encerrado.");
+        else if (result.ExitCode is not (0 or 3010 or 259))
+            AppLog.Warn("maker", $"pnputil {verb} falhou (código {result.ExitCode}).");
+        string output = result.Output + result.Error;
+        if (result.TimedOut && output.Trim().Length == 0)
+            output = "a operação demorou demais e foi encerrada";
+        return (result.ExitCode, output);
     }
 
     private static string LastLine(string s) =>
