@@ -21,17 +21,41 @@ public partial class MainWindow
         AnnounceImmediate(GuidedDiagnosisSummary.Text);
         try
         {
-            var findings = await Task.Run(() =>
+            var (findings, pattern, verdict) = await Task.Run(() =>
             {
                 var events = OcCheck.ShutdownEvents(
                     DateTime.Now.AddDays(-GuidedDiagnosis.DefaultWindowDays));
-                return GuidedDiagnosis.Analyze(events, DateTimeOffset.Now);
+                DateTimeOffset now = DateTimeOffset.Now;
+                var found = GuidedDiagnosis.Analyze(events, now);
+                ShutdownPatternResult pat = ShutdownPattern.Analyze(events, now);
+                PowerExperimentRun? lastRun = _settings.PowerExperiments
+                    .Where(r => r.Outcome is ExperimentOutcome.Estavel
+                        or ExperimentOutcome.Cortou or ExperimentOutcome.Inconclusivo)
+                    .OrderByDescending(r => r.StartedAt)
+                    .FirstOrDefault();
+                string? text = lastRun == null ? null
+                    : ExperimentOutcomeEvaluator.Evaluate(lastRun, events, now).Text;
+                return (found, pat, text);
             });
             GuidedDiagnosisList.ItemsSource = findings;
-            GuidedDiagnosisSummary.Text = findings.Count == 0
+            GuidedDiagnosisSummary.Text = (findings.Count == 0
                 ? GuidedDiagnosis.NoEvidenceText()
                 : $"{findings.Count} indício(s) encontrado(s), do mais importante para o menos. " +
-                  "Comece pelo primeiro e mude uma coisa de cada vez.";
+                  "Comece pelo primeiro e mude uma coisa de cada vez.")
+                + (verdict == null ? "" : " Pós-intervenção: " + verdict);
+            string historySummary = GuidedDiagnosis.HistorySummary(findings, pattern);
+            if (GuidedDiagnosis.ShouldRecordHistory(
+                    History.QuerySafe(take: HistoryStore.MaxEvents),
+                    historySummary, DateTimeOffset.UtcNow))
+                History.RecordSafe("diagnostico", GuidedDiagnosis.HistoryTitle,
+                    historySummary,
+                    findings.Count > 0 && findings[0].Priority <= 1 ? "aviso" : "info",
+                    new Dictionary<string, double>
+                    {
+                        ["episodios"] = pattern.EpisodeCount,
+                        ["max24h"] = pattern.MaxIn24Hours,
+                        ["ultimos7d"] = pattern.Last7Days,
+                    });
             AnnounceTerminal(GuidedDiagnosisSummary.Text);
         }
         catch (Exception ex)
