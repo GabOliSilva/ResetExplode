@@ -23,6 +23,13 @@
   `SHA256SUMS.txt` e `sbom.spdx.json` são downloads separados da mesma
   release, para conferir o que você baixou.
 
+**Evidência de tela azul**
+- No diagnóstico guiado, o botão **EVIDÊNCIA DE TELA AZUL** verifica
+  (somente leitura) se o Windows gravaria despejo de memória numa tela
+  azul: tipo de despejo, reinício automático, arquivo de paginação e
+  minidespejos guardados, com veredito e próximo passo manual. A mesma
+  foto entra no resumo do episódio exportado, sem caminhos do seu PC.
+
 **O que a modernização entrega**
 - **Acessibilidade:** leitor de tela com anúncios de início, marcos e
   desfecho, progresso consultável, foco preservado, alto contraste do
@@ -36,14 +43,20 @@
 - **Preferências transferíveis:** exportar/importar ajustes por arquivo
   manual, sem segredos, backups ou caminhos do seu PC.
 - **Alertas:** temperatura sustentada, ventoinha da GPU parada sob carga,
-  saúde de disco, bateria (carga baixa e desgaste) e recurso (RAM acima
+  ventoinha da placa-mãe parada (a que nunca girou só avisa com a
+  sentinela ligada, porque header vazio também lê 0 rpm), saúde de
+  disco, bateria (carga baixa e desgaste) e recurso (RAM acima
   de 92% por 60 s e disco quase cheio), cada um com interruptor.
 - **Sessão de sensores e tendência:** grave temperatura, carga, consumo, clocks,
   ventoinhas (GPU e placa-mãe) e RAM de CPU/GPU a cada segundo (até 2 horas) com marcadores tipados
   (início de carga, travamento, tela apagou, clique/barulho) e exporte em
   CSV sem dados pessoais, com caixa-preta local: se o PC desligar ou
   travar durante a gravação, a sessão interrompida é recuperada na
-  próxima abertura do Histórico. Ao parar, mostra a assinatura do episódio (salto de
+  próxima abertura do Histórico; fechar o programa gravando encerra
+  limpo e restaura as amostras sem falso alarme. A **sentinela**
+  (opcional, desligada por padrão) arma essa caixa-preta sozinha ao
+  abrir o programa e, ao encher 2 horas, guarda o CSV e rearma —
+  nunca por cima de uma sessão recuperada aguardando exportação. Ao parar, mostra a assinatura do episódio (salto de
   carga/potência sem aquecimento × aquecimento prolongado, só indícios);
   cada marcador mostra o que as amostras fizeram 30 s antes/depois
   dele (carga, potência e temperaturas, só indícios); o botão COMPARAR CSV confronta a sessão atual com um CSV exportado
@@ -57,7 +70,11 @@
   EventLog 6008, WHEA e falhas de driver de vídeo) e lista indícios
   ordenados — sem afirmar causa — para orientar a investigação de PC que
   desliga ou trava sozinho, incluindo o padrão temporal (rajada em 24 h,
-  aceleração e corte logo após ligar). Abaixo dele, o **checklist
+  aceleração e corte logo após ligar) e o contexto do episódio (idade,
+  menor intervalo, suspensões interrompidas e erros próximos ao
+  registro, sem afirmar causa). O botão AUDITAR ENERGIA fotografa, só
+  lendo, plano, Inicialização Rápida, timeouts, timers de despertar,
+  USB, PCIe e estado do processador antes de mudar uma variável. Abaixo dele, o **checklist
   experimental de energia** registra um passo por vez (backup,
   conectores, tomada, ventoinhas, cabo PCIe, cargas curtas) com o
   desfecho, trava carga após bloqueio de segurança e mostra o veredito
