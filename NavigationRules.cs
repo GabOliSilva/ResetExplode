@@ -19,6 +19,7 @@ internal enum PageOpenAction
     MakerDrivers,
     Optimize,
     StressHardware,
+    GamesFps,
 }
 
 /// <summary>
@@ -58,6 +59,7 @@ internal static class NavigationRules
         "PageMakerDrv" => new[] { PageOpenAction.MakerDrivers },
         "PageOptimize" => new[] { PageOpenAction.Optimize },
         "PageStress" => new[] { PageOpenAction.StressHardware },
+        "PageGames" => new[] { PageOpenAction.GamesFps },
         _ => Array.Empty<PageOpenAction>(),
     };
 }
