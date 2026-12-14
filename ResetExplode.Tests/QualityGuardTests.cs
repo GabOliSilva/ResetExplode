@@ -1,4 +1,4 @@
-﻿using System.Text.RegularExpressions;
+using System.Text.RegularExpressions;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -265,15 +265,24 @@ public sealed class QualityGuardTests
     }
 
     [Fact]
-    public void ParadaDeStress_RespeitaTimeoutDoJoin()
+    public void ParadaDeStress_NaoBloqueiaJanelaNemLiberaCedo()
     {
-        // Join ignorado liberava Start com thread antiga viva; coleta
-        // concorrente de discos/bateria podia aplicar resultado velho.
+        // Parada sondada, sem Join na thread da janela (congelava por
+        // até nº de threads × 2 s + 3 s a cada tick): "parado" só com
+        // nenhuma thread viva; coleta concorrente de discos/bateria
+        // podia aplicar resultado velho.
         string raiz = GuardasContencaoTests.RaizPublica();
-        Assert.Contains("allJoined &= t.Join(2000)",
-            File.ReadAllText(Path.Combine(raiz, "StressTester.cs")));
-        Assert.Contains("if (_thread.Join(3000)) { _thread = null; return true; }",
-            File.ReadAllText(Path.Combine(raiz, "GpuBurn.cs")));
+        string stress = File.ReadAllText(Path.Combine(raiz, "StressTester.cs"));
+        Assert.Contains("if (_threads.Any(t => t.IsAlive))", stress);
+        Assert.DoesNotContain(".Join(", stress);
+        Assert.DoesNotContain("GC.Collect();", stress);
+        string burn = File.ReadAllText(Path.Combine(raiz, "GpuBurn.cs"));
+        Assert.Contains("if (!_thread.IsAlive) { _thread = null; return true; }", burn);
+        Assert.DoesNotContain(".Join(", burn);
+        // Verificador OC espera a parada antes do veredito.
+        string oc = File.ReadAllText(Path.Combine(raiz, "MainWindow.Oc.cs"));
+        Assert.Contains("await WaitStoppedAsync(stress, burn)", oc);
+        Assert.DoesNotContain("stress.Stop();\n            burn.Stop();", oc);
         string janela = File.ReadAllText(Path.Combine(raiz, "MainWindow.xaml.cs"));
         // "Parado" só depois de confirmar o encerramento: retorno do
         // Stop consumido e estado pendente tentado de novo no tick.

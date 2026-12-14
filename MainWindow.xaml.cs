@@ -41,6 +41,7 @@ public partial class MainWindow : Window
     private bool _stressCpuSensorSeen, _stressGpuSensorSeen;
     private int _stressCpuMissingTicks, _stressGpuMissingTicks;
     private bool _stressRamPartialWarned;
+    private bool _stressRamThisRun;
     private string? _stressStopPendingReason;
 
     // Jogos
@@ -2115,6 +2116,7 @@ public partial class MainWindow : Window
         _stressGpuSensorSeen = gpu && MainGpuTemp() != null;
         _stressCpuMissingTicks = _stressGpuMissingTicks = 0;
         _stressRamPartialWarned = false;
+        _stressRamThisRun = ram;
         _stressStopPendingReason = null;
         _stressMaxTemp = 0;
         _gpuMaxTemp = 0;
@@ -2153,9 +2155,6 @@ public partial class MainWindow : Window
     private void StopStress(string reason)
     {
         if (!TestRunning && _stressStopPendingReason == null) return;
-        var errors = _stress.MemoryErrors;
-        var passes = _stress.MemoryPasses;
-        bool hadRam = _stress.MemoryAllocatedBytes > 0;
         bool hadCpu = _stress.Running;
         bool cpuStopped = _stress.Stop();
 
@@ -2173,13 +2172,25 @@ public partial class MainWindow : Window
         {
             // Thread ainda gerando carga: não declara parado, não grava
             // histórico e não libera novo teste. O tick tenta de novo.
-            _stressStopPendingReason = reason;
+            // Log só na transição (retry a cada segundo inundava o
+            // registro) e o primeiro motivo é o que vale no histórico:
+            // clicar PARAR durante a espera não apaga o aborto original.
+            bool firstPending = _stressStopPendingReason == null;
+            _stressStopPendingReason ??= reason;
             SetStatus("Parando…", alert: true);
             SideStress.Text = "parando";
-            Log("Parando o stress test: aguardando as threads encerrarem…");
+            if (firstPending)
+                Log("Parando o stress test: aguardando as threads encerrarem…");
             return;
         }
+        reason = _stressStopPendingReason ?? reason;
         _stressStopPendingReason = null;
+        // Snapshot depois da parada confirmada (erros do desligamento
+        // contam) e só da RAM desta execução: contador velho não
+        // contamina um teste seguinte só de GPU.
+        var errors = _stressRamThisRun ? _stress.MemoryErrors : 0;
+        var passes = _stressRamThisRun ? _stress.MemoryPasses : 0;
+        bool hadRam = _stressRamThisRun && _stress.MemoryAllocatedBytes > 0;
         AddEvent("", "Stress test", reason, StressPresentation.IsAborted(reason) ? "abortado" : "ok");
         SetStressControls(running: false);
 

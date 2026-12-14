@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using Vortice.D3DCompiler;
@@ -52,13 +52,16 @@ public sealed class GpuBurn
         _thread.Start();
     }
 
-    /// <summary>True só quando a thread encerrou; false = ainda parando.</summary>
+    /// <summary>True só quando a thread encerrou; false = ainda
+    /// parando. NÃO bloqueia (quem chama é a thread da janela; Join
+    /// de 3 s congelava a interface a cada tick de retry): sinaliza
+    /// e sonda, o tick repete até liberar.</summary>
     public bool Stop()
     {
         _stop = true;
         if (_thread == null) return true;
-        if (_thread.Join(3000)) { _thread = null; return true; }
-        AppLog.Warn("stress", "Thread do stress de GPU não encerrou no prazo; aguardando antes de liberar.");
+        if (!_thread.IsAlive) { _thread = null; return true; }
+        AppLog.WarnOnce("stress", "Thread do stress de GPU ainda encerrando; aguardando antes de liberar.");
         return false;
     }
 

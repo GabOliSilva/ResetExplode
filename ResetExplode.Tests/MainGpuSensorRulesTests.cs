@@ -87,4 +87,15 @@ public sealed class MainGpuSensorRulesTests
         Assert.Equal("", MainGpuSensorRules.PerfCap(
             new List<KeyValuePair<string, string>>()));
     }
+
+    [Theory]
+    [InlineData(0f)]
+    [InlineData(-5f)]
+    [InlineData(float.NaN)]
+    [InlineData(float.PositiveInfinity)]
+    public void Temp_ZeroOuNaoFinitoNaoEhLeitura(float valor)
+    {
+        var rows = new[] { Row("RTX", "GPU Core", SensorType.Temperature, valor) };
+        Assert.Null(MainGpuSensorRules.Temp(rows, "RTX"));
+    }
 }
