@@ -9,7 +9,13 @@ internal sealed record ShutdownContextResult(
     int InterruptedSleeps,
     int WheaNearEpisodes,
     int DisplayNearEpisodes,
-    TimeSpan? LastBootGap);
+    TimeSpan? LastBootGap,
+    int Sleeps = 0,
+    int Wakes = 0,
+    int SleepsWithoutWake = 0,
+    int SoonAfterWake = 0,
+    TimeSpan? MedianSleep = null,
+    string LastShutdownKind = "");
 
 /// <summary>
 /// Contexto do corte a partir dos eventos já lidos, sem nova consulta:
@@ -68,9 +74,35 @@ internal static class ShutdownContext
             if (boot is { } b) bootGap = last - b;
         }
 
+        SleepWakeResult sleepWake = SleepWakeForensics.Analyze(window, now);
+        // Último desligamento antes do boot mais recente: 6006 sem
+        // 41/6008 entre ele e o boot = limpo; 41/6008 = inesperado;
+        // sem registro = não identificado. 6006 não distingue desligar
+        // de Inicialização Rápida/hibernação — o texto diz isso.
+        string lastShutdownKind = "";
+        DateTimeOffset? lastBoot = window.Where(ShutdownPattern.IsBoot)
+            .Select(e => e.When).OrderByDescending(t => t)
+            .Cast<DateTimeOffset?>().FirstOrDefault();
+        if (lastBoot is { } bootAt)
+        {
+            WindowsEventSample? before = window
+                .Where(e => e.When < bootAt
+                    && (GuidedDiagnosis.IsCleanShutdown(e)
+                        || GuidedDiagnosis.IsAbruptShutdown(e)
+                        || GuidedDiagnosis.IsUnexpectedShutdown(e)
+                        || GuidedDiagnosis.IsInterruptedSleep(e)))
+                .OrderByDescending(e => e.When)
+                .FirstOrDefault();
+            lastShutdownKind = before == null ? "não identificado"
+                : GuidedDiagnosis.IsCleanShutdown(before) ? "limpo"
+                : GuidedDiagnosis.IsInterruptedSleep(before)
+                    ? "suspensão interrompida" : "inesperado";
+        }
         return new ShutdownContextResult(
             age, pattern.MinInterval, interruptedSleeps,
-            wheaNear, displayNear, bootGap);
+            wheaNear, displayNear, bootGap,
+            sleepWake.Sleeps, sleepWake.Wakes, sleepWake.WithoutWake,
+            pattern.SoonAfterWake, sleepWake.MedianSleep, lastShutdownKind);
     }
 
     /// <summary>Texto curto do contexto; vazio quando não há o que dizer.</summary>
@@ -94,6 +126,28 @@ internal static class ShutdownContext
             parts.Add("erro WHEA registrado até 15 min antes do registro " +
                       "de " + context.WheaNearEpisodes +
                       " episódio(s) (proximidade, não causa)");
+        if (context.Sleeps > 0 || context.Wakes > 0)
+        {
+            string sleepText = context.Sleeps + " suspensão(ões) e " +
+                context.Wakes + " despertar(es) registrados";
+            if (context.MedianSleep is { } median)
+                sleepText += ", sono mediano de " + FormatAge(median);
+            if (context.SleepsWithoutWake > 0)
+                sleepText += ", " + context.SleepsWithoutWake +
+                    " suspensão(ões) sem despertar registrado antes do " +
+                    "boot/corte seguinte";
+            if (context.SoonAfterWake > 0)
+                sleepText += ", " + context.SoonAfterWake +
+                    " episódio(s) registrado(s) logo após acordar " +
+                    "(o registro acontece ao religar, não no instante do corte)";
+            parts.Add(sleepText);
+        }
+        if (context.LastShutdownKind.Length > 0)
+            parts.Add("último desligamento antes do boot mais recente: " +
+                context.LastShutdownKind +
+                (context.LastShutdownKind == "limpo"
+                    ? " (6006 não distingue desligar de Inicialização Rápida/hibernação)"
+                    : ""));
         if (context.DisplayNearEpisodes > 0)
             parts.Add("reinício do driver de vídeo registrado até 15 min " +
                       "antes do registro de " + context.DisplayNearEpisodes +
