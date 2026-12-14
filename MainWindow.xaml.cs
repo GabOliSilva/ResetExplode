@@ -126,6 +126,7 @@ public partial class MainWindow : Window
                     $"O RESET EXPLODE reabriu como administrador para {Privilege.Describe(pending)}.\n\n" +
                     "Nenhuma alteração foi feita automaticamente: repita a ação para continuar.",
                     "RESET EXPLODE", MessageBoxButton.OK, MessageBoxImage.Information);
+            TryAutoArmSentinel();
             try { await LoadHardwareAsync(); }
             catch (Exception ex) { AppLog.Error("abertura", "Falha ao carregar o hardware; a janela continua aberta.", ex); }
         };
