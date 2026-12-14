@@ -541,3 +541,20 @@ nos dois sentidos conferindo v0.17.2 na lateral; cartão DDU visual e,
 se ele quiser, localizar um DDU baixado da página oficial para
 confirmar o assinante real; atualização automática só após a primeira
 publicação manual, decisão dele).
+
+GAB-6 causa raiz (PR #481, versão 0.17.3): o log real pós-#478
+localizou a OverflowException em `MainWindow.HotkeyHook`. O hook de
+mensagens da janela convertia `wParam.ToInt32()` para testar o atalho
+global em TODAS as mensagens; na rodinha para baixo o delta assinado
+(-120) vai no HIWORD, o wParam vira 0xFF880000 (maior que
+int.MaxValue) e a conversão estourava, matando a mensagem antes de a
+página rolar — subir (delta 240, wParam 0x00F00000) cabia num int e
+funcionava, o que explica a assimetria desde o início. Correção: o
+hook só converte o wParam em WM_HOTKEY/WM_DEVICECHANGE e
+`WindowGeometry.WParamLow32` trunca os 32 bits baixos sem estourar
+(id do atalho do overlay e código de dispositivo preservados);
+`WindowGeometry.WheelDelta` lê o delta assinado via short. Teste com
+os valores reais dos dois sentidos e da forma com sinal estendido de
+32 bits. GAB-6 segue aberto até Gabriel revalidar no PC com o script
+completo conferindo v0.17.3 na lateral (rodinha baixo/cima no meio de
+página longa e Ctrl+Shift+O do overlay).
