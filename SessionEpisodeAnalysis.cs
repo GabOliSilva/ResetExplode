@@ -23,6 +23,8 @@ internal sealed record EpisodeAnalysis(
 /// </summary>
 internal static class SessionEpisodeAnalysis
 {
+    private static readonly string[] SemAmostras = { "Sem amostras para analisar o episódio." };
+
     internal static EpisodeAnalysis Analyze(IReadOnlyList<SensorSample> samples)
     {
         var ordered = samples
@@ -31,7 +33,7 @@ internal static class SessionEpisodeAnalysis
             .ToList();
         if (ordered.Count == 0)
             return new EpisodeAnalysis(0, null, null, null, null, 0, null, null, 0,
-                new[] { "Sem amostras para analisar o episódio." });
+                SemAmostras);
 
         DateTimeOffset end = ordered[^1].At;
         var lastMinute = ordered.Where(s => s.At > end.AddSeconds(-60)).ToList();
