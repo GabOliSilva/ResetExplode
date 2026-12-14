@@ -1,4 +1,4 @@
-name: Relatar um problema
+﻿name: Relatar um problema
 description: Algo não funcionou como esperado no RESET EXPLODE
 title: "[Problema] "
 labels: ["bug"]
@@ -15,6 +15,51 @@ body:
     attributes:
       label: Versão do programa
       description: Aparece no menu lateral (ex.: v0.17) ou "compilado da main".
+    validations:
+      required: true
+  - type: dropdown
+    id: arquitetura
+    attributes:
+      label: Arquitetura do programa
+      options:
+        - x64 (ResetExplode.zip ou ResetExplode.exe)
+        - x86 experimental (ResetExplode-x86.zip ou ResetExplode-x86.exe)
+        - Compilado do código-fonte
+        - Não sei
+    validations:
+      required: true
+  - type: dropdown
+    id: windows
+    attributes:
+      label: Windows
+      options:
+        - Windows 11
+        - Windows 10
+        - Outro / não sei
+    validations:
+      required: true
+  - type: dropdown
+    id: origem
+    attributes:
+      label: De onde veio o programa e conferiu o hash?
+      options:
+        - Zip da release, hash conferido no SHA256SUMS.txt
+        - Zip da release, sem conferir o hash
+        - Executável avulso da release
+        - Pacote local (publicar.bat)
+        - Compilado do código-fonte
+    validations:
+      required: true
+  - type: dropdown
+    id: sensores
+    attributes:
+      label: Se o problema é sensor da CPU, PawnIO e administrador
+      options:
+        - Não é problema de sensor da CPU
+        - PawnIO instalado e programa aberto como administrador
+        - PawnIO instalado, sem administrador
+        - PawnIO não instalado
+        - Não sei
     validations:
       required: true
   - type: dropdown
