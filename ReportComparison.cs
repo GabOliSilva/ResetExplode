@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 
 namespace ResetExplode;
@@ -133,5 +134,24 @@ internal static class ReportComparison
                 && rows.All(r => r.Key != m.Key))
                 rows.Add(new ReportCompareRow(m.Key, m.Title, m.Current, null, null, "sem par no relatório"));
         return rows;
+    }
+
+    /// <summary>Linhas prontas para a lista da tela de Histórico.</summary>
+    internal static List<ComparisonRow> Rows(
+        IReadOnlyList<ReportCompareRow> rows, CultureInfo? culture = null)
+    {
+        CultureInfo c = culture ?? CultureInfo.CurrentCulture;
+        static string Num(double? value, CultureInfo c) =>
+            value?.ToString("N1", c) ?? "—";
+        return rows.Select(r =>
+        {
+            string delta = r.DeltaPercent is { } d
+                ? $" · {(d > 0 ? "+" : "")}{d.ToString("N1", c)}% no outro PC"
+                : "";
+            return new ComparisonRow(
+                string.IsNullOrWhiteSpace(r.Title) ? r.Key : r.Title,
+                $"{r.Key} · este PC {Num(r.Local, c)} · outro PC {Num(r.Other, c)}{delta}",
+                r.Verdict);
+        }).ToList();
     }
 }
