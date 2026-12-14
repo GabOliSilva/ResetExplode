@@ -515,3 +515,29 @@ baixa a main sem cache, para se a compilação falhar e mostra
 versão/hora do executável e o processo novo. GAB-6 segue aberto até a
 revalidação no PC; se ainda não descer, o log local diz se o evento
 chegou, com que delta e se o offset moveu.
+
+Assistente DDU guiado (Linear GAB-8, decisão de Gabriel em 2026-12-14)
+e rodinha (GAB-6), PRs #477-#479, versão 0.17.2: o DDU
+(Display Driver Uninstaller, da Wagnardsoft) não é embutido, baixado
+nem redistribuído pelo programa, porque a licença restringe a
+distribuição ao site oficial. Núcleo puro `DduGuide.cs` (página/guia
+oficiais exatos, quando usar/não usar, checklist de preparo em 5
+itens, validação de caminho, fabricantes da assinatura em lista
+fechada) e cartão na página Drivers: localização assistida sob clique
+ou manual, conferência de nome/disco local sem rede nem link,
+metadados, assinatura Authenticode com falha fechada mostrando o
+assinante, SHA-256 e assinatura reconferidos imediatamente antes de
+abrir, confirmação padrão Não, passos de modo de segurança/marca/
+Clean and restart (shutdown só ao trocar a placa), reinstalação antes
+de reconectar, conferência do driver depois e histórico sem caminho
+pessoal. PRIVACY cobre `www.wagnardsoft.com` (clique abre o navegador;
+nada é enviado nem baixado pelo programa). GAB-6: o log real da
+v0.17.1 mostrou delta 240 para cima e rajadas de OverflowException
+contidas ao descer; a PR #478 prende delta/linhas a faixa sã, contém
+a exceção por alvo com diagnóstico e fallback de passo de linha, e o
+log passa a incluir o primeiro método da pilha sem caminho. GAB-6,
+GAB-7 e GAB-8 seguem abertos até validação no PC de Gabriel (rodinha
+nos dois sentidos conferindo v0.17.2 na lateral; cartão DDU visual e,
+se ele quiser, localizar um DDU baixado da página oficial para
+confirmar o assinante real; atualização automática só após a primeira
+publicação manual, decisão dele).
