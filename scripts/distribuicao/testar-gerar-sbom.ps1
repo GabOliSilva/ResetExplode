@@ -1,4 +1,4 @@
-# Fixtures do gerar-sbom.ps1: lockfile/licenças/deps/manifesto mínimos,
+﻿# Fixtures do gerar-sbom.ps1: lockfile/licenças/deps/manifesto mínimos,
 # deduplicação por RID, exclusões (ILLink, runtime de outro sistema) e
 # recusas (sem licença, versões múltiplas, sem deps.json). Roda no CI.
 $ErrorActionPreference = "Stop"
@@ -107,6 +107,22 @@ Copy-Item (Join-Path $p5 "obj/Release/net8.0-windows/win-x64/ResetExplode.deps.j
   (Join-Path $extra "ResetExplode.deps.json")
 Caso "deps duplicado mesmo RID recusa" 1 $p5
 Remove-Item $p5 -Recurse -Force -ErrorAction SilentlyContinue
+
+# Licenca orfa de pacote recusa
+$p6 = Nova-Fixture ""
+$licPath = Join-Path $p6 "scripts/distribuicao/licencas.json"
+(Get-Content $licPath -Raw).Replace('"Transitivo":', '"Orfao": { "licenseConcluded": "MIT", "supplier": "Organization: Teste" }, "Transitivo":') |
+  Out-File $licPath -Encoding utf8
+Caso "licenca orfa recusa" 1 $p6
+Remove-Item $p6 -Recurse -Force -ErrorAction SilentlyContinue
+
+# Driver duplicado no manifesto recusa
+$p7 = Nova-Fixture ""
+$manPath = Join-Path $p7 "Drivers/SHA256SUMS.txt"
+$linhaDriver = Get-Content $manPath -Raw
+($linhaDriver.TrimEnd() + "`n" + $linhaDriver.TrimEnd()) | Out-File $manPath -Encoding ascii
+Caso "driver duplicado recusa" 1 $p7
+Remove-Item $p7 -Recurse -Force -ErrorAction SilentlyContinue
 
 if ($falhas -gt 0) { Write-Host "$falhas fixture(s) falharam."; exit 1 }
 Write-Host "Todas as fixtures de gerar-sbom passaram."
