@@ -74,7 +74,7 @@ internal static class LauncherPresentation
         profile.DisableFso = disableFso;
         profile.WinMode = winMode ?? "default";
         profile.Res = res ?? "default";
-        profile.Hz = int.TryParse(hzTag, out int hz) ? hz : 0;
+        profile.Hz = int.TryParse(hzTag, NumberStyles.Integer, CultureInfo.InvariantCulture, out int hz) ? hz : 0;
         profile.Style = style ?? "source";
         profile.Extra = (extra ?? "").Trim();
     }
