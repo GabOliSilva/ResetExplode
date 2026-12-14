@@ -106,3 +106,23 @@ dotnet_diagnostic.CA2008.severity = error
 dotnet_diagnostic.CA1307.severity = suggestion
 dotnet_diagnostic.CA1310.severity = suggestion
 dotnet_diagnostic.CA1305.severity = suggestion
+
+# Catraca lote H: warnings restantes do CI zerados (inventario de
+# 2026-12-14: 12 no build-test). Array constante vira static readonly,
+# P/Invoke sem StringBuilder, nome sem diferir so por caixa, tipo de
+# retorno concreto e nulo explicito. Restam CA1720 (Single/Signed sao
+# nomes gravados/exibidos; renomear quebraria compatibilidade) e o
+# aviso de Node das actions, fora do codigo.
+[*.cs]
+dotnet_diagnostic.CA1861.severity = error
+dotnet_diagnostic.CA1838.severity = error
+dotnet_diagnostic.CA1708.severity = error
+dotnet_diagnostic.CA1859.severity = error
+dotnet_diagnostic.CS8604.severity = error
+dotnet_diagnostic.CS8625.severity = error
+
+[ResetExplode.Tests/**.cs]
+dotnet_diagnostic.CA1307.severity = suggestion
+dotnet_diagnostic.CA1310.severity = suggestion
+dotnet_diagnostic.CA1305.severity = suggestion
+dotnet_diagnostic.CA1861.severity = suggestion
