@@ -188,10 +188,10 @@ x64 já gerado. No outro PC só é preciso instalar o
 PawnIO. Rode de novo após cada alteração no código.
 
 ### Publicação (manual e verificável)
-Nada é publicado automaticamente: push na `main` só roda o CI de build e testes.
+Nada é publicado automaticamente: push na `main` só roda o CI (build, testes e smoke de publicação sem publicar).
 A release é gerada apenas quando alguém dispara manualmente o workflow
 `.github/workflows/publicar.yml` (aba *Actions*), que roda os testes antes de empacotar,
-gera os pacotes x64/x86 com `SHA256SUMS.txt`, recalcula os hashes antes de criar a release
+gera os pacotes x64/x86 com `SHA256SUMS.txt`, reconfere hashes, pacotes, SBOM e notas no job que publica, antes de criar a release
 e anexa `sbom.spdx.json` (inventário SPDX de pacotes, runtime .NET e drivers embutidos, com
 licença e fornecedor quando conhecidos — drivers entram como `NOASSERTION`) com atestação de
 proveniência do GitHub Actions, verificável com `gh attestation verify <arquivo> --repo GabOliSilva/ResetExplode`.
@@ -200,8 +200,10 @@ Ritual de quem publica: primeiro dispare o workflow no modo `simular` (confirma�
 digitada `SIMULAR`; exercita build, testes, pacotes, hashes, SBOM e a reconferência
 do artefato, sem atestar nem publicar — a atestação e a criação da release só rodam
 no modo real); para publicar de verdade, o disparo pede a confirmação digitada
-`PUBLICAR`. Depois de publicar, atualize a seção Download abaixo e o `SECURITY.md`,
-que falam da fase anterior à primeira release.
+`PUBLICAR`. Depois de publicar, atualize a seção Download abaixo, o `SECURITY.md` e a
+seção da versão no `NOVIDADES.md` (o texto "Primeira publicação deste fork"
+só vale para a primeira release; nas seguintes, troque pela descrição da
+versão), que falam da fase anterior à primeira release.
 Os dois modos só rodam a partir da `main` ou de uma tag da versão. Disparar da `main` atualiza a release `latest`;
 disparar de uma tag de versão (ex.: `v0.17`) cria a release fixa daquela versão.
 
