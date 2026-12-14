@@ -1,0 +1,179 @@
+namespace ResetExplode;
+
+/// <summary>Assinatura dos últimos minutos de uma sessão de sensores.</summary>
+internal sealed record EpisodeAnalysis(
+    int SampleCount,
+    double? GpuLoadP95LastMinute,
+    double? GpuPowerMaxLastMinute,
+    double? GpuTemperatureMaxLastFiveMinutes,
+    double? CpuTemperatureMaxLastFiveMinutes,
+    double SecondsGpuLoadAtLeast90LastFiveMinutes,
+    double? GpuTemperatureSlopePerMinute,
+    double? LargestGpuPowerJumpInTenSeconds,
+    int GapCount,
+    IReadOnlyList<string> Hints);
+
+/// <summary>
+/// Lê a assinatura do fim da sessão (últimos 60 s e 5 min) para distinguir
+/// indícios opostos: corte logo após salto de carga/potência sem
+/// aquecimento prévio (entrega de energia) × aquecimento prolongado
+/// (térmica). Só indícios rotulados com os números ao lado, nunca causa
+/// afirmada. Função pura sobre amostras já gravadas; valor não finito ou
+/// implausível é ausência, lacuna de amostragem é contada, não inventada.
+/// </summary>
+internal static class SessionEpisodeAnalysis
+{
+    internal static EpisodeAnalysis Analyze(IReadOnlyList<SensorSample> samples)
+    {
+        var ordered = samples
+            .Where(s => s.At != default)
+            .OrderBy(s => s.At)
+            .ToList();
+        if (ordered.Count == 0)
+            return new EpisodeAnalysis(0, null, null, null, null, 0, null, null, 0,
+                new[] { "Sem amostras para analisar o episódio." });
+
+        DateTimeOffset end = ordered[^1].At;
+        var lastMinute = ordered.Where(s => s.At > end.AddSeconds(-60)).ToList();
+        var lastFive = ordered.Where(s => s.At > end.AddMinutes(-5)).ToList();
+
+        double? gpuLoadP95 = Percentile95(lastMinute.Select(s => Plausible(s.GpuLoad, 0, 100)));
+        double? gpuPowerMax = Max(lastMinute.Select(s => Plausible(s.GpuPower, 0, 2000)));
+        double? gpuTempMax = Max(lastFive.Select(s => Plausible(s.GpuTemperature, 0, 130)));
+        double? cpuTempMax = Max(lastFive.Select(s => Plausible(s.CpuTemperature, 0, 130)));
+        double secondsHighLoad = SecondsAtLeast(lastFive, s => Plausible(s.GpuLoad, 0, 100), 90);
+        double? slope = SlopePerMinute(lastFive, s => Plausible(s.GpuTemperature, 0, 130));
+        double? jump = LargestJump(ordered, s => Plausible(s.GpuPower, 0, 2000), TimeSpan.FromSeconds(10));
+        int gaps = 0;
+        for (int i = 1; i < ordered.Count; i++)
+            if (ordered[i].At - ordered[i - 1].At > TimeSpan.FromSeconds(3)) gaps++;
+
+        var hints = new List<string>();
+        bool hot = gpuTempMax is >= 83 || cpuTempMax is >= 90;
+        bool rising = slope is >= 2;
+        bool suddenLoad = gpuLoadP95 is >= 90 && jump is >= 40;
+        if (ordered.Count < 30)
+            hints.Add("Sessão curta demais para assinatura confiável do episódio.");
+        else if (suddenLoad && !hot && !rising)
+            hints.Add("Indício: fim logo após salto de carga/potência da GPU, " +
+                      "sem aquecimento prévio — compatível com entrega de energia " +
+                      "(fonte, cabo, conector, placa), sem afirmar causa.");
+        else if (hot && rising)
+            hints.Add("Indício: aquecimento prolongado e ainda subindo no fim " +
+                      "da sessão — compatível com limite térmico, sem afirmar causa.");
+        else if (hot)
+            hints.Add("Indício: temperatura alta nos últimos 5 minutos, sem " +
+                      "subida clara no fim — verificar ventilação e poeira.");
+        else if (secondsHighLoad >= 120)
+            hints.Add("Indício: carga alta sustentada da GPU sem temperatura " +
+                      "extrema registrada no fim da sessão.");
+        else
+            hints.Add("Sem assinatura clara no fim da sessão: nem salto de " +
+                      "carga nem aquecimento prolongado registrados.");
+        if (gaps > 0)
+            hints.Add($"Houve {gaps} lacuna(s) de amostragem maior(es) que 3 s; " +
+                      "o que aconteceu nelas não foi registrado.");
+
+        return new EpisodeAnalysis(
+            ordered.Count, gpuLoadP95, gpuPowerMax, gpuTempMax, cpuTempMax,
+            secondsHighLoad, slope, jump, gaps, hints);
+    }
+
+    /// <summary>Texto curto para tela e histórico, com os números.</summary>
+    internal static string Describe(EpisodeAnalysis analysis)
+    {
+        var parts = new List<string>();
+        if (analysis.GpuLoadP95LastMinute is { } load)
+            parts.Add($"carga da GPU (p95 do último minuto) {load:0}%");
+        if (analysis.GpuPowerMaxLastMinute is { } power)
+            parts.Add($"potência máxima da GPU no último minuto {power:0} W");
+        if (analysis.GpuTemperatureMaxLastFiveMinutes is { } gpuTemp)
+            parts.Add($"GPU até {gpuTemp:0} °C nos últimos 5 min");
+        if (analysis.CpuTemperatureMaxLastFiveMinutes is { } cpuTemp)
+            parts.Add($"CPU até {cpuTemp:0} °C nos últimos 5 min");
+        if (analysis.LargestGpuPowerJumpInTenSeconds is { } jump)
+            parts.Add($"maior salto de potência da GPU em 10 s: {jump:0} W");
+        string numbers = parts.Count > 0 ? string.Join(", ", parts) + ". " : "";
+        return "Assinatura do episódio: " + numbers + string.Join(" ", analysis.Hints);
+    }
+
+    private static double? Plausible(double? value, double min, double max) =>
+        value is double v && double.IsFinite(v) && v >= min && v <= max ? v : null;
+
+    private static double? Max(IEnumerable<double?> values)
+    {
+        var present = values.Where(v => v.HasValue).Select(v => v!.Value).ToList();
+        return present.Count == 0 ? null : present.Max();
+    }
+
+    private static double? Percentile95(IEnumerable<double?> values)
+    {
+        var present = values.Where(v => v.HasValue).Select(v => v!.Value)
+            .OrderBy(v => v).ToList();
+        if (present.Count == 0) return null;
+        int index = (int)Math.Ceiling(0.95 * present.Count) - 1;
+        return present[Math.Clamp(index, 0, present.Count - 1)];
+    }
+
+    private static double SecondsAtLeast(
+        IReadOnlyList<SensorSample> samples,
+        Func<SensorSample, double?> select, double threshold)
+    {
+        double seconds = 0;
+        for (int i = 0; i < samples.Count; i++)
+        {
+            if (select(samples[i]) is not double value || value < threshold) continue;
+            double step = i + 1 < samples.Count
+                ? (samples[i + 1].At - samples[i].At).TotalSeconds
+                : 1;
+            seconds += Math.Clamp(step, 0, 3);
+        }
+        return seconds;
+    }
+
+    private static double? SlopePerMinute(
+        IReadOnlyList<SensorSample> samples,
+        Func<SensorSample, double?> select)
+    {
+        var points = samples
+            .Select(s => (s.At, Value: select(s)))
+            .Where(p => p.Value.HasValue)
+            .Select(p => (p.At, Value: p.Value!.Value))
+            .ToList();
+        if (points.Count < 10) return null;
+        DateTimeOffset mid = points[0].At + (points[^1].At - points[0].At) / 2;
+        double? first = Median(points.Where(p => p.At <= mid).Select(p => p.Value));
+        double? second = Median(points.Where(p => p.At > mid).Select(p => p.Value));
+        double minutes = (points[^1].At - points[0].At).TotalMinutes;
+        if (first == null || second == null || minutes < 1) return null;
+        // Medianas das metades distam ~metade da janela.
+        return (second.Value - first.Value) / (minutes / 2);
+    }
+
+    private static double? Median(IEnumerable<double> values)
+    {
+        var sorted = values.OrderBy(v => v).ToList();
+        if (sorted.Count == 0) return null;
+        return sorted.Count % 2 == 1
+            ? sorted[sorted.Count / 2]
+            : (sorted[sorted.Count / 2 - 1] + sorted[sorted.Count / 2]) / 2;
+    }
+
+    private static double? LargestJump(
+        IReadOnlyList<SensorSample> samples,
+        Func<SensorSample, double?> select, TimeSpan window)
+    {
+        double? largest = null;
+        for (int i = 0; i < samples.Count; i++)
+        {
+            if (select(samples[i]) is not double current) continue;
+            for (int j = i - 1; j >= 0 && samples[i].At - samples[j].At <= window; j--)
+            {
+                if (select(samples[j]) is not double before) continue;
+                double jump = current - before;
+                if (largest == null || jump > largest.Value) largest = jump;
+            }
+        }
+        return largest;
+    }
+}
