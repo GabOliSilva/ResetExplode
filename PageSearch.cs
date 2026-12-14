@@ -36,7 +36,7 @@ internal static class PageSearch
         new PageSearchEntry("Otimização", "PageOptimize", "NavOptimize", "ajustes limpeza desempenho"),
         new PageSearchEntry("Inicialização", "PageStartup", "NavStartup", "boot programas windows iniciar"),
         new PageSearchEntry("Instalar apps", "PageApps", "NavApps", "programas aplicativos winget"),
-        new PageSearchEntry("Drivers", "PageDriver", "NavDriver", "atualizar gpu chipset rede audio"),
+        new PageSearchEntry("Drivers", "PageDriver", "NavDriver", "atualizar gpu chipset rede audio ddu limpeza desinstalar driver video wagnardsoft"),
         new PageSearchEntry("Integração", "PageInteg", "NavInteg", "rgb luz dispositivos"),
         new PageSearchEntry("Portas COM", "PageMakerPorts", "NavMakerPorts", "serial usb maker"),
         new PageSearchEntry("Drivers seriais", "PageMakerDrv", "NavMakerDrv", "serial usb maker com"),
