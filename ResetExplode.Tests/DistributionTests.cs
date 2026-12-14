@@ -133,7 +133,7 @@ public sealed class DistributionTests
         Assert.Contains("pacotes-release", publicar);
         Assert.Contains("simulacao-release:", publicar);
         Assert.Contains("if: inputs.modo == 'simular'", publicar);
-        Assert.Contains("Reconferir hashes antes de publicar", publicar);
+        Assert.Contains("Reconferir hashes e pacotes antes de publicar", publicar);
     }
 
     [Fact]
