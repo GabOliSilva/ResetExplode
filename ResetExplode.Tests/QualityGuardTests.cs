@@ -178,8 +178,10 @@ public sealed class QualityGuardTests
         int instalar = manager.IndexOf("inst.Install();", StringComparison.Ordinal);
         Assert.True(baixar >= 0 && checarWu > baixar && instalar > checarWu,
             "Windows Update precisa checar cancelamento entre baixar e instalar");
-        int checagem = manager.LastIndexOf("ct.ThrowIfCancellationRequested();", StringComparison.Ordinal);
         int abertura = manager.IndexOf("Process.Start(new ProcessStartInfo(file)", StringComparison.Ordinal);
+        int checagem = abertura > 0
+            ? manager.LastIndexOf("ct.ThrowIfCancellationRequested();", abertura, StringComparison.Ordinal)
+            : -1;
         Assert.True(checagem >= 0 && abertura > checagem,
             "instalador de driver só abre após checar cancelamento");
     }
