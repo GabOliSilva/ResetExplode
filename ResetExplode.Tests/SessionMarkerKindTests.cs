@@ -12,13 +12,13 @@ public sealed class SessionMarkerKindTests
         new(2026, 12, 14, 4, 0, 0, TimeSpan.FromHours(-3));
 
     [Theory]
-    [InlineData(SessionMarkerKind.InicioCarga, "inicio-carga")]
-    [InlineData(SessionMarkerKind.Travamento, "travamento")]
-    [InlineData(SessionMarkerKind.TelaApagou, "tela-apagou")]
-    [InlineData(SessionMarkerKind.CliqueBarulho, "clique-barulho")]
-    public void Tipo_IdaEVoltaPeloRotuloGravado(
-        SessionMarkerKind kind, string token)
+    [InlineData(1, "inicio-carga")]
+    [InlineData(2, "travamento")]
+    [InlineData(3, "tela-apagou")]
+    [InlineData(4, "clique-barulho")]
+    public void Tipo_IdaEVoltaPeloRotuloGravado(int kindValue, string token)
     {
+        var kind = (SessionMarkerKind)kindValue;
         var marker = new SessionMarker(T0, "aconteceu aqui", kind);
         string stored = SessionMarkerKinds.Encode(marker);
         Assert.Equal($"[{token}] aconteceu aqui", stored);
