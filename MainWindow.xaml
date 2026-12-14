@@ -467,7 +467,7 @@
                         </Grid>
 
                         <!-- Linha 2: tabela de componentes -->
-                        <Border Style="{StaticResource CardBorder}" Padding="22,14,22,8" Margin="0,0,0,16">
+                        <Border Style="{StaticResource GlassCard}" Padding="22,14,22,8" Margin="0,0,0,16">
                             <StackPanel>
                                 <Grid Margin="0,4,0,10">
                                     <Grid.ColumnDefinitions>
@@ -534,7 +534,7 @@
                             </Grid.ColumnDefinitions>
 
                             <!-- Anéis concêntricos (como o "Annual Profit" da referência) -->
-                            <Border Style="{StaticResource CardBorder}" Padding="22,20">
+                            <Border Style="{StaticResource GlassCard}" Padding="22,20">
                                 <StackPanel>
                                     <TextBlock Text="MEMÓRIA E DISCO" Style="{StaticResource Label}" Margin="0,0,0,4"/>
                                     <TextBlock x:Name="DashMemHero" Text="—" Style="{StaticResource Hero}" FontFamily="{StaticResource Mono}" FontSize="28"/>
@@ -559,7 +559,7 @@
                             </Border>
 
                             <!-- Eventos recentes (como "Transactions") -->
-                            <Border Grid.Column="2" Style="{StaticResource CardBorder}" Padding="22,20">
+                            <Border Grid.Column="2" Style="{StaticResource GlassCard}" Padding="22,20">
                                 <StackPanel>
                                     <TextBlock Text="Eventos recentes" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,10"/>
                                     <TextBlock x:Name="DashEventsEmpty" Text="Nada ainda. Benchmarks, testes e dispositivos conectados aparecem aqui."
@@ -595,7 +595,7 @@
                             </Border>
 
                             <!-- Saúde do PC (como "Rewards"): lista de verificação + ação -->
-                            <Border Grid.Column="4" Style="{StaticResource CardBorder}" Padding="22,20">
+                            <Border Grid.Column="4" Style="{StaticResource GlassCard}" Padding="22,20">
                                 <DockPanel>
                                     <Button DockPanel.Dock="Bottom" Style="{StaticResource PrimaryButton}" Content="RESET OTIMIZA" AutomationProperties.Name="RESET OTIMIZA (abrir otimização)" Padding="20,13"
                                             Margin="0,14,0,0" Click="DashOptimize_Click"/>

@@ -128,6 +128,23 @@ public sealed class AccessibilityTests
     }
 
     [Fact]
+    public void Painel_CartoesDeVidroENavegacaoComIndicador()
+    {
+        string janela = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.xaml"));
+        // Painel inteiro no vidro do modelo aprovado: gráfico, desempenho,
+        // componentes, anéis, eventos e saúde (6 cartões GlassCard na
+        // página inicial, além de busca e rodapé da barra lateral).
+        Assert.True(janela.Split("GlassCard").Length - 1 >= 8,
+            "cartões GlassCard do painel");
+        string theme = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "Theme.xaml"));
+        // Selecionado se distingue do hover pela barrinha Accent.
+        Assert.Contains("x:Name=\"bar\"", theme);
+        Assert.Contains("TargetName=\"bar\" Property=\"Visibility\"", theme);
+    }
+
+    [Fact]
     public void ControlesDeLinha_TemNomeComOItem()
     {
         XDocument main = Load("MainWindow.xaml");

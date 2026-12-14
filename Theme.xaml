@@ -246,9 +246,17 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
-                    <!-- "Pílula" arredondada no item selecionado, como no painel de referência -->
+                    <!-- "Pílula" arredondada no item selecionado, como no painel de referência;
+                         a barrinha Accent distingue selecionado de apenas hover
+                         (antes os dois usavam o mesmo fundo Hover). -->
                     <Border x:Name="bg" Background="Transparent" Height="38" CornerRadius="12">
-                        <ContentPresenter Margin="14,0,10,0" VerticalAlignment="Center"/>
+                        <Grid>
+                            <Border x:Name="bar" Width="3" Height="18" CornerRadius="2"
+                                    Background="{DynamicResource Accent}"
+                                    HorizontalAlignment="Left" VerticalAlignment="Center"
+                                    Margin="6,0,0,0" Visibility="Collapsed"/>
+                            <ContentPresenter Margin="14,0,10,0" VerticalAlignment="Center"/>
+                        </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
@@ -257,6 +265,7 @@
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="bg" Property="Background" Value="{DynamicResource Hover}"/>
+                            <Setter TargetName="bar" Property="Visibility" Value="Visible"/>
                             <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
                             <Setter Property="FontWeight" Value="SemiBold"/>
                         </Trigger>

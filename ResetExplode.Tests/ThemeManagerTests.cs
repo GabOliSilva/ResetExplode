@@ -133,7 +133,7 @@ public sealed class ThemeManagerTests
         var byKey = ThemeManager.Palette
             .Where(p => p.Key is string)
             .ToDictionary(p => (string)p.Key);
-        foreach (string text in new[] { "Accent", "Success", "Warning", "Fg", "Muted" })
+        foreach (string text in new[] { "Accent", "Success", "Warning", "Fg", "Muted", "Faint" })
         foreach (string surface in new[] { "Bg", "Card", "GlassTop", "GlassBottom" })
         {
             Assert.True(Contrast(Parse(byKey[text].Dark), Parse(byKey[surface].Dark)) >= 4.5,
