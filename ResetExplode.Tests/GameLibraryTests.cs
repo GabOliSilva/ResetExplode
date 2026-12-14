@@ -91,4 +91,13 @@ public sealed class GameLibraryTests
         Assert.False(GameLibrary.IsUnderDirectory(@"C:\Jogos", @"C:\Jogos\..\Windows\jogo.exe"));
         Assert.False(GameLibrary.IsUnderDirectory(@"C:\Jogos", @"C:\Jogos2\jogo.exe"));
     }
+
+    [Fact]
+    public async Task SteamShutdown_CanceladoAntes_NaoPedeFechamento()
+    {
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => SteamInfo.ShutdownAsync(cts.Token));
+    }
 }
