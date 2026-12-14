@@ -1,4 +1,4 @@
-namespace ResetExplode;
+﻿namespace ResetExplode;
 
 /// <summary>
 /// Um evento do registro do Windows já reduzido ao que o diagnóstico usa.
@@ -59,6 +59,26 @@ internal static class GuidedDiagnosis
             .OrderByDescending(e => e.When)
             .ToList();
         var findings = new List<DiagnosisFinding>();
+
+        ShutdownPatternResult pattern = ShutdownPattern.Analyze(window, now);
+        if (pattern.MaxIn24Hours >= 3 || pattern.Accelerating)
+        {
+            string evidence =
+                $"{pattern.EpisodeCount} episódio(s) de desligamento abrupto em {windowDays} dias, " +
+                $"com até {pattern.MaxIn24Hours} em 24 horas" +
+                (pattern.MedianInterval is { } median
+                    ? $"; intervalo mediano entre cortes de {median.TotalHours:0.#} h" : "") +
+                (pattern.Accelerating
+                    ? $"; acelerando ({pattern.Last7Days} nos últimos 7 dias contra {pattern.Previous23Days} nos 23 anteriores)" : "") +
+                (pattern.SoonAfterBoot > 0
+                    ? $"; {pattern.SoonAfterBoot} corte(s) logo após ligar/acordar" : "") +
+                ". Rajada e aceleração apontam para defeito presente agora, não evento isolado.";
+            findings.Add(new DiagnosisFinding(
+                "Rajada de desligamentos abruptos",
+                evidence,
+                "Faça backup já e pare de insistir em carga pesada até investigar: confira cabos e conectores (24 pinos, CPU e PCIe da placa de vídeo, sem reutilizar conector suspeito), outra tomada sem filtro/régua, ventoinhas girando e poeira. Se houver cheiro de queimado, conector danificado ou cliques repetidos da fonte, desligue e não religue sob carga. Não atualize BIOS nem troque bateria CMOS com a energia instável.",
+                0));
+        }
 
         var abrupt = window.Where(IsAbruptShutdown).ToList();
         if (abrupt.Count > 0)
