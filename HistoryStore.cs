@@ -403,7 +403,7 @@ public sealed class HistoryStore
         return text[..cut];
     }
 
-    private static IReadOnlyDictionary<string, double> SanitizeMetrics(
+    private static Dictionary<string, double> SanitizeMetrics(
         IReadOnlyDictionary<string, double>? metrics)
     {
         if (metrics == null) return new Dictionary<string, double>();
