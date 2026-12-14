@@ -130,4 +130,24 @@ public sealed class PrivacyTests
         string readme = File.ReadAllText(Path.Combine(raiz, "README.md"));
         Assert.DoesNotContain("só sob ação do usuário", readme);
     }
+
+    [Theory]
+    [InlineData("Serial: ABC123XYZ")]
+    [InlineData("hostname=PC-SECRETO")]
+    [InlineData("usuário: pessoa-secreta")]
+    [InlineData("IP público: 203.0.113.9")]
+    [InlineData("falha ao ler, nº de série: XYZ-999")]
+    public void ValorRotuladoSensivel_Detectado(string value) =>
+        Assert.True(ReportBuilder.HasSensitiveValue(value));
+
+    [Fact]
+    public void ColetaDoSistema_NaoEmbuteMensagemCruaDaExcecao()
+    {
+        // Guarda estática: ex.Message pode trazer hostname/usuário/serial
+        // para a tela e para o relatório anonimizado.
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string fonte = File.ReadAllText(Path.Combine(raiz, "SystemInfoCollector.cs"));
+        Assert.DoesNotContain("ex.Message", fonte);
+        Assert.Contains("detalhe no log local", fonte);
+    }
 }
