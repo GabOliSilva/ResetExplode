@@ -110,6 +110,24 @@ public sealed class AccessibilityTests
     }
 
     [Fact]
+    public void BuscaCtrlK_ItemNoPadraoESemFundoFixoNaJanela()
+    {
+        XDocument main = Load("MainWindow.xaml");
+        // Era o único ListBox sem ItemContainerStyle: item padrão do
+        // WPF, seleção quase invisível e sem foco no padrão do app.
+        Assert.Equal("{StaticResource SearchItem}",
+            (string?)ByName(main, "PageSearchResults").Attribute("ItemContainerStyle"));
+        string theme = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "Theme.xaml"));
+        Assert.Contains("x:Key=\"SearchItem\"", theme);
+        // Fundo fixo em hex não acompanha tema/alto contraste (os
+        // painéis de cena #050505 reprovavam AA no modo claro).
+        string janela = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.xaml"));
+        Assert.DoesNotContain("Background=\"#", janela);
+    }
+
+    [Fact]
     public void ControlesDeLinha_TemNomeComOItem()
     {
         XDocument main = Load("MainWindow.xaml");

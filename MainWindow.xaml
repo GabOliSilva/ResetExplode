@@ -161,6 +161,7 @@
                     <TextBlock x:Name="PageSearchStatus" Style="{StaticResource Caption}"
                                AutomationProperties.LiveSetting="Polite" Margin="4,0,4,8"/>
                     <ListBox x:Name="PageSearchResults" MaxHeight="320"
+                             ItemContainerStyle="{StaticResource SearchItem}"
                              AutomationProperties.Name="Resultados da busca de páginas"
                              MouseLeftButtonUp="PageSearchResults_MouseLeftButtonUp"
                              KeyDown="PageSearchResults_KeyDown">
@@ -1903,7 +1904,7 @@
                         <!-- Render -->
                         <Border Style="{StaticResource CardBorder}" Padding="14" VerticalAlignment="Top">
                             <StackPanel>
-                                <Border Background="#050505">
+                                <Border Background="{DynamicResource Bg}">
                                     <Viewbox Stretch="Uniform">
                                         <Grid Width="960" Height="540">
                                             <Image x:Name="BenchImage" Width="960" Height="540" RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="Cena do benchmark de CPU" AutomationProperties.HelpText="O estado e o resultado aparecem no texto abaixo da cena."/>
@@ -2163,7 +2164,7 @@
                         <Border Style="{StaticResource CardBorder}" Padding="14" VerticalAlignment="Top">
                             <StackPanel>
                                 <Grid>
-                                    <Border Background="#050505" HorizontalAlignment="Center">
+                                    <Border Background="{DynamicResource Bg}" HorizontalAlignment="Center">
                                         <Image x:Name="SimImage" Width="440" Height="440" RenderOptions.BitmapScalingMode="NearestNeighbor" AutomationProperties.Name="Cena da simulação de jogo" AutomationProperties.HelpText="O estado e o resultado aparecem no texto abaixo da cena."/>
                                     </Border>
                                     <TextBlock x:Name="SimIdle" Text="30 mil unidades em batalha" Foreground="{DynamicResource Faint}" FontSize="18"
