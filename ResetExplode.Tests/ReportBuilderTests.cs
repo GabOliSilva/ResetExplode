@@ -30,6 +30,8 @@ public sealed class ReportBuilderTests
     [InlineData("fe80::1a2b:3c4d:5e6f:7788")]
     [InlineData("2001:db8:85a3:8d3:1319:8a2e:370:7348")]
     [InlineData("::1")]
+    [InlineData("AABBCCDDEE12")]
+    [InlineData("contato@exemplo.com")]
     public void HasSensitiveValue_CaminhoLocalEIpv6SaoSensiveis(string valor) =>
         Assert.True(ReportBuilder.HasSensitiveValue(valor));
 
@@ -38,6 +40,7 @@ public sealed class ReportBuilderTests
     [InlineData("1920x1080")]
     [InlineData("12:34:56")]
     [InlineData("65 °C")]
+    [InlineData("123456789012")]
     public void HasSensitiveValue_ValorComumNaoEhSensivel(string valor) =>
         Assert.False(ReportBuilder.HasSensitiveValue(valor));
 
