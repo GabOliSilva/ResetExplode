@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -125,6 +125,17 @@ public sealed class BottleneckPresentationTests
         Assert.Equal("Análise concluída às 08:05 (12 amostras).",
             BottleneckPresentation.SessionDoneText(new DateTime(2026, 12, 13, 8, 5, 0), 12, inv));
         Assert.StartsWith("Resultado: ", BottleneckPresentation.ResultTitle(Limiter.Cpu));
+        // Sem jogo não há diagnóstico: nem ao vivo, nem no resultado da sessão.
+        Assert.Equal("Aguardando jogo",
+            BottleneckPresentation.LiveVerdict(false, Limiter.Capped).Title);
+        Assert.Contains("desktop",
+            BottleneckPresentation.LiveVerdict(false, Limiter.Capped).Advice);
+        Assert.Equal(BottleneckRules.Title(Limiter.Cpu),
+            BottleneckPresentation.LiveVerdict(true, Limiter.Cpu).Title);
+        Assert.Contains("nenhum jogo detectado",
+            BottleneckPresentation.SessionVerdict(false, Limiter.Capped).Title);
+        Assert.StartsWith("Resultado: ",
+            BottleneckPresentation.SessionVerdict(true, Limiter.Gpu).Title);
         Assert.Equal(("CPU · Ryzen 7", "GPU · RTX 4070"),
             BottleneckPresentation.BalanceNames("Ryzen 7", "RTX 4070"));
     }
