@@ -1143,7 +1143,7 @@
                                 <TextBlock Text="COR" Style="{StaticResource Label}"/>
                                 <StackPanel Orientation="Horizontal" Margin="0,6,0,8">
                                     <Border x:Name="LightPreview" Width="46" Height="46" Margin="0,0,16,0" BorderBrush="{DynamicResource LineStrong}" BorderThickness="1" VerticalAlignment="Top"/>
-                                    <WrapPanel x:Name="LightSwatches" Width="360"/>
+                                    <WrapPanel x:Name="LightSwatches" Width="360" AutomationProperties.Name="Cores rápidas de iluminação"/>
                                 </StackPanel>
                                 <Grid Margin="0,0,0,2"><TextBlock Text="VERMELHO" Style="{StaticResource Label}"/></Grid>
                                 <Slider x:Name="LightR" AutomationProperties.Name="Vermelho da cor da iluminação" Minimum="0" Maximum="255" Value="255" ValueChanged="LightColor_Changed"/>
