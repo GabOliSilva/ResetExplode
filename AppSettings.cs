@@ -88,6 +88,10 @@ public sealed class AppSettings
     // Alertas de recurso (RAM sustentada, disco quase cheio): ligados por padrão.
     public bool ResourceAlertsEnabled { get; set; } = true;
 
+    // Sentinela (caixa-preta automática da sessão): opt-in, desligada por
+    // padrão porque grava 1 linha/s em disco enquanto o programa está aberto.
+    public bool SentinelEnabled { get; set; }
+
     // Checklist experimental de energia (diagnóstico de desligamentos)
     public List<PowerExperimentRun> PowerExperiments { get; set; } = new();
 
