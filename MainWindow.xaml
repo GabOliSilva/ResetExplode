@@ -2961,6 +2961,9 @@
                                     <Button x:Name="BtnPowerBlocked" Style="{StaticResource OutlineButton}" Content="BLOQUEIO DE SEGURANÇA"
                                             AutomationProperties.Name="Registrar bloqueio de segurança no checklist de energia"
                                             Padding="18,9" Margin="0,0,8,8" Click="BtnPowerBlocked_Click"/>
+                                    <Button x:Name="BtnEpisodePack" Style="{StaticResource OutlineButton}" Content="EXPORTAR RESUMO DO EPISÓDIO"
+                                            AutomationProperties.Name="EXPORTAR RESUMO DO EPISÓDIO anonimizado para pedido de ajuda"
+                                            Padding="18,9" Margin="0,0,8,8" Click="BtnEpisodePack_Click"/>
                                 </WrapPanel>
                             </StackPanel>
                         </Border>
