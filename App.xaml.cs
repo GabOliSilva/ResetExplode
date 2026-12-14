@@ -104,8 +104,19 @@ public partial class App : Application
             catch (AbandonedMutexException) { first = true; }
         }
 
+        // Identidade da abertura no log local (sem dado pessoal): versão,
+        // processo e elevação. Em validação, build novo e instância
+        // antiga aberta eram indistinguíveis na tela (GAB-6); o log e a
+        // versão completa da lateral provam qual binário abriu.
+        string identidade = "versão "
+            + (System.Reflection.Assembly.GetExecutingAssembly()
+                .GetName().Version?.ToString(3) ?? "?")
+            + ", processo " + Environment.ProcessId
+            + (Privilege.IsElevated ? ", elevado" : ", sem elevação");
         if (!first)
         {
+            AppLog.Info("abertura", "Segunda abertura (" + identidade
+                + ") apenas focou a instância já aberta; nenhum código novo entrou.");
             IntPtr h = FindWindow(null, "RESET EXPLODE");
             if (h != IntPtr.Zero)
             {
@@ -115,6 +126,7 @@ public partial class App : Application
             Shutdown();
             return;
         }
+        AppLog.Info("abertura", "Programa aberto (" + identidade + ").");
         base.OnStartup(e);
         new MainWindow(pending,
             updatedNotice ? (updatedVersion, updatedNonce) : null,
