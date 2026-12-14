@@ -1,32 +1,44 @@
 ﻿# Recomeço — fundação profissional
 
-> **Estado atual (2026-12-14):** entregas até o PR #342 integradas com CI
+> **Estado atual (2026-12-14):** entregas até o PR #355 integradas com CI
 > verde (build-test + smoke-publish); sem release publicada.
-> Produto 37–38 (PRs #336–#337): privacidade de rede honesta — a API de
-> FPS só é consultada depois de abrir a página de jogos, gatilhos de
-> página declarados no PRIVACY (drivers, integração, busca MSI) — e
-> documentos pré-publicação corrigidos (issues do projeto original
-> qualificadas, v0.16 pré-fork, LEIA-ME do pacote local, fallback do
-> SECURITY, ritual simular/PUBLICAR/latest x tag no README).
-> Qualidade 07–09 (PRs #338–#339, #342): catracas de analyzers lotes
-> E (segurança/confiabilidade), F (CA1305 cultura explícita em todo
-> formato/parse) e G (performance: CA1806/1822/1852/1829/1860/2008).
-> Produto 39–40 (PRs #340–#341): comparação com o relatório JSON de
-> outro PC sem mesclar no histórico (módulo puro defensivo + botão
-> COMPARAR RELATÓRIO na página de Histórico).
-> **Pendências:** checks secundários no PC de Gabriel (histórico/
-> recomendações e comparação de relatório, relatório anonimizado e
-> gráfico, OC travado, overlay, Narrador/teclado/foco, DPI,
-> publicar.bat local, alto contraste, movimento reduzido, busca
-> Ctrl+K, amostras de cor, cancelamentos), consentimento de escrita
-> no Linear, configurações de segurança do repositório (inclusive
-> ativar o relato privado de vulnerabilidade), termos de
-> redistribuição dos drivers embutidos, destino do .NET 8 e a
+> Produto 42–43 (PRs #344–#345): diagnóstico guiado de desligamentos e
+> travamentos na página de OC (Kernel-Power 41/6008, WER 1001, WHEA,
+> driver de vídeo; indícios ordenados, sem causa afirmada).
+> Produto 44–45 (PRs #346–#347): alertas de recurso — RAM acima de 92%
+> por 60 s e disco fixo quase cheio (até 5% ou 2 GB livres), sem spam,
+> com interruptor próprio, aviso visual, evento no histórico e campo
+> nas preferências transferíveis (arquivo antigo usa o padrão ligado).
+> Produto 46–47 (PRs #348–#349): gravação de sessão de sensores com
+> marcadores na página de Histórico (1 amostra/s até 2 horas, resumo
+> mínimo/média/máximo, CSV sem dados pessoais, para sozinho ao encher).
+> Produto 48–49 (PRs #350–#351): tendência de saúde comparando
+> avisos/erros de diagnóstico das duas últimas semanas, sem afirmar
+> tendência sem base anterior.
+> Produto 50 (PR #352): `--resumo-historico <arquivo>` grava resumo de
+> suporte em texto a partir só do histórico local, sem janela, rede ou
+> administrador; falha de gravação sai com código 2.
+> Qualidade 10 (PR #353): warnings do CI zerados nos corrigíveis
+> (inventário de 12 no build-test) e catraca de analyzers lote H
+> (CA1861/1838/1708/1859 e CS8604/CS8625 como erro); restam CA1720
+> (Single/Signed são nomes gravados/exibidos) e o aviso de Node das
+> actions, fora do código.
+> Produto 51 (PR #355): este checkpoint e as novidades da v0.17.
+> **Pendências:** checks secundários no PC de Gabriel (alertas de
+> recurso, gravação de sessão e CSV, tendência de saúde, resumo
+> headless, diagnóstico guiado, histórico/recomendações e comparação de
+> relatório, relatório anonimizado e gráfico, OC travado, overlay,
+> Narrador/teclado/foco, DPI, publicar.bat local, alto contraste,
+> movimento reduzido, busca Ctrl+K, amostras de cor, cancelamentos),
+> consentimento de escrita no Linear, configurações de segurança do
+> repositório (inclusive ativar o relato privado de vulnerabilidade),
+> termos de redistribuição dos drivers embutidos, destino do .NET 8 e a
 > primeira publicação manual (decisão dele, inclusive número/texto
 > da release e ritual latest x tag).
-> **Próxima frente:** gravação de sessão de sensores com marcadores,
-> diagnóstico guiado por sintoma, alertas configuráveis e revisão
-> final pré-publicação, sempre verificando branches, PRs, CI e tarefas.
+> **Próxima frente:** revisão final pré-publicação (inventário de
+> warnings restantes do CI por família, conferência de documentos e
+> simulação de publicação) e integrações maiores validadas, sempre
+> verificando branches, PRs, CI e tarefas.
 
 Base limpa: main do fork, sem reaproveitar branches ou decisões anteriores.
 Regras do proprietário: executar autonomamente, parar só quando pertinente e
