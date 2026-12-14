@@ -1,0 +1,78 @@
+namespace ResetExplode;
+
+/// <summary>Padrão temporal dos episódios de desligamento abrupto.</summary>
+internal sealed record ShutdownPatternResult(
+    int EpisodeCount,
+    int MaxIn24Hours,
+    TimeSpan? MedianInterval,
+    TimeSpan? MinInterval,
+    int Last7Days,
+    int Previous23Days,
+    bool Accelerating,
+    int SoonAfterBoot,
+    IReadOnlyList<DateTimeOffset> Episodes);
+
+/// <summary>
+/// Padrão temporal dos cortes: Kernel-Power 41 abrupto e EventLog 6008 do
+/// mesmo episódio (registrados na mesma inicialização, a poucos minutos)
+/// contam uma vez; 41s nunca fundem entre si, para rajada de cortes
+/// minutos após religar continuar visível. Mede rajada em 24 h,
+/// intervalos, aceleração (7 dias × 23 anteriores, só com base anterior)
+/// e corte logo após ligar/acordar (EventLog 6005). Só interpretação
+/// pura dos eventos já lidos, sem afirmar causa.
+/// </summary>
+internal static class ShutdownPattern
+{
+    internal static readonly TimeSpan PairWindow = TimeSpan.FromMinutes(5);
+    internal static readonly TimeSpan SoonAfterBootWindow = TimeSpan.FromMinutes(30);
+
+    internal static bool IsBoot(WindowsEventSample e) =>
+        e.Provider == "EventLog" && e.Id == 6005;
+
+    internal static ShutdownPatternResult Analyze(
+        IReadOnlyList<WindowsEventSample> events, DateTimeOffset now)
+    {
+        var abrupt = events.Where(GuidedDiagnosis.IsAbruptShutdown)
+            .Select(e => e.When).OrderBy(t => t).ToList();
+        var episodes = new List<DateTimeOffset>(abrupt);
+        foreach (DateTimeOffset unexpected in events
+                     .Where(GuidedDiagnosis.IsUnexpectedShutdown)
+                     .Select(e => e.When).OrderBy(t => t))
+        {
+            bool paired = abrupt.Any(t =>
+                Math.Abs((t - unexpected).TotalMinutes) <= PairWindow.TotalMinutes);
+            if (!paired) episodes.Add(unexpected);
+        }
+        episodes.Sort();
+
+        int maxIn24 = 0;
+        for (int i = 0; i < episodes.Count; i++)
+            maxIn24 = Math.Max(maxIn24,
+                episodes.Count(t => t >= episodes[i] && t < episodes[i].AddHours(24)));
+
+        var intervals = new List<TimeSpan>();
+        for (int i = 1; i < episodes.Count; i++)
+            intervals.Add(episodes[i] - episodes[i - 1]);
+        TimeSpan? median = intervals.Count == 0 ? null
+            : intervals.OrderBy(t => t).ElementAt(intervals.Count / 2);
+        TimeSpan? min = intervals.Count == 0 ? null : intervals.Min();
+
+        int last7 = episodes.Count(t => t > now.AddDays(-7) && t <= now.AddMinutes(5));
+        int previous23 = episodes.Count(t =>
+            t > now.AddDays(-30) && t <= now.AddDays(-7));
+        // Aceleração só com base anterior: sem ela, tudo é "novo".
+        bool accelerating = previous23 > 0 && last7 >= 3 &&
+            last7 / 7.0 >= 2 * (previous23 / 23.0);
+
+        var boots = events.Where(IsBoot).Select(e => e.When).OrderBy(t => t).ToList();
+        int soonAfterBoot = episodes.Count(episode => boots.Any(boot =>
+            episode >= boot && episode - boot <= SoonAfterBootWindow &&
+            // O 6005 da inicialização que registrou o próprio corte fica
+            // a segundos dele; só conta boot claramente anterior.
+            episode - boot > PairWindow));
+
+        return new ShutdownPatternResult(
+            episodes.Count, maxIn24, median, min,
+            last7, previous23, accelerating, soonAfterBoot, episodes);
+    }
+}
