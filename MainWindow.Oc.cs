@@ -512,6 +512,10 @@ public partial class MainWindow
                 // dos sensores falhou) conta como ausência, e sensor que
                 // existia e sumiu além da carência torna o veredito
                 // inconclusivo em vez de "estável" com sensor congelado.
+                // Watchdog fora da janela, como no stress: UI travada
+                // não deixa a carga da verificação sem supervisão.
+                using var ocWatchdog = new StressWatchdog();
+                ocWatchdog.Arm(() => { stress.SignalStop(); burn.SignalStop(); });
                 var supervisor = new StressSupervisor();
                 long ocStartNow = Stopwatch.GetTimestamp();
                 supervisor.Reset(cpu && SupervisedCpuTemp(ocStartNow) != null,
@@ -538,6 +542,9 @@ public partial class MainWindow
                         cpu, gpu, cpuTemperature, num, stress.MemoryErrors,
                         burn.Running, burn.Error, hardwareErrors,
                         stress.RamAllocationFailed, cpuMissing, gpuMissing);
+                    ocWatchdog.Heartbeat();
+                    string? ocWatchdogReason = ocWatchdog.TakePendingReason();
+                    if (ocWatchdogReason != null) fail ??= ocWatchdogReason;
                     if (fail != null) break;
                     OcProgress.Value = AccessibleProgress.Percent(OcPresentation.ProgressRatio(sw.Elapsed, duration));
                     AnnounceProgress("Verificação de estabilidade", OcPresentation.ProgressRatio(sw.Elapsed, duration), ref _ocMilestone);
