@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Diagnostics;
 using System.IO;
 using System.Text;
@@ -92,26 +92,31 @@ public static class MakerDrivers
             // FTDI tem dois nós (USB\ barramento + FTDIBUS\ porta): mostra só o da porta, a não ser que o de barramento tenha problema.
             if (chip.Name == "FTDI" && d.InstanceId.StartsWith("USB\\", StringComparison.OrdinalIgnoreCase) && d.Problem == null
                 && d.Pid != "0000") continue;
-            var (provider, version, inf) = DriverInfo(d.DriverKey);
+            var (provider, version, inf, unreadable) = DriverInfo(d.DriverKey);
             var (ok, verdict, advice) = Diagnose(d, chip);
             rows.Add(new SerialDeviceRow
             {
                 Device = d, Chip = chip, Ok = ok, Verdict = verdict, Advice = advice, Inf = inf,
-                Driver = inf == null ? "sem driver" : $"{provider} {version} · {inf}".Trim(),
+                Driver = MakerPresentation.DriverLine(provider, version, inf, unreadable),
             });
         }
         return rows;
     }
 
-    private static (string Provider, string Version, string? Inf) DriverInfo(string? driverKey)
+    private static (string Provider, string Version, string? Inf, bool Unreadable) DriverInfo(string? driverKey)
     {
-        if (string.IsNullOrEmpty(driverKey)) return ("", "", null);
+        if (string.IsNullOrEmpty(driverKey)) return ("", "", null, false);
         try
         {
             using var k = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Class\" + driverKey);
-            return (k?.GetValue("ProviderName") as string ?? "", k?.GetValue("DriverVersion") as string ?? "", k?.GetValue("InfPath") as string);
+            if (k == null) return ("", "", null, true);
+            return (k.GetValue("ProviderName") as string ?? "", k.GetValue("DriverVersion") as string ?? "", k.GetValue("InfPath") as string, false);
         }
-        catch { return ("", "", null); }
+        catch (Exception ex)
+        {
+            AppLog.WarnOnce("maker", "Falha ao ler o driver serial no registro.", ex);
+            return ("", "", null, true);
+        }
     }
 
     internal static (bool Ok, string Verdict, string Advice) Diagnose(UsbDevice d, SerialChip chip)
@@ -340,10 +345,90 @@ public static class MakerDrivers
         { "serial-monitor", "serial-discovery", "arduino-cli", "putty", "CoolTerm", "ttermpro", "Cura", "UltiMaker-Cura",
           "PrusaSlicer", "Repetier-Host", "pronterface", "MobaXterm", "RealTerm", "Termite" };
 
-    public static List<Process> RunningPortHolders() =>
-        PortHolders.SelectMany(n => { try { return Process.GetProcessesByName(n); } catch { return Array.Empty<Process>(); } }).ToList();
+    /// <summary>Identidade de um programa que prende a porta: PID, início e nome.</summary>
+    public sealed record PortHolder(int Pid, long StartTicksUtc, string Name);
 
-    public static bool IdeRunning => Process.GetProcessesByName("Arduino IDE").Length > 0;
+    /// <summary>
+    /// Programas conhecidos prendendo portas COM, por identidade (os
+    /// objetos Process são descartados aqui; fechar reconfere antes).
+    /// Falha ao listar um nome é registrada, não vira "nenhum programa".
+    /// </summary>
+    public static List<PortHolder> RunningPortHolders()
+    {
+        var result = new List<PortHolder>();
+        foreach (string name in PortHolders)
+        {
+            Process[] procs;
+            try { procs = Process.GetProcessesByName(name); }
+            catch (Exception ex)
+            {
+                AppLog.WarnOnce("maker", "Falha ao listar programas que prendem portas COM.", ex);
+                continue;
+            }
+            foreach (Process p in procs)
+            {
+                try { result.Add(new PortHolder(p.Id, StartTicksUtc(p), p.ProcessName)); }
+                catch (Exception ex) { AppLog.WarnOnce("maker", "Falha ao identificar programa que prende porta COM.", ex); }
+                finally { p.Dispose(); }
+            }
+        }
+        return result;
+    }
+
+    private static long StartTicksUtc(Process p)
+    {
+        try { return p.StartTime.ToUniversalTime().Ticks; }
+        catch (Exception ex)
+        {
+            AppLog.WarnOnce("maker", "Início de processo ilegível ao conferir identidade.", ex);
+            return 0; // processo de outro usuário: identidade pelo PID+nome
+        }
+    }
+
+    /// <summary>
+    /// Fecha um detentor reconferindo a identidade (PID + início + nome
+    /// + sessão) antes de matar a árvore: PID reutilizado entre listar
+    /// e confirmar não pode derrubar programa alheio. Só conta como
+    /// fechado quem realmente saiu dentro do teto.
+    /// </summary>
+    public static bool ClosePortHolder(PortHolder holder)
+    {
+        Process? p = null;
+        try
+        {
+            p = Process.GetProcessById(holder.Pid);
+            int session;
+            try { using Process self = Process.GetCurrentProcess(); session = self.SessionId; }
+            catch (Exception ex)
+            {
+                AppLog.WarnOnce("maker", "Sessão atual ilegível ao conferir identidade.", ex);
+                session = p.SessionId;
+            }
+            if (!Optimizer.MatchesIdentity(holder.Pid, holder.StartTicksUtc,
+                    p.Id, StartTicksUtc(p), p.SessionId, session,
+                    p.ProcessName, holder.Name))
+                return false;
+            if (p.HasExited) return true;
+            p.Kill(entireProcessTree: true);
+            return p.WaitForExit(3000);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("maker", "Falha ao fechar um programa que prendia a porta COM.", ex);
+            return false;
+        }
+        finally { p?.Dispose(); }
+    }
+
+    public static bool IdeRunning
+    {
+        get
+        {
+            Process[] procs = Process.GetProcessesByName("Arduino IDE");
+            foreach (Process p in procs) p.Dispose();
+            return procs.Length > 0;
+        }
+    }
 
     public static string? IdeVersion()
     {
