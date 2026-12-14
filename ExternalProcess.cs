@@ -101,7 +101,7 @@ internal static class ExternalProcess
             try
             {
                 Task exited = process.WaitForExitAsync(CancellationToken.None);
-                if (await Task.WhenAny(exited, Task.Delay(TimeSpan.FromSeconds(5))) != exited)
+                if (await Task.WhenAny(exited, Task.Delay(TimeSpan.FromSeconds(5), CancellationToken.None)) != exited)
                     AppLog.Warn("processo",
                         $"{fileName} não encerrou em 5 s após o kill; seguindo sem aguardar.");
                 else
@@ -135,7 +135,7 @@ internal static class ExternalProcess
     private static async Task DrainWithCapAsync(Task drainOut, Task drainErr, string fileName)
     {
         Task drains = Task.WhenAll(drainOut, drainErr);
-        Task winner = await Task.WhenAny(drains, Task.Delay(TimeSpan.FromSeconds(5)));
+        Task winner = await Task.WhenAny(drains, Task.Delay(TimeSpan.FromSeconds(5), CancellationToken.None));
         if (winner != drains)
             AppLog.Warn("processo",
                 $"Saída de {fileName} não fechou em 5 s após o encerramento; seguindo sem o restante.");
