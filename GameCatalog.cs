@@ -161,7 +161,7 @@ public static class GameCatalog
         int i = s.IndexOf("-Core", StringComparison.OrdinalIgnoreCase);
         if (i > 0)
         {
-            int space = s.LastIndexOf(' ', i, StringComparison.Ordinal);
+            int space = s.LastIndexOf(' ', i);
             s = space > 0 ? s[..space] : s[..i];        // "Ryzen 7 7700X 8-Core Processor" → "Ryzen 7 7700X"
         }
         s = s.Replace("Processor", "", StringComparison.Ordinal).Replace("CPU", "", StringComparison.Ordinal);
