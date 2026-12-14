@@ -514,11 +514,14 @@ public sealed class DistributionTests
     [Fact]
     public void RitualPosPublicacao_CitaDownloadSecurityENovidades()
     {
+        // Documentos em tempo neutro: publicar nao exige reescrever
+        // Download/SECURITY; so a secao da versao no NOVIDADES muda.
         string readme = Ler("README.md");
-        Assert.Contains("atualize a seção Download", readme);
-        Assert.Contains("`SECURITY.md`", readme);
-        Assert.Contains("`NOVIDADES.md`", readme);
+        Assert.Contains("atualize a seção da versão no `NOVIDADES.md`", readme);
+        Assert.DoesNotContain("ainda não publicou uma release", readme);
         Assert.Contains("Primeira publicação deste fork", readme);
+        Assert.DoesNotContain("primeira release deste fork não sai",
+            Ler("SECURITY.md"));
         string leiame = Ler("LEIA-ME.txt");
         Assert.Contains("--versao", leiame);
         Assert.Contains("--resumo-historico", leiame);
