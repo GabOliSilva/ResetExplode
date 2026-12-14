@@ -97,4 +97,23 @@ public sealed class EpisodeTimelineTests
             Array.Empty<SessionMarker>(), Now));
         Assert.Equal("menos de 1 min", EpisodeTimeline.FormatSpan(TimeSpan.FromSeconds(-5)));
     }
+
+    [Fact]
+    public void MuitosBoots_NaoExpulsamCorteEPasso()
+    {
+        var events = Enumerable.Range(0, 30)
+            .Select(i => Boot(Now.AddHours(-30 + i)))
+            .Append(Cut(Now.AddHours(-29)))
+            .ToArray();
+        var runs = new[]
+        {
+            new PowerExperimentRun("tomada", Now.AddHours(-28), null,
+                ExperimentOutcome.EmTeste, "", 3),
+        };
+        var entries = EpisodeTimeline.Build(
+            events, runs, Array.Empty<SessionMarker>(), Now);
+        Assert.True(entries.Count <= EpisodeTimeline.MaxEntries);
+        Assert.Contains(entries, e => e.Text.StartsWith("corte"));
+        Assert.Contains(entries, e => e.Text.StartsWith("passo do checklist"));
+    }
 }

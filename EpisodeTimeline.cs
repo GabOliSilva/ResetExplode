@@ -26,8 +26,8 @@ internal static class EpisodeTimeline
         var entries = new List<TimelineEntry>();
         var boots = events.Where(ShutdownPattern.IsBoot)
             .Select(e => e.When).OrderBy(t => t).ToList();
-        foreach (DateTimeOffset boot in boots)
-            entries.Add(new TimelineEntry(boot, "PC ligou/acordou"));
+        var bootEntries = boots
+            .Select(b => new TimelineEntry(b, "PC ligou/acordou")).ToList();
 
         ShutdownPatternResult pattern = ShutdownPattern.Analyze(events, now);
         foreach (DateTimeOffset episode in pattern.Episodes)
@@ -65,10 +65,20 @@ internal static class EpisodeTimeline
                 "marcador: " + SessionMarkerKinds.Display(
                     SessionMarkerKinds.Normalize(marker.Kind)).ToLowerInvariant()));
 
-        return entries
+        // Fatos (corte, passo, marcador, tela azul) têm vaga reservada:
+        // PC que dorme/acorda o dia todo não expulsa o episódio com
+        // 20 boots. Boots preenchem o restante, os mais recentes.
+        var facts = entries
             .Where(e => e.When <= now.AddMinutes(5))
             .OrderBy(e => e.When)
             .TakeLast(MaxEntries)
+            .ToList();
+        int bootSlots = MaxEntries - facts.Count;
+        var keptBoots = bootEntries
+            .Where(e => e.When <= now.AddMinutes(5))
+            .TakeLast(Math.Max(0, bootSlots));
+        return facts.Concat(keptBoots)
+            .OrderBy(e => e.When)
             .ToList();
     }
 
