@@ -77,20 +77,20 @@ public sealed class StressRulesTests
         // Dentro da carência continua; no limite aborta (CPU e GPU).
         Assert.Null(StressRules.StopReason(true, null, 90, false, null, 85, 0,
             true, null, TimeSpan.Zero, TimeSpan.FromMinutes(1),
-            cpuSensorMissingTicks: StressRules.SensorMissingGraceTicks - 1));
+            cpuSensorMissing: StressRules.SensorMissingGrace - TimeSpan.FromMilliseconds(1)));
         Assert.Contains("sensor de temperatura da CPU",
             StressRules.StopReason(true, null, 90, false, null, 85, 0,
                 true, null, TimeSpan.Zero, TimeSpan.FromMinutes(1),
-                cpuSensorMissingTicks: StressRules.SensorMissingGraceTicks));
+                cpuSensorMissing: StressRules.SensorMissingGrace));
         Assert.Contains("sensor de temperatura da GPU",
             StressRules.StopReason(false, null, 90, true, null, 85, 0,
                 true, null, TimeSpan.Zero, TimeSpan.FromMinutes(1),
-                gpuSensorMissingTicks: StressRules.SensorMissingGraceTicks));
+                gpuSensorMissing: StressRules.SensorMissingGrace));
         // Leitura presente zera o problema mesmo com ticks antigos, e
         // quem começou sem sensor (ticks 0) não é abortado por isso.
         Assert.Null(StressRules.StopReason(true, 70, 90, false, null, 85, 0,
             true, null, TimeSpan.Zero, TimeSpan.FromMinutes(1),
-            cpuSensorMissingTicks: 99));
+            cpuSensorMissing: TimeSpan.FromSeconds(99)));
         Assert.Null(Stop(cpuTemp: null));
     }
 
@@ -126,7 +126,7 @@ public sealed class StressRulesTests
             StressRules.EffectiveTemp(70f, refreshFailed: true), 90,
             gpuRunning: false, null, 85, 0, false, null,
             TimeSpan.Zero, TimeSpan.FromMinutes(10),
-            cpuSensorMissingTicks: StressRules.SensorMissingGraceTicks));
+            cpuSensorMissing: StressRules.SensorMissingGrace));
     }
 }
 
@@ -183,5 +183,73 @@ public sealed class StressElapsedTests
         Assert.Contains("tempo esgotado",
             StressRules.StopReason(true, 70, 90, false, null, 85, 0,
                 true, null, TimeSpan.FromMinutes(10), cheio));
+    }
+}
+
+public sealed class StressSupervisorTests
+{
+    private static long T(double seconds) =>
+        (long)(seconds * System.Diagnostics.Stopwatch.Frequency);
+
+    [Fact]
+    public void SensorVistoQueSome_AusenciaCresceERecuperacaoZera()
+    {
+        var sup = new StressSupervisor();
+        sup.Reset(cpuSeen: true, gpuSeen: false);
+        Assert.Equal(TimeSpan.Zero, sup.Observe(null, null, T(100)).CpuMissing);
+        Assert.Equal(TimeSpan.FromSeconds(4.999),
+            sup.Observe(null, null, T(100) + T(4.999)).CpuMissing);
+        Assert.Equal(StressRules.SensorMissingGrace,
+            sup.Observe(null, null, T(100) + T(5)).CpuMissing);
+        // Leitura volta: zera; sumir de novo recomeça a carência.
+        Assert.Equal(TimeSpan.Zero, sup.Observe(70, null, T(200)).CpuMissing);
+        Assert.Equal(TimeSpan.Zero, sup.Observe(null, null, T(300)).CpuMissing);
+        Assert.Equal(TimeSpan.FromSeconds(1),
+            sup.Observe(null, null, T(301)).CpuMissing);
+    }
+
+    [Fact]
+    public void QuemNuncaTeveSensor_NuncaContaAusencia()
+    {
+        var sup = new StressSupervisor();
+        sup.Reset(cpuSeen: false, gpuSeen: false);
+        var (cpu, gpu) = sup.Observe(null, null, T(10000));
+        Assert.Equal(TimeSpan.Zero, cpu);
+        Assert.Equal(TimeSpan.Zero, gpu);
+    }
+
+    [Fact]
+    public void SensorQueApareceNoMeioEDepoisSome_ContaAusencia()
+    {
+        var sup = new StressSupervisor();
+        sup.Reset(cpuSeen: false, gpuSeen: false);
+        sup.Observe(65, 60, T(10));
+        Assert.Equal(TimeSpan.Zero, sup.Observe(null, 60, T(20)).CpuMissing);
+        Assert.Equal(StressRules.SensorMissingGrace,
+            sup.Observe(null, 60, T(25)).CpuMissing);
+        // GPU presente o tempo todo não conta ausência.
+        Assert.Equal(TimeSpan.Zero, sup.Observe(null, 60, T(25)).GpuMissing);
+    }
+
+    [Fact]
+    public void Janela_SupervisionaAntesDoPainelCosmetico()
+    {
+        // Regressão estrutural: a decisão térmica morava depois dos
+        // textos do painel; exceção persistente no cosmético (NVML,
+        // formatação) desligava a proteção sem sinal.
+        string janela = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.xaml.cs"));
+        int supervisiona = janela.IndexOf("SuperviseStressGuarded(sensorsPaused: false)", StringComparison.Ordinal);
+        int painel = janela.IndexOf("UpdateStressPanel();", StringComparison.Ordinal);
+        Assert.True(supervisiona >= 0 && painel > supervisiona,
+            "tick precisa supervisionar antes de atualizar o painel");
+        int metodoPainel = janela.IndexOf("private void UpdateStressPanel()", StringComparison.Ordinal);
+        int fimPainel = janela.IndexOf("private void UpdateStressHardware()", StringComparison.Ordinal);
+        Assert.True(metodoPainel >= 0 && fimPainel > metodoPainel);
+        Assert.DoesNotContain("StopReason",
+            janela[metodoPainel..fimPainel]);
+        // Falha da própria supervisão aborta: carga sem supervisão
+        // não continua em silêncio.
+        Assert.Contains("supervisão do stress falhou", janela);
     }
 }

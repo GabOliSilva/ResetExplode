@@ -39,8 +39,7 @@ public partial class MainWindow : Window
     private TimeSpan _stressDuration;
     private double _tempLimit = 90;
     private float _stressMaxTemp;
-    private bool _stressCpuSensorSeen, _stressGpuSensorSeen;
-    private int _stressCpuMissingTicks, _stressGpuMissingTicks;
+    private readonly StressSupervisor _stressSupervisor = new();
     private bool _stressRamPartialWarned;
     private bool _stressRamThisRun;
     private string? _stressStopPendingReason;
@@ -150,7 +149,9 @@ public partial class MainWindow : Window
           {
             // Durante a cena de GPU as leituras de sensores (NVML/driver) ficam pausadas: cada consulta trava o driver
             // por um instante e aparecia como engasgo no 1% low do benchmark.
-            if (_gpuBenchActive) return;
+            // A supervisão do stress NÃO pausa junto: sem leitura nova,
+            // a temperatura conta como ausência e a carência aborta.
+            if (_gpuBenchActive) { SuperviseStressGuarded(sensorsPaused: true); return; }
             try { _monitor.Refresh(); _sensorRefreshFailed = false; }
             catch (Exception ex)
             {
@@ -163,6 +164,9 @@ public partial class MainWindow : Window
             }
             if (_monitor.IsOpen) StatusText.Text = ShellPresentation.SensorsStatus(
                 _monitor.Rows.Count, DateTime.Now, CultureInfo.CurrentCulture);
+            // Segurança antes do cosmético: exceção no painel não pode
+            // desligar a parada térmica/duração.
+            SuperviseStressGuarded(sensorsPaused: false);
             UpdateStressPanel();
             UpdateThermalAlerts();
             UpdateFanAlerts();
@@ -2113,9 +2117,8 @@ public partial class MainWindow : Window
 
         _stressDuration = TimeSpan.FromMinutes(minutes);
         _stressStartTimestamp = Stopwatch.GetTimestamp();
-        _stressCpuSensorSeen = _monitor.CpuTemperature != null;
-        _stressGpuSensorSeen = gpu && MainGpuTemp() != null;
-        _stressCpuMissingTicks = _stressGpuMissingTicks = 0;
+        _stressSupervisor.Reset(_monitor.CpuTemperature != null,
+                                gpu && MainGpuTemp() != null);
         _stressRamPartialWarned = false;
         _stressRamThisRun = ram;
         _stressStopPendingReason = null;
@@ -2251,6 +2254,50 @@ public partial class MainWindow : Window
     private string MainGpuPerfCap() =>
         _gpus.Count == 0 ? "" : MainGpuSensorRules.PerfCap(_gpus[0].LiveExtras());
 
+    /// <summary>Supervisão com contenção própria: se ela falhar, o
+    /// stress aborta — carga sem supervisão térmica não continua em
+    /// silêncio atrás de um log.</summary>
+    private void SuperviseStressGuarded(bool sensorsPaused)
+    {
+        try { SuperviseStress(sensorsPaused); }
+        catch (Exception ex)
+        {
+            AppLog.Error("stress", "Falha na supervisão do stress; abortando por segurança.", ex);
+            try { StopStress("ABORTADO: a supervisão do stress falhou; sem supervisão não é seguro continuar"); }
+            catch (Exception stopEx)
+            {
+                AppLog.Error("stress", "Falha também ao abortar o stress após erro de supervisão.", stopEx);
+            }
+        }
+    }
+
+    /// <summary>Decisão de parada do stress, separada do painel:
+    /// roda antes de qualquer texto cosmético no tick. Leitura velha
+    /// (atualização falhou ou sensores pausados) conta como ausência:
+    /// sensor congelado abaixo do limite não segura o teste.</summary>
+    private void SuperviseStress(bool sensorsPaused)
+    {
+        if (!TestRunning && _stressStopPendingReason == null) return;
+        bool stale = sensorsPaused || _sensorRefreshFailed;
+        float? cpuTemp = StressRules.EffectiveTemp(_monitor.CpuTemperature, stale);
+        float? gpuTemp = StressRules.EffectiveTemp(MainGpuTemp(), stale);
+        long now = Stopwatch.GetTimestamp();
+        var (cpuMissing, gpuMissing) = _stressSupervisor.Observe(cpuTemp, gpuTemp, now);
+        if (_stressStopPendingReason != null)
+        {
+            StopStress(_stressStopPendingReason);
+            return;
+        }
+        string? stop = StressRules.StopReason(_stress.Running, cpuTemp, _tempLimit,
+                                              _gpuBurnOn, gpuTemp, _gpuTempLimit,
+                                              _stress.MemoryErrors, _burn.Running, _burn.Error,
+                                              _stressDuration,
+                                              StressRules.ElapsedSince(_stressStartTimestamp, now),
+                                              cpuMissing, gpuMissing,
+                                              _stress.RamAllocationFailed);
+        if (stop != null) StopStress(stop);
+    }
+
     private void UpdateStressPanel()
     {
         float? temp = _monitor.CpuTemperature;
@@ -2294,34 +2341,6 @@ public partial class MainWindow : Window
                 StressHint.Text = aviso;
                 Log(aviso);
                 AnnounceImmediate(aviso);
-            }
-            // Só conta ausência de sensor que existia no início; quem
-            // começou sem sensor confirmou o aviso explicitamente.
-            // Leitura velha (atualização falhou) conta como ausência:
-            // sem isso, sensor congelado abaixo do limite nunca aborta.
-            float? cpuTemp = StressRules.EffectiveTemp(temp, _sensorRefreshFailed);
-            float? gpuTemp = StressRules.EffectiveTemp(gTemp, _sensorRefreshFailed);
-            _stressCpuMissingTicks = _stressCpuSensorSeen && cpuTemp == null
-                ? _stressCpuMissingTicks + 1 : 0;
-            _stressGpuMissingTicks = _stressGpuSensorSeen && gpuTemp == null
-                ? _stressGpuMissingTicks + 1 : 0;
-            if (cpuTemp != null) _stressCpuSensorSeen = true;
-            if (gpuTemp != null) _stressGpuSensorSeen = true;
-
-            if (_stressStopPendingReason != null)
-            {
-                StopStress(_stressStopPendingReason);
-            }
-            else
-            {
-                string? stop = StressRules.StopReason(_stress.Running, cpuTemp, _tempLimit,
-                                                      _gpuBurnOn, gpuTemp, _gpuTempLimit,
-                                                      _stress.MemoryErrors, _burn.Running, _burn.Error,
-                                                      _stressDuration, elapsed,
-                                                      _stressCpuMissingTicks,
-                                                      _stressGpuMissingTicks,
-                                                      _stress.RamAllocationFailed);
-                if (stop != null) StopStress(stop);
             }
         }
 
