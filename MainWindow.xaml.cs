@@ -251,13 +251,13 @@ public partial class MainWindow : Window
                 InfoCategories.SelectedIndex = 0;
                 SystemSub.Text = $"{Environment.MachineName} · {info.Count} categorias";
             }
-            catch (Exception ex) { SystemSub.Text = $"Não foi possível ler as informações do sistema: {ex.Message}"; }
+            catch (Exception ex) { AppLog.Warn("sistema", "Falha ao ler as informações do sistema.", ex); SystemSub.Text = $"Não foi possível ler as informações do sistema: {ex.Message}"; }
         }
 
         async Task LoadSensors()
         {
             try { await _monitor.OpenAsync(); }
-            catch (Exception ex) { StatusText.Text = $"Sensores indisponíveis: {ex.Message}"; return; }
+            catch (Exception ex) { AppLog.Warn("sensores", "Falha ao abrir os sensores.", ex); StatusText.Text = $"Sensores indisponíveis: {ex.Message}"; return; }
             _monitor.Refresh();
             UpdateCpuSensorWarning();
             AddChip("Todos", null, isChecked: true);
@@ -352,11 +352,21 @@ public partial class MainWindow : Window
         // plantado na pasta do app antes do System32/WindowsApps.
         // /c com pause final de leitura: /k deixava um shell aberto
         // sem dono nem prazo depois da instalação.
-        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
-            ExternalProcess.ResolveSystemTool("cmd.exe"),
-            "/c \"\"" + winget + "\" install --id namazso.PawnIO -e --accept-package-agreements --accept-source-agreements" +
-            " && echo. && echo Pronto! Feche o RESET EXPLODE e abra de novo. & pause\"")
-        { UseShellExecute = true });
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
+                ExternalProcess.ResolveSystemTool("cmd.exe"),
+                "/c \"\"" + winget + "\" install --id namazso.PawnIO -e --accept-package-agreements --accept-source-agreements" +
+                " && echo. && echo Pronto! Feche o RESET EXPLODE e abra de novo. & pause\"")
+            { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("sensores", "Falha ao abrir o instalador do PawnIO pelo winget.", ex);
+            MessageBox.Show(this, "Não foi possível abrir o instalador do PawnIO: " + ex.Message +
+                            "\n\nInstale o PawnIO (autor: namazso) manualmente e abra o RESET EXPLODE de novo.",
+                            "RESET EXPLODE", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
     }
 
     // ---------------- Janela / navegação ----------------
@@ -536,7 +546,10 @@ public partial class MainWindow : Window
     {
         if (_batteryBusy) return; // leitura anterior ainda em andamento
         _batteryBusy = true;
+        // Chamado com _ = : sem catch externo, falha no Toast/histórico
+        // virava tarefa não observada, sem log nem alerta.
         try { await UpdateBatteryAlertsCoreAsync(); }
+        catch (Exception ex) { AppLog.Warn("bateria", "Falha nos alertas de bateria.", ex); }
         finally { _batteryBusy = false; }
     }
 
@@ -593,6 +606,7 @@ public partial class MainWindow : Window
             foreach (ResourceAlert alert in _resourceAlerts.EvaluateDisks(snapshots, DateTimeOffset.Now))
                 ShowResourceAlert(alert, "livreGb");
         }
+        catch (Exception ex) { AppLog.Warn("discos", "Falha nos alertas de disco.", ex); }
         finally { _diskAlertBusy = false; }
     }
 
@@ -827,6 +841,8 @@ public partial class MainWindow : Window
     {
         CancellationToken ct = cts.Token;
         try { await FetchGamesCoreAsync(res, up, ct); }
+        catch (OperationCanceledException) { /* página trocou/cancelou */ }
+        catch (Exception ex) { AppLog.Warn("jogos", "Falha ao buscar estimativas de FPS.", ex); }
         finally { cts.Dispose(); if (_gameFetch == cts) _gameFetch = null; }
     }
 
@@ -1172,7 +1188,9 @@ public partial class MainWindow : Window
     /// <summary>Carrega a página RESET OTIMIZA quando ela é aberta (os ajustes do Windows só na primeira vez).</summary>
     private async Task InitOptimizeAsync()
     {
-        RefreshApps();
+        // Chamado com _ = : RefreshApps fora de try perdia a falha.
+        try { RefreshApps(); }
+        catch (Exception ex) { AppLog.Warn("otimizacao", "Falha ao listar aplicativos instalados.", ex); }
         UpdateRamStatus();
         if (!_optInit)
         {
@@ -1341,7 +1359,7 @@ public partial class MainWindow : Window
         {
             _usb = UsbCleaner.List();
         }
-        catch (Exception ex) { UsbResult.Text = $"Não foi possível listar os dispositivos: {ex.Message}"; return; }
+        catch (Exception ex) { AppLog.Warn("usb", "Falha ao listar dispositivos USB.", ex); UsbResult.Text = $"Não foi possível listar os dispositivos: {ex.Message}"; return; }
 
         var selection = UsbScanRules.Select(_usb, UsbShowAll.IsChecked == true);
         UsbConnected.Text = UsbPresentation.ConnectedText(
@@ -1354,7 +1372,7 @@ public partial class MainWindow : Window
             var (reserved, inUse) = UsbCleaner.ComStatus();
             UsbComDb.Text = UsbPresentation.ComDbText(reserved, inUse);
         }
-        catch (Exception ex) { UsbComDb.Text = ex.Message; }
+        catch (Exception ex) { AppLog.Warn("usb", "Falha ao ler o estado das portas COM.", ex); UsbComDb.Text = ex.Message; }
         SetEnabledKeepingFocus(BtnComDbRestore, _settings.ComDbBackup != null);
     }
 
@@ -1402,7 +1420,7 @@ public partial class MainWindow : Window
             var (removed, failed) = await Task.Run(() => UsbCleaner.Remove(sel.Select(d => d.InstanceId)));
             UsbResult.Text = UsbPresentation.RemoveResult(removed, failed);
         }
-        catch (Exception ex) { UsbResult.Text = $"Falhou: {ex.Message}"; }
+        catch (Exception ex) { AppLog.Warn("usb", "Falha ao remover registros USB.", ex); UsbResult.Text = $"Falhou: {ex.Message}"; }
         EnableRestoringFocus(BtnUsbRemove);
         AnnounceTerminal(UsbResult.Text);
         ScanUsb();
@@ -1424,7 +1442,7 @@ public partial class MainWindow : Window
             _settings.Save();
             UsbResult.Text = UsbPresentation.FreedText(freed);
         }
-        catch (Exception ex) { UsbResult.Text = $"Falhou: {ex.Message}"; }
+        catch (Exception ex) { AppLog.Warn("usb", "Falha ao liberar números COM.", ex); UsbResult.Text = $"Falhou: {ex.Message}"; }
         AnnounceTerminal(UsbResult.Text);
         ScanUsb();
     }
@@ -1439,7 +1457,7 @@ public partial class MainWindow : Window
             _settings.Save();
             UsbResult.Text = "Reservas de números COM restauradas para como estavam.";
         }
-        catch (Exception ex) { UsbResult.Text = $"Falhou: {ex.Message}"; }
+        catch (Exception ex) { AppLog.Warn("usb", "Falha ao restaurar reservas de números COM.", ex); UsbResult.Text = $"Falhou: {ex.Message}"; }
         AnnounceTerminal(UsbResult.Text);
         ScanUsb();
     }
