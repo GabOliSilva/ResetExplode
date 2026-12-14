@@ -145,6 +145,37 @@ public sealed class AccessibilityTests
     }
 
     [Fact]
+    public void PaginasInternas_CartoesDeVidroSemCartaoFosco()
+    {
+        string janela = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.xaml"));
+        // Lote de vidro nas páginas com rolagem própria e sem fundo
+        // sobrescrito em código: dentro de cada página, nenhum cartão
+        // fosco (CardBorder) pode voltar. Benchmark/OC/Gargalo/Stress
+        // e páginas Grid ficam para lote com validação visual própria.
+        foreach (string pagina in new[]
+                 {
+                     "PageHistory", "PageDisks", "PageDriver", "PageInteg",
+                     "PageOverlay", "PageOptimize", "PageStartup",
+                     "PageApps", "PageMakerPorts", "PageMakerDrv",
+                 })
+        {
+            int inicio = janela.IndexOf($"x:Name=\"{pagina}\"", StringComparison.Ordinal);
+            Assert.True(inicio >= 0, pagina);
+            int fim = janela.IndexOf("x:Name=\"Page", inicio + 1, StringComparison.Ordinal);
+            string trecho = fim > inicio ? janela[inicio..fim] : janela[inicio..];
+            Assert.DoesNotContain("CardBorder", trecho);
+            Assert.Contains("GlassCard", trecho);
+        }
+        // Energia e Rede usam o CardTemplate do tema: vidro nele também.
+        string theme = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "Theme.xaml"));
+        int template = theme.IndexOf("x:Key=\"CardTemplate\"", StringComparison.Ordinal);
+        Assert.True(template >= 0);
+        Assert.Contains("GlassCard", theme[template..(template + 300)]);
+    }
+
+    [Fact]
     public void ControlesDeLinha_TemNomeComOItem()
     {
         XDocument main = Load("MainWindow.xaml");
