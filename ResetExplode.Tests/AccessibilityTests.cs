@@ -1,4 +1,4 @@
-﻿using System.Xml.Linq;
+using System.Xml.Linq;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -149,15 +149,16 @@ public sealed class AccessibilityTests
     {
         string janela = File.ReadAllText(Path.Combine(
             GuardasContencaoTests.RaizPublica(), "MainWindow.xaml"));
-        // Lote de vidro nas páginas com rolagem própria e sem fundo
-        // sobrescrito em código: dentro de cada página, nenhum cartão
-        // fosco (CardBorder) pode voltar. Benchmark/OC/Gargalo/Stress
-        // e páginas Grid ficam para lote com validação visual própria.
+        // Lote de vidro nas páginas com rolagem própria: dentro de cada
+        // página, nenhum cartão fosco (CardBorder) pode voltar.
+        // Benchmark/OC/Stress e páginas Grid ficam para lote com
+        // validação visual própria.
         foreach (string pagina in new[]
                  {
                      "PageHistory", "PageDisks", "PageDriver", "PageInteg",
                      "PageOverlay", "PageOptimize", "PageStartup",
                      "PageApps", "PageMakerPorts", "PageMakerDrv",
+                     "PageBottleneck",
                  })
         {
             int inicio = janela.IndexOf($"x:Name=\"{pagina}\"", StringComparison.Ordinal);
@@ -173,6 +174,13 @@ public sealed class AccessibilityTests
         int template = theme.IndexOf("x:Key=\"CardTemplate\"", StringComparison.Ordinal);
         Assert.True(template >= 0);
         Assert.Contains("GlassCard", theme[template..(template + 300)]);
+        // Cartão de alerta do Gargalo: sem alerta, o fundo local é
+        // limpo para o vidro do estilo voltar (fundo fosco em código
+        // passaria despercebido pela guarda do XAML acima).
+        string codigo = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.xaml.cs"));
+        Assert.Contains("BnLiveCard.ClearValue(Border.BackgroundProperty)", codigo);
+        Assert.DoesNotContain("BnLiveCard.Background = alert ? Fg : Card", codigo);
     }
 
     [Fact]
