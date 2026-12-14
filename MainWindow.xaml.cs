@@ -325,16 +325,26 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (Privilege.IsElevated)
+        {
+            MessageBox.Show(this, why + "\n\nPara instalar o PawnIO, feche o RESET EXPLODE e abra sem administrador: " +
+                            "o winget fica em pasta do usuário e não deve rodar a partir de uma janela elevada. " +
+                            "O instalador pede a confirmação de administrador sozinho se precisar.",
+                            "RESET EXPLODE", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
         var r = MessageBox.Show(this, why + "\n\nInstalar o PawnIO agora? Vai abrir uma janela com o instalador do Windows (winget). " +
                                 "Quando terminar, feche o RESET EXPLODE e abra de novo.",
                                 "RESET EXPLODE", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
         if (r != MessageBoxResult.Yes) return;
         // cmd e winget por caminho absoluto: nome nu acharia executável
         // plantado na pasta do app antes do System32/WindowsApps.
+        // /c com pause final de leitura: /k deixava um shell aberto
+        // sem dono nem prazo depois da instalação.
         System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
             ExternalProcess.ResolveSystemTool("cmd.exe"),
-            "/k \"\"" + winget + "\" install --id namazso.PawnIO -e --accept-package-agreements --accept-source-agreements" +
-            " && echo. && echo Pronto! Feche esta janela e reabra o RESET EXPLODE.\"")
+            "/c \"\"" + winget + "\" install --id namazso.PawnIO -e --accept-package-agreements --accept-source-agreements" +
+            " && echo. && echo Pronto! Feche o RESET EXPLODE e abra de novo. & pause\"")
         { UseShellExecute = true });
     }
 
@@ -936,9 +946,12 @@ public partial class MainWindow : Window
         var (resultTitle, resultAdvice) =
             BottleneckPresentation.SessionVerdict(sess.AvgFps != null, main);
         BnResultTitle.Text = resultTitle;
-        BnResultSummary.Text = BottleneckPresentation.SessionSummary(
+        string sessionSummary = BottleneckPresentation.SessionSummary(
             sess.AvgFps, sess.Avg(x => x.GpuLoad), sess.Avg(x => x.CpuTotal),
             sess.Avg(x => x.CpuMaxCore), sess.Max(x => x.VramPct), sess.Max(x => x.GpuTemp));
+        BnResultSummary.Text = sessionSummary.Length > 0
+            ? sessionSummary
+            : "Sem amostras com FPS de jogo nesta sessão.";
         BnDistribution.ItemsSource = BottleneckPresentation.DistributionMeters(sess.Distribution());
         BnResultAdvice.Text = resultAdvice;
         BnResult.Visibility = Visibility.Visible;
