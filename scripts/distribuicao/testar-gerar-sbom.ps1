@@ -42,6 +42,8 @@ function Nova-Fixture([string]$LockExtra, [bool]$ComDeps = $true) {
 '@ | Out-File (Join-Path $pasta "scripts/distribuicao/licencas.json") -Encoding utf8
   (("a" * 64) + "  CH340/ch341ser.sys") |
     Out-File (Join-Path $pasta "Drivers/SHA256SUMS.txt") -Encoding ascii
+  @("- Direto 1.0.0 - MIT", "- Transitivo 2.0.0") |
+    Out-File (Join-Path $pasta "THIRD-PARTY-NOTICES.txt") -Encoding utf8
   if ($ComDeps) {
     foreach ($rid in @("win-x64", "win-x86")) {
       $dir = Join-Path $pasta "obj/Release/net8.0-windows/$rid"
@@ -123,6 +125,19 @@ $linhaDriver = Get-Content $manPath -Raw
 ($linhaDriver.TrimEnd() + "`n" + $linhaDriver.TrimEnd()) | Out-File $manPath -Encoding ascii
 Caso "driver duplicado recusa" 1 $p7
 Remove-Item $p7 -Recurse -Force -ErrorAction SilentlyContinue
+
+# THIRD-PARTY divergente do lockfile recusa (bump sem atualizar avisos)
+$p8 = Nova-Fixture ""
+$avisosPath = Join-Path $p8 "THIRD-PARTY-NOTICES.txt"
+(Get-Content $avisosPath -Raw).Replace("Transitivo 2.0.0", "Transitivo 2.0.1") |
+  Out-File $avisosPath -Encoding utf8
+Caso "avisos versao divergente recusa" 1 $p8
+Remove-Item $p8 -Recurse -Force -ErrorAction SilentlyContinue
+
+$p9 = Nova-Fixture ""
+"- Extra 1.0.0" | Add-Content (Join-Path $p9 "THIRD-PARTY-NOTICES.txt")
+Caso "avisos pacote extra recusa" 1 $p9
+Remove-Item $p9 -Recurse -Force -ErrorAction SilentlyContinue
 
 if ($falhas -gt 0) { Write-Host "$falhas fixture(s) falharam."; exit 1 }
 Write-Host "Todas as fixtures de gerar-sbom passaram."
