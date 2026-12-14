@@ -1,4 +1,4 @@
-﻿<Window x:Class="ResetExplode.MainWindow"
+<Window x:Class="ResetExplode.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:ResetExplode"
@@ -1707,7 +1707,7 @@
                             </Grid.ColumnDefinitions>
 
                             <!-- Equilíbrio teórico -->
-                            <Border Style="{StaticResource CardBorder}">
+                            <Border Style="{StaticResource GlassCard}">
                                 <StackPanel>
                                     <TextBlock Text="EQUILÍBRIO DO HARDWARE" Style="{StaticResource Label}"/>
                                     <Grid Margin="0,4,0,0">
@@ -1734,7 +1734,7 @@
                             </Border>
 
                             <!-- Veredito ao vivo -->
-                            <Border x:Name="BnLiveCard" Grid.Column="2" Style="{StaticResource CardBorder}">
+                            <Border x:Name="BnLiveCard" Grid.Column="2" Style="{StaticResource GlassCard}">
                                 <StackPanel>
                                     <TextBlock x:Name="BnLiveLabel" Text="AGORA" Style="{StaticResource Label}"/>
                                     <TextBlock x:Name="BnLiveTitle" Text="—" FontSize="24" FontWeight="SemiBold"/>
@@ -1745,7 +1745,7 @@
                         </Grid>
 
                         <!-- Leituras ao vivo -->
-                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,14" Padding="18,16,18,6">
+                        <Border Style="{StaticResource GlassCard}" Margin="0,0,0,14" Padding="18,16,18,6">
                             <StackPanel>
                                 <TextBlock Text="LEITURAS AO VIVO" Style="{StaticResource Label}"/>
                                 <ItemsControl x:Name="BnMeters" AutomationProperties.Name="Medidores do gargalo" ItemTemplate="{StaticResource Meter}" Margin="0,4,0,0">
@@ -1764,7 +1764,7 @@
                         </Border>
 
                         <!-- Sessão -->
-                        <Border Style="{StaticResource CardBorder}">
+                        <Border Style="{StaticResource GlassCard}">
                             <StackPanel>
                                 <Grid>
                                     <StackPanel>
