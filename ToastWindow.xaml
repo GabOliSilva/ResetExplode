@@ -4,13 +4,13 @@
         Title="RESET EXPLODE aviso" WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         Topmost="True" ShowInTaskbar="False" ShowActivated="False" ResizeMode="NoResize" Focusable="False"
         SizeToContent="WidthAndHeight" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display" Opacity="0">
-    <Border Background="{DynamicResource OverlayBg}" BorderBrush="{DynamicResource OverlayLine}" BorderThickness="1" CornerRadius="4" Padding="16,12" Width="340">
+    <Border Background="{DynamicResource OverlayBg}" BorderBrush="{DynamicResource OverlayLine}" BorderThickness="1" CornerRadius="12" Padding="16,12" Width="340">
         <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
-            <Border Width="34" Height="34" Background="{DynamicResource OverlayFg}" CornerRadius="3" VerticalAlignment="Top" Margin="0,2,14,0">
+            <Border Width="34" Height="34" Background="{DynamicResource OverlayFg}" CornerRadius="10" VerticalAlignment="Top" Margin="0,2,14,0">
                 <TextBlock x:Name="TIcon" Text="&#xE88E;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="17"
                            Foreground="{DynamicResource OverlayBg}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
