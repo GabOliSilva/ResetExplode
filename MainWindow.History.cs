@@ -11,6 +11,7 @@ public partial class MainWindow
     private int _journalSequence;
     private Task _journalQueue = Task.CompletedTask;
     private bool _recoveredChecked;
+    private volatile bool _journalFailed;
 
     private static string JournalPath =>
         Path.Combine(AppSettings.Folder, "sessao-sensores.diario");
@@ -31,7 +32,8 @@ public partial class MainWindow
         HealthTrendResult trend = HealthTrend.Build(all, DateTimeOffset.UtcNow);
         HealthTrendText.Text = trend.Text;
         HistoryList.ItemsSource = HistoryPresentation.Rows(shown);
-        RecommendationList.ItemsSource = RecommendationEngine.Build(all);
+        RecommendationList.ItemsSource = RecommendationEngine.Build(
+            all, powerRuns: _settings.PowerExperiments);
         ComparisonList.ItemsSource = HistoryPresentation.ComparisonRows(
             HistoryComparison.CompareAll(all, DateTimeOffset.UtcNow));
     }
@@ -338,6 +340,9 @@ public partial class MainWindow
         DateTimeOffset now = DateTimeOffset.Now;
         _session.Start(now);
         _journalSequence = 0;
+        _journalFailed = false;
+        AppLog.ClearWarnOnce("sessao",
+            "Falha ao gravar o diário da sessão de sensores; a gravação segue em memória.");
         string id = Guid.NewGuid().ToString("N");
         EnqueueJournal(() =>
         {
@@ -529,7 +534,11 @@ public partial class MainWindow
     {
         if (!_session.IsRecording) return;
         SessionStatus.Text =
-            $"Gravando… {_session.Samples.Count} amostra(s), {_session.Markers.Count} marcador(es).";
+            $"Gravando… {_session.Samples.Count} amostra(s), {_session.Markers.Count} marcador(es)." +
+            (_journalFailed
+                ? " Atenção: o diário em disco falhou; a gravação segue só em memória, " +
+                  "sem recuperação se o PC desligar."
+                : "");
     }
 
     private void UpdateSessionButtons()
@@ -550,17 +559,30 @@ public partial class MainWindow
     /// <summary>
     /// Escrita do diário em fila de fundo, em ordem: uma linha por segundo
     /// não trava a janela, e falha de escrita degrada para a gravação em
-    /// memória (com registro), nunca derruba a sessão.
+    /// memória, nunca derruba a sessão. A primeira falha AVISA na tela:
+    /// degradar em silêncio faria o usuário só descobrir depois do
+    /// desligamento, exatamente quando a recuperação era necessária.
     /// </summary>
     private void EnqueueJournal(Action write)
     {
         _journalQueue = _journalQueue.ContinueWith(_ =>
         {
             try { write(); }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            catch (Exception ex)
             {
                 AppLog.WarnOnce("sessao",
                     "Falha ao gravar o diário da sessão de sensores; a gravação segue em memória.", ex);
+                if (!_journalFailed)
+                {
+                    _journalFailed = true;
+                    Dispatcher.BeginInvoke(() =>
+                    {
+                        UpdateSessionStatus();
+                        AnnounceTerminal(
+                            "O diário da sessão em disco falhou. A gravação segue só em " +
+                            "memória, sem recuperação se o PC desligar.");
+                    });
+                }
             }
         }, TaskScheduler.Default);
     }
