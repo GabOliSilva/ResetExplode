@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -113,5 +113,21 @@ public sealed class OverlayLinesTests : IDisposable
         Assert.DoesNotContain("NaN", all);
         Assert.DoesNotContain("∞", all);
         Assert.Contains("—", all);
+    }
+
+    [Fact]
+    public void Build_NegativoEAcimaDeCemNaoVaza()
+    {
+        var lines = OverlayLines.Build(
+            OverlayMetrics.All.Select(m => m.Key).ToHashSet(),
+            Snap(gpuLoad: 150, gpuTemp: -5, gpuPower: -10, volt: -1,
+                 fanRpm: 0, fanPct: -20, vramPct: 130,
+                 cpuTotal: -3, cpuMax: 150, ramPct: 101));
+        string all = string.Join(" ", lines.Select(l => l.Value));
+        Assert.DoesNotContain("-5", all);
+        Assert.DoesNotContain("150%", all);
+        Assert.DoesNotContain("-10 W", all);
+        Assert.Contains("100%", all);
+        Assert.Contains("0%", all);
     }
 }
