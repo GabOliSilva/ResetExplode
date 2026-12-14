@@ -1,0 +1,111 @@
+using Xunit;
+
+namespace ResetExplode.Tests;
+
+/// <summary>Gravação de sessão de sensores: limites, saneamento, resumo e CSV.</summary>
+public sealed class SensorSessionTests
+{
+    private static readonly DateTimeOffset T0 = new(2026, 12, 14, 1, 0, 0, TimeSpan.FromHours(-3));
+
+    private static SensorSample Sample(int seconds, double? cpuTemp = 60) => new(
+        T0.AddSeconds(seconds), cpuTemp, 55, 40, 70, 65, 120);
+
+    [Fact]
+    public void Gravar_ResumoComMinimoMediaMaximo()
+    {
+        var recorder = new SensorSessionRecorder();
+        Assert.False(recorder.Add(Sample(0))); // fora de gravação
+        recorder.Start(T0);
+        Assert.True(recorder.Add(Sample(0, 50)));
+        Assert.True(recorder.Add(Sample(1, 70)));
+        Assert.True(recorder.Add(Sample(2, null)));
+        Assert.True(recorder.Mark("começou a travar", T0.AddSeconds(1)));
+        SessionSummary summary = recorder.Stop(T0.AddSeconds(3));
+
+        Assert.False(recorder.IsRecording);
+        Assert.Equal(3, summary.SampleCount);
+        Assert.Equal(1, summary.MarkerCount);
+        Assert.Equal(TimeSpan.FromSeconds(2), summary.Duration);
+        Assert.NotNull(summary.CpuTemperature);
+        Assert.Equal(50, summary.CpuTemperature!.Min);
+        Assert.Equal(60, summary.CpuTemperature.Average);
+        Assert.Equal(70, summary.CpuTemperature.Max);
+        Assert.Equal(2, summary.CpuTemperature.Count);
+        Assert.Contains("3 amostra(s)", SensorSessionRecorder.Describe(summary));
+    }
+
+    [Fact]
+    public void ValorImplausivel_ViraAusencia()
+    {
+        var recorder = new SensorSessionRecorder();
+        recorder.Start(T0);
+        recorder.Add(new SensorSample(T0, 999, -5, 150, double.NaN, 5000, -1));
+        SessionSummary summary = recorder.Stop(T0);
+        Assert.Null(summary.CpuTemperature);
+        Assert.Null(summary.GpuTemperature);
+        Assert.Null(summary.CpuLoad);
+        Assert.Null(summary.GpuLoad);
+        Assert.Null(summary.CpuPower);
+        Assert.Null(summary.GpuPower);
+    }
+
+    [Fact]
+    public void LimiteDeAmostras_ParaSemApagarComeco()
+    {
+        var recorder = new SensorSessionRecorder();
+        recorder.Start(T0);
+        for (int i = 0; i < SensorSessionRecorder.MaxSamples; i++)
+            Assert.True(recorder.Add(Sample(i)));
+        Assert.True(recorder.IsFull);
+        Assert.False(recorder.Add(Sample(SensorSessionRecorder.MaxSamples)));
+        Assert.Equal(T0, recorder.Samples[0].At);
+    }
+
+    [Fact]
+    public void Marcador_RotuloSaneadoELimite()
+    {
+        var recorder = new SensorSessionRecorder();
+        recorder.Start(T0);
+        Assert.True(recorder.Mark("  travou; aqui\nagora  ", T0));
+        Assert.Equal("travou  aqui agora", recorder.Markers[0].Label);
+        Assert.True(recorder.Mark("", T0));
+        Assert.Equal("Marcador", recorder.Markers[1].Label);
+        Assert.True(recorder.Mark(new string('a', 200), T0));
+        Assert.Equal(SensorSessionRecorder.MaxLabelChars, recorder.Markers[2].Label.Length);
+        for (int i = recorder.Markers.Count; i < SensorSessionRecorder.MaxMarkers; i++)
+            Assert.True(recorder.Mark("m", T0));
+        Assert.False(recorder.Mark("extra", T0));
+    }
+
+    [Fact]
+    public void Csv_OrdemDeTempoECulturaInvariante()
+    {
+        var recorder = new SensorSessionRecorder();
+        recorder.Start(T0);
+        recorder.Add(Sample(0, 60.5));
+        recorder.Mark("pico", T0.AddSeconds(1));
+        recorder.Add(Sample(2, 61));
+        string csv = recorder.ToCsv();
+        string[] lines = csv.TrimEnd('\n').Split('\n');
+        Assert.Equal(4, lines.Length);
+        Assert.StartsWith("instante;cpu_temp_c", lines[0]);
+        Assert.Contains("60.5", lines[1]);
+        Assert.EndsWith(";pico", lines[2]);
+        Assert.Contains("61.0", lines[3]);
+        Assert.DoesNotContain("60,5", csv);
+    }
+
+    [Fact]
+    public void Reiniciar_LimpaSessaoAnterior()
+    {
+        var recorder = new SensorSessionRecorder();
+        recorder.Start(T0);
+        recorder.Add(Sample(0));
+        recorder.Mark("x", T0);
+        recorder.Stop(T0.AddSeconds(1));
+        recorder.Start(T0.AddMinutes(5));
+        Assert.Empty(recorder.Samples);
+        Assert.Empty(recorder.Markers);
+        Assert.True(recorder.IsRecording);
+    }
+}
