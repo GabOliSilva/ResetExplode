@@ -23,6 +23,17 @@
   `SHA256SUMS.txt` e `sbom.spdx.json` são downloads separados da mesma
   release, para conferir o que você baixou.
 
+**Limpeza profunda de driver com DDU guiado**
+- Na página de Drivers, um assistente guia a limpeza profunda com o
+  DDU (Display Driver Uninstaller, da Wagnardsoft) quando a
+  desinstalação normal falha ou ao trocar de marca de placa. O DDU
+  não vem dentro do RESET EXPLODE e o programa não baixa o DDU por
+  você: ele abre a página oficial, confere o preparo (driver novo
+  baixado antes, backup/ponto de restauração, chave do BitLocker e
+  senha, internet desconectada, modo de segurança) e a assinatura do
+  executável que você baixou e extraiu, orienta a limpeza e a
+  reinstalação e registra o passo no histórico, sem caminho do seu PC.
+
 **Atualização automática, sem script**
 - O programa confere a release oficial no máximo uma vez por dia ao
   abrir (desligável na página de Histórico), avisa se houver versão
