@@ -102,6 +102,20 @@ public sealed class ReportComparisonTests
     }
 
     [Fact]
+    public void Rows_TextoDaTelaComOsDoisLados()
+    {
+        var rows = ReportComparison.Rows(new[]
+        {
+            new ReportCompareRow("bench:cpu", "CPU", 1000, 1200, 20, "outro PC melhor"),
+            new ReportCompareRow("so-outro", "Só outro", null, 5, null, "sem par neste PC"),
+        }, System.Globalization.CultureInfo.InvariantCulture);
+        Assert.Contains("este PC 1,000.0", rows[0].Detail);
+        Assert.Contains("+20.0% no outro PC", rows[0].Detail);
+        Assert.Contains("este PC —", rows[1].Detail);
+        Assert.Equal("sem par neste PC", rows[1].Direction);
+    }
+
+    [Fact]
     public void Compare_IgualEZeroLocal_SemDivisaoPorZero()
     {
         var other = ReportComparison.Parse(Relatorio("""
