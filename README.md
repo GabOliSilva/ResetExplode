@@ -214,9 +214,10 @@ e depende de decisão do mantenedor do fork. Quando sair, ficará na
 [página de releases do fork](https://github.com/GabOliSilva/ResetExplode/releases),
 com `SHA256SUMS.txt` e SBOM para conferir o download. A release `latest`
 é atualizada quando o workflow é disparado manualmente a partir da `main`
-(não acompanha cada commit sozinha); a release da tag (ex.: `v0.17`) é o arquivo histórico
-daquela versão — confira sempre o hash contra o `SHA256SUMS.txt` da mesma
-release que você baixou.
+(não acompanha cada commit sozinha) e é a que recebe correções; a release
+da tag (ex.: `v0.17`) é o arquivo histórico daquela versão, sem correção
+retroativa — prefira sempre a mais recente e confira o hash contra o
+`SHA256SUMS.txt` da mesma release que você baixou.
 
 Quando a release existir, os arquivos serão:
 
