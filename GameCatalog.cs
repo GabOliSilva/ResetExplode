@@ -146,9 +146,9 @@ public static class GameCatalog
     public static string ShortGpuName(string? name)
     {
         if (string.IsNullOrWhiteSpace(name)) return "";
-        string s = name.Replace("(TM)", "").Replace("(R)", "");
-        foreach (var w in new[] { "NVIDIA", "GeForce", "AMD", "Intel" }) s = s.Replace(w, "");
-        if (s.Contains("Radeon RX", StringComparison.Ordinal)) s = s.Replace("Radeon", "");             // "Radeon RX 9070 XT" → "RX 9070 XT"
+        string s = name.Replace("(TM)", "", StringComparison.Ordinal).Replace("(R)", "", StringComparison.Ordinal);
+        foreach (var w in new[] { "NVIDIA", "GeForce", "AMD", "Intel" }) s = s.Replace(w, "", StringComparison.Ordinal);
+        if (s.Contains("Radeon RX", StringComparison.Ordinal)) s = s.Replace("Radeon", "", StringComparison.Ordinal);             // "Radeon RX 9070 XT" → "RX 9070 XT"
         s = string.Join(' ', s.Split(' ', StringSplitOptions.RemoveEmptyEntries));
         if (s.StartsWith("Arc", StringComparison.Ordinal) && s.EndsWith(" Graphics", StringComparison.Ordinal)) s = s[..^9];        // "Arc B580 Graphics" → "Arc B580"
         return s;                                                              // iGPU AMD fica "Radeon Graphics"
@@ -157,16 +157,16 @@ public static class GameCatalog
     public static string ShortCpuName(string? name)
     {
         if (string.IsNullOrWhiteSpace(name)) return "";
-        string s = name.Replace("AMD", "").Replace("Intel(R)", "").Replace("(R)", "").Replace("(TM)", "").Replace("Core(TM)", "Core");
+        string s = name.Replace("AMD", "", StringComparison.Ordinal).Replace("Intel(R)", "", StringComparison.Ordinal).Replace("(R)", "", StringComparison.Ordinal).Replace("(TM)", "", StringComparison.Ordinal).Replace("Core(TM)", "Core", StringComparison.Ordinal);
         int i = s.IndexOf("-Core", StringComparison.OrdinalIgnoreCase);
         if (i > 0)
         {
-            int space = s.LastIndexOf(' ', i);
+            int space = s.LastIndexOf(' ', i, StringComparison.Ordinal);
             s = space > 0 ? s[..space] : s[..i];        // "Ryzen 7 7700X 8-Core Processor" → "Ryzen 7 7700X"
         }
-        s = s.Replace("Processor", "").Replace("CPU", "");
+        s = s.Replace("Processor", "", StringComparison.Ordinal).Replace("CPU", "", StringComparison.Ordinal);
         s = System.Text.RegularExpressions.Regex.Replace(s, @"\d+th Gen\s*", ""); // "13th Gen Core i7-13700K"
-        int at = s.IndexOf('@');
+        int at = s.IndexOf('@', StringComparison.Ordinal);
         if (at > 0) s = s[..at];                          // "Core i5-12400F CPU @ 2.50GHz"
         return string.Join(' ', s.Split(' ', StringSplitOptions.RemoveEmptyEntries));
     }
