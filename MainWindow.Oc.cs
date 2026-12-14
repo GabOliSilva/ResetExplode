@@ -173,7 +173,9 @@ public partial class MainWindow
                         ? SessionEpisodeAnalysis.Analyze(sessionSamples) : null,
                     now,
                     SessionMarkerCorrelation.Correlate(
-                        sessionSamples, sessionMarkers));
+                        sessionSamples, sessionMarkers),
+                    EpisodeTimeline.Build(events,
+                        _settings.PowerExperiments, sessionMarkers, now));
             });
             await System.IO.File.WriteAllTextAsync(dlg.FileName, pack);
             History.RecordSafe("relatorio", "Resumo do episódio exportado",
