@@ -28,8 +28,15 @@
   anonimizado por padrão, sem nome da máquina e com IP/MAC omitidos.
 - **Preferências transferíveis:** exportar/importar ajustes por arquivo
   manual, sem segredos, backups ou caminhos do seu PC.
-- **Alertas:** temperatura sustentada, saúde de disco e bateria (carga
-  baixa e desgaste), cada um com interruptor.
+- **Alertas:** temperatura sustentada, saúde de disco, bateria (carga
+  baixa e desgaste) e recurso (RAM acima de 92% por 60 s e disco quase
+  cheio), cada um com interruptor.
+- **Sessão de sensores e tendência:** grave temperatura, carga e consumo
+  de CPU/GPU a cada segundo (até 2 horas) com marcadores e exporte em
+  CSV sem dados pessoais; a página de Histórico mostra a tendência de
+  saúde comparando avisos/erros das duas últimas semanas. Para suporte,
+  `ResetExplode.exe --resumo-historico resumo.txt` grava um resumo em
+  texto do histórico local sem abrir a janela.
 - **Elevação sob demanda:** o app abre sem administrador e continua
   utilizável; ações que precisam de elevação pedem UAC na hora e
   cancelar não fecha o programa nem altera nada.
