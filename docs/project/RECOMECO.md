@@ -1,7 +1,26 @@
 ﻿# Recomeço — fundação profissional
 
-> **Estado atual (2026-12-14):** entregas até o PR #415 integradas com CI
+> **Estado atual (2026-12-14):** entregas até o PR #435 integradas com CI
 > verde (build-test + smoke-publish); sem release publicada.
+> PRs #416–#435 (este checkpoint): diário sem falso alarme ao fechar, restauração de
+> inicialização validada, sentinela opt-in, alerta de ventoinha da
+> placa, contexto do corte, teto de erros, appid Steam só dígitos,
+> auditoria de energia somente-leitura, documentos em tempo neutro,
+> THIRD-PARTY contra o lockfile, JOGAR assíncrono, leitura do
+> diagnóstico em tetos separados (tempestade WHEA não expulsa cortes),
+> tela azul sem contagem dupla (41+WER), assinatura da sessão só com
+> salto no fim e header vazio sem falso indício, veredito sem base e
+> prazo de observação coerente, experimento futuro sem suprimir
+> urgentes, linha do tempo com vaga reservada para fatos, duração do
+> stress com teto, log sem dado pessoal, metadados do relatório
+> importado validados, VDF com perda sem reescrever a Steam, foco sem
+> roubar de quem navegou e SBOM amarrado ao commit exato.
+> Próximas frentes: publicação draft-first com conferência de
+> digest, reconferência de documentos/SBOM contra a fonte no job
+> release, smoke headless do binário empacotado e revisão final
+> pré-publicação; pendências de Gabriel seguem não bloqueantes
+> (checks no PC, consentimento Linear, segurança do repositório,
+> termos dos drivers, destino do .NET 8, primeira publicação manual).
 > Produto 77–79 (PRs #408, #410–#411): sessão de sensores v2 — clocks
 > CPU/GPU, ventoinha da GPU (rpm/comando), ventoinhas da placa-mãe sem
 > rótulo inventado e RAM no CSV/diário com leitura de arquivos v1;
