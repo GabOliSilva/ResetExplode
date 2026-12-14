@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -42,4 +42,17 @@ public sealed class PageSearchTests
             Assert.StartsWith("Nav", e.NavName);
         });
     }
+
+    [Theory]
+    [InlineData(true, true, false, false, false, true)]   // Ctrl+K
+    [InlineData(true, true, true, false, false, false)]   // Ctrl+Shift+K
+    [InlineData(true, true, false, true, false, false)]   // AltGr+K (Ctrl+Alt)
+    [InlineData(true, false, false, false, false, false)] // só K
+    [InlineData(false, true, false, false, false, false)] // Ctrl+outra
+    [InlineData(true, true, false, false, true, false)]   // Win+Ctrl+K
+    public void Atalho_SoCtrlKExato(
+        bool isK, bool control, bool shift, bool alt, bool windows,
+        bool expected) =>
+        Assert.Equal(expected, PageSearch.IsSearchShortcut(
+            isK, control, shift, alt, windows));
 }
