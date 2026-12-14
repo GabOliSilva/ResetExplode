@@ -41,7 +41,6 @@ public static class GpuSpecDb
 
         // ---- NVIDIA Ampere (restante) / Turing / Pascal / Maxwell e Intel Arc ----
         ["10DE:2208"] = new[] { new GpuSpec("GA102", "Ampere", "Samsung 8 nm", 628, 28.3, 10240, 112, 320, "GDDR6X", 1365, 1665, 350, "03/06/2021") },
-        ["10DE:2204"] = new[] { new GpuSpec("GA102", "Ampere", "Samsung 8 nm", 628, 28.3, 10496, 112, 328, "GDDR6X", 1395, 1695, 350, "24/09/2020") },
         ["10DE:2482"] = new[] { new GpuSpec("GA104", "Ampere", "Samsung 8 nm", 392, 17.4, 6144, 96, 192, "GDDR6X", 1575, 1770, 290, "10/06/2021") },
         ["10DE:2489"] = new[] { new GpuSpec("GA104", "Ampere", "Samsung 8 nm", 392, 17.4, 4864, 80, 152, "GDDR6", 1410, 1665, 200, "02/12/2020") },
         ["10DE:2584"] = new[] { new GpuSpec("GA106", "Ampere", "Samsung 8 nm", 276, 12.0, 2560, 32, 80, "GDDR6", 1552, 1777, 130, "27/01/2022") },
@@ -180,6 +179,11 @@ public static class GpuSpecDb
     public static GpuSpec? Find(string vendorId, string deviceId, string? name)
     {
         if (!Db.TryGetValue($"{vendorId}:{deviceId}", out var specs)) return null;
+        // RX 580 2048SP é variante distinta (2048 shaders) com o mesmo
+        // Device ID da 580 comum (2304): casar pelo token "580" exibiria
+        // especificação errada. Sem entrada própria confirmada, fora
+        // do banco em vez de chutar.
+        if (NameMatches(name, "2048SP")) return null;
         if (specs.Length == 1 && specs[0].NameMatch == null) return specs[0];
         // Mesmo Device ID cobre variantes (ex.: 67DF = RX 470/480/570/580/590):
         // só vale a variante cujo modelo aparece no nome, por tokens inteiros
