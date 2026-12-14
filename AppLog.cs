@@ -13,6 +13,7 @@ public static class AppLog
 {
     private static readonly object Gate = new();
     private static readonly HashSet<string> WarnedOnce = new();
+    private static readonly HashSet<string> InformedOnce = new();
     private const long MaxBytes = 1_000_000;
     internal const int MaxLineChars = 2000;
 
@@ -35,6 +36,20 @@ public static class AppLog
             if (!TryMarkWarned(WarnedOnce, area + "\n" + message)) return;
         }
         Write("WARN", area, message, ex);
+    }
+
+    /// <summary>
+    /// Informação de diagnóstico uma única vez por área+mensagem na
+    /// sessão (ex.: primeiro evento da rodinha em cada sentido, GAB-6):
+    /// prova no log que o caminho rodou, sem inundar a cada evento.
+    /// </summary>
+    public static void InfoOnce(string area, string message)
+    {
+        lock (Gate)
+        {
+            if (!TryMarkWarned(InformedOnce, area + "\n" + message)) return;
+        }
+        Write("INFO", area, message, null);
     }
 
     public static void ClearWarnOnce(string area, string message)
