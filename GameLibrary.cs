@@ -321,13 +321,14 @@ public static class SteamInfo
     }
 
     /// <summary>Pede à Steam para fechar (steam.exe -shutdown) e espera até 25 s.</summary>
-    public static async Task<bool> ShutdownAsync()
+    public static async Task<bool> ShutdownAsync(CancellationToken ct)
     {
+        ct.ThrowIfCancellationRequested();
         string? steam = SteamPath();
         if (steam == null) return false;
         try { Process.Start(new ProcessStartInfo(Path.Combine(steam, "steam.exe"), "-shutdown") { UseShellExecute = true }); }
         catch (Exception ex) { AppLog.Warn("jogos", "Falha ao pedir o fechamento da Steam.", ex); }
-        for (int i = 0; i < 50 && IsRunning; i++) await Task.Delay(500);
+        for (int i = 0; i < 50 && IsRunning; i++) await Task.Delay(500, ct);
         return !IsRunning;
     }
 }
