@@ -87,6 +87,27 @@ $p3 = Nova-Fixture "" $false
 Caso "sem deps.json recusa" 1 $p3
 Remove-Item $p3 -Recurse -Force -ErrorAction SilentlyContinue
 
+# Mesmo pacote em duas versoes entre RIDs recusa com mensagem clara
+$p4 = Nova-Fixture ""
+$lockPath = Join-Path $p4 "packages.lock.json"
+$lockText = Get-Content $lockPath -Raw
+$idx = $lockText.IndexOf("win-x64")
+$lockText = $lockText.Substring(0, $idx) +
+  $lockText.Substring($idx).Replace('"resolved": "1.0.0"', '"resolved": "9.9.9"')
+$lockText | Out-File $lockPath -Encoding utf8
+Caso "versoes multiplas recusa" 1 $p4
+Remove-Item $p4 -Recurse -Force -ErrorAction SilentlyContinue
+
+# Dois deps.json do mesmo RID e nenhum do outro recusa
+$p5 = Nova-Fixture ""
+Remove-Item (Join-Path $p5 "obj/Release/net8.0-windows/win-x86") -Recurse -Force
+$extra = Join-Path $p5 "obj/Debug/net8.0-windows/win-x64"
+New-Item -ItemType Directory -Path $extra -Force | Out-Null
+Copy-Item (Join-Path $p5 "obj/Release/net8.0-windows/win-x64/ResetExplode.deps.json") `
+  (Join-Path $extra "ResetExplode.deps.json")
+Caso "deps duplicado mesmo RID recusa" 1 $p5
+Remove-Item $p5 -Recurse -Force -ErrorAction SilentlyContinue
+
 if ($falhas -gt 0) { Write-Host "$falhas fixture(s) falharam."; exit 1 }
 Write-Host "Todas as fixtures de gerar-sbom passaram."
 exit 0
