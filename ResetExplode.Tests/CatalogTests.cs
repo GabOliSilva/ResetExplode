@@ -160,6 +160,28 @@ public sealed class GpuSpecDbTests
         Assert.Equal(shaders, spec!.Shaders);
     }
 
+    [Fact]
+    public void Find_Rx5802048Sp_NaoCasaCom580Comum()
+    {
+        // Variante de 2048 shaders com o mesmo Device ID: exibir a spec
+        // da 580 comum (2304) seria especificação errada.
+        Assert.Null(GpuSpecDb.Find("1002", "67DF", "Radeon RX 580 2048SP"));
+        Assert.NotNull(GpuSpecDb.Find("1002", "67DF", "Radeon RX 580 Series"));
+    }
+
+    [Fact]
+    public void Banco_SemChaveDuplicada()
+    {
+        // Chave repetida no inicializador sobrescreve em silêncio
+        // (aconteceu com 10DE:2204): guarda de fonte contra regressão.
+        string fonte = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "GpuSpecDb.cs"));
+        var chaves = System.Text.RegularExpressions.Regex
+            .Matches(fonte, "\[\"(?<k>[0-9A-F]{4}:[0-9A-F]{4})\"\]")
+            .Select(m => m.Groups["k"].Value).ToList();
+        Assert.Equal(chaves.Count, chaves.Distinct().Count());
+    }
+
     [Theory]
     [InlineData("1043", "ASUS")]
     [InlineData("1462", "MSI")]
