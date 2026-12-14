@@ -1,4 +1,4 @@
-﻿using Xunit;
+using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -170,5 +170,48 @@ public sealed class MakerDriversTests
         };
         string resultado = await MakerDrivers.RemovePackageAsync(pacote, CancellationToken.None);
         Assert.Contains("nada foi removido", resultado);
+    }
+
+    [Theory]
+    [InlineData(0, 0, "detectou o dispositivo de novo")]
+    [InlineData(3010, 0, "Reinicie o PC")]
+    [InlineData(0, 5, "redetecção falhou")]
+    [InlineData(5, 0, "não conseguiu remover")]
+    public void ReinstallVerdict_RemocaoERedetecaoSeparadas(int remove, int scan, string trecho) =>
+        Assert.Contains(trecho, MakerDrivers.ReinstallVerdict(remove, scan, "erro"));
+
+    [Fact]
+    public void ReinstallVerdict_ScanFalhoNaoAfirmaRedeteccao() =>
+        Assert.DoesNotContain("detectou de novo", MakerDrivers.ReinstallVerdict(0, 5, ""));
+
+    [Theory]
+    [InlineData(0, 0, "removido (backup em")]
+    [InlineData(3010, 0, "Reinicie o PC")]
+    [InlineData(0, 5, "redetecção falhou")]
+    [InlineData(5, 0, "Não foi possível remover")]
+    public void RemoveVerdict_Codigos(int delete, int scan, string trecho) =>
+        Assert.Contains(trecho, MakerDrivers.RemoveVerdict(delete, scan, "CH340", "pasta", "erro"));
+
+    [Theory]
+    [InlineData(0, "Drivers restaurados.")]
+    [InlineData(3010, "Reinicie o PC")]
+    [InlineData(259, "serão usados quando a placa for conectada")]
+    [InlineData(5, "Falhou: erro")]
+    public void RestoreVerdict_Codigos(int code, string trecho) =>
+        Assert.Contains(trecho, MakerDrivers.RestoreVerdict(code, "erro"));
+
+    [Fact]
+    public void HasExportedInf_PastaVaziaNaoEhBackup()
+    {
+        string dir = Path.Combine(Path.GetTempPath(), "re-test-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            Assert.False(MakerDrivers.HasExportedInf(dir));
+            Directory.CreateDirectory(Path.Combine(dir, "sub"));
+            Assert.False(MakerDrivers.HasExportedInf(dir));
+            File.WriteAllText(Path.Combine(dir, "sub", "driver.inf"), "[Version]");
+            Assert.True(MakerDrivers.HasExportedInf(dir));
+        }
+        finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
     }
 }

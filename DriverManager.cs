@@ -588,6 +588,25 @@ public static class DriverManager
         return FormatWuResult(code, reboot);
     }, ct);
 
+    /// <summary>Veredito do backup geral: código de saída manda.
+    /// Pastas criadas com falha no meio são backup parcial, nunca
+    /// sucesso total; sem pastas, o erro é o código, sem presumir
+    /// falta de administrador.</summary>
+    internal static string FormatBackupResult(int exitCode, bool timedOut, int folders, string dir)
+    {
+        if (timedOut)
+            return folders > 0
+                ? $"A exportação demorou demais e foi encerrada: backup parcial com {folders} drivers em {dir}"
+                : "A exportação de drivers demorou demais e foi encerrada.";
+        if (exitCode is 0 or 3010)
+            return folders > 0
+                ? $"{folders} drivers salvos em {dir}" + (exitCode == 3010 ? " Reinicie o PC para finalizar." : "")
+                : "Nada foi exportado (execute o programa como administrador).";
+        return folders > 0
+            ? $"Backup parcial: {folders} drivers salvos em {dir}, mas o pnputil falhou (código {exitCode})."
+            : $"Nada foi exportado: o pnputil falhou (código {exitCode}).";
+    }
+
     // ------------------------------------------------------------------ Backup
 
     /// <summary>Exporta todos os drivers de terceiros para uma pasta (pnputil). Serve para reinstalar depois de formatar.</summary>
@@ -605,10 +624,10 @@ public static class DriverManager
                 if (line.Contains(".inf", StringComparison.OrdinalIgnoreCase))
                     progress($"Exportando drivers… {++n}");
             });
-        if (result.TimedOut)
-            return "A exportação de drivers demorou demais e foi encerrada.";
         int folders = Directory.GetDirectories(dir).Length;
-        return folders > 0 ? $"{folders} drivers salvos em {dir}" : "Nada foi exportado (execute o programa como administrador).";
+        if (result.ExitCode is not (0 or 3010) && !result.TimedOut)
+            AppLog.Warn("drivers", $"Backup geral de drivers: pnputil falhou (código {result.ExitCode}) com {folders} pasta(s) exportada(s).");
+        return FormatBackupResult(result.ExitCode, result.TimedOut, folders, dir);
     }
 }
 
