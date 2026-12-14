@@ -314,6 +314,15 @@ public partial class MainWindow
         var g = _lg;
         var p = _lp;
         if (g == null || p == null) return;
+        if (Privilege.IsElevated)
+        {
+            // Filho de instância elevada herda administrador sem aviso:
+            // jogo e programas auxiliares não precisam disso.
+            var confirm = MessageBox.Show(this,
+                "O RESET EXPLODE está aberto como administrador. O jogo e os programas auxiliares do perfil podem herdar esse privilégio, o que não é necessário para jogar.\n\nAbrir mesmo assim? O recomendado é fechar e abrir sem administrador (os sensores da CPU pedem elevação só quando você quiser).",
+                "RESET EXPLODE", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+            if (confirm != MessageBoxResult.Yes) return;
+        }
 
         _launchCts = new CancellationTokenSource();
         _launchGameName = g.Name;
