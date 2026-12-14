@@ -62,4 +62,23 @@ public sealed class StressTesterTests
         tester.Stop(); // idempotente
         Assert.False(tester.Running);
     }
+
+    [Fact]
+    public void FillPattern_CanceladoParaNoMeio()
+    {
+        var chunk = new long[4 * 1024 * 1024];
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+        Assert.False(StressTester.FillPattern(chunk, 7, cts.Token));
+        Assert.True(StressTester.FillPattern(chunk, 7, CancellationToken.None));
+        Assert.Equal(0, StressTester.CountPatternErrors(chunk, 7));
+    }
+
+    [Fact]
+    public void Stop_SemRodarEhIdempotenteENaoBloqueia()
+    {
+        using var tester = new StressTester();
+        Assert.True(tester.Stop());
+        Assert.True(tester.Stop());
+    }
 }
