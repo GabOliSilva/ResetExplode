@@ -33,15 +33,18 @@ public sealed class ReportData
 public static class ReportBuilder
 {
     // Valor que identifica a máquina/rede mesmo sob título inocente:
-    // endereço MAC, UUID/GUID ou IPv4 local (faixas privadas).
+    // endereço MAC, UUID/GUID, IPv4 local (faixas privadas), IPv6 ou
+    // caminho local (C:\Users\<nome>, UNC), que entrega o nome do usuário.
     private static readonly Regex SensitiveValue = new(
         @"\b[0-9A-Fa-f]{2}([:-][0-9A-Fa-f]{2}){5}\b" +
         @"|\b[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}\b" +
-        @"|\b(?:10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}|169\.254\.\d{1,3}\.\d{1,3})\b",
+        @"|\b(?:10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}|169\.254\.\d{1,3}\.\d{1,3})\b" +
+        @"|(?:[0-9A-Fa-f]{0,4}::[0-9A-Fa-f:]*[0-9A-Fa-f]|\b(?:[0-9A-Fa-f]{1,4}:){7}[0-9A-Fa-f]{1,4}\b)",
         RegexOptions.Compiled);
 
     internal static bool HasSensitiveValue(string? value) =>
-        !string.IsNullOrEmpty(value) && SensitiveValue.IsMatch(value);
+        !string.IsNullOrEmpty(value)
+        && (SensitiveValue.IsMatch(value) || HistoryStore.ContainsLocalPath(value));
 
     private static readonly string[] SensitiveTitles =
         { "série", "serial", "uuid", "guid", "mac", "endereço físico", "ip local", "hostname", "nome do computador", "gateway" };
