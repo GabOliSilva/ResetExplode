@@ -233,7 +233,11 @@ if ($Modo -eq "latest") {
 
 # Modo tag: draft-first nas duas fases. Preparar cria/repara o draft e
 # confere o digest; finalizar reconfere e publica. Release ja publicada
-# e reparada em publico (comportamento anterior) e conferida.
+# e reparada em publico (comportamento anterior) e conferida. O titulo
+# segue o formato oficial que a atualizacao automatica reconhece
+# ("RESET EXPLODE <versao completa> (versao <tag>)") e a release de tag
+# publicada vira a "latest" do GitHub: e ela que releases/latest
+# entrega ao atualizador quando nao ha release movel latest.
 function Resolver-Tag {
   $saidaRef = & $ExecutavelGh api "repos/$Repositorio/git/ref/tags/$RefName" 2>&1
   if ($LASTEXITCODE -ne 0) { Write-Host "::error title=Release da versao::Nao foi possivel resolver a tag $RefName : $saidaRef"; exit 1 }
@@ -258,11 +262,11 @@ if ($Fase -ne "finalizar") {
     Write-Host "Release $RefName ja existe (draft=$eraDraft); completando os assets."
     Remover-AssetsEstranhos $RefName $anterior "Release da versao"
     Enviar-Assets $RefName "Release da versao"
-    & $ExecutavelGh release edit $RefName --title "RESET EXPLODE $RefName" --notes-file NOTAS-RELEASE.md --latest=false
+    & $ExecutavelGh release edit $RefName --title "RESET EXPLODE $Versao (versão $RefName)" --notes-file NOTAS-RELEASE.md --latest
     if ($LASTEXITCODE -ne 0) { Write-Host "::error title=Release da versao::Falha ao atualizar titulo/notas."; exit 1 }
     if ($eraDraft) { [void](Conferir-AssetsRecebidos $RefName $true "Release da versao") }
   } else {
-    & $ExecutavelGh release create $RefName @script:ArquivosAssets --verify-tag --draft --title "RESET EXPLODE $RefName" --notes-file NOTAS-RELEASE.md
+    & $ExecutavelGh release create $RefName @script:ArquivosAssets --verify-tag --draft --title "RESET EXPLODE $Versao (versão $RefName)" --notes-file NOTAS-RELEASE.md
     if ($LASTEXITCODE -ne 0) { Write-Host "::error title=Release da versao::Falha ao criar a release em draft."; exit 1 }
     [void](Conferir-AssetsRecebidos $RefName $true "Release da versao")
   }
@@ -277,7 +281,7 @@ if ($null -eq $anterior) {
 }
 if ([bool]$anterior.isDraft) {
   [void](Conferir-AssetsRecebidos $RefName $true "Release da versao")
-  & $ExecutavelGh release edit $RefName --draft=false --latest=false
+  & $ExecutavelGh release edit $RefName --draft=false --latest
   if ($LASTEXITCODE -ne 0) { Write-Host "::error title=Release da versao::Falha ao tirar a release do draft."; exit 1 }
 }
 [void](Conferir-AssetsRecebidos $RefName $false "Release da versao")
