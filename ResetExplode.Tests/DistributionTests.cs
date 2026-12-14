@@ -65,10 +65,20 @@ public sealed class DistributionTests
         Assert.Contains("montar-pacotes.ps1", publicar);
         Assert.Contains("THIRD-PARTY-NOTICES.txt", Ler("scripts", "distribuicao", "montar-pacotes.ps1"));
         Assert.Contains("\"THIRD-PARTY-NOTICES.txt\"", Ler("scripts", "distribuicao", "verificar-pacotes.ps1"));
-        Assert.Contains("\"PRIVACY.md\")", Ler("scripts", "distribuicao", "verificar-pacotes.ps1"));
+        Assert.Contains("\"PRIVACY.md\", \"SECURITY.md\")", Ler("scripts", "distribuicao", "verificar-pacotes.ps1"));
+
+        // SECURITY viaja nos zips e no pacote local, como o PRIVACY:
+        // usuário offline não fica só com o link do repositório.
+        Assert.Contains("SECURITY.md", Ler("scripts", "distribuicao", "montar-pacotes.ps1"));
+        Assert.Contains("\"SECURITY.md\"", Ler("scripts", "distribuicao", "verificar-pacotes.ps1"));
+        Assert.Contains("dist/SECURITY.md", publicar);
 
         string bat = File.ReadAllText(Path.Combine(Raiz, "publicar.bat"));
         Assert.Contains("THIRD-PARTY-NOTICES.txt", bat);
+        Assert.Contains("SECURITY.md", bat);
+        // Argumento extra recusado e fechamento forçado avisado antes.
+        Assert.Contains("%~2", bat);
+        Assert.Contains("FECHADO A FORCA", bat);
     }
 
     [Fact]

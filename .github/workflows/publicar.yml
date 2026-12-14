@@ -154,6 +154,7 @@ jobs:
             dist/LICENSE.txt
             dist/THIRD-PARTY-NOTICES.txt
             dist/PRIVACY.md
+            dist/SECURITY.md
             dist32/ResetExplode-x86.exe
             SHA256SUMS.txt
             NOTAS-RELEASE.md

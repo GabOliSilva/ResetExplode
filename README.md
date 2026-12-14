@@ -182,7 +182,7 @@ dotnet run
 ```
 O app abre sem administrador e só pede elevação, com confirmação, nas ações que precisam.
 Para levar a outro PC: dê dois cliques em `publicar.bat`. Ele gera `..\ResetExplode-dist\` com o executável
-(arquivo único, com o .NET embutido), `LEIA-ME.txt`, `LICENSE.txt`, `THIRD-PARTY-NOTICES.txt`, `PRIVACY.md` e `SHA256SUMS.txt` — uma
+(arquivo único, com o .NET embutido), `LEIA-ME.txt`, `LICENSE.txt`, `THIRD-PARTY-NOTICES.txt`, `PRIVACY.md`, `SECURITY.md` e `SHA256SUMS.txt` — uma
 arquitetura por vez, sem o zip nem o SBOM da release; se a DLL do SDK Corsair (`iCUESDK.x64_2019.dll`) estiver em `Native\`, ela acompanha o pacote x64 e entra no `SHA256SUMS.txt`. Com `publicar.bat x86`, gera `ResetExplode-x86.exe` sem apagar o
 x64 já gerado. No outro PC só é preciso instalar o
 PawnIO. Rode de novo após cada alteração no código.

@@ -1,4 +1,4 @@
-# Fixtures do montar-pacotes.ps1: zips com conjunto exato, notas só da
+﻿# Fixtures do montar-pacotes.ps1: zips com conjunto exato, notas só da
 # seção atual e recusas (documento/exe ausente, seção de outra versão).
 # Roda no CI.
 $ErrorActionPreference = "Stop"
@@ -11,7 +11,7 @@ function Nova-Fixture([string]$Novidades) {
   New-Item -ItemType Directory -Path (Join-Path $pasta "dist32") -Force | Out-Null
   "exe64" | Out-File (Join-Path $pasta "dist/ResetExplode.exe") -Encoding ascii
   "exe86" | Out-File (Join-Path $pasta "dist32/ResetExplode.exe") -Encoding ascii
-  foreach ($doc in @("LEIA-ME.txt", "LICENSE", "THIRD-PARTY-NOTICES.txt", "PRIVACY.md")) {
+  foreach ($doc in @("LEIA-ME.txt", "LICENSE", "THIRD-PARTY-NOTICES.txt", "PRIVACY.md", "SECURITY.md")) {
     "doc $doc" | Out-File (Join-Path $pasta $doc) -Encoding ascii
   }
   $Novidades | Out-File (Join-Path $pasta "NOVIDADES.md") -Encoding utf8
@@ -42,7 +42,7 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $zip = [System.IO.Compression.ZipFile]::OpenRead((Join-Path $p "ResetExplode-x86.zip"))
 try {
   $nomes = @($zip.Entries | ForEach-Object { $_.FullName } | Sort-Object)
-  $esperado = @("LEIA-ME.txt", "LICENSE.txt", "PRIVACY.md", "ResetExplode-x86.exe", "THIRD-PARTY-NOTICES.txt") | Sort-Object
+  $esperado = @("LEIA-ME.txt", "LICENSE.txt", "PRIVACY.md", "SECURITY.md", "ResetExplode-x86.exe", "THIRD-PARTY-NOTICES.txt") | Sort-Object
   if (($nomes -join ",") -ne ($esperado -join ",")) {
     Write-Host "::error title=Fixture falhou::zip x86 contem $($nomes -join ', ')"
     $falhas++

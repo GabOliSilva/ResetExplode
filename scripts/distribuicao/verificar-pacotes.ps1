@@ -1,4 +1,4 @@
-# Verificação dos pacotes antes de publicar: conteúdo exato dos zips,
+﻿# Verificação dos pacotes antes de publicar: conteúdo exato dos zips,
 # arquitetura PE (com assinaturas MZ/PE), versão gravada nos exes e
 # estrutura do SBOM. Extraído do publicar.yml para ser testável com
 # fixtures (testar-verificar-pacotes.ps1). Hashes ficam no hashes.ps1.
@@ -25,7 +25,7 @@ foreach ($zip in @("ResetExplode.zip", "ResetExplode-x86.zip")) {
   try {
     $nomes = @($arquivo.Entries | ForEach-Object { $_.FullName })
     $exeEsperado = if ($zip -like "*x86*") { "ResetExplode-x86.exe" } else { "ResetExplode.exe" }
-    $esperadosZip = @($exeEsperado, "LEIA-ME.txt", "LICENSE.txt", "THIRD-PARTY-NOTICES.txt", "PRIVACY.md")
+    $esperadosZip = @($exeEsperado, "LEIA-ME.txt", "LICENSE.txt", "THIRD-PARTY-NOTICES.txt", "PRIVACY.md", "SECURITY.md")
     if ($nomes.Count -ne $esperadosZip.Count -or
         @($esperadosZip | Where-Object { $nomes -notcontains $_ }).Count -gt 0) {
       Falhar "Zip incompleto" "$zip contem $($nomes -join ', '); esperado $($esperadosZip -join ', ')"
