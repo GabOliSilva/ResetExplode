@@ -140,6 +140,25 @@ jobs:
             Write-Host "Smoke OK: $exe $($saida.Trim())"
           }
 
+      - name: Smoke headless do binario publicado (--resumo-historico)
+        shell: pwsh
+        run: |
+          # O modo sem janela tambem executa nos dois binarios: grava o
+          # resumo num temporario e sai 0, sem abrir janela nem pedir
+          # administrador. Regressao aqui so apareceria no suporte.
+          foreach ($exe in @("./dist/ResetExplode.exe", "./dist32/ResetExplode-x86.exe")) {
+            $arquivo = Join-Path $env:RUNNER_TEMP ("resumo-" + [IO.Path]::GetFileNameWithoutExtension($exe) + ".txt")
+            if (Test-Path $arquivo) { Remove-Item $arquivo -Force }
+            & $exe --resumo-historico $arquivo | Out-Null
+            if ($LASTEXITCODE -ne 0) { Write-Host "::error title=Smoke headless falhou::$exe --resumo-historico saiu com $LASTEXITCODE"; exit 1 }
+            if (-not (Test-Path $arquivo)) { Write-Host "::error title=Smoke headless falhou::$exe nao gravou o resumo"; exit 1 }
+            $primeira = Get-Content $arquivo -TotalCount 1
+            if ($primeira -cne "RESET EXPLODE — resumo do histórico local") {
+              Write-Host "::error title=Smoke headless falhou::$exe gravou cabecalho inesperado '$primeira'"; exit 1
+            }
+            Write-Host "Smoke headless OK: $exe"
+          }
+
       - name: Entregar pacotes conferidos ao job de release
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

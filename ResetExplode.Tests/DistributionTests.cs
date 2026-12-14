@@ -303,6 +303,10 @@ public sealed class DistributionTests
         Assert.Contains("dotnet publish ResetExplode.csproj -c Release -r win-x64", ci);
         Assert.Contains("dotnet publish ResetExplode.csproj -c Release -r win-x86", ci);
         Assert.Contains("--versao", ci);
+        // O modo headless tambem executa nos dois binarios (ci e publicar).
+        Assert.Contains("--resumo-historico", ci);
+        Assert.Contains("--resumo-historico",
+            Ler(".github", "workflows", "publicar.yml"));
         // O binario x86 tambem executa no smoke (ci e publicar).
         Assert.Contains("./dist32/ResetExplode-x86.exe", ci);
         Assert.Contains("./dist32/ResetExplode-x86.exe",
