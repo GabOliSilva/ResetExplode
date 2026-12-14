@@ -71,8 +71,11 @@ internal static class AccessibleProgress
     /// janela e ele não volta ao reabilitar: quem desabilitou com foco
     /// dentro deve devolver o foco ao reabilitar.
     /// </summary>
-    internal static bool ShouldRestoreFocus(bool wasFocusedWhenDisabled, bool nowEnabled) =>
-        wasFocusedWhenDisabled && nowEnabled;
+    internal static bool ShouldRestoreFocus(
+        bool wasFocusedWhenDisabled, bool nowEnabled, bool focusLost = true) =>
+        // Só devolve se o foco realmente se perdeu: quem já navegou
+        // para outro controle durante a tarefa não é puxado de volta.
+        wasFocusedWhenDisabled && nowEnabled && focusLost;
 
     /// <summary>Texto do anúncio de marco, ex.: "Instalação de aplicativos: 50% concluído."</summary>
     internal static string AnnouncementText(string task, double fraction) =>

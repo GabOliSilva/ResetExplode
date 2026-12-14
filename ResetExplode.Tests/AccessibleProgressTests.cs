@@ -94,4 +94,11 @@ public sealed class AccessibleProgressTests
         Assert.Equal("Instalação de aplicativos: 50% concluído.",
             AccessibleProgress.AnnouncementText("Instalação de aplicativos", 0.62));
     }
+
+    [Fact]
+    public void Foco_NaoRoubaDeQuemJaSeMoveu()
+    {
+        Assert.True(AccessibleProgress.ShouldRestoreFocus(true, true, focusLost: true));
+        Assert.False(AccessibleProgress.ShouldRestoreFocus(true, true, focusLost: false));
+    }
 }
