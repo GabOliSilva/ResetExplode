@@ -651,6 +651,30 @@
                                   Margin="0,6,0,0" Click="ResourceAlerts_Changed"/>
                         <Border Style="{StaticResource CardBorder}" Margin="0,16,0,0" Padding="18">
                             <StackPanel>
+                                <TextBlock Text="GRAVAÇÃO DE SESSÃO DE SENSORES" Style="{StaticResource Label}"/>
+                                <TextBlock Text="Grave temperatura, carga e consumo de CPU/GPU a cada segundo (até 2 horas) com marcadores, para diagnosticar travamento ou desligamento com dados. O CSV exportado não leva nome da máquina, série nem caminho."
+                                           Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
+                                <TextBlock x:Name="SessionStatus" Foreground="{DynamicResource Muted}" FontSize="13"
+                                           AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap" Margin="0,10,0,0"
+                                           Text="Nenhuma sessão gravada ainda."/>
+                                <WrapPanel Margin="0,12,0,0">
+                                    <Button x:Name="BtnSessionStart" Style="{StaticResource PrimaryButton}" Content="GRAVAR SESSÃO"
+                                            AutomationProperties.Name="GRAVAR SESSÃO de sensores a cada segundo"
+                                            Padding="16,8" Margin="0,0,8,8" Click="BtnSessionStart_Click"/>
+                                    <Button x:Name="BtnSessionMark" Style="{StaticResource OutlineButton}" Content="MARCADOR"
+                                            AutomationProperties.Name="MARCADOR na sessão de sensores em gravação"
+                                            Padding="16,8" Margin="0,0,8,8" Click="BtnSessionMark_Click" IsEnabled="False"/>
+                                    <Button x:Name="BtnSessionStop" Style="{StaticResource OutlineButton}" Content="PARAR"
+                                            AutomationProperties.Name="PARAR gravação da sessão de sensores"
+                                            Padding="16,8" Margin="0,0,8,8" Click="BtnSessionStop_Click" IsEnabled="False"/>
+                                    <Button x:Name="BtnSessionExport" Style="{StaticResource OutlineButton}" Content="EXPORTAR CSV"
+                                            AutomationProperties.Name="EXPORTAR CSV da sessão de sensores gravada"
+                                            Padding="16,8" Margin="0,0,8,8" Click="BtnSessionExport_Click" IsEnabled="False"/>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource CardBorder}" Margin="0,16,0,0" Padding="18">
+                            <StackPanel>
                                 <TextBlock Text="PREFERÊNCIAS TRANSFERÍVEIS" Style="{StaticResource Label}"/>
                                 <TextBlock Text="Leve tema, alertas, overlay e opções dos perfis de jogo para outra instalação. A chave da API, backups de restauração, caminhos de executáveis, programas auxiliares e argumentos extras nunca entram no arquivo."
                                            Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
