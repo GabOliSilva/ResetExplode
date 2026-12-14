@@ -145,6 +145,9 @@ public static class MakerDrivers
     public static async Task<string> ReinstallAsync(UsbDevice d, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
+        if (string.IsNullOrWhiteSpace(d.InstanceId)
+            || d.InstanceId.Contains('"', StringComparison.Ordinal))
+            return "Identificador de dispositivo inesperado; nada foi removido.";
         // Etapa destrutiva não é morta no meio: matar o pnputil entre
         // remover e redetectar deixaria a placa sumida. Cancelar vale
         // antes de começar (acima) e nas etapas seguintes do fluxo.
@@ -180,11 +183,39 @@ public static class MakerDrivers
         return list.OrderBy(p => p.Chip.Name).ThenByDescending(p => Version.TryParse(p.Version, out var v) ? v : new Version()).ToList();
     }
 
+    /// <summary>Nome publicado válido do driver store: oem + número + .inf,
+    /// nada além disso. Vem do XML do pnputil e vira argumento sem aspas:
+    /// espaço/aspas injetaria argumento na remoção.</summary>
+    internal static bool IsPublishedName(string? name)
+    {
+        if (name == null || name.Length < 8) return false;
+        if (!name.StartsWith("oem", StringComparison.OrdinalIgnoreCase)
+            || !name.EndsWith(".inf", StringComparison.OrdinalIgnoreCase)) return false;
+        string digits = name[3..^4];
+        return digits.Length > 0 && digits.All(char.IsAsciiDigit);
+    }
+
+    /// <summary>Segmento seguro de pasta a partir de texto do XML: só
+    /// letras, dígitos, ponto, hífen e sublinhado; o resto vira hífen e
+    /// ".." nunca sobrevive para escapar da pasta de backup.</summary>
+    internal static string SafeFolderSegment(string? value)
+    {
+        string raw = (value ?? "").Trim();
+        var chars = raw.Select(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '-' or '_' ? c : '-').ToArray();
+        string segment = new string(chars).Trim('.', '-');
+        while (segment.Contains("..", StringComparison.Ordinal))
+            segment = segment.Replace("..", ".", StringComparison.Ordinal);
+        return segment.Length == 0 ? "sem-versao" : segment;
+    }
+
     /// <summary>Exporta o pacote para a pasta de backup e o remove do Windows (desinstalando dos dispositivos que o usam).</summary>
     public static async Task<string> RemovePackageAsync(SerialDriverPackage p, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
-        string dir = Path.Combine(BackupFolder, $"{DateTime.Now:yyyyMMdd-HHmmss}-{Path.GetFileNameWithoutExtension(p.OriginalName)}-{p.Version}");
+        if (!IsPublishedName(p.PublishedName))
+            return "Nome de pacote inesperado no registro do Windows; nada foi removido.";
+        string dir = Path.Combine(BackupFolder,
+            $"{DateTime.Now:yyyyMMdd-HHmmss}-{SafeFolderSegment(Path.GetFileNameWithoutExtension(p.OriginalName))}-{SafeFolderSegment(p.Version)}");
         Directory.CreateDirectory(dir);
         var (ce, oe) = await RunAsync("pnputil.exe", $"/export-driver {p.PublishedName} \"{dir}\"", ct);
         if (ce != 0) return $"Backup falhou, nada foi removido: {LastLine(oe)}";
