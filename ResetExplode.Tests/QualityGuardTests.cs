@@ -284,4 +284,17 @@ public sealed class QualityGuardTests
         Assert.Contains("/delete-driver {p.PublishedName} /uninstall /force\", CancellationToken.None", drivers);
         Assert.Contains("await src.CopyToAsync(dst, ct)", drivers);
     }
+
+    [Fact]
+    public void AjusteDeEnergia_NaoCongelaAJanela()
+    {
+        // powercfg síncrono na thread da UI congelava a janela por até
+        // ~15 s ao aplicar/restaurar/ler o plano de energia.
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string janela = File.ReadAllText(Path.Combine(raiz, "MainWindow.xaml.cs"));
+        Assert.Contains("private async void Tweak_Click", janela);
+        Assert.Contains("await Task.Run(() =>\n            {\n                t.Write(turnOn, _settings);", janela);
+        Assert.Contains("await Task.Run(() => WindowsTweaks.RestoreAll(_tweaks, _settings))", janela);
+        Assert.DoesNotContain("t.Write(turnOn, _settings);\n            _settings.Save();\n            t.Refresh();", janela);
+    }
 }
