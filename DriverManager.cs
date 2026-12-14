@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.IO;
 using System.Globalization;
 using System.Management;
@@ -248,10 +248,26 @@ public static class DriverManager
     }
 
 
-    /// <summary>Página oficial AMD do modelo RX detectado; nulo se não reconhecer.</summary>
+    /// <summary>
+    /// Página oficial AMD do modelo RX detectado; nulo se não reconhecer.
+    /// Séries novas (RX 5000–9000) e legadas (RX 400/500 Polaris e RX Vega)
+    /// têm padrões de URL próprios no site da AMD, conferidos nas páginas
+    /// oficiais da RX 570 e da RX Vega 64.
+    /// </summary>
     internal static string? AmdSupportPage(string? gpuName)
     {
-        var m = Regex.Match(gpuName ?? "", @"RX\s*(\d{4})(?!\d)\s*(XTX|XT|GRE|M)?", RegexOptions.IgnoreCase);
+        string name = gpuName ?? "";
+        var vega = Regex.Match(name, @"RX\s*Vega\s*(56|64)(?!\d)", RegexOptions.IgnoreCase);
+        if (vega.Success)
+            return $"https://www.amd.com/en/support/downloads/drivers.html/graphics/radeon-rx/radeon-rx-vega-series/radeon-rx-vega-{vega.Groups[1].Value}.html";
+        var legacy = Regex.Match(name, @"RX\s*([45]\d{2})(?!\d)", RegexOptions.IgnoreCase);
+        if (legacy.Success)
+        {
+            int model = int.Parse(legacy.Groups[1].Value, CultureInfo.InvariantCulture);
+            return "https://www.amd.com/en/support/downloads/drivers.html/graphics/radeon-600-500-400/" +
+                   $"radeon-rx-{model / 100 * 100}-series/radeon-rx-{model}.html";
+        }
+        var m = Regex.Match(name, @"RX\s*(\d{4})(?!\d)\s*(XTX|XT|GRE|M)?", RegexOptions.IgnoreCase);
         if (!m.Success) return null;
         int n = int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture);
         string fam = $"radeon-rx-{n / 1000}000-series";
