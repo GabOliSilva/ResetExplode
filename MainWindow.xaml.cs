@@ -137,7 +137,9 @@ public partial class MainWindow : Window
                 _monitor.Rows.Count, DateTime.Now, CultureInfo.CurrentCulture);
             UpdateStressPanel();
             UpdateThermalAlerts();
+            UpdateResourceAlerts();
             if (++_batteryTick >= 300) { _batteryTick = 0; _ = UpdateBatteryAlertsAsync(); }
+            if (++_diskAlertTick >= 300) { _diskAlertTick = 0; _ = UpdateDiskAlertsAsync(); }
             UpdateGpuLive();
             UpdateCpuSensorWarning();
             CollectDashSample();
@@ -390,8 +392,11 @@ public partial class MainWindow : Window
     private ToastWindow? _toast;
     private readonly ThermalAlertTracker _thermalAlerts = new();
     private readonly BatteryAlertTracker _batteryAlerts = new();
+    private readonly ResourceAlertTracker _resourceAlerts = new();
     private int _batteryTick;
     private bool _batteryBusy;
+    private int _diskAlertTick = 240; // primeira leitura de disco ~1 min após abrir
+    private bool _diskAlertBusy;
     private int _drivesGeneration;
 
     /// <summary>
@@ -449,6 +454,46 @@ public partial class MainWindow : Window
             History.RecordSafe("diagnostico", BatteryAlertTracker.WearTitle, summary, "aviso",
                 new Dictionary<string, double> { ["desgaste"] = Math.Round(snapshot.WearPercent.Value, 1) });
         }
+    }
+
+    /// <summary>Alerta de RAM sustentada, avaliado a cada segundo (leitura barata).</summary>
+    private void UpdateResourceAlerts()
+    {
+        if (!_settings.ResourceAlertsEnabled) { _resourceAlerts.Reset(); return; }
+        var (total, available) = Optimizer.MemoryStatus();
+        if (_resourceAlerts.EvaluateRam(total, available, DateTimeOffset.Now) is { } alert)
+            ShowResourceAlert(alert, "ramPercentual");
+    }
+
+    /// <summary>Alerta de disco quase cheio a cada 5 minutos (leitura fora da thread da janela).</summary>
+    private async Task UpdateDiskAlertsAsync()
+    {
+        if (_diskAlertBusy) return; // leitura anterior ainda em andamento
+        _diskAlertBusy = true;
+        try
+        {
+            if (!_settings.ResourceAlertsEnabled) return;
+            List<DriveCard> drives;
+            try { drives = await Task.Run(DriveMap.Read); }
+            catch (Exception ex)
+            {
+                AppLog.Warn("discos", "Falha ao ler as unidades para alertas.", ex);
+                return;
+            }
+            var snapshots = drives
+                .Select(d => new DiskSpaceSnapshot(d.Letter, d.Total, d.Free, d.Removable))
+                .ToList();
+            foreach (ResourceAlert alert in _resourceAlerts.EvaluateDisks(snapshots, DateTimeOffset.Now))
+                ShowResourceAlert(alert, "livreGb");
+        }
+        finally { _diskAlertBusy = false; }
+    }
+
+    private void ShowResourceAlert(ResourceAlert alert, string metric)
+    {
+        Toast(alert.Title, alert.Text, "");
+        History.RecordSafe("diagnostico", alert.Title, alert.Text, "aviso",
+            new Dictionary<string, double> { [metric] = alert.Value });
     }
 
     private async Task RefreshDrivesAsync()
