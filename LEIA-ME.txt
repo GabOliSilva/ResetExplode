@@ -32,6 +32,9 @@ COMO USAR
   da página oficial de releases. A release também traz sbom.spdx.json (inventário
   de dependências) e atestação de proveniência do GitHub Actions, verificável com:
       gh attestation verify .\ResetExplode.exe --repo GabOliSilva/ResetExplode
+  Se este pacote foi gerado localmente com o publicar.bat (em vez de baixado
+  da release), o SHA256SUMS.txt vem junto na mesma pasta e não há SBOM nem
+  atestação: confira o hash do mesmo jeito, contra o arquivo ao lado.
 - Abra o ResetExplode.exe (ou ResetExplode-x86.exe). Na primeira vez ele demora
   alguns segundos para iniciar.
 - Se o Windows mostrar "O Windows protegeu o computador", clique em "Mais informações"
@@ -51,4 +54,5 @@ OBSERVAÇÕES
 - Configurações e histórico ficam em %AppData%\ResetExplode (não vão junto com o .exe).
 - Use os stress tests com o limite de temperatura ligado e boa ventilação.
 - Programa de código aberto (licença MIT, arquivo LICENSE.txt no pacote),
-  criado originalmente por Gustavo.
+  criado originalmente por Gustavo; este pacote é do fork de modernização
+  de Gabriel (github.com/GabOliSilva/ResetExplode).
