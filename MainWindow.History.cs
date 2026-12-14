@@ -533,6 +533,7 @@ public partial class MainWindow
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            AppLog.Warn("historico", "Falha ao gravar o CSV da sessão.", ex);
             SessionStatus.Text = "Não foi possível gravar o CSV da sessão: " + ex.Message;
             AnnounceTerminal(SessionStatus.Text);
         }
