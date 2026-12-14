@@ -48,8 +48,9 @@ public static class OcCheck
 
     /// <summary>
     /// Lê os eventos de desligamento/tela azul para o diagnóstico guiado.
-    /// Somente leitura; falha de leitura vira lista vazia com aviso no log,
-    /// nunca exceção para a tela.
+    /// Somente leitura. Falha de leitura RELANÇA: lista vazia significaria
+    /// "sem evidência" e gravaria zero episódio como fato; quem chama já
+    /// trata a exceção com mensagem honesta.
     /// </summary>
     internal static List<WindowsEventSample> ShutdownEvents(DateTime since, int max = 400)
     {
@@ -93,6 +94,7 @@ public static class OcCheck
         catch (Exception ex)
         {
             AppLog.Warn("diagnostico", "Falha ao ler eventos de desligamento do Windows.", ex);
+            throw;
         }
         return result;
     }
