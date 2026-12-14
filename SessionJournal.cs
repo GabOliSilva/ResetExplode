@@ -1,0 +1,117 @@
+using System.Globalization;
+
+namespace ResetExplode;
+
+/// <summary>Sessão recuperada do diário de gravação.</summary>
+internal sealed record RecoveredSession(
+    string Id,
+    DateTimeOffset? StartedAt,
+    bool Interrupted,
+    IReadOnlyList<SensorSample> Samples,
+    IReadOnlyList<SessionMarker> Markers);
+
+/// <summary>
+/// Caixa-preta da sessão de sensores: diário append-only, uma linha por
+/// evento (início/amostra/marcador/parada limpa), gravado durante a
+/// gravação para sobreviver a desligamento/travamento do PC — exatamente
+/// o episódio que se quer diagnosticar. A recuperação tolera última
+/// linha truncada (corte no meio da escrita), linha lixo e sequência
+/// repetida; sem marca de parada limpa, a sessão é "interrompida".
+/// Só leituras já coletadas, sem nome da máquina nem dado pessoal.
+/// Codec puro: quem grava/lê o arquivo é a janela.
+/// </summary>
+internal static class SessionJournal
+{
+    internal const int MaxLines = SensorSessionRecorder.MaxSamples +
+                                  SensorSessionRecorder.MaxMarkers + 2;
+
+    internal static string StartLine(string id, DateTimeOffset at) =>
+        $"inicio;{SanitizeId(id)};{Instant(at)}";
+
+    internal static string SampleLine(int sequence, SensorSample sample) =>
+        string.Join(";", "amostra",
+            sequence.ToString(CultureInfo.InvariantCulture), Instant(sample.At),
+            Cell(sample.CpuTemperature), Cell(sample.GpuTemperature),
+            Cell(sample.CpuLoad), Cell(sample.GpuLoad),
+            Cell(sample.CpuPower), Cell(sample.GpuPower));
+
+    internal static string MarkerLine(SessionMarker marker) =>
+        $"marcador;{Instant(marker.At)};{SensorSessionRecorder.SanitizeLabel(marker.Label)}";
+
+    internal static string StopLine(DateTimeOffset at) => $"parada;{Instant(at)}";
+
+    /// <summary>Recupera o diário; null se não houver início válido.</summary>
+    internal static RecoveredSession? Recover(IEnumerable<string> lines)
+    {
+        string? id = null;
+        DateTimeOffset? startedAt = null;
+        bool stopped = false;
+        var samples = new Dictionary<int, SensorSample>();
+        var markers = new List<SessionMarker>();
+        int read = 0;
+        foreach (string raw in lines)
+        {
+            if (++read > MaxLines) break;
+            string[] parts = (raw ?? "").Trim().Split(';');
+            // Linha truncada/corrompida (corte no meio da escrita) cai
+            // nos TryParse e é ignorada, sem exceção.
+            switch (parts[0])
+            {
+                    case "inicio" when parts.Length == 3 && id == null:
+                        id = SanitizeId(parts[1]);
+                        startedAt = ParseInstant(parts[2]);
+                        break;
+                    case "amostra" when parts.Length == 9 &&
+                        int.TryParse(parts[1], NumberStyles.Integer,
+                            CultureInfo.InvariantCulture, out int sequence) &&
+                        sequence >= 0 && ParseInstant(parts[2]) is { } at &&
+                        samples.Count < SensorSessionRecorder.MaxSamples:
+                        samples.TryAdd(sequence, new SensorSample(at,
+                            ParseCell(parts[3], 0, 130), ParseCell(parts[4], 0, 130),
+                            ParseCell(parts[5], 0, 100), ParseCell(parts[6], 0, 100),
+                            ParseCell(parts[7], 0, 2000), ParseCell(parts[8], 0, 2000)));
+                        break;
+                    case "marcador" when parts.Length >= 3 &&
+                        ParseInstant(parts[1]) is { } markerAt &&
+                        markers.Count < SensorSessionRecorder.MaxMarkers:
+                        markers.Add(new SessionMarker(markerAt,
+                            SensorSessionRecorder.SanitizeLabel(
+                                string.Join(";", parts.Skip(2)))));
+                        break;
+                    case "parada" when parts.Length == 2 && ParseInstant(parts[1]) != null:
+                        stopped = true;
+                        break;
+            }
+        }
+        if (id == null) return null;
+        return new RecoveredSession(
+            id, startedAt, Interrupted: !stopped,
+            samples.OrderBy(kv => kv.Key).Select(kv => kv.Value).ToList(),
+            markers.OrderBy(m => m.At).ToList());
+    }
+
+    private static string SanitizeId(string? id)
+    {
+        string clean = new string((id ?? "")
+            .Where(c => char.IsLetterOrDigit(c) || c == '-').Take(64).ToArray());
+        return clean.Length > 0 ? clean : "sessao";
+    }
+
+    private static string Instant(DateTimeOffset at) =>
+        at.ToString("yyyy-MM-ddTHH:mm:ss.fffzzz", CultureInfo.InvariantCulture);
+
+    private static DateTimeOffset? ParseInstant(string text) =>
+        DateTimeOffset.TryParseExact(text, "yyyy-MM-ddTHH:mm:ss.fffzzz",
+            CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTimeOffset at)
+            ? at : null;
+
+    private static string Cell(double? value) =>
+        value is double v && double.IsFinite(v)
+            ? v.ToString("0.0", CultureInfo.InvariantCulture) : "";
+
+    private static double? ParseCell(string text, double min, double max) =>
+        double.TryParse(text, NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign,
+            CultureInfo.InvariantCulture, out double value) &&
+        double.IsFinite(value) && value >= min && value <= max
+            ? value : null;
+}
