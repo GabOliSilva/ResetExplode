@@ -48,3 +48,10 @@ dotnet_diagnostic.CA1865.severity = error
 dotnet_diagnostic.CA1847.severity = error
 dotnet_diagnostic.CA1867.severity = error
 dotnet_diagnostic.CA1869.severity = error
+
+# Catraca lote C: array vazio via Array.Empty, ObjectDisposedException
+# via helper e CancellationToken repassado as chamadas assincronas.
+[*.cs]
+dotnet_diagnostic.CA1825.severity = error
+dotnet_diagnostic.CA1513.severity = error
+dotnet_diagnostic.CA2016.severity = error
