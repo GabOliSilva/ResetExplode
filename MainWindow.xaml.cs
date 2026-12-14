@@ -39,6 +39,7 @@ public partial class MainWindow : Window
     private List<GameRow> _gameRows = new();
     private ListCollectionView? _gameView;
     private CancellationTokenSource? _gameFetch;
+    private bool _gamesOpened; // API de FPS só depois de abrir a página de jogos
     private string _cpuName = "", _gpuName = "";
     private double _cpuIdx = 80, _gpuIdx = 50;
 
@@ -350,6 +351,7 @@ public partial class MainWindow : Window
                 case PageOpenAction.MakerDrivers: InitMakerDrivers(); break;
                 case PageOpenAction.Optimize: _ = InitOptimizeAsync(); break;
                 case PageOpenAction.StressHardware: UpdateStressHardware(); break;
+                case PageOpenAction.GamesFps: _gamesOpened = true; RefreshGames(); break;
             }
     }
 
@@ -658,7 +660,10 @@ public partial class MainWindow : Window
         GameSourceTitle.Text = source.Title;
         GameSourceText.Text = source.Text;
         BtnApiKey.Content = source.Button;
-        if (_fpsApi.Configured)
+        // Privacidade: nada de rede na abertura do programa. A estimativa
+        // local aparece sempre; a API só é consultada depois que a página
+        // de jogos é aberta pela primeira vez (ver PRIVACY.md).
+        if (_fpsApi.Configured && _gamesOpened)
         {
             var fetchCts = _gameFetch = new CancellationTokenSource();
             _ = FetchGamesAsync(res, up, fetchCts);

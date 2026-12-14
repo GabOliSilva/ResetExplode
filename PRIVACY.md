@@ -1,22 +1,23 @@
 ﻿# Privacidade — RESET EXPLODE
 
 O RESET EXPLODE **não tem telemetria, conta, anúncios nem coleta de uso**.
-Nada sai do seu PC por iniciativa do programa: todo contato de rede abaixo
-acontece só quando você clica na ação correspondente, e vai apenas para o
-serviço daquela ação.
+Nada sai do seu PC por iniciativa do programa ao abrir: todo contato de
+rede abaixo acontece quando você clica na ação correspondente ou abre a
+página daquela função (a tabela diz qual é o gatilho de cada um), e vai
+apenas para o serviço daquela ação.
 
-## Contatos de rede (só sob ação sua)
+## Contatos de rede (sob ação sua)
 
 | Ação | Para onde | O que é enviado |
 |---|---|---|
-| Estimativa de FPS (com chave configurada por você) | `howmanyfps.com` | Modelo de CPU e GPU, jogo, resolução, upscaling e a sua chave da API. Respostas ficam em cache local por 7 dias. |
+| Estimativa de FPS (com chave configurada por você; consultada ao abrir a página de jogos, nunca na abertura do programa) | `howmanyfps.com` | Modelo de CPU e GPU, jogo, resolução, upscaling e a sua chave da API. Respostas ficam em cache local por 7 dias. |
 | Teste de rede | `speed.cloudflare.com`, `www.cloudflare.com`, `1.1.1.1`, `8.8.8.8` e o seu roteador | Tráfego de medição (download/upload), ping para o roteador, para `1.1.1.1` (Cloudflare) e `8.8.8.8` (Google) e uma consulta DNS de `www.cloudflare.com` para medir o tempo de resolução; nenhum dado do PC além do necessário para a conexão. |
-| Verificar/baixar driver de GPU | `gfwsl.geforce.com`, `download.nvidia.com`, `international.download.nvidia.com`, `us.download.nvidia.com`, `www.amd.com`, `drivers.amd.com` | Modelo da GPU na consulta; o download é do instalador oficial, com assinatura conferida antes de abrir. |
+| Verificar/baixar driver de GPU (a verificação começa ao abrir a página de drivers) | `www.nvidia.com`, `gfwsl.geforce.com`, `download.nvidia.com`, `international.download.nvidia.com`, `us.download.nvidia.com`, `www.amd.com`, `drivers.amd.com` | Modelo da GPU na consulta aos sites da NVIDIA/AMD; o download é do instalador oficial, com assinatura conferida antes de abrir. |
 | Baixar o SDK da Corsair (com confirmação) | `api.github.com`, `github.com`, `objects.githubusercontent.com`, `release-assets.githubusercontent.com`, `codeload.github.com` | Consulta da release oficial e download do pacote (o GitHub redireciona o arquivo para um dos hosts de download listados; qualquer outro host é recusado); a DLL só é instalada e carregada com assinatura válida da Corsair, conferida também antes de cada carregamento. |
 | Drivers pelo Windows Update | Serviço Windows Update do próprio Windows (Microsoft) | A busca/instalação é feita pelo serviço do Windows, como na tela de Configurações; o programa só pede a lista de drivers e a instalação dos que você escolher. |
 | Instalar apps / PawnIO | winget (Microsoft) | O identificador do pacote escolhido; o winget baixa do fabricante e confere o arquivo. |
-| Páginas oficiais (drivers, suporte, OpenRGB) | Sites dos fabricantes (`www.nvidia.com`, `www.amd.com`, `www.intel.com`, `www.asus.com`, `www.msi.com`, `www.gigabyte.com`, `www.asrock.com`, `www.dell.com`, `support.lenovo.com`, `support.hp.com`, `www.acer.com`, `www.wch-ic.com`, `www.silabs.com`, `ftdichip.com`, `www.prolific.com.tw`, `www.arduino.cc`, `openrgb.org`) | Só abre o navegador no endereço oficial; nada é enviado pelo programa. |
-| Iluminação Razer/OpenRGB | `localhost` (seu próprio PC) | Comandos de cor para o Razer Synapse/OpenRGB locais; não sai da máquina. |
+| Páginas oficiais (drivers, suporte, OpenRGB) | Sites dos fabricantes (`www.nvidia.com`, `www.amd.com`, `www.intel.com`, `www.asus.com`, `www.msi.com`, `www.gigabyte.com`, `www.asrock.com`, `www.dell.com`, `support.lenovo.com`, `support.hp.com`, `www.acer.com`, `www.wch-ic.com`, `www.silabs.com`, `ftdichip.com`, `www.prolific.com.tw`, `www.arduino.cc`, `openrgb.org`) | Só abre o navegador no endereço oficial; o programa não baixa nada desses sites. Na busca da MSI, o modelo da placa-mãe vai no endereço da busca. |
+| Iluminação Razer/OpenRGB (conecta ao abrir a página de integração) | `localhost` (seu próprio PC) | Comandos de cor para o Razer Synapse/OpenRGB locais; não sai da máquina. |
 | Abrir loja/jogo | Microsoft Store (`ms-windows-store://`), Steam (`steam://rungameid/`) e lançadores das lojas | Só abre o outro programa no item/jogo que você escolheu; quem conversa com a loja é ela, com a sua conta nela. |
 
 Como qualquer conexão, esses serviços enxergam o seu endereço IP ao

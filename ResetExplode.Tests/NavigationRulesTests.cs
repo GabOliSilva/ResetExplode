@@ -26,6 +26,8 @@ public sealed class NavigationRulesTests
             NavigationRules.OnOpen("PageOc"));
         Assert.Equal(new[] { PageOpenAction.StressHardware },
             NavigationRules.OnOpen("PageStress"));
+        Assert.Equal(new[] { PageOpenAction.GamesFps },
+            NavigationRules.OnOpen("PageGames"));
         Assert.Equal(new[] { PageOpenAction.UsbScan },
             NavigationRules.OnOpen("PageMakerPorts"));
         Assert.Empty(NavigationRules.OnOpen("PageSystem"));
