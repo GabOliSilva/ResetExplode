@@ -11,7 +11,9 @@ internal sealed record EpisodeAnalysis(
     double? GpuTemperatureSlopePerMinute,
     double? LargestGpuPowerJumpInTenSeconds,
     int GapCount,
-    IReadOnlyList<string> Hints);
+    IReadOnlyList<string> Hints,
+    int ClockJumpCount = 0,
+    double LargestClockJumpSeconds = 0);
 
 /// <summary>
 /// Lê a assinatura do fim da sessão (últimos 60 s e 5 min) para distinguir
@@ -27,6 +29,24 @@ internal static class SessionEpisodeAnalysis
 
     internal static EpisodeAnalysis Analyze(IReadOnlyList<SensorSample> samples)
     {
+        // Salto de relógio na ordem de gravação (antes de ordenar, que
+        // esconderia o salto para trás): para trás qualquer, para frente
+        // mais de 60 s (suspensão/correção de hora). Lacuna comum de
+        // amostragem continua lacuna. CSV fora de ordem também cai aqui
+        // e a redação cobre isso.
+        int clockJumps = 0;
+        double largestClockJump = 0;
+        var recorded = samples.Where(s => s.At != default).ToList();
+        for (int i = 1; i < recorded.Count; i++)
+        {
+            double delta = (recorded[i].At - recorded[i - 1].At).TotalSeconds;
+            if (delta < 0 || delta > 60)
+            {
+                clockJumps++;
+                if (Math.Abs(delta) > Math.Abs(largestClockJump))
+                    largestClockJump = delta;
+            }
+        }
         var ordered = samples
             .Where(s => s.At != default)
             .OrderBy(s => s.At)
@@ -48,7 +68,12 @@ internal static class SessionEpisodeAnalysis
         double? jump = LargestJump(lastFive, s => Plausible(s.GpuPower, 0, 2000), TimeSpan.FromSeconds(10));
         int gaps = 0;
         for (int i = 1; i < ordered.Count; i++)
-            if (ordered[i].At - ordered[i - 1].At > TimeSpan.FromSeconds(3)) gaps++;
+        {
+            TimeSpan delta = ordered[i].At - ordered[i - 1].At;
+            // Salto de relógio/suspensão não é lacuna de amostragem.
+            if (delta > TimeSpan.FromSeconds(3) && delta <= TimeSpan.FromSeconds(60))
+                gaps++;
+        }
 
         var hints = new List<string>();
         bool hot = gpuTempMax is >= 83 || cpuTempMax is >= 90;
@@ -117,13 +142,19 @@ internal static class SessionEpisodeAnalysis
             hints.Add($"Indício: RAM acima de 95% por cerca de {ramFull:0} s " +
                       "nos últimos 5 minutos — pressão de memória pode travar " +
                       "o sistema, sem afirmar que causou o episódio.");
+        if (clockJumps > 0)
+            hints.Add($"O relógio saltou {clockJumps} vez(es) durante a sessão " +
+                      $"(maior salto de {largestClockJump / 60:0.#} min; suspensão, " +
+                      "correção de hora ou arquivo fora de ordem) — a assinatura " +
+                      "antes/depois do salto não é comparável.");
         if (gaps > 0)
             hints.Add($"Houve {gaps} lacuna(s) de amostragem maior(es) que 3 s; " +
                       "o que aconteceu nelas não foi registrado.");
 
         return new EpisodeAnalysis(
             ordered.Count, gpuLoadP95, gpuPowerMax, gpuTempMax, cpuTempMax,
-            secondsHighLoad, slope, jump, gaps, hints);
+            secondsHighLoad, slope, jump, gaps, hints,
+            clockJumps, largestClockJump);
     }
 
     /// <summary>Texto curto para tela e histórico, com os números.</summary>
