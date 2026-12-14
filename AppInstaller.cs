@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.CompilerServices;
@@ -106,6 +106,12 @@ public static class AppInstaller
     /// <summary>Instala um app em silêncio. Retorna (ok, mensagem curta).</summary>
     public static async Task<(bool Ok, string Message)> InstallAsync(InstallableApp app, CancellationToken ct, bool upgrade = false)
     {
+        // winget mora em pasta gravável pelo usuário (WindowsApps):
+        // executá-lo de instância elevada transformaria um winget.exe
+        // plantado em código administrador. Instalar app é tarefa
+        // sem elevação; o instalador pede UAC sozinho se precisar.
+        if (Privilege.IsElevated)
+            return (false, "Abra o RESET EXPLODE sem administrador para instalar aplicativos.");
         ExternalProcessResult result = await ExternalProcess.RunAsync(
             WingetPath, WingetArgs(app.WingetId, upgrade),
             TimeSpan.FromMinutes(30), maxOutputChars: 500_000, ct: ct);
