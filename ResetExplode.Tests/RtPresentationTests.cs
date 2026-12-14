@@ -63,4 +63,23 @@ public sealed class RtPresentationTests
         Assert.DoesNotContain("instável", RtPresentation.HistorySummary(Stable, Inv));
         Assert.EndsWith("· instável", RtPresentation.HistorySummary(Unstable, Inv));
     }
+
+    [Fact]
+    public void ValoresNaoFinitos_NaoViramTexto()
+    {
+        Assert.Equal("—", RtPresentation.FpsNow(double.PositiveInfinity, Inv));
+        Assert.DoesNotContain("NaN",
+            RtPresentation.RunningStatus(1920, 1080, "alta", double.NaN, Inv));
+        Assert.Contains("100",
+            RtPresentation.RunningStatus(1920, 1080, "alta", 1.5, Inv));
+        var bad = new GpuRtResult(
+            new[] { new RtPass(double.NaN, double.PositiveInfinity, 100) },
+            1920, 1080, "alta", "GPU X", double.NaN);
+        foreach (var row in RtPresentation.Rows(bad, Inv))
+        {
+            Assert.DoesNotContain("NaN", row.Value);
+            Assert.DoesNotContain("∞", row.Value);
+        }
+        Assert.DoesNotContain("NaN", RtPresentation.HistorySummary(bad, Inv));
+    }
 }
