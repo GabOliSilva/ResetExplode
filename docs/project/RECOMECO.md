@@ -1,6 +1,6 @@
 ﻿# Recomeço — fundação profissional
 
-> **Estado atual (2026-12-14):** entregas até o PR #369 integradas com CI
+> **Estado atual (2026-12-14):** entregas até o PR #382 integradas com CI
 > verde (build-test + smoke-publish); sem release publicada.
 > Produto 42–43 (PRs #344–#345): diagnóstico guiado de desligamentos e
 > travamentos na página de OC (Kernel-Power 41/6008, WER 1001, WHEA,
@@ -51,9 +51,44 @@
 > diagnóstico guiado (rajada em 24 h, aceleração, corte após ligar).
 > Produto 58 (PR #369): importar/comparar CSV de sessão antes/depois,
 > sem mesclar no histórico.
-> Produto 59: este checkpoint.
-> **Pendências:** checks secundários no PC de Gabriel (caixa-preta e
-> recuperação de sessão, comparar CSV, padrão temporal, alerta de
+> Produto 59 (PR #370): checkpoint anterior.
+> Segurança 08 (PR #371): fronteira de busca do Windows — ferramenta do
+> sistema por caminho absoluto (lista fechada) e P/Invoke só em System32;
+> executável/DLL plantados ao lado do app não rodam, inclusive elevado.
+> Segurança 09 (PR #372): pasta de benchmark única por execução (Guid),
+> sem seguir junção/symlink e só apagando a pasta que gerou.
+> Segurança 10 (PR #373): relatório anonimizado omite caminho local
+> (C:\Users\<nome>, UNC) e IPv6 em todas as seções.
+> Segurança 11 (PR #374): nome de pacote (oem<número>.inf) e versão do
+> XML do pnputil validados antes de virar argumento/pasta de backup.
+> Acessibilidade 36 (PR #375): aviso de dispositivo anunciado pela
+> região ao vivo da janela principal, com tempo de leitura pelo tamanho
+> do texto (5–15 s).
+> Produto 60–61 (PRs #376–#377): checklist experimental de energia —
+> catálogo fechado em ordem de menor risco (backup, conectores trocando
+> o cabo inteiro, outra tomada sem filtro, ventoinhas/poeira, outro cabo
+> PCIe inteiro da própria fonte, cargas curtas com gravação, fonte
+> conhecida boa), tela na página de OC, persistência saneada, registro
+> de desfecho no histórico e busca Ctrl+K achando o tema. Carga só após
+> passos sem carga; bloqueio de segurança trava a carga.
+> Produto 62 (PR #378): veredito pós-intervenção (corte depois = não
+> resolveu; janela curta = inconclusivo; acima do mínimo/ritmo =
+> indício de melhora) e diagnóstico guiado gravando no histórico com
+> dedupe de mesmo quadro em 24 h.
+> Produto 63 (PR #379): rajada de desligamentos sem experimento
+> registrado vira recomendação urgente do checklist.
+> Distribuição 42 (PR #380): SECURITY.md viaja nos zips e no pacote
+> local; publicar.bat recusa argumento extra e avisa antes de fechar o
+> app à força. Publicação não executada.
+> Produto 64 (PR #381): guia de qual arquivo baixar nas notas e no
+> README, descrição honesta do modo simular e template de bug pedindo
+> arquitetura, Windows, origem/hash e PawnIO/administrador.
+> Produto 65 (PR #382): resumo do episódio exportável em um clique
+> (diagnóstico, padrão, checklist e assinatura da sessão, anonimizado).
+> Produto 66: este checkpoint.
+> **Pendências:** checks secundários no PC de Gabriel (checklist experimental de
+> energia e resumo do episódio, caixa-preta e recuperação de sessão,
+> comparar CSV, padrão temporal, alerta de
 > ventoinha, assinatura do episódio, alertas de recurso, tendência de
 > saúde, resumo
 > headless, diagnóstico guiado, histórico/recomendações e comparação de
