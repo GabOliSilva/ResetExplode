@@ -1,0 +1,68 @@
+using Xunit;
+
+namespace ResetExplode.Tests;
+
+public sealed class SessionEpisodeAnalysisTests
+{
+    private static readonly DateTimeOffset T0 =
+        new(2026, 12, 14, 2, 0, 0, TimeSpan.Zero);
+
+    private static List<SensorSample> Series(
+        int seconds, Func<int, (double GpuTemp, double GpuLoad, double GpuPower)> shape)
+    {
+        var samples = new List<SensorSample>();
+        for (int i = 0; i < seconds; i++)
+        {
+            var (temp, load, power) = shape(i);
+            samples.Add(new SensorSample(
+                T0.AddSeconds(i), 55, temp, 30, load, 40, power));
+        }
+        return samples;
+    }
+
+    [Fact]
+    public void SaltoDeCargaSemAquecimento_IndicioDeEnergia()
+    {
+        // Repouso por 4 min, salto para carga cheia nos últimos 20 s, fria.
+        var samples = Series(300, i => i < 280 ? (45, 10, 30) : (58, 99, 150));
+        EpisodeAnalysis analysis = SessionEpisodeAnalysis.Analyze(samples);
+        Assert.True(analysis.GpuLoadP95LastMinute >= 90);
+        Assert.True(analysis.LargestGpuPowerJumpInTenSeconds >= 40);
+        Assert.Contains(analysis.Hints, h => h.Contains("entrega de energia"));
+        Assert.Contains("Assinatura do episódio",
+            SessionEpisodeAnalysis.Describe(analysis));
+    }
+
+    [Fact]
+    public void AquecimentoProlongado_IndicioTermico()
+    {
+        var samples = Series(300, i => (60 + i * 0.1, 95, 140));
+        EpisodeAnalysis analysis = SessionEpisodeAnalysis.Analyze(samples);
+        Assert.True(analysis.GpuTemperatureMaxLastFiveMinutes >= 83);
+        Assert.True(analysis.GpuTemperatureSlopePerMinute >= 2);
+        Assert.Contains(analysis.Hints, h => h.Contains("limite térmico"));
+    }
+
+    [Fact]
+    public void SessaoCurtaEVazia_NaoAfirmaAssinatura()
+    {
+        EpisodeAnalysis empty = SessionEpisodeAnalysis.Analyze(
+            Array.Empty<SensorSample>());
+        Assert.Equal(0, empty.SampleCount);
+        var shortSamples = Series(10, _ => (50, 50, 80));
+        EpisodeAnalysis analysis = SessionEpisodeAnalysis.Analyze(shortSamples);
+        Assert.Contains(analysis.Hints, h => h.Contains("curta demais"));
+    }
+
+    [Fact]
+    public void NulosENaoFinitosViramAusenciaELacunaEContada()
+    {
+        var samples = Series(120, _ => (50, 50, 80));
+        samples[10] = samples[10] with { GpuTemperature = double.NaN, GpuLoad = null };
+        samples.RemoveRange(50, 20); // lacuna de 21 s
+        EpisodeAnalysis analysis = SessionEpisodeAnalysis.Analyze(samples);
+        Assert.Equal(1, analysis.GapCount);
+        Assert.Contains(analysis.Hints, h => h.Contains("lacuna"));
+        Assert.DoesNotContain("NaN", SessionEpisodeAnalysis.Describe(analysis));
+    }
+}
