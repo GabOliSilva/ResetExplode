@@ -262,7 +262,7 @@ public sealed class HistoryComparisonTests
         MetricComparison ping = all.Single(c => c.Key == "rede:internet-ping-ms");
         Assert.True(ping.LowerIsBetter);
         Assert.Equal(-50, ping.DeltaPercent, precision: 6);
-        Assert.False(all.Single(c => c.Key.StartsWith("disco:")).LowerIsBetter);
+        Assert.False(all.Single(c => c.Key.StartsWith("disco:", StringComparison.Ordinal)).LowerIsBetter);
         var rows = HistoryPresentation.ComparisonRows(all, Inv);
         Assert.Contains(rows, r => r.Direction.Contains("Menor é melhor · melhorou"));
     }
