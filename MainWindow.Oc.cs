@@ -21,7 +21,7 @@ public partial class MainWindow
         AnnounceImmediate(GuidedDiagnosisSummary.Text);
         try
         {
-            var (findings, pattern, verdict) = await Task.Run(() =>
+            var (findings, pattern, verdict, contextText) = await Task.Run(() =>
             {
                 var events = OcCheck.ShutdownEvents(
                     DateTime.Now.AddDays(-GuidedDiagnosis.DefaultWindowDays));
@@ -35,13 +35,16 @@ public partial class MainWindow
                     .FirstOrDefault();
                 string? text = lastRun == null ? null
                     : ExperimentOutcomeEvaluator.Evaluate(lastRun, events, now).Text;
-                return (found, pat, text);
+                string context = ShutdownContext.Describe(
+                    ShutdownContext.Analyze(events, now));
+                return (found, pat, text, context);
             });
             GuidedDiagnosisList.ItemsSource = findings;
             GuidedDiagnosisSummary.Text = (findings.Count == 0
                 ? GuidedDiagnosis.NoEvidenceText()
                 : $"{findings.Count} indício(s) encontrado(s), do mais importante para o menos. " +
                   "Comece pelo primeiro e mude uma coisa de cada vez.")
+                + (contextText.Length == 0 ? "" : " " + contextText)
                 + (verdict == null ? "" : " Pós-intervenção: " + verdict);
             string historySummary = GuidedDiagnosis.HistorySummary(findings, pattern);
             if (GuidedDiagnosis.ShouldRecordHistory(
@@ -214,7 +217,8 @@ public partial class MainWindow
                     SessionMarkerCorrelation.Correlate(
                         sessionSamples, sessionMarkers),
                     EpisodeTimeline.Build(events,
-                        _settings.PowerExperiments, sessionMarkers, now));
+                        _settings.PowerExperiments, sessionMarkers, now),
+                    ShutdownContext.Analyze(events, now));
             });
             await System.IO.File.WriteAllTextAsync(dlg.FileName, pack);
             History.RecordSafe("relatorio", "Resumo do episódio exportado",
