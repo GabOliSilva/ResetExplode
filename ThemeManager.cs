@@ -37,6 +37,11 @@ public static class ThemeManager
         (SystemColors.ControlBrushKey, "#000000", "#FFFFFF"),
         (SystemColors.HighlightBrushKey, "#181818", "#E4E4E4"),
         (SystemColors.InactiveSelectionHighlightBrushKey, "#181818", "#E4E4E4"),
+        // Texto sobre a seleção do sistema acompanha o fundo acima: sem
+        // isto, item selecionado sumia no modo claro (texto claro sobre
+        // fundo claro).
+        (SystemColors.HighlightTextBrushKey, "#F5F5F5", "#111111"),
+        (SystemColors.InactiveSelectionHighlightTextBrushKey, "#F5F5F5", "#111111"),
     };
 
     public static void Apply(bool light)

@@ -52,6 +52,8 @@ public sealed class ThemeManagerTests
             Assert.Contains(key, keys);
         Assert.Contains(SystemColors.ControlBrushKey, keys);
         Assert.Contains(SystemColors.HighlightBrushKey, keys);
+        Assert.Contains(SystemColors.HighlightTextBrushKey, keys);
+        Assert.Contains(SystemColors.InactiveSelectionHighlightTextBrushKey, keys);
     }
 
     [Fact]
