@@ -109,4 +109,25 @@ public sealed class PrivacyTests
         Assert.Contains("iCUESDK.x64_2019.dll", readme);
         Assert.Contains("CORRIGIR", readme);
     }
+
+    [Fact]
+    public void Privacy_DeclaraGatilhosAutomaticosEApiSoNaPagina()
+    {
+        // Contato que começa ao abrir uma página (drivers, integração,
+        // jogos) precisa estar declarado como gatilho; prometer "só
+        // quando você clica" seria falso. E a API de FPS não pode voltar
+        // a consultar na abertura do programa: a busca fica atrás da
+        // página de jogos aberta.
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string privacy = File.ReadAllText(Path.Combine(raiz, "PRIVACY.md"));
+        Assert.Contains("ao abrir a página de jogos", privacy);
+        Assert.Contains("ao abrir a página de drivers", privacy);
+        Assert.Contains("ao abrir a página de integração", privacy);
+        Assert.Contains("modelo da placa-mãe vai no endereço", privacy);
+        Assert.DoesNotContain("só quando você clica", privacy);
+        string janela = File.ReadAllText(Path.Combine(raiz, "MainWindow.xaml.cs"));
+        Assert.Contains("_fpsApi.Configured && _gamesOpened", janela);
+        string readme = File.ReadAllText(Path.Combine(raiz, "README.md"));
+        Assert.DoesNotContain("só sob ação do usuário", readme);
+    }
 }
