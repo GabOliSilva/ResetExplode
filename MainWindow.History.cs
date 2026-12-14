@@ -352,16 +352,42 @@ public partial class MainWindow
 
     private void BtnSessionMark_Click(object sender, RoutedEventArgs e)
     {
-        if (!_session.Mark("Marcador " + (_session.Markers.Count + 1), DateTimeOffset.Now))
+        SessionMarkerKind kind = SelectedMarkerKind();
+        int ofKind = _session.Markers.Count(m => m.Kind == kind);
+        string label = kind == SessionMarkerKind.Geral
+            ? "Marcador " + (_session.Markers.Count + 1)
+            : SessionMarkerKinds.Display(kind) + " " + (ofKind + 1);
+        if (!_session.Mark(label, DateTimeOffset.Now, kind))
         {
             SessionStatus.Text = "Limite de marcadores atingido nesta sessão.";
+            AnnounceTerminal(SessionStatus.Text);
             return;
         }
         SessionMarker marker = _session.Markers[^1];
         EnqueueJournal(() => File.AppendAllText(
             JournalPath, SessionJournal.MarkerLine(marker) + "\n"));
         UpdateSessionStatus();
+        AnnounceTerminal(
+            $"Marcador registrado: {SessionMarkerKinds.Display(kind)} " +
+            $"({_session.Markers.Count} no total).");
     }
+
+    private SessionMarkerKind SelectedMarkerKind()
+    {
+        foreach (RadioButton radio in new[]
+                 {
+                     RdoMarkerGeral, RdoMarkerInicioCarga, RdoMarkerTravamento,
+                     RdoMarkerTelaApagou, RdoMarkerClique,
+                 })
+            if (radio.IsChecked == true)
+                return SessionMarkerKinds.ParseToken(radio.Tag as string);
+        return SessionMarkerKind.Geral;
+    }
+
+    /// <summary>Correlação dos marcadores para tela/histórico (vazio sem marcador).</summary>
+    private string MarkerCorrelationText() =>
+        SessionMarkerCorrelation.DescribeSummary(
+            SessionMarkerCorrelation.Correlate(_session.Samples, _session.Markers));
 
     private void BtnSessionStop_Click(object sender, RoutedEventArgs e)
     {
@@ -377,8 +403,10 @@ public partial class MainWindow
         });
         UpdateSessionButtons();
         EpisodeAnalysis episode = SessionEpisodeAnalysis.Analyze(_session.Samples);
+        string correlation = MarkerCorrelationText();
         SessionStatus.Text = SensorSessionRecorder.Describe(summary) + " " +
             SessionEpisodeAnalysis.Describe(episode) +
+            (correlation.Length > 0 ? " " + correlation : "") +
             " Use EXPORTAR CSV para guardar os dados.";
         AnnounceTerminal(SessionStatus.Text);
         var metrics = new Dictionary<string, double>
@@ -395,9 +423,13 @@ public partial class MainWindow
             metrics["gpuPotenciaMaxUltimoMin"] = Math.Round(powerMax, 1);
         if (episode.LargestGpuPowerJumpInTenSeconds is { } jump)
             metrics["gpuSaltoPotencia10s"] = Math.Round(jump, 1);
+        foreach (var group in _session.Markers.GroupBy(m => m.Kind))
+            metrics["marcadores_" + SessionMarkerKinds.Token(group.Key)
+                .Replace("-", "_", StringComparison.Ordinal)] = group.Count();
         History.RecordSafe("diagnostico", "Sessão de sensores gravada",
             SensorSessionRecorder.Describe(summary) + " " +
-            SessionEpisodeAnalysis.Describe(episode), "info", metrics);
+            SessionEpisodeAnalysis.Describe(episode) +
+            (correlation.Length > 0 ? " " + correlation : ""), "info", metrics);
     }
 
     private void BtnSessionExport_Click(object sender, RoutedEventArgs e)
@@ -455,7 +487,8 @@ public partial class MainWindow
                 return;
             }
             SessionStatus.Text = SessionCsvImport.Compare(
-                imported.Samples, _session.Samples) +
+                imported.Samples, _session.Samples,
+                imported.Markers, _session.Markers) +
                 (imported.IgnoredLines > 0
                     ? $" ({imported.IgnoredLines} linha(s) inválida(s) ignorada(s) no arquivo.)"
                     : "");
@@ -501,10 +534,17 @@ public partial class MainWindow
 
     private void UpdateSessionButtons()
     {
-        BtnSessionStart.IsEnabled = !_session.IsRecording;
-        BtnSessionMark.IsEnabled = _session.IsRecording;
-        BtnSessionStop.IsEnabled = _session.IsRecording;
-        BtnSessionExport.IsEnabled = !_session.IsRecording && _session.Samples.Count > 0;
+        SetEnabledKeepingFocus(BtnSessionStart, !_session.IsRecording);
+        SetEnabledKeepingFocus(BtnSessionMark, _session.IsRecording);
+        SetEnabledKeepingFocus(BtnSessionStop, _session.IsRecording);
+        SetEnabledKeepingFocus(BtnSessionExport,
+            !_session.IsRecording && _session.Samples.Count > 0);
+        foreach (RadioButton radio in new[]
+                 {
+                     RdoMarkerGeral, RdoMarkerInicioCarga, RdoMarkerTravamento,
+                     RdoMarkerTelaApagou, RdoMarkerClique,
+                 })
+            SetEnabledKeepingFocus(radio, _session.IsRecording);
     }
 
     /// <summary>
@@ -551,10 +591,12 @@ public partial class MainWindow
             _session.Restore(recovered.Samples, recovered.Markers, recovered.StartedAt);
             UpdateSessionButtons();
             EpisodeAnalysis episode = SessionEpisodeAnalysis.Analyze(recovered.Samples);
+            string correlation = MarkerCorrelationText();
             string text = "Sessão de sensores interrompida recuperada " +
                 $"({recovered.Samples.Count} amostra(s), {recovered.Markers.Count} marcador(es)): " +
                 "o programa ou o PC fechou sem parada limpa. " +
                 SessionEpisodeAnalysis.Describe(episode) +
+                (correlation.Length > 0 ? " " + correlation : "") +
                 " Use EXPORTAR CSV para guardar os dados.";
             SessionStatus.Text = text;
             if (fresh)

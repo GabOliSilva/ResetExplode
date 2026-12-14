@@ -81,7 +81,9 @@ internal static class SessionCsvImport
     /// duração diferentes limitam a conclusão, e o texto diz isso.
     /// </summary>
     internal static string Compare(
-        IReadOnlyList<SensorSample> before, IReadOnlyList<SensorSample> after)
+        IReadOnlyList<SensorSample> before, IReadOnlyList<SensorSample> after,
+        IReadOnlyList<SessionMarker>? beforeMarkers = null,
+        IReadOnlyList<SessionMarker>? afterMarkers = null)
     {
         static string Side(string name, IReadOnlyList<SensorSample> samples)
         {
@@ -90,13 +92,25 @@ internal static class SessionCsvImport
                 ? (samples.Max(s => s.At) - samples.Min(s => s.At)).TotalMinutes
                 : 0;
             var loads = samples.Select(s => s.GpuLoad)
-                .Where(v => v.HasValue).Select(v => v!.Value).ToList();
+                .Where(v => v is double value && double.IsFinite(value) &&
+                            value >= 0 && value <= 100)
+                .Select(v => v!.Value).ToList();
             string load = loads.Count > 0
                 ? $", carga média da GPU {loads.Average():0}%" : "";
             return $"{name}: {samples.Count} amostra(s) em {minutes:0.#} min{load}. " +
                    SessionEpisodeAnalysis.Describe(episode);
         }
+        string MarkerSide(string name, IReadOnlyList<SensorSample> samples,
+            IReadOnlyList<SessionMarker>? markers)
+        {
+            if (markers == null || markers.Count == 0) return "";
+            string summary = SessionMarkerCorrelation.DescribeSummary(
+                SessionMarkerCorrelation.Correlate(samples, markers));
+            return summary.Length > 0 ? $" {name} — {summary}" : "";
+        }
         return Side("Antes", before) + " " + Side("Depois", after) +
+               MarkerSide("Antes", before, beforeMarkers) +
+               MarkerSide("Depois", after, afterMarkers) +
                " Ressalva: durações e cargas diferentes limitam a comparação; " +
                "repita o mesmo cenário pelo mesmo tempo para concluir.";
     }

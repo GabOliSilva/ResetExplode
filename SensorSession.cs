@@ -55,6 +55,16 @@ internal static class SessionMarkerKinds
         _ => "Marcador",
     };
 
+    /// <summary>Token da tela/arquivo para o tipo; desconhecido é geral.</summary>
+    internal static SessionMarkerKind ParseToken(string? token)
+    {
+        foreach (SessionMarkerKind kind in Enum.GetValues<SessionMarkerKind>())
+            if (string.Equals(Token(kind), token?.Trim(),
+                    StringComparison.OrdinalIgnoreCase))
+                return kind;
+        return SessionMarkerKind.Geral;
+    }
+
     internal static SessionMarkerKind Normalize(SessionMarkerKind kind) =>
         Enum.IsDefined(kind) ? kind : SessionMarkerKind.Geral;
 
