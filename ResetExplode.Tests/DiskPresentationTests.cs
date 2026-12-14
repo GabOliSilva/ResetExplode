@@ -77,6 +77,10 @@ public sealed class DiskPresentationTests
     {
         Assert.Equal("RESET-EXPLODE-relatorio-20261213-0805",
             DiskPresentation.ReportFileName(When, Inv));
+        // Calendário não gregoriano não muda o nome do arquivo.
+        Assert.Equal("RESET-EXPLODE-relatorio-20261213-0805",
+            DiskPresentation.ReportFileName(When,
+                System.Globalization.CultureInfo.GetCultureInfo("ar-SA")));
         Assert.Equal("json", DiskPresentation.ReportFormat(".JSON"));
         Assert.Equal("csv", DiskPresentation.ReportFormat(".csv"));
         Assert.Equal("html", DiskPresentation.ReportFormat(".html"));
