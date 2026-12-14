@@ -8,12 +8,21 @@ namespace ResetExplode;
 public partial class MainWindow
 {
     private string? _historyCategory;
+    private int _journalSequence;
+    private Task _journalQueue = Task.CompletedTask;
+    private bool _recoveredChecked;
+
+    private static string JournalPath =>
+        Path.Combine(AppSettings.Folder, "sessao-sensores.diario");
+    private static string RecoveredJournalPath =>
+        Path.Combine(AppSettings.Folder, "sessao-sensores-recuperada.diario");
 
     private void RefreshHistory()
     {
         IReadOnlyList<HistoryEvent> all = History.QuerySafe(take: HistoryStore.MaxEvents);
         IReadOnlyList<HistoryEvent> shown = HistoryPresentation.Filter(all, _historyCategory);
 
+        CheckRecoveredSession();
         ChkThermalAlerts.IsChecked = _settings.ThermalAlertsEnabled;
         ChkBatteryAlerts.IsChecked = _settings.BatteryAlertsEnabled;
         ChkResourceAlerts.IsChecked = _settings.ResourceAlertsEnabled;
@@ -326,7 +335,16 @@ public partial class MainWindow
 
     private void BtnSessionStart_Click(object sender, RoutedEventArgs e)
     {
-        _session.Start(DateTimeOffset.Now);
+        DateTimeOffset now = DateTimeOffset.Now;
+        _session.Start(now);
+        _journalSequence = 0;
+        string id = Guid.NewGuid().ToString("N");
+        EnqueueJournal(() =>
+        {
+            Directory.CreateDirectory(AppSettings.Folder);
+            File.WriteAllText(JournalPath, SessionJournal.StartLine(id, now) + "\n");
+            if (File.Exists(RecoveredJournalPath)) File.Delete(RecoveredJournalPath);
+        });
         UpdateSessionButtons();
         SessionStatus.Text = "Gravando sessão de sensores… use MARCADOR quando algo acontecer.";
         AnnounceTerminal(SessionStatus.Text);
@@ -339,12 +357,24 @@ public partial class MainWindow
             SessionStatus.Text = "Limite de marcadores atingido nesta sessão.";
             return;
         }
+        SessionMarker marker = _session.Markers[^1];
+        EnqueueJournal(() => File.AppendAllText(
+            JournalPath, SessionJournal.MarkerLine(marker) + "\n"));
         UpdateSessionStatus();
     }
 
     private void BtnSessionStop_Click(object sender, RoutedEventArgs e)
     {
         SessionSummary summary = _session.Stop(DateTimeOffset.Now);
+        DateTimeOffset stoppedAt = DateTimeOffset.Now;
+        EnqueueJournal(() =>
+        {
+            if (File.Exists(JournalPath))
+            {
+                File.AppendAllText(JournalPath, SessionJournal.StopLine(stoppedAt) + "\n");
+                File.Delete(JournalPath); // parada limpa: nada a recuperar
+            }
+        });
         UpdateSessionButtons();
         EpisodeAnalysis episode = SessionEpisodeAnalysis.Analyze(_session.Samples);
         SessionStatus.Text = SensorSessionRecorder.Describe(summary) + " " +
@@ -413,6 +443,10 @@ public partial class MainWindow
             BtnSessionStop_Click(this, new RoutedEventArgs());
             return;
         }
+        SensorSample stored = _session.Samples[^1];
+        int sequence = _journalSequence++;
+        EnqueueJournal(() => File.AppendAllText(
+            JournalPath, SessionJournal.SampleLine(sequence, stored) + "\n"));
         if (PageHistory.IsVisible) UpdateSessionStatus();
     }
 
@@ -429,6 +463,74 @@ public partial class MainWindow
         BtnSessionMark.IsEnabled = _session.IsRecording;
         BtnSessionStop.IsEnabled = _session.IsRecording;
         BtnSessionExport.IsEnabled = !_session.IsRecording && _session.Samples.Count > 0;
+    }
+
+    /// <summary>
+    /// Escrita do diário em fila de fundo, em ordem: uma linha por segundo
+    /// não trava a janela, e falha de escrita degrada para a gravação em
+    /// memória (com registro), nunca derruba a sessão.
+    /// </summary>
+    private void EnqueueJournal(Action write)
+    {
+        _journalQueue = _journalQueue.ContinueWith(_ =>
+        {
+            try { write(); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                AppLog.WarnOnce("sessao",
+                    "Falha ao gravar o diário da sessão de sensores; a gravação segue em memória.", ex);
+            }
+        }, TaskScheduler.Default);
+    }
+
+    /// <summary>
+    /// Na primeira abertura do Histórico: diário sem parada limpa é sessão
+    /// interrompida (desligamento/travamento) — recupera para exportar,
+    /// mostra a assinatura do episódio e registra uma única vez (o arquivo
+    /// vira "recuperada" para não registrar de novo a cada abertura).
+    /// </summary>
+    private void CheckRecoveredSession()
+    {
+        if (_recoveredChecked || _session.IsRecording) return;
+        _recoveredChecked = true;
+        try
+        {
+            bool fresh = File.Exists(JournalPath);
+            string path = fresh ? JournalPath : RecoveredJournalPath;
+            if (!File.Exists(path)) return;
+            RecoveredSession? recovered = SessionJournal.Recover(
+                File.ReadLines(path).Take(SessionJournal.MaxLines + 1));
+            if (recovered == null || recovered.Samples.Count == 0 ||
+                (fresh && !recovered.Interrupted))
+            {
+                if (fresh) File.Delete(JournalPath);
+                return;
+            }
+            _session.Restore(recovered.Samples, recovered.Markers, recovered.StartedAt);
+            UpdateSessionButtons();
+            EpisodeAnalysis episode = SessionEpisodeAnalysis.Analyze(recovered.Samples);
+            string text = "Sessão de sensores interrompida recuperada " +
+                $"({recovered.Samples.Count} amostra(s), {recovered.Markers.Count} marcador(es)): " +
+                "o programa ou o PC fechou sem parada limpa. " +
+                SessionEpisodeAnalysis.Describe(episode) +
+                " Use EXPORTAR CSV para guardar os dados.";
+            SessionStatus.Text = text;
+            if (fresh)
+            {
+                File.Move(JournalPath, RecoveredJournalPath, overwrite: true);
+                History.RecordSafe("diagnostico", "Sessão de sensores interrompida recuperada",
+                    text, "aviso",
+                    new Dictionary<string, double>
+                    {
+                        ["amostras"] = recovered.Samples.Count,
+                        ["marcadores"] = recovered.Markers.Count,
+                    });
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            AppLog.Warn("sessao", "Falha ao verificar sessão de sensores interrompida.", ex);
+        }
     }
 
     private void RecommendationAction_Click(object sender, RoutedEventArgs e)
