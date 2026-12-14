@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using Xunit;
 
@@ -97,5 +97,35 @@ public sealed class ExternalProcessTests
             GuardasContencaoTests.RaizPublica(), "ExternalProcess.cs"));
         Assert.Contains("DrainWithCapAsync", fonte);
         Assert.DoesNotContain("await Task.WhenAll(drainOut, drainErr);", fonte);
+    }
+
+    [Fact]
+    public async Task RunAsync_TimeoutInvalidoNaoIniciaProcesso()
+    {
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
+            ExternalProcess.RunAsync(
+                "cmd.exe", "/c echo nao-deve-rodar", TimeSpan.FromSeconds(-2)));
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
+            ExternalProcess.RunAsync(
+                "cmd.exe", "/c echo nao-deve-rodar", TimeSpan.FromDays(60)));
+    }
+
+    [Fact]
+    public async Task RunAsync_CallbackDeLinhaQueLancaNaoMataDreno()
+    {
+        ExternalProcessResult result = await ExternalProcess.RunAsync(
+            "cmd.exe", "/c echo um & echo dois", TimeSpan.FromSeconds(10),
+            onOutputLine: _ => throw new InvalidOperationException("callback"));
+        Assert.Equal(0, result.ExitCode);
+        Assert.Contains("dois", result.Output);
+    }
+
+    [Fact]
+    public void Fonte_EsperaPosKillTemTeto()
+    {
+        string fonte = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "ExternalProcess.cs"));
+        Assert.DoesNotContain(
+            "await process.WaitForExitAsync(CancellationToken.None);", fonte);
     }
 }
