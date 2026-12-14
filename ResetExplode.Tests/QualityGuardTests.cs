@@ -300,4 +300,21 @@ public sealed class QualityGuardTests
             @"await Task\.Run\(\(\) =>\s*\{\s*t\.Write\(turnOn, _settings\);"),
             "aplicar ajuste precisa rodar fora da thread da janela");
     }
+
+    [Fact]
+    public void PararVisivel_DriverEMaker()
+    {
+        // Tokens plugados sem botão eram invisíveis: PARAR aparece só
+        // durante a tarefa e cancela o CTS da aba.
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string xaml = File.ReadAllText(Path.Combine(raiz, "MainWindow.xaml"));
+        Assert.Contains("x:Name=\"BtnDrvStop\"", xaml);
+        Assert.Contains("x:Name=\"BtnMakerStop\"", xaml);
+        string driver = File.ReadAllText(Path.Combine(raiz, "MainWindow.Driver.cs"));
+        Assert.Contains("BtnDrvStop.Visibility = busy", driver);
+        Assert.Contains("_drvCts.Cancel()", driver);
+        string maker = File.ReadAllText(Path.Combine(raiz, "MainWindow.Maker.cs"));
+        Assert.Contains("BtnMakerStop.Visibility = busy", maker);
+        Assert.Contains("_makerCts.Cancel()", maker);
+    }
 }
