@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -110,5 +110,21 @@ public sealed class StressRulesTests
     {
         Assert.Null(StressRules.Validate("90", "85", "1440", true, PtBr).Error);
         Assert.Null(StressRules.Validate("90", "85", "0", true, PtBr).Error);
+    }
+
+    [Fact]
+    public void EffectiveTemp_AtualizacaoFalhouContaComoAusencia()
+    {
+        Assert.Equal(70f, StressRules.EffectiveTemp(70f, refreshFailed: false));
+        Assert.Null(StressRules.EffectiveTemp(70f, refreshFailed: true));
+        Assert.Null(StressRules.EffectiveTemp(null, refreshFailed: false));
+        // Sensor congelado abaixo do limite, com a carência vencida,
+        // aborta como sensor que sumiu.
+        Assert.NotNull(StressRules.StopReason(
+            cpuRunning: true,
+            StressRules.EffectiveTemp(70f, refreshFailed: true), 90,
+            gpuRunning: false, null, 85, 0, false, null,
+            TimeSpan.Zero, TimeSpan.FromMinutes(10),
+            cpuSensorMissingTicks: StressRules.SensorMissingGraceTicks));
     }
 }
