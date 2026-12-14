@@ -70,9 +70,10 @@ public sealed class HistoryStore
         IReadOnlyDictionary<string, double>? metrics = null,
         DateTimeOffset? timestampUtc = null)
     {
+        DateTimeOffset now = DateTimeOffset.UtcNow;
         var item = new HistoryEvent(
             Guid.NewGuid().ToString("N"),
-            (timestampUtc ?? DateTimeOffset.UtcNow).ToUniversalTime(),
+            ClampTimestamp(timestampUtc ?? now, now),
             Normalize(category, Categories, "sistema"),
             CleanSensitiveText(Truncate(title, 120)),
             CleanSensitiveText(Truncate(summary, 500)),
@@ -86,6 +87,20 @@ public sealed class HistoryStore
             SaveLocked();
         }
         return item;
+    }
+
+    /// <summary>
+    /// Instante gravado nunca fica no futuro além da tolerância de
+    /// relógio (5 min, a mesma da importação): com o relógio adiantado,
+    /// evento futuro ocuparia o topo, expulsaria eventos reais no corte
+    /// de 1.000 e ficaria invisível para tendências/recomendações.
+    /// </summary>
+    internal static DateTimeOffset ClampTimestamp(
+        DateTimeOffset timestampUtc, DateTimeOffset nowUtc)
+    {
+        DateTimeOffset timestamp = timestampUtc.ToUniversalTime();
+        DateTimeOffset limit = nowUtc.ToUniversalTime().AddMinutes(5);
+        return timestamp > limit ? nowUtc.ToUniversalTime() : timestamp;
     }
 
     /// <summary>Apaga todos os eventos (arquivo e cópia .bak) a pedido do usuário.</summary>
