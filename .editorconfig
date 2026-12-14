@@ -57,10 +57,9 @@ dotnet_diagnostic.CA1513.severity = error
 dotnet_diagnostic.CA2016.severity = error
 
 # Catraca lote D: comparacao de string sempre explicita (CA1307/CA1310
-# zeradas com Ordinal nos identificadores e textos internos) e caixa
-# sempre com cultura declarada (CA1308/CA1311 ja zeradas).
+# zeradas com Ordinal, incluindo Replace/IndexOf/Contains). CA1308/
+# CA1311 ficam fora: ToLowerInvariant de chave/host/GUID e normalizacao
+# deliberada, nao exibicao.
 [*.cs]
 dotnet_diagnostic.CA1307.severity = error
 dotnet_diagnostic.CA1310.severity = error
-dotnet_diagnostic.CA1308.severity = error
-dotnet_diagnostic.CA1311.severity = error
