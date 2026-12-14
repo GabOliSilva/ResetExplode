@@ -99,8 +99,10 @@ internal static class DiskPresentation
         ((ex as AggregateException)?.InnerException ?? ex).Message;
 
     /// <summary>Nome sugerido do arquivo de relatório exportado.</summary>
+    // Nome de arquivo sempre gregoriano/invariante: cultura com outro
+    // calendário (ex.: ar-SA) quebraria ordenação e identificação.
     internal static string ReportFileName(DateTime when, CultureInfo culture) =>
-        $"RESET-EXPLODE-relatorio-{when.ToString("yyyyMMdd-HHmm", culture)}";
+        $"RESET-EXPLODE-relatorio-{when.ToString("yyyyMMdd-HHmm", CultureInfo.InvariantCulture)}";
 
     /// <summary>Formato do relatório pela extensão: "json", "csv" ou "html".</summary>
     internal static string ReportFormat(string? extension) =>

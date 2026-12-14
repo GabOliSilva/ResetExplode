@@ -1,4 +1,5 @@
-﻿using System.Diagnostics;
+﻿using System.Globalization;
+using System.Diagnostics;
 using System.IO;
 using System.Text;
 using System.Xml.Linq;
@@ -215,7 +216,7 @@ public static class MakerDrivers
         if (!IsPublishedName(p.PublishedName))
             return "Nome de pacote inesperado no registro do Windows; nada foi removido.";
         string dir = Path.Combine(BackupFolder,
-            $"{DateTime.Now:yyyyMMdd-HHmmss}-{SafeFolderSegment(Path.GetFileNameWithoutExtension(p.OriginalName))}-{SafeFolderSegment(p.Version)}");
+            $"{DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture)}-{SafeFolderSegment(Path.GetFileNameWithoutExtension(p.OriginalName))}-{SafeFolderSegment(p.Version)}");
         Directory.CreateDirectory(dir);
         var (ce, oe) = await RunAsync("pnputil.exe", $"/export-driver {p.PublishedName} \"{dir}\"", ct);
         if (ce != 0) return $"Backup falhou, nada foi removido: {LastLine(oe)}";
