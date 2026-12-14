@@ -534,40 +534,53 @@ public static class DriverManager
     private static dynamic NewCom(string progId)
         => Activator.CreateInstance(Type.GetTypeFromProgID(progId) ?? throw new InvalidOperationException("Serviço do Windows Update indisponível."))!;
 
-    public static Task<List<WuDriver>> SearchWindowsUpdateAsync() => Task.Run(() =>
+    // As chamadas COM do Windows Update são síncronas e não param no
+    // meio: o cancelamento vale entre as etapas (antes de buscar,
+    // entre baixar e instalar), que é onde fechar a janela não pode
+    // disparar a fase seguinte.
+    public static Task<List<WuDriver>> SearchWindowsUpdateAsync(CancellationToken ct) => Task.Run(() =>
     {
+        ct.ThrowIfCancellationRequested();
         var list = new List<WuDriver>();
         dynamic session = NewCom("Microsoft.Update.Session");
         dynamic searcher = session.CreateUpdateSearcher();
         dynamic result = searcher.Search("IsInstalled=0 and Type='Driver' and IsHidden=0");
+        ct.ThrowIfCancellationRequested();
         foreach (dynamic u in result.Updates)
             list.Add(new WuDriver { Title = (string)u.Title, SizeBytes = (long)Convert.ToInt64(u.MaxDownloadSize), Update = u });
         return list;
-    });
+    }, ct);
 
-    public static Task<string> InstallWindowsUpdateAsync(List<WuDriver> items, Action<string> progress) => Task.Run(() =>
+    public static Task<string> InstallWindowsUpdateAsync(
+        List<WuDriver> items, Action<string, double> progress, CancellationToken ct) => Task.Run(() =>
     {
+        ct.ThrowIfCancellationRequested();
         dynamic session = NewCom("Microsoft.Update.Session");
         dynamic coll = NewCom("Microsoft.Update.UpdateColl");
         foreach (var d in items)
         {
+            ct.ThrowIfCancellationRequested();
             dynamic u = d.Update!;
             try { u.AcceptEula(); }
             catch (Exception ex) { AppLog.Warn("drivers", "Falha ao aceitar a licença de um driver do Windows Update.", ex); }
             coll.Add(u);
         }
-        progress("Baixando drivers do Windows Update…");
+        ct.ThrowIfCancellationRequested();
+        progress("Baixando drivers do Windows Update…", 0.4);
         dynamic dl = session.CreateUpdateDownloader();
         dl.Updates = coll;
         dl.Download();
-        progress("Instalando…");
+        // Ponto principal: cancelar/fechar durante o download não
+        // instala nada depois.
+        ct.ThrowIfCancellationRequested();
+        progress("Instalando drivers do Windows Update…", 0.8);
         dynamic inst = session.CreateUpdateInstaller();
         inst.Updates = coll;
         dynamic res = inst.Install();
         int code = (int)res.ResultCode; // 2 = sucesso, 3 = sucesso com erros
         bool reboot = (bool)res.RebootRequired;
         return FormatWuResult(code, reboot);
-    });
+    }, ct);
 
     // ------------------------------------------------------------------ Backup
 
