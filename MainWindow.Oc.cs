@@ -36,7 +36,8 @@ public partial class MainWindow
                 string? text = lastRun == null ? null
                     : ExperimentOutcomeEvaluator.Evaluate(lastRun, events, now).Text;
                 string context = ShutdownContext.Describe(
-                    ShutdownContext.Analyze(events, now));
+                    ShutdownContext.Analyze(events, now),
+                    PowerAudit.Read());
                 return (found, pat, text, context);
             });
             GuidedDiagnosisList.ItemsSource = findings;
@@ -71,6 +72,34 @@ public partial class MainWindow
         {
             _diagnosisRunning = false;
             EnableRestoringFocus(BtnGuidedDiagnosis);
+        }
+    }
+
+    private bool _powerAuditBusy;
+
+    private async void BtnPowerAudit_Click(object sender, RoutedEventArgs e)
+    {
+        if (_powerAuditBusy) return;
+        _powerAuditBusy = true;
+        DisableKeepingFocus(BtnPowerAudit);
+        try
+        {
+            string text = await Task.Run(
+                () => PowerAudit.DescribeText(PowerAudit.Read()));
+            GuidedDiagnosisSummary.Text = text;
+            AnnounceTerminal("Auditoria de energia concluída, somente leitura.");
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("energia", "Falha na auditoria de energia.", ex);
+            GuidedDiagnosisSummary.Text =
+                "Não foi possível auditar a energia agora; nada foi alterado.";
+            AnnounceTerminal(GuidedDiagnosisSummary.Text);
+        }
+        finally
+        {
+            _powerAuditBusy = false;
+            EnableRestoringFocus(BtnPowerAudit);
         }
     }
 
