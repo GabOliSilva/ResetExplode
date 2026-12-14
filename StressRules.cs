@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 
 namespace ResetExplode;
 
@@ -40,6 +40,14 @@ internal static class StressRules
     /// <summary>Segundos sem leitura de um sensor que existia no início
     /// antes de abortar: supervisão perdida não é teste seguro.</summary>
     internal const int SensorMissingGraceTicks = 5;
+
+    /// <summary>
+    /// Leitura que a supervisão pode usar: se a atualização dos sensores
+    /// falhou, o valor guardado é velho e conta como ausência — sensor
+    /// congelado abaixo do limite não pode segurar o teste para sempre.
+    /// </summary>
+    internal static float? EffectiveTemp(float? temp, bool refreshFailed) =>
+        refreshFailed ? null : temp;
 
     internal static string? StopReason(bool cpuRunning, float? cpuTemp, double cpuLimit,
                                        bool gpuRunning, float? gpuTemp, double gpuLimit,

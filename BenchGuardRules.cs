@@ -24,6 +24,15 @@ internal static class BenchGuardRules
         : otherBenchRunning || stressRunning ? BenchStartDecision.Blocked
         : BenchStartDecision.Start;
 
+    /// <summary>
+    /// O stress também não começa por cima de benchmark, OC ou rede: a
+    /// supervisão térmica pausa durante a cena de GPU e a medição do
+    /// outro teste seria contaminada. O inverso já era bloqueado.
+    /// </summary>
+    internal static bool StressStartBlocked(
+        bool anyBenchRunning, bool ocRunning, bool netRunning) =>
+        anyBenchRunning || ocRunning || netRunning;
+
     /// <summary>Há algum teste pesado rodando que impeça começar outro?</summary>
     internal static bool IsBlocked(bool anyBenchRunning, bool stressRunning) =>
         anyBenchRunning || stressRunning;
