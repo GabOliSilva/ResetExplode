@@ -29,7 +29,10 @@ public sealed class Tweak : INotifyPropertyChanged
     public string Status { get => _status; set { _status = value; Changed(nameof(Status)); } }
     public string Badge => string.Join(" · ", new[] { NeedsAdmin ? "REQUER ADMINISTRADOR" : "", NeedsRestart ? "REQUER REINICIAR" : "" }.Where(p => p.Length > 0));
 
-    public void Refresh() => IsOn = Read() ?? false;
+    public void Refresh() => IsOn = ReadState();
+
+    /// <summary>Lê o estado sem tocar na UI (a leitura do plano de energia chama powercfg).</summary>
+    internal bool ReadState() => Read() ?? false;
 
     private void Changed(string p) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(p));
     public event PropertyChangedEventHandler? PropertyChanged;

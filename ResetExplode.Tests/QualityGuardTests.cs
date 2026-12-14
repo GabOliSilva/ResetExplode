@@ -18,7 +18,7 @@ public sealed class QualityGuardTests
     {
         foreach (string file in Fontes())
             foreach (string line in File.ReadLines(file))
-                if (line.Contains("async void"))
+                if (line.Contains("async void", StringComparison.Ordinal))
                     Assert.Contains("object sender", line);
     }
 
@@ -283,5 +283,21 @@ public sealed class QualityGuardTests
         Assert.Contains("/scan-devices\", CancellationToken.None", drivers);
         Assert.Contains("/delete-driver {p.PublishedName} /uninstall /force\", CancellationToken.None", drivers);
         Assert.Contains("await src.CopyToAsync(dst, ct)", drivers);
+    }
+
+    [Fact]
+    public void AjusteDeEnergia_NaoCongelaAJanela()
+    {
+        // powercfg síncrono na thread da UI congelava a janela por até
+        // ~15 s ao aplicar/restaurar/ler o plano de energia.
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string janela = File.ReadAllText(Path.Combine(raiz, "MainWindow.xaml.cs"));
+        Assert.Contains("private async void Tweak_Click", janela);
+        Assert.Contains("t.Write(turnOn, _settings);", janela);
+        Assert.Contains("private async Task InitOptimizeAsync()", janela);
+        Assert.Contains("await Task.Run(() => WindowsTweaks.RestoreAll(_tweaks, _settings))", janela);
+        Assert.True(Regex.IsMatch(janela,
+            @"await Task\.Run\(\(\) =>\s*\{\s*t\.Write\(turnOn, _settings\);"),
+            "aplicar ajuste precisa rodar fora da thread da janela");
     }
 }
