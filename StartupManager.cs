@@ -185,13 +185,13 @@ public static class StartupManager
         string userStartupFolder, string commonStartupFolder)
     {
         if (b == null || string.IsNullOrWhiteSpace(b.Name) ||
-            b.Name.Length > 255 || b.Name.Contains('\0')) return false;
+            b.Name.Length > 255 || b.Name.Contains('\0', StringComparison.Ordinal)) return false;
         if (b.Kind is "Run" or "Run32")
         {
             if (b.Kind == "Run32" && !b.Machine) return false;
             return b.Backup == null && b.Original == null &&
                 !string.IsNullOrWhiteSpace(b.Command) &&
-                b.Command.Length <= 4096 && !b.Command.Contains('\0');
+                b.Command.Length <= 4096 && !b.Command.Contains('\0', StringComparison.Ordinal);
         }
         if (b.Kind != "Folder" || b.Command != null ||
             string.IsNullOrEmpty(b.Backup) || string.IsNullOrEmpty(b.Original))
