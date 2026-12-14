@@ -1,4 +1,4 @@
-namespace ResetExplode;
+﻿namespace ResetExplode;
 
 /// <summary>
 /// Apresentação pura da aba RESET MAKER: textos de status, confirmações e
@@ -67,7 +67,7 @@ internal static class MakerPresentation
     /// </summary>
     internal static string BundledSummary(IEnumerable<string?>? results) =>
         results == null ? "" : string.Join(" ", results
-            .Where(r => !string.IsNullOrWhiteSpace(r) && !r!.Contains("não está incluído"))
+            .Where(r => !string.IsNullOrWhiteSpace(r) && !r!.Contains("não está incluído", StringComparison.Ordinal))
             .Select(r => r!.Trim()));
 
     /// <summary>Confirmação de remoção de um pacote de driver do Windows.</summary>
