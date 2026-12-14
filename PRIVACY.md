@@ -22,7 +22,9 @@ apenas para o serviço daquela ação.
 
 Como qualquer conexão, esses serviços enxergam o seu endereço IP ao
 responder — é assim que a internet funciona. O programa não adiciona
-identificadores próprios a essas consultas.
+identificador seu a essas consultas; nas consultas de driver/SDK ele se
+identifica só como aplicativo (User-Agent `ResetExplode`), sem dado da
+máquina nem dado pessoal.
 
 ## Dados que ficam no seu PC
 
@@ -52,9 +54,10 @@ Fora dessa pasta, só o que você pedir explicitamente:
 
 - **Backup de drivers** — exportado para `Documentos\ResetExplode-Drivers`
   (pasta com data/hora), para você guardar ou apagar quando quiser.
-- **Benchmarks** — arquivos temporários de medição: `ResetExplodeBench` na
-  unidade escolhida para o teste de disco e no `%TEMP%` para o teste de
-  memória; são apagados ao fim do teste. Downloads temporários de driver/SDK
+- **Benchmarks** — arquivos temporários de medição: pasta
+  `ResetExplodeBench-<identificador aleatório>` na unidade escolhida para
+  o teste de disco e no `%TEMP%` para o teste de memória; são apagados ao
+  fim do teste. Downloads temporários de driver/SDK
   também usam pastas `ResetExplode-*` no `%TEMP%` durante a instalação.
 - **Exportações** — relatório, histórico, preferências, CSV da sessão de
   gargalo, CSV da sessão de sensores e resumo `--resumo-historico`
@@ -83,6 +86,16 @@ do próprio recurso:
 - **Arduino** — a limpeza de índices do Maker apaga arquivos em
   `%LocalAppData%\Arduino15` (índices baixados pelo Arduino IDE, que ele
   baixa de novo quando precisar).
+- **Drivers e programas instalados/removidos** — instalar ou remover
+  driver de GPU, driver pelo Windows Update, driver serial embutido ou
+  pacote de driver (via `pnputil` do Windows), e instalar aplicativos,
+  PawnIO ou Arduino IDE pelo winget, altera o Windows como qualquer
+  instalador; desfazer é pelo Gerenciador de Dispositivos/winget ou pelo
+  botão de restaurar do próprio recurso, quando houver.
+- **Jogo e otimização** — enquanto joga com o perfil, o plano de energia
+  pode trocar para Alto desempenho (e volta depois); programas
+  auxiliares escolhidos por você são abertos e, se marcado, fechados ao
+  sair do jogo; a otimização pode fechar programas que você confirmar.
 
 ## Relatório exportado
 
