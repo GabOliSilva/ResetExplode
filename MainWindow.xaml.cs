@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -864,11 +864,12 @@ public partial class MainWindow : Window
 
         if (PageBottleneck.IsVisible || _bnSession != null)
         {
-            BnLiveTitle.Text = BottleneckAnalyzer.Title(lim);
-            BnLiveAdvice.Text = BottleneckAnalyzer.Advice(lim);
+            var (liveTitle, liveAdvice) = BottleneckPresentation.LiveVerdict(frames != null, lim);
+            BnLiveTitle.Text = liveTitle;
+            BnLiveAdvice.Text = liveAdvice;
             BnLiveGame.Text = BottleneckPresentation.LiveGameText(
                 frames?.ProcessName, frames?.Fps, frames?.Low1Fps, CultureInfo.CurrentCulture);
-            bool alert = BottleneckPresentation.IsAlert(lim);
+            bool alert = frames != null && BottleneckPresentation.IsAlert(lim);
             BnLiveCard.Background = alert ? Fg : Card;
             BnLiveTitle.Foreground = alert ? Ink : Fg;
             BnLiveLabel.Foreground = BnLiveGame.Foreground = BnLiveAdvice.Foreground = alert ? Ink : Muted;
@@ -920,12 +921,14 @@ public partial class MainWindow : Window
             DateTime.Now, sess.Count, CultureInfo.CurrentCulture);
 
         var main = sess.Main ?? Limiter.Capped;
-        BnResultTitle.Text = BottleneckPresentation.ResultTitle(main);
+        var (resultTitle, resultAdvice) =
+            BottleneckPresentation.SessionVerdict(sess.AvgFps != null, main);
+        BnResultTitle.Text = resultTitle;
         BnResultSummary.Text = BottleneckPresentation.SessionSummary(
             sess.AvgFps, sess.Avg(x => x.GpuLoad), sess.Avg(x => x.CpuTotal),
             sess.Avg(x => x.CpuMaxCore), sess.Max(x => x.VramPct), sess.Max(x => x.GpuTemp));
         BnDistribution.ItemsSource = BottleneckPresentation.DistributionMeters(sess.Distribution());
-        BnResultAdvice.Text = BottleneckAnalyzer.Advice(main);
+        BnResultAdvice.Text = resultAdvice;
         BnResult.Visibility = Visibility.Visible;
         _lastBnSession = sess;
         var history = SessionExport.Build(sess, CultureInfo.CurrentCulture);
