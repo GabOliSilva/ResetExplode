@@ -29,7 +29,7 @@ internal static class ExternalProcess
     internal static string ResolveSystemTool(string fileName, string? systemDirectory = null)
     {
         if (Path.IsPathFullyQualified(fileName)) return fileName;
-        if (fileName.Contains('\\') || fileName.Contains('/'))
+        if (fileName.Contains('\\', StringComparison.Ordinal) || fileName.Contains('/', StringComparison.Ordinal))
             throw new InvalidOperationException(
                 $"Ferramenta sem caminho absoluto recusada: {fileName}.");
         string system32 = systemDirectory ?? Environment.SystemDirectory;
