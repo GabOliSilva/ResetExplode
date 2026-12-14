@@ -70,9 +70,11 @@
   EventLog 6008, WHEA e falhas de driver de vídeo) e lista indícios
   ordenados — sem afirmar causa — para orientar a investigação de PC que
   desliga ou trava sozinho, incluindo o padrão temporal (rajada em 24 h,
-  aceleração e corte logo após ligar) e o contexto do episódio (idade,
-  menor intervalo, suspensões interrompidas e erros próximos ao
-  registro, sem afirmar causa). O botão AUDITAR ENERGIA fotografa, só
+  aceleração, corte logo após ligar e logo após acordar de suspensão),
+  suspensão sem despertar, suspensão interrompida como indício próprio,
+  desligamento limpo, salto de relógio (o de sincronização após acordar
+  não acusa) e o contexto do episódio (idade, menor intervalo e erros
+  próximos ao registro, sem afirmar causa). O botão AUDITAR ENERGIA fotografa, só
   lendo, plano, Inicialização Rápida, timeouts, timers de despertar,
   USB, PCIe e estado do processador antes de mudar uma variável. Abaixo dele, o **checklist
   experimental de energia** registra um passo por vez (backup,
