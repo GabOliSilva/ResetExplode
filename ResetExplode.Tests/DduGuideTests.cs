@@ -107,6 +107,33 @@ public sealed class DduGuideTests
     }
 
     [Fact]
+    public void UrlOficial_ExataNaoQualquerHttps()
+    {
+        Assert.True(DduGuide.IsOfficialUrl(DduGuide.OfficialPage));
+        Assert.True(DduGuide.IsOfficialUrl(DduGuide.OfficialGuide));
+        Assert.False(DduGuide.IsOfficialUrl("https://www.wagnardsoft.com/outra"));
+        Assert.False(DduGuide.IsOfficialUrl("https://exemplo.com/display-driver-uninstaller-ddu"));
+        Assert.False(DduGuide.IsOfficialUrl(null));
+    }
+
+    [Fact]
+    public void AssinanteExibido_SoCnOSemControle()
+    {
+        Assert.Equal("CN=Wagnardsoft, O=Wagnardsoft",
+            DduGuide.SignerDisplay("CN=Wagnardsoft, O=Wagnardsoft, L=Cidade, OU=Teste"));
+        Assert.Equal("", DduGuide.SignerDisplay("L=Cidade"));
+        Assert.DoesNotContain("\u202E",
+            DduGuide.SignerDisplay("CN=Teste\u202Eevil"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Fabricantes_ListaFechada()
+    {
+        Assert.Contains("Wagnardsoft", DduGuide.Publishers);
+        Assert.DoesNotContain("", DduGuide.Publishers);
+    }
+
+    [Fact]
     public void Textos_DizemQueNaoVemEmbutidoNemBaixa()
     {
         Assert.Contains("não vem", DduGuide.NotOurs, StringComparison.Ordinal);
