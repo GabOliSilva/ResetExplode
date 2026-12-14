@@ -38,19 +38,20 @@ public static class OcCheck
 
     /// <summary>
     /// Consulta XPath dos eventos do diagnóstico guiado: Kernel-Power 41
-    /// (corte/tela azul), EventLog 6008 (desligamento inesperado), WER
+    /// (corte/tela azul), EventLog 6008 (desligamento inesperado) e 6005
+    /// (ligou/acordou, para o padrão temporal), WER
     /// 1001 (tela azul), WHEA e reinícios do driver de vídeo desde o
     /// instante informado.
     /// </summary>
     internal static string ShutdownQuery(DateTime since) =>
-        $"*[System[((Provider[@Name='Microsoft-Windows-Kernel-Power'] and EventID=41) or (Provider[@Name='EventLog'] and EventID=6008) or (Provider[@Name='Microsoft-Windows-WER-SystemErrorReporting'] and EventID=1001) or Provider[@Name='Microsoft-Windows-WHEA-Logger'] or (Provider[@Name='Display'] and EventID=4101) or (Provider[@Name='nvlddmkm'] and (EventID=13 or EventID=153)) or Provider[@Name='amdkmdag']) and TimeCreated[@SystemTime>='{since.ToUniversalTime():o}']]]";
+        $"*[System[((Provider[@Name='Microsoft-Windows-Kernel-Power'] and EventID=41) or (Provider[@Name='EventLog'] and (EventID=6008 or EventID=6005)) or (Provider[@Name='Microsoft-Windows-WER-SystemErrorReporting'] and EventID=1001) or Provider[@Name='Microsoft-Windows-WHEA-Logger'] or (Provider[@Name='Display'] and EventID=4101) or (Provider[@Name='nvlddmkm'] and (EventID=13 or EventID=153)) or Provider[@Name='amdkmdag']) and TimeCreated[@SystemTime>='{since.ToUniversalTime():o}']]]";
 
     /// <summary>
     /// Lê os eventos de desligamento/tela azul para o diagnóstico guiado.
     /// Somente leitura; falha de leitura vira lista vazia com aviso no log,
     /// nunca exceção para a tela.
     /// </summary>
-    internal static List<WindowsEventSample> ShutdownEvents(DateTime since, int max = 200)
+    internal static List<WindowsEventSample> ShutdownEvents(DateTime since, int max = 400)
     {
         var result = new List<WindowsEventSample>();
         try
