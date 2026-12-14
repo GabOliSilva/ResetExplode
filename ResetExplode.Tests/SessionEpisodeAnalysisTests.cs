@@ -91,4 +91,36 @@ public sealed class SessionEpisodeAnalysisTests
         Assert.DoesNotContain(analysis.Hints, h => h.Contains("ventoinha da GPU"));
         Assert.DoesNotContain(analysis.Hints, h => h.Contains("RAM acima"));
     }
+
+    [Fact]
+    public void SaltoAntigoSemSaltoNoFim_NaoViraIndicioDeEnergia()
+    {
+        // Salto de potência no início, carga alta estável no fim.
+        var samples = Series(600, i => i < 60 ? (45, 10, 30) : (58, 99, 150));
+        EpisodeAnalysis analysis = SessionEpisodeAnalysis.Analyze(samples);
+        Assert.DoesNotContain(analysis.Hints, h => h.Contains("entrega de energia"));
+    }
+
+    [Fact]
+    public void VentoinhaDaPlacaQueGiravaEParou_ViraIndicio()
+    {
+        var samples = new List<SensorSample>();
+        for (int i = 0; i < 600; i++)
+            samples.Add(new SensorSample(T0.AddSeconds(i), 55, 60, 30, 50, 40, 100,
+                BoardFan1Rpm: i < 300 ? 1800 : 0, RamLoadPct: 50));
+        EpisodeAnalysis analysis = SessionEpisodeAnalysis.Analyze(samples);
+        Assert.Contains(analysis.Hints, h => h.Contains("que girava ficou a 0 rpm"));
+    }
+
+    [Fact]
+    public void HeaderVazio_NaoViraVentoinhaMorta()
+    {
+        var samples = new List<SensorSample>();
+        for (int i = 0; i < 300; i++)
+            samples.Add(new SensorSample(T0.AddSeconds(i), 55, 60, 30, 50, 40, 100,
+                BoardFan1Rpm: 2000, BoardFan2Rpm: 0, RamLoadPct: 50));
+        EpisodeAnalysis analysis = SessionEpisodeAnalysis.Analyze(samples);
+        Assert.DoesNotContain(analysis.Hints, h => h.Contains("que girava ficou"));
+        Assert.Contains(analysis.Hints, h => h.Contains("header vazio"));
+    }
 }
