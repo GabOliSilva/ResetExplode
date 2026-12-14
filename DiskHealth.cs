@@ -67,7 +67,7 @@ public static class DiskHealth
                 raws[idx] = new Raw
                 {
                     Index = idx,
-                    Model = d["Model"]?.ToString()?.Trim() ?? $"Disco {idx}",
+                    Model = ModelOrFallback(d["Model"]?.ToString(), idx),
                     Serial = d["SerialNumber"]?.ToString()?.Trim() ?? "",
                     Firmware = d["FirmwareRevision"]?.ToString()?.Trim() ?? "",
                     Bus = pnp.StartsWith("USBSTOR", StringComparison.OrdinalIgnoreCase) ? "USB" : (d["InterfaceType"]?.ToString() ?? ""),
@@ -102,9 +102,9 @@ public static class DiskHealth
                     string devId = c["DeviceId"]?.ToString() ?? "";
                     if (!idByDeviceId.TryGetValue(devId, out int idx)) continue;
                     var r = raws[idx];
-                    r.Temp = Num(c["Temperature"]);
-                    r.TempMax = Num(c["TemperatureMax"]);
-                    r.Wear = Num(c["Wear"]);
+                    r.Temp = Num(c["Temperature"], 1, 130);
+                    r.TempMax = Num(c["TemperatureMax"], 1, 130);
+                    r.Wear = Num(c["Wear"], 0, 100);
                     r.PowerOnHours = (long?)Num(c["PowerOnHours"]);
                     r.ReadErr = (long?)Num(c["ReadErrorsTotal"]);
                     r.WriteErr = (long?)Num(c["WriteErrorsTotal"]);
@@ -139,17 +139,17 @@ public static class DiskHealth
             var list = sensors.Where(x => x.HardwareType == HardwareType.Storage).ToList();
             foreach (var r in raws.Values)
             {
-                var mine = list.Where(x => x.Hardware.Contains(r.Model, StringComparison.OrdinalIgnoreCase) ||
-                                           r.Model.Contains(x.Hardware, StringComparison.OrdinalIgnoreCase)).ToList();
+                var mine = list.Where(x => ModelMatches(r.Model, x.Hardware)).ToList();
                 if (mine.Count == 0) continue;
                 if (r.Temp == null)
-                    r.Temp = mine.FirstOrDefault(x => x.Type == SensorType.Temperature && x.RawValue is > 0)?.RawValue;
+                    r.Temp = mine.FirstOrDefault(x => x.Type == SensorType.Temperature &&
+                        x.RawValue is > 0 and <= 130)?.RawValue;
                 if (r.Wear == null)
                 {
                     var used = mine.FirstOrDefault(x => x.Name.Contains("Percentage Used", StringComparison.OrdinalIgnoreCase))?.RawValue;
                     var left = mine.FirstOrDefault(x => x.Name.Contains("Remaining Life", StringComparison.OrdinalIgnoreCase))?.RawValue;
-                    if (used != null) r.Wear = used;
-                    else if (left != null) r.Wear = 100 - left;
+                    if (used is >= 0 and <= 100) r.Wear = used;
+                    else if (left is >= 0 and <= 100) r.Wear = 100 - left;
                 }
                 r.WrittenGb = mine.FirstOrDefault(x => x.Name.Contains("Data Written", StringComparison.OrdinalIgnoreCase) ||
                                                        x.Name.Contains("Host Writes", StringComparison.OrdinalIgnoreCase))?.RawValue;
@@ -161,16 +161,43 @@ public static class DiskHealth
         return raws.Values.OrderBy(r => r.Index).Select(ToCard).ToList();
     }
 
-    internal static double? Num(object? v)
+    internal static double? Num(object? v) => Num(v, 0, 1e12);
+
+    /// <summary>
+    /// Número do driver dentro da faixa do campo: sentinela de contador
+    /// não suportado (255 °C, 255% de desgaste) e NaN viram ausência,
+    /// nunca falso alarme crítico.
+    /// </summary>
+    internal static double? Num(object? v, double min, double max)
     {
         if (v == null) return null;
         try
         {
             double d = Convert.ToDouble(v, CultureInfo.InvariantCulture);
             // 0xFFFF.. / valores gigantes = "não suportado" em vários drivers
-            return d < 0 || d > 1e12 ? null : d;
+            return double.IsFinite(d) && d >= min && d <= max ? d : null;
         }
         catch { return null; }
+    }
+
+    internal static string ModelOrFallback(string? model, int index)
+    {
+        string clean = (model ?? "").Trim();
+        return clean.Length > 0 ? clean : $"Disco {index}";
+    }
+
+    /// <summary>
+    /// Casamento disco × sensor pelo modelo: texto vazio/curto não casa
+    /// (Contains("") é sempre verdadeiro e o disco herdaria o sensor de
+    /// qualquer outro armazenamento).
+    /// </summary>
+    internal static bool ModelMatches(string? model, string? hardware)
+    {
+        string m = (model ?? "").Trim();
+        string h = (hardware ?? "").Trim();
+        if (m.Length < 3 || h.Length < 3) return false;
+        return h.Contains(m, StringComparison.OrdinalIgnoreCase) ||
+               m.Contains(h, StringComparison.OrdinalIgnoreCase);
     }
 
     private static DiskHealthCard ErrorCard(string msg) => new()
