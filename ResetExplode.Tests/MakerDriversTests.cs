@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -113,5 +113,27 @@ public sealed class MakerDriversTests
             OriginalName = "ch341ser.inf", PublishedName = "oem12.inf", Date = "01/01/2024", InUse = true,
         };
         Assert.Equal("ch341ser.inf → oem12.inf · 01/01/2024 · EM USO", package.Detail);
+    }
+
+    [Fact]
+    public async Task CanceladoAntes_NaoRodaPnputilNemCriaBackup()
+    {
+        // Token já cancelado: cada fluxo para na primeira checagem, sem
+        // processo externo e sem pasta de backup criada.
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+        var chip = MakerDrivers.Chips[0];
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => MakerDrivers.ReinstallAsync(Device(28), cts.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => MakerDrivers.RemovePackageAsync(
+                new SerialDriverPackage { Chip = chip }, cts.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => MakerDrivers.InstallBundledAsync(chip, cts.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => MakerDrivers.RestoreBackupsAsync(cts.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => MakerDrivers.DriverPackagesAsync(
+                Array.Empty<SerialDeviceRow>(), cts.Token));
     }
 }

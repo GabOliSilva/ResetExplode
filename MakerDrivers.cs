@@ -142,19 +142,24 @@ public static class MakerDrivers
     }
 
     /// <summary>Remove o dispositivo e pede ao Windows para detectar de novo: ele reinstala com o melhor driver disponível.</summary>
-    public static async Task<string> ReinstallAsync(UsbDevice d)
+    public static async Task<string> ReinstallAsync(UsbDevice d, CancellationToken ct)
     {
-        var (c1, o1) = await RunAsync("pnputil.exe", $"/remove-device \"{d.InstanceId}\"");
-        await Task.Delay(800);
-        var (_, _) = await RunAsync("pnputil.exe", "/scan-devices");
+        ct.ThrowIfCancellationRequested();
+        // Etapa destrutiva não é morta no meio: matar o pnputil entre
+        // remover e redetectar deixaria a placa sumida. Cancelar vale
+        // antes de começar (acima) e nas etapas seguintes do fluxo.
+        var (c1, o1) = await RunAsync("pnputil.exe", $"/remove-device \"{d.InstanceId}\"", CancellationToken.None);
+        await Task.Delay(800, CancellationToken.None);
+        await RunAsync("pnputil.exe", "/scan-devices", CancellationToken.None);
         return c1 == 0 ? "Reinstalado: o Windows detectou o dispositivo de novo." : $"pnputil não conseguiu remover: {LastLine(o1)}";
     }
 
     // ------------------------------------------------------------------ pacotes no driver store
 
-    public static async Task<List<SerialDriverPackage>> DriverPackagesAsync(IEnumerable<SerialDeviceRow> connected)
+    public static async Task<List<SerialDriverPackage>> DriverPackagesAsync(IEnumerable<SerialDeviceRow> connected, CancellationToken ct)
     {
-        var (code, xml) = await RunAsync("pnputil.exe", "/enum-drivers /format xml");
+        ct.ThrowIfCancellationRequested();
+        var (code, xml) = await RunAsync("pnputil.exe", "/enum-drivers /format xml", ct);
         var list = new List<SerialDriverPackage>();
         if (code != 0 || !xml.TrimStart().StartsWith('<')) return list; // Windows sem /format xml (10 antigo): só não lista
         var used = new HashSet<string>(connected.Select(r => r.Inf ?? ""), StringComparer.OrdinalIgnoreCase);
@@ -176,23 +181,29 @@ public static class MakerDrivers
     }
 
     /// <summary>Exporta o pacote para a pasta de backup e o remove do Windows (desinstalando dos dispositivos que o usam).</summary>
-    public static async Task<string> RemovePackageAsync(SerialDriverPackage p)
+    public static async Task<string> RemovePackageAsync(SerialDriverPackage p, CancellationToken ct)
     {
+        ct.ThrowIfCancellationRequested();
         string dir = Path.Combine(BackupFolder, $"{DateTime.Now:yyyyMMdd-HHmmss}-{Path.GetFileNameWithoutExtension(p.OriginalName)}-{p.Version}");
         Directory.CreateDirectory(dir);
-        var (ce, oe) = await RunAsync("pnputil.exe", $"/export-driver {p.PublishedName} \"{dir}\"");
+        var (ce, oe) = await RunAsync("pnputil.exe", $"/export-driver {p.PublishedName} \"{dir}\"", ct);
         if (ce != 0) return $"Backup falhou, nada foi removido: {LastLine(oe)}";
-        var (cd, od) = await RunAsync("pnputil.exe", $"/delete-driver {p.PublishedName} /uninstall /force");
-        await RunAsync("pnputil.exe", "/scan-devices");
+        // Cancelar entre o backup e a remoção é limpo: nada foi tirado.
+        // A remoção em si não é morta no meio (driver store parcial);
+        // ela e a redetecção terminam, o cancelamento vale depois.
+        ct.ThrowIfCancellationRequested();
+        var (cd, od) = await RunAsync("pnputil.exe", $"/delete-driver {p.PublishedName} /uninstall /force", CancellationToken.None);
+        await RunAsync("pnputil.exe", "/scan-devices", CancellationToken.None);
         return cd == 0 ? $"{p.Title} removido (backup em {dir})." : $"Não foi possível remover: {LastLine(od)}";
     }
 
     public static bool HasBackups => Directory.Exists(BackupFolder) && Directory.EnumerateFiles(BackupFolder, "*.inf", SearchOption.AllDirectories).Any();
 
     /// <summary>Devolve ao Windows todos os drivers removidos por aqui.</summary>
-    public static async Task<string> RestoreBackupsAsync()
+    public static async Task<string> RestoreBackupsAsync(CancellationToken ct)
     {
-        var (c, o) = await RunAsync("pnputil.exe", $"/add-driver \"{Path.Combine(BackupFolder, "*.inf")}\" /subdirs /install");
+        ct.ThrowIfCancellationRequested();
+        var (c, o) = await RunAsync("pnputil.exe", $"/add-driver \"{Path.Combine(BackupFolder, "*.inf")}\" /subdirs /install", CancellationToken.None);
         return c is 0 or 3010 ? "Drivers restaurados." + (c == 3010 ? " Reinicie o PC para finalizar." : "") : $"Falhou: {LastLine(o)}";
     }
 
@@ -250,23 +261,37 @@ public static class MakerDrivers
     /// Extrai o driver embutido para uma pasta temporária e instala com pnputil (caminho oficial do Windows). Funciona com a placa
     /// desconectada: o driver fica no Windows e é usado quando ela for plugada.
     /// </summary>
-    public static async Task<string> InstallBundledAsync(SerialChip c)
+    public static async Task<string> InstallBundledAsync(SerialChip c, CancellationToken ct)
     {
+        ct.ThrowIfCancellationRequested();
         var res = BundleResources(c);
         if (res.Count == 0) return $"O driver do {c.Name} não está incluído nesta versão.";
         string dir = Path.Combine(Path.GetTempPath(), "ResetExplode-drivers-" + Guid.NewGuid().ToString("N"), c.Bundle!);
-        foreach (var n in res)
+        int code; string output;
+        try
         {
-            string rel = n.Replace('\\', '/')[($"{ResPrefix}{c.Bundle}/").Length..];
-            string file = Path.Combine(dir, rel.Replace('/', Path.DirectorySeparatorChar));
-            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-            using var src = typeof(MakerDrivers).Assembly.GetManifestResourceStream(n)!;
-            using var dst = File.Create(file);
-            await src.CopyToAsync(dst);
+            foreach (var n in res)
+            {
+                ct.ThrowIfCancellationRequested();
+                string rel = n.Replace('\\', '/')[($"{ResPrefix}{c.Bundle}/").Length..];
+                string file = Path.Combine(dir, rel.Replace('/', Path.DirectorySeparatorChar));
+                Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+                using var src = typeof(MakerDrivers).Assembly.GetManifestResourceStream(n)!;
+                using var dst = File.Create(file);
+                await src.CopyToAsync(dst, ct);
+            }
+            // Extração cancela; a instalação no driver store, uma vez
+            // começada, termina (matar o pnputil no meio é pior).
+            ct.ThrowIfCancellationRequested();
+            (code, output) = await RunAsync("pnputil.exe", $"/add-driver \"{Path.Combine(dir, "*.inf")}\" /subdirs /install", CancellationToken.None);
         }
-        var (code, output) = await RunAsync("pnputil.exe", $"/add-driver \"{Path.Combine(dir, "*.inf")}\" /subdirs /install");
-        try { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
-        catch (Exception ex) { AppLog.Warn("maker", "Não foi possível apagar os drivers temporários após o pnputil.", ex); }
+        finally
+        {
+            // Cancelamento/falha também limpa: antes a pasta temporária
+            // com os drivers vazava quando o pnputil lançava.
+            try { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
+            catch (Exception ex) { AppLog.Warn("maker", "Não foi possível apagar os drivers temporários após o pnputil.", ex); }
+        }
         return code switch
         {
             0 => $"Driver do {c.Name} instalado.",
@@ -337,10 +362,10 @@ public static class MakerDrivers
 
     // ------------------------------------------------------------------ utilidades
 
-    private static async Task<(int Code, string Output)> RunAsync(string exe, string args)
+    private static async Task<(int Code, string Output)> RunAsync(string exe, string args, CancellationToken ct)
     {
         ExternalProcessResult result = await ExternalProcess.RunAsync(
-            exe, args, TimeSpan.FromMinutes(10), maxOutputChars: 2_000_000);
+            exe, args, TimeSpan.FromMinutes(10), ct, maxOutputChars: 2_000_000);
         return (result.ExitCode, result.Output + result.Error);
     }
 
