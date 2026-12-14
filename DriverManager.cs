@@ -458,7 +458,7 @@ public static class DriverManager
         VerifyPublisher(file, g.Vendor == "AMD" ? "Advanced Micro Devices" : "NVIDIA");
 
         progress("Criando ponto de restauração (se o Windows permitir)…", 1);
-        string restore = await TryRestorePointAsync();
+        string restore = await TryRestorePointAsync(ct);
 
         // Cancelar/fechar durante verificação ou restauração não abre o instalador.
         ct.ThrowIfCancellationRequested();
@@ -486,18 +486,19 @@ public static class DriverManager
         }
     }
 
-    private static async Task<string> TryRestorePointAsync()
+    private static async Task<string> TryRestorePointAsync(CancellationToken ct)
     {
         try
         {
             ExternalProcessResult result = await ExternalProcess.RunAsync(
                 "powershell.exe",
                 "-NoProfile -NonInteractive -Command \"Checkpoint-Computer -Description 'RESET EXPLODE - antes do driver' -RestorePointType MODIFY_SETTINGS -ErrorAction Stop\"",
-                TimeSpan.FromSeconds(60));
+                TimeSpan.FromSeconds(60), ct);
             return result.ExitCode == 0 && !result.TimedOut
                 ? "Ponto de restauração criado."
                 : "Ponto de restauração não criado (proteção do sistema desligada ou já criado hoje).";
         }
+        catch (OperationCanceledException) { throw; }
         catch (Exception ex)
         {
             AppLog.Warn("drivers", "Falha ao criar ponto de restauração.", ex);
