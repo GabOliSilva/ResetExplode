@@ -49,7 +49,7 @@ public static class OcCheck
     /// Somente leitura; falha de leitura vira lista vazia com aviso no log,
     /// nunca exceção para a tela.
     /// </summary>
-    public static List<WindowsEventSample> ShutdownEvents(DateTime since, int max = 200)
+    internal static List<WindowsEventSample> ShutdownEvents(DateTime since, int max = 200)
     {
         var result = new List<WindowsEventSample>();
         try
