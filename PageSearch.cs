@@ -42,6 +42,14 @@ internal static class PageSearch
         new PageSearchEntry("Drivers seriais", "PageMakerDrv", "NavMakerDrv", "serial usb maker com"),
     };
 
+    /// <summary>
+    /// Atalho da busca é Ctrl+K exato: Ctrl+Shift+K e AltGr+K (Ctrl+Alt
+    /// em layout ABNT) pertencem ao campo de texto, não à busca.
+    /// </summary>
+    internal static bool IsSearchShortcut(
+        bool isK, bool control, bool shift, bool alt, bool windows) =>
+        isK && control && !shift && !alt && !windows;
+
     internal static IReadOnlyList<PageSearchEntry> Filter(string? query, int take = 8)
     {
         if (take <= 0) return Array.Empty<PageSearchEntry>();

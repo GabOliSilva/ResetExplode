@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 
@@ -10,7 +10,13 @@ public partial class MainWindow
     private System.Windows.IInputElement? _focusBeforeSearch;
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.K && Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
+        ModifierKeys modifiers = Keyboard.Modifiers;
+        if (PageSearch.IsSearchShortcut(
+                e.Key == Key.K,
+                modifiers.HasFlag(ModifierKeys.Control),
+                modifiers.HasFlag(ModifierKeys.Shift),
+                modifiers.HasFlag(ModifierKeys.Alt),
+                modifiers.HasFlag(ModifierKeys.Windows)))
         {
             e.Handled = true;
             if (!PageSearchBox.IsKeyboardFocusWithin)
@@ -132,9 +138,15 @@ public partial class MainWindow
         // Esc devolve o foco a onde a pessoa estava antes do Ctrl+K.
         if (_focusBeforeSearch is UIElement previous && previous.Focus())
             return;
-        if (FindName("NavDash") is RadioButton nav && nav.IsChecked == true)
-            nav.Focus();
-        else
-            Focus();
+        // Sem elemento anterior focável, o foco vai para a página atual
+        // na navegação (não só o painel): cair na janela faz o leitor
+        // de tela/teclado recomeçar do topo.
+        foreach (PageSearchEntry entry in PageSearch.Catalog)
+            if (FindName(entry.NavName) is RadioButton current &&
+                current.IsChecked == true && current.Focus())
+                return;
+        if (FindName("NavDash") is RadioButton nav && nav.Focus())
+            return;
+        Focus();
     }
 }
