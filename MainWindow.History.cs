@@ -428,6 +428,48 @@ public partial class MainWindow
         }
     }
 
+    private void BtnSessionCompare_Click(object sender, RoutedEventArgs e)
+    {
+        if (_session.Samples.Count == 0)
+        {
+            SessionStatus.Text =
+                "Grave ou recupere uma sessão primeiro; depois compare com o CSV exportado antes da intervenção.";
+            AnnounceTerminal(SessionStatus.Text);
+            return;
+        }
+        var dlg = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "Comparar com CSV de sessão anterior",
+            Filter = "Sessão CSV (*.csv)|*.csv",
+        };
+        if (dlg.ShowDialog(this) != true) return;
+        try
+        {
+            ImportedSession? imported = SessionCsvImport.Parse(
+                LocalFiles.ReadTextCapped(dlg.FileName, SessionCsvImport.MaxChars));
+            if (imported == null)
+            {
+                SessionStatus.Text =
+                    "Arquivo recusado: não é um CSV de sessão de sensores exportado pelo programa (ou está vazio/grande demais).";
+                AnnounceTerminal(SessionStatus.Text);
+                return;
+            }
+            SessionStatus.Text = SessionCsvImport.Compare(
+                imported.Samples, _session.Samples) +
+                (imported.IgnoredLines > 0
+                    ? $" ({imported.IgnoredLines} linha(s) inválida(s) ignorada(s) no arquivo.)"
+                    : "");
+            AnnounceTerminal(SessionStatus.Text);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException
+                                       or InvalidDataException)
+        {
+            AppLog.Warn("sessao", "Falha ao importar CSV de sessão para comparar.", ex);
+            SessionStatus.Text = "Não foi possível ler o CSV escolhido.";
+            AnnounceTerminal(SessionStatus.Text);
+        }
+    }
+
     /// <summary>Amostra de 1 s da sessão em gravação (chamado pelo tick principal).</summary>
     private void CollectSessionSample()
     {
