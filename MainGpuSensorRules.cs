@@ -1,4 +1,4 @@
-﻿using LibreHardwareMonitor.Hardware;
+using LibreHardwareMonitor.Hardware;
 
 namespace ResetExplode;
 
@@ -20,8 +20,11 @@ internal static class MainGpuSensorRules
         var temps = rows
             .Where(r => r.Hardware == gpuName && r.Type == SensorType.Temperature)
             .ToList();
-        return (temps.FirstOrDefault(r => r.Name == "GPU Core")
-                ?? temps.FirstOrDefault())?.RawValue;
+        float? raw = (temps.FirstOrDefault(r => r.Name == "GPU Core")
+                      ?? temps.FirstOrDefault())?.RawValue;
+        // 0/NaN não é leitura (mesmo filtro da CPU): contar como
+        // válido cegava a supervisão térmica do stress de GPU.
+        return raw is > 0 && float.IsFinite(raw.Value) ? raw : null;
     }
 
     /// <summary>Carga do núcleo ("GPU Core") da GPU principal.</summary>
