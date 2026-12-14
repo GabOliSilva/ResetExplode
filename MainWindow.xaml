@@ -647,6 +647,8 @@
                                   Margin="0,10,0,0" Click="ThermalAlerts_Changed"/>
                         <CheckBox x:Name="ChkBatteryAlerts" Content="Alertas de bateria (carga baixa fora da tomada e desgaste)"
                                   Margin="0,6,0,0" Click="BatteryAlerts_Changed"/>
+                        <CheckBox x:Name="ChkResourceAlerts" Content="Alertas de recurso (RAM acima de 92% por 60 s e disco quase cheio)"
+                                  Margin="0,6,0,0" Click="ResourceAlerts_Changed"/>
                         <Border Style="{StaticResource CardBorder}" Margin="0,16,0,0" Padding="18">
                             <StackPanel>
                                 <TextBlock Text="PREFERÊNCIAS TRANSFERÍVEIS" Style="{StaticResource Label}"/>
