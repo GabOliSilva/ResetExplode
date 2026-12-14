@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 
 namespace ResetExplode;
 
@@ -27,12 +27,21 @@ internal static class BenchHistoryPresentation
     /// <summary>Histórico do benchmark de CPU: multi/single contra o melhor de cada um.</summary>
     internal static List<MeterItem> CpuRuns(IReadOnlyList<BenchRun> runs, CultureInfo culture)
     {
-        double? bestMt = runs.Max(r => r.Multi), bestSt = runs.Max(r => r.Single);
+        // Um registro inválido (NaN/negativo, ex.: medição em memória)
+        // não pode zerar a barra de todos nem exibir "NaN / —".
+        static double? Best(IEnumerable<double?> values)
+        {
+            double[] valid = values.Where(FiniteText.IsScore)
+                .Select(v => v!.Value).ToArray();
+            return valid.Length > 0 ? valid.Max() : null;
+        }
+        double? bestMt = Best(runs.Select(r => r.Multi));
+        double? bestSt = Best(runs.Select(r => r.Single));
         return runs.Select(r =>
         {
             string label = r.Date.ToString("dd/MM HH:mm", culture) + (r.Sustained ? " · 10 min" : "");
-            string value = $"{(r.Multi is double m ? m.ToString("N0", culture) : "—")} / " +
-                           $"{(r.Single is double s ? s.ToString("N0", culture) : "—")}";
+            string value = $"{FiniteText.Score(r.Multi, "N0", culture)} / " +
+                           $"{FiniteText.Score(r.Single, "N0", culture)}";
             double frac = r.Multi != null ? Fraction(r.Multi, bestMt) : Fraction(r.Single, bestSt);
             return new MeterItem(label, value, frac);
         }).ToList();
@@ -42,7 +51,8 @@ internal static class BenchHistoryPresentation
     internal static List<MeterItem> ForTest(IReadOnlyList<BenchRecord> records, string test, CultureInfo culture)
     {
         var list = records.Where(r => r.Test == test).ToList();
-        double? best = list.Count > 0 ? list.Max(r => r.Score) : null;
+        double? best = list.Where(r => FiniteText.IsScore(r.Score))
+            .Select(r => (double?)r.Score).DefaultIfEmpty(null).Max();
         return list.Select(r => new MeterItem(
             r.Date.ToString("dd/MM HH:mm", culture), r.Summary, Fraction(r.Score, best))).ToList();
     }
@@ -55,7 +65,9 @@ internal static class BenchHistoryPresentation
     {
         var list = records.Where(r => r.Test != null && r.Test.StartsWith("rt:", StringComparison.Ordinal))
                           .OrderByDescending(r => r.Date).ToList();
-        var best = list.GroupBy(r => r.Test).ToDictionary(g => g.Key, g => g.Max(r => r.Score));
+        var best = list.GroupBy(r => r.Test).ToDictionary(g => g.Key,
+            g => g.Where(r => FiniteText.IsScore(r.Score)).Select(r => r.Score)
+                  .DefaultIfEmpty(0).Max());
         return list.Select(r => new MeterItem(
             r.Date.ToString("dd/MM HH:mm", culture), r.Summary, Fraction(r.Score, best[r.Test]))).ToList();
     }
