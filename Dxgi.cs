@@ -5,7 +5,7 @@ namespace ResetExplode;
 /// <summary>Enumera adaptadores via DXGI (VRAM real, sem o limite de 4 GB do WMI) e testa o feature level do Direct3D 12.</summary>
 internal static class Dxgi
 {
-    public record Adapter(string Description, uint VendorId, uint DeviceId,
+    public sealed record Adapter(string Description, uint VendorId, uint DeviceId,
                           ulong DedicatedVideo, ulong DedicatedSystem, ulong SharedSystem, string? FeatureLevel);
 
     public static List<Adapter> Enumerate()

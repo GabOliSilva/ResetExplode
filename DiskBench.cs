@@ -166,7 +166,7 @@ public static class DiskBench
                     Interlocked.Add(ref total, local);
                 }
                 finally { NativeMemory.AlignedFree(mem); }
-            }, TaskCreationOptions.LongRunning);
+            }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
         }
         while (!Task.WaitAll(tasks, 150))
             progress("Leitura 4 KB aleatória (8 em paralelo)", 0.80 + 0.19 * Math.Min(1, sw.Elapsed.TotalSeconds / RandomSeconds));

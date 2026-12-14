@@ -17,7 +17,7 @@ public partial class ToastWindow : Window
         SourceInitialized += (_, _) =>
         {
             var h = new WindowInteropHelper(this).Handle;
-            SetWindowLong(h, -20, GetWindowLong(h, -20) | 0x80 | 0x8000000); // WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE
+            _ = SetWindowLong(h, -20, GetWindowLong(h, -20) | 0x80 | 0x8000000); // WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE
         };
         SizeChanged += (_, _) => Place();
         _hide.Tick += (_, _) => { _hide.Stop(); Fade(0, () => Hide()); };

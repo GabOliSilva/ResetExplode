@@ -348,7 +348,7 @@ public sealed class RazerChromaBackend : ILightBackend
     public int MinIntervalMs => 100;
     public int Errors => _errors;
 
-    private async Task<string?> InitAsync()
+    private static async Task<string?> InitAsync()
     {
         var body = JsonSerializer.Serialize(new
         {
