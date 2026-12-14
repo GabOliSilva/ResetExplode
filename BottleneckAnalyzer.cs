@@ -39,7 +39,7 @@ public static class BottleneckAnalyzer
         var busiest = cores.OrderByDescending(r => r.RawValue).FirstOrDefault();
         float? ram = rows.FirstOrDefault(r => r.HardwareType == HardwareType.Memory && r.Type == SensorType.Load && r.Name == "Memory")?.RawValue;
 
-        return new LoadSample(gpuLoad, m.CpuLoad, busiest?.RawValue, busiest?.Name.Replace("CPU Core #", "núcleo "),
+        return new LoadSample(gpuLoad, m.CpuLoad, busiest?.RawValue, busiest?.Name.Replace("CPU Core #", "núcleo ", StringComparison.Ordinal),
                               vramPct, ram, gpuTemp, m.CpuTemperature, thermal, frames?.Fps);
     }
 
