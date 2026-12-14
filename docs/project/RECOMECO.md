@@ -1,31 +1,32 @@
 ﻿# Recomeço — fundação profissional
 
-> **Estado atual (2026-12-13):** entregas até o PR #334 integradas com CI
+> **Estado atual (2026-12-14):** entregas até o PR #342 integradas com CI
 > verde (build-test + smoke-publish); sem release publicada.
-> Ciclo de vida 06–09 (PRs #325–#328): Maker, Windows Update/scan de
-> drivers, SDK Corsair, Steam e Otimizar cancelam entre etapas e ao
-> fechar a janela (CTS próprios descartados, etapa destrutiva do pnputil
-> não é morta no meio, COM do Windows Update para entre baixar e
-> instalar, parcial honesto no fechar apps). Qualidade 05–07 (PRs
-> #329, #331, #332): ajuste de energia fora da thread da janela,
-> catraca de analyzers lote D (CA1307/CA1310 erro no app, sugestão nos
-> testes; CA1308/CA1311 fora deliberado), Parse invariante e
-> SchemaVersion nas configurações. Distribuição 40 (PR #330): smoke
-> --versao executando também o binário x86 no CI e no publicar, notas
-> da v0.17 completas no NOVIDADES. Produto 34–35 (PRs #333–#334): gráfico SVG
-> acessível do antes/depois no relatório HTML e botão PARAR visível
-> no Driver e no Maker.
+> Produto 37–38 (PRs #336–#337): privacidade de rede honesta — a API de
+> FPS só é consultada depois de abrir a página de jogos, gatilhos de
+> página declarados no PRIVACY (drivers, integração, busca MSI) — e
+> documentos pré-publicação corrigidos (issues do projeto original
+> qualificadas, v0.16 pré-fork, LEIA-ME do pacote local, fallback do
+> SECURITY, ritual simular/PUBLICAR/latest x tag no README).
+> Qualidade 07–09 (PRs #338–#339, #342): catracas de analyzers lotes
+> E (segurança/confiabilidade), F (CA1305 cultura explícita em todo
+> formato/parse) e G (performance: CA1806/1822/1852/1829/1860/2008).
+> Produto 39–40 (PRs #340–#341): comparação com o relatório JSON de
+> outro PC sem mesclar no histórico (módulo puro defensivo + botão
+> COMPARAR RELATÓRIO na página de Histórico).
 > **Pendências:** checks secundários no PC de Gabriel (histórico/
-> recomendações, relatório anonimizado e gráfico, OC travado, overlay,
-> Narrador/teclado/foco, DPI, publicar.bat local, alto contraste,
-> movimento reduzido, busca Ctrl+K, amostras de cor, cancelamentos
-> novos), consentimento de escrita no Linear, configurações de
-> segurança do repositório, termos de redistribuição dos drivers
-> embutidos, destino do .NET 8 e a primeira publicação manual (decisão
-> dele, inclusive número/texto da release e ritual latest x tag).
-> **Próxima frente:** inventário de warnings do CI por família de analyzer,
-> revisão final pré-publicação e integrações maiores de produto,
-> sempre verificando branches, PRs, CI e tarefas.
+> recomendações e comparação de relatório, relatório anonimizado e
+> gráfico, OC travado, overlay, Narrador/teclado/foco, DPI,
+> publicar.bat local, alto contraste, movimento reduzido, busca
+> Ctrl+K, amostras de cor, cancelamentos), consentimento de escrita
+> no Linear, configurações de segurança do repositório (inclusive
+> ativar o relato privado de vulnerabilidade), termos de
+> redistribuição dos drivers embutidos, destino do .NET 8 e a
+> primeira publicação manual (decisão dele, inclusive número/texto
+> da release e ritual latest x tag).
+> **Próxima frente:** gravação de sessão de sensores com marcadores,
+> diagnóstico guiado por sintoma, alertas configuráveis e revisão
+> final pré-publicação, sempre verificando branches, PRs, CI e tarefas.
 
 Base limpa: main do fork, sem reaproveitar branches ou decisões anteriores.
 Regras do proprietário: executar autonomamente, parar só quando pertinente e
