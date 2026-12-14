@@ -85,4 +85,24 @@ public sealed class GpuInfoCollectorTests
         Assert.Equal("—", GpuInfoCollector.Bytes(0));
         Assert.Equal("12 GB", GpuInfoCollector.Bytes(12UL << 30));
     }
+
+    [Fact]
+    public void WqlLiteral_EscapaBarraEAspa()
+    {
+        Assert.Equal(@"PCI\\VEN_10DE", GpuInfoCollector.WqlLiteral(@"PCI\VEN_10DE"));
+        Assert.Equal(@"a\'b", GpuInfoCollector.WqlLiteral("a'b"));
+        Assert.Equal("", GpuInfoCollector.WqlLiteral(null));
+    }
+
+    [Theory]
+    [InlineData(@"{4d36e968-e325-11ce-bfc1-08002be10318}\0000", true)]
+    [InlineData(@"{4D36E968-E325-11CE-BFC1-08002BE10318}\0012", true)]
+    [InlineData(@"..\..\Services", false)]
+    [InlineData(@"{4d36e968-e325-11ce-bfc1-08002be10318}", false)]
+    [InlineData(@"{4d36e968-e325-11ce-bfc1-08002be10318}\000", false)]
+    [InlineData(@"{4d36e968-e325-11ce-bfc1-08002be10318}\0000\extra", false)]
+    [InlineData("", false)]
+    [InlineData(null, false)]
+    public void IsDriverClassKey_SoFormatoEsperado(string? key, bool expected) =>
+        Assert.Equal(expected, GpuInfoCollector.IsDriverClassKey(key));
 }
