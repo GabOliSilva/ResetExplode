@@ -1,6 +1,6 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.8** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.9** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
 
 **Primeira publicação deste fork**
@@ -230,6 +230,23 @@
   geral parcial declarado como parcial, redetecção do dispositivo
   conferida e códigos de sucesso do Windows (reiniciar para
   finalizar) tratados como sucesso.
+
+**Supervisão térmica antes do painel (0.17.9)**
+- A parada de segurança do stress test não depende mais do painel:
+  a supervisão roda antes dos textos da tela, e se ela mesma falhar
+  o teste aborta em vez de seguir sem supervisão. Sensor que some
+  aborta após 5 segundos medidos de verdade (antes eram 5 ticks do
+  relógio da janela, que atrasavam sob carga).
+- A duração do stress usa relógio monotônico: ajuste de hora do
+  Windows durante o teste não encerra antes nem prorroga a carga.
+- A verificação de estabilidade de overclock não aprova mais com
+  sensor congelado ou sumido: sem leitura viva, o resultado é
+  inconclusivo, nunca "estável".
+- Fechar a Steam com o programa como administrador agora avisa que
+  o steam.exe herdaria o privilégio, como já acontecia ao jogar.
+- Falhas que só apareciam na tela (apps, discos, rede, energia,
+  inicialização, iluminação, relatório) agora também ficam no
+  registro do programa, para diagnóstico.
 
 ## Novidades da v0.16 (herdado do projeto original, antes deste fork)
 

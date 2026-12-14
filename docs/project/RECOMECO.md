@@ -1,7 +1,7 @@
 # Recomeço — fundação profissional
 
-> **Estado atual (2026-12-14):** entregas até o PR #512 integradas com CI
-> verde (build-test + smoke-publish), versão 0.17.8; sem release
+> **Estado atual (2026-12-14):** entregas até o PR #518 integradas com CI
+> verde (build-test + smoke-publish), versão 0.17.9; sem release
 > publicada (decisão de Gabriel: ele decide a primeira publicação
 > manual; drivers embutidos mantidos por ora com manifesto/hashes/
 > SBOM/avisos e declaração honesta de risco, .NET 8 mantido até depois
@@ -20,7 +20,19 @@
 > leitura, RAM cancela por fatias, snapshot só da execução atual.
 > Gabriel revalidou a v0.17.6 no PC em 2026-12-14 ~18:38 -03
 > (capturas aprovadas, Ctrl+K visível, gargalo aguardando jogo,
-> benchmark 2.618, rodinha em página longa perfeita).
+> benchmark 2.618, rodinha em página longa perfeita) e a v0.17.7
+> visualmente em 2026-12-14 ~19:20 -03, com capturas de todas as
+> abas. PRs #514–#518: duração do stress por relógio monotônico;
+> supervisão térmica antes do painel cosmético, com carência de
+> sensor por tempo (5 s) e falha de supervisão abortando; OC sem
+> aprovar com sensor congelado/sumido; aviso de elevação herdada ao
+> fechar a Steam; falha que só ia para a tela deixando registro.
+> Pendências de Gabriel (não bloqueiam): revalidar a v0.17.9 no PC
+> com o script completo baixar-e-abrir-reset-explode.ps1 (conferir
+> v0.17.9 na lateral, vidro em todas as páginas, Tab/rodinha/Ctrl+K;
+> sem carga pesada enquanto backup/chave do BitLocker não
+> confirmados), decisão da primeira publicação manual e da
+> assinatura destacada do SHA256SUMS.txt.
 > PRs #453–#461 (este checkpoint): comparador de histórico casando com
 > as chaves reais de rede/disco/jogo (antes nunca apareciam);
 > confirmação Sim/Não com padrão Não e diálogo com dono; data futura
