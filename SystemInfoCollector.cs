@@ -1,4 +1,4 @@
-﻿using System.Management;
+using System.Management;
 using System.Globalization;
 
 namespace ResetExplode;
@@ -40,8 +40,15 @@ public static class SystemInfoCollector
             yield return mo;
     }
 
-    private static string S(ManagementObject mo, string prop)
-        => mo[prop]?.ToString()?.Trim() ?? "—";
+    private static string S(ManagementObject mo, string prop) => BoolText(mo[prop]);
+
+    /// <summary>Valor do WMI como texto; bool vira Sim/Não, nunca True/False cru.</summary>
+    internal static string BoolText(object? value) => value switch
+    {
+        null => "—",
+        bool b => b ? "Sim" : "Não",
+        _ => value.ToString()?.Trim() is { Length: > 0 } text ? text : "—",
+    };
 
     internal static double SafeDouble(object? v)
     {
@@ -318,7 +325,8 @@ public static class SystemInfoCollector
         {
             var gpu = n.Add(S(g, "Name"));
             gpu.Add("Versão do driver", S(g, "DriverVersion"));
-            gpu.Add("Memória (WMI, limitada a 4 GB)", Bytes(g["AdapterRAM"]));
+            // Sem linha de VRAM aqui: o AdapterRAM do WMI tem teto de 4 GB e
+            // contradiz o total real (DXGI) da página Placa de vídeo.
             gpu.Add("Resolução atual", $"{S(g, "CurrentHorizontalResolution")}x{S(g, "CurrentVerticalResolution")} @ {S(g, "CurrentRefreshRate")} Hz");
         }
     }
