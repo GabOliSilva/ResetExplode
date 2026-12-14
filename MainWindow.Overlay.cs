@@ -1,4 +1,5 @@
 ﻿using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using LibreHardwareMonitor.Hardware;
 
@@ -25,6 +26,7 @@ public partial class MainWindow
             foreach (var m in group)
             {
                 var cb = new CheckBox { Content = m.Label, Tag = m.Key, IsChecked = OvShow.Contains(m.Key), Margin = new Thickness(0, 0, 18, 6) };
+                AutomationProperties.SetName(cb, OverlayMetrics.AccessibleName(m));
                 cb.Click += (_, _) =>
                 {
                     if (cb.IsChecked == true) OvShow.Add(m.Key); else OvShow.Remove(m.Key);

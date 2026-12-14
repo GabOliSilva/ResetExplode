@@ -67,6 +67,16 @@ public sealed class OverlayCatalogTests
     }
 
     [Fact]
+    public void NomeAcessivel_UnicoComGrupo()
+    {
+        var names = OverlayMetrics.All
+            .Select(OverlayMetrics.AccessibleName).ToList();
+        Assert.Equal(names.Count, names.Distinct().Count());
+        Assert.Contains("Temperatura (GPU do overlay)", names);
+        Assert.Contains("Temperatura (CPU do overlay)", names);
+    }
+
+    [Fact]
     public void HardwareErrors_PreservaDetalheEErro()
     {
         var errors = new HardwareErrors(1, 2, "detalhe", "falha de leitura");

@@ -45,4 +45,12 @@ public static class OverlayMetrics
     };
 
     public static HashSet<string> Defaults() => All.Where(m => m.Default).Select(m => m.Key).ToHashSet();
+
+    /// <summary>
+    /// Nome acessível único da caixa de seleção: "Temperatura" existe em
+    /// GPU, VRAM e CPU; sem o grupo, o leitor de tela ouve nomes iguais
+    /// ao navegar por Tab.
+    /// </summary>
+    internal static string AccessibleName(OverlayMetric metric) =>
+        $"{metric.Label} ({metric.Group} do overlay)";
 }
