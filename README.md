@@ -12,11 +12,14 @@
 > (licença [MIT](LICENSE): mantenha o aviso de copyright).
 
 ## Novidades da v0.17
+- **Atualização automática:** o programa confere a release oficial no máximo uma vez por dia ao abrir (desligável) e só baixa/instala com a sua confirmação, conferindo o SHA-256 e voltando sozinho se a versão nova não abrir. Sem release publicada, nada é baixado.
+- **Assistente DDU guiado** (RESET DRIVER): checklist de preparo e passos para limpar o driver de vídeo com o DDU oficial da Wagnardsoft — o DDU não vem embutido nem é baixado pelo programa; você baixa da página oficial e o programa confere assinatura e SHA-256 antes de abrir.
+- **Banco de placas de vídeo** ampliado para gerações antigas e variantes (AMD Polaris/Vega/RDNA, NVIDIA Maxwell–Ampere, Intel Arc), sem chutar modelo quando o nome não confirma a variante.
 - **Clock da CPU** dos núcleos que estão trabalhando (Visão geral, overlay e RESET BENCH).
 - **Discos:** teste de setores defeituosos, só leitura (rápido ou completo), com cancelamento.
 - **Sistema:** data de instalação do Windows e bloco "Computador / notebook" (fabricante, modelo, família e SKU).
 - **Segurança:** [SECURITY.md](SECURITY.md) e `SHA256SUMS.txt` acompanhando os pacotes de release.
-- **Privacidade:** sem telemetria; nenhum contato de rede na abertura do programa — cada um acontece na ação ou página correspondente, com gatilho declarado — e dados locais em `%AppData%\ResetExplode`; inventário completo em [PRIVACY.md](PRIVACY.md).
+- **Privacidade:** sem telemetria; o único contato de rede ao abrir é a verificação de atualização (no máximo uma vez por dia, desligável) — os demais acontecem na ação ou página correspondente, com gatilho declarado — e dados locais em `%AppData%\ResetExplode`; inventário completo em [PRIVACY.md](PRIVACY.md).
 - **Windows 32 bits:** pacote x86 experimental (sensores de CPU, ray tracing e iluminação Corsair podem não estar disponíveis).
 - **Modernização interna (fork):** fundação com testes automatizados e CI, contenção de falhas, elevação sob demanda
   com ações tipadas, modularização gradual da lógica pura com testes, histórico unificado com recomendações e
