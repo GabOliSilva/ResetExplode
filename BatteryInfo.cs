@@ -171,7 +171,7 @@ public static class BatteryInfo
             Add("Capacidade de projeto", design != null ? $"{design / 1000.0:0.0} Wh" : null);
             Add("Capacidade máxima atual", fullCap != null ? $"{fullCap / 1000.0:0.0} Wh" : null);
             Add("Desgaste", wear != null ? $"{wear:0.0}%" : null);
-            Add("Ciclos de carga", cycles?.ToString());
+            Add("Ciclos de carga", cycles?.ToString(CultureInfo.CurrentCulture));
             long? volt = L(lv, "Voltage");
             if (volt is > 0) Add("Tensão", $"{volt / 1000.0:0.00} V");
             long? cr = L(lv, "ChargeRate"), dr = L(lv, "DischargeRate");
