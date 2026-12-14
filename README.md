@@ -89,7 +89,7 @@ App WPF (.NET 8) com:
   processos, e fecha os programas marcados (pré-marca só os seguros: OneDrive, Teams, Widgets, Adobe...; programas com janela são
   fechados sem forçar). Ajustes do Windows com interruptor e "Restaurar originais": plano Alto desempenho, Modo de Jogo, desativar
   Game DVR, HAGS, otimizações para jogos em janela, aceleração do mouse. Nada que reduza a segurança (Defender, VBS, UAC, Update).
-- **RESET DRIVER** (`DriverManager.cs`, primeira versão, em teste): inventário de drivers, verificação e download oficial NVIDIA/AMD com assinatura conferida, página oficial da placa-mãe (ASUS/MSI/Gigabyte), drivers pelo Windows Update e backup de drivers.
+- **RESET DRIVER** (`DriverManager.cs`, primeira versão, em teste): inventário de drivers, verificação e download oficial NVIDIA/AMD com assinatura conferida, página oficial da placa-mãe (ASUS/MSI/Gigabyte), drivers pelo Windows Update, backup de drivers e assistente DDU guiado (o DDU, da Wagnardsoft, não vem embutido nem é baixado pelo programa: a tela abre a página oficial, confere o preparo e a assinatura do executável que você baixou e extraiu, e orienta modo de segurança, limpeza e reinstalação).
 - **RESET MAKER** (Arduino, ESP32 e conversores USB-serial):
   - *Portas COM* (`UsbCleaner.cs`): lista e remove registros de dispositivos USB/seriais ausentes ("fantasmas" de Arduino,
     ESP32, CH340, FTDI, CP210x...) e libera os números COM presos no ComDB, com backup para desfazer. Resolve a IDE do Arduino
