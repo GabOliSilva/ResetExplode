@@ -1,7 +1,7 @@
-# Recomeço — fundação profissional
+﻿# Recomeço — fundação profissional
 
-> **Estado atual (2026-12-14):** entregas até o PR #493 integradas com CI
-> verde (build-test + smoke-publish), versão 0.17.5; sem release
+> **Estado atual (2026-12-14):** entregas até o PR #501 integradas com CI
+> verde (build-test + smoke-publish), versão 0.17.6; sem release
 > publicada (decisão de Gabriel: ele decide a primeira publicação
 > manual; drivers embutidos mantidos por ora com manifesto/hashes/
 > SBOM/avisos e declaração honesta de risco, .NET 8 mantido até depois
@@ -607,3 +607,47 @@ automática.
   segura conhecida além de manutenção, defeitos novos de validação e
   vidro das páginas internas em lotes com validação visual.
 
+
+## Lote PRs #495–#501 (2026-12-14, primeiro ciclo com complemento de qualidade)
+
+- Método novo aplicado: estado real verificado antes do lote (main
+  d4e3e81, sem PR aberta, só main, nenhuma release, CI e simulação
+  verdes), três análises paralelas somente leitura (GAB-2, qualidade,
+  interface/1% low) e entregas pequenas com teste que falharia sem a
+  correção. Qualidade medida por defeito que não volta, não por PR.
+- #495 Segurança 20 (achado ALTO do GAB-2): journal da atualização
+  validado em formato fechado (caminhos derivados do executável,
+  versões estritas, hash/nonce exatos); journal inválido descartado
+  sem tocar em caminho citado; limpeza só ao lado deste executável;
+  ajudante recusa elevação; URL final exige porta padrão.
+- #496 Qualidade 37: supervisão do stress (sensor que some aborta
+  após carência de 5 s, supervisão independente do Refresh), RAM sem
+  alocação aborta/inconclui OC, parcial avisa, Stop retorna bool e
+  "Parado" só após encerrar de verdade. CI inicial falhou na guarda
+  antiga do Join, corrigida no PR.
+- #497 Interface 10: vidro em 31 cartões das páginas internas com
+  rolagem + CardTemplate Energia/Rede, com guarda por página.
+  Aguardando revalidação visual de Gabriel; não declarar pronta.
+- #498 Produto 116: 1% low único (média dos piores 1%) na cena de
+  jogo, RT, overlay/gargalo e simulação; aquecimento de 2 s fora em
+  passada longa. CI inicial falhou em expectativa do teste novo
+  (20 FPS, não 10), corrigida no PR.
+- #499 Produto 117: sessão de gargalo só diagnostica amostras com
+  jogo; sem jogo, sem métrica inventada; "1% low 0" vira sem leitura.
+- #500 Qualidade 38: Apps com finally, PawnIO sem cmd /k, winget
+  recusado elevado, confirmação para jogo/auxiliares/OpenRGB
+  elevados, auxiliar fecha pela árvore e handles descartados.
+- #501 Qualidade 39: fechar apps só nos processos listados
+  (PID+início+sessão+nome), sem reconsulta por nome.
+- Gabriel revalidou a v0.17.5 no PC em 2026-12-14 ~18:05 -03
+  (Ctrl+K visível, sensores normais, rodinha perfeita em página
+  longa). Pendências de Gabriel (não bloqueiam): revalidar v0.17.6 no PC com
+  o script completo baixar-e-abrir-reset-explode.ps1 (vidro das
+  páginas internas em escuro/claro/alto contraste, Tab, rodinha,
+  Ctrl+K; diálogos de elevação só se abrir como administrador; sem
+  carga pesada enquanto backup/chave do BitLocker não confirmados),
+  decisão da primeira publicação manual e da assinatura destacada
+  do SHA256SUMS.txt. Próxima frente: vidro restante
+  (Benchmark/OC/Gargalo/Stress e páginas Grid) em lote com
+  revalidação visual, manutenção e defeitos novos de validação.
+  Sem release automática.

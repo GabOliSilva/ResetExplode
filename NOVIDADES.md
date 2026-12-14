@@ -1,6 +1,6 @@
-## Novidades da v0.17
+﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.5** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.6** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
 
 **Primeira publicação deste fork**
@@ -170,6 +170,33 @@
 - Documentos alinhados ao comportamento real (rede ao abrir,
   inventário de dados, drivers embutidos sem afirmação de licença
   sem base).
+
+**Qualidade medida por defeito que não volta (0.17.6)**
+- Atualização automática: o arquivo de controle da troca agora é
+  conferido em formato fechado antes de qualquer limpeza ou troca;
+  arquivo adulterado na pasta do usuário não apaga nem executa nada,
+  e o ajudante de atualização nunca roda como administrador.
+- Stress test: se o sensor de temperatura que existia no início
+  parar de responder, o teste aborta em vez de seguir sem proteção;
+  RAM que não alocou nenhum bloco aborta o teste (e torna a
+  verificação de overclock inconclusiva, nunca "estável"); "Parado"
+  só aparece depois que as threads realmente encerraram.
+- 1% low com definição única em todo o programa (média dos piores
+  1% de frametimes) e aquecimento de 2 s fora das contas da cena de
+  jogo: valores de 1% low podem mudar em relação às versões
+  anteriores, para o número que o jogador sente como engasgo.
+- Sessão de gargalo diagnostica só o trecho com jogo: tempo de
+  desktop não domina mais o veredito nem vira média de "jogo" no
+  histórico; sem jogo detectado, o resultado diz isso.
+- Cartões de vidro do modelo visual aprovado nas páginas internas
+  com rolagem (Histórico, Discos, Drivers, Integração, Overlay,
+  Otimização, Inicialização, Apps, Portas COM, Drivers seriais,
+  Energia e Rede).
+- Instalar aplicativos/PawnIO a partir de abertura como
+  administrador é recusado com explicação (o winget fica em pasta
+  do usuário); abrir jogo/auxiliares/OpenRGB elevado pede
+  confirmação; fechar programas em segundo plano só toca nos
+  processos que foram listados.
 
 ## Novidades da v0.16 (herdado do projeto original, antes deste fork)
 
