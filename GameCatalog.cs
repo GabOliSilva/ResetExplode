@@ -1,4 +1,4 @@
-namespace ResetExplode;
+﻿namespace ResetExplode;
 
 /// <summary>
 /// Jogo do catálogo. Valores de referência APROXIMADOS (compilados de benchmarks públicos) usados só
@@ -148,9 +148,9 @@ public static class GameCatalog
         if (string.IsNullOrWhiteSpace(name)) return "";
         string s = name.Replace("(TM)", "").Replace("(R)", "");
         foreach (var w in new[] { "NVIDIA", "GeForce", "AMD", "Intel" }) s = s.Replace(w, "");
-        if (s.Contains("Radeon RX")) s = s.Replace("Radeon", "");             // "Radeon RX 9070 XT" → "RX 9070 XT"
+        if (s.Contains("Radeon RX", StringComparison.Ordinal)) s = s.Replace("Radeon", "");             // "Radeon RX 9070 XT" → "RX 9070 XT"
         s = string.Join(' ', s.Split(' ', StringSplitOptions.RemoveEmptyEntries));
-        if (s.StartsWith("Arc") && s.EndsWith(" Graphics")) s = s[..^9];        // "Arc B580 Graphics" → "Arc B580"
+        if (s.StartsWith("Arc", StringComparison.Ordinal) && s.EndsWith(" Graphics", StringComparison.Ordinal)) s = s[..^9];        // "Arc B580 Graphics" → "Arc B580"
         return s;                                                              // iGPU AMD fica "Radeon Graphics"
     }
 
