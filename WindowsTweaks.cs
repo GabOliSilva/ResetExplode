@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel;
+using System.Globalization;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
@@ -208,7 +209,7 @@ public static class WindowsTweaks
         if (s.TweakBackup.GetValueOrDefault(backupKey) is not string prev) return;
         using var k = hive.CreateSubKey(path);
         if (prev == "<ausente>") k.DeleteValue(name, false);
-        else k.SetValue(name, int.Parse(prev), RegistryValueKind.DWord);
+        else k.SetValue(name, int.Parse(prev, CultureInfo.InvariantCulture), RegistryValueKind.DWord);
     }
 
     private const string DxPath = @"Software\Microsoft\DirectX\UserGpuPreferences";

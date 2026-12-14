@@ -50,6 +50,14 @@ public sealed class AppSettings
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ResetExplode");
     private static string FilePath => Path.Combine(Folder, "settings.json");
 
+    /// <summary>Versão do formato do settings.json que esta versão grava.</summary>
+    internal const int CurrentSchemaVersion = 1;
+
+    /// <summary>Versão do formato lida do arquivo; 0 = arquivo anterior
+    /// ao carimbo (migra no Sanitize). Âncora para migrações futuras,
+    /// como o histórico já tem.</summary>
+    public int SchemaVersion { get; set; }
+
     public string? HowManyFpsKeyProtected { get; set; }
 
     // RESET BENCH: últimos resultados (mais recente primeiro)
@@ -221,6 +229,12 @@ public sealed class AppSettings
                 helper.Args = Text(helper.Args);
             }
         }
+        if (SchemaVersion < 0) SchemaVersion = 0;
+        if (SchemaVersion > CurrentSchemaVersion)
+            LoadWarning ??= "As configurações vieram de uma versão mais nova do RESET EXPLODE; " +
+                            "valores desconhecidos podem ser ignorados ao salvar.";
+        else
+            SchemaVersion = CurrentSchemaVersion;
         OverlayCorner = OneOf(OverlayCorner, "TL", "TL", "TR", "BL", "BR");
         OverlayScale = double.IsFinite(OverlayScale) ? Math.Clamp(OverlayScale, 0.5, 2.0) : 1.0;
         if (OverlayItems != null)
@@ -230,6 +244,7 @@ public sealed class AppSettings
 
     public void Save()
     {
+        if (SchemaVersion < CurrentSchemaVersion) SchemaVersion = CurrentSchemaVersion;
         Directory.CreateDirectory(Folder);
         string json = JsonSerializer.Serialize(this, JsonOptions.Indented);
         string temp = FilePath + ".tmp-" + Guid.NewGuid().ToString("N");
