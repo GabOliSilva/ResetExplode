@@ -142,7 +142,8 @@ internal static class ShutdownContext
                     "(o registro acontece ao religar, não no instante do corte)";
             parts.Add(sleepText);
         }
-        if (context.LastShutdownKind.Length > 0)
+        if (context.LastShutdownKind.Length > 0
+            && context.LastShutdownKind != "não identificado")
             parts.Add("último desligamento antes do boot mais recente: " +
                 context.LastShutdownKind +
                 (context.LastShutdownKind == "limpo"
