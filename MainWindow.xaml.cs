@@ -2067,7 +2067,7 @@ public partial class MainWindow : Window
         if (TestRunning)
         {
             var elapsed = DateTime.Now - _stressStart;
-            StElapsed.Text = elapsed.ToString(@"hh\:mm\:ss");
+            StElapsed.Text = elapsed.ToString(@"hh\:mm\:ss", CultureInfo.CurrentCulture);
             StRam.Text = _stress.MemoryAllocatedBytes > 0
                 ? $"{_stress.MemoryPasses} / {_stress.MemoryErrors}"
                 : "—";
