@@ -130,9 +130,21 @@ public partial class MainWindow
         SetEnabledKeepingFocus(BtnDrvBoardPage, b.SupportUrl.Length > 0);
     }
 
-    private static void OpenUrl(string url)
+    private void OpenUrl(string url)
     {
-        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); } catch (Exception ex) { AppLog.Warn("drivers", "Falha ao abrir página oficial no navegador.", ex); }
+        if (!OfficialUrl.IsAllowed(url))
+        {
+            DrvSet("Página oficial indisponível para este item.", 0);
+            AnnounceTerminal("Página oficial indisponível para este item.");
+            return;
+        }
+        try { Process.Start(new ProcessStartInfo(url.Trim()) { UseShellExecute = true }); }
+        catch (Exception ex)
+        {
+            AppLog.Warn("drivers", "Falha ao abrir página oficial no navegador.", ex);
+            DrvSet("Não foi possível abrir o navegador.", 0);
+            AnnounceTerminal("Não foi possível abrir o navegador.");
+        }
     }
 
     private void BtnDrvGpuPage_Click(object sender, RoutedEventArgs e)
