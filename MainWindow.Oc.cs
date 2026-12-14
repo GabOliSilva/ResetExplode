@@ -71,18 +71,24 @@ public partial class MainWindow
         }
     }
 
+    private bool _powerBusy;
+    private bool _episodePackBusy;
+
     private void RefreshPowerExperiment()
     {
         PowerExperimentList.ItemsSource =
             PowerExperimentPresentation.Rows(_settings.PowerExperiments);
         PowerExperimentSummary.Text =
             PowerExperimentPresentation.Summary(_settings.PowerExperiments);
-        bool hasNext = PowerExperiment.NextStep(_settings.PowerExperiments) != null;
-        BtnPowerStart.IsEnabled = hasNext;
-        BtnPowerCut.IsEnabled = hasNext;
-        BtnPowerStable.IsEnabled = hasNext;
-        BtnPowerInconclusive.IsEnabled = hasNext;
-        BtnPowerBlocked.IsEnabled = hasNext;
+        bool hasNext = PowerExperiment.NextStep(_settings.PowerExperiments) != null
+            && !_powerBusy;
+        // SetEnabledKeepingFocus: desabilitar direto o botão focado
+        // (último passo ou bloqueio) perdia o foco de teclado.
+        SetEnabledKeepingFocus(BtnPowerStart, hasNext);
+        SetEnabledKeepingFocus(BtnPowerCut, hasNext);
+        SetEnabledKeepingFocus(BtnPowerStable, hasNext);
+        SetEnabledKeepingFocus(BtnPowerInconclusive, hasNext);
+        SetEnabledKeepingFocus(BtnPowerBlocked, hasNext);
     }
 
     private async void BtnPowerStart_Click(object sender, RoutedEventArgs e) => await RecordPowerExperimentAsync(ExperimentOutcome.EmTeste);
@@ -97,8 +103,28 @@ public partial class MainWindow
 
     private async Task RecordPowerExperimentAsync(ExperimentOutcome outcome)
     {
+        // Guarda de ocupação: clique/Enter repetido durante a leitura
+        // do registro duplicava o desfecho e podia sobrepor um bloqueio
+        // de segurança com o segundo clique.
+        if (_powerBusy) return;
         PowerExperimentStep? step = PowerExperiment.NextStep(_settings.PowerExperiments);
         if (step == null) return;
+        _powerBusy = true;
+        RefreshPowerExperiment();
+        try
+        {
+            await RecordPowerExperimentCoreAsync(step, outcome);
+        }
+        finally
+        {
+            _powerBusy = false;
+            RefreshPowerExperiment();
+        }
+    }
+
+    private async Task RecordPowerExperimentCoreAsync(
+        PowerExperimentStep step, ExperimentOutcome outcome)
+    {
         DateTimeOffset now = DateTimeOffset.Now;
         // Início do teste em andamento é preservado ao registrar o desfecho.
         DateTimeOffset started = PowerExperiment.LatestByStep(_settings.PowerExperiments)
@@ -121,12 +147,22 @@ public partial class MainWindow
         var run = new PowerExperimentRun(step.Id, started,
             outcome == ExperimentOutcome.EmTeste ? null : now,
             outcome, PowerExperiment.SanitizeNote(PowerExperimentNote.Text), episodes);
+        var previous = _settings.PowerExperiments;
         _settings.PowerExperiments = PowerExperiment.Sanitize(
             _settings.PowerExperiments.Append(run), now);
         try { _settings.Save(); }
         catch (Exception ex)
         {
+            // Salvamento falho não é sucesso: reverte a memória, mantém
+            // a nota digitada e não grava histórico de registro que
+            // sumiria ao fechar.
             AppLog.Warn("config", "Não foi possível salvar o checklist de energia.", ex);
+            _settings.PowerExperiments = previous;
+            RefreshPowerExperiment();
+            AnnounceTerminal(
+                "Não foi possível salvar o checklist de energia. " +
+                "O registro não foi gravado; a nota foi mantida para tentar de novo.");
+            return;
         }
         PowerExperimentNote.Text = "";
         RefreshPowerExperiment();
@@ -148,12 +184,15 @@ public partial class MainWindow
 
     private async void BtnEpisodePack_Click(object sender, RoutedEventArgs e)
     {
+        if (_episodePackBusy) return;
         var dlg = new Microsoft.Win32.SaveFileDialog
         {
             Filter = "Texto (*.txt)|*.txt",
             FileName = "resumo-episodio-reset-explode.txt",
         };
         if (dlg.ShowDialog() != true) return;
+        _episodePackBusy = true;
+        DisableKeepingFocus(BtnEpisodePack);
         // Snapshot antes da tarefa: a gravação pode seguir na UI e a
         // lista viva não pode ser lida de outra thread.
         SensorSample[] sessionSamples = _session.Samples.ToArray();
@@ -187,6 +226,11 @@ public partial class MainWindow
         {
             AppLog.Warn("diagnostico", "Falha ao exportar resumo do episódio.", ex);
             AnnounceTerminal("Não foi possível exportar o resumo do episódio.");
+        }
+        finally
+        {
+            _episodePackBusy = false;
+            EnableRestoringFocus(BtnEpisodePack);
         }
     }
 
