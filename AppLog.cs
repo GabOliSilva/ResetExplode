@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.IO;
 using System.Text.RegularExpressions;
 using System.Text;
@@ -144,7 +144,7 @@ public static class AppLog
         RegexOptions.Compiled, TimeSpan.FromMilliseconds(100));
 
     // Valor rotulado identifica a máquina/pessoa mesmo sem formato
-    // próprio: "Serial: ABC123", "hostname=PC-DO-GABRIEL", "usuário: joao".
+    // próprio: "Serial: ABC123", "hostname=PC-DA-SALA", "usuário: joao".
     // Só o valor some; o rótulo e o resto da mensagem continuam úteis.
     // IPv4 público rotulado como IP também some (o solto pode ser DNS
     // público citado de propósito, ex.: 8.8.8.8).

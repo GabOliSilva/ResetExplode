@@ -1,6 +1,6 @@
-﻿## Novidades da v0.17
+## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.6** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.7** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
 
 **Primeira publicação deste fork**
@@ -197,6 +197,24 @@
   do usuário); abrir jogo/auxiliares/OpenRGB elevado pede
   confirmação; fechar programas em segundo plano só toca nos
   processos que foram listados.
+
+**Qualidade e vidro do Gargalo (0.17.7)**
+- Stress test não começa por cima de benchmark, verificação de
+  overclock ou teste de rede (a supervisão térmica pausaria durante
+  a cena de GPU); sensor de temperatura congelado em valor velho
+  conta como ausência e aborta o teste vencida a carência.
+- Plano de energia: falha do powercfg nunca vira sucesso declarado —
+  sem ler o plano atual, o alto desempenho temporário do jogo não é
+  ativado e o ajuste não grava backup vazio; restauração que falha
+  preserva o backup em vez de apagá-lo.
+- Página Gargalo com cartões de vidro do modelo visual aprovado,
+  incluindo o cartão de alerta ao vivo.
+- Fechar programas que prendem portas COM reconfere a identidade de
+  cada processo antes de fechar e só conta quem realmente saiu;
+  driver serial ilegível não é mais mostrado como "sem driver".
+- Processo externo que não morre após timeout/cancelamento não
+  prende mais a operação: a espera tem teto e a desistência fica
+  registrada.
 
 ## Novidades da v0.16 (herdado do projeto original, antes deste fork)
 

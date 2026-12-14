@@ -1,4 +1,4 @@
-﻿RESET EXPLODE v0.17
+RESET EXPLODE v0.17
 ===================
 
 Ferramenta de diagnóstico de hardware: informações do sistema, sensores, placa de vídeo,
@@ -47,8 +47,8 @@ COMO USAR
 - Overlay: Ctrl + Shift + O liga e desliga.
 - A interface é em português, com tema claro/escuro; o overlay e os avisos são
   sempre escuros. Para leitor de tela, tarefas longas anunciam início, progresso
-  e desfecho, e as barras de progresso podem ser consultadas; escalas de DPI
-  diferentes de 100% ainda estão em validação.
+  e desfecho, e as barras de progresso podem ser consultadas; a escala de
+  125% foi validada em uso real.
 
 OBSERVAÇÕES
 - Em teste (use com atenção e confira o resultado): RESET INTEGRAÇÃO
