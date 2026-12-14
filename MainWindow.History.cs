@@ -305,7 +305,7 @@ public partial class MainWindow
     {
         _settings.ThermalAlertsEnabled = ChkThermalAlerts.IsChecked == true;
         _settings.Save();
-        if (!_settings.ThermalAlertsEnabled) _thermalAlerts.Reset();
+        if (!_settings.ThermalAlertsEnabled) { _thermalAlerts.Reset(); _fanAlerts.Reset(); }
     }
 
     private void BatteryAlerts_Changed(object sender, RoutedEventArgs e)

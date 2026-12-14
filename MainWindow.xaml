@@ -643,7 +643,7 @@
                         <TextBlock Text="HISTÓRICO E RECOMENDAÇÕES" Style="{StaticResource H1}"/>
                         <TextBlock Text="Eventos locais do RESET EXPLODE e próximos passos derivados somente desses registros. Sem telemetria externa."
                                    Style="{StaticResource Sub}" TextWrapping="Wrap"/>
-                        <CheckBox x:Name="ChkThermalAlerts" Content="Alertas de temperatura sustentada (CPU 95 °C / GPU 88 °C por 30 s)"
+                        <CheckBox x:Name="ChkThermalAlerts" Content="Alertas de temperatura sustentada (CPU 95 °C / GPU 88 °C por 30 s) e de ventoinha da GPU parada sob carga"
                                   Margin="0,10,0,0" Click="ThermalAlerts_Changed"/>
                         <CheckBox x:Name="ChkBatteryAlerts" Content="Alertas de bateria (carga baixa fora da tomada e desgaste)"
                                   Margin="0,6,0,0" Click="BatteryAlerts_Changed"/>
