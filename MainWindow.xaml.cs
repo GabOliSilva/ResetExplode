@@ -1448,6 +1448,9 @@ public partial class MainWindow : Window
         string? historyTest = null)
     {
         AddEvent("", "Benchmark concluído", summary, "");
+        // Score não finito nunca entra nas configurações/histórico:
+        // envenenaria todo Save seguinte até reiniciar.
+        score = BenchResultPresentation.SafeScore(score);
         _settings.BenchRecords.Insert(0, new BenchRecord(DateTime.Now, test, score, summary));
         // A chave carrega o teste comparável (ray tracing: preset e
         // resolução; disco: unidade), para a comparação só juntar
