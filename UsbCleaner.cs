@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel;
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
 using Microsoft.Win32;
@@ -143,7 +144,7 @@ public static class UsbCleaner
     {
         s = s?.Trim();
         return s != null && s.StartsWith("COM", StringComparison.OrdinalIgnoreCase)
-            && int.TryParse(s[3..], out int n) && n > 0 ? n : null;
+            && int.TryParse(s[3..], NumberStyles.Integer, CultureInfo.InvariantCulture, out int n) && n > 0 ? n : null;
     }
 
     /// <summary>Fabricante conhecido pelo VID USB; nulo quando fora do catálogo.</summary>
