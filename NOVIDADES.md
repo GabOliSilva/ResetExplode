@@ -46,7 +46,8 @@
   botão ANALISAR DESLIGAMENTOS lê os eventos do Windows (Kernel-Power 41,
   EventLog 6008, WHEA e falhas de driver de vídeo) e lista indícios
   ordenados — sem afirmar causa — para orientar a investigação de PC que
-  desliga ou trava sozinho.
+  desliga ou trava sozinho, incluindo o padrão temporal (rajada em 24 h,
+  aceleração e corte logo após ligar).
 - **Elevação sob demanda:** o app abre sem administrador e continua
   utilizável; ações que precisam de elevação pedem UAC na hora e
   cancelar não fecha o programa nem altera nada.
