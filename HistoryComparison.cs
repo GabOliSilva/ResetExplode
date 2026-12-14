@@ -126,6 +126,35 @@ public static class HistoryComparison
             .ToList();
     }
 
+    /// <summary>
+    /// Medição mais recente de cada chave comparável (até 180 dias), sem
+    /// exigir amostra anterior: é o lado local da comparação com o
+    /// relatório de outro PC, onde uma única medição já compara.
+    /// PreviousSamples = 0 marca que não há antes/depois aqui.
+    /// </summary>
+    public static IReadOnlyList<MetricComparison> LatestByKey(
+        IReadOnlyList<HistoryEvent> events,
+        DateTimeOffset nowUtc,
+        int take = 100)
+    {
+        if (take <= 0) return Array.Empty<MetricComparison>();
+        DateTimeOffset now = nowUtc.ToUniversalTime();
+        var result = new List<MetricComparison>();
+        foreach ((string key, var samples) in Group(events, now, IsComparableKey))
+        {
+            (HistoryEvent latest, double current) =
+                samples.OrderByDescending(s => s.Event.TimestampUtc).First();
+            if (latest.TimestampUtc < now.AddDays(-180)) continue;
+            result.Add(new MetricComparison(
+                key, latest.Title ?? "", current, current, current,
+                0, latest.TimestampUtc, LowerIsBetter(key), latest.TimestampUtc));
+        }
+        return result
+            .OrderByDescending(c => c.TimestampUtc)
+            .Take(take)
+            .ToList();
+    }
+
     private static Dictionary<string, List<(HistoryEvent Event, double Value)>> Group(
         IReadOnlyList<HistoryEvent> events,
         DateTimeOffset now,
