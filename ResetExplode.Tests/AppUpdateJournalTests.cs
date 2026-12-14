@@ -1,0 +1,134 @@
+using Xunit;
+
+namespace ResetExplode.Tests;
+
+/// <summary>
+/// Journal da atualização automática (GAB-2): ele mora em pasta
+/// gravável pelo usuário e a limpeza roda também em abertura elevada,
+/// então só o formato fechado que a preparação grava é aceito.
+/// Journal adulterado apontando para arquivo fora da pasta do
+/// executável nunca pode virar exclusão/troca.
+/// </summary>
+public sealed class AppUpdateJournalTests
+{
+    private static AppUpdateSwap.Journal Valid() => new()
+    {
+        Phase = "confirmado",
+        TargetExe = @"C:\Users\Gabriel\Documentos\ResetExplode.exe",
+        NewExeTemp = @"C:\Users\Gabriel\Documentos\.ResetExplode.exe.novo-0123abcd",
+        BackupExe = @"C:\Users\Gabriel\Documentos\ResetExplode.exe.anterior",
+        FromVersion = "0.17.5",
+        ToVersion = "0.17.6",
+        Sha256 = new string('a', 64),
+        Nonce = new string('b', 32),
+        MainPid = 1234,
+        CreatedUtc = new DateTime(2026, 12, 14, 20, 0, 0, DateTimeKind.Utc),
+    };
+
+    [Fact]
+    public void Journal_NoFormatoDaPreparacaoEhAceito()
+    {
+        Assert.True(AppUpdateSwap.IsValidJournal(Valid()));
+        foreach (string phase in new[]
+                 { "preparado", "trocando", "aguardando", "revertido" })
+        {
+            var journal = Valid();
+            journal.Phase = phase;
+            Assert.True(AppUpdateSwap.IsValidJournal(journal));
+        }
+    }
+
+    [Fact]
+    public void Journal_BackupForaDaPastaDoExecutavelEhRecusado()
+    {
+        var journal = Valid();
+        journal.BackupExe = @"C:\Windows\System32\arquivo-protegido.exe.anterior";
+        Assert.False(AppUpdateSwap.IsValidJournal(journal));
+
+        journal = Valid();
+        journal.BackupExe = @"C:\Users\Gabriel\Documentos\outro.exe.anterior";
+        Assert.False(AppUpdateSwap.IsValidJournal(journal));
+    }
+
+    [Fact]
+    public void Journal_TemporarioForaDoPadraoEhRecusado()
+    {
+        foreach (string temp in new[]
+                 {
+                     @"C:\Temp\.ResetExplode.exe.novo-0123abcd",
+                     @"C:\Users\Gabriel\Documentos\ResetExplode.exe.novo-0123abcd",
+                     @"C:\Users\Gabriel\Documentos\.ResetExplode.exe.novo-xyz",
+                     @"C:\Users\Gabriel\Documentos\.ResetExplode.exe.novo-0123ABCDE",
+                     @"C:\Users\Gabriel\Documentos\..\.ResetExplode.exe.novo-0123abcd",
+                 })
+        {
+            var journal = Valid();
+            journal.NewExeTemp = temp;
+            Assert.False(AppUpdateSwap.IsValidJournal(journal), temp);
+        }
+    }
+
+    [Fact]
+    public void Journal_VersoesHashNonceEFaseEstritos()
+    {
+        var journal = Valid();
+        journal.ToVersion = "0.17.5"; // sem avanço
+        Assert.False(AppUpdateSwap.IsValidJournal(journal));
+
+        journal = Valid();
+        journal.FromVersion = @"..\..\0.17.5"; // travessia no backup de dados
+        Assert.False(AppUpdateSwap.IsValidJournal(journal));
+
+        journal = Valid();
+        journal.ToVersion = "0.17";
+        Assert.False(AppUpdateSwap.IsValidJournal(journal));
+
+        journal = Valid();
+        journal.Sha256 = new string('A', 64);
+        Assert.False(AppUpdateSwap.IsValidJournal(journal));
+
+        journal = Valid();
+        journal.Nonce = "curto";
+        Assert.False(AppUpdateSwap.IsValidJournal(journal));
+
+        journal = Valid();
+        journal.Phase = "apagar-tudo";
+        Assert.False(AppUpdateSwap.IsValidJournal(journal));
+
+        journal = Valid();
+        journal.MainPid = 0;
+        Assert.False(AppUpdateSwap.IsValidJournal(journal));
+
+        journal = Valid();
+        journal.CreatedUtc = default;
+        Assert.False(AppUpdateSwap.IsValidJournal(journal));
+
+        Assert.False(AppUpdateSwap.IsValidJournal(null));
+    }
+
+    [Fact]
+    public void Journal_AlvoDeRedeOuSemExeEhRecusado()
+    {
+        var journal = Valid();
+        journal.TargetExe = @"\\servidor\pasta\ResetExplode.exe";
+        journal.BackupExe = journal.TargetExe + ".anterior";
+        journal.NewExeTemp = @"\\servidor\pasta\.ResetExplode.exe.novo-0123abcd";
+        Assert.False(AppUpdateSwap.IsValidJournal(journal));
+
+        journal = Valid();
+        journal.TargetExe = @"C:\Users\Gabriel\Documentos\ResetExplode";
+        journal.BackupExe = journal.TargetExe + ".anterior";
+        Assert.False(AppUpdateSwap.IsValidJournal(journal));
+    }
+
+    [Fact]
+    public void UrlFinalDaAtualizacao_PortaForaDoPadraoEhRecusada()
+    {
+        Assert.True(AppUpdate.IsAllowedFinalUrl(
+            "https://objects.githubusercontent.com/arquivo", "latest", "ResetExplode.exe"));
+        Assert.False(AppUpdate.IsAllowedFinalUrl(
+            "https://objects.githubusercontent.com:8443/arquivo", "latest", "ResetExplode.exe"));
+        Assert.False(AppUpdate.IsAllowedFinalUrl(
+            "https://release-assets.githubusercontent.com:8443/arquivo", "latest", "ResetExplode.exe"));
+    }
+}
