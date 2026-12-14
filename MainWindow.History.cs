@@ -1,6 +1,7 @@
 ﻿using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using LibreHardwareMonitor.Hardware;
 
 namespace ResetExplode;
 
@@ -512,11 +513,21 @@ public partial class MainWindow
     private void CollectSessionSample()
     {
         if (!_session.IsRecording) return;
+        (double? fan1, double? fan2) =
+            SessionSensorSelection.BoardFans(_monitor.Rows);
+        (long ramTotal, long ramAvail) = Optimizer.MemoryStatus();
         bool accepted = _session.Add(new SensorSample(
             DateTimeOffset.Now,
             _monitor.CpuTemperature, MainGpuTemp(),
             _monitor.CpuLoad, MainGpuLoad(),
-            _monitor.CpuPower, MainGpuPower()));
+            _monitor.CpuPower, MainGpuPower(),
+            CpuClockMhz: CpuClockAvg(),
+            GpuClockMhz: MainGpuClock(Nvml.ClockGraphics, "GPU Core"),
+            GpuFanRpm: GpuRowValue(SensorType.Fan, "GPU Fan", startsWith: true),
+            GpuFanCommandPct: GpuRowValue(SensorType.Control, "GPU Fan", startsWith: true),
+            BoardFan1Rpm: fan1, BoardFan2Rpm: fan2,
+            RamLoadPct: SessionSensorSelection.RamLoadPct(ramTotal, ramAvail),
+            RamUsedGb: DashOverlayRules.RamUsedGb(ramTotal, ramAvail)));
         if (!accepted)
         {
             // Encheu as 2 horas: para sozinho e avisa, sem apagar o começo.
