@@ -30,6 +30,17 @@ public partial class App : Application
             args.SetObserved();
         };
 
+        // Smoke do binário publicado: --versao imprime e sai antes do
+        // mutex/janela (não interfere numa instância já aberta).
+        if (StartupArgs.IsVersionRequest(e.Args))
+        {
+            Console.WriteLine(StartupArgs.VersionText(
+                System.Reflection.Assembly.GetExecutingAssembly().GetName().Version));
+            Console.Out.Flush();
+            Shutdown(0);
+            return;
+        }
+
         // Só o token tipado da lista fechada vira contexto; qualquer outro argumento é ignorado.
         AdminAction? pending = Privilege.ParseRelaunchAction(e.Args);
 
