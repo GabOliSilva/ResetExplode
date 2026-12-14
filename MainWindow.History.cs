@@ -70,10 +70,13 @@ public partial class MainWindow
         {
             File.WriteAllText(dlg.FileName, json);
             HistorySummary.Text = "Histórico exportado para o arquivo escolhido.";
+            AnnounceTerminal(HistorySummary.Text);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            AppLog.Warn("historico", "Falha ao exportar o histórico.", ex);
             HistorySummary.Text = "Não foi possível gravar o arquivo do histórico: " + ex.Message;
+            AnnounceTerminal(HistorySummary.Text);
         }
     }
 
