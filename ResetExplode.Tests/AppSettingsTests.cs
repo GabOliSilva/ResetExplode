@@ -207,4 +207,20 @@ public sealed class AppSettingsTests
         settings.Sanitize();
         Assert.True(settings.TweakBackup.ContainsKey("power"));
     }
+
+    [Fact]
+    public void Sanitize_BenchFuturoForaEOrdemRecentePrimeiro()
+    {
+        var settings = new AppSettings();
+        settings.BenchRuns.Add(new BenchRun(DateTime.Now.AddDays(-2), 100, 50, false, "cpu"));
+        settings.BenchRuns.Add(new BenchRun(DateTime.Now.AddDays(30), 999, 999, false, "cpu"));
+        settings.BenchRuns.Add(new BenchRun(DateTime.Now.AddHours(-1), 110, 55, false, "cpu"));
+        settings.BenchRecords.Add(new BenchRecord(new DateTime(1990, 1, 1), "gpu", 10, ""));
+        settings.BenchRecords.Add(new BenchRecord(DateTime.Now.AddDays(-1), "gpu", 20, ""));
+        settings.Sanitize();
+        Assert.Equal(2, settings.BenchRuns.Count);
+        Assert.Equal(110, settings.BenchRuns[0].Multi);
+        Assert.Single(settings.BenchRecords);
+        Assert.Equal(20, settings.BenchRecords[0].Score);
+    }
 }
