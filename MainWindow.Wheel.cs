@@ -153,25 +153,20 @@ public partial class MainWindow
             if (node is FrameworkElement element
                 && element.Visibility != Visibility.Visible)
                 return;
+            // IsAncestorOf dispensa try/catch: sem ancestral comum
+            // (popup), o alvo simplesmente não é da página.
             if (node is ScrollViewer viewer && !tried.Contains(viewer)
-                && viewer.IsVisible
+                && viewer.IsVisible && IsAncestorOf(viewer)
                 && WheelScrollRules.CanScroll(
                     viewer.VerticalOffset, viewer.ScrollableHeight, delta))
             {
-                try
+                Rect bounds = viewer.TransformToAncestor(this)
+                    .TransformBounds(new Rect(viewer.RenderSize));
+                double area = bounds.Width * bounds.Height;
+                if (bounds.Contains(point) && area < bestArea)
                 {
-                    Rect bounds = viewer.TransformToAncestor(this)
-                        .TransformBounds(new Rect(viewer.RenderSize));
-                    double area = bounds.Width * bounds.Height;
-                    if (bounds.Contains(point) && area < bestArea)
-                    {
-                        best = viewer;
-                        bestArea = area;
-                    }
-                }
-                catch (InvalidOperationException)
-                {
-                    // Sem ancestral comum (popup): não é alvo da página.
+                    best = viewer;
+                    bestArea = area;
                 }
             }
             int children = VisualTreeHelper.GetChildrenCount(node);
