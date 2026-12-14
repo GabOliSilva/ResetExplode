@@ -26,6 +26,9 @@ public sealed class StressRulesTests
     [InlineData("90", "101", "10", true)]
     [InlineData("90", "85", "-1", true)]
     [InlineData("90", "85", "NaN", true)]
+    [InlineData("90", "85", "1441", true)]
+    [InlineData("90", "85", "1e300", true)]
+    [InlineData("90", "85", "99999999999", true)]
     [InlineData("", "85", "10", true)]
     public void Validate_RejeitaForaDaFaixa(string cpu, string gpu, string duration, bool gpuOn) =>
         Assert.NotNull(StressRules.Validate(cpu, gpu, duration, gpuOn, PtBr).Error);
@@ -65,5 +68,12 @@ public sealed class StressRulesTests
         Assert.Null(Stop(gpuRunning: false, gpuTemp: 120));
         Assert.Null(Stop(durationMin: 0, elapsedMin: 999)); // sem limite de tempo
         Assert.Null(Stop(durationMin: 10, elapsedMin: 9.9));
+    }
+
+    [Fact]
+    public void Validate_DuracaoNoTetoAceita()
+    {
+        Assert.Null(StressRules.Validate("90", "85", "1440", true, PtBr).Error);
+        Assert.Null(StressRules.Validate("90", "85", "0", true, PtBr).Error);
     }
 }
