@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -64,5 +64,31 @@ public sealed class SessionEpisodeAnalysisTests
         Assert.Equal(1, analysis.GapCount);
         Assert.Contains(analysis.Hints, h => h.Contains("lacuna"));
         Assert.DoesNotContain("NaN", SessionEpisodeAnalysis.Describe(analysis));
+    }
+
+    [Fact]
+    public void VentoinhasERamSustentadas_ViramIndicioSemCausa()
+    {
+        var samples = new List<SensorSample>();
+        for (int i = 0; i < 300; i++)
+            samples.Add(new SensorSample(T0.AddSeconds(i), 55, 75, 30, 80, 40, 120,
+                GpuFanRpm: 0, GpuFanCommandPct: 60,
+                BoardFan1Rpm: 2000, BoardFan2Rpm: 0, RamLoadPct: 97));
+        EpisodeAnalysis analysis = SessionEpisodeAnalysis.Analyze(samples);
+        Assert.Contains(analysis.Hints, h => h.Contains("ventoinha da GPU a 0 rpm"));
+        Assert.Contains(analysis.Hints, h => h.Contains("ventoinha da placa-mãe"));
+        Assert.Contains(analysis.Hints, h => h.Contains("RAM acima de 95%"));
+    }
+
+    [Fact]
+    public void VentoinhaGpuParadaEmRepouso_NaoViraIndicio()
+    {
+        var samples = new List<SensorSample>();
+        for (int i = 0; i < 300; i++)
+            samples.Add(new SensorSample(T0.AddSeconds(i), 40, 35, 5, 5, 10, 15,
+                GpuFanRpm: 0, GpuFanCommandPct: 0, RamLoadPct: 40));
+        EpisodeAnalysis analysis = SessionEpisodeAnalysis.Analyze(samples);
+        Assert.DoesNotContain(analysis.Hints, h => h.Contains("ventoinha da GPU"));
+        Assert.DoesNotContain(analysis.Hints, h => h.Contains("RAM acima"));
     }
 }
