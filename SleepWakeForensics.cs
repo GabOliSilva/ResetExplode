@@ -1,4 +1,4 @@
-namespace ResetExplode;
+﻿namespace ResetExplode;
 
 /// <summary>Resumo puro de suspensão/despertar a partir dos eventos já lidos.</summary>
 internal sealed record SleepWakeResult(
@@ -7,12 +7,12 @@ internal sealed record SleepWakeResult(
     int WithoutWake,
     TimeSpan? MedianSleep,
     IReadOnlyList<DateTimeOffset> WakeTimes,
-    IReadOnlyList<(DateTimeOffset At, TimeSpan? SleptFor)> WakeEntries,
+    IReadOnlyList<(DateTimeOffset At, TimeSpan? SleptFor, WakeSourceCategory Source)> WakeEntries,
     IReadOnlyList<DateTimeOffset> SleepTimes);
 
 /// <summary>
-/// Pareamento suspensão↔despertar só por provedor/id/instante (nenhuma
-/// propriedade é lida, então nome de dispositivo/tarefa nunca entra):
+/// Pareamento suspensão↔despertar por provedor/id/instante e categoria
+/// fechada da fonte (texto bruto nunca entra, ver WakeSource):
 /// Kernel-Power 42/506 abre, 107/507 e Power-Troubleshooter 1 fecham.
 /// Despertar duplicado (107 + Power-Troubleshooter 1 do mesmo retorno)
 /// conta uma vez. Suspensão seguida de boot/corte sem despertar é
@@ -40,7 +40,7 @@ internal static class SleepWakeForensics
             .OrderBy(e => e.When)
             .ToList();
         var sleepTimes = new List<DateTimeOffset>();
-        var wakeEntries = new List<(DateTimeOffset, TimeSpan?)>();
+        var wakeEntries = new List<(DateTimeOffset, TimeSpan?, WakeSourceCategory)>();
         var durations = new List<TimeSpan>();
         DateTimeOffset? open = null;
         int withoutWake = 0;
@@ -60,11 +60,20 @@ internal static class SleepWakeForensics
             {
                 bool duplicate = open == null && wakeEntries.Count > 0
                     && e.When - wakeEntries[^1].Item1 <= DuplicateWakeWindow;
-                if (duplicate) continue;
+                if (duplicate)
+                {
+                    // O duplicado (Power-Troubleshooter 1) pode trazer a
+                    // categoria que o 107 não tinha: aproveita sem contar 2x.
+                    if (wakeEntries[^1].Item3 == WakeSourceCategory.Desconhecida &&
+                        e.WakeSource != WakeSourceCategory.Desconhecida)
+                        wakeEntries[^1] = (wakeEntries[^1].Item1,
+                            wakeEntries[^1].Item2, e.WakeSource);
+                    continue;
+                }
                 TimeSpan? slept = open is { } start && e.When >= start
                     ? e.When - start : null;
                 if (slept is { } d) durations.Add(d);
-                wakeEntries.Add((e.When, slept));
+                wakeEntries.Add((e.When, slept, e.WakeSource));
                 open = null;
                 continue;
             }
