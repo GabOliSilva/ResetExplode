@@ -348,7 +348,7 @@ public partial class MainWindow : Window
                 case PageOpenAction.Apps: InitApps(); break;
                 case PageOpenAction.UsbScan: ScanUsb(); break;
                 case PageOpenAction.MakerDrivers: InitMakerDrivers(); break;
-                case PageOpenAction.Optimize: InitOptimize(); break;
+                case PageOpenAction.Optimize: _ = InitOptimizeAsync(); break;
                 case PageOpenAction.StressHardware: UpdateStressHardware(); break;
             }
     }
@@ -1003,8 +1003,10 @@ public partial class MainWindow : Window
     // ---------------- RESET OTIMIZA ----------------
 
     /// <summary>Carrega a página RESET OTIMIZA quando ela é aberta (os ajustes do Windows só na primeira vez).</summary>
-    private async void InitOptimize()
+    private async Task InitOptimizeAsync()
     {
+        RefreshApps();
+        UpdateRamStatus();
         if (!_optInit)
         {
             _optInit = true;
@@ -1025,8 +1027,6 @@ public partial class MainWindow : Window
             }
             catch (Exception ex) { AppLog.Warn("otimizacao", "Falha ao ler os ajustes do Windows.", ex); }
         }
-        RefreshApps();
-        UpdateRamStatus();
     }
 
     private void UpdateRamStatus()
