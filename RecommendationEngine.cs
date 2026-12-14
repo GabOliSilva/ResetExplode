@@ -135,6 +135,32 @@ public static class RecommendationEngine
                 "PageBench"));
         }
 
+        // Sessão interrompida recuperada: o próximo passo é ver/exportar
+        // a assinatura no Histórico (não a página de Gargalo genérica),
+        // e só some quando um experimento é registrado depois dela.
+        HistoryEvent? interruptedSession = events
+            .Where(e => e.Title.Equals(
+                        "Sessão de sensores interrompida recuperada",
+                        StringComparison.Ordinal)
+                        && Recent(e, 7))
+            .OrderByDescending(e => e.TimestampUtc)
+            .FirstOrDefault();
+        if (interruptedSession != null
+            && !events.Any(e => e.TimestampUtc > interruptedSession.TimestampUtc
+                && e.Title.StartsWith("Experimento de energia:",
+                    StringComparison.Ordinal)))
+        {
+            result.Add(new Recommendation(
+                88,
+                "Examinar a sessão interrompida recuperada",
+                "Uma gravação de sensores foi interrompida (corte ou travamento) " +
+                "e recuperada da caixa-preta. Abra o Histórico para ver a " +
+                "assinatura do episódio, exportar o CSV e, se ainda não fez, " +
+                "registrar o próximo passo no checklist experimental de energia.",
+                "Abrir Histórico",
+                "PageHistory"));
+        }
+
         var warnings = events
             .Where(e => string.Equals(e.Severity, "aviso", StringComparison.OrdinalIgnoreCase)
                         && Recent(e, 14))
@@ -144,6 +170,9 @@ public static class RecommendationEngine
         // Aviso da mesma área do erro já está coberto por ele; aviso de outra
         // área continua visível.
         if (recentWarning != null
+            && !(interruptedSession != null
+                 && recentWarning.TimestampUtc == interruptedSession.TimestampUtc
+                 && recentWarning.Title == interruptedSession.Title)
             && (recentError == null
                 || !string.Equals(recentWarning.Category, recentError.Category,
                     StringComparison.OrdinalIgnoreCase)))
