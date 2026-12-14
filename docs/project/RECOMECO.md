@@ -1,6 +1,6 @@
 ﻿# Recomeço — fundação profissional
 
-> **Estado atual (2026-12-14):** entregas até o PR #461 integradas com CI
+> **Estado atual (2026-12-14):** entregas até o PR #467 integradas com CI
 > verde (build-test + smoke-publish); sem release publicada (decisão de
 > Gabriel: fechar revisão final/checks e ele decide a primeira
 > publicação manual; drivers embutidos mantidos por ora com
@@ -18,10 +18,22 @@
 > foco preservado ao esconder o PARAR e em IsEnabled por expressão;
 > overlay/RAM sem valor implausível; página oficial só https e redação
 > do log com teto/timeout.
-> Próximas frentes: publicar.bat em staging com rollback/prova,
-> InstallBundledAsync com catch anunciado, BtnPlay com nome contextual,
-> revisão final pré-publicação; pendências de Gabriel não bloqueantes
-> (checks no PC, primeira publicação manual quando ele decidir).
+> PRs #463–#467: InstallBundledAsync com catch externo anunciado (resumo
+> parcial preservado, cancelamento e resumo vazio falados);
+> publicar.bat em staging com rollback/prova (publicar-local.ps1
+> testável + fixture com dotnet/taskkill falsos e exe falso compilado
+> no CI e no publicar.yml; falha não apaga o pacote anterior, .bat virou
+> casca ASCII sem BOM); BtnPlay com nome contextual do jogo e anúncio
+> de início/parada; checklist de energia com catch anunciado; revisão
+> final pré-publicação aplicada aos documentos (README avisa que ainda
+> não há release, ritual com tag prévia e conferência pós-publicação,
+> LEIA-ME com hash do zip e Out-Host, PRIVACY com inventário completo
+> fora da pasta, .gitignore de artefatos locais).
+> Próximas frentes: nenhuma frente segura conhecida além de manutenção;
+> restam as pendências de Gabriel não bloqueantes (checks no PC —
+> Narrador/teclado/foco, DPI, overlay, OC travado, relatório
+> anonimizado, publicar.bat local — e a decisão/formato da primeira
+> publicação manual).
 > Produto 77–79 (PRs #408, #410–#411): sessão de sensores v2 — clocks
 > CPU/GPU, ventoinha da GPU (rpm/comando), ventoinhas da placa-mãe sem
 > rótulo inventado e RAM no CSV/diário com leitura de arquivos v1;
