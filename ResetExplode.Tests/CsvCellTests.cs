@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -11,6 +11,9 @@ public sealed class CsvCellTests
     [InlineData("=2+5+cmd|' /C calc'!A0")]
     [InlineData("@SUM(A1:A9)")]
     [InlineData("\t=1+1")]
+    [InlineData("\r=1+1")]
+    [InlineData("\n@SUM(A1:A9)")]
+    [InlineData(" \r-1+1")]
     [InlineData("  =1+1")]
     [InlineData("-5+cmd")]
     public void Neutralize_FormulaViraTexto(string value) =>
