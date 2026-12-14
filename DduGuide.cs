@@ -127,8 +127,8 @@ internal static class DduGuide
         // ADS (arquivo:fluxo) e ponto/espaço final escondem o nome real.
         string name = Path.GetFileName(full);
         if (name.Contains(':', StringComparison.Ordinal) ||
-            name.EndsWith(".", StringComparison.Ordinal) ||
-            name.EndsWith(" ", StringComparison.Ordinal))
+            name.EndsWith('.') ||
+            name.EndsWith(' '))
         {
             error = "Nome de arquivo suspeito. Baixe de novo da página oficial e extraia numa pasta local limpa.";
             return false;
