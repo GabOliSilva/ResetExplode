@@ -63,7 +63,7 @@ internal static class OcPresentation
 
     /// <summary>Duração da verificação em minutos (padrão 15, tag inválida não quebra).</summary>
     internal static int DurationMinutes(string? tag) =>
-        int.TryParse(tag, out int minutes) && minutes > 0 ? minutes : 15;
+        int.TryParse(tag, NumberStyles.Integer, CultureInfo.InvariantCulture, out int minutes) && minutes > 0 ? minutes : 15;
 
     /// <summary>Rótulo da configuração (vazio vira "sem descrição").</summary>
     internal static string NormalizeLabel(string? text) =>
