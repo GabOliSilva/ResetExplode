@@ -405,14 +405,14 @@
                                     </Grid>
                                     <Grid Margin="0,16,0,8">
                                         <StackPanel x:Name="DashRangePanel" Orientation="Horizontal">
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="DashRange" Content="1 MIN" Tag="60" Checked="DashOption_Checked"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="DashRange" Content="5 MIN" Tag="300" IsChecked="True" Checked="DashOption_Checked"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="DashRange" Content="15 MIN" Tag="900" Checked="DashOption_Checked"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="DashRange" Content="1 MIN" AutomationProperties.Name="1 MIN (intervalo do gráfico do painel)" Tag="60" Checked="DashOption_Checked"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="DashRange" Content="5 MIN" AutomationProperties.Name="5 MIN (intervalo do gráfico do painel)" Tag="300" IsChecked="True" Checked="DashOption_Checked"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="DashRange" Content="15 MIN" AutomationProperties.Name="15 MIN (intervalo do gráfico do painel)" Tag="900" Checked="DashOption_Checked"/>
                                         </StackPanel>
                                         <StackPanel x:Name="DashMetricPanel" Orientation="Horizontal" HorizontalAlignment="Right">
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="DashMetric" Content="Temperatura" Tag="temp" IsChecked="True" Checked="DashOption_Checked"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="DashMetric" Content="Carga" Tag="load" Checked="DashOption_Checked"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="DashMetric" Content="Consumo" Tag="power" Checked="DashOption_Checked"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="DashMetric" Content="Temperatura" AutomationProperties.Name="Temperatura (métrica do gráfico do painel)" Tag="temp" IsChecked="True" Checked="DashOption_Checked"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="DashMetric" Content="Carga" AutomationProperties.Name="Carga (métrica do gráfico do painel)" Tag="load" Checked="DashOption_Checked"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="DashMetric" Content="Consumo" AutomationProperties.Name="Consumo (métrica do gráfico do painel)" Tag="power" Checked="DashOption_Checked"/>
                                         </StackPanel>
                                     </Grid>
                                     <Canvas x:Name="DashChart" Height="210" ClipToBounds="True" SizeChanged="DashChart_SizeChanged"
@@ -1125,13 +1125,13 @@
                             <StackPanel>
                                 <TextBlock Text="EFEITO" Style="{StaticResource Label}"/>
                                 <WrapPanel x:Name="LightFxPanel" Margin="0,4,0,12">
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LightFx" Content="Cor fixa" Tag="static" IsChecked="True" Checked="LightFx_Checked"/>
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LightFx" Content="Respiração" Tag="breath" Checked="LightFx_Checked"/>
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LightFx" Content="Arco-íris" Tag="rainbow" Checked="LightFx_Checked"/>
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LightFx" Content="Temperatura da CPU" Tag="cpu" Checked="LightFx_Checked"/>
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LightFx" Content="Temperatura da GPU" Tag="gpu" Checked="LightFx_Checked"/>
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LightFx" Content="Carga da CPU" Tag="load" Checked="LightFx_Checked"/>
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LightFx" Content="Apagar" Tag="off" Checked="LightFx_Checked"/>
+                                    <RadioButton Style="{StaticResource Chip}" GroupName="LightFx" Content="Cor fixa" AutomationProperties.Name="Cor fixa (efeito de iluminação)" Tag="static" IsChecked="True" Checked="LightFx_Checked"/>
+                                    <RadioButton Style="{StaticResource Chip}" GroupName="LightFx" Content="Respiração" AutomationProperties.Name="Respiração (efeito de iluminação)" Tag="breath" Checked="LightFx_Checked"/>
+                                    <RadioButton Style="{StaticResource Chip}" GroupName="LightFx" Content="Arco-íris" AutomationProperties.Name="Arco-íris (efeito de iluminação)" Tag="rainbow" Checked="LightFx_Checked"/>
+                                    <RadioButton Style="{StaticResource Chip}" GroupName="LightFx" Content="Temperatura da CPU" AutomationProperties.Name="Temperatura da CPU (efeito de iluminação)" Tag="cpu" Checked="LightFx_Checked"/>
+                                    <RadioButton Style="{StaticResource Chip}" GroupName="LightFx" Content="Temperatura da GPU" AutomationProperties.Name="Temperatura da GPU (efeito de iluminação)" Tag="gpu" Checked="LightFx_Checked"/>
+                                    <RadioButton Style="{StaticResource Chip}" GroupName="LightFx" Content="Carga da CPU" AutomationProperties.Name="Carga da CPU (efeito de iluminação)" Tag="load" Checked="LightFx_Checked"/>
+                                    <RadioButton Style="{StaticResource Chip}" GroupName="LightFx" Content="Apagar" AutomationProperties.Name="Apagar (efeito de iluminação)" Tag="off" Checked="LightFx_Checked"/>
                                 </WrapPanel>
                                 <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,16">
                                     Temperatura e carga mudam a cor sozinhas (azul = frio/ocioso, verde, amarelo, vermelho = quente/carga alta).
@@ -1243,9 +1243,9 @@
                                     <TextBlock Text="DESEMPENHO" Style="{StaticResource Label}"/>
                                     <TextBlock Text="Prioridade do processo" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,8,0,0"/>
                                     <WrapPanel x:Name="LPriorityPanel" Margin="0,4,0,10">
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LPriority" Content="Normal" Tag="normal" IsChecked="True" Checked="LProfile_Changed"/>
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LPriority" Content="Acima do normal" Tag="above" Checked="LProfile_Changed"/>
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LPriority" Content="Alta" Tag="high" Checked="LProfile_Changed"/>
+                                    <RadioButton Style="{StaticResource Chip}" GroupName="LPriority" Content="Normal" AutomationProperties.Name="Normal (prioridade do jogo)" Tag="normal" IsChecked="True" Checked="LProfile_Changed"/>
+                                    <RadioButton Style="{StaticResource Chip}" GroupName="LPriority" Content="Acima do normal" AutomationProperties.Name="Acima do normal (prioridade do jogo)" Tag="above" Checked="LProfile_Changed"/>
+                                    <RadioButton Style="{StaticResource Chip}" GroupName="LPriority" Content="Alta" AutomationProperties.Name="Alta (prioridade do jogo)" Tag="high" Checked="LProfile_Changed"/>
                                 </WrapPanel>
                                     <CheckBox x:Name="LChkPlan" Content="Plano de energia Alto desempenho enquanto joga (volta ao normal depois)" Margin="0,0,0,10" Click="LProfile_Changed"/>
                                     <CheckBox x:Name="LChkGpu" Content="Forçar a placa de vídeo dedicada (configuração gráfica do Windows)" Margin="0,0,0,10" Click="LProfile_Changed"/>
@@ -1268,33 +1268,33 @@
                                     <TextBlock Text="GRÁFICOS (ARGUMENTOS DE INICIALIZAÇÃO)" Style="{StaticResource Label}"/>
                                     <TextBlock Text="Modo de janela" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,8,0,0"/>
                                     <WrapPanel x:Name="LModePanel" Margin="0,4,0,10">
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LMode" Content="Padrão do jogo" Tag="default" IsChecked="True" Checked="LProfile_Changed"/>
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LMode" Content="Tela cheia" Tag="full" Checked="LProfile_Changed"/>
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LMode" Content="Sem bordas" Tag="borderless" Checked="LProfile_Changed"/>
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LMode" Content="Janela" Tag="window" Checked="LProfile_Changed"/>
+                                    <RadioButton Style="{StaticResource Chip}" GroupName="LMode" Content="Padrão do jogo" AutomationProperties.Name="Padrão do jogo (modo de janela do jogo)" Tag="default" IsChecked="True" Checked="LProfile_Changed"/>
+                                    <RadioButton Style="{StaticResource Chip}" GroupName="LMode" Content="Tela cheia" AutomationProperties.Name="Tela cheia (modo de janela do jogo)" Tag="full" Checked="LProfile_Changed"/>
+                                    <RadioButton Style="{StaticResource Chip}" GroupName="LMode" Content="Sem bordas" AutomationProperties.Name="Sem bordas (modo de janela do jogo)" Tag="borderless" Checked="LProfile_Changed"/>
+                                    <RadioButton Style="{StaticResource Chip}" GroupName="LMode" Content="Janela" AutomationProperties.Name="Janela (modo de janela do jogo)" Tag="window" Checked="LProfile_Changed"/>
                                 </WrapPanel>
                                     <TextBlock Text="Resolução" Foreground="{DynamicResource Muted}" FontSize="12"/>
                                     <WrapPanel x:Name="LResPanel" Margin="0,4,0,10">
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LRes" Content="Padrão" Tag="default" IsChecked="True" Checked="LProfile_Changed"/>
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LRes" Content="1280x720" Tag="1280x720" Checked="LProfile_Changed"/>
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LRes" Content="1920x1080" Tag="1920x1080" Checked="LProfile_Changed"/>
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LRes" Content="2560x1440" Tag="2560x1440" Checked="LProfile_Changed"/>
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LRes" Content="3840x2160" Tag="3840x2160" Checked="LProfile_Changed"/>
+                                    <RadioButton Style="{StaticResource Chip}" GroupName="LRes" Content="Padrão" AutomationProperties.Name="Padrão (resolução do jogo)" Tag="default" IsChecked="True" Checked="LProfile_Changed"/>
+                                    <RadioButton Style="{StaticResource Chip}" GroupName="LRes" Content="1280x720" AutomationProperties.Name="1280x720 (resolução do jogo)" Tag="1280x720" Checked="LProfile_Changed"/>
+                                    <RadioButton Style="{StaticResource Chip}" GroupName="LRes" Content="1920x1080" AutomationProperties.Name="1920x1080 (resolução do jogo)" Tag="1920x1080" Checked="LProfile_Changed"/>
+                                    <RadioButton Style="{StaticResource Chip}" GroupName="LRes" Content="2560x1440" AutomationProperties.Name="2560x1440 (resolução do jogo)" Tag="2560x1440" Checked="LProfile_Changed"/>
+                                    <RadioButton Style="{StaticResource Chip}" GroupName="LRes" Content="3840x2160" AutomationProperties.Name="3840x2160 (resolução do jogo)" Tag="3840x2160" Checked="LProfile_Changed"/>
                                 </WrapPanel>
                                     <TextBlock Text="Taxa de atualização (Hz)" Foreground="{DynamicResource Muted}" FontSize="12"/>
                                     <WrapPanel x:Name="LHzPanel" Margin="0,4,0,10">
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LHz" Content="Padrão" Tag="0" IsChecked="True" Checked="LProfile_Changed"/>
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LHz" Content="60" Tag="60" Checked="LProfile_Changed"/>
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LHz" Content="120" Tag="120" Checked="LProfile_Changed"/>
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LHz" Content="144" Tag="144" Checked="LProfile_Changed"/>
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LHz" Content="165" Tag="165" Checked="LProfile_Changed"/>
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LHz" Content="240" Tag="240" Checked="LProfile_Changed"/>
+                                    <RadioButton Style="{StaticResource Chip}" GroupName="LHz" Content="Padrão" AutomationProperties.Name="Padrão (taxa de atualização em Hz)" Tag="0" IsChecked="True" Checked="LProfile_Changed"/>
+                                    <RadioButton Style="{StaticResource Chip}" GroupName="LHz" Content="60" AutomationProperties.Name="60 (taxa de atualização em Hz)" Tag="60" Checked="LProfile_Changed"/>
+                                    <RadioButton Style="{StaticResource Chip}" GroupName="LHz" Content="120" AutomationProperties.Name="120 (taxa de atualização em Hz)" Tag="120" Checked="LProfile_Changed"/>
+                                    <RadioButton Style="{StaticResource Chip}" GroupName="LHz" Content="144" AutomationProperties.Name="144 (taxa de atualização em Hz)" Tag="144" Checked="LProfile_Changed"/>
+                                    <RadioButton Style="{StaticResource Chip}" GroupName="LHz" Content="165" AutomationProperties.Name="165 (taxa de atualização em Hz)" Tag="165" Checked="LProfile_Changed"/>
+                                    <RadioButton Style="{StaticResource Chip}" GroupName="LHz" Content="240" AutomationProperties.Name="240 (taxa de atualização em Hz)" Tag="240" Checked="LProfile_Changed"/>
                                 </WrapPanel>
                                     <TextBlock Text="Tipo de argumento (depende do jogo)" Foreground="{DynamicResource Muted}" FontSize="12"/>
                                     <WrapPanel x:Name="LStylePanel" Margin="0,4,0,10">
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LStyle" Content="Source / CS2" Tag="source" IsChecked="True" Checked="LProfile_Changed"/>
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LStyle" Content="Unity" Tag="unity" Checked="LProfile_Changed"/>
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LStyle" Content="Unreal" Tag="unreal" Checked="LProfile_Changed"/>
+                                    <RadioButton Style="{StaticResource Chip}" GroupName="LStyle" Content="Source / CS2" AutomationProperties.Name="Source / CS2 (tipo de argumento do jogo)" Tag="source" IsChecked="True" Checked="LProfile_Changed"/>
+                                    <RadioButton Style="{StaticResource Chip}" GroupName="LStyle" Content="Unity" AutomationProperties.Name="Unity (tipo de argumento do jogo)" Tag="unity" Checked="LProfile_Changed"/>
+                                    <RadioButton Style="{StaticResource Chip}" GroupName="LStyle" Content="Unreal" AutomationProperties.Name="Unreal (tipo de argumento do jogo)" Tag="unreal" Checked="LProfile_Changed"/>
                                 </WrapPanel>
                                     <TextBlock Text="Extras" Foreground="{DynamicResource Muted}" FontSize="12"/>
                                     <TextBox x:Name="LExtra" AutomationProperties.Name="Argumentos extras de inicialização do jogo" AutomationProperties.HelpText="Exemplo: -novid -high +fps_max 0" Tag="ex.: -novid -high +fps_max 0" Margin="0,4,0,8" TextChanged="LExtra_Changed"/>
@@ -1477,26 +1477,26 @@
                             <StackPanel Margin="0,0,32,0">
                                 <TextBlock Text="RESOLUÇÃO" Style="{StaticResource Label}"/>
                                 <StackPanel x:Name="GameResPanel" Orientation="Horizontal">
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="GameRes" Content="1080p" Tag="1920x1080" Margin="0,0,6,0" IsChecked="True" Checked="GameOption_Changed"/>
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="GameRes" Content="1440p" Tag="2560x1440" Margin="0,0,6,0" Checked="GameOption_Changed"/>
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="GameRes" Content="4K" Tag="3840x2160" Margin="0" Checked="GameOption_Changed"/>
+                                    <RadioButton Style="{StaticResource Chip}" GroupName="GameRes" Content="1080p" AutomationProperties.Name="1080p (resolução do jogo)" Tag="1920x1080" Margin="0,0,6,0" IsChecked="True" Checked="GameOption_Changed"/>
+                                    <RadioButton Style="{StaticResource Chip}" GroupName="GameRes" Content="1440p" AutomationProperties.Name="1440p (resolução do jogo)" Tag="2560x1440" Margin="0,0,6,0" Checked="GameOption_Changed"/>
+                                    <RadioButton Style="{StaticResource Chip}" GroupName="GameRes" Content="4K" AutomationProperties.Name="4K (resolução do jogo)" Tag="3840x2160" Margin="0" Checked="GameOption_Changed"/>
                                 </StackPanel>
                             </StackPanel>
                             <StackPanel x:Name="GamePresetBox" Margin="0,0,32,0">
                                 <TextBlock Text="GRÁFICOS" Style="{StaticResource Label}"/>
                                 <StackPanel x:Name="GamePresetPanel" Orientation="Horizontal">
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="GamePreset" Content="Baixo" Tag="Baixo" Margin="0,0,6,0" Checked="GameOption_Changed"/>
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="GamePreset" Content="Médio" Tag="Médio" Margin="0,0,6,0" Checked="GameOption_Changed"/>
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="GamePreset" Content="Alto" Tag="Alto" Margin="0,0,6,0" IsChecked="True" Checked="GameOption_Changed"/>
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="GamePreset" Content="Ultra" Tag="Ultra" Margin="0" Checked="GameOption_Changed"/>
+                                    <RadioButton Style="{StaticResource Chip}" GroupName="GamePreset" Content="Baixo" AutomationProperties.Name="Baixo (qualidade gráfica do jogo)" Tag="Baixo" Margin="0,0,6,0" Checked="GameOption_Changed"/>
+                                    <RadioButton Style="{StaticResource Chip}" GroupName="GamePreset" Content="Médio" AutomationProperties.Name="Médio (qualidade gráfica do jogo)" Tag="Médio" Margin="0,0,6,0" Checked="GameOption_Changed"/>
+                                    <RadioButton Style="{StaticResource Chip}" GroupName="GamePreset" Content="Alto" AutomationProperties.Name="Alto (qualidade gráfica do jogo)" Tag="Alto" Margin="0,0,6,0" IsChecked="True" Checked="GameOption_Changed"/>
+                                    <RadioButton Style="{StaticResource Chip}" GroupName="GamePreset" Content="Ultra" AutomationProperties.Name="Ultra (qualidade gráfica do jogo)" Tag="Ultra" Margin="0" Checked="GameOption_Changed"/>
                                 </StackPanel>
                             </StackPanel>
                             <StackPanel Margin="0,0,32,0">
                                 <TextBlock Text="UPSCALING (DLSS / FSR)" Style="{StaticResource Label}"/>
                                 <StackPanel x:Name="GameUpscalePanel" Orientation="Horizontal">
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="GameUp" Content="Nativo" Tag="Native" Margin="0,0,6,0" IsChecked="True" Checked="GameOption_Changed"/>
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="GameUp" Content="Qualidade" Tag="Quality" Margin="0,0,6,0" Checked="GameOption_Changed"/>
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="GameUp" Content="Desempenho" Tag="Performance" Margin="0" Checked="GameOption_Changed"/>
+                                    <RadioButton Style="{StaticResource Chip}" GroupName="GameUp" Content="Nativo" AutomationProperties.Name="Nativo (upscaling do jogo)" Tag="Native" Margin="0,0,6,0" IsChecked="True" Checked="GameOption_Changed"/>
+                                    <RadioButton Style="{StaticResource Chip}" GroupName="GameUp" Content="Qualidade" AutomationProperties.Name="Qualidade (upscaling do jogo)" Tag="Quality" Margin="0,0,6,0" Checked="GameOption_Changed"/>
+                                    <RadioButton Style="{StaticResource Chip}" GroupName="GameUp" Content="Desempenho" AutomationProperties.Name="Desempenho (upscaling do jogo)" Tag="Performance" Margin="0" Checked="GameOption_Changed"/>
                                 </StackPanel>
                             </StackPanel>
                         </WrapPanel>
@@ -1652,9 +1652,9 @@
                                     </StackPanel>
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                                         <StackPanel x:Name="BnDurationPanel" Orientation="Horizontal" Margin="0,0,14,0" VerticalAlignment="Center">
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="BnDur" Content="1 min" Tag="1" Margin="0,0,6,0" IsChecked="True"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="BnDur" Content="3 min" Tag="3" Margin="0,0,6,0"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="BnDur" Content="5 min" Tag="5" Margin="0"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="BnDur" Content="1 min" AutomationProperties.Name="1 min (duração do detector de gargalo)" Tag="1" Margin="0,0,6,0" IsChecked="True"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="BnDur" Content="3 min" AutomationProperties.Name="3 min (duração do detector de gargalo)" Tag="3" Margin="0,0,6,0"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="BnDur" Content="5 min" AutomationProperties.Name="5 min (duração do detector de gargalo)" Tag="5" Margin="0"/>
                                         </StackPanel>
                                         <Button x:Name="BtnBnSession" Style="{StaticResource PrimaryButton}" Content="INICIAR ANÁLISE" AutomationProperties.Name="INICIAR ANÁLISE de gargalo" Click="BtnBnSession_Click"/>
                                     </StackPanel>
@@ -1699,18 +1699,18 @@
                                 <StackPanel Margin="0,0,36,0">
                                     <TextBlock Text="POSIÇÃO" Style="{StaticResource Label}"/>
                                     <StackPanel x:Name="OvCornerPanel" Orientation="Horizontal">
-                                        <RadioButton Style="{StaticResource Chip}" GroupName="OvCorner" Content="Superior esquerdo" Tag="TL" Margin="0,0,6,0" Checked="OvOption_Changed"/>
-                                        <RadioButton Style="{StaticResource Chip}" GroupName="OvCorner" Content="Superior direito" Tag="TR" Margin="0,0,6,0" Checked="OvOption_Changed"/>
-                                        <RadioButton Style="{StaticResource Chip}" GroupName="OvCorner" Content="Inferior esquerdo" Tag="BL" Margin="0,0,6,0" Checked="OvOption_Changed"/>
-                                        <RadioButton Style="{StaticResource Chip}" GroupName="OvCorner" Content="Inferior direito" Tag="BR" Margin="0" Checked="OvOption_Changed"/>
+                                        <RadioButton Style="{StaticResource Chip}" GroupName="OvCorner" Content="Superior esquerdo" AutomationProperties.Name="Superior esquerdo (canto do overlay)" Tag="TL" Margin="0,0,6,0" Checked="OvOption_Changed"/>
+                                        <RadioButton Style="{StaticResource Chip}" GroupName="OvCorner" Content="Superior direito" AutomationProperties.Name="Superior direito (canto do overlay)" Tag="TR" Margin="0,0,6,0" Checked="OvOption_Changed"/>
+                                        <RadioButton Style="{StaticResource Chip}" GroupName="OvCorner" Content="Inferior esquerdo" AutomationProperties.Name="Inferior esquerdo (canto do overlay)" Tag="BL" Margin="0,0,6,0" Checked="OvOption_Changed"/>
+                                        <RadioButton Style="{StaticResource Chip}" GroupName="OvCorner" Content="Inferior direito" AutomationProperties.Name="Inferior direito (canto do overlay)" Tag="BR" Margin="0" Checked="OvOption_Changed"/>
                                     </StackPanel>
                                 </StackPanel>
                                 <StackPanel>
                                     <TextBlock Text="TAMANHO" Style="{StaticResource Label}"/>
                                     <StackPanel x:Name="OvScalePanel" Orientation="Horizontal">
-                                        <RadioButton Style="{StaticResource Chip}" GroupName="OvScale" Content="Pequeno" Tag="0.85" Margin="0,0,6,0" Checked="OvOption_Changed"/>
-                                        <RadioButton Style="{StaticResource Chip}" GroupName="OvScale" Content="Médio" Tag="1" Margin="0,0,6,0" Checked="OvOption_Changed"/>
-                                        <RadioButton Style="{StaticResource Chip}" GroupName="OvScale" Content="Grande" Tag="1.3" Margin="0" Checked="OvOption_Changed"/>
+                                        <RadioButton Style="{StaticResource Chip}" GroupName="OvScale" Content="Pequeno" AutomationProperties.Name="Pequeno (escala do overlay)" Tag="0.85" Margin="0,0,6,0" Checked="OvOption_Changed"/>
+                                        <RadioButton Style="{StaticResource Chip}" GroupName="OvScale" Content="Médio" AutomationProperties.Name="Médio (escala do overlay)" Tag="1" Margin="0,0,6,0" Checked="OvOption_Changed"/>
+                                        <RadioButton Style="{StaticResource Chip}" GroupName="OvScale" Content="Grande" AutomationProperties.Name="Grande (escala do overlay)" Tag="1.3" Margin="0" Checked="OvOption_Changed"/>
                                     </StackPanel>
                                 </StackPanel>
                             </WrapPanel>
@@ -1764,12 +1764,12 @@
 
                     <!-- Seletor de teste -->
                     <WrapPanel x:Name="BenchTestPanel" Grid.Row="1" Margin="0,0,0,16">
-                        <RadioButton Style="{StaticResource Chip}" GroupName="BenchTest" Content="Render (CPU)" Tag="render" IsChecked="True" Checked="BenchTest_Checked"/>
-                        <RadioButton Style="{StaticResource Chip}" GroupName="BenchTest" Content="Cena de jogo (GPU)" Tag="gpu" Checked="BenchTest_Checked"/>
-                        <RadioButton Style="{StaticResource Chip}" GroupName="BenchTest" Content="Ray tracing (GPU)" Tag="rt" Checked="BenchTest_Checked"/>
-                        <RadioButton Style="{StaticResource Chip}" GroupName="BenchTest" Content="Simulação de jogo (CPU)" Tag="sim" Checked="BenchTest_Checked"/>
-                        <RadioButton Style="{StaticResource Chip}" GroupName="BenchTest" Content="Memória e carregamento" Tag="mem" Checked="BenchTest_Checked"/>
-                        <RadioButton Style="{StaticResource Chip}" GroupName="BenchTest" Content="Disco" Tag="disk" Checked="BenchTest_Checked"/>
+                        <RadioButton Style="{StaticResource Chip}" GroupName="BenchTest" Content="Render (CPU)" AutomationProperties.Name="Render (CPU) (teste do benchmark de CPU)" Tag="render" IsChecked="True" Checked="BenchTest_Checked"/>
+                        <RadioButton Style="{StaticResource Chip}" GroupName="BenchTest" Content="Cena de jogo (GPU)" AutomationProperties.Name="Cena de jogo (GPU) (teste do benchmark de CPU)" Tag="gpu" Checked="BenchTest_Checked"/>
+                        <RadioButton Style="{StaticResource Chip}" GroupName="BenchTest" Content="Ray tracing (GPU)" AutomationProperties.Name="Ray tracing (GPU) (teste do benchmark de CPU)" Tag="rt" Checked="BenchTest_Checked"/>
+                        <RadioButton Style="{StaticResource Chip}" GroupName="BenchTest" Content="Simulação de jogo (CPU)" AutomationProperties.Name="Simulação de jogo (CPU) (teste do benchmark de CPU)" Tag="sim" Checked="BenchTest_Checked"/>
+                        <RadioButton Style="{StaticResource Chip}" GroupName="BenchTest" Content="Memória e carregamento" AutomationProperties.Name="Memória e carregamento (teste do benchmark de CPU)" Tag="mem" Checked="BenchTest_Checked"/>
+                        <RadioButton Style="{StaticResource Chip}" GroupName="BenchTest" Content="Disco" AutomationProperties.Name="Disco (teste do benchmark de CPU)" Tag="disk" Checked="BenchTest_Checked"/>
                     </WrapPanel>
 
                     <Grid x:Name="BenchPanelRender" Grid.Row="2">
@@ -1808,14 +1808,14 @@
                                     <StackPanel>
                                         <TextBlock Text="TESTE" Style="{StaticResource Label}"/>
                                         <WrapPanel x:Name="BenchModePanel">
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="BenchMode" Content="Multi-core" Tag="mt"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="BenchMode" Content="Single-core" Tag="st"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="BenchMode" Content="Ambos" Tag="both" IsChecked="True"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="BenchMode" Content="Multi-core" AutomationProperties.Name="Multi-core (modo do benchmark de CPU)" Tag="mt"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="BenchMode" Content="Single-core" AutomationProperties.Name="Single-core (modo do benchmark de CPU)" Tag="st"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="BenchMode" Content="Ambos" AutomationProperties.Name="Ambos (modo do benchmark de CPU)" Tag="both" IsChecked="True"/>
                                         </WrapPanel>
                                         <TextBlock Text="DURAÇÃO" Style="{StaticResource Label}" Margin="0,10,0,8"/>
                                         <WrapPanel x:Name="BenchDurationPanel">
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="BenchDur" Content="1 passada" Tag="0" IsChecked="True"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="BenchDur" Content="Mínimo 10 min" Tag="10"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="BenchDur" Content="1 passada" AutomationProperties.Name="1 passada (duração do benchmark de CPU)" Tag="0" IsChecked="True"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="BenchDur" Content="Mínimo 10 min" AutomationProperties.Name="Mínimo 10 min (duração do benchmark de CPU)" Tag="10"/>
                                         </WrapPanel>
                                         <Button x:Name="BtnBench" Style="{StaticResource PrimaryButton}" Content="INICIAR" AutomationProperties.Name="INICIAR benchmark de CPU" Margin="0,12,0,0" Click="BtnBench_Click"/>
                                         <TextBlock x:Name="BenchHint" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"/>
@@ -1907,14 +1907,14 @@
                                     <StackPanel>
                                         <TextBlock Text="RESOLUÇÃO" Style="{StaticResource Label}"/>
                                         <WrapPanel x:Name="GbResPanel">
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="GbRes" Content="1080p" Tag="1920x1080" IsChecked="True"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="GbRes" Content="1440p" Tag="2560x1440"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="GbRes" Content="4K" Tag="3840x2160"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="GbRes" Content="1080p" AutomationProperties.Name="1080p (resolução do benchmark de GPU)" Tag="1920x1080" IsChecked="True"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="GbRes" Content="1440p" AutomationProperties.Name="1440p (resolução do benchmark de GPU)" Tag="2560x1440"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="GbRes" Content="4K" AutomationProperties.Name="4K (resolução do benchmark de GPU)" Tag="3840x2160"/>
                                         </WrapPanel>
                                         <TextBlock Text="DURAÇÃO" Style="{StaticResource Label}" Margin="0,10,0,8"/>
                                         <WrapPanel x:Name="GbDurPanel">
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="GbDur" Content="30 s" Tag="30"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="GbDur" Content="60 s" Tag="60" IsChecked="True"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="GbDur" Content="30 s" AutomationProperties.Name="30 s (duração do benchmark de GPU)" Tag="30"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="GbDur" Content="60 s" AutomationProperties.Name="60 s (duração do benchmark de GPU)" Tag="60" IsChecked="True"/>
                                         </WrapPanel>
                                         <Button x:Name="BtnGpuBench" Style="{StaticResource PrimaryButton}" Content="INICIAR" AutomationProperties.Name="INICIAR benchmark de GPU" Margin="0,12,0,0" Click="BtnGpuBench_Click"/>
                                     </StackPanel>
@@ -1992,24 +1992,24 @@
                                     <StackPanel>
                                         <TextBlock Text="RESOLUÇÃO" Style="{StaticResource Label}"/>
                                         <WrapPanel x:Name="RtResPanel">
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="RtRes" Content="1080p" Tag="1920x1080"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="RtRes" Content="1440p" Tag="2560x1440" IsChecked="True"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="RtRes" Content="4K" Tag="3840x2160"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="RtRes" Content="1080p" AutomationProperties.Name="1080p (resolução do benchmark de ray tracing)" Tag="1920x1080"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="RtRes" Content="1440p" AutomationProperties.Name="1440p (resolução do benchmark de ray tracing)" Tag="2560x1440" IsChecked="True"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="RtRes" Content="4K" AutomationProperties.Name="4K (resolução do benchmark de ray tracing)" Tag="3840x2160"/>
                                         </WrapPanel>
                                         <TextBlock Text="PRESET" Style="{StaticResource Label}" Margin="0,10,0,8"/>
                                         <WrapPanel x:Name="RtPresetPanel">
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="RtPreset" Content="Normal" Tag="normal"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="RtPreset" Content="Alta" Tag="alta" IsChecked="True"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="RtPreset" Content="Extrema" Tag="extrema"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="RtPreset" Content="Normal" AutomationProperties.Name="Normal (qualidade do benchmark de ray tracing)" Tag="normal"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="RtPreset" Content="Alta" AutomationProperties.Name="Alta (qualidade do benchmark de ray tracing)" Tag="alta" IsChecked="True"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="RtPreset" Content="Extrema" AutomationProperties.Name="Extrema (qualidade do benchmark de ray tracing)" Tag="extrema"/>
                                         </WrapPanel>
                                         <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0">
                                             Normal: 2 amostras e 2 rebatidas por pixel · Alta: 4 e 3 · Extrema: 8 e 4.
                                         </TextBlock>
                                         <TextBlock Text="MODO" Style="{StaticResource Label}" Margin="0,10,0,8"/>
                                         <WrapPanel x:Name="RtModePanel">
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="RtMode" Content="Padrão" Tag="std" IsChecked="True"
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="RtMode" Content="Padrão" AutomationProperties.Name="Padrão (modo do benchmark de ray tracing)" Tag="std" IsChecked="True"
                                                          ToolTip="Aquece 20 s e mede 3 passadas de 30 s (~2 min). Use para comparar."/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="RtMode" Content="Rápido" Tag="quick"
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="RtMode" Content="Rápido" AutomationProperties.Name="Rápido (modo do benchmark de ray tracing)" Tag="quick"
                                                          ToolTip="Aquece 5 s e mede 3 passadas de 10 s (~35 s). Só para uma ideia rápida."/>
                                         </WrapPanel>
                                         <Button x:Name="BtnRtBench" Style="{StaticResource PrimaryButton}" Content="INICIAR" AutomationProperties.Name="INICIAR benchmark de ray tracing" Margin="0,12,0,0" Click="BtnRtBench_Click"/>
@@ -2067,8 +2067,8 @@
                                         </TextBlock>
                                         <TextBlock Text="DURAÇÃO" Style="{StaticResource Label}"/>
                                         <WrapPanel x:Name="SimDurPanel">
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="SimDur" Content="20 s" Tag="20" IsChecked="True"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="SimDur" Content="60 s" Tag="60"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="SimDur" Content="20 s" AutomationProperties.Name="20 s (duração da simulação de jogo)" Tag="20" IsChecked="True"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="SimDur" Content="60 s" AutomationProperties.Name="60 s (duração da simulação de jogo)" Tag="60"/>
                                         </WrapPanel>
                                         <Button x:Name="BtnSimBench" Style="{StaticResource PrimaryButton}" Content="INICIAR" AutomationProperties.Name="INICIAR simulação de jogo" Margin="0,12,0,0" Click="BtnSimBench_Click"/>
                                     </StackPanel>
@@ -2179,9 +2179,9 @@
                                         <WrapPanel x:Name="DiskDrivePanel"/>
                                         <TextBlock Text="TAMANHO DO TESTE" Style="{StaticResource Label}" Margin="0,10,0,8"/>
                                         <WrapPanel x:Name="DiskSizePanel">
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="DiskSize" Content="512 MB" Tag="512"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="DiskSize" Content="1 GB" Tag="1024" IsChecked="True"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="DiskSize" Content="4 GB" Tag="4096"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="DiskSize" Content="512 MB" AutomationProperties.Name="512 MB (tamanho do arquivo do benchmark de disco)" Tag="512"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="DiskSize" Content="1 GB" AutomationProperties.Name="1 GB (tamanho do arquivo do benchmark de disco)" Tag="1024" IsChecked="True"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="DiskSize" Content="4 GB" AutomationProperties.Name="4 GB (tamanho do arquivo do benchmark de disco)" Tag="4096"/>
                                         </WrapPanel>
                                         <TextBlock Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,12,0,12">
                                             Mede leitura e escrita sequenciais e acessos aleatórios de 4 KB, direto no disco (sem o cache do Windows).
@@ -2194,8 +2194,8 @@
                                     <StackPanel>
                                         <TextBlock Text="SETORES DEFEITUOSOS" Style="{StaticResource Label}"/>
                                         <WrapPanel x:Name="DiskScanPanel" Margin="0,0,0,0">
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="DiskScan" Content="Rápido (10%)" Tag="quick" IsChecked="True"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="DiskScan" Content="Completo" Tag="full"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="DiskScan" Content="Rápido (10%)" AutomationProperties.Name="Rápido (10%) (modo da verificação de superfície do disco)" Tag="quick" IsChecked="True"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="DiskScan" Content="Completo" AutomationProperties.Name="Completo (modo da verificação de superfície do disco)" Tag="full"/>
                                         </WrapPanel>
                                         <TextBlock Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,12,0,12">
                                             Só lê a unidade escolhida acima (não grava nada) e anota setores ilegíveis e leituras muito lentas.
@@ -2766,17 +2766,17 @@
                                     <StackPanel Margin="0,0,36,0">
                                         <TextBlock Text="TESTAR" Style="{StaticResource Label}"/>
                                         <StackPanel x:Name="OcTargetPanel" Orientation="Horizontal">
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="OcTarget" Content="CPU + RAM" Tag="cpu" Margin="0,0,6,0" IsChecked="True"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="OcTarget" Content="GPU" Tag="gpu" Margin="0,0,6,0"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="OcTarget" Content="Ambos" Tag="both" Margin="0"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="OcTarget" Content="CPU + RAM" AutomationProperties.Name="CPU + RAM (alvo da verificação de overclock)" Tag="cpu" Margin="0,0,6,0" IsChecked="True"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="OcTarget" Content="GPU" AutomationProperties.Name="GPU (alvo da verificação de overclock)" Tag="gpu" Margin="0,0,6,0"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="OcTarget" Content="Ambos" AutomationProperties.Name="Ambos (alvo da verificação de overclock)" Tag="both" Margin="0"/>
                                         </StackPanel>
                                     </StackPanel>
                                     <StackPanel>
                                         <TextBlock Text="DURAÇÃO" Style="{StaticResource Label}"/>
                                         <StackPanel x:Name="OcDurPanel" Orientation="Horizontal">
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="OcDur" Content="5 min" Tag="5" Margin="0,0,6,0"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="OcDur" Content="15 min" Tag="15" Margin="0,0,6,0" IsChecked="True"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="OcDur" Content="30 min" Tag="30" Margin="0"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="OcDur" Content="5 min" AutomationProperties.Name="5 min (duração da verificação de overclock)" Tag="5" Margin="0,0,6,0"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="OcDur" Content="15 min" AutomationProperties.Name="15 min (duração da verificação de overclock)" Tag="15" Margin="0,0,6,0" IsChecked="True"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="OcDur" Content="30 min" AutomationProperties.Name="30 min (duração da verificação de overclock)" Tag="30" Margin="0"/>
                                         </StackPanel>
                                     </StackPanel>
                                 </WrapPanel>
@@ -2893,9 +2893,9 @@
                                 <StackPanel Margin="0,0,36,0">
                                     <TextBlock Text="USO DA RAM LIVRE" Style="{StaticResource Label}"/>
                                     <StackPanel x:Name="RamFractionPanel" Orientation="Horizontal" IsEnabled="False">
-                                        <RadioButton Style="{StaticResource Chip}" GroupName="Ram" Content="40%" Tag="0.4" Margin="0,0,6,0"/>
-                                        <RadioButton Style="{StaticResource Chip}" GroupName="Ram" Content="60%" Tag="0.6" Margin="0,0,6,0" IsChecked="True"/>
-                                        <RadioButton Style="{StaticResource Chip}" GroupName="Ram" Content="80%" Tag="0.8" Margin="0"/>
+                                        <RadioButton Style="{StaticResource Chip}" GroupName="Ram" Content="40%" AutomationProperties.Name="40% (quantidade de memória do teste)" Tag="0.4" Margin="0,0,6,0"/>
+                                        <RadioButton Style="{StaticResource Chip}" GroupName="Ram" Content="60%" AutomationProperties.Name="60% (quantidade de memória do teste)" Tag="0.6" Margin="0,0,6,0" IsChecked="True"/>
+                                        <RadioButton Style="{StaticResource Chip}" GroupName="Ram" Content="80%" AutomationProperties.Name="80% (quantidade de memória do teste)" Tag="0.8" Margin="0"/>
                                     </StackPanel>
                                 </StackPanel>
                                 <StackPanel Margin="0,0,20,0">
@@ -2918,26 +2918,26 @@
                                     <StackPanel Margin="0,0,24,0">
                                         <TextBlock Text="GPU · RESOLUÇÃO" Style="{StaticResource Label}"/>
                                         <StackPanel x:Name="GpuResPanel" Orientation="Horizontal">
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="GpuRes" Content="720p" Tag="1280x720" Margin="0,0,6,0"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="GpuRes" Content="1080p" Tag="1920x1080" Margin="0,0,6,0" IsChecked="True"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="GpuRes" Content="1440p" Tag="2560x1440" Margin="0,0,6,0"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="GpuRes" Content="Tela cheia" Tag="full" Margin="0"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="GpuRes" Content="720p" AutomationProperties.Name="720p (resolução da placa de vídeo)" Tag="1280x720" Margin="0,0,6,0"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="GpuRes" Content="1080p" AutomationProperties.Name="1080p (resolução da placa de vídeo)" Tag="1920x1080" Margin="0,0,6,0" IsChecked="True"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="GpuRes" Content="1440p" AutomationProperties.Name="1440p (resolução da placa de vídeo)" Tag="2560x1440" Margin="0,0,6,0"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="GpuRes" Content="Tela cheia" AutomationProperties.Name="Tela cheia (resolução da placa de vídeo)" Tag="full" Margin="0"/>
                                         </StackPanel>
                                     </StackPanel>
                                     <StackPanel Margin="0,0,24,0">
                                         <TextBlock Text="ANTI-ALIASING" Style="{StaticResource Label}"/>
                                         <StackPanel x:Name="GpuMsaaPanel" Orientation="Horizontal">
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="GpuMsaa" Content="Off" Tag="1" Margin="0,0,6,0"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="GpuMsaa" Content="4x MSAA" Tag="4" Margin="0,0,6,0" IsChecked="True"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="GpuMsaa" Content="8x MSAA" Tag="8" Margin="0"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="GpuMsaa" Content="Off" AutomationProperties.Name="Off (anti-aliasing do benchmark de GPU)" Tag="1" Margin="0,0,6,0"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="GpuMsaa" Content="4x MSAA" AutomationProperties.Name="4x MSAA (anti-aliasing do benchmark de GPU)" Tag="4" Margin="0,0,6,0" IsChecked="True"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="GpuMsaa" Content="8x MSAA" AutomationProperties.Name="8x MSAA (anti-aliasing do benchmark de GPU)" Tag="8" Margin="0"/>
                                         </StackPanel>
                                     </StackPanel>
                                     <StackPanel Margin="0,0,24,0">
                                         <TextBlock Text="INTENSIDADE" Style="{StaticResource Label}"/>
                                         <StackPanel x:Name="GpuIntensityPanel" Orientation="Horizontal">
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="GpuInt" Content="Normal" Tag="96,32" Margin="0,0,6,0"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="GpuInt" Content="Alta" Tag="128,48" Margin="0,0,6,0" IsChecked="True"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="GpuInt" Content="Extrema" Tag="160,64" Margin="0"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="GpuInt" Content="Normal" AutomationProperties.Name="Normal (intervalo de atualização da placa de vídeo)" Tag="96,32" Margin="0,0,6,0"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="GpuInt" Content="Alta" AutomationProperties.Name="Alta (intervalo de atualização da placa de vídeo)" Tag="128,48" Margin="0,0,6,0" IsChecked="True"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="GpuInt" Content="Extrema" AutomationProperties.Name="Extrema (intervalo de atualização da placa de vídeo)" Tag="160,64" Margin="0"/>
                                         </StackPanel>
                                     </StackPanel>
                                 </WrapPanel>

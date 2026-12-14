@@ -201,6 +201,22 @@ public sealed class AccessibilityTests
     }
 
     [Fact]
+    public void ChipsEstaticos_TemNomeComContextoDoGrupo()
+    {
+        // "Padrão", "60" e "Alto" sozinhos não dizem de que escolha
+        // são: todo chip de grupo carrega o contexto no nome.
+        XDocument main = Load("MainWindow.xaml");
+        foreach (XElement chip in main.Descendants(Xaml + "RadioButton")
+            .Where(e => e.Attribute("GroupName") is not null))
+        {
+            string? name = AccessibleName(chip);
+            Assert.False(string.IsNullOrWhiteSpace(name),
+                (string?)chip.Attribute("Content"));
+            Assert.Contains("(", name);
+        }
+    }
+
+    [Fact]
     public void BarrasDeProgresso_SaoConsultaveisComNomeEPercentual()
     {
         XDocument main = Load("MainWindow.xaml");
