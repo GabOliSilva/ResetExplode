@@ -142,6 +142,43 @@ public partial class MainWindow
             $"Checklist de energia: {step.Title}, {PowerExperiment.OutcomeText(outcome)}.");
     }
 
+
+    private async void BtnEpisodePack_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.SaveFileDialog
+        {
+            Filter = "Texto (*.txt)|*.txt",
+            FileName = "resumo-episodio-reset-explode.txt",
+        };
+        if (dlg.ShowDialog() != true) return;
+        try
+        {
+            string pack = await Task.Run(() =>
+            {
+                var events = OcCheck.ShutdownEvents(
+                    DateTime.Now.AddDays(-GuidedDiagnosis.DefaultWindowDays));
+                DateTimeOffset now = DateTimeOffset.Now;
+                return EpisodeSupportPack.Build(
+                    GuidedDiagnosis.Analyze(events, now),
+                    ShutdownPattern.Analyze(events, now),
+                    _settings.PowerExperiments,
+                    _session.Samples.Count > 0
+                        ? SessionEpisodeAnalysis.Analyze(_session.Samples) : null,
+                    now);
+            });
+            await System.IO.File.WriteAllTextAsync(dlg.FileName, pack);
+            History.RecordSafe("relatorio", "Resumo do episódio exportado",
+                "Pacote de suporte anonimizado do episódio de desligamento exportado.",
+                "info");
+            AnnounceTerminal("Resumo do episódio exportado.");
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("diagnostico", "Falha ao exportar resumo do episódio.", ex);
+            AnnounceTerminal("Não foi possível exportar o resumo do episódio.");
+        }
+    }
+
     private bool _ocRunning;
     private int _ocMilestone;
 
