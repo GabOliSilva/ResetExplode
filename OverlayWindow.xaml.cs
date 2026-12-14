@@ -27,7 +27,7 @@ public partial class OverlayWindow : Window
         {
             _hwnd = new WindowInteropHelper(this).Handle;
             int ex = GetWindowLong(_hwnd, GWL_EXSTYLE);
-            SetWindowLong(_hwnd, GWL_EXSTYLE, ex | WS_EX_TRANSPARENT | WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE);
+            _ = SetWindowLong(_hwnd, GWL_EXSTYLE, ex | WS_EX_TRANSPARENT | WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE);
         };
         SizeChanged += (_, _) => Reposition();
         // Só escuta a troca de janela ativa enquanto o overlay está na tela.
@@ -72,7 +72,7 @@ public partial class OverlayWindow : Window
     private void TrackGame(IntPtr fg)
     {
         if (fg == IntPtr.Zero) return;
-        GetWindowThreadProcessId(fg, out uint pid);
+        _ = GetWindowThreadProcessId(fg, out uint pid);
         if (!OverlayPlacement.ShouldTrack(true, pid, Environment.ProcessId)) return;
         _monitor = MonitorFromWindow(fg, MONITOR_DEFAULTTONEAREST);
     }
