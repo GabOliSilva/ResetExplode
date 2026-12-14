@@ -1,4 +1,4 @@
-﻿# RESET EXPLODE — v0.17
+# RESET EXPLODE — v0.17
 
 > **Projeto original:** RESET EXPLODE, de Gustavo — [github.com/GustavoReset/ResetExplode](https://github.com/GustavoReset/ResetExplode).
 > Este repositório é um fork de modernização; nenhuma release é publicada automaticamente a partir dele.
@@ -217,7 +217,7 @@ release que você baixou.
 - ✔ Stress test com limite de temperatura (CPU, RAM, GPU)
 - ✔ Benchmarks: CPU, GPU, simulação, memória e **disco**
 - ✔ Saúde dos discos (S.M.A.R.T.)
-- ✔ Relatório exportável (HTML/JSON/CSV)
+- ✔ Relatório exportável (HTML/JSON/CSV), com gráfico SVG do antes/depois no HTML
 - ✔ RESET OC (limite de energia, clock e verificação de estabilidade)
 - ✔ Energia (bateria e fonte) e Rede (latência, perda e velocidade, com histórico numérico local)
 - ✔ RESET INTEGRAÇÃO: iluminação Corsair iCUE, OpenRGB (MSI/Gigabyte/ASUS) e Razer Chroma (primeira versão, em teste)
@@ -239,7 +239,7 @@ release que você baixou.
 - ✔ Distribuição verificável: hashes, SBOM com licenças e atestação, publicação só manual
 
 ## Próximas ideias
-- Relatório com gráficos e comparação de benchmarks entre PCs (exportação/importação manual)
+- Comparação de benchmarks entre PCs (exportação/importação manual) e mais gráficos no relatório
 - Leitura direta de SPD / Super I/O
 - RESET INTEGRAÇÃO: perfis salvos, efeitos por jogo, SDKs nativos da MSI/ASUS/Gigabyte se forem liberados
 - Distribuição portátil cada vez mais verificável por hash e proveniência gratuita (sem assinatura paga)
