@@ -60,6 +60,21 @@ Remove-Item (Join-Path $p3 "PRIVACY.md")
 Caso "documento ausente recusa" 1 $p3
 Remove-Item $p3 -Recurse -Force -ErrorAction SilentlyContinue
 
+$p4 = Nova-Fixture $novidades
+"" | Out-File (Join-Path $p4 "PRIVACY.md") -Encoding ascii -NoNewline
+Caso "documento vazio recusa" 1 $p4
+Remove-Item $p4 -Recurse -Force -ErrorAction SilentlyContinue
+
+$p5 = Nova-Fixture $novidades
+"dll" | Out-File (Join-Path $p5 "dist/iCUESDK.x64_2019.dll") -Encoding ascii
+Caso "arquivo extra no dist recusa" 1 $p5
+Remove-Item $p5 -Recurse -Force -ErrorAction SilentlyContinue
+
+$p6 = Nova-Fixture $novidades
+"residuo" | Out-File (Join-Path $p6 "dist32/residuo.txt") -Encoding ascii
+Caso "arquivo extra no dist32 recusa" 1 $p6
+Remove-Item $p6 -Recurse -Force -ErrorAction SilentlyContinue
+
 if ($falhas -gt 0) { Write-Host "$falhas fixture(s) falharam."; exit 1 }
 Write-Host "Todas as fixtures de montar-pacotes passaram."
 exit 0
