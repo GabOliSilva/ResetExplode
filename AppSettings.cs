@@ -189,14 +189,23 @@ public sealed class AppSettings
         static string OneOf(string? value, string fallback, params string[] allowed) =>
             value != null && allowed.Contains(value) ? value : fallback;
 
-        BenchRuns = (BenchRuns ?? new()).Where(x => x != null).Take(100)
+        // Bench com data futura (relógio adiantado/editado) ficaria no
+        // topo para sempre e expulsaria medições reais do corte; fora de
+        // ordem, o painel lia nota velha como atual. Ordena do mais
+        // recente e descarta futuro além da tolerância de 5 min.
+        DateTime limiteBench = DateTime.Now.AddMinutes(5);
+        BenchRuns = (BenchRuns ?? new()).Where(x => x != null &&
+                x.Date.Year >= 2000 && x.Date <= limiteBench)
+            .OrderByDescending(x => x.Date).Take(100)
             .Select(x => x with
             {
                 Cpu = Truncate(Text(x.Cpu), 256),
                 Multi = Score(x.Multi),
                 Single = Score(x.Single),
             }).ToList();
-        BenchRecords = (BenchRecords ?? new()).Where(x => x != null).Take(200)
+        BenchRecords = (BenchRecords ?? new()).Where(x => x != null &&
+                x.Date.Year >= 2000 && x.Date <= limiteBench)
+            .OrderByDescending(x => x.Date).Take(200)
             .Select(x => x with
             {
                 Test = Truncate(Text(x.Test), 128),
