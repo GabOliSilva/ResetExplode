@@ -212,4 +212,30 @@ public sealed class ReportBuilderTests
         Assert.Contains("\"menor_e_melhor\": true", json);
         Assert.Contains("\"comparacao\"", ReportBuilder.Csv(data));
     }
+
+    [Fact]
+    public void GraficoAntesDepois_SvgAcessivelSemScript()
+    {
+        var cmp = new[]
+        {
+            new MetricComparison("cpu:multi", "CPU <multi>", 120, 100, 100, 3,
+                DateTimeOffset.UnixEpoch),
+            new MetricComparison("neg", "Negativa", -5, 1, 1, 1,
+                DateTimeOffset.UnixEpoch),
+            new MetricComparison("zero", "Zero", 0, 0, 0, 1,
+                DateTimeOffset.UnixEpoch),
+        };
+        string svg = ReportBuilder.ComparisonChartSvg(cmp);
+        Assert.Contains("<svg", svg);
+        Assert.Contains("role=\"img\"", svg);
+        Assert.Contains("CPU &lt;multi&gt;", svg);
+        Assert.DoesNotContain("Negativa", svg);
+        Assert.DoesNotContain("<script", svg, StringComparison.OrdinalIgnoreCase);
+        // Largura SVG sempre com ponto decimal, nunca vírgula de cultura.
+        Assert.DoesNotContain("width=\"316,", svg);
+        Assert.Equal("", ReportBuilder.ComparisonChartSvg(
+            Array.Empty<MetricComparison>()));
+        string html = ReportBuilder.Html(new ReportData { Comparisons = cmp.ToList() });
+        Assert.Contains("class=\"chart\"", html);
+    }
 }
