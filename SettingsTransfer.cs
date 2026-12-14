@@ -30,6 +30,7 @@ internal static class SettingsTransfer
         internal required bool BatteryAlertsEnabled { get; init; }
         internal required bool ResourceAlertsEnabled { get; init; }
         internal required bool SentinelEnabled { get; init; }
+        internal required bool AutoUpdateEnabled { get; init; }
         internal required string OverlayCorner { get; init; }
         internal required double OverlayScale { get; init; }
         internal required List<string>? OverlayItems { get; init; }
@@ -52,6 +53,7 @@ internal static class SettingsTransfer
             bool oldBatteryAlerts = target.BatteryAlertsEnabled;
             bool oldResourceAlerts = target.ResourceAlertsEnabled;
             bool oldSentinel = target.SentinelEnabled;
+            bool oldAutoUpdate = target.AutoUpdateEnabled;
             string oldOverlayCorner = target.OverlayCorner;
             double oldOverlayScale = target.OverlayScale;
             List<string>? oldOverlayItems = target.OverlayItems?.ToList();
@@ -62,6 +64,7 @@ internal static class SettingsTransfer
             target.BatteryAlertsEnabled = BatteryAlertsEnabled;
             target.ResourceAlertsEnabled = ResourceAlertsEnabled;
             target.SentinelEnabled = SentinelEnabled;
+            target.AutoUpdateEnabled = AutoUpdateEnabled;
             target.OverlayCorner = OverlayCorner;
             target.OverlayScale = OverlayScale;
             target.OverlayItems = OverlayItems?.ToList();
@@ -102,6 +105,7 @@ internal static class SettingsTransfer
                 target.BatteryAlertsEnabled = oldBatteryAlerts;
                 target.ResourceAlertsEnabled = oldResourceAlerts;
                 target.SentinelEnabled = oldSentinel;
+                target.AutoUpdateEnabled = oldAutoUpdate;
                 target.OverlayCorner = oldOverlayCorner;
                 target.OverlayScale = oldOverlayScale;
                 target.OverlayItems = oldOverlayItems;
@@ -143,6 +147,7 @@ internal static class SettingsTransfer
                 alertasBateria = safe.BatteryAlertsEnabled,
                 alertasRecurso = safe.ResourceAlertsEnabled,
                 sentinela = safe.SentinelEnabled,
+                atualizacaoAutomatica = safe.AutoUpdateEnabled,
                 overlayCanto = safe.OverlayCorner,
                 overlayEscala = safe.OverlayScale,
                 overlayItens = FilterOverlayItems(safe.OverlayItems),
@@ -220,6 +225,16 @@ internal static class SettingsTransfer
                 return false;
             }
 
+            // Atualização automática: arquivo antigo sem o campo vale o
+            // padrão ligado; se vier, precisa ser booleano.
+            bool autoUpdate = true;
+            if (prefs.TryGetProperty("atualizacaoAutomatica", out _) &&
+                !TryGetBool(prefs, "atualizacaoAutomatica", out autoUpdate))
+            {
+                error = "As preferências do arquivo estão incompletas ou em formato inválido.";
+                return false;
+            }
+
             var profiles = new Dictionary<string, GameProfile>(StringComparer.Ordinal);
             foreach (JsonProperty property in profilesElement.EnumerateObject())
             {
@@ -254,6 +269,7 @@ internal static class SettingsTransfer
                 BatteryAlertsEnabled = batteryAlerts,
                 ResourceAlertsEnabled = resourceAlerts,
                 SentinelEnabled = sentinel,
+                AutoUpdateEnabled = autoUpdate,
                 OverlayCorner = probe.OverlayCorner,
                 OverlayScale = probe.OverlayScale,
                 OverlayItems = FilterOverlayItems(probe.OverlayItems),
