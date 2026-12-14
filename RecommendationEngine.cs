@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 
 namespace ResetExplode;
 
@@ -62,6 +62,32 @@ public static class RecommendationEngine
         // Regressão de desempenho: última medição comparável bem abaixo da
         // mediana das anteriores. É heurística de comparação, sem causa
         // inventada: o texto manda medir de novo antes de concluir.
+        // Rajada de desligamentos sem experimento registrado depois do
+        // diagnóstico: o próximo passo é o checklist experimental, não
+        // trocar peça no escuro.
+        HistoryEvent? shutdownDiagnosis = events
+            .Where(e => e.Title.Equals(GuidedDiagnosis.HistoryTitle, StringComparison.Ordinal)
+                        && Recent(e, 30)
+                        && ((e.Metrics.TryGetValue("max24h", out double max24) && max24 >= 3)
+                            || (e.Metrics.TryGetValue("episodios", out double episodios)
+                                && episodios >= 3)))
+            .OrderByDescending(e => e.TimestampUtc)
+            .FirstOrDefault();
+        if (shutdownDiagnosis != null
+            && !events.Any(e => e.TimestampUtc >= shutdownDiagnosis.TimestampUtc
+                && e.Title.StartsWith("Experimento de energia:", StringComparison.Ordinal)))
+        {
+            result.Add(new Recommendation(
+                90,
+                "Começar o checklist experimental de energia",
+                "O diagnóstico guiado registrou desligamentos abruptos repetidos e ainda " +
+                "não há experimento registrado depois dele. Mude uma variável por vez " +
+                "(backup, conectores, tomada, ventoinhas, cabo PCIe) e registre o desfecho " +
+                "antes de trocar qualquer peça.",
+                "Abrir checklist de energia",
+                "PageOc"));
+        }
+
         MetricComparison? regression = HistoryComparison.WorstRegression(events, now);
         if (regression != null)
         {
