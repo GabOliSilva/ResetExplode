@@ -1,31 +1,35 @@
 ﻿# Recomeço — fundação profissional
 
-> **Estado atual (2026-12-13):** entregas até o PR #303 integradas com CI
-> verde; sem release publicada. Ciclo de vida 01–05 (PRs #291–#295): falha
-> de benchmark não vira sucesso no histórico, verificação de estabilidade
-> não prende a interface, fechar a janela cancela todas as tarefas, CTS
-> descartado ao terminar, monitores de sensores/frames sem corrida no
-> descarte e parada de stress respeitando o timeout das threads.
-> Acessibilidade 23–26 (PRs #296, #297, #302, #303): aviso respeita
-> movimento reduzido, checklist de saúde com palavra de estado, seleção
-> legível nos dois modos e alto contraste do Windows mandando na paleta
-> (reaplica ao alternar com o app aberto). Qualidade (PRs #298–#299):
-> catraca de analyzers lotes A/B como erro e fim do ruído CA1707/CA1861
-> nos testes, JSON cacheado. Distribuição/Produto (PRs #300–#301):
-> confirmação de publicação exata e documentação alinhada ao código.
+> **Estado atual (2026-12-13):** entregas até o PR #323 integradas com CI
+> verde (build-test + smoke-publish); sem release publicada.
+> Acessibilidade 27–34 (PRs #305–#311, #323): overlay/aviso em alto
+> contraste, títulos de página como HeadingLevel, toda lista nomeada,
+> chips estáticos e dinâmicos com contexto, busca Ctrl+K anunciando a
+> seleção e devolvendo o foco, amostras de cor com anel de foco e cor
+> atual falada, foco restaurado em painel focando o chip marcado.
+> Distribuição (PRs #312–#314, #321): SBOM conferido por conjunto exato
+> (4 runtime packs, drivers exatos, versão da raiz), gerar-sbom exigindo
+> um deps.json por RID e versão única por pacote, montar-pacotes sem
+> vazios e sem arquivo extra em dist/dist32, e smoke de publish real no
+> CI (x64+x86, pacotes/SBOM/hashes/verificação e --versao do binário,
+> sem upload nem release). Produto (PRs #315, #320): notas da primeira
+> publicação do fork no NOVIDADES e token fechado --versao.
+> Qualidade/ciclo de vida (PRs #316–#319, #322): catraca de analyzers
+> lote C, PARAR apps cancelando a instalação atual, teto no dreno do
+> processo externo, ponto de restauração cancelável e Razer distinguindo
+> timeout de ausência sem bloquear ao fechar.
 > **Pendências:** checks secundários no PC de Gabriel (histórico/
 > recomendações, relatório anonimizado, OC travado, overlay, Narrador/
-> teclado/foco, DPI, publicar.bat local, temas de alto contraste e
-> movimento reduzido), consentimento de escrita no Linear, configurações
-> de segurança do repositório, termos de redistribuição dos drivers
-> embutidos, destino do .NET 8 e a primeira publicação manual (decisão
-> dele, inclusive número/texto da primeira release do fork e ritual
-> latest x tag).
-> **Próxima frente:** foco/nomes restantes e superfícies fixas
-> (overlay/toast em alto contraste), SBOM por conjunto exato, smoke de
-> publish no CI, notas da primeira release do fork prontas para a decisão
-> e revisão final pré-publicação, sempre verificando branches, PRs, CI e
-> tarefas.
+> teclado/foco, DPI, publicar.bat local, alto contraste, movimento
+> reduzido, busca Ctrl+K e amostras de cor), consentimento de escrita no
+> Linear, configurações de segurança do repositório, termos de
+> redistribuição dos drivers embutidos, destino do .NET 8 e a primeira
+> publicação manual (decisão dele, inclusive número/texto da release e
+> ritual latest x tag).
+> **Próxima frente:** cancelamento entre etapas do Maker e do Windows
+> Update, analyzers CA1307/CA1310 em lote mecânico, revisão final
+> pré-publicação e integrações maiores de produto, sempre verificando
+> branches, PRs, CI e tarefas.
 
 Base limpa: main do fork, sem reaproveitar branches ou decisões anteriores.
 Regras do proprietário: executar autonomamente, parar só quando pertinente e
