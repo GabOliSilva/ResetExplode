@@ -81,9 +81,16 @@ dotnet_diagnostic.CA5351.severity = error
 dotnet_diagnostic.CA2100.severity = error
 dotnet_diagnostic.CA2300.severity = error
 
+# Catraca lote F: formato/parse sempre com cultura explicita (CA1305).
+# Nome de arquivo, relatorio, tag e ID usam InvariantCulture; texto de
+# tela usa CurrentCulture. Fecha a familia de globalizacao do lote D.
+[*.cs]
+dotnet_diagnostic.CA1305.severity = error
+
 # Assert.Contains/StartsWith dos testes nao e comparacao de produto:
 # a catraca vale como erro no app e sugestao aqui (secao por ultimo,
 # senao o [*.cs] do lote D sobrescreve).
 [ResetExplode.Tests/**.cs]
 dotnet_diagnostic.CA1307.severity = suggestion
 dotnet_diagnostic.CA1310.severity = suggestion
+dotnet_diagnostic.CA1305.severity = suggestion
