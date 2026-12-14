@@ -51,4 +51,28 @@ public sealed class BenchCpuPresentationTests
         var sem = BenchCpuPresentation.LiveRows("Ryzen 7", 16, null, null, null, null, Inv);
         Assert.All(sem.Skip(2), r => Assert.Equal("—", r.Value));
     }
+
+    [Fact]
+    public void ValoresImplausiveis_NaoViramTextoNemExcecao()
+    {
+        Assert.Equal(1, BenchCpuPresentation.Fraction(15, 10));
+        Assert.Equal(0, BenchCpuPresentation.Fraction(-5, 10));
+        foreach (double f in new[] { double.NaN, double.PositiveInfinity, -1, 1.5 })
+        {
+            string status = BenchCpuPresentation.StatusText(
+                "Multi-core", f, TimeSpan.FromSeconds(30), Inv);
+            Assert.DoesNotContain("NaN", status);
+            Assert.DoesNotContain("faltam ~-", status);
+        }
+        Assert.Equal("—", BenchCpuPresentation.ScoreText(double.NaN, Inv));
+        Assert.Equal("", BenchCpuPresentation.RatioText(
+            double.PositiveInfinity, 100, 16, 16, Inv));
+        Assert.Equal("", BenchCpuPresentation.EventValue(double.NaN, null, Inv));
+        var rows = BenchCpuPresentation.LiveRows(
+            "Ryzen 7", 16, float.NaN, float.PositiveInfinity, -1f, 250f, Inv);
+        Assert.Equal("—", rows[2].Value);
+        Assert.Equal("—", rows[3].Value);
+        Assert.Equal("—", rows[4].Value);
+        Assert.Equal("100 %", rows[5].Value);
+    }
 }
