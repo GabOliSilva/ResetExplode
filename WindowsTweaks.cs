@@ -199,7 +199,7 @@ public static class WindowsTweaks
     private static void SetDword(AppSettings s, string backupKey, RegistryKey hive, string path, string name, int value)
     {
         if (!s.TweakBackup.ContainsKey(backupKey))
-            s.TweakBackup[backupKey] = ReadDword(hive, path, name)?.ToString() ?? "<ausente>";
+            s.TweakBackup[backupKey] = ReadDword(hive, path, name)?.ToString(CultureInfo.InvariantCulture) ?? "<ausente>";
         using var k = hive.CreateSubKey(path);
         k.SetValue(name, value, RegistryValueKind.DWord);
     }
