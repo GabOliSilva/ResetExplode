@@ -98,4 +98,13 @@ public sealed class DashOverlayRulesTests
         var rows = new[] { ("RTX", "Fan", "GPU Fan", (float?)float.NaN) };
         Assert.Null(DashOverlayRules.PickGpuSensor(rows, "RTX", "Fan", "GPU Fan"));
     }
+
+    [Fact]
+    public void Ram_ImplausivelNaoVazaNegativo()
+    {
+        Assert.Equal("0.0 GB", DashOverlayRules.MemHero(32 * Gb, 40 * Gb, Inv).Hero);
+        Assert.Equal("32.0 GB", DashOverlayRules.MemHero(32 * Gb, -8 * Gb, Inv).Hero);
+        Assert.Equal("—", DashOverlayRules.RamModel(-32 * Gb, Inv));
+        Assert.Equal("—", DashOverlayRules.RamUsedText(-1, Inv));
+    }
 }
