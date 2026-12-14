@@ -28,7 +28,8 @@ public static class RecommendationEngine
     public static IReadOnlyList<Recommendation> Build(
         IReadOnlyList<HistoryEvent> events,
         DateTimeOffset? nowUtc = null,
-        CultureInfo? culture = null)
+        CultureInfo? culture = null,
+        IReadOnlyList<PowerExperimentRun>? powerRuns = null)
     {
         DateTimeOffset now = (nowUtc ?? DateTimeOffset.UtcNow).ToUniversalTime();
         CultureInfo fmt = culture ?? CultureInfo.CurrentCulture;
@@ -84,6 +85,36 @@ public static class RecommendationEngine
                 "não há experimento registrado depois dele. Mude uma variável por vez " +
                 "(backup, conectores, tomada, ventoinhas, cabo PCIe) e registre o desfecho " +
                 "antes de trocar qualquer peça.",
+                "Abrir checklist de energia",
+                "PageOc"));
+        }
+
+        // Janela de observação do checklist: vencida pede o desfecho;
+        // em andamento só lembra o prazo, sem concluir nada.
+        ObservationState? observation = powerRuns == null
+            ? null : ObservationWindow.Current(powerRuns, now);
+        if (observation is { Due: true })
+        {
+            result.Add(new Recommendation(
+                85,
+                "Registrar o desfecho do passo em observação",
+                $"O passo '{observation.Step.Title}' está em teste desde " +
+                $"{observation.StartedAt.ToLocalTime().ToString("dd/MM HH:mm", fmt)} e a janela " +
+                "mínima de observação venceu. Rode o diagnóstico guiado e registre o " +
+                "desfecho no checklist: sem corte no período é indício de melhora, " +
+                "não prova de causa.",
+                "Abrir checklist de energia",
+                "PageOc"));
+        }
+        else if (observation != null)
+        {
+            result.Add(new Recommendation(
+                35,
+                "Passo do checklist em observação",
+                $"O passo '{observation.Step.Title}' está em teste; faltam " +
+                $"{observation.Remaining.TotalHours.ToString("0.#", fmt)} h para a janela " +
+                "mínima. Use o PC normalmente, sem forçar carga para confirmar, e " +
+                "registre se cortar.",
                 "Abrir checklist de energia",
                 "PageOc"));
         }
