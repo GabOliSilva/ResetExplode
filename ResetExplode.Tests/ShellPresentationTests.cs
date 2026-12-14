@@ -58,4 +58,15 @@ public sealed class ShellPresentationTests
         Assert.Equal(("65.5 °C", "99 %"), ShellPresentation.SideGpu(65.5f, 99, Inv));
         Assert.Equal(("—", "—"), ShellPresentation.SideGpu(null, null, Inv));
     }
+
+    [Fact]
+    public void OverlayELateral_SemNaoFinito()
+    {
+        string status = ShellPresentation.OverlayStatus(
+            null, "jogo.exe", double.PositiveInfinity, double.NaN, 90, Inv);
+        Assert.DoesNotContain("∞", status);
+        Assert.Contains("aguardando", status);
+        Assert.Equal(("—", "100 %"),
+            ShellPresentation.SideGpu(float.NaN, 250, Inv));
+    }
 }
