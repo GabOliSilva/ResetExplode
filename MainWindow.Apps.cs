@@ -8,6 +8,7 @@ public partial class MainWindow
 {
     private List<InstallableApp>? _installApps;
     private bool _appsBusy, _appsStop;
+    private CancellationTokenSource? _appsCts;
 
     private void InitApps()
     {
@@ -52,7 +53,7 @@ public partial class MainWindow
     private async void BtnAppsInstall_Click(object sender, RoutedEventArgs e)
     {
         if (_installApps == null) return;
-        if (_appsBusy) { _appsStop = true; DisableKeepingFocus(BtnAppsInstall); System.Windows.Automation.AutomationProperties.SetName(BtnAppsInstall, "PARANDO instalação de aplicativos"); AppsStatus.Text = AppsSelectionRules.StoppingText; AnnounceImmediate(AppsStatus.Text); return; }
+        if (_appsBusy) { _appsStop = true; _appsCts?.Cancel(); DisableKeepingFocus(BtnAppsInstall); System.Windows.Automation.AutomationProperties.SetName(BtnAppsInstall, "PARANDO instalação de aplicativos"); AppsStatus.Text = AppsSelectionRules.StoppingText; AnnounceImmediate(AppsStatus.Text); return; }
 
         var sel = _installApps.Where(a => AppsSelectionRules.InQueue(a.Selected, a.Installed)).ToList();
         if (sel.Count == 0) { AppsStatus.Text = AppsSelectionRules.NoneSelectedText; AnnounceImmediate(AppsStatus.Text); return; }
@@ -64,6 +65,7 @@ public partial class MainWindow
         }
 
         _appsBusy = true; _appsStop = false;
+        _appsCts?.Dispose(); _appsCts = new CancellationTokenSource();
         SetActionState(BtnAppsInstall, true, "INSTALAR SELECIONADOS", "INSTALAR SELECIONADOS aplicativos", "PARAR", "PARAR instalação de aplicativos");
         AnnounceImmediate($"Instalação de {sel.Count} aplicativo(s) iniciada. O botão agora para a instalação.");
         foreach (var a in sel) a.Status = AppsSelectionRules.QueuedText;
@@ -79,11 +81,12 @@ public partial class MainWindow
             app.Status = AppsSelectionRules.InstallingText;
             try
             {
-                var (success, msg) = await AppInstaller.InstallAsync(app, CancellationToken.None);
+                var (success, msg) = await AppInstaller.InstallAsync(app, _appsCts.Token);
                 app.Status = msg;
                 if (success) { ok++; app.Selected = false; }
                 else failed.Add(app.Name);
             }
+            catch (OperationCanceledException) { app.Status = AppsSelectionRules.StoppedText; }
             catch (Exception ex) { app.Status = $"Falhou: {ex.Message}"; failed.Add(app.Name); }
             done++;
             AppsProgress.Value = AccessibleProgress.Percent(AppsSelectionRules.ProgressFraction(done, sel.Count));
@@ -92,6 +95,7 @@ public partial class MainWindow
 
         AnnounceTerminal(AppsSelectionRules.Summary(ok, sel.Count, failed, _appsStop));
         AppInstaller.RefreshInstalled(_installApps);
+        _appsCts?.Dispose(); _appsCts = null;
         _appsBusy = false;
         SetActionState(BtnAppsInstall, false, "INSTALAR SELECIONADOS", "INSTALAR SELECIONADOS aplicativos", "PARAR", "PARAR instalação de aplicativos");
         EnableRestoringFocus(BtnAppsInstall);
