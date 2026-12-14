@@ -88,6 +88,28 @@ public sealed class AccessibilityTests
     }
 
     [Fact]
+    public void Atualizacao_ProgressoNaoInundaNarradorEBotaoSegueAcao()
+    {
+        XDocument main = Load("MainWindow.xaml");
+        // Progresso do download muda a cada poucos MB: região ao vivo
+        // aqui enfileiraria dezenas de anúncios. O desfecho terminal é
+        // anunciado por AnnounceTerminal.
+        Assert.Null(
+            (string?)ByName(main, "UpdateStatusText").Attribute("AutomationProperties.LiveSetting"));
+        string fonte = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.Update.cs"));
+        // Conteúdo e nome acessível trocam juntos (SetActionState):
+        // "CANCELAR DOWNLOAD" não pode continuar se chamando
+        // "Verificar atualização…".
+        Assert.Contains("SetActionState(BtnCheckUpdate, true", fonte);
+        Assert.Contains("SetActionState(BtnCheckUpdate, false", fonte);
+        Assert.DoesNotContain("BtnCheckUpdate.Content =", fonte);
+        // Falha de rede tem catch próprio com texto em português, sem
+        // escapar para o UnobservedTaskException global.
+        Assert.Contains("catch (System.Net.Http.HttpRequestException", fonte);
+    }
+
+    [Fact]
     public void ControlesDeLinha_TemNomeComOItem()
     {
         XDocument main = Load("MainWindow.xaml");
