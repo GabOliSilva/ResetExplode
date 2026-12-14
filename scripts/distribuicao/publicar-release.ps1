@@ -1,4 +1,4 @@
-# Publica a release (latest da main ou fixa da tag) com reparo de
+﻿# Publica a release (latest da main ou fixa da tag) com reparo de
 # criacao interrompida e verificacao pos-publicacao. Extraido do
 # publicar.yml: a simulacao nunca exercita este caminho, entao ele e
 # provado com gh falso nas fixtures (testar-publicar-release.ps1).
@@ -56,7 +56,7 @@ $script:ArquivosAssets = @("ResetExplode.zip", "ResetExplode-x86.zip",
 # esperado. Digest ausente/nulo reprova (fail-closed), nunca pula.
 # Devolve o objeto da release conferida.
 function Conferir-AssetsRecebidos([string]$Tag, [bool]$EsperadoDraft, [string]$Titulo) {
-  $saida = & $ExecutavelGh release view $Tag --json tagName,targetCommitish,isDraft,isPrerelease,assets 2>&1
+  $saida = & $ExecutavelGh release view $Tag --json "tagName,targetCommitish,isDraft,isPrerelease,assets" 2>&1
   if ($LASTEXITCODE -ne 0) {
     Write-Host "::error title=$Titulo::Nao foi possivel conferir a release $Tag : $saida"
     exit 1
@@ -101,7 +101,7 @@ function Motivo-AssetsDivergentes($release) {
 # Consulta uma release: objeto, $null se "release not found", exit em
 # qualquer outro erro (rede/autenticacao nunca vira "sem release").
 function Consultar-Release([string]$Tag, [string]$Titulo) {
-  $saida = & $ExecutavelGh release view $Tag --json tagName,targetCommitish,isDraft,isPrerelease,assets 2>&1
+  $saida = & $ExecutavelGh release view $Tag --json "tagName,targetCommitish,isDraft,isPrerelease,assets" 2>&1
   if ($LASTEXITCODE -eq 0) {
     return Ler-JsonObrigatorio $saida @("targetCommitish", "isDraft", "assets") $Titulo
   }
