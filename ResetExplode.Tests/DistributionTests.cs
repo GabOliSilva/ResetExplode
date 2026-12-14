@@ -468,6 +468,16 @@ public sealed class DistributionTests
         Assert.Contains("Hash duplicado", script);
         Assert.Contains("Hash estranho", script);
         Assert.Contains("testar-hashes.ps1", Ler(".github", "workflows", "ci.yml"));
+        // Publicar (inclusive por tag fora da main) roda as mesmas
+        // fixtures de distribuição do CI antes de empacotar.
+        foreach (string fixture in new[]
+                 {
+                     "testar-conferir-origem.ps1", "testar-auditoria-nuget.ps1",
+                     "testar-hashes.ps1", "testar-verificar-pacotes.ps1",
+                     "testar-montar-pacotes.ps1", "testar-gerar-sbom.ps1",
+                     "testar-publicar-release.ps1",
+                 })
+            Assert.Contains(fixture, publicar);
         // Notas da release também atestadas (antes ficavam fora).
         int atestacao = publicar.IndexOf("attest-build-provenance@", StringComparison.Ordinal);
         Assert.True(publicar.IndexOf("NOTAS-RELEASE.md", atestacao, StringComparison.Ordinal) > atestacao);
