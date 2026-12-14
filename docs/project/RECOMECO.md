@@ -1,6 +1,6 @@
 ﻿# Recomeço — fundação profissional
 
-> **Estado atual (2026-12-14):** entregas até o PR #355 integradas com CI
+> **Estado atual (2026-12-14):** entregas até o PR #369 integradas com CI
 > verde (build-test + smoke-publish); sem release publicada.
 > Produto 42–43 (PRs #344–#345): diagnóstico guiado de desligamentos e
 > travamentos na página de OC (Kernel-Power 41/6008, WER 1001, WHEA,
@@ -23,9 +23,39 @@
 > (CA1861/1838/1708/1859 e CS8604/CS8625 como erro); restam CA1720
 > (Single/Signed são nomes gravados/exibidos) e o aviso de Node das
 > actions, fora do código.
-> Produto 51 (PR #355): este checkpoint e as novidades da v0.17.
-> **Pendências:** checks secundários no PC de Gabriel (alertas de
-> recurso, gravação de sessão e CSV, tendência de saúde, resumo
+> Produto 51 (PR #355): checkpoint e novidades da v0.17.
+> Qualidade 12 (PR #356): saneamento de configurações não derruba a
+> abertura (chaves que colidem após truncamento) nem aceita backup de
+> ajuste inválido (power só GUID, DWORD/mouse inteiros).
+> Segurança 06 (PR #357): CSV neutraliza fórmula com dígito (=1+1) e
+> marcador de sessão, via CsvCell único.
+> Acessibilidade 35 (PR #358): 22 itens da navegação principal com nome
+> acessível sem glifo; CORRIGIR, filtros e checkboxes com contexto.
+> Produto 52 (PR #359): documentos pré-publicação alinhados (diagnóstico
+> guiado nas notas, PRIVACY completo, CORRIGIR pelos três casos).
+> Produto 53 (PR #360): alerta de ventoinha da GPU parada sob carga
+> (0 rpm com comando/carga, sem alertar repouso semi-passivo).
+> Produto 54 (PR #361): assinatura do episódio ao parar a sessão
+> (salto de carga/potência sem aquecimento x aquecimento prolongado).
+> Segurança 07 (PR #362): XML externo sempre via SafeXml (pnputil
+> incluído) e catraca J de analyzers.
+> Qualidade 13 (PR #363): guarda de catch com retorno silencioso;
+> código de saída ilegível nunca vira sucesso.
+> Qualidade 14 (PR #364): overlay/painel tratam não finito como ausência.
+> Produto 55–56 (PRs #365–#366): caixa-preta da sessão de sensores —
+> diário local durante a gravação; sessão interrompida por desligamento
+> é recuperada no Histórico com assinatura do episódio e CSV.
+> Distribuição 41 (PR #367): publicar (inclusive por tag) roda as
+> fixtures de distribuição do CI antes de empacotar.
+> Produto 57 (PR #368): padrão temporal dos desligamentos no
+> diagnóstico guiado (rajada em 24 h, aceleração, corte após ligar).
+> Produto 58 (PR #369): importar/comparar CSV de sessão antes/depois,
+> sem mesclar no histórico.
+> Produto 59: este checkpoint.
+> **Pendências:** checks secundários no PC de Gabriel (caixa-preta e
+> recuperação de sessão, comparar CSV, padrão temporal, alerta de
+> ventoinha, assinatura do episódio, alertas de recurso, tendência de
+> saúde, resumo
 > headless, diagnóstico guiado, histórico/recomendações e comparação de
 > relatório, relatório anonimizado e gráfico, OC travado, overlay,
 > Narrador/teclado/foco, DPI, publicar.bat local, alto contraste,
@@ -35,10 +65,12 @@
 > termos de redistribuição dos drivers embutidos, destino do .NET 8 e a
 > primeira publicação manual (decisão dele, inclusive número/texto
 > da release e ritual latest x tag).
-> **Próxima frente:** revisão final pré-publicação (inventário de
-> warnings restantes do CI por família, conferência de documentos e
-> simulação de publicação) e integrações maiores validadas, sempre
-> verificando branches, PRs, CI e tarefas.
+> **Próxima frente:** checklist experimental guiado de energia com
+> registro de resultado, simulação de publicação verde na main atual e
+> revisão final pré-publicação, sempre verificando branches, PRs, CI e
+> tarefas. Decisões só de Gabriel: exe avulso sem documentos ao lado,
+> tag canônica (v0.17 x v0.17.0), relato privado, .NET 8, drivers
+> embutidos e primeira publicação manual.
 
 Base limpa: main do fork, sem reaproveitar branches ou decisões anteriores.
 Regras do proprietário: executar autonomamente, parar só quando pertinente e
