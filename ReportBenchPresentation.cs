@@ -94,13 +94,16 @@ internal static class StartupPresentation
         $"{name}: falhou ({error}).";
 
     /// <summary>
-    /// Confirmação de restauração: até 12 nomes e "… e mais N".
+    /// Confirmação de restauração: até 12 itens com nome E o comando ou
+    /// caminho que volta à inicialização (a pessoa aprova o que vai rodar,
+    /// não só um nome), e "… e mais N".
     /// </summary>
-    internal static string RestoreConfirm(IReadOnlyList<string> names)
+    internal static string RestoreConfirm(IReadOnlyList<StartupBackup> items)
     {
-        string list = string.Join("\n", names.Take(12).Select(n => $"  • {n}"))
-                      + (names.Count > 12 ? $"\n  … e mais {names.Count - 12}" : "");
-        return $"Devolver {names.Count} programas à inicialização do Windows?\n\n{list}";
+        string list = string.Join("\n", items.Take(12).Select(b =>
+                          $"  • {b.Name} — {b.Command ?? b.Original ?? ""}"))
+                      + (items.Count > 12 ? $"\n  … e mais {items.Count - 12}" : "");
+        return $"Devolver {items.Count} programas à inicialização do Windows?\n\n{list}";
     }
 
     /// <summary>Resultado da restauração.</summary>
