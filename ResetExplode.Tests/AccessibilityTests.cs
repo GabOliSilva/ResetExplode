@@ -175,6 +175,13 @@ public sealed class AccessibilityTests
         Assert.Equal("Categorias de informações do sistema", AccessibleName(ByName(main, "InfoCategories")));
         Assert.Equal("Jogos da biblioteca", AccessibleName(ByName(main, "LGameList")));
         Assert.Equal("Tabela de sensores", AccessibleName(ByName(main, "SensorGrid")));
+        // Toda lista nomeada no XAML precisa de nome acessível: sem
+        // ele o leitor anuncia os itens sem dizer de que lista são.
+        foreach (XElement list in main.Descendants()
+            .Where(e => e.Name.LocalName is "ItemsControl" or "ListBox")
+            .Where(e => e.Attribute(X + "Name") is not null))
+            Assert.False(string.IsNullOrWhiteSpace(AccessibleName(list)),
+                (string?)list.Attribute(X + "Name"));
     }
 
     [Fact]
