@@ -8,7 +8,13 @@ internal sealed record SensorSample(
     DateTimeOffset At,
     double? CpuTemperature, double? GpuTemperature,
     double? CpuLoad, double? GpuLoad,
-    double? CpuPower, double? GpuPower);
+    double? CpuPower, double? GpuPower,
+    // Sessão v2: opcionais no fim para arquivos antigos continuarem
+    // legíveis (ausência = null, nunca zero inventado; 0 rpm é dado).
+    double? CpuClockMhz = null, double? GpuClockMhz = null,
+    double? GpuFanRpm = null, double? GpuFanCommandPct = null,
+    double? BoardFan1Rpm = null, double? BoardFan2Rpm = null,
+    double? RamLoadPct = null, double? RamUsedGb = null);
 
 /// <summary>
 /// Tipo do marcador manual: o que a pessoa viu/ouviu no instante, para
@@ -105,7 +111,11 @@ internal sealed record SessionSummary(
     int SampleCount, int MarkerCount, TimeSpan Duration,
     MetricSummary? CpuTemperature, MetricSummary? GpuTemperature,
     MetricSummary? CpuLoad, MetricSummary? GpuLoad,
-    MetricSummary? CpuPower, MetricSummary? GpuPower);
+    MetricSummary? CpuPower, MetricSummary? GpuPower,
+    MetricSummary? CpuClockMhz = null, MetricSummary? GpuClockMhz = null,
+    MetricSummary? GpuFanRpm = null, MetricSummary? GpuFanCommandPct = null,
+    MetricSummary? BoardFan1Rpm = null, MetricSummary? BoardFan2Rpm = null,
+    MetricSummary? RamLoadPct = null, MetricSummary? RamUsedGb = null);
 
 /// <summary>
 /// Gravação de sessão de sensores com marcadores, para diagnosticar
@@ -197,14 +207,22 @@ internal sealed class SensorSessionRecorder
             Metric(_samples.Select(s => s.CpuLoad)),
             Metric(_samples.Select(s => s.GpuLoad)),
             Metric(_samples.Select(s => s.CpuPower)),
-            Metric(_samples.Select(s => s.GpuPower)));
+            Metric(_samples.Select(s => s.GpuPower)),
+            Metric(_samples.Select(s => s.CpuClockMhz)),
+            Metric(_samples.Select(s => s.GpuClockMhz)),
+            Metric(_samples.Select(s => s.GpuFanRpm)),
+            Metric(_samples.Select(s => s.GpuFanCommandPct)),
+            Metric(_samples.Select(s => s.BoardFan1Rpm)),
+            Metric(_samples.Select(s => s.BoardFan2Rpm)),
+            Metric(_samples.Select(s => s.RamLoadPct)),
+            Metric(_samples.Select(s => s.RamUsedGb)));
     }
 
     /// <summary>CSV da sessão: uma linha por amostra e por marcador, em ordem de tempo.</summary>
     internal string ToCsv()
     {
         var sb = new StringBuilder();
-        sb.Append("instante;cpu_temp_c;gpu_temp_c;cpu_carga_pct;gpu_carga_pct;cpu_w;gpu_w;marcador\n");
+        sb.Append(SessionCsvImport.HeaderV2 + "\n");
         var rows = _samples
             .Select(s => (s.At, Text: SampleRow(s)))
             .Concat(_markers.Select(m => (m.At, Text: MarkerRow(m))))
@@ -248,6 +266,14 @@ internal sealed class SensorSessionRecorder
         GpuLoad = Plausible(sample.GpuLoad, 0, 100),
         CpuPower = Plausible(sample.CpuPower, 0, 2000),
         GpuPower = Plausible(sample.GpuPower, 0, 2000),
+        CpuClockMhz = Plausible(sample.CpuClockMhz, 0, 10000),
+        GpuClockMhz = Plausible(sample.GpuClockMhz, 0, 10000),
+        GpuFanRpm = Plausible(sample.GpuFanRpm, 0, 30000),
+        GpuFanCommandPct = Plausible(sample.GpuFanCommandPct, 0, 100),
+        BoardFan1Rpm = Plausible(sample.BoardFan1Rpm, 0, 30000),
+        BoardFan2Rpm = Plausible(sample.BoardFan2Rpm, 0, 30000),
+        RamLoadPct = Plausible(sample.RamLoadPct, 0, 100),
+        RamUsedGb = Plausible(sample.RamUsedGb, 0, 4096),
     };
 
     private static double? Plausible(double? value, double min, double max) =>
@@ -269,8 +295,12 @@ internal sealed class SensorSessionRecorder
 
     private static string SampleRow(SensorSample s) => string.Join(";",
         Instant(s.At), Cell(s.CpuTemperature), Cell(s.GpuTemperature),
-        Cell(s.CpuLoad), Cell(s.GpuLoad), Cell(s.CpuPower), Cell(s.GpuPower), "");
+        Cell(s.CpuLoad), Cell(s.GpuLoad), Cell(s.CpuPower), Cell(s.GpuPower),
+        Cell(s.CpuClockMhz), Cell(s.GpuClockMhz), Cell(s.GpuFanRpm),
+        Cell(s.GpuFanCommandPct), Cell(s.BoardFan1Rpm), Cell(s.BoardFan2Rpm),
+        Cell(s.RamLoadPct), Cell(s.RamUsedGb), "");
 
     private static string MarkerRow(SessionMarker m) => string.Join(";",
-        Instant(m.At), "", "", "", "", "", "", CsvCell.Neutralize(SessionMarkerKinds.Encode(m)));
+        Instant(m.At), "", "", "", "", "", "", "", "", "", "", "", "", "", "",
+        CsvCell.Neutralize(SessionMarkerKinds.Encode(m)));
 }

@@ -33,7 +33,11 @@ internal static class SessionJournal
             sequence.ToString(CultureInfo.InvariantCulture), Instant(sample.At),
             Cell(sample.CpuTemperature), Cell(sample.GpuTemperature),
             Cell(sample.CpuLoad), Cell(sample.GpuLoad),
-            Cell(sample.CpuPower), Cell(sample.GpuPower));
+            Cell(sample.CpuPower), Cell(sample.GpuPower),
+            Cell(sample.CpuClockMhz), Cell(sample.GpuClockMhz),
+            Cell(sample.GpuFanRpm), Cell(sample.GpuFanCommandPct),
+            Cell(sample.BoardFan1Rpm), Cell(sample.BoardFan2Rpm),
+            Cell(sample.RamLoadPct), Cell(sample.RamUsedGb));
 
     internal static string MarkerLine(SessionMarker marker) =>
         $"marcador;{Instant(marker.At)};{SessionMarkerKinds.Encode(marker)}";
@@ -61,7 +65,7 @@ internal static class SessionJournal
                         id = SanitizeId(parts[1]);
                         startedAt = ParseInstant(parts[2]);
                         break;
-                    case "amostra" when parts.Length == 9 &&
+                    case "amostra" when (parts.Length == 9 || parts.Length == 17) &&
                         int.TryParse(parts[1], NumberStyles.Integer,
                             CultureInfo.InvariantCulture, out int sequence) &&
                         sequence >= 0 && ParseInstant(parts[2]) is { } at &&
@@ -69,7 +73,15 @@ internal static class SessionJournal
                         samples.TryAdd(sequence, new SensorSample(at,
                             ParseCell(parts[3], 0, 130), ParseCell(parts[4], 0, 130),
                             ParseCell(parts[5], 0, 100), ParseCell(parts[6], 0, 100),
-                            ParseCell(parts[7], 0, 2000), ParseCell(parts[8], 0, 2000)));
+                            ParseCell(parts[7], 0, 2000), ParseCell(parts[8], 0, 2000),
+                            parts.Length == 17 ? ParseCell(parts[9], 0, 10000) : null,
+                            parts.Length == 17 ? ParseCell(parts[10], 0, 10000) : null,
+                            parts.Length == 17 ? ParseCell(parts[11], 0, 30000) : null,
+                            parts.Length == 17 ? ParseCell(parts[12], 0, 100) : null,
+                            parts.Length == 17 ? ParseCell(parts[13], 0, 30000) : null,
+                            parts.Length == 17 ? ParseCell(parts[14], 0, 30000) : null,
+                            parts.Length == 17 ? ParseCell(parts[15], 0, 100) : null,
+                            parts.Length == 17 ? ParseCell(parts[16], 0, 4096) : null));
                         break;
                     case "marcador" when parts.Length >= 3 &&
                         ParseInstant(parts[1]) is { } markerAt &&
