@@ -34,7 +34,9 @@
   de 92% por 60 s e disco quase cheio), cada um com interruptor.
 - **Sessão de sensores e tendência:** grave temperatura, carga e consumo
   de CPU/GPU a cada segundo (até 2 horas) com marcadores e exporte em
-  CSV sem dados pessoais; a página de Histórico mostra a tendência de
+  CSV sem dados pessoais e, ao parar, a assinatura do episódio (salto de
+  carga/potência sem aquecimento × aquecimento prolongado, só indícios);
+  a página de Histórico mostra a tendência de
   saúde comparando avisos/erros das duas últimas semanas. Para suporte,
   `ResetExplode.exe --resumo-historico resumo.txt` grava um resumo em
   texto do histórico local sem abrir a janela.
