@@ -92,6 +92,23 @@ public sealed class AppSettings
     // padrão porque grava 1 linha/s em disco enquanto o programa está aberto.
     public bool SentinelEnabled { get; set; }
 
+    // Atualização automática (GAB-7): ligada por padrão; confere a release
+    // oficial no máximo uma vez por dia ao abrir e só baixa/instala com
+    // confirmação. Desligar aqui para qualquer consulta automática; o
+    // botão manual continua disponível.
+    public bool AutoUpdateEnabled { get; set; } = true;
+    /// <summary>Última verificação automática (UTC), para o intervalo de 24 h.</summary>
+    public DateTime? LastUpdateCheckUtc { get; set; }
+    /// <summary>Versão que o usuário recusou: não oferecer de novo no
+    /// automático (só versão mais nova, ou verificação manual).</summary>
+    public string? SkippedUpdateVersion { get; set; }
+    /// <summary>Versão cuja instalação falhou e foi revertida: não
+    /// reoferecer no automático para não entrar em ciclo de falha.</summary>
+    public string? FailedUpdateVersion { get; set; }
+    /// <summary>Maior versão já executada nesta instalação: release abaixo
+    /// dela nunca é oferecida (anti-rollback).</summary>
+    public string? HighestSeenVersion { get; set; }
+
     // Checklist experimental de energia (diagnóstico de desligamentos)
     public List<PowerExperimentRun> PowerExperiments { get; set; } = new();
 
@@ -274,6 +291,18 @@ public sealed class AppSettings
         OverlayScale = double.IsFinite(OverlayScale) ? Math.Clamp(OverlayScale, 0.5, 2.0) : 1.0;
         if (OverlayItems != null)
             OverlayItems = OverlayItems.Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => Truncate(x, 128)).Distinct().Take(100).ToList();
+        // Campos da atualização: só versão estrita sobrevive; carimbo de
+        // verificação fora da faixa vira ausência (verifica na abertura).
+        SkippedUpdateVersion = AppUpdate.TryParseVersion(SkippedUpdateVersion, out _)
+            ? SkippedUpdateVersion : null;
+        FailedUpdateVersion = AppUpdate.TryParseVersion(FailedUpdateVersion, out _)
+            ? FailedUpdateVersion : null;
+        HighestSeenVersion = AppUpdate.TryParseVersion(HighestSeenVersion, out _)
+            ? HighestSeenVersion : null;
+        if (LastUpdateCheckUtc is { } lastCheck &&
+            (lastCheck.Year < 2000 || lastCheck > DateTime.UtcNow.AddDays(2)))
+            LastUpdateCheckUtc = null;
+
         return this;
     }
 
