@@ -18,6 +18,8 @@ function Contar([string]$nome) {
 }
 if ($chamada -like "release view latest*") {
   $n = Contar "view-latest"
+  if ($cenario -eq "latest-json-invalido") { Write-Output "nao e json"; $global:LASTEXITCODE = 0; return }
+  if ($cenario -eq "latest-sem-campos") { Write-Output "{}"; $global:LASTEXITCODE = 0; return }
   if ($cenario -eq "latest-erro") { Write-Error "erro de rede"; $global:LASTEXITCODE = 1; return }
   if (($cenario -eq "latest-sem-release" -or $cenario -eq "latest-orfa-erro") -and $n -eq 1) {
     Write-Error "release not found"; $global:LASTEXITCODE = 1; return
@@ -32,6 +34,7 @@ if ($chamada -like "api repos/*/git/ref/tags/latest*") {
   Write-Error "not found"; $global:LASTEXITCODE = 1; return
 }
 if ($chamada -like "api repos/*/git/ref/tags/v0.17*") {
+  if ($cenario -eq "tag-json-invalido") { Write-Output "nao e json"; $global:LASTEXITCODE = 0; return }
   $alvo = if ($cenario -eq "tag-movida") { "outrosha" } else { "abc123" }
   Write-Output "{`"object`":{`"sha`":`"$alvo`",`"type`":`"commit`"}}"
   $global:LASTEXITCODE = 0; return
@@ -77,6 +80,9 @@ Caso "latest tag orfa erro de api recusa" "latest-orfa-erro" "latest" 1 "" "rele
 Caso "tag nova cria com verify-tag" "tag-nova" "tag" 0 "--verify-tag" "release upload v0.17"
 Caso "tag existente repara" "tag-existe" "tag" 0 "release upload v0.17" "release create v0.17"
 Caso "tag movida recusa" "tag-movida" "tag" 1 "" "release create v0.17"
+Caso "latest json invalido nao apaga" "latest-json-invalido" "latest" 1 "" "release delete latest"
+Caso "latest sem campos nao apaga" "latest-sem-campos" "latest" 1 "" "release delete latest"
+Caso "tag json invalido recusa" "tag-json-invalido" "tag" 1 "" "release create v0.17"
 
 Remove-Item Env:FIXTURE_DIR, Env:FIXTURE_CENARIO -ErrorAction SilentlyContinue
 if ($falhas -gt 0) { Write-Host "$falhas fixture(s) falharam."; exit 1 }
