@@ -10,6 +10,15 @@ public sealed record Recommendation(
     string ActionLabel,
     string PageTag)
 {
+    /// <summary>
+    /// Nome falado do botão de ação: o rótulo visível se repete entre
+    /// recomendações ("Abrir checklist de energia" aparece várias
+    /// vezes), então o leitor de tela ouve também o título do item.
+    /// </summary>
+    public string AccessibleActionLabel =>
+        string.IsNullOrWhiteSpace(Title) ? ActionLabel
+        : $"{ActionLabel}: {Title}";
+
     public string PriorityLabel => Priority switch
     {
         >= 90 => "URGENTE",
