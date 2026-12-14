@@ -273,6 +273,16 @@ public partial class MainWindow
         {
             if (SteamInfo.IsRunning)
             {
+                if (Privilege.IsElevated)
+                {
+                    // steam.exe -shutdown herdaria administrador de uma
+                    // instância elevada (caminho vindo do registro do
+                    // usuário): mesmo aviso do botão Jogar.
+                    var confirm = MessageBox.Show(this,
+                        "O RESET EXPLODE está aberto como administrador. Fechar a Steam a partir daqui pode fazer o steam.exe herdar esse privilégio, o que não é necessário.\n\nContinuar mesmo assim? O recomendado é fechar e abrir sem administrador.",
+                        "RESET EXPLODE", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+                    if (confirm != MessageBoxResult.Yes) return;
+                }
                 var ask = MessageBox.Show(this,
                     "A Steam precisa ser fechada para gravar as opções de inicialização (senão ela as sobrescreve ao sair).\n\n" +
                     "Fechar a Steam agora? Jogos abertos serão encerrados. Feito um backup do arquivo antes de alterar.",
