@@ -64,6 +64,23 @@ dotnet_diagnostic.CA2016.severity = error
 dotnet_diagnostic.CA1307.severity = error
 dotnet_diagnostic.CA1310.severity = error
 
+# Catraca lote E: familias de seguranca/confiabilidade com zero
+# ocorrencias no app e nos testes viram erro para nao regredirem
+# (cripto fraca, SQL por concatenacao, BinaryFormatter, throw ex,
+# string.Format invalido, ValueTask mal usado, ToUpper de exibicao).
+# CA1308 continua fora: ToLowerInvariant de chave/host/GUID e
+# normalizacao deliberada; CA1311 nao alcanca esse uso.
+[*.cs]
+dotnet_diagnostic.CA1311.severity = error
+dotnet_diagnostic.CA1845.severity = error
+dotnet_diagnostic.CA2200.severity = error
+dotnet_diagnostic.CA2241.severity = error
+dotnet_diagnostic.CA2012.severity = error
+dotnet_diagnostic.CA5350.severity = error
+dotnet_diagnostic.CA5351.severity = error
+dotnet_diagnostic.CA2100.severity = error
+dotnet_diagnostic.CA2300.severity = error
+
 # Assert.Contains/StartsWith dos testes nao e comparacao de produto:
 # a catraca vale como erro no app e sugestao aqui (secao por ultimo,
 # senao o [*.cs] do lote D sobrescreve).
