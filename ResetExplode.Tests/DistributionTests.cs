@@ -526,4 +526,26 @@ public sealed class DistributionTests
             Assert.DoesNotContain("dotnet-version:", workflow);
         }
     }
+
+    [Fact]
+    public void Download_GuiaDeArquivoEChecklistNasNotas()
+    {
+        string readme = Ler("README.md");
+        Assert.Contains("ResetExplode.zip", readme);
+        Assert.Contains("sem os documentos do zip", readme);
+        Assert.Contains("arquivo separado, não vem no zip", readme);
+        string novidades = Ler("NOVIDADES.md");
+        Assert.Contains("Qual arquivo baixar", novidades);
+        Assert.Contains("Windows 10/11 de 64 bits", novidades);
+    }
+
+    [Fact]
+    public void TemplateDeBug_PedeArquiteturaWindowsOrigemESensores()
+    {
+        string bug = Ler(".github", "ISSUE_TEMPLATE", "bug.yml");
+        foreach (string id in new[] { "id: arquitetura", "id: windows", "id: origem", "id: sensores" })
+            Assert.Contains(id, bug);
+        Assert.Contains("x86 experimental", bug);
+        Assert.Contains("PawnIO", bug);
+    }
 }

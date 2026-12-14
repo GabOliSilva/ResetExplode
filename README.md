@@ -197,8 +197,11 @@ licença e fornecedor quando conhecidos — drivers entram como `NOASSERTION`) c
 proveniência do GitHub Actions, verificável com `gh attestation verify <arquivo> --repo GabOliSilva/ResetExplode`.
 Confira sempre o hash do arquivo baixado contra o `SHA256SUMS.txt` da mesma release.
 Ritual de quem publica: primeiro dispare o workflow no modo `simular` (confirmação
-digitada `SIMULAR`; exercita build, pacotes, SBOM e o job de release sem publicar
-nada); para publicar de verdade, o disparo pede a confirmação digitada `PUBLICAR`.
+digitada `SIMULAR`; exercita build, testes, pacotes, hashes, SBOM e a reconferência
+do artefato, sem atestar nem publicar — a atestação e a criação da release só rodam
+no modo real); para publicar de verdade, o disparo pede a confirmação digitada
+`PUBLICAR`. Depois de publicar, atualize a seção Download abaixo e o `SECURITY.md`,
+que falam da fase anterior à primeira release.
 Os dois modos só rodam a partir da `main` ou de uma tag da versão. Disparar da `main` atualiza a release `latest`;
 disparar de uma tag de versão (ex.: `v0.17`) cria a release fixa daquela versão.
 
@@ -212,6 +215,16 @@ com `SHA256SUMS.txt` e SBOM para conferir o download. A release `latest`
 (não acompanha cada commit sozinha); a release da tag (ex.: `v0.17`) é o arquivo histórico
 daquela versão — confira sempre o hash contra o `SHA256SUMS.txt` da mesma
 release que você baixou.
+
+Quando a release existir, os arquivos serão:
+
+| Arquivo | Para quem |
+|---|---|
+| `ResetExplode.zip` | Windows 10/11 de 64 bits (recomendado): executável + LEIA-ME, LICENSE, avisos de terceiros, PRIVACY e SECURITY |
+| `ResetExplode-x86.zip` | Windows de 32 bits (experimental) |
+| `ResetExplode.exe` / `ResetExplode-x86.exe` | Executável avulso, sem os documentos do zip |
+| `SHA256SUMS.txt` | Hashes para conferir o download (arquivo separado, não vem no zip) |
+| `sbom.spdx.json` | Inventário de componentes da release |
 
 ## Observações
 - Os números de referência citados neste README (RTX 5070, RX 9070,

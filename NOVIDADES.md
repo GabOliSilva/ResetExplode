@@ -16,6 +16,12 @@
   e pedir para fechar e abrir o programa). Nada é instalado sem você pedir.
 - O executável x86 é experimental: sensores de CPU, ray tracing e
   iluminação Corsair podem não estar disponíveis em 32 bits.
+- **Qual arquivo baixar:** para Windows 10/11 de 64 bits, o
+  `ResetExplode.zip` (executável + LEIA-ME, LICENSE, avisos de
+  terceiros, PRIVACY e SECURITY). O `ResetExplode-x86.zip` é só para
+  Windows de 32 bits. Os executáveis avulsos vão sem os documentos;
+  `SHA256SUMS.txt` e `sbom.spdx.json` são downloads separados da mesma
+  release, para conferir o que você baixou.
 
 **O que a modernização entrega**
 - **Acessibilidade:** leitor de tela com anúncios de início, marcos e
@@ -49,7 +55,11 @@
   EventLog 6008, WHEA e falhas de driver de vídeo) e lista indícios
   ordenados — sem afirmar causa — para orientar a investigação de PC que
   desliga ou trava sozinho, incluindo o padrão temporal (rajada em 24 h,
-  aceleração e corte logo após ligar).
+  aceleração e corte logo após ligar). Abaixo dele, o **checklist
+  experimental de energia** registra um passo por vez (backup,
+  conectores, tomada, ventoinhas, cabo PCIe, cargas curtas) com o
+  desfecho, trava carga após bloqueio de segurança e mostra o veredito
+  pós-intervenção sem afirmar causa nem "resolvido" cedo demais.
 - **Elevação sob demanda:** o app abre sem administrador e continua
   utilizável; ações que precisam de elevação pedem UAC na hora e
   cancelar não fecha o programa nem altera nada.
