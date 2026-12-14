@@ -92,4 +92,26 @@ public sealed class MakerPresentationTests
         Assert.Equal("", MakerPresentation.IdeGateText(
             MakerPresentation.IdeGate.Install));
     }
+
+    [Fact]
+    public void DriverLine_SemDriverDifereDeIlegivel()
+    {
+        Assert.Equal("sem driver",
+            MakerPresentation.DriverLine("", "", null, unreadable: false));
+        Assert.Equal("driver não foi possível ler",
+            MakerPresentation.DriverLine("", "", null, unreadable: true));
+        Assert.Equal("FTDI 2.12.28.0 · oem12.inf",
+            MakerPresentation.DriverLine("FTDI", "2.12.28.0", "oem12.inf", unreadable: false));
+    }
+
+    [Fact]
+    public void FecharDetentor_ReconfereIdentidadeEAguardaSaida()
+    {
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string maker = File.ReadAllText(Path.Combine(raiz, "MakerDrivers.cs"));
+        Assert.Contains("Optimizer.MatchesIdentity", maker);
+        Assert.Contains("WaitForExit(3000)", maker);
+        string janela = File.ReadAllText(Path.Combine(raiz, "MainWindow.Maker.cs"));
+        Assert.DoesNotContain("p.Kill(entireProcessTree: true)", janela);
+    }
 }
