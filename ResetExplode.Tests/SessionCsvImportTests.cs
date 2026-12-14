@@ -1,0 +1,66 @@
+using Xunit;
+
+namespace ResetExplode.Tests;
+
+public sealed class SessionCsvImportTests
+{
+    private static readonly DateTimeOffset T0 =
+        new(2026, 12, 14, 2, 0, 0, TimeSpan.FromHours(-3));
+
+    private static string Exported()
+    {
+        var recorder = new SensorSessionRecorder();
+        recorder.Start(T0);
+        for (int i = 0; i < 60; i++)
+            recorder.Add(new SensorSample(
+                T0.AddSeconds(i), 55, 65, 30, 90, 40, 120));
+        recorder.Mark("=1+1", T0.AddSeconds(30));
+        recorder.Stop(T0.AddSeconds(60));
+        return recorder.ToCsv();
+    }
+
+    [Fact]
+    public void IdaEVolta_PreservaAmostrasEMarcadorNeutralizado()
+    {
+        ImportedSession imported = Assert.IsType<ImportedSession>(
+            SessionCsvImport.Parse(Exported()));
+        Assert.Equal(60, imported.Samples.Count);
+        Assert.Equal(90, imported.Samples[0].GpuLoad);
+        Assert.Single(imported.Markers);
+        Assert.Equal(0, imported.IgnoredLines);
+    }
+
+    [Fact]
+    public void CabecalhoDiferenteOuVazio_Recusado()
+    {
+        Assert.Null(SessionCsvImport.Parse(null));
+        Assert.Null(SessionCsvImport.Parse("a;b;c\n1;2;3"));
+        Assert.Null(SessionCsvImport.Parse(SessionCsvImport.Header + "\n"));
+    }
+
+    [Fact]
+    public void LinhaInvalidaEImplausivel_ContadaEAusencia()
+    {
+        string csv = SessionCsvImport.Header + "\n" +
+            "2026-12-14T02:00:00-03:00;9999;65;30;90;40;120;\n" +
+            "lixo\n" +
+            "2026-12-14T02:00:01-03:00;55;65;30;90;40;120;\n";
+        ImportedSession imported = Assert.IsType<ImportedSession>(
+            SessionCsvImport.Parse(csv));
+        Assert.Equal(2, imported.Samples.Count);
+        Assert.Null(imported.Samples[0].CpuTemperature);
+        Assert.Equal(1, imported.IgnoredLines);
+    }
+
+    [Fact]
+    public void Comparacao_MostraOsDoisLadosERessalva()
+    {
+        ImportedSession imported = Assert.IsType<ImportedSession>(
+            SessionCsvImport.Parse(Exported()));
+        string text = SessionCsvImport.Compare(
+            imported.Samples, imported.Samples);
+        Assert.Contains("Antes:", text);
+        Assert.Contains("Depois:", text);
+        Assert.Contains("Ressalva:", text);
+    }
+}

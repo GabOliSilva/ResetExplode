@@ -670,6 +670,9 @@
                                     <Button x:Name="BtnSessionExport" Style="{StaticResource OutlineButton}" Content="EXPORTAR CSV"
                                             AutomationProperties.Name="EXPORTAR CSV da sessão de sensores gravada"
                                             Padding="16,8" Margin="0,0,8,8" Click="BtnSessionExport_Click" IsEnabled="False"/>
+                                    <Button x:Name="BtnSessionCompare" Style="{StaticResource OutlineButton}" Content="COMPARAR CSV"
+                                            AutomationProperties.Name="COMPARAR com CSV de sessão de sensores exportado antes, sem mesclar no histórico"
+                                            Padding="16,8" Margin="0,0,8,8" Click="BtnSessionCompare_Click"/>
                                 </WrapPanel>
                             </StackPanel>
                         </Border>

@@ -38,7 +38,9 @@
   travar durante a gravação, a sessão interrompida é recuperada na
   próxima abertura do Histórico. Ao parar, mostra a assinatura do episódio (salto de
   carga/potência sem aquecimento × aquecimento prolongado, só indícios);
-  a página de Histórico mostra a tendência de
+  o botão COMPARAR CSV confronta a sessão atual com um CSV exportado
+  antes de uma intervenção, sem mesclar no histórico; a página de
+  Histórico mostra a tendência de
   saúde comparando avisos/erros das duas últimas semanas. Para suporte,
   `ResetExplode.exe --resumo-historico resumo.txt` grava um resumo em
   texto do histórico local sem abrir a janela.

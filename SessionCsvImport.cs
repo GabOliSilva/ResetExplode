@@ -1,0 +1,110 @@
+using System.Globalization;
+
+namespace ResetExplode;
+
+/// <summary>Sessão importada de CSV exportado pelo próprio programa.</summary>
+internal sealed record ImportedSession(
+    IReadOnlyList<SensorSample> Samples,
+    IReadOnlyList<SessionMarker> Markers,
+    int IgnoredLines);
+
+/// <summary>
+/// Importa o CSV da sessão de sensores (cabeçalho exato do export) para
+/// comparar antes/depois de uma intervenção, sem mesclar nada no
+/// histórico. Defensivo: teto de linhas/caracteres alinhado à gravação
+/// (7.200 amostras + 200 marcadores), cultura invariante, valor
+/// implausível vira ausência, linha inválida é contada e ignorada,
+/// cabeçalho diferente é recusado inteiro.
+/// </summary>
+internal static class SessionCsvImport
+{
+    internal const string Header =
+        "instante;cpu_temp_c;gpu_temp_c;cpu_carga_pct;gpu_carga_pct;cpu_w;gpu_w;marcador";
+    internal const int MaxChars = 2_000_000;
+
+    internal static ImportedSession? Parse(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text) || text.Length > MaxChars) return null;
+        string[] lines = text.Replace("\r\n", "\n", StringComparison.Ordinal)
+            .Split('\n');
+        if (lines.Length == 0 || lines[0].Trim() != Header) return null;
+        var samples = new List<SensorSample>();
+        var markers = new List<SessionMarker>();
+        int ignored = 0;
+        foreach (string raw in lines.Skip(1))
+        {
+            if (string.IsNullOrWhiteSpace(raw)) continue;
+            if (samples.Count + markers.Count >=
+                SensorSessionRecorder.MaxSamples + SensorSessionRecorder.MaxMarkers)
+            {
+                ignored++;
+                continue;
+            }
+            string[] parts = raw.Split(';');
+            if (parts.Length != 8 ||
+                !DateTimeOffset.TryParseExact(parts[0].Trim(),
+                    "yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture,
+                    DateTimeStyles.None, out DateTimeOffset at))
+            {
+                ignored++;
+                continue;
+            }
+            string label = SensorSessionRecorder.SanitizeLabel(
+                parts[7].Trim().TrimStart('\''));
+            bool hasReading = parts.Skip(1).Take(6).Any(p => p.Trim().Length > 0);
+            if (hasReading && samples.Count < SensorSessionRecorder.MaxSamples)
+            {
+                samples.Add(new SensorSample(at,
+                    Cell(parts[1], 0, 130), Cell(parts[2], 0, 130),
+                    Cell(parts[3], 0, 100), Cell(parts[4], 0, 100),
+                    Cell(parts[5], 0, 2000), Cell(parts[6], 0, 2000)));
+            }
+            else if (parts[7].Trim().Length > 0 &&
+                     markers.Count < SensorSessionRecorder.MaxMarkers)
+            {
+                markers.Add(new SessionMarker(at, label));
+            }
+            else
+            {
+                ignored++;
+            }
+        }
+        if (samples.Count == 0) return null;
+        return new ImportedSession(
+            samples.OrderBy(s => s.At).ToList(),
+            markers.OrderBy(m => m.At).ToList(), ignored);
+    }
+
+    /// <summary>
+    /// Compara duas sessões pela assinatura do episódio e pelos máximos,
+    /// sempre mostrando duração e carga média lado a lado: carga ou
+    /// duração diferentes limitam a conclusão, e o texto diz isso.
+    /// </summary>
+    internal static string Compare(
+        IReadOnlyList<SensorSample> before, IReadOnlyList<SensorSample> after)
+    {
+        static string Side(string name, IReadOnlyList<SensorSample> samples)
+        {
+            EpisodeAnalysis episode = SessionEpisodeAnalysis.Analyze(samples);
+            double minutes = samples.Count > 1
+                ? (samples.Max(s => s.At) - samples.Min(s => s.At)).TotalMinutes
+                : 0;
+            var loads = samples.Select(s => s.GpuLoad)
+                .Where(v => v.HasValue).Select(v => v!.Value).ToList();
+            string load = loads.Count > 0
+                ? $", carga média da GPU {loads.Average():0}%" : "";
+            return $"{name}: {samples.Count} amostra(s) em {minutes:0.#} min{load}. " +
+                   SessionEpisodeAnalysis.Describe(episode);
+        }
+        return Side("Antes", before) + " " + Side("Depois", after) +
+               " Ressalva: durações e cargas diferentes limitam a comparação; " +
+               "repita o mesmo cenário pelo mesmo tempo para concluir.";
+    }
+
+    private static double? Cell(string text, double min, double max) =>
+        double.TryParse(text.Trim(),
+            NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign,
+            CultureInfo.InvariantCulture, out double value) &&
+        double.IsFinite(value) && value >= min && value <= max
+            ? value : null;
+}
