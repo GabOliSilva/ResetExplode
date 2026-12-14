@@ -81,7 +81,8 @@ internal static class DashChartMath
     internal static string DeltaText(float? current, float? first, string? metric,
                                      int range, CultureInfo culture)
     {
-        if (current is float a && first is float b)
+        if (current is float a && first is float b
+            && float.IsFinite(a) && float.IsFinite(b))
         {
             string delta = (a - b).ToString("0.#", culture);
             string period = range >= 60 ? $"{range / 60} min" : $"{range} s";
@@ -130,14 +131,16 @@ internal static class DashChartMath
         float? firstC = cpu.FirstOrDefault(v => v != null);
         return new ChartHeader(
             $"CPU · {Name(metric)}",
-            cNow is float cv ? $"{cv.ToString("0.#", culture)}{unit}" : "—",
-            gNow is float gv ? $"{gv.ToString("0.#", culture)}{unit}" : "—",
+            cNow is float cv && float.IsFinite(cv) ? $"{cv.ToString("0.#", culture)}{unit}" : "—",
+            gNow is float gv && float.IsFinite(gv) ? $"{gv.ToString("0.#", culture)}{unit}" : "—",
             DeltaText(cNow, firstC, metric, range, culture));
     }
 
     /// <summary>Rótulo da grade: valor inteiro com a unidade sem espaço.</summary>
     internal static string GridLabel(double value, string? metric, CultureInfo culture) =>
-        $"{value.ToString("0", culture)}{Unit(metric).Trim()}";
+        double.IsFinite(value)
+            ? $"{value.ToString("0", culture)}{Unit(metric).Trim()}"
+            : "—";
 
     /// <summary>
     /// Esquerda do rótulo de tempo k (0, 1 ou 2), centrado no ponto e
