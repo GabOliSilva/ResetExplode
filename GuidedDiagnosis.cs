@@ -32,6 +32,37 @@ internal static class GuidedDiagnosis
             && (e.BugcheckCode ?? 0) != 0)
         || (e.Provider == "Microsoft-Windows-WER-SystemErrorReporting" && e.Id == 1001);
 
+    /// <summary>Janela em que WER 1001 e Kernel-Power 41 com código são o mesmo episódio.</summary>
+    internal static readonly TimeSpan BugcheckPairWindow = TimeSpan.FromMinutes(15);
+
+    /// <summary>
+    /// Episódios de tela azul sem contagem dupla: o Windows grava
+    /// Kernel-Power 41 (com código) e WER 1001 para o mesmo episódio,
+    /// minutos apartados na reinicialização. Funde o WER ao 41 próximo
+    /// (mantendo o código); WER isolado continua contando.
+    /// </summary>
+    internal static List<WindowsEventSample> BugcheckEpisodes(
+        IReadOnlyList<WindowsEventSample> events)
+    {
+        var bugchecks = events.Where(IsBugcheck)
+            .OrderByDescending(e => e.When).ToList();
+        var kernel = bugchecks.Where(e => e.Id == 41).ToList();
+        var usedKernel = new HashSet<WindowsEventSample>();
+        var result = new List<WindowsEventSample>();
+        foreach (WindowsEventSample e in bugchecks)
+        {
+            if (e.Id == 1001)
+            {
+                WindowsEventSample? pair = kernel.FirstOrDefault(k =>
+                    !usedKernel.Contains(k)
+                    && (k.When - e.When).Duration() <= BugcheckPairWindow);
+                if (pair != null) { usedKernel.Add(pair); continue; }
+            }
+            result.Add(e);
+        }
+        return result;
+    }
+
     internal static bool IsUnexpectedShutdown(WindowsEventSample e) =>
         e.Provider == "EventLog" && e.Id == 6008;
 
@@ -93,7 +124,7 @@ internal static class GuidedDiagnosis
                 1));
         }
 
-        var bugchecks = window.Where(IsBugcheck).ToList();
+        var bugchecks = BugcheckEpisodes(window);
         if (bugchecks.Count > 0)
         {
             var codes = bugchecks.Select(e => e.BugcheckCode).ToList();
