@@ -493,7 +493,7 @@ public static class DriverManager
             ExternalProcessResult result = await ExternalProcess.RunAsync(
                 "powershell.exe",
                 "-NoProfile -NonInteractive -Command \"Checkpoint-Computer -Description 'RESET EXPLODE - antes do driver' -RestorePointType MODIFY_SETTINGS -ErrorAction Stop\"",
-                TimeSpan.FromSeconds(60), ct);
+                TimeSpan.FromSeconds(60), ct: ct);
             return result.ExitCode == 0 && !result.TimedOut
                 ? "Ponto de restauração criado."
                 : "Ponto de restauração não criado (proteção do sistema desligada ou já criado hoje).";
@@ -593,7 +593,7 @@ public static class DriverManager
         int n = 0;
         ExternalProcessResult result = await ExternalProcess.RunAsync(
             "pnputil.exe", $"/export-driver * \"{dir}\"",
-            TimeSpan.FromMinutes(30), ct, maxOutputChars: 500_000,
+            TimeSpan.FromMinutes(30), maxOutputChars: 500_000, ct: ct,
             onOutputLine: line =>
             {
                 if (line.Contains(".inf", StringComparison.OrdinalIgnoreCase))
