@@ -107,7 +107,7 @@ public static class AppInstaller
     {
         ExternalProcessResult result = await ExternalProcess.RunAsync(
             WingetPath, WingetArgs(app.WingetId, upgrade),
-            TimeSpan.FromMinutes(30), ct, maxOutputChars: 500_000);
+            TimeSpan.FromMinutes(30), maxOutputChars: 500_000, ct: ct);
         if (result.TimedOut)
             return (false, "O winget demorou demais e foi encerrado.");
         return InterpretExitCode(result.ExitCode, result.Output + result.Error);

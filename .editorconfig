@@ -126,3 +126,19 @@ dotnet_diagnostic.CA1307.severity = suggestion
 dotnet_diagnostic.CA1310.severity = suggestion
 dotnet_diagnostic.CA1305.severity = suggestion
 dotnet_diagnostic.CA1861.severity = suggestion
+
+# Catraca lote I: restante do inventario de warnings (token sempre por
+# ultimo, ThrowIfNegativeOrZero, colecao indexavel sem LINQ e tipo com
+# campo descartavel e descartavel; MainWindow suprime CA1001 com
+# justificativa, pois o WPF encerra os campos no evento Closed).
+[*.cs]
+dotnet_diagnostic.CA1068.severity = error
+dotnet_diagnostic.CA1512.severity = error
+dotnet_diagnostic.CA1826.severity = error
+dotnet_diagnostic.CA1001.severity = error
+
+[ResetExplode.Tests/**.cs]
+dotnet_diagnostic.CA1307.severity = suggestion
+dotnet_diagnostic.CA1310.severity = suggestion
+dotnet_diagnostic.CA1305.severity = suggestion
+dotnet_diagnostic.CA1861.severity = suggestion

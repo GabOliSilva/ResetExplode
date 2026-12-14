@@ -365,7 +365,7 @@ public static class MakerDrivers
     private static async Task<(int Code, string Output)> RunAsync(string exe, string args, CancellationToken ct)
     {
         ExternalProcessResult result = await ExternalProcess.RunAsync(
-            exe, args, TimeSpan.FromMinutes(10), ct, maxOutputChars: 2_000_000);
+            exe, args, TimeSpan.FromMinutes(10), maxOutputChars: 2_000_000, ct: ct);
         return (result.ExitCode, result.Output + result.Error);
     }
 

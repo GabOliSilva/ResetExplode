@@ -4,7 +4,7 @@ using System.Globalization;
 namespace ResetExplode;
 
 /// <summary>Gera carga sintética de CPU (todos os threads) e/ou RAM (escrita + verificação).</summary>
-public sealed class StressTester
+public sealed class StressTester : IDisposable
 {
     private CancellationTokenSource? _cts;
     private readonly List<Thread> _threads = new();
@@ -34,14 +34,14 @@ public sealed class StressTester
             for (int i = 0; i < cpuThreads; i++)
             {
                 int seed = i;
-                StartThread(() => CpuWorker(token, seed), $"Stress CPU {seed}");
+                StartThread(() => CpuWorker(seed, token), $"Stress CPU {seed}");
             }
 
         if (ram)
         {
             long bytes = RamBytes(FreePhysicalMemory(), ramFraction, Environment.Is64BitProcess);
             MemoryAllocatedBytes = bytes;
-            StartThread(() => RamWorker(token, bytes), "Stress RAM");
+            StartThread(() => RamWorker(bytes, token), "Stress RAM");
         }
     }
 
@@ -64,6 +64,8 @@ public sealed class StressTester
         GC.Collect();
     }
 
+    public void Dispose() => Stop();
+
     private void StartThread(ThreadStart body, string name)
     {
         // BelowNormal mantém a interface responsiva sem reduzir a carga (núcleos continuam a 100%).
@@ -72,7 +74,7 @@ public sealed class StressTester
         t.Start();
     }
 
-    private static void CpuWorker(CancellationToken token, int seed)
+    private static void CpuWorker(int seed, CancellationToken token)
     {
         // Mistura ponto flutuante (FMA/sqrt/sin) e inteiros sobre um buffer que cabe no cache L1/L2.
         var buf = new double[4096];
@@ -97,7 +99,7 @@ public sealed class StressTester
         }
     }
 
-    private void RamWorker(CancellationToken token, long totalBytes)
+    private void RamWorker(long totalBytes, CancellationToken token)
     {
         const int chunkLongs = 16 * 1024 * 1024; // 128 MB por bloco
         var chunks = new List<long[]>();

@@ -42,7 +42,7 @@ internal static class HttpClients
     internal static async Task<string> ReadStringCappedAsync(
         HttpContent content, int maxBytes, CancellationToken ct = default)
     {
-        if (maxBytes <= 0) throw new ArgumentOutOfRangeException(nameof(maxBytes));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
         if (content.Headers.ContentLength is long declared && declared > maxBytes)
             throw new InvalidOperationException("A resposta do serviço é grande demais.");
         await using Stream stream = await content.ReadAsStreamAsync(ct);

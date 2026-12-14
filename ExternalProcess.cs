@@ -22,10 +22,10 @@ internal static class ExternalProcess
         string fileName,
         string arguments,
         TimeSpan timeout,
-        CancellationToken ct = default,
         int maxOutputChars = DefaultMaxOutputChars,
         Action<string>? onOutputLine = null,
-        Encoding? encoding = null)
+        Encoding? encoding = null,
+        CancellationToken ct = default)
     {
         var psi = new ProcessStartInfo(fileName, arguments)
         {

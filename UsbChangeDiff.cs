@@ -40,12 +40,21 @@ internal static class UsbChangeDiff
     /// Leonardo gera vários): com porta, depois com fabricante, depois o que
     /// não é Composite/Hub, por fim o primeiro.
     /// </summary>
-    internal static UsbDevice? Best(IReadOnlyList<UsbDevice> list) =>
-        list.FirstOrDefault(d => d.Port != null) ??
-        list.FirstOrDefault(d => d.Maker != null) ??
-        list.FirstOrDefault(d => !d.Name.Contains("Composite", StringComparison.OrdinalIgnoreCase) &&
-                                 !d.Name.Contains("Hub", StringComparison.OrdinalIgnoreCase)) ??
-        list.FirstOrDefault();
+    internal static UsbDevice? Best(IReadOnlyList<UsbDevice> list)
+    {
+        UsbDevice? withMaker = null, plain = null;
+        for (int i = 0; i < list.Count; i++)
+        {
+            UsbDevice d = list[i];
+            if (d.Port != null) return d;
+            withMaker ??= d.Maker != null ? d : null;
+            if (plain == null
+                && !d.Name.Contains("Composite", StringComparison.OrdinalIgnoreCase)
+                && !d.Name.Contains("Hub", StringComparison.OrdinalIgnoreCase))
+                plain = d;
+        }
+        return withMaker ?? plain ?? (list.Count > 0 ? list[0] : null);
+    }
 
     /// <summary>
     /// Compara o mapa anterior com a lista atual. Aviso de conectado vence o
