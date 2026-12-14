@@ -1,4 +1,4 @@
-﻿namespace ResetExplode;
+namespace ResetExplode;
 
 /// <summary>
 /// Apresentação pura da aba RESET MAKER: textos de status, confirmações e
@@ -40,6 +40,18 @@ internal static class MakerPresentation
             if (seen.Add(trimmed)) result.Add(trimmed);
         }
         return result;
+    }
+
+    /// <summary>
+    /// Linha do driver em uso: "sem driver" só quando não há driver;
+    /// registro ilegível é outro estado e não empurra para reinstalar.
+    /// </summary>
+    internal static string DriverLine(
+        string? provider, string? version, string? inf, bool unreadable)
+    {
+        if (!string.IsNullOrWhiteSpace(inf))
+            return $"{provider} {version} · {inf}".Trim();
+        return unreadable ? "driver não foi possível ler" : "sem driver";
     }
 
     /// <summary>Linha dos programas que podem estar prendendo portas COM.</summary>
