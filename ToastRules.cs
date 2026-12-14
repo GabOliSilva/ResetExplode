@@ -11,11 +11,11 @@ internal static class ToastRules
     internal const int MinSeconds = 5;
     internal const int MaxSeconds = 15;
 
-    /// <summary>5 s de base + 60 ms por caractere, teto de 15 s.</summary>
+    /// <summary>5 s até 80 caracteres; depois +60 ms por caractere, teto de 15 s.</summary>
     internal static TimeSpan Duration(string? title, string? text)
     {
         int chars = (title?.Length ?? 0) + (text?.Length ?? 0);
-        double seconds = MinSeconds + chars * 0.06;
+        double seconds = MinSeconds + Math.Max(0, chars - 80) * 0.06;
         return TimeSpan.FromSeconds(Math.Min(MaxSeconds, seconds));
     }
 
