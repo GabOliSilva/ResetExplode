@@ -9,7 +9,7 @@ namespace ResetExplode;
 /// <summary>Aviso no canto inferior direito da tela (dispositivo conectado/removido). Não rouba o foco.</summary>
 public partial class ToastWindow : Window
 {
-    private readonly DispatcherTimer _hide = new() { Interval = TimeSpan.FromSeconds(5) };
+    private readonly DispatcherTimer _hide = new();
 
     public ToastWindow()
     {
@@ -23,7 +23,7 @@ public partial class ToastWindow : Window
         _hide.Tick += (_, _) => { _hide.Stop(); Fade(0, () => Hide()); };
     }
 
-    /// <summary>Mostra (ou atualiza, se já visível) o aviso por 5 s. icon: glifo Segoe MDL2.</summary>
+    /// <summary>Mostra (ou atualiza, se já visível) o aviso pelo tempo de leitura do texto. icon: glifo Segoe MDL2.</summary>
     public void Notify(string title, string text, string icon)
     {
         TTitle.Text = title;
@@ -31,6 +31,7 @@ public partial class ToastWindow : Window
         TIcon.Text = icon;
         if (!IsVisible) { Show(); Place(); }
         Fade(1, null);
+        _hide.Interval = ToastRules.Duration(title, text);
         _hide.Stop();
         _hide.Start();
     }
