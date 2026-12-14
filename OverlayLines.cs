@@ -1,4 +1,4 @@
-namespace ResetExplode;
+﻿namespace ResetExplode;
 
 /// <summary>
 /// Leituras já coletadas para montar as linhas do overlay. Campo nulo =
@@ -38,8 +38,8 @@ internal static class OverlayLines
         // Não finito é ausência, igual a nulo: nunca "NaN °C" na tela.
         static float? F(float? v) => v is float x && float.IsFinite(x) ? x : null;
         static double? D(double? v) => v is double x && double.IsFinite(x) ? x : null;
-        string T(float? v) => F(v) is float x ? $"{x:0} °C" : "—";
-        string P(double? v) => D(v) is double x ? $"{x:0}%" : "—";
+        string T(float? v) => F(v) is float x && x >= 0 ? $"{x:0} °C" : "—";
+        string P(double? v) => D(v) is double x ? $"{Math.Clamp(x, 0, 100):0}%" : "—";
         void Line(string label, List<string> parts)
         {
             if (parts.Count > 0) lines.Add(new OverlayLine(label, string.Join("  ", parts)));
@@ -51,11 +51,11 @@ internal static class OverlayLines
         if (show.Contains("gpu_hotspot")) gpu.Add("HS " + T(s.GpuHotspot));
         if (show.Contains("gpu_clock")) gpu.Add(s.GpuClockMhz is uint c ? $"{c} MHz" : "— MHz");
         if (show.Contains("gpu_memclock")) gpu.Add(s.GpuMemClockMhz is uint mc ? $"mem {mc} MHz" : "mem —");
-        if (show.Contains("gpu_power")) gpu.Add(F(s.GpuPowerW) is float w ? $"{w:0} W" : "— W");
-        if (show.Contains("gpu_volt")) gpu.Add(F(s.GpuVoltage) is float v ? $"{v:0.000} V" : "— V");
+        if (show.Contains("gpu_power")) gpu.Add(F(s.GpuPowerW) is float w && w >= 0 ? $"{w:0} W" : "— W");
+        if (show.Contains("gpu_volt")) gpu.Add(F(s.GpuVoltage) is float v && v >= 0 ? $"{v:0.000} V" : "— V");
         if (show.Contains("gpu_fan"))
             gpu.Add(F(s.GpuFanRpm) is float rpm && rpm > 0 ? $"{rpm:0} RPM"
-                  : F(s.GpuFanPct) is float pct ? $"fan {pct:0}%" : "fan —");
+                  : F(s.GpuFanPct) is float pct ? $"fan {Math.Clamp(pct, 0, 100):0}%" : "fan —");
         if (show.Contains("gpu_perfcap") && s.GpuPerfCap is { Length: > 0 } cap) gpu.Add(cap);
         Line("GPU", gpu);
 
@@ -67,7 +67,7 @@ internal static class OverlayLines
 
         var cpu = new List<string>();
         if (show.Contains("cpu_load")) cpu.Add(P(s.CpuTotal));
-        if (show.Contains("cpu_maxcore")) cpu.Add(F(s.CpuMaxCore) is float mx ? $"núcleo {mx:0}%" : "núcleo —");
+        if (show.Contains("cpu_maxcore")) cpu.Add(F(s.CpuMaxCore) is float mx ? $"núcleo {Math.Clamp(mx, 0, 100):0}%" : "núcleo —");
         if (show.Contains("cpu_temp")) cpu.Add(T(s.CpuTemp));
         if (show.Contains("cpu_clock")) cpu.Add(F(s.CpuClockAvgMhz) is float ca && ca > 0 ? $"{ca / 1000:0.00} GHz" : "— GHz");
         if (show.Contains("cpu_clockmax")) cpu.Add(F(s.CpuClockMaxMhz) is float cm && cm > 0 ? $"pico {cm / 1000:0.00} GHz" : "pico —");
