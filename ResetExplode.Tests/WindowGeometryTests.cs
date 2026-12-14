@@ -46,6 +46,35 @@ public sealed class WindowGeometryTests
     }
 
     [Fact]
+    public void RodinhaParaBaixo_WParamNaoEstouraNemViraAtalho()
+    {
+        // Valor real do log pós-PR #478 (GAB-6): descer um clique põe o
+        // delta assinado -120 no HIWORD e o wParam vira 0xFF880000,
+        // maior que int.MaxValue. O antigo wParam.ToInt32() do hook
+        // lançava OverflowException e a página nunca descia; subir
+        // (delta 240, wParam 0x00F00000) cabia num int e funcionava.
+        const long descer = 0xFF880000L;
+        const long subir = 0x00F00000L;
+        Assert.Equal((short)-120, WindowGeometry.WheelDelta(descer));
+        Assert.Equal((short)240, WindowGeometry.WheelDelta(subir));
+        Assert.Equal(-7864320, WindowGeometry.WParamLow32(descer));
+        Assert.Equal(0x00F00000, WindowGeometry.WParamLow32(subir));
+        // Em processo de 32 bits o mesmo wParam chega com sinal estendido.
+        Assert.Equal(-7864320, WindowGeometry.WParamLow32(-7864320L));
+        Assert.Equal((short)-120, WindowGeometry.WheelDelta(-7864320L));
+        // A mensagem da rodinha não é o atalho do overlay, nos dois sentidos.
+        Assert.False(WindowGeometry.IsHotkey(WindowGeometry.WmMouseWheel,
+            WindowGeometry.WParamLow32(descer), 0x5245));
+        Assert.False(WindowGeometry.IsHotkey(WindowGeometry.WmMouseWheel,
+            WindowGeometry.WParamLow32(subir), 0x5245));
+        // E o atalho continua reconhecido pelo id nos bits baixos.
+        Assert.True(WindowGeometry.IsHotkey(WindowGeometry.WmHotkey,
+            WindowGeometry.WParamLow32(0x5245L), 0x5245));
+        Assert.False(WindowGeometry.IsHotkey(WindowGeometry.WmHotkey,
+            WindowGeometry.WParamLow32(0x5246L), 0x5245));
+    }
+
+    [Fact]
     public void PaineisDoBench_SoOEscolhidoVisivel()
     {
         Assert.Equal(new[] { "render", "gpu", "rt", "sim", "mem", "disk" },

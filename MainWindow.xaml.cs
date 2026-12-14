@@ -1909,14 +1909,21 @@ public partial class MainWindow : Window
 
     private IntPtr HotkeyHook(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
-        if (WindowGeometry.IsHotkey(msg, wParam.ToInt32(), HotkeyId))
+        // Este hook vê TODAS as mensagens da janela, inclusive a rodinha:
+        // descer traz delta assinado no HIWORD (wParam 0xFF880000) e o
+        // antigo wParam.ToInt32() estourava com OverflowException,
+        // matando a mensagem antes de a página rolar (GAB-6). Só as
+        // mensagens que interessam convertem o wParam, e a conversão
+        // trunca os bits baixos sem estourar.
+        if (msg == WindowGeometry.WmHotkey
+            && WindowGeometry.IsHotkey(msg, WindowGeometry.WParamLow32(wParam.ToInt64()), HotkeyId))
         {
             ChkOverlay.IsChecked = ChkOverlay.IsChecked != true;
             AnnounceImmediate(ChkOverlay.IsChecked == true ? "Overlay ligado." : "Overlay desligado.");
             handled = true;
         }
         else if (WindowGeometry.IsDeviceChange(msg))
-            OnDeviceChange(wParam.ToInt32(), lParam);
+            OnDeviceChange(WindowGeometry.WParamLow32(wParam.ToInt64()), lParam);
         return IntPtr.Zero;
     }
 
