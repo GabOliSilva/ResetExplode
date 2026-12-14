@@ -41,6 +41,9 @@
 
     <!-- ===== Tipografia ===== -->
     <Style x:Key="H1" TargetType="TextBlock">
+        <!-- Título de página também para o leitor de tela: navegação
+             por títulos (H) encontra cada página, não só o visual. -->
+        <Setter Property="AutomationProperties.HeadingLevel" Value="Level1"/>
         <Setter Property="FontSize" Value="26"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
