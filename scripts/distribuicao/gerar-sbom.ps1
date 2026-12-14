@@ -4,7 +4,7 @@
 # do publicar.yml para ser testavel com fixtures (testar-gerar-sbom.ps1).
 param(
   [Parameter(Mandatory = $true)][ValidatePattern('^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$')][string]$Versao,
-  [string]$Sha = "",
+  [Parameter(Mandatory = $true)][ValidatePattern('^[0-9a-f]{40}$')][string]$Sha,
   [string]$Raiz = ".",
   [string]$Agora = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
 )
