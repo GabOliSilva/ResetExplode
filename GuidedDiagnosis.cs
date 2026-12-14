@@ -6,7 +6,8 @@
 /// </summary>
 internal sealed record WindowsEventSample(
     DateTimeOffset When, string Provider, int Id,
-    long? BugcheckCode = null, int? SleepInProgress = null);
+    long? BugcheckCode = null, int? SleepInProgress = null,
+    double? ClockDeltaSeconds = null);
 
 /// <summary>Indício ordenado: o que foi visto e o próximo passo seguro.</summary>
 internal sealed record DiagnosisFinding(string Title, string Evidence, string NextStep, int Priority);
@@ -193,6 +194,27 @@ internal static class GuidedDiagnosis
                 "Não contam como corte abrupto: o PC falhou no caminho de dormir ou acordar.",
                 "Observe se acontece ao suspender ou ao acordar e teste, como variável única do checklist, desligar a Inicialização Rápida. Confira também drivers de vídeo/rede e dispositivos que acordam o PC. Não atualize BIOS nem troque bateria CMOS com a energia instável.",
                 6));
+
+        ClockIntegrityResult clock = ClockIntegrity.Analyze(window, now);
+        // Eventos futuros foram filtrados da janela acima; conta nos
+        // eventos crus para citar como evidência sem entrar nas contas.
+        int futureDated = events.Count(e => e.When > now.AddMinutes(5));
+        if (ClockIntegrity.ShouldWarn(clock) || futureDated > 0)
+            findings.Add(new DiagnosisFinding(
+                "Relógio do sistema saltou",
+                (ClockIntegrity.ShouldWarn(clock)
+                    ? $"{clock.UnexplainedJumps} salto(s) de relógio sem explicação " +
+                      $"de despertar/boot nos últimos {windowDays} dias" +
+                      (clock.LargestUnexplainedJump is { } jump
+                          ? $", maior de {jump.TotalMinutes:0} min" : "") + ". "
+                    : "") +
+                (futureDated > 0
+                    ? $"{futureDated} registro(s) datado(s) no futuro — o relógio " +
+                      "pode ter estado errado; eles não entraram nas contas. "
+                    : "") +
+                "Idades e intervalos deste diagnóstico podem estar distorcidos.",
+                "Confira a sincronização de hora do Windows. Só com energia estável e backup feito, investigue RTC/bateria CMOS — não troque nada com o PC desligando sozinho.",
+                7));
 
         return findings.OrderBy(f => f.Priority).ToList();
     }
