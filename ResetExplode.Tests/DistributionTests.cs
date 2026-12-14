@@ -485,7 +485,9 @@ public sealed class DistributionTests
         Assert.Contains("hashes.ps1 -Modo gerar", publicar);
         // Build, job release e simulacao-release reconferem os hashes.
         Assert.Equal(3, publicar.Split("hashes.ps1 -Modo conferir").Length - 1);
-        Assert.Contains("sparse-checkout: scripts/distribuicao", publicar);
+        Assert.Contains("sparse-checkout-cone-mode: false", publicar);
+        Assert.Contains("packages.lock.json", publicar);
+        Assert.Equal(3, publicar.Split("-RaizFonte .").Length - 1);
         string script = Ler("scripts", "distribuicao", "hashes.ps1");
         Assert.Contains("Hash ausente", script);
         Assert.Contains("Hash duplicado", script);

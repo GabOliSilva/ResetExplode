@@ -111,7 +111,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit 1 }
           pwsh -NoProfile -File ./scripts/distribuicao/hashes.ps1 -Modo conferir
           if ($LASTEXITCODE -ne 0) { exit 1 }
-          pwsh -NoProfile -File ./scripts/distribuicao/verificar-pacotes.ps1 -Versao $versao -Sha $env:GITHUB_SHA
+          pwsh -NoProfile -File ./scripts/distribuicao/verificar-pacotes.ps1 -Versao $versao -Sha $env:GITHUB_SHA -RaizFonte .
           if ($LASTEXITCODE -ne 0) { exit 1 }
       - name: Smoke do binario publicado (--versao)
         shell: pwsh
