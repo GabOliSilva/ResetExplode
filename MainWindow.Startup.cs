@@ -66,7 +66,7 @@ public partial class MainWindow
         var removed = _settings.StartupRemoved;
         if (removed.Count == 0) return;
         if (StartupPresentation.RestoreNeedsAdmin(removed.Select(b => b.Machine)) && !RequireAdmin(AdminAction.RestoreMachineStartup)) return;
-        var r = MessageBox.Show(StartupPresentation.RestoreConfirm(removed.Select(b => b.Name).ToList()),
+        var r = MessageBox.Show(StartupPresentation.RestoreConfirm(removed),
                                 "Inicialização", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (r != MessageBoxResult.Yes) return;
 
