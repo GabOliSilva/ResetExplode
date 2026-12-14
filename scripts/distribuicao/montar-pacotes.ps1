@@ -3,13 +3,19 @@
 # fixtures (testar-montar-pacotes.ps1). SBOM e hashes têm scripts
 # próprios (gerar-sbom.ps1, hashes.ps1).
 param(
-  [Parameter(Mandatory = $true)][string]$Versao,
+  [Parameter(Mandatory = $true)][ValidatePattern('^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$')][string]$Versao,
   [Parameter(Mandatory = $true)][string]$Curta,
   [string]$Sha = "",
   [string]$Raiz = "."
 )
 
 $ErrorActionPreference = "Stop"
+# Curta precisa ser maior.menor da propria Versao: 0.17.0 + 0.16
+# montava notas da secao errada e so o verificador pegava depois.
+if ($Curta -cne (($Versao -split '\.')[0..1] -join '.')) {
+  Write-Host "::error title=Versao divergente::Curta '$Curta' nao e maior.menor de '$Versao'."
+  exit 1
+}
 function Falhar([string]$Titulo, [string]$Mensagem) {
   Write-Host "::error title=$Titulo::$Mensagem"
   exit 1
