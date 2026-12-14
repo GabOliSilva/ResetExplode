@@ -128,4 +128,21 @@ public sealed class AppLogTests
             new string('a', 100_000), null);
         Assert.True(line.Length <= AppLog.MaxLineChars + 1);
     }
+
+    [Fact]
+    public void FormatLine_ValorRotuladoSensivelEhOmitidoSemApagarOResto()
+    {
+        string line = AppLog.FormatLine(When, "WARN", "sistema",
+            "falha WMI Serial: ABC123XYZ hostname=PC-SECRETO usuário: pessoa-secreta " +
+            "IP público: 203.0.113.9 ao ler o disco", null);
+        Assert.DoesNotContain("ABC123XYZ", line);
+        Assert.DoesNotContain("PC-SECRETO", line);
+        Assert.DoesNotContain("pessoa-secreta", line);
+        Assert.DoesNotContain("203.0.113.9", line);
+        Assert.Contains("Serial: [omitido]", line);
+        Assert.Contains("ao ler o disco", line);
+        // DNS público citado sem rótulo continua legível para diagnóstico.
+        Assert.Contains("8.8.8.8",
+            AppLog.FormatLine(When, "INFO", "rede", "ping 8.8.8.8 ok", null));
+    }
 }
