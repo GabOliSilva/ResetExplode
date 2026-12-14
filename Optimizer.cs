@@ -14,6 +14,11 @@ public sealed class BackgroundApp : INotifyPropertyChanged
     public int Count { get; init; }
     public bool HasWindow { get; init; }
     public bool Suggested { get; init; }
+    /// <summary>Identidade dos processos listados (PID + início em
+    /// ticks UTC, 0 se ilegível): fechar só pode tocar nestes, nunca
+    /// num processo novo de mesmo nome aberto depois da listagem.</summary>
+    public IReadOnlyList<(int Pid, long StartTicksUtc)> ProcessIds { get; init; } =
+        Array.Empty<(int, long)>();
     public string MemoryText => $"{MemoryBytes / 1048576.0:N0} MB";
 
     private bool _selected;
@@ -80,16 +85,17 @@ public static class Optimizer
         {
             try
             {
-                if (p.SessionId != session || IsProtected(p.ProcessName)) continue;
+                if (p.SessionId != session || IsProtected(p.ProcessName)) { p.Dispose(); continue; }
                 if (!groups.TryGetValue(p.ProcessName, out var list)) groups[p.ProcessName] = list = new List<Process>();
                 list.Add(p);
             }
-            catch { } // processo saiu no meio da enumeração: sonda por item
+            catch { p.Dispose(); } // processo saiu no meio da enumeração: sonda por item
         }
 
         var result = new List<BackgroundApp>();
         foreach (var (name, procs) in groups)
         {
+            using var _dispose = new ProcessListDisposer(procs);
             bool hasWindow = procs.Any(p => SafeWindow(p) != IntPtr.Zero);
             string? suggestedDetail = SuggestedDetail(name);
             bool suggested = suggestedDetail != null;
@@ -104,13 +110,47 @@ public static class Optimizer
             result.Add(new BackgroundApp
             {
                 ProcessName = name, Title = title, Detail = detail, MemoryBytes = mem, Count = procs.Count,
-                HasWindow = hasWindow, Suggested = suggested, Selected = suggested
+                HasWindow = hasWindow, Suggested = suggested, Selected = suggested,
+                ProcessIds = procs.Select(p => (p.Id, StartTicks(p))).ToList(),
             });
         }
         return result.OrderByDescending(a => a.Suggested).ThenByDescending(a => a.MemoryBytes).ToList();
     }
 
     private static IntPtr SafeWindow(Process p) { try { return p.MainWindowHandle; } catch { return IntPtr.Zero; } }
+
+    private static long StartTicks(Process p)
+    {
+        try { return p.StartTime.ToUniversalTime().Ticks; }
+        catch (Exception ex)
+        {
+            // Sem acesso ao início: identidade cai para PID+nome+sessão.
+            AppLog.WarnOnce("otimizacao", "Início de processo ilegível ao conferir identidade.", ex);
+            return 0;
+        }
+    }
+
+    /// <summary>
+    /// O processo atual é o mesmo que foi listado? PID igual, mesma
+    /// sessão, mesmo nome e, quando os dois inícios são legíveis,
+    /// mesmo instante de início (PID reusado tem início diferente).
+    /// Puro para teste.
+    /// </summary>
+    internal static bool MatchesIdentity(
+        int listedPid, long listedStartTicksUtc,
+        int pid, long startTicksUtc, int sessionId, int currentSessionId,
+        string? processName, string? listedName) =>
+        listedPid > 0 && pid == listedPid &&
+        sessionId == currentSessionId &&
+        !string.IsNullOrEmpty(listedName) &&
+        string.Equals(processName, listedName, StringComparison.OrdinalIgnoreCase) &&
+        (listedStartTicksUtc == 0 || startTicksUtc == 0 ||
+         listedStartTicksUtc == startTicksUtc);
+
+    private sealed class ProcessListDisposer(List<Process> procs) : IDisposable
+    {
+        public void Dispose() { foreach (var p in procs) p.Dispose(); }
+    }
 
     /// <summary>
     /// Fecha os programas: com janela → pede para fechar (como clicar no X), sem forçar, para não perder nada
@@ -120,27 +160,57 @@ public static class Optimizer
     {
         var closed = new List<string>();
         var notClosed = new List<string>();
+        int session = Process.GetCurrentProcess().SessionId;
         foreach (var app in apps)
         {
             // Cancelar devolve o parcial coletado (resumo honesto), sem
             // lançar: quem chamou decide não seguir para a próxima etapa.
             if (ct.IsCancellationRequested) break;
-            var procs = Process.GetProcessesByName(app.ProcessName);
-            foreach (var p in procs)
+            // Só os processos listados (PID+início+sessão+nome): um
+            // processo novo de mesmo nome, aberto depois da listagem
+            // ou de outra sessão, nunca é fechado nem contado.
+            var targets = new List<Process>();
+            foreach (var (pid, startTicks) in app.ProcessIds)
+            {
+                Process? p = null;
+                try
+                {
+                    p = Process.GetProcessById(pid);
+                    if (MatchesIdentity(pid, startTicks, p.Id, StartTicks(p),
+                            p.SessionId, session, p.ProcessName, app.ProcessName))
+                        targets.Add(p);
+                    else p.Dispose();
+                }
+                catch { p?.Dispose(); } // já saiu: nada a fechar
+            }
+            foreach (var p in targets)
             {
                 try
                 {
-                    if (SafeWindow(p) != IntPtr.Zero) p.CloseMainWindow();
-                    else if (app.Suggested) p.Kill();
+                    if (!p.HasExited)
+                    {
+                        if (SafeWindow(p) != IntPtr.Zero) p.CloseMainWindow();
+                        else if (app.Suggested) p.Kill();
+                    }
                 }
                 catch (Exception ex) { AppLog.WarnOnce("otimizacao", "Falha ao fechar um programa em segundo plano.", ex); }
             }
-            // Dá até 4 s para fecharem sozinhos.
+            // Dá até 4 s para os listados fecharem sozinhos.
             var sw = Stopwatch.StartNew();
+            bool AllExited() => targets.All(p =>
+            {
+                try { return p.HasExited; }
+                catch (Exception ex)
+                {
+                    AppLog.WarnOnce("otimizacao", "Estado de processo listado ilegível; tratado como encerrado.", ex);
+                    return true;
+                }
+            });
             while (sw.Elapsed.TotalSeconds < 4 && !ct.IsCancellationRequested
-                   && Process.GetProcessesByName(app.ProcessName).Length > 0) Thread.Sleep(200);
-            if (Process.GetProcessesByName(app.ProcessName).Length == 0) closed.Add(app.Title);
+                   && !AllExited()) Thread.Sleep(200);
+            if (AllExited()) closed.Add(app.Title);
             else notClosed.Add(app.Title);
+            foreach (var p in targets) p.Dispose();
         }
         return new CloseResult(closed, notClosed);
     }
@@ -164,6 +234,7 @@ public static class Optimizer
                 if (EmptyWorkingSet(p.Handle)) trimmed++;
             }
             catch { } // EmptyWorkingSet sem admin em processo alheio: o contador trimmed é o resultado
+            finally { p.Dispose(); }
         }
 
         ct.ThrowIfCancellationRequested();
