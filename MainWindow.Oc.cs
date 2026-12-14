@@ -36,8 +36,7 @@ public partial class MainWindow
                 string? text = lastRun == null ? null
                     : ExperimentOutcomeEvaluator.Evaluate(lastRun, events, now).Text;
                 string context = ShutdownContext.Describe(
-                    ShutdownContext.Analyze(events, now),
-                    PowerAudit.Read());
+                    ShutdownContext.Analyze(events, now));
                 return (found, pat, text, context);
             });
             GuidedDiagnosisList.ItemsSource = findings;
@@ -247,7 +246,8 @@ public partial class MainWindow
                         sessionSamples, sessionMarkers),
                     EpisodeTimeline.Build(events,
                         _settings.PowerExperiments, sessionMarkers, now),
-                    ShutdownContext.Analyze(events, now));
+                    ShutdownContext.Analyze(events, now),
+                    PowerAudit.Read());
             });
             await System.IO.File.WriteAllTextAsync(dlg.FileName, pack);
             History.RecordSafe("relatorio", "Resumo do episódio exportado",
