@@ -34,9 +34,13 @@ máquina nem dado pessoal.
 
 Os dados do programa ficam em `%AppData%\ResetExplode` (pasta do seu usuário):
 
-- `settings.json` — preferências, perfis de jogo, resultados de benchmark,
-  backups para desfazer ajustes/inicialização e a chave da API HowManyFPS
-  **cifrada com DPAPI** (só o seu usuário do Windows lê; nunca em texto puro).
+- `settings.json` — preferências, perfis de jogo (incluindo caminhos de
+  executáveis de jogos/programas auxiliares e argumentos que você
+  configurou), resultados de benchmark, backups para desfazer
+  ajustes/inicialização, estado da atualização automática (última
+  verificação e versões recusada/com falha/maior vista) e a chave da API
+  HowManyFPS **cifrada com DPAPI** (só o seu usuário do Windows lê; nunca
+  em texto puro).
 - `history.json` — histórico local de eventos (benchmarks, diagnósticos,
   otimizações, relatórios, alertas), sem nome da máquina; o diagnóstico de rede grava só números e veredito, sem IP local, gateway, DNS ou adaptador, séries ou caminhos.
 - `fps-cache.json` — respostas da estimativa de FPS (7 dias).
@@ -46,6 +50,9 @@ Os dados do programa ficam em `%AppData%\ResetExplode` (pasta do seu usuário):
   a sessão se o PC desligar durante a gravação; apagada na parada limpa ou
   ao iniciar outra gravação.
 - `DriversSeriais\`, `Startup\` — backups para desfazer remoções.
+- `atualizacao\<versão>\` — área temporária da atualização automática:
+  executável baixado e conferido aguardando a troca (apagada depois da
+  instalação ou da recusa).
 - `iCUESDK.x64_2019.dll` — somente se você baixar o SDK da Corsair.
 
 Cópias `.bak` e `.corrompido-*` podem existir ao lado de `settings.json` e
@@ -58,6 +65,10 @@ Fora dessa pasta, só o que você pedir explicitamente:
 
 - **Backup de drivers** — exportado para `Documentos\ResetExplode-Drivers`
   (pasta com data/hora), para você guardar ou apagar quando quiser.
+- **Atualização automática** — ao instalar uma versão nova confirmada por
+  você, a anterior fica guardada ao lado do executável com sufixo
+  `.anterior` até a próxima abertura bem-sucedida (para voltar sozinha se
+  a nova não abrir); depois é apagada.
 - **Benchmarks** — arquivos temporários de medição: pasta
   `ResetExplodeBench-<identificador aleatório>` na unidade escolhida para
   o teste de disco e no `%TEMP%` para o teste de memória; são apagados ao
