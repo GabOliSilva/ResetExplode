@@ -36,6 +36,65 @@ public static class OcCheck
         return $"{when:dd/MM HH:mm} · {provider} {id}" + (first.Length > 0 ? " · " + first : "");
     }
 
+    /// <summary>
+    /// Consulta XPath dos eventos do diagnóstico guiado: Kernel-Power 41
+    /// (corte/tela azul), EventLog 6008 (desligamento inesperado) e WER
+    /// 1001 (tela azul) desde o instante informado.
+    /// </summary>
+    internal static string ShutdownQuery(DateTime since) =>
+        $"*[System[((Provider[@Name='Microsoft-Windows-Kernel-Power'] and EventID=41) or (Provider[@Name='EventLog'] and EventID=6008) or (Provider[@Name='Microsoft-Windows-WER-SystemErrorReporting'] and EventID=1001)) and TimeCreated[@SystemTime>='{since.ToUniversalTime():o}']]]";
+
+    /// <summary>
+    /// Lê os eventos de desligamento/tela azul para o diagnóstico guiado.
+    /// Somente leitura; falha de leitura vira lista vazia com aviso no log,
+    /// nunca exceção para a tela.
+    /// </summary>
+    internal static List<WindowsEventSample> ShutdownEvents(DateTime since, int max = 200)
+    {
+        var result = new List<WindowsEventSample>();
+        try
+        {
+            using var reader = new EventLogReader(
+                new EventLogQuery("System", PathType.LogName, ShutdownQuery(since)) { ReverseDirection = true });
+            for (EventRecord? rec = reader.ReadEvent();
+                 rec != null && result.Count < Math.Max(1, max);
+                 rec = reader.ReadEvent())
+            {
+                using (rec)
+                {
+                    long? bugcheck = null;
+                    int? sleep = null;
+                    // Kernel-Power 41: BugcheckCode é a 1ª propriedade e
+                    // SleepInProgress a 6ª. Leitura defensiva: formato
+                    // inesperado deixa os campos nulos, sem derrubar.
+                    try
+                    {
+                        if (rec.ProviderName == "Microsoft-Windows-Kernel-Power" && rec.Id == 41
+                            && rec.Properties.Count > 5)
+                        {
+                            bugcheck = Convert.ToInt64(rec.Properties[0].Value,
+                                System.Globalization.CultureInfo.InvariantCulture);
+                            sleep = Convert.ToInt32(rec.Properties[5].Value,
+                                System.Globalization.CultureInfo.InvariantCulture);
+                        }
+                    }
+                    catch (Exception ex) when (ex is FormatException or InvalidCastException or OverflowException)
+                    {
+                        AppLog.WarnOnce("diagnostico", "Kernel-Power 41 sem campos legíveis.", ex);
+                    }
+                    result.Add(new WindowsEventSample(
+                        new DateTimeOffset(rec.TimeCreated ?? DateTime.Now),
+                        rec.ProviderName ?? "", rec.Id, bugcheck, sleep));
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("diagnostico", "Falha ao ler eventos de desligamento do Windows.", ex);
+        }
+        return result;
+    }
+
     private static int Count(string xpath, out string? last)
     {
         last = null;
