@@ -118,4 +118,23 @@ public sealed class HistoryStoreTests : IDisposable
         Assert.Equal(now.AddDays(-1),
             HistoryStore.ClampTimestamp(now.AddDays(-1), now));
     }
+
+    [Fact]
+    public void Leitura_EventoFuturoLimitadoEAntigoDescartado()
+    {
+        Directory.CreateDirectory(_folder);
+        string futuro = DateTimeOffset.UtcNow.AddDays(30).ToString("o");
+        string recente = DateTimeOffset.UtcNow.AddHours(-1).ToString("o");
+        File.WriteAllText(FilePath,
+            "{\"Version\":1,\"Events\":[" +
+            "{\"Id\":\"a\",\"TimestampUtc\":\"" + futuro + "\",\"Category\":\"sistema\",\"Title\":\"Futuro\",\"Summary\":\"\",\"Severity\":\"info\",\"Metrics\":{}}," +
+            "{\"Id\":\"b\",\"TimestampUtc\":\"1990-01-01T00:00:00+00:00\",\"Category\":\"sistema\",\"Title\":\"Antigo\",\"Summary\":\"\",\"Severity\":\"info\",\"Metrics\":{}}," +
+            "{\"Id\":\"c\",\"TimestampUtc\":\"" + recente + "\",\"Category\":\"sistema\",\"Title\":\"Recente\",\"Summary\":\"\",\"Severity\":\"info\",\"Metrics\":{}}]}");
+        var store = new HistoryStore(FilePath);
+        var events = store.Query(take: 10);
+        Assert.Equal(2, events.Count);
+        Assert.All(events, e => Assert.True(
+            e.TimestampUtc <= DateTimeOffset.UtcNow.AddMinutes(5)));
+        Assert.DoesNotContain(events, e => e.Title == "Antigo");
+    }
 }
