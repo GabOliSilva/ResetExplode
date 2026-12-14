@@ -96,5 +96,7 @@ public sealed class GuidedDiagnosisTests
         Assert.Contains("EventID=41", query);
         Assert.Contains("EventID=6008", query);
         Assert.Contains("EventID=1001", query);
+        Assert.Contains("Microsoft-Windows-WHEA-Logger", query);
+        Assert.Contains("EventID=4101", query);
     }
 }
