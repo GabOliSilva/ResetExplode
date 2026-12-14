@@ -1,10 +1,14 @@
-namespace ResetExplode;
+﻿namespace ResetExplode;
 
 /// <summary>
 /// Argumentos de arranque em lista fechada: --versao (smoke do binário
-/// publicado: imprime a versão e sai) e --resumo-historico &lt;arquivo&gt;
-/// (resumo de suporte em texto, sem janela). Nenhum dos dois usa rede ou
-/// administrador. Qualquer outra coisa segue o fluxo normal.
+/// publicado: imprime a versão e sai), --resumo-historico &lt;arquivo&gt;
+/// (resumo de suporte em texto, sem janela) e os tokens da atualização
+/// automática (ajudante que troca o executável, confirmação da versão
+/// nova e aviso de reversão). Nenhum usa rede ou administrador, e
+/// nenhum aceita caminho ou comando vindo da linha de comando: o
+/// ajudante lê o journal gravado pelo próprio programa. Qualquer outra
+/// coisa segue o fluxo normal.
 /// </summary>
 internal static class StartupArgs
 {
@@ -33,6 +37,53 @@ internal static class StartupArgs
             candidate.StartsWith("--", StringComparison.Ordinal))
             return false;
         path = candidate;
+        return true;
+    }
+
+    /// <summary>Ajudante da atualização: exatamente um token, sem parâmetros.</summary>
+    internal static bool IsUpdateHelperRequest(IReadOnlyList<string> args) =>
+        args.Count == 1 &&
+        string.Equals(args[0], AppUpdateSwap.HelperArgument, StringComparison.Ordinal);
+
+    /// <summary>
+    /// Token da versão nova recém-instalada:
+    /// "--apos-atualizacao=&lt;versão estrita&gt;:&lt;nonce hex de 32&gt;".
+    /// Só vira confirmação se a versão for a desta instalação (quem
+    /// confere é a janela, ao gravar o marcador).
+    /// </summary>
+    internal static bool TryParseUpdatedNotice(
+        IReadOnlyList<string> args, out string version, out string nonce)
+    {
+        version = "";
+        nonce = "";
+        if (args.Count != 1 ||
+            !args[0].StartsWith(AppUpdateSwap.UpdatedArgumentPrefix,
+                StringComparison.Ordinal))
+            return false;
+        string rest = args[0][AppUpdateSwap.UpdatedArgumentPrefix.Length..];
+        string[] parts = rest.Split(':');
+        if (parts.Length != 2 ||
+            !AppUpdate.TryParseVersion(parts[0], out _) ||
+            parts[1].Length != 32 ||
+            !parts[1].All(c => c is >= '0' and <= '9' or >= 'a' and <= 'f'))
+            return false;
+        version = parts[0];
+        nonce = parts[1];
+        return true;
+    }
+
+    /// <summary>Token da versão anterior restaurada após reversão.</summary>
+    internal static bool TryParseRevertedNotice(
+        IReadOnlyList<string> args, out string version)
+    {
+        version = "";
+        if (args.Count != 1 ||
+            !args[0].StartsWith(AppUpdateSwap.RevertedArgumentPrefix,
+                StringComparison.Ordinal))
+            return false;
+        string rest = args[0][AppUpdateSwap.RevertedArgumentPrefix.Length..];
+        if (!AppUpdate.TryParseVersion(rest, out _)) return false;
+        version = rest;
         return true;
     }
 
