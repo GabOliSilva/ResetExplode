@@ -145,16 +145,10 @@ public static class MakerDrivers
     public static async Task<string> ReinstallAsync(UsbDevice d, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
-        int c1; string o1;
-        try { (c1, o1) = await RunAsync("pnputil.exe", $"/remove-device \"{d.InstanceId}\"", ct); }
-        catch (OperationCanceledException)
-        {
-            // Remoção interrompida pode ter tirado o dispositivo: a
-            // redetecção roda mesmo cancelado, senão a placa some até
-            // reiniciar ou alguém mandar detectar de novo.
-            await RunAsync("pnputil.exe", "/scan-devices", CancellationToken.None);
-            throw;
-        }
+        // Etapa destrutiva não é morta no meio: matar o pnputil entre
+        // remover e redetectar deixaria a placa sumida. Cancelar vale
+        // antes de começar (acima) e nas etapas seguintes do fluxo.
+        var (c1, o1) = await RunAsync("pnputil.exe", $"/remove-device \"{d.InstanceId}\"", CancellationToken.None);
         await Task.Delay(800, CancellationToken.None);
         await RunAsync("pnputil.exe", "/scan-devices", CancellationToken.None);
         return c1 == 0 ? "Reinstalado: o Windows detectou o dispositivo de novo." : $"pnputil não conseguiu remover: {LastLine(o1)}";
@@ -164,6 +158,7 @@ public static class MakerDrivers
 
     public static async Task<List<SerialDriverPackage>> DriverPackagesAsync(IEnumerable<SerialDeviceRow> connected, CancellationToken ct)
     {
+        ct.ThrowIfCancellationRequested();
         var (code, xml) = await RunAsync("pnputil.exe", "/enum-drivers /format xml", ct);
         var list = new List<SerialDriverPackage>();
         if (code != 0 || !xml.TrimStart().StartsWith('<')) return list; // Windows sem /format xml (10 antigo): só não lista
@@ -188,21 +183,16 @@ public static class MakerDrivers
     /// <summary>Exporta o pacote para a pasta de backup e o remove do Windows (desinstalando dos dispositivos que o usam).</summary>
     public static async Task<string> RemovePackageAsync(SerialDriverPackage p, CancellationToken ct)
     {
+        ct.ThrowIfCancellationRequested();
         string dir = Path.Combine(BackupFolder, $"{DateTime.Now:yyyyMMdd-HHmmss}-{Path.GetFileNameWithoutExtension(p.OriginalName)}-{p.Version}");
         Directory.CreateDirectory(dir);
         var (ce, oe) = await RunAsync("pnputil.exe", $"/export-driver {p.PublishedName} \"{dir}\"", ct);
         if (ce != 0) return $"Backup falhou, nada foi removido: {LastLine(oe)}";
         // Cancelar entre o backup e a remoção é limpo: nada foi tirado.
+        // A remoção em si não é morta no meio (driver store parcial);
+        // ela e a redetecção terminam, o cancelamento vale depois.
         ct.ThrowIfCancellationRequested();
-        int cd; string od;
-        try { (cd, od) = await RunAsync("pnputil.exe", $"/delete-driver {p.PublishedName} /uninstall /force", ct); }
-        catch (OperationCanceledException)
-        {
-            // Remoção interrompida: redetecta mesmo cancelado para o
-            // Windows reassentar o dispositivo com o driver que restou.
-            await RunAsync("pnputil.exe", "/scan-devices", CancellationToken.None);
-            throw;
-        }
+        var (cd, od) = await RunAsync("pnputil.exe", $"/delete-driver {p.PublishedName} /uninstall /force", CancellationToken.None);
         await RunAsync("pnputil.exe", "/scan-devices", CancellationToken.None);
         return cd == 0 ? $"{p.Title} removido (backup em {dir})." : $"Não foi possível remover: {LastLine(od)}";
     }
@@ -213,7 +203,7 @@ public static class MakerDrivers
     public static async Task<string> RestoreBackupsAsync(CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
-        var (c, o) = await RunAsync("pnputil.exe", $"/add-driver \"{Path.Combine(BackupFolder, "*.inf")}\" /subdirs /install", ct);
+        var (c, o) = await RunAsync("pnputil.exe", $"/add-driver \"{Path.Combine(BackupFolder, "*.inf")}\" /subdirs /install", CancellationToken.None);
         return c is 0 or 3010 ? "Drivers restaurados." + (c == 3010 ? " Reinicie o PC para finalizar." : "") : $"Falhou: {LastLine(o)}";
     }
 
@@ -290,7 +280,10 @@ public static class MakerDrivers
                 using var dst = File.Create(file);
                 await src.CopyToAsync(dst, ct);
             }
-            (code, output) = await RunAsync("pnputil.exe", $"/add-driver \"{Path.Combine(dir, "*.inf")}\" /subdirs /install", ct);
+            // Extração cancela; a instalação no driver store, uma vez
+            // começada, termina (matar o pnputil no meio é pior).
+            ct.ThrowIfCancellationRequested();
+            (code, output) = await RunAsync("pnputil.exe", $"/add-driver \"{Path.Combine(dir, "*.inf")}\" /subdirs /install", CancellationToken.None);
         }
         finally
         {
