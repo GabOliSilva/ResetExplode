@@ -10,7 +10,8 @@ internal sealed record ShutdownPatternResult(
     int Previous23Days,
     bool Accelerating,
     int SoonAfterBoot,
-    IReadOnlyList<DateTimeOffset> Episodes);
+    IReadOnlyList<DateTimeOffset> Episodes,
+    int SoonAfterWake = 0);
 
 /// <summary>
 /// Padrão temporal dos cortes: Kernel-Power 41 abrupto e EventLog 6008 do
@@ -18,7 +19,8 @@ internal sealed record ShutdownPatternResult(
 /// contam uma vez; 41s nunca fundem entre si, para rajada de cortes
 /// minutos após religar continuar visível. Mede rajada em 24 h,
 /// intervalos, aceleração (7 dias × 23 anteriores, só com base anterior)
-/// e corte logo após ligar/acordar (EventLog 6005). Só interpretação
+/// e corte logo após ligar (EventLog 6005) ou após acordar de
+/// suspensão (despertar real, que nunca gera 6005). Só interpretação
 /// pura dos eventos já lidos, sem afirmar causa.
 /// </summary>
 internal static class ShutdownPattern
@@ -71,8 +73,16 @@ internal static class ShutdownPattern
             // a segundos dele; só conta boot claramente anterior.
             episode - boot > PairWindow));
 
+        // Despertar de verdade (pareado/deduplicado): episódio registrado
+        // 5–30 min depois. Mesma ressalva do boot: o instante do 41/6008
+        // é o do registro ao religar, não o do corte.
+        var wakes = SleepWakeForensics.Analyze(events, now).WakeTimes;
+        int soonAfterWake = episodes.Count(episode => wakes.Any(wake =>
+            episode - wake > PairWindow && episode - wake <= SoonAfterBootWindow));
+
         return new ShutdownPatternResult(
             episodes.Count, maxIn24, median, min,
-            last7, previous23, accelerating, soonAfterBoot, episodes);
+            last7, previous23, accelerating, soonAfterBoot, episodes,
+            soonAfterWake);
     }
 }
