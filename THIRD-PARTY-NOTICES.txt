@@ -71,14 +71,16 @@ mantém a licença e os avisos do respectivo autor:
 - System.Threading.AccessControl 10.0.3
 - Vortice.DXGI 3.8.3
 - Vortice.DirectX 3.8.3
-- Vortice.Dxc.Native 1.0.5
+- Vortice.Dxc.Native 1.0.5 — binário nativo do compilador DirectX da
+  Microsoft, sob os termos da Microsoft (não MIT)
 - Vortice.Mathematics 2.1.0
 
 Drivers seriais oficiais embutidos (RESET MAKER)
 ------------------------------------------------
 Pacotes oficiais, sem modificação, com a assinatura original de cada
-fabricante. Pertencem aos respectivos fabricantes e são distribuídos
-conforme os termos de cada um:
+fabricante. Pertencem aos respectivos fabricantes; nenhum termo de
+redistribuição deles é afirmado aqui (no SBOM constam como
+NOASSERTION) e hash prova integridade, não permissão:
 - WCH CH340/CH341 (CH341SER) — https://www.wch-ic.com
 - Silicon Labs CP210x — https://www.silabs.com
 - FTDI VCP (FT232R/FT231X/FT2232 e afins) — https://ftdichip.com

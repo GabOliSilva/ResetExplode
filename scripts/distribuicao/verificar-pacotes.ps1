@@ -141,7 +141,8 @@ if ($idsArquivos.Count -ne $MinDrivers -or -not $temRuntime -or -not $raizOk -or
     $refsQuebradas.Count -gt 0) {
   Falhar "SBOM invalido" "sbom.spdx.json sem drivers embutidos, sem runtime, sem SPDX-2.3, com SPDXID duplicado, checksum/campo invalido ($($checksumsRuins -join ', ')), namespace divergente, sem pacote-raiz ou com relacao quebrada"
 }
-# Notas da release: são atestadas e viram o corpo da release, mas nunca
+# Notas da release: viram o corpo da release (não são sujeito da
+# atestação, que cobre só os seis assets), mas nunca
 # eram lidas aqui — notas vazias, de outra versão/commit ou sem a seção
 # da versão passavam. Cabeçalho exato do montar-pacotes.ps1.
 $notasCaminho = Caminho "NOTAS-RELEASE.md"
