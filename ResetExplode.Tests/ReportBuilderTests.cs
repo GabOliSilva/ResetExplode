@@ -278,4 +278,34 @@ public sealed class ReportBuilderTests
         string html = ReportBuilder.Html(new ReportData { Comparisons = cmp.ToList() });
         Assert.Contains("class=\"chart\"", html);
     }
+
+    [Fact]
+    public void ComparacaoExtremaElogoInvalido_NaoQuebramExportacao()
+    {
+        var when = new DateTimeOffset(2026, 12, 14, 4, 0, 0, TimeSpan.Zero);
+        var data = new ReportData
+        {
+            LogoBase64 = "\"><script>alert(1)</script>",
+            Comparisons = new()
+            {
+                // Delta transbordaria para Infinity sem o teto finito.
+                new MetricComparison("extrema", "Extrema", 1e308, 1e-308,
+                    1e-308, 2, when),
+                new MetricComparison("nan", "NaN", 10, double.NaN, 10, 2, when),
+            },
+        };
+        string json = ReportBuilder.Json(data); // não lança
+        Assert.Contains("\"chave\": \"extrema\"", json);
+        Assert.DoesNotContain("\"chave\": \"nan\"", json);
+        Assert.DoesNotContain("Infinity", ReportBuilder.Csv(data));
+        string html = ReportBuilder.Html(data);
+        Assert.DoesNotContain("<script", html, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("data:image/png", html);
+        // Logo base64 válido continua entrando.
+        string comLogo = ReportBuilder.Html(new ReportData
+        {
+            LogoBase64 = "aGVsbG8=",
+        });
+        Assert.Contains("data:image/png;base64,aGVsbG8=", comLogo);
+    }
 }
