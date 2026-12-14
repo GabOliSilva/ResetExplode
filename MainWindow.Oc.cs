@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -328,6 +328,7 @@ public partial class MainWindow
         // potência e clock fica desativado até existir arquitetura segura própria.
         OcPower.IsEnabled = false;
         BtnOcApply.IsEnabled = false;
+        DisableKeepingFocus(BtnOcReset);
         SetEnabledKeepingFocus(OcClockPanel, false);
         nint ocGpu = OcGpu;
         OcGpuTitle.Text = OcPresentation.GpuTitle(

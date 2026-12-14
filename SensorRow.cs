@@ -40,6 +40,10 @@ public sealed class SensorRow : INotifyPropertyChanged
     private string Format(float? v)
     {
         if (v == null || !float.IsFinite(v.Value)) return "—";
+        // Temperatura/clock/consumo em 0 é sensor sem leitura (ex.: CPU sem
+        // administrador), não medição. Carga/ventoinha/controle em 0 é real.
+        if (v.Value <= 0 && Type is SensorType.Temperature or SensorType.Clock or SensorType.Power)
+            return "—";
         return Type switch
         {
             SensorType.Temperature => $"{v:0.#} °C",

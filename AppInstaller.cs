@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.CompilerServices;
@@ -15,7 +15,8 @@ public sealed class InstallableApp : INotifyPropertyChanged
     public string WingetId { get; init; } = "";
     /// <summary>Começo do nome em "Aplicativos instalados" (Painel de Controle), para saber se já está instalado.</summary>
     public string DisplayPrefix { get; init; } = "";
-    public bool PreSelect { get; init; } = true;
+    /// <summary>Pré-selecionado ao abrir a página. Padrão: não — quem escolhe é o usuário (MARCAR TODOS continua disponível).</summary>
+    public bool PreSelect { get; init; }
 
     private bool _selected, _installed;
     private string _status = "";

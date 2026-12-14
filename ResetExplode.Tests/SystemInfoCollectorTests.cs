@@ -102,4 +102,13 @@ public sealed class SystemInfoCollectorTests
         Assert.Equal("—", SystemInfoCollector.WmiDate(null));
         Assert.Equal("—", SystemInfoCollector.WmiDate("lixo"));
     }
+
+    [Fact]
+    public void BoolText_TraduzBoolDoWmi()
+    {
+        Assert.Equal("Sim", SystemInfoCollector.BoolText(true));
+        Assert.Equal("Não", SystemInfoCollector.BoolText(false));
+        Assert.Equal("—", SystemInfoCollector.BoolText(null));
+        Assert.Equal("Ryzen 5 3600", SystemInfoCollector.BoolText(" Ryzen 5 3600 "));
+    }
 }

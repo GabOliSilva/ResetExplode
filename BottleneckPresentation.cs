@@ -106,6 +106,28 @@ internal static class BottleneckPresentation
     internal static string ResultTitle(Limiter main) =>
         $"Resultado: {BottleneckRules.Title(main)}";
 
+    /// <summary>
+    /// Cartão ao vivo: sem jogo em primeiro plano não há diagnóstico de
+    /// gargalo — as leituras são do desktop. Com jogo, vale o limitador.
+    /// </summary>
+    internal static (string Title, string Advice) LiveVerdict(bool gameDetected, Limiter limiter) =>
+        gameDetected
+            ? (BottleneckRules.Title(limiter), BottleneckRules.Advice(limiter))
+            : ("Aguardando jogo",
+               "Abra o jogo e volte aqui: o diagnóstico vale com o jogo em primeiro plano. " +
+               "As leituras abaixo são do desktop agora, sem jogo rodando.");
+
+    /// <summary>
+    /// Resultado da sessão: sem nenhuma amostra com FPS de jogo, não há
+    /// veredito de gargalo para dar.
+    /// </summary>
+    internal static (string Title, string Advice) SessionVerdict(bool sawGame, Limiter main) =>
+        sawGame
+            ? (ResultTitle(main), BottleneckRules.Advice(main))
+            : ("Resultado: nenhum jogo detectado nesta sessão",
+               "A coleta não viu FPS de jogo em primeiro plano, então não há gargalo para diagnosticar. " +
+               "Inicie a análise com o jogo aberto na tela.");
+
     /// <summary>Rótulos CPU/GPU do equilíbrio.</summary>
     internal static (string Cpu, string Gpu) BalanceNames(string cpuShort, string gpuShort) =>
         ($"CPU · {cpuShort}", $"GPU · {gpuShort}");
