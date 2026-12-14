@@ -6,6 +6,10 @@ param(
   [Parameter(Mandatory = $true)][ValidatePattern('^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$')][string]$Versao,
   [Parameter(Mandatory = $true)][ValidatePattern('^[0-9a-f]{40}$')][string]$Sha,
   [string]$Raiz = ".",
+  # Raiz da fonte (checkout do mesmo commit): quando presente, documentos,
+  # notas e SBOM sao reconferidos contra a fonte, nao so contra eles
+  # mesmos. Arquivo da fonte ausente reprova (fail-closed).
+  [string]$RaizFonte = "",
   [int]$MinDrivers = 41,
   # Fixture com PE falso não tem FileVersion: só os testes usam isto.
   [switch]$PularVersaoExe
@@ -171,5 +175,106 @@ foreach ($doc in @("dist/LEIA-ME.txt", "dist/LICENSE.txt",
     Falhar "Documento ausente ou vazio" "$doc nao encontrado ou vazio"
   }
 }
+
+# Reconferencia contra a fonte: artefato substituido com hashes
+# recalculados e documentos/SBOM forjados de forma consistente passava
+# na conferencia autoconsistente acima. Com -RaizFonte, o conteudo
+# precisa bater com o checkout do mesmo commit.
+if ($RaizFonte) {
+  function Fonte([string]$Relativo) {
+    $caminho = Join-Path $RaizFonte $Relativo
+    if (-not (Test-Path $caminho)) {
+      Falhar "Fonte ausente" "$Relativo nao encontrado na raiz da fonte"
+    }
+    return $caminho
+  }
+  foreach ($par in @(
+      @("dist/LEIA-ME.txt", "LEIA-ME.txt"),
+      @("dist/LICENSE.txt", "LICENSE"),
+      @("dist/THIRD-PARTY-NOTICES.txt", "THIRD-PARTY-NOTICES.txt"),
+      @("dist/PRIVACY.md", "PRIVACY.md"),
+      @("dist/SECURITY.md", "SECURITY.md"))) {
+    $hashPacote = (Get-FileHash (Caminho $par[0]) -Algorithm SHA256).Hash
+    $hashFonte = (Get-FileHash (Fonte $par[1]) -Algorithm SHA256).Hash
+    if ($hashPacote -ne $hashFonte) {
+      Falhar "Documento divergente da fonte" "$($par[0]) difere de $($par[1]) do commit"
+    }
+  }
+  # Corpo das notas = secao da versao no NOVIDADES.md da fonte.
+  $novidades = Get-Content (Fonte "NOVIDADES.md") -Raw
+  $secoesFonte = $novidades -split "(?m)(?=^## Novidades da v)"
+  $secaoFonte = $secoesFonte | Where-Object {
+    (($_ -split "`n")[0]).Trim() -eq $tituloSecao
+  } | Select-Object -First 1
+  if (-not $secaoFonte) {
+    Falhar "Notas divergentes da fonte" "secao '$tituloSecao' ausente no NOVIDADES.md do commit"
+  }
+  $secaoNotas = ($linhasNotas[$indiceSecao..($linhasNotas.Count - 1)] -join "`n").Trim()
+  if ($secaoNotas -cne $secaoFonte.Trim()) {
+    Falhar "Notas divergentes da fonte" "corpo das notas difere da secao do NOVIDADES.md do commit"
+  }
+  # SBOM contra lockfile + mapa de licencas + manifesto de drivers.
+  $lock = Get-Content (Fonte "packages.lock.json") -Raw | ConvertFrom-Json
+  $mapa = Get-Content (Fonte "scripts/distribuicao/licencas.json") -Raw | ConvertFrom-Json
+  $esperadosNuget = @{}
+  foreach ($tfm in $lock.dependencies.PSObject.Properties) {
+    foreach ($dep in $tfm.Value.PSObject.Properties) {
+      if ($dep.Name -eq "Microsoft.NET.ILLink.Tasks") { continue }
+      if ($dep.Name -like "runtime.*" -and $dep.Name -notlike "runtime.win-*") { continue }
+      $hex = -join ([Convert]::FromBase64String($dep.Value.contentHash) |
+        ForEach-Object { $_.ToString('x2') })
+      $esperadosNuget[$dep.Name] = "$($dep.Value.resolved)|$hex"
+    }
+  }
+  $nugetSbom = @($sbom.packages | Where-Object {
+    $_.downloadLocation -like "https://api.nuget.org/*" })
+  if ($nugetSbom.Count -ne $esperadosNuget.Count) {
+    Falhar "SBOM divergente da fonte" "pacotes NuGet do SBOM ($($nugetSbom.Count)) diferem do lockfile ($($esperadosNuget.Count))"
+  }
+  foreach ($pacote in $nugetSbom) {
+    if (-not $esperadosNuget.ContainsKey($pacote.name)) {
+      Falhar "SBOM divergente da fonte" "pacote $($pacote.name) fora do lockfile"
+    }
+    $sha512 = @($pacote.checksums | Where-Object { $_.algorithm -eq "SHA512" })[0].checksumValue
+    if ("$($pacote.versionInfo)|$sha512" -cne $esperadosNuget[$pacote.name]) {
+      Falhar "SBOM divergente da fonte" "versao/hash de $($pacote.name) difere do lockfile"
+    }
+    $licenca = $mapa.packages.PSObject.Properties[$pacote.name].Value
+    if (-not $licenca -or $pacote.licenseConcluded -cne $licenca.licenseConcluded -or
+        $pacote.supplier -cne $licenca.supplier) {
+      Falhar "SBOM divergente da fonte" "licenca/supplier de $($pacote.name) difere do mapa curado"
+    }
+  }
+  $driversEsperados = @{}
+  foreach ($linha in Get-Content (Fonte "Drivers/SHA256SUMS.txt")) {
+    if (-not $linha.Trim()) { continue }
+    $partes = $linha -split '  ', 2
+    if ($partes.Count -ne 2) {
+      Falhar "SBOM divergente da fonte" "linha invalida em Drivers/SHA256SUMS.txt: $linha"
+    }
+    $driversEsperados["./Drivers/" + $partes[1]] = $partes[0]
+  }
+  if (@($sbom.files).Count -ne $driversEsperados.Count) {
+    Falhar "SBOM divergente da fonte" "arquivos do SBOM diferem do manifesto de drivers"
+  }
+  foreach ($arquivoSbom in @($sbom.files)) {
+    if (-not $driversEsperados.ContainsKey($arquivoSbom.fileName)) {
+      Falhar "SBOM divergente da fonte" "arquivo $($arquivoSbom.fileName) fora do manifesto de drivers"
+    }
+    $sha256 = @($arquivoSbom.checksums | Where-Object { $_.algorithm -eq "SHA256" })[0].checksumValue
+    if ($sha256 -cne $driversEsperados[$arquivoSbom.fileName]) {
+      Falhar "SBOM divergente da fonte" "hash de $($arquivoSbom.fileName) difere do manifesto de drivers"
+    }
+    $pastaDriver = ($arquivoSbom.fileName -replace '^\./Drivers/', '' -split '/')[0]
+    $licencaDriver = $mapa.drivers.PSObject.Properties[$pastaDriver].Value
+    if (-not $licencaDriver -or
+        $arquivoSbom.licenseConcluded -cne $licencaDriver.licenseConcluded -or
+        @($arquivoSbom.fileContributors) -notcontains $licencaDriver.contributor) {
+      Falhar "SBOM divergente da fonte" "licenca/contribuidor de $($arquivoSbom.fileName) difere do mapa curado"
+    }
+  }
+  Write-Host "Documentos, notas e SBOM reconferidos contra a fonte do commit."
+}
+
 Write-Host "Pacotes, arquiteturas, versoes, SBOM e notas conferidos."
 exit 0
