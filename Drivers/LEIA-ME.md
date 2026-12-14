@@ -4,8 +4,11 @@ Drivers oficiais, sem modificação, embutidos no `ResetExplode.exe` e instalado
 **RESET MAKER › Drivers seriais › Drivers incluídos** (via `pnputil /add-driver /install`).
 Cada pasta é um pacote `.inf` + `.cat` (+ `.sys`/`.dll`) com a assinatura original do fabricante.
 
-**Estes arquivos não fazem parte da licença MIT do RESET EXPLODE:** pertencem aos respectivos fabricantes
-e são distribuídos conforme os termos de cada um.
+**Estes arquivos não fazem parte da licença MIT do RESET EXPLODE:** pertencem aos respectivos fabricantes.
+Eles são incluídos sem modificação, com assinatura e hashes conferidos no CI (integridade), mas
+**nenhum termo de redistribuição dos fabricantes está citado aqui** — a licença de cada pacote no SBOM
+consta como `NOASSERTION` de propósito. Antes de qualquer uso comercial, auditar os termos de cada
+fabricante; hash prova integridade, não permissão.
 
 | Pasta | Chip | Versão | Origem oficial | Assinatura |
 |---|---|---|---|---|
