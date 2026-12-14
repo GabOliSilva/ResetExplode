@@ -330,10 +330,12 @@ public sealed class QualityGuardTests
         Assert.Contains("x:Name=\"BtnDrvStop\"", xaml);
         Assert.Contains("x:Name=\"BtnMakerStop\"", xaml);
         string driver = File.ReadAllText(Path.Combine(raiz, "MainWindow.Driver.cs"));
-        Assert.Contains("BtnDrvStop.Visibility = busy", driver);
+        Assert.Contains("if (busy) BtnDrvStop.Visibility = Visibility.Visible;", driver);
+        Assert.Contains("HideKeepingFocus(BtnDrvStop, BtnDrvScan)", driver);
         Assert.Contains("_drvCts.Cancel()", driver);
         string maker = File.ReadAllText(Path.Combine(raiz, "MainWindow.Maker.cs"));
-        Assert.Contains("BtnMakerStop.Visibility = busy", maker);
+        Assert.Contains("if (busy) BtnMakerStop.Visibility = Visibility.Visible;", maker);
+        Assert.Contains("HideKeepingFocus(BtnMakerStop, BtnMakerScan)", maker);
         Assert.Contains("_makerCts.Cancel()", maker);
     }
 
