@@ -1,3 +1,5 @@
+using Xunit;
+
 namespace ResetExplode.Tests;
 
 /// <summary>Alertas de recurso: RAM sustentada e disco quase cheio, sem spam.</summary>
