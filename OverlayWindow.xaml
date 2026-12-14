@@ -4,7 +4,7 @@
         Title="RESET EXPLODE overlay" WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         Topmost="True" ShowInTaskbar="False" ShowActivated="False" ResizeMode="NoResize" Focusable="False"
         SizeToContent="WidthAndHeight" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
-    <Border x:Name="Box" Background="{DynamicResource OverlayBg}" BorderBrush="{DynamicResource OverlayLine}" BorderThickness="1" CornerRadius="4" Padding="12,9">
+    <Border x:Name="Box" Background="{DynamicResource OverlayBg}" BorderBrush="{DynamicResource OverlayLine}" BorderThickness="1" CornerRadius="12" Padding="12,9">
         <Border.LayoutTransform>
             <ScaleTransform x:Name="Scale" ScaleX="1" ScaleY="1"/>
         </Border.LayoutTransform>
