@@ -68,7 +68,12 @@ public static class GameLauncher
                             .OrderByDescending(f => f.Length).FirstOrDefault();
             return (match ?? exes.OrderByDescending(f => f.Length).First()).FullName;
         }
-        catch { return null; }
+        catch (Exception ex)
+        {
+            AppLog.WarnOnce("jogos",
+                "Falha ao procurar o executável principal na pasta do jogo.", ex);
+            return null;
+        }
     }
 
     // ---------------- Preferências por jogo no Windows ----------------

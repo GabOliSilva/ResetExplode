@@ -110,7 +110,12 @@ public static class StartupManager
             using var key = (machine ? Registry.LocalMachine : Registry.CurrentUser).OpenSubKey(ApprovedPath + kind);
             return ApprovedState(key?.GetValue(name) as byte[]);
         }
-        catch { return true; }
+        catch (Exception ex)
+        {
+            AppLog.WarnOnce("inicializacao",
+                "Falha ao ler o estado de ativação de um programa da inicialização; assumido ativado.", ex);
+            return true;
+        }
     }
 
     /// <summary>StartupApproved: 02/06 = ativado, 03/07 = desativado; sem valor = ativado (como o Gerenciador de Tarefas).</summary>
@@ -234,7 +239,12 @@ public static class StartupManager
             if (string.IsNullOrEmpty(target)) return null;
             return string.IsNullOrEmpty(args) ? target : $"\"{target}\" {args}";
         }
-        catch { return null; }
+        catch (Exception ex)
+        {
+            AppLog.WarnOnce("inicializacao",
+                "Falha ao ler o destino de um atalho da inicialização.", ex);
+            return null;
+        }
     }
 }
 

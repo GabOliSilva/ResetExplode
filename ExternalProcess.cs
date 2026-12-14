@@ -73,7 +73,14 @@ internal static class ExternalProcess
         await DrainWithCapAsync(drainOut, drainErr, fileName);
         int exitCode;
         try { exitCode = process.ExitCode; }
-        catch { exitCode = timedOut ? -1 : 0; }
+        catch (Exception ex)
+        {
+            // Sem código de saída não é sucesso: -1 e registro, nunca 0
+            // (pnputil/winget/powercfg seriam dados como concluídos).
+            exitCode = -1;
+            AppLog.Warn("processo",
+                $"Não foi possível ler o código de saída de {fileName}; tratado como falha.", ex);
+        }
         return new ExternalProcessResult(
             exitCode, output.Text, error.Text, timedOut,
             output.Truncated || error.Truncated);
