@@ -23,7 +23,8 @@ public partial class MainWindow
         SetEnabledKeepingFocus(BtnMakerScan, !busy);
         SetEnabledKeepingFocus(BtnMakerBundleAll, !busy);
         SetEnabledKeepingFocus(BtnMakerIde, !busy);
-        BtnMakerStop.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
+        if (busy) BtnMakerStop.Visibility = Visibility.Visible;
+        else HideKeepingFocus(BtnMakerStop, BtnMakerScan);
         if (busy) EnableRestoringFocus(BtnMakerStop);
         if (status != null) MakerStatus.Text = status;
     }
@@ -81,7 +82,7 @@ public partial class MainWindow
         MakerPackages.ItemsSource = pkgs;
         MakerNoPackages.Visibility = pkgs.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         MakerBundled.ItemsSource = MakerDrivers.Bundled(pkgs);
-        BtnMakerRestore.IsEnabled = MakerDrivers.HasBackups;
+        SetEnabledKeepingFocus(BtnMakerRestore, MakerDrivers.HasBackups);
     }
 
     private void RefreshMakerIde()
