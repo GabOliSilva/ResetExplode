@@ -28,8 +28,10 @@ function Novo-Sbom([string]$Caminho, [scriptblock]$Mutar) {
     hasDescribes = @("SPDXRef-Package-RESET-EXPLODE")
     packages = @(
       (& $pacote "RESET EXPLODE" "SPDXRef-Package-RESET-EXPLODE"),
-      (& $pacote "runtimepack.Microsoft.NETCore.App.Runtime.win-x64" "SPDXRef-Package-runtime-net"),
-      (& $pacote "runtimepack.Microsoft.WindowsDesktop.App.Runtime.win-x64" "SPDXRef-Package-runtime-desktop")
+      (& $pacote "runtimepack.Microsoft.NETCore.App.Runtime.win-x64" "SPDXRef-Package-runtime-net-x64"),
+      (& $pacote "runtimepack.Microsoft.NETCore.App.Runtime.win-x86" "SPDXRef-Package-runtime-net-x86"),
+      (& $pacote "runtimepack.Microsoft.WindowsDesktop.App.Runtime.win-x64" "SPDXRef-Package-runtime-desktop-x64"),
+      (& $pacote "runtimepack.Microsoft.WindowsDesktop.App.Runtime.win-x86" "SPDXRef-Package-runtime-desktop-x86")
     )
     files = @(
       [ordered]@{
@@ -45,6 +47,7 @@ function Novo-Sbom([string]$Caminho, [scriptblock]$Mutar) {
       }
     )
   }
+  $sbom.packages[0].versionInfo = "0.17.0"
   if ($Mutar) { & $Mutar $sbom }
   $sbom | ConvertTo-Json -Depth 8 | Out-File $Caminho -Encoding utf8
 }
@@ -126,6 +129,25 @@ $bytes[400] = 0xFF; [System.IO.File]::WriteAllBytes((Join-Path $p "dist/ResetExp
 Caso "exe do zip divergente recusa" 1 $p
 Novo-Pe (Join-Path $p "dist/ResetExplode.exe") 0x8664
 Caso "exe restaurado aceita" 0 $p
+
+# SBOM sem pack x86, com driver a mais e raiz de outra versao recusa
+Novo-Sbom (Join-Path $p "sbom.spdx.json") {
+  param($s) $s.packages = @($s.packages | Where-Object { $_.name -notlike "*win-x86" })
+}
+Caso "sbom sem runtime x86 recusa" 1 $p
+Novo-Sbom (Join-Path $p "sbom.spdx.json") {
+  param($s) $s.files = @($s.files) + @([ordered]@{
+    fileName = "./Drivers/extra.sys"; SPDXID = "SPDXRef-File-extra"
+    licenseConcluded = "LicenseRef-Teste"
+    checksums = @([ordered]@{ algorithm = "SHA256"; checksumValue = ("b" * 64) }) })
+}
+Caso "sbom driver a mais recusa" 1 $p
+Novo-Sbom (Join-Path $p "sbom.spdx.json") {
+  param($s) $s.packages[0].versionInfo = "9.9.9"
+}
+Caso "sbom raiz outra versao recusa" 1 $p
+Novo-Sbom (Join-Path $p "sbom.spdx.json") $null
+Caso "sbom conjunto exato aceita" 0 $p
 
 Remove-Item $p -Recurse -Force -ErrorAction SilentlyContinue
 if ($falhas -gt 0) { Write-Host "$falhas fixture(s) falharam."; exit 1 }
