@@ -1,0 +1,81 @@
+﻿using Xunit;
+
+namespace ResetExplode.Tests;
+
+public sealed class ExperimentOutcomeEvaluatorTests
+{
+    private static readonly DateTimeOffset Start =
+        new(2026, 12, 10, 12, 0, 0, TimeSpan.FromHours(-3));
+
+    private static WindowsEventSample Cut(DateTimeOffset when) =>
+        new(when, "Microsoft-Windows-Kernel-Power", 41, BugcheckCode: 0, SleepInProgress: 0);
+
+    private static PowerExperimentRun Run() =>
+        new("tomada", Start, Start, ExperimentOutcome.Estavel, "", 4);
+
+    private static List<WindowsEventSample> Before() => new()
+    {
+        Cut(Start.AddHours(-30)), Cut(Start.AddHours(-24)),
+        Cut(Start.AddHours(-18)), Cut(Start.AddHours(-12)),
+    };
+
+    [Fact]
+    public void CorteDepois_NaoResolveu()
+    {
+        var events = Before(); events.Add(Cut(Start.AddHours(1)));
+        OutcomeVerdict v = ExperimentOutcomeEvaluator.Evaluate(
+            Run(), events, Start.AddHours(3));
+        Assert.Equal("nao-resolveu", v.Direction);
+        Assert.Equal(1, v.EpisodesAfter);
+        Assert.DoesNotContain("a causa", v.Text, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void PoucasHorasLimpo_AindaECedo()
+    {
+        OutcomeVerdict v = ExperimentOutcomeEvaluator.Evaluate(
+            Run(), Before(), Start.AddHours(3));
+        Assert.Equal("cedo", v.Direction);
+        Assert.Contains("ainda é cedo", v.Text);
+    }
+
+    [Fact]
+    public void DoisDiasLimpoComRitmoDeSeisHoras_IndicioDeMelhora()
+    {
+        OutcomeVerdict v = ExperimentOutcomeEvaluator.Evaluate(
+            Run(), Before(), Start.AddHours(49));
+        Assert.Equal("melhora", v.Direction);
+        Assert.Contains("não prova", v.Text);
+    }
+
+    [Fact]
+    public void SuspencaoNaoContaComoCorte()
+    {
+        var events = Before();
+        events.Add(new WindowsEventSample(Start.AddHours(2),
+            "Microsoft-Windows-Kernel-Power", 41, BugcheckCode: 0, SleepInProgress: 6));
+        OutcomeVerdict v = ExperimentOutcomeEvaluator.Evaluate(
+            Run(), events, Start.AddHours(49));
+        Assert.Equal("melhora", v.Direction);
+        Assert.Equal(0, v.EpisodesAfter);
+    }
+
+    [Fact]
+    public void HistoricoDoDiagnostico_NaoRepeteMesmoQuadroNoDia()
+    {
+        var history = new[]
+        {
+            new HistoryEvent("1", Start, "diagnostico",
+                GuidedDiagnosis.HistoryTitle, "quadro A", "aviso",
+                new Dictionary<string, double>()),
+        };
+        Assert.False(GuidedDiagnosis.ShouldRecordHistory(
+            history, "quadro A", Start.AddHours(2)));
+        Assert.True(GuidedDiagnosis.ShouldRecordHistory(
+            history, "quadro B", Start.AddHours(2)));
+        Assert.True(GuidedDiagnosis.ShouldRecordHistory(
+            history, "quadro A", Start.AddHours(25)));
+        Assert.True(GuidedDiagnosis.ShouldRecordHistory(
+            Array.Empty<HistoryEvent>(), "quadro A", Start));
+    }
+}
