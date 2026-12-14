@@ -1308,7 +1308,7 @@
                                     <TextBlock x:Name="LTitle" Style="{StaticResource H1}" TextWrapping="Wrap"/>
                                     <TextBlock x:Name="LSub" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
                                 </StackPanel>
-                                <Button x:Name="BtnPlay" Style="{StaticResource PrimaryButton}" Content="JOGAR" Padding="40,14" FontSize="16"
+                                <Button x:Name="BtnPlay" Style="{StaticResource PrimaryButton}" Content="JOGAR" AutomationProperties.Name="JOGAR o jogo selecionado" Padding="40,14" FontSize="16"
                                         HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnPlay_Click"/>
                             </Grid>
                             <TextBlock x:Name="LStatus" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,16"/>
