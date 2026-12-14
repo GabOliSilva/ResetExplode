@@ -244,18 +244,20 @@ public static class GameLauncher
             }
             foreach (var (proc, close) in helpers)
             {
-                if (!close) continue;
                 try
                 {
-                    if (!proc.HasExited)
+                    if (close && !proc.HasExited)
                     {
                         proc.CloseMainWindow();
                         Task exited = proc.WaitForExitAsync(CancellationToken.None);
+                        // Árvore inteira: auxiliar .bat/.cmd é um cmd cujo
+                        // filho real sobreviveria ao fechamento do jogo.
                         if (await Task.WhenAny(exited, Task.Delay(1500, CancellationToken.None)) != exited)
-                            proc.Kill();
+                            proc.Kill(entireProcessTree: true);
                     }
                 }
                 catch (Exception ex) { AppLog.Warn("jogos", "Falha ao fechar um programa auxiliar do perfil.", ex); }
+                finally { proc.Dispose(); }
             }
         }
     }

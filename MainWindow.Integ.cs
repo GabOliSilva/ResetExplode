@@ -276,6 +276,18 @@ public partial class MainWindow
                 return;
             }
         }
+        if (Privilege.IsElevated)
+        {
+            var confirmElevated = MessageBox.Show(this,
+                "O RESET EXPLODE está aberto como administrador e o OpenRGB herdaria esse privilégio sem precisar.\n\nAbrir mesmo assim? O recomendado é fechar e abrir sem administrador.",
+                "RESET EXPLODE · OpenRGB", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+            if (confirmElevated != MessageBoxResult.Yes)
+            {
+                OrgbStatus.Text = "OpenRGB: abertura cancelada para não rodar como administrador.";
+                AnnounceTerminal(OrgbStatus.Text);
+                return;
+            }
+        }
         try
         {
             Process.Start(new ProcessStartInfo(exe, "--server --startminimized") { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(exe)! });
