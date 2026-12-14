@@ -262,7 +262,7 @@ public static class GpuInfoCollector
         try
         {
             // Instanciar pelo caminho do objeto falha ("Não encontrado"); via consulta funciona.
-            using var s = new ManagementObjectSearcher($"SELECT * FROM Win32_PnPEntity WHERE DeviceID='{pnpId.Replace("\\", "\\\\")}'");
+            using var s = new ManagementObjectSearcher($"SELECT * FROM Win32_PnPEntity WHERE DeviceID='{pnpId.Replace("\\", "\\\\", StringComparison.Ordinal)}'");
             var mo = s.Get().Cast<ManagementObject>().FirstOrDefault();
             if (mo == null) return dict;
             var input = mo.GetMethodParameters("GetDeviceProperties");
@@ -347,7 +347,7 @@ public static class GpuInfoCollector
         try
         {
             using var s = new ManagementObjectSearcher(
-                $"SELECT IsSigned, Signer FROM Win32_PnPSignedDriver WHERE DeviceID='{pnpId.Replace("\\", "\\\\")}'");
+                $"SELECT IsSigned, Signer FROM Win32_PnPSignedDriver WHERE DeviceID='{pnpId.Replace("\\", "\\\\", StringComparison.Ordinal)}'");
             foreach (ManagementObject d in s.Get())
             {
                 bool signed = d["IsSigned"] is bool b && b;
