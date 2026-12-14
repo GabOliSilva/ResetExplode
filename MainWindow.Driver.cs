@@ -57,6 +57,17 @@ public partial class MainWindow
         SetEnabledKeepingFocus(BtnDrvWuSearch, buttons.WuSearch);
         SetEnabledKeepingFocus(BtnDrvInstall, buttons.Install);
         SetEnabledKeepingFocus(BtnDrvWuInstall, buttons.WuInstall);
+        BtnDrvStop.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
+        if (busy) EnableRestoringFocus(BtnDrvStop);
+    }
+
+    private void BtnDrvStop_Click(object sender, RoutedEventArgs e)
+    {
+        if (_drvCts == null) return;
+        _drvCts.Cancel();
+        DisableKeepingFocus(BtnDrvStop);
+        DrvSet("Cancelando…");
+        AnnounceImmediate("Cancelando a tarefa de drivers…");
     }
 
     private async void BtnDrvScan_Click(object sender, RoutedEventArgs e)
