@@ -41,6 +41,35 @@ public partial class App : Application
             return;
         }
 
+        // Resumo de suporte sem janela: grava o texto do histórico local
+        // no caminho pedido e sai, antes do mutex (não interfere numa
+        // instância já aberta). Falha de gravação sai com código 2 e
+        // mensagem no erro padrão, nunca finge sucesso.
+        if (StartupArgs.TryParseHeadlessReport(e.Args, out string reportPath))
+        {
+            try
+            {
+                string text = HeadlessReport.Build(
+                    History.QuerySafe(take: HistoryStore.MaxEvents), DateTimeOffset.UtcNow);
+                string? folder = System.IO.Path.GetDirectoryName(
+                    System.IO.Path.GetFullPath(reportPath));
+                if (!string.IsNullOrEmpty(folder))
+                    System.IO.Directory.CreateDirectory(folder);
+                System.IO.File.WriteAllText(reportPath, text);
+                Console.WriteLine("Resumo do histórico gravado em " + reportPath);
+                Shutdown(0);
+            }
+            catch (Exception ex) when (ex is System.IO.IOException
+                or UnauthorizedAccessException or ArgumentException
+                or NotSupportedException)
+            {
+                Console.Error.WriteLine(
+                    "Não foi possível gravar o resumo do histórico: " + ex.Message);
+                Shutdown(2);
+            }
+            return;
+        }
+
         // Só o token tipado da lista fechada vira contexto; qualquer outro argumento é ignorado.
         AdminAction? pending = Privilege.ParseRelaunchAction(e.Args);
 
