@@ -1,7 +1,7 @@
-﻿# Recomeço — fundação profissional
+# Recomeço — fundação profissional
 
-> **Estado atual (2026-12-14):** entregas até o PR #501 integradas com CI
-> verde (build-test + smoke-publish), versão 0.17.6; sem release
+> **Estado atual (2026-12-14):** entregas até o PR #507 integradas com CI
+> verde (build-test + smoke-publish), versão 0.17.7; sem release
 > publicada (decisão de Gabriel: ele decide a primeira publicação
 > manual; drivers embutidos mantidos por ora com manifesto/hashes/
 > SBOM/avisos e declaração honesta de risco, .NET 8 mantido até depois
@@ -650,4 +650,34 @@ automática.
   do SHA256SUMS.txt. Próxima frente: vidro restante
   (Benchmark/OC/Gargalo/Stress e páginas Grid) em lote com
   revalidação visual, manutenção e defeitos novos de validação.
+  Sem release automática.
+
+- Gabriel revalidou a v0.17.6 no PC em 2026-12-14 ~18:38 -03
+  (cartões legíveis, Ctrl+K visível, gargalo aguardando jogo,
+  benchmark 2.618, rolagem em página longa perfeita) e mandou
+  continuar. Revisão final pré-publicação (GAB-2) sem achado alto
+  restante; médios residuais já decididos por Gabriel (assinatura
+  destacada do SHA256SUMS pendente dele, drivers embutidos).
+- #503 Qualidade 40: stress não começa sobre benchmark/OC/rede;
+  leitura de sensor velha (refresh falhou) conta como ausência na
+  supervisão e aborta vencida a carência.
+- #504 Qualidade 41: powercfg fail-closed nos dois chamadores
+  (`PowerCfgRules`); sem plano conhecido não ativa alto desempenho
+  temporário nem grava backup nulo; restauração falha preserva backup.
+- #505 Interface 11: vidro nos 4 cartões do Gargalo + `ClearValue`
+  no cartão de alerta; aguardando revalidação visual.
+- #506 Qualidade 42: fechar detentores COM por identidade
+  (PID+início+nome+sessão, espera saída), `IdeRunning` sem vazar
+  Process, driver serial ilegível distinto de "sem driver".
+- #507 Qualidade 43: espera pós-kill do processo externo com teto
+  de 5 s, timeout validado antes de iniciar, callback de linha contido.
+- Pendências de Gabriel (não bloqueiam): revalidar v0.17.7 no PC com
+  o script completo baixar-e-abrir-reset-explode.ps1 (vidro do
+  Gargalo em escuro/claro/alto contraste, Tab, rodinha, Ctrl+K;
+  sem carga pesada enquanto backup/chave do BitLocker não
+  confirmados), decisão da primeira publicação manual e da
+  assinatura destacada do SHA256SUMS.txt. Próxima frente: vidro
+  restante (OC/Stress/Benchmark e páginas Grid) em lotes com
+  revalidação visual, qualidade restante (sucesso pnputil, logs que
+  faltam, async void residual) e defeitos novos de validação.
   Sem release automática.
