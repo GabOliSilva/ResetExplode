@@ -51,6 +51,7 @@ public partial class MainWindow
         catch (OperationCanceledException) { DiskStatus.Text = "Cancelado."; AnnounceTerminal("Verificação de superfície do disco cancelada."); }
         catch (Exception ex)
         {
+            AppLog.Warn("discos", "Falha na verificação de superfície do disco.", ex);
             DiskStatus.Text = DiskScanPresentation.FailureStatus(ex);
             AnnounceTerminal(DiskStatus.Text);
         }
