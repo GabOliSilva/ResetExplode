@@ -13,11 +13,17 @@ internal static class OcStabilityRules
     /// <summary>Limite de segurança da GPU no teste (°C, inclusivo).</summary>
     internal const float GpuLimitC = 88f;
 
-    /// <summary>Mensagem de falha por erros de hardware do Windows, ou null se nenhum.</summary>
+    /// <summary>
+    /// Mensagem de falha por erros de hardware do Windows, ou null se
+    /// nenhum. Registro ilegível NÃO é "zero erro": sem leitura, o
+    /// veredito é inconclusivo, nunca estável.
+    /// </summary>
     internal static string? HardwareFailure(HardwareErrors errors) =>
         errors.Total > 0
             ? $"o Windows registrou {errors.Whea} erros WHEA e {errors.GpuResets} reinícios do driver de vídeo"
-            : null;
+            : errors.Error != null
+                ? "não foi possível ler o registro de erros do Windows; o resultado é inconclusivo, não estável"
+                : null;
 
     /// <summary>
     /// Primeira falha encontrada, ou null para continuar o teste.
