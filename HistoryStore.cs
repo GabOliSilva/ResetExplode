@@ -330,9 +330,18 @@ public sealed class HistoryStore
         // fora das listas, métricas inválidas e Id repetido: saneia na leitura
         // com as mesmas regras do Append, mantendo o evento mais recente de
         // cada Id, em vez de derrubar quem consome o histórico.
+        // Relógio adiantado e depois corrigido (ou arquivo editado) não
+        // pode deixar evento futuro no topo para sempre: mesma regra da
+        // gravação/importação — futuro além de 5 min é limitado ao agora
+        // e ano anterior a 2000 é corrupção, fora da leitura.
+        DateTimeOffset now = DateTimeOffset.UtcNow;
         return file.Events
-            .Where(e => e != null && !string.IsNullOrWhiteSpace(e.Id))
-            .Select(SanitizeLoaded)
+            .Where(e => e != null && !string.IsNullOrWhiteSpace(e.Id) &&
+                        e.TimestampUtc.Year >= 2000)
+            .Select(e => SanitizeLoaded(e with
+            {
+                TimestampUtc = ClampTimestamp(e.TimestampUtc, now),
+            }))
             .OrderByDescending(e => e.TimestampUtc)
             .DistinctBy(e => e.Id, StringComparer.OrdinalIgnoreCase)
             .Take(MaxEvents)
