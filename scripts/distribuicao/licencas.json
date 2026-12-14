@@ -158,8 +158,8 @@
       "supplier": "Organization: Vortice.Windows"
     },
     "Vortice.Dxc.Native": {
-      "licenseConcluded": "MIT",
-      "supplier": "Organization: Vortice.Windows"
+      "licenseConcluded": "NOASSERTION",
+      "supplier": "Organization: Microsoft"
     },
     "Vortice.Mathematics": {
       "licenseConcluded": "MIT",
