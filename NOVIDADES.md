@@ -22,7 +22,8 @@
   Windows, movimento reduzido e busca de páginas com Ctrl+K.
 - **Histórico e recomendações:** histórico unificado local (benchmarks,
   rede, disco, sessão de jogo e gargalo), antes/depois completo,
-  exportação e importação por merge validado e recomendações a partir
+  exportação e importação por merge validado, comparação com o relatório
+  JSON de outro PC sem mesclar no histórico e recomendações a partir
   do que foi medido. Relatório em HTML/JSON/CSV sem nome da máquina,
   anonimizado por padrão, sem nome da máquina e com IP/MAC omitidos.
 - **Preferências transferíveis:** exportar/importar ajustes por arquivo
