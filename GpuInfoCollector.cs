@@ -263,7 +263,7 @@ public static class GpuInfoCollector
         try
         {
             // Instanciar pelo caminho do objeto falha ("Não encontrado"); via consulta funciona.
-            using var s = new ManagementObjectSearcher($"SELECT * FROM Win32_PnPEntity WHERE DeviceID='{pnpId.Replace("\\", "\\\\", StringComparison.Ordinal)}'");
+            using var s = new ManagementObjectSearcher($"SELECT * FROM Win32_PnPEntity WHERE DeviceID='{WqlLiteral(pnpId)}'");
             var mo = s.Get().Cast<ManagementObject>().FirstOrDefault();
             if (mo == null) return dict;
             var input = mo.GetMethodParameters("GetDeviceProperties");
@@ -286,7 +286,7 @@ public static class GpuInfoCollector
     private static Dictionary<string, object> DriverRegistry(string? driverKey)
     {
         var dict = new Dictionary<string, object>();
-        if (string.IsNullOrEmpty(driverKey)) return dict;
+        if (!IsDriverClassKey(driverKey)) return dict;
         try
         {
             using var key = Registry.LocalMachine.OpenSubKey($@"SYSTEM\CurrentControlSet\Control\Class\{driverKey}");
@@ -297,6 +297,23 @@ public static class GpuInfoCollector
         catch (Exception ex) { AppLog.WarnOnce("gpu", "Falha ao ler o registro da GPU.", ex); }
         return dict;
     }
+
+    /// <summary>
+    /// Literal WQL entre aspas simples: barra e aspa escapadas, para um
+    /// DeviceID inesperado não quebrar nem alterar a consulta.
+    /// </summary>
+    internal static string WqlLiteral(string? value) =>
+        (value ?? "")
+            .Replace("\\", "\\\\", StringComparison.Ordinal)
+            .Replace("'", "\\'", StringComparison.Ordinal);
+
+    /// <summary>
+    /// Chave de classe do driver só no formato esperado {GUID}\\NNNN:
+    /// qualquer outra coisa (.., outra chave) é recusada sem abrir registro.
+    /// </summary>
+    internal static bool IsDriverClassKey(string? driverKey) =>
+        driverKey != null && Regex.IsMatch(driverKey,
+            @"^\{[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}\}\\[0-9]{4}$");
 
     /// <summary>Alguns drivers gravam strings como REG_BINARY UTF-16.</summary>
     private static string? RegString(Dictionary<string, object> reg, string name) =>
@@ -348,7 +365,7 @@ public static class GpuInfoCollector
         try
         {
             using var s = new ManagementObjectSearcher(
-                $"SELECT IsSigned, Signer FROM Win32_PnPSignedDriver WHERE DeviceID='{pnpId.Replace("\\", "\\\\", StringComparison.Ordinal)}'");
+                $"SELECT IsSigned, Signer FROM Win32_PnPSignedDriver WHERE DeviceID='{WqlLiteral(pnpId)}'");
             foreach (ManagementObject d in s.Get())
             {
                 bool signed = d["IsSigned"] is bool b && b;
