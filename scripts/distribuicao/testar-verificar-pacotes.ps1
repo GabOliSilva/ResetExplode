@@ -1,4 +1,4 @@
-# Fixtures do verificar-pacotes.ps1: PE falso com assinatura, zips
+﻿# Fixtures do verificar-pacotes.ps1: PE falso com assinatura, zips
 # montados e SBOM mínimo válido, mais cada adulteração. Roda no CI.
 $ErrorActionPreference = "Stop"
 $script = Join-Path $PSScriptRoot "verificar-pacotes.ps1"
@@ -58,16 +58,16 @@ function Nova-Fixture {
   New-Item -ItemType Directory -Path (Join-Path $pasta "dist32") -Force | Out-Null
   Novo-Pe (Join-Path $pasta "dist/ResetExplode.exe") 0x8664
   Novo-Pe (Join-Path $pasta "dist32/ResetExplode-x86.exe") 0x14c
-  foreach ($doc in @("LEIA-ME.txt", "LICENSE.txt", "THIRD-PARTY-NOTICES.txt", "PRIVACY.md")) {
+  foreach ($doc in @("LEIA-ME.txt", "LICENSE.txt", "THIRD-PARTY-NOTICES.txt", "PRIVACY.md", "SECURITY.md")) {
     "doc" | Out-File (Join-Path $pasta "dist/$doc") -Encoding ascii
   }
   Compress-Archive -Path (Join-Path $pasta "dist/ResetExplode.exe"),
     (Join-Path $pasta "dist/LEIA-ME.txt"), (Join-Path $pasta "dist/LICENSE.txt"),
-    (Join-Path $pasta "dist/THIRD-PARTY-NOTICES.txt"), (Join-Path $pasta "dist/PRIVACY.md") `
+    (Join-Path $pasta "dist/THIRD-PARTY-NOTICES.txt"), (Join-Path $pasta "dist/PRIVACY.md"), (Join-Path $pasta "dist/SECURITY.md") `
     -DestinationPath (Join-Path $pasta "ResetExplode.zip")
   Compress-Archive -Path (Join-Path $pasta "dist32/ResetExplode-x86.exe"),
     (Join-Path $pasta "dist/LEIA-ME.txt"), (Join-Path $pasta "dist/LICENSE.txt"),
-    (Join-Path $pasta "dist/THIRD-PARTY-NOTICES.txt"), (Join-Path $pasta "dist/PRIVACY.md") `
+    (Join-Path $pasta "dist/THIRD-PARTY-NOTICES.txt"), (Join-Path $pasta "dist/PRIVACY.md"), (Join-Path $pasta "dist/SECURITY.md") `
     -DestinationPath (Join-Path $pasta "ResetExplode-x86.zip")
   Novo-Sbom (Join-Path $pasta "sbom.spdx.json") $null
   return $pasta
@@ -108,7 +108,7 @@ Caso "zip incompleto recusa" 1 $p
 Remove-Item (Join-Path $p "ResetExplode.zip")
 Compress-Archive -Path (Join-Path $p "dist/ResetExplode.exe"),
   (Join-Path $p "dist/LEIA-ME.txt"), (Join-Path $p "dist/LICENSE.txt"),
-  (Join-Path $p "dist/THIRD-PARTY-NOTICES.txt"), (Join-Path $p "dist/PRIVACY.md") `
+  (Join-Path $p "dist/THIRD-PARTY-NOTICES.txt"), (Join-Path $p "dist/PRIVACY.md"), (Join-Path $p "dist/SECURITY.md") `
   -DestinationPath (Join-Path $p "ResetExplode.zip")
 Novo-Sbom (Join-Path $p "sbom.spdx.json") {
   param($s) $s.relationships[0].relatedSpdxElement = "SPDXRef-File-inexistente"
