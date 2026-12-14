@@ -141,7 +141,7 @@ public sealed class SensorSessionTests
         // 79 letras + emoji (par de surrogates) cruzando o corte de 80:
         // o corte antigo deixava meio emoji (Unicode inválido no CSV).
         string label = new string('a', 79) + "\U0001F600" + "fim";
-        string clean = SensorSession.SanitizeLabel(label);
+        string clean = SensorSessionRecorder.SanitizeLabel(label);
         Assert.False(char.IsHighSurrogate(clean[^1]));
         Assert.Equal(79, clean.Length);
     }
