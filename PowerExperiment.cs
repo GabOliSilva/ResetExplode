@@ -1,7 +1,7 @@
 ﻿namespace ResetExplode;
 
 /// <summary>Desfecho registrado de um passo do checklist experimental.</summary>
-internal enum ExperimentOutcome
+public enum ExperimentOutcome
 {
     NaoTestado,
     EmTeste,
@@ -20,7 +20,7 @@ internal sealed record PowerExperimentStep(
     bool RequiresLoad, int Order);
 
 /// <summary>Registro de um teste feito (persistido nas configurações).</summary>
-internal sealed record PowerExperimentRun(
+public sealed record PowerExperimentRun(
     string StepId, DateTimeOffset StartedAt, DateTimeOffset? EndedAt,
     ExperimentOutcome Outcome, string Note, int EpisodesBefore);
 
