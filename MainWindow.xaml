@@ -736,6 +736,7 @@
                                         <DockPanel>
                                             <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}"
                                                     Content="{Binding ActionLabel}" Tag="{Binding PageTag}"
+                                                    AutomationProperties.Name="{Binding AccessibleActionLabel}"
                                                     Padding="18,9" Margin="16,0,0,0" VerticalAlignment="Center"
                                                     Click="RecommendationAction_Click"/>
                                             <StackPanel>
