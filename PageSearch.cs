@@ -70,6 +70,17 @@ internal static class PageSearch
         return 40;
     }
 
+    /// <summary>Texto ao vivo da busca: contagem e página selecionada
+    /// (as setas mudam a seleção sem mover o foco, então o leitor só
+    /// sabe onde está se o status disser).</summary>
+    internal static string StatusText(int count, string? selectedTitle)
+    {
+        if (count <= 0) return "Nenhuma página encontrada.";
+        string selected = string.IsNullOrWhiteSpace(selectedTitle)
+            ? "" : $" Selecionada: {selectedTitle.Trim()}.";
+        return $"{count} página(s) encontrada(s).{selected} Use as setas e Enter.";
+    }
+
     internal static string Normalize(string? value)
     {
         string decomposed = (value ?? "").Trim().ToLowerInvariant()
