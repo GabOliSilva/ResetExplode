@@ -360,7 +360,7 @@ internal static class AppUpdate
     internal static string PromptText(Version current, Release release, long exeBytes) =>
         $"Há uma versão nova do RESET EXPLODE: v{release.VersionText} " +
         $"(você está na v{current.ToString(3)}).\n\n" +
-        $Atualizar agora? O programa baixa o executável oficial " +
+        "Atualizar agora? O programa baixa o executável oficial " +
         $"({ByteSize.Binary(exeBytes)}), confere o SHA-256 contra o " +
         "SHA256SUMS.txt da release, substitui o executável e reabre " +
         "sozinho. Suas configurações e o histórico ficam onde estão " +
