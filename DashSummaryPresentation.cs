@@ -27,7 +27,7 @@ internal static class DashSummaryPresentation
     internal static Scores BuildScores(
         IReadOnlyList<BenchRun> runs, IReadOnlyList<BenchRecord> records, CultureInfo culture)
     {
-        var multi = runs.Where(r => r.Multi != null).ToList();
+        var multi = runs.Where(r => FiniteText.IsScore(r.Multi)).ToList();
         string score, subtitle, delta;
         if (multi.Count > 0)
         {
@@ -51,12 +51,12 @@ internal static class DashSummaryPresentation
             records.FirstOrDefault(r => r.Test == test) is { } found
                 ? BenchEventPresentation.SplitSummary(found.Summary).Value
                 : "—";
-        double? single = runs.FirstOrDefault(r => r.Single != null)?.Single;
+        double? single = runs.FirstOrDefault(r => FiniteText.IsScore(r.Single))?.Single;
         var rows = new[]
         {
             new KeyValuePair<string, string>(
                 "Render single-core",
-                single is double s ? $"{s.ToString("N0", culture)} pts" : "—"),
+                FiniteText.IsScore(single) ? $"{FiniteText.Score(single, "N0", culture)} pts" : "—"),
             new KeyValuePair<string, string>("Cena de jogo (GPU)", Last("gpu")),
             new KeyValuePair<string, string>("Simulação de jogo", Last("sim")),
         };
