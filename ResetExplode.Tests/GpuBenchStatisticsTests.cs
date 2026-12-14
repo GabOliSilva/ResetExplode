@@ -38,8 +38,8 @@ public sealed class GpuBenchStatisticsTests
         var times = Enumerable.Repeat(10.0, 990)
             .Concat(Enumerable.Range(2, 10).Select(i => i * 10.0)).ToList();
         Assert.Equal(1000.0 / 65, GpuBenchStatistics.Low1Fps(times), precision: 6);
-        // Poucos frames: pior 1% é pelo menos 1 frame.
-        Assert.Equal(10, GpuBenchStatistics.Low1Fps(
+        // Poucos frames: pior 1% é pelo menos 1 frame (50 ms -> 20 FPS).
+        Assert.Equal(20, GpuBenchStatistics.Low1Fps(
             Enumerable.Range(1, 50).Select(i => (double)i).ToList()), precision: 6);
         // Zero/NaN/infinito não entram; vazio é sem leitura.
         Assert.Equal(100, GpuBenchStatistics.Low1Fps(
