@@ -18,6 +18,30 @@ public sealed class BenchGuardRulesTests
         int expected) =>
         Assert.Equal(expected, (int)BenchGuardRules.Decide(own, other, stress));
 
+    [Theory]
+    [InlineData(false, false, false, false)]
+    [InlineData(true, false, false, true)]
+    [InlineData(false, true, false, true)]
+    [InlineData(false, false, true, true)]
+    [InlineData(true, true, true, true)]
+    public void StressStartBlocked_BenchmarkOcOuRede(
+        bool bench, bool oc, bool net, bool expected) =>
+        Assert.Equal(expected,
+            BenchGuardRules.StressStartBlocked(bench, oc, net));
+
+    [Fact]
+    public void Janela_StressConsultaBloqueioAntesDeComecar()
+    {
+        string janela = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.xaml.cs"));
+        int inicio = janela.IndexOf("private void StartStress()",
+            StringComparison.Ordinal);
+        Assert.True(inicio >= 0);
+        string trecho = janela[inicio..(inicio + 600)];
+        Assert.Contains("StressStartBlocked(AnyBenchRunning, _ocRunning, _netRunning)",
+            trecho);
+    }
+
     [Fact]
     public void IsBlocked_SoComTesteRodando()
     {
