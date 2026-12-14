@@ -15,6 +15,14 @@ internal static class ExperimentOutcomeEvaluator
 {
     internal static readonly TimeSpan MinObservation = TimeSpan.FromHours(48);
 
+    /// <summary>
+    /// Prazo de observação exigido: 48 h ou o intervalo mediano
+    /// anterior, o maior. Fonte única para veredito e janela ativa.
+    /// </summary>
+    internal static TimeSpan RequiredObservation(TimeSpan? medianInterval) =>
+        medianInterval is { } median && median > MinObservation
+            ? median : MinObservation;
+
     internal static OutcomeVerdict Evaluate(
         PowerExperimentRun run,
         IReadOnlyList<WindowsEventSample> events,
@@ -35,14 +43,22 @@ internal static class ExperimentOutcomeEvaluator
                 "ou não era só isso. Registre o desfecho e siga para o próximo passo " +
                 "sem repetir carga para confirmar.");
 
-        TimeSpan required = patternBefore.MedianInterval is { } median && median > MinObservation
-            ? median : MinObservation;
+        TimeSpan required = RequiredObservation(patternBefore.MedianInterval);
         if (window < required)
             return new OutcomeVerdict("cedo", 0, window,
                 $"Nenhum corte em {window.TotalHours:0.#} h, mas ainda é cedo: antes os " +
                 $"cortes vinham a cada {(patternBefore.MedianInterval?.TotalHours ?? 0):0.#} h " +
                 $"(mediana) e o mínimo de observação é {required.TotalHours:0.#} h. " +
                 "Não conclua que resolveu.");
+
+        // Sem base anterior (0 ou 1 episódio) não há ritmo para
+        // comparar: período limpo é inconclusivo, nunca "melhora".
+        if (patternBefore.EpisodeCount < 2)
+            return new OutcomeVerdict("sem-base", 0, window,
+                $"Nenhum corte em {window.TotalHours:0.#} h de observação, mas " +
+                $"antes havia só {patternBefore.EpisodeCount} episódio(s) " +
+                "registrado(s): sem base anterior não dá para afirmar " +
+                "melhora. Continue observando e registre se cortar.");
 
         return new OutcomeVerdict("melhora", 0, window,
             $"Nenhum corte em {window.TotalHours:0.#} h de observação, acima do mínimo " +
