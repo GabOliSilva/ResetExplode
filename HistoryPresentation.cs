@@ -75,7 +75,10 @@ internal static class HistoryPresentation
         IReadOnlyList<MetricComparison> comparisons, CultureInfo? culture = null)
     {
         CultureInfo c = culture ?? CultureInfo.CurrentCulture;
-        return comparisons.Select(x =>
+        return comparisons
+            .Where(x => double.IsFinite(x.Current) && double.IsFinite(x.MedianPrevious)
+                        && double.IsFinite(x.DeltaPercent))
+            .Select(x =>
         {
             string sign = x.DeltaPercent > 0 ? "+" : "";
             string verdict = Math.Abs(x.DeltaPercent) < 1
