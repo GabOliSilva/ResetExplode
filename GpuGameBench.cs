@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using Vortice.D3DCompiler;
@@ -474,7 +474,6 @@ float4 PostPS(FsOut i) : SV_TARGET
             var clock = Stopwatch.StartNew();
             double lastDone = -1, lastPresent = 0, lastTitle = 0; int titleFrames = 0;
             long frame = 0;
-            int frames = 0;
 
             while (!_stop && clock.Elapsed < Duration)
             {
@@ -491,7 +490,7 @@ float4 PostPS(FsOut i) : SV_TARGET
                     double done = clock.Elapsed.TotalMilliseconds;
                     if (lastDone >= 0) frameTimes.Add(done - lastDone);
                     lastDone = done;
-                    frames++; titleFrames++;
+                    titleFrames++;
                 }
 
                 // Câmera pelo tempo (não pelos frames): a mesma cena aparece no mesmo segundo em qualquer PC.
@@ -583,8 +582,12 @@ float4 PostPS(FsOut i) : SV_TARGET
             }
 
             if (_stop) { Cancelled = true; return null; }
-            var (avgFps, low1Fps, _) = GpuBenchStatistics.Summarize(frameTimes);
-            return new GpuGameResult(avgFps, low1Fps, frames, clock.Elapsed.TotalSeconds, Width, Height, adapterName);
+            // Aquecimento de 2 s fora das contas em passada longa:
+            // primeiro uso de shaders/texturas e subida de clock não
+            // são desempenho da cena. Frames = frametimes contados.
+            var (avgFps, low1Fps, counted) = GpuBenchStatistics.Summarize(
+                frameTimes, Duration >= TimeSpan.FromSeconds(10) ? 2000 : 0);
+            return new GpuGameResult(avgFps, low1Fps, counted, clock.Elapsed.TotalSeconds, Width, Height, adapterName);
         }
         catch (Exception ex)
         {
