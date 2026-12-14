@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text;
 
 namespace ResetExplode;
@@ -162,5 +162,5 @@ internal sealed class SensorSessionRecorder
         Cell(s.CpuLoad), Cell(s.GpuLoad), Cell(s.CpuPower), Cell(s.GpuPower), "");
 
     private static string MarkerRow(SessionMarker m) => string.Join(";",
-        Instant(m.At), "", "", "", "", "", "", m.Label);
+        Instant(m.At), "", "", "", "", "", "", CsvCell.Neutralize(m.Label));
 }
