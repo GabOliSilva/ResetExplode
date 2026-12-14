@@ -328,7 +328,7 @@ public partial class MainWindow
         // potência e clock fica desativado até existir arquitetura segura própria.
         OcPower.IsEnabled = false;
         BtnOcApply.IsEnabled = false;
-        BtnOcReset.IsEnabled = false;
+        DisableKeepingFocus(BtnOcReset);
         SetEnabledKeepingFocus(OcClockPanel, false);
         nint ocGpu = OcGpu;
         OcGpuTitle.Text = OcPresentation.GpuTitle(
