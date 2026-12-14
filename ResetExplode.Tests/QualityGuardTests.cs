@@ -164,6 +164,14 @@ public sealed class QualityGuardTests
             ("DriverManager.cs", "Falha ao consultar o driver mais recente na NVIDIA"),
             ("DriverManager.cs", "Falha ao consultar o driver mais recente na AMD"),
             ("LightBackends.cs", "Falha ao enviar cor ao Razer Chroma"),
+            ("MainWindow.xaml.cs", "Falha nos alertas de bateria"),
+            ("MainWindow.xaml.cs", "Falha nos alertas de disco"),
+            ("MainWindow.xaml.cs", "Falha ao buscar estimativas de FPS"),
+            ("MainWindow.xaml.cs", "Falha ao listar aplicativos instalados"),
+            ("MainWindow.xaml.cs", "Falha ao abrir o instalador do PawnIO pelo winget"),
+            ("MainWindow.xaml.cs", "Falha ao abrir os sensores"),
+            ("MainWindow.xaml.cs", "Falha ao remover registros USB"),
+            ("MainWindow.History.cs", "Falha ao exportar o histórico"),
         };
         foreach (var (arquivo, trecho) in esperados)
             Assert.Contains(trecho, File.ReadAllText(Path.Combine(raiz, arquivo)));
