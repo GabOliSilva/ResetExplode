@@ -40,6 +40,10 @@ dotnet_diagnostic.CA1805.severity = error
 [ResetExplode.Tests/**.cs]
 dotnet_diagnostic.CA1707.severity = none
 dotnet_diagnostic.CA1861.severity = suggestion
+# Assert.Contains/StartsWith dos testes nao e comparacao de produto:
+# a catraca de comparacao explicita vale como erro no app, sugestao aqui.
+dotnet_diagnostic.CA1307.severity = suggestion
+dotnet_diagnostic.CA1310.severity = suggestion
 
 # Catraca lote B: char em vez de string de 1 caractere (ordinal) e
 # JsonSerializerOptions cacheado (JsonOptions compartilhado).
