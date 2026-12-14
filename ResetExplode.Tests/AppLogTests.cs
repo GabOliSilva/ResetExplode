@@ -55,6 +55,38 @@ public sealed class AppLogTests
         Assert.True(AppLog.TryMarkWarned(warned, "config\nFalha ao salvar o perfil do jogo."));
     }
 
+    [Theory]
+    [InlineData(@"falha em C:\Users\gabriel\arquivo.txt ao abrir")]
+    [InlineData("falha em C:/Users/gabriel/arquivo.txt ao abrir")]
+    [InlineData(@"falha em C:\Users\João Silva\arquivo.txt")]
+    [InlineData(@"falha em %APPDATA%\ResetExplode\config.json")]
+    [InlineData("falha em ~/documentos/arquivo.txt")]
+    public void RedactLocalPaths_NaoDeixaNomeDoUsuario(string message)
+    {
+        string line = AppLog.FormatLine(When, "WARN", "disco", message, null);
+        Assert.Contains("[caminho]", line);
+        Assert.DoesNotContain("gabriel", line);
+        Assert.DoesNotContain("Silva", line);
+        Assert.DoesNotContain("APPDATA", line);
+    }
+
+    [Fact]
+    public void FormatLine_CarimboGregorianoEmQualquerCultura()
+    {
+        var previous = System.Globalization.CultureInfo.CurrentCulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentCulture =
+                new System.Globalization.CultureInfo("ar-SA");
+            string line = AppLog.FormatLine(When, "INFO", "inicio", "aberto", null);
+            Assert.StartsWith("2026-12-13T05:30:15.250-03:00", line);
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = previous;
+        }
+    }
+
     [Fact]
     public void Caminhos_FicamDentroDaPastaDoApp()
     {
