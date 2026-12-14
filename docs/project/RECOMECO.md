@@ -1,35 +1,31 @@
 ﻿# Recomeço — fundação profissional
 
-> **Estado atual (2026-12-13):** entregas até o PR #323 integradas com CI
+> **Estado atual (2026-12-13):** entregas até o PR #334 integradas com CI
 > verde (build-test + smoke-publish); sem release publicada.
-> Acessibilidade 27–34 (PRs #305–#311, #323): overlay/aviso em alto
-> contraste, títulos de página como HeadingLevel, toda lista nomeada,
-> chips estáticos e dinâmicos com contexto, busca Ctrl+K anunciando a
-> seleção e devolvendo o foco, amostras de cor com anel de foco e cor
-> atual falada, foco restaurado em painel focando o chip marcado.
-> Distribuição (PRs #312–#314, #321): SBOM conferido por conjunto exato
-> (4 runtime packs, drivers exatos, versão da raiz), gerar-sbom exigindo
-> um deps.json por RID e versão única por pacote, montar-pacotes sem
-> vazios e sem arquivo extra em dist/dist32, e smoke de publish real no
-> CI (x64+x86, pacotes/SBOM/hashes/verificação e --versao do binário,
-> sem upload nem release). Produto (PRs #315, #320): notas da primeira
-> publicação do fork no NOVIDADES e token fechado --versao.
-> Qualidade/ciclo de vida (PRs #316–#319, #322): catraca de analyzers
-> lote C, PARAR apps cancelando a instalação atual, teto no dreno do
-> processo externo, ponto de restauração cancelável e Razer distinguindo
-> timeout de ausência sem bloquear ao fechar.
+> Ciclo de vida 06–09 (PRs #325–#328): Maker, Windows Update/scan de
+> drivers, SDK Corsair, Steam e Otimizar cancelam entre etapas e ao
+> fechar a janela (CTS próprios descartados, etapa destrutiva do pnputil
+> não é morta no meio, COM do Windows Update para entre baixar e
+> instalar, parcial honesto no fechar apps). Qualidade 05–07 (PRs
+> #329, #331, #332): ajuste de energia fora da thread da janela,
+> catraca de analyzers lote D (CA1307/CA1310 erro no app, sugestão nos
+> testes; CA1308/CA1311 fora deliberado), Parse invariante e
+> SchemaVersion nas configurações. Distribuição 40 (PR #330): smoke
+> --versao executando também o binário x86 no CI e no publicar, notas
+> da v0.17 completas no NOVIDADES. Produto 34–35 (PRs #333–#334): gráfico SVG
+> acessível do antes/depois no relatório HTML e botão PARAR visível
+> no Driver e no Maker.
 > **Pendências:** checks secundários no PC de Gabriel (histórico/
-> recomendações, relatório anonimizado, OC travado, overlay, Narrador/
-> teclado/foco, DPI, publicar.bat local, alto contraste, movimento
-> reduzido, busca Ctrl+K e amostras de cor), consentimento de escrita no
-> Linear, configurações de segurança do repositório, termos de
-> redistribuição dos drivers embutidos, destino do .NET 8 e a primeira
-> publicação manual (decisão dele, inclusive número/texto da release e
-> ritual latest x tag).
-> **Próxima frente:** cancelamento entre etapas do Maker e do Windows
-> Update, analyzers CA1307/CA1310 em lote mecânico, revisão final
-> pré-publicação e integrações maiores de produto, sempre verificando
-> branches, PRs, CI e tarefas.
+> recomendações, relatório anonimizado e gráfico, OC travado, overlay,
+> Narrador/teclado/foco, DPI, publicar.bat local, alto contraste,
+> movimento reduzido, busca Ctrl+K, amostras de cor, cancelamentos
+> novos), consentimento de escrita no Linear, configurações de
+> segurança do repositório, termos de redistribuição dos drivers
+> embutidos, destino do .NET 8 e a primeira publicação manual (decisão
+> dele, inclusive número/texto da release e ritual latest x tag).
+> **Próxima frente:** inventário de warnings do CI por família de analyzer,
+> revisão final pré-publicação e integrações maiores de produto,
+> sempre verificando branches, PRs, CI e tarefas.
 
 Base limpa: main do fork, sem reaproveitar branches ou decisões anteriores.
 Regras do proprietário: executar autonomamente, parar só quando pertinente e
