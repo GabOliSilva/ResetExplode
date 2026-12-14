@@ -160,8 +160,8 @@ public static class HistoryComparison
                 "rede:dns-ms" or "rede:download-mbps" or "rede:upload-mbps" or
                 "rede:latencia-carga-ms";
         if (k.StartsWith("disco:", StringComparison.Ordinal))
-            return k.Contains(":leitura-seq-mbps") || k.Contains(":escrita-seq-mbps") ||
-                k.Contains(":iops-") || k.Contains(":latencia-");
+            return k.Contains(":leitura-seq-mbps", StringComparison.Ordinal) || k.Contains(":escrita-seq-mbps", StringComparison.Ordinal) ||
+                k.Contains(":iops-", StringComparison.Ordinal) || k.Contains(":latencia-", StringComparison.Ordinal);
         return k is "jogo:fps-media" or "jogo:fps-minimo" or
             "jogo:temp-gpu-max-c" or "jogo:temp-cpu-max-c";
     }
@@ -169,8 +169,8 @@ public static class HistoryComparison
     internal static bool LowerIsBetter(string? key)
     {
         string k = (key ?? "").Trim().ToLowerInvariant();
-        return k.Contains("ping") || k.Contains("jitter") || k.Contains("perda") ||
-            k.Contains("dns-ms") || k.Contains("latencia") || k.Contains("temp-");
+        return k.Contains("ping", StringComparison.Ordinal) || k.Contains("jitter", StringComparison.Ordinal) || k.Contains("perda", StringComparison.Ordinal) ||
+            k.Contains("dns-ms", StringComparison.Ordinal) || k.Contains("latencia", StringComparison.Ordinal) || k.Contains("temp-", StringComparison.Ordinal);
     }
 
     /// <summary>Chave de métrica de desempenho comparável.</summary>
