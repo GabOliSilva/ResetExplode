@@ -62,7 +62,9 @@ internal static class ShellPresentation
         double? low1, CultureInfo culture)
     {
         if (error != null) return $"Detecção de FPS indisponível: {error}";
-        if (processName != null && fps is double f && frameTimeMs is double ft && low1 is double l)
+        if (processName != null && fps is double f && double.IsFinite(f) && f >= 0 &&
+            frameTimeMs is double ft && double.IsFinite(ft) && ft >= 0 &&
+            low1 is double l && double.IsFinite(l) && l >= 0)
             return $"Ativa · {processName}: {f.ToString("0", culture)} FPS " +
                    $"({ft.ToString("0.0", culture)} ms) · 1% low {l.ToString("0", culture)}";
         return "Ativa · aguardando um jogo em primeiro plano";
@@ -71,6 +73,6 @@ internal static class ShellPresentation
     /// <summary>Texto lateral de temperatura/carga da GPU (— sem leitura).</summary>
     internal static (string Temp, string Load) SideGpu(
         float? temperature, float? load, CultureInfo culture) =>
-        (temperature is float t ? $"{t.ToString("0.#", culture)} °C" : "—",
-         load is float l ? $"{l.ToString("0", culture)} %" : "—");
+        (temperature is float t && float.IsFinite(t) ? $"{t.ToString("0.#", culture)} °C" : "—",
+         load is float l && float.IsFinite(l) ? $"{Math.Clamp(l, 0f, 100f).ToString("0", culture)} %" : "—");
 }
