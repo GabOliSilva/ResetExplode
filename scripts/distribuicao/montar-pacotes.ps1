@@ -17,10 +17,33 @@ function Falhar([string]$Titulo, [string]$Mensagem) {
 function Caminho([string]$Relativo) { Join-Path $Raiz $Relativo }
 
 foreach ($doc in @("LEIA-ME.txt", "LICENSE", "THIRD-PARTY-NOTICES.txt", "PRIVACY.md")) {
-  if (-not (Test-Path (Caminho $doc))) { Falhar "Documento ausente" "$doc nao encontrado" }
+  # Existencia nao basta: documento vazio entrava no zip e conferia
+  # contra ele mesmo no verificador.
+  if (-not (Test-Path (Caminho $doc)) -or (Get-Item (Caminho $doc)).Length -eq 0) {
+    Falhar "Documento ausente ou vazio" "$doc nao encontrado ou vazio"
+  }
 }
 foreach ($exe in @("dist/ResetExplode.exe", "dist32/ResetExplode.exe")) {
-  if (-not (Test-Path (Caminho $exe))) { Falhar "Executavel ausente" "$exe nao encontrado" }
+  if (-not (Test-Path (Caminho $exe)) -or (Get-Item (Caminho $exe)).Length -eq 0) {
+    Falhar "Executavel ausente ou vazio" "$exe nao encontrado ou vazio"
+  }
+}
+# Conjunto exato do publish: arquivo extra (ex.: DLL Corsair copiada
+# ao publish) era ignorado em silencio, fora de zip/hash/SBOM. Se um
+# dia ela for para a release, a trava forca a decisao explicita.
+# Os documentos copiados e o exe x86 renomeado entram na allowlist
+# para a remontagem (Force) continuar aceita.
+$permitidos = @{
+  "dist" = @("ResetExplode.exe", "LEIA-ME.txt", "LICENSE.txt",
+    "THIRD-PARTY-NOTICES.txt", "PRIVACY.md")
+  "dist32" = @("ResetExplode.exe", "ResetExplode-x86.exe")
+}
+foreach ($pasta in $permitidos.Keys) {
+  foreach ($item in Get-ChildItem (Caminho $pasta) -Force) {
+    if ($item.PSIsContainer -or $permitidos[$pasta] -notcontains $item.Name) {
+      Falhar "Arquivo inesperado no publish" "$pasta/$($item.Name) fora do conjunto da release"
+    }
+  }
 }
 
 Copy-Item (Caminho "LEIA-ME.txt") (Caminho "dist/LEIA-ME.txt") -Force
