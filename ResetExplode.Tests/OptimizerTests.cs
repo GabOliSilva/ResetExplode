@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -86,5 +86,21 @@ public sealed class OptimizerTests
         var close = new CloseResult(new List<string> { "A" }, new List<string> { "B" });
         Assert.Equal(new[] { "A" }, close.Closed);
         Assert.Equal(new[] { "B" }, close.NotClosed);
+    }
+
+    [Fact]
+    public void CloseApps_Cancelado_DevolveParcialSemFecharNada()
+    {
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+        var apps = new[]
+        {
+            new BackgroundApp { ProcessName = "inexistente-reset-explode", Title = "X" },
+        };
+        var r = Optimizer.CloseApps(apps, cts.Token);
+        Assert.Empty(r.Closed);
+        Assert.Empty(r.NotClosed);
+        Assert.ThrowsAny<OperationCanceledException>(
+            () => Optimizer.CleanMemory(cts.Token));
     }
 }
