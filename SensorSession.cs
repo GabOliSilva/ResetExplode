@@ -151,15 +151,7 @@ internal sealed class SensorSessionRecorder
     internal bool Add(SensorSample sample)
     {
         if (!IsRecording || IsFull) return false;
-        _samples.Add(sample with
-        {
-            CpuTemperature = Plausible(sample.CpuTemperature, 0, 130),
-            GpuTemperature = Plausible(sample.GpuTemperature, 0, 130),
-            CpuLoad = Plausible(sample.CpuLoad, 0, 100),
-            GpuLoad = Plausible(sample.GpuLoad, 0, 100),
-            CpuPower = Plausible(sample.CpuPower, 0, 2000),
-            GpuPower = Plausible(sample.GpuPower, 0, 2000),
-        });
+        _samples.Add(SanitizeSample(sample));
         return true;
     }
 
@@ -183,7 +175,7 @@ internal sealed class SensorSessionRecorder
     {
         _samples.Clear();
         _markers.Clear();
-        _samples.AddRange(samples.Take(MaxSamples));
+        _samples.AddRange(samples.Take(MaxSamples).Select(SanitizeSample));
         _markers.AddRange(markers.Take(MaxMarkers).Select(m => m with
         {
             Label = SanitizeLabel(m.Label),
@@ -245,6 +237,18 @@ internal sealed class SensorSessionRecorder
         if (clean.Length == 0) return "Marcador";
         return clean.Length <= MaxLabelChars ? clean : clean[..MaxLabelChars].TrimEnd();
     }
+
+    /// <summary>Mesmo saneamento na gravação e na recuperação: valor
+    /// implausível/não finito vira ausência em qualquer fronteira.</summary>
+    private static SensorSample SanitizeSample(SensorSample sample) => sample with
+    {
+        CpuTemperature = Plausible(sample.CpuTemperature, 0, 130),
+        GpuTemperature = Plausible(sample.GpuTemperature, 0, 130),
+        CpuLoad = Plausible(sample.CpuLoad, 0, 100),
+        GpuLoad = Plausible(sample.GpuLoad, 0, 100),
+        CpuPower = Plausible(sample.CpuPower, 0, 2000),
+        GpuPower = Plausible(sample.GpuPower, 0, 2000),
+    };
 
     private static double? Plausible(double? value, double min, double max) =>
         value is double v && double.IsFinite(v) && v >= min && v <= max ? v : null;
