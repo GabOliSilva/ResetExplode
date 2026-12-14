@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -21,7 +21,7 @@ public sealed class GameSimBenchTests
     [Fact]
     public void Summarize_MediasEUmPorCentoLow()
     {
-        // 100 frametimes de 1..100 ms: o índice de 99% cai no pior frame (100 ms)
+        // 100 frametimes de 1..100 ms: pior 1% é 1 frame (100 ms)
         var times = Enumerable.Range(1, 100).Select(i => (double)i).ToList();
         var r = GameSimBench.Summarize(times, 2, mainMsTotal: 300, parallelMsTotal: 500);
         Assert.Equal(50, r.AvgFps);

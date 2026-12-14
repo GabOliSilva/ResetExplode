@@ -1,4 +1,4 @@
-namespace ResetExplode;
+﻿namespace ResetExplode;
 
 /// <summary>Estatísticas de frames de um processo (FPS, frametime, 1% low e frametimes recentes).</summary>
 public sealed record FrameStats(int ProcessId, string ProcessName, double Fps, double FrameTimeMs, double Low1Fps,
@@ -16,7 +16,8 @@ public static class FrameStatistics
 
     /// <summary>
     /// Calcula FPS do último segundo, frametime médio desse FPS e 1% low
-    /// (FPS equivalente ao percentil 99 do frametime da janela recebida).
+    /// (média dos piores 1% de frametimes da janela recebida, que o
+    /// coletor mantém em 10 s; o FPS é que olha só o último segundo).
     /// Retorna null com menos de 3 apresentações: sem base para estatística.
     /// Os instantes devem vir em ordem crescente, como o ETW os entrega.
     /// </summary>
@@ -43,10 +44,9 @@ public static class FrameStatistics
         int frames = presentTimestampsMs.Count - 1 - first;
         double fps = span > 0 ? frames * 1000 / span : 0;
 
-        // 1% low: FPS equivalente ao percentil 99 do frametime da janela.
-        var sorted = frameTimes.OrderBy(x => x).ToArray();
-        double p99 = sorted[(int)Math.Min(sorted.Length - 1, Math.Floor(sorted.Length * 0.99))];
-        double low1 = p99 > 0 ? 1000 / p99 : 0;
+        // 1% low: definição única do programa (média dos piores 1%);
+        // frametime zero de instantes iguais não entra na conta.
+        double low1 = GpuBenchStatistics.Low1Fps(frameTimes);
 
         var recent = frameTimes.Skip(Math.Max(0, frameTimes.Count - RecentCount)).ToList();
         return new FrameStats(processId, processName ?? "", fps, fps > 0 ? 1000 / fps : 0, low1, recent);

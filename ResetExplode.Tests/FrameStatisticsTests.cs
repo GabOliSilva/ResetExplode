@@ -42,9 +42,9 @@ public sealed class FrameStatisticsTests
     }
 
     [Fact]
-    public void Compute_Low1_RefletePercentil99DoFrametime()
+    public void Compute_Low1_MediaDosPioresUmPorCento()
     {
-        // 197 intervalos de 10 ms e 2 travadas de 100 ms: o percentil 99 cai nas travadas.
+        // 197 intervalos de 10 ms e 2 travadas de 100 ms: piores 1% (2 frames) são as travadas.
         var ts = new List<double> { 0 };
         for (int i = 0; i < 197; i++) ts.Add(ts[^1] + 10);
         ts.Add(ts[^1] + 100);

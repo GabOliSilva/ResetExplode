@@ -21,12 +21,49 @@ public sealed class GpuBenchStatisticsTests
         // 100 frametimes de 10 ms = 1 s a 100 FPS
         var steady = Enumerable.Repeat(10.0, 100).ToList();
         Assert.Equal((100.0, 100.0, 100), GpuBenchStatistics.Summarize(steady));
-        // 1..100 ms: soma 5,05 s; o índice de 99% cai no pior frame (100 ms → 10 FPS)
+        // 1..100 ms: soma 5,05 s; pior 1% de 100 frames é 1 frame (100 ms → 10 FPS)
         var ramp = Enumerable.Range(1, 100).Select(i => (double)i).ToList();
         var (avg, low, frames) = GpuBenchStatistics.Summarize(ramp);
         Assert.Equal(100 / 5.05, avg, precision: 10);
         Assert.Equal(10, low);
         Assert.Equal(100, frames);
+    }
+
+    [Fact]
+    public void Low1_MediaDosPioresUmPorCento()
+    {
+        // 990 frames de 10 ms + 10 travadas de 20..110 ms: média dos
+        // piores 1% = 65 ms -> ~15,4 FPS. O antigo índice de 99%
+        // pegava 20 ms (50 FPS) e escondia a cauda.
+        var times = Enumerable.Repeat(10.0, 990)
+            .Concat(Enumerable.Range(2, 10).Select(i => i * 10.0)).ToList();
+        Assert.Equal(1000.0 / 65, GpuBenchStatistics.Low1Fps(times), precision: 6);
+        // Poucos frames: pior 1% é pelo menos 1 frame (50 ms -> 20 FPS).
+        Assert.Equal(20, GpuBenchStatistics.Low1Fps(
+            Enumerable.Range(1, 50).Select(i => (double)i).ToList()), precision: 6);
+        // Zero/NaN/infinito não entram; vazio é sem leitura.
+        Assert.Equal(100, GpuBenchStatistics.Low1Fps(
+            new[] { 10.0, 0.0, double.NaN, double.PositiveInfinity }), precision: 6);
+        Assert.Equal(0, GpuBenchStatistics.Low1Fps(Array.Empty<double>()));
+        Assert.Equal(0, GpuBenchStatistics.Low1Fps(null));
+    }
+
+    [Fact]
+    public void Summarize_AquecimentoForaDasContasEmPassadaLonga()
+    {
+        // 2 s de aquecimento travado (20 x 100 ms) + 1000 frames de
+        // 10 ms: com aquecimento, média e 1% low são os da cena.
+        var times = Enumerable.Repeat(100.0, 20)
+            .Concat(Enumerable.Repeat(10.0, 1000)).ToList();
+        var (avg, low, frames) = GpuBenchStatistics.Summarize(times, warmupMs: 2000);
+        Assert.Equal(100, avg, precision: 6);
+        Assert.Equal(100, low, precision: 6);
+        Assert.Equal(1000, frames);
+        // Passada curta demais após o aquecimento: usa tudo, sem inventar.
+        var curta = GpuBenchStatistics.Summarize(
+            Enumerable.Repeat(10.0, 50).ToList(), warmupMs: 2000);
+        Assert.Equal(50, curta.Frames);
+        Assert.Equal(100, curta.AvgFps, precision: 6);
     }
 
     [Fact]
