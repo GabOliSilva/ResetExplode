@@ -107,4 +107,25 @@ public sealed class AppLogTests
         Assert.Contains("falha ao salvar", line);
         Assert.Contains("IOException", line);
     }
+
+    [Fact]
+    public void FormatLine_RedigeMacUuidIpEmail()
+    {
+        var line = AppLog.FormatLine(When, "WARN", "rede",
+            "falha AA:BB:CC:DD:EE:FF 123e4567-e89b-12d3-a456-426614174000 " +
+            "192.168.0.10 pessoa@exemplo.com", null);
+        Assert.DoesNotContain("AA:BB", line);
+        Assert.DoesNotContain("123e4567", line);
+        Assert.DoesNotContain("192.168", line);
+        Assert.DoesNotContain("pessoa@exemplo.com", line);
+        Assert.Contains("[omitido]", line);
+    }
+
+    [Fact]
+    public void FormatLine_TetoDeLinha()
+    {
+        var line = AppLog.FormatLine(When, "WARN", "x",
+            new string('a', 100_000), null);
+        Assert.True(line.Length <= AppLog.MaxLineChars + 1);
+    }
 }
