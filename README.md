@@ -1,14 +1,14 @@
-# RESET EXPLODE — v0.17
+﻿# RESET EXPLODE — v0.17
 
 > **Projeto original:** RESET EXPLODE, de Gustavo — [github.com/GustavoReset/ResetExplode](https://github.com/GustavoReset/ResetExplode).
 > Este repositório é um fork de modernização; nenhuma release é publicada automaticamente a partir dele.
 > Não use versões baixadas de lugares desconhecidos: confira a origem e o `SHA256SUMS.txt` da release.
 >
 > **Privilégio:** o app abre **sem** administrador (`asInvoker`) e só pede elevação, com confirmação,
-> nas ações que realmente precisam (por exemplo, drivers seriais e alguns ajustes do Windows).
+> nas ações que realmente precisam (por exemplo, sensores completos da CPU, drivers seriais e alguns ajustes do Windows).
 > Nenhuma ação administrativa é executada automaticamente ao reabrir elevado: você repete a ação.
 >
-> **Contribuições:** este projeto não aceita pull requests. Fique à vontade para fazer um *fork* e modificar a sua própria cópia
+> **Contribuições:** este projeto não aceita pull requests (os únicos são os automáticos do Dependabot); relate problemas pelas issues deste repositório. Fique à vontade para fazer um *fork* e modificar a sua própria cópia
 > (licença [MIT](LICENSE): mantenha o aviso de copyright).
 
 ## Novidades da v0.17
@@ -164,7 +164,7 @@ App WPF (.NET 8) com:
 ## Requisitos
 Para **usar** o pacote publicado (`.exe` único, .NET embutido):
 - Windows 10/11 (x64; o pacote x86 é experimental e pode não ter sensores de CPU, ray tracing nem iluminação Corsair).
-- Driver **PawnIO** para temperatura/consumo da CPU: o botão **CORRIGIR** do aviso de sensores instala com um clique (com confirmação); manualmente, `winget install namazso.PawnIO`.
+- Driver **PawnIO** para temperatura/consumo da CPU: o botão **CORRIGIR** do aviso de sensores faz a ação do caso (reabrir como administrador, ou instalar o PawnIO com confirmação e fechar/abrir o programa); manualmente, `winget install namazso.PawnIO`.
   A LibreHardwareMonitorLib 0.9.6+ usa o PawnIO no lugar do antigo WinRing0, que o Windows Defender bloqueia.
 - O binário não tem assinatura digital paga, então o SmartScreen pode avisar na primeira abertura.
   Antes de abrir, confira o hash no PowerShell e compare com o `SHA256SUMS.txt` da release
@@ -196,9 +196,10 @@ e anexa `sbom.spdx.json` (inventário SPDX de pacotes, runtime .NET e drivers em
 licença e fornecedor quando conhecidos — drivers entram como `NOASSERTION`) com atestação de
 proveniência do GitHub Actions, verificável com `gh attestation verify <arquivo> --repo GabOliSilva/ResetExplode`.
 Confira sempre o hash do arquivo baixado contra o `SHA256SUMS.txt` da mesma release.
-Ritual de quem publica: primeiro dispare o workflow no modo `simular` (exercita build,
-pacotes, SBOM e o job de release sem publicar nada); para publicar de verdade, o disparo
-pede a confirmação digitada `PUBLICAR`. Disparar da `main` atualiza a release `latest`;
+Ritual de quem publica: primeiro dispare o workflow no modo `simular` (confirmação
+digitada `SIMULAR`; exercita build, pacotes, SBOM e o job de release sem publicar
+nada); para publicar de verdade, o disparo pede a confirmação digitada `PUBLICAR`.
+Os dois modos só rodam a partir da `main` ou de uma tag da versão. Disparar da `main` atualiza a release `latest`;
 disparar de uma tag de versão (ex.: `v0.17`) cria a release fixa daquela versão.
 
 ## Download
@@ -207,7 +208,8 @@ Este fork **ainda não publicou uma release**: a primeira publicação é manual
 e depende de decisão do mantenedor do fork. Quando sair, ficará na
 [página de releases do fork](https://github.com/GabOliSilva/ResetExplode/releases),
 com `SHA256SUMS.txt` e SBOM para conferir o download. A release `latest`
-acompanha a `main`; a release da tag (ex.: `v0.17`) é o arquivo histórico
+é atualizada quando o workflow é disparado manualmente a partir da `main`
+(não acompanha cada commit sozinha); a release da tag (ex.: `v0.17`) é o arquivo histórico
 daquela versão — confira sempre o hash contra o `SHA256SUMS.txt` da mesma
 release que você baixou.
 
@@ -239,13 +241,16 @@ release que você baixou.
 - ✔ Histórico exportável e importável por merge validado, sem duplicar nem aceitar evento futuro
 - ✔ Antes/depois completo no histórico e no relatório, com direção de rede/disco/jogo
 - ✔ Preferências transferíveis por arquivo manual, sem segredos, backups ou caminhos
-- ✔ Alertas de temperatura sustentada, saúde de disco e bateria (carga baixa/desgaste, com interruptores)
+- ✔ Alertas de temperatura sustentada, saúde de disco, bateria (carga baixa/desgaste) e recurso (RAM/disco quase cheio), com interruptores
+- ✔ Diagnóstico guiado de desligamentos/travamentos (indícios do registro do Windows, sem causa afirmada)
+- ✔ Gravação de sessão de sensores com marcadores e CSV, tendência de saúde e `--resumo-historico` sem janela
+- ✔ Comparação com o relatório JSON de outro PC, sem mesclar no histórico
 - ✔ Testes automatizados e CI; relatório em HTML/JSON/CSV sem nome da máquina
-- ✔ Acessibilidade: anúncios de início/marcos/desfecho, progresso consultável e foco preservado
+- ✔ Acessibilidade: anúncios de início/marcos/desfecho, progresso consultável, foco preservado, alto contraste do Windows, movimento reduzido e busca de páginas com Ctrl+K
 - ✔ Distribuição verificável: hashes, SBOM com licenças e atestação, publicação só manual
 
 ## Próximas ideias
-- Comparação de benchmarks entre PCs (exportação/importação manual) e mais gráficos no relatório
+- Comparação de benchmarks brutos entre PCs (a comparação com relatório JSON já existe) e mais gráficos no relatório
 - Leitura direta de SPD / Super I/O
 - RESET INTEGRAÇÃO: perfis salvos, efeitos por jogo, SDKs nativos da MSI/ASUS/Gigabyte se forem liberados
 - Distribuição portátil cada vez mais verificável por hash e proveniência gratuita (sem assinatura paga)
