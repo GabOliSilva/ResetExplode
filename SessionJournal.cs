@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 
 namespace ResetExplode;
 
@@ -36,7 +36,7 @@ internal static class SessionJournal
             Cell(sample.CpuPower), Cell(sample.GpuPower));
 
     internal static string MarkerLine(SessionMarker marker) =>
-        $"marcador;{Instant(marker.At)};{SensorSessionRecorder.SanitizeLabel(marker.Label)}";
+        $"marcador;{Instant(marker.At)};{SessionMarkerKinds.Encode(marker)}";
 
     internal static string StopLine(DateTimeOffset at) => $"parada;{Instant(at)}";
 
@@ -74,10 +74,13 @@ internal static class SessionJournal
                     case "marcador" when parts.Length >= 3 &&
                         ParseInstant(parts[1]) is { } markerAt &&
                         markers.Count < SensorSessionRecorder.MaxMarkers:
-                        markers.Add(new SessionMarker(markerAt,
-                            SensorSessionRecorder.SanitizeLabel(
-                                string.Join(";", parts.Skip(2)))));
+                    {
+                        (SessionMarkerKind kind, string label) =
+                            SessionMarkerKinds.Decode(
+                                string.Join(";", parts.Skip(2)));
+                        markers.Add(new SessionMarker(markerAt, label, kind));
                         break;
+                    }
                     case "parada" when parts.Length == 2 && ParseInstant(parts[1]) != null:
                         stopped = true;
                         break;

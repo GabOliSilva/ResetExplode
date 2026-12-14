@@ -10,8 +10,82 @@ internal sealed record SensorSample(
     double? CpuLoad, double? GpuLoad,
     double? CpuPower, double? GpuPower);
 
+/// <summary>
+/// Tipo do marcador manual: o que a pessoa viu/ouviu no instante, para
+/// correlacionar com as amostras sem depender de texto livre. Lista
+/// fechada; marcador antigo sem tipo é <see cref="Geral"/>.
+/// </summary>
+internal enum SessionMarkerKind
+{
+    Geral = 0,
+    InicioCarga,
+    Travamento,
+    TelaApagou,
+    CliqueBarulho,
+}
+
 /// <summary>Marcador manual durante a gravação (ex.: "começou a travar").</summary>
-internal sealed record SessionMarker(DateTimeOffset At, string Label);
+internal sealed record SessionMarker(
+    DateTimeOffset At, string Label,
+    SessionMarkerKind Kind = SessionMarkerKind.Geral);
+
+/// <summary>
+/// Codec do tipo do marcador no rótulo gravado (CSV e diário): prefixo
+/// "[travamento] " antes do texto. Arquivo antigo sem prefixo continua
+/// legível como marcador geral, e token desconhecido não é inventado:
+/// vira texto comum de marcador geral.
+/// </summary>
+internal static class SessionMarkerKinds
+{
+    internal static string Token(SessionMarkerKind kind) => kind switch
+    {
+        SessionMarkerKind.InicioCarga => "inicio-carga",
+        SessionMarkerKind.Travamento => "travamento",
+        SessionMarkerKind.TelaApagou => "tela-apagou",
+        SessionMarkerKind.CliqueBarulho => "clique-barulho",
+        _ => "geral",
+    };
+
+    internal static string Display(SessionMarkerKind kind) => kind switch
+    {
+        SessionMarkerKind.InicioCarga => "Início de carga",
+        SessionMarkerKind.Travamento => "Travamento",
+        SessionMarkerKind.TelaApagou => "Tela apagou",
+        SessionMarkerKind.CliqueBarulho => "Clique/barulho",
+        _ => "Marcador",
+    };
+
+    internal static SessionMarkerKind Normalize(SessionMarkerKind kind) =>
+        Enum.IsDefined(kind) ? kind : SessionMarkerKind.Geral;
+
+    /// <summary>Rótulo gravado: prefixo do tipo + texto saneado.</summary>
+    internal static string Encode(SessionMarker marker)
+    {
+        string label = SensorSessionRecorder.SanitizeLabel(marker.Label);
+        SessionMarkerKind kind = Normalize(marker.Kind);
+        return kind == SessionMarkerKind.Geral
+            ? label
+            : $"[{Token(kind)}] {label}";
+    }
+
+    /// <summary>Lê o rótulo gravado; sem prefixo conhecido, marcador geral.</summary>
+    internal static (SessionMarkerKind Kind, string Label) Decode(string? stored)
+    {
+        string text = (stored ?? "").Trim();
+        foreach (SessionMarkerKind kind in Enum.GetValues<SessionMarkerKind>())
+        {
+            if (kind == SessionMarkerKind.Geral) continue;
+            string prefix = $"[{Token(kind)}]";
+            if (!text.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                continue;
+            string rest = text[prefix.Length..].Trim();
+            return (kind, SensorSessionRecorder.SanitizeLabel(
+                rest.Length > 0 ? rest : Display(kind)));
+        }
+        return (SessionMarkerKind.Geral,
+            SensorSessionRecorder.SanitizeLabel(text));
+    }
+}
 
 /// <summary>Resumo de uma métrica da sessão (mínimo/média/máximo).</summary>
 internal sealed record MetricSummary(double Min, double Average, double Max, int Count);
@@ -80,10 +154,15 @@ internal sealed class SensorSessionRecorder
     }
 
     /// <summary>Marcador com rótulo saneado; false fora de gravação ou no limite.</summary>
-    internal bool Mark(string? label, DateTimeOffset now)
+    internal bool Mark(string? label, DateTimeOffset now,
+        SessionMarkerKind kind = SessionMarkerKind.Geral)
     {
         if (!IsRecording || _markers.Count >= MaxMarkers) return false;
-        _markers.Add(new SessionMarker(now, SanitizeLabel(label)));
+        kind = SessionMarkerKinds.Normalize(kind);
+        string clean = SanitizeLabel(label);
+        if (clean == "Marcador" && kind != SessionMarkerKind.Geral)
+            clean = SessionMarkerKinds.Display(kind);
+        _markers.Add(new SessionMarker(now, clean, kind));
         return true;
     }
 
@@ -95,7 +174,11 @@ internal sealed class SensorSessionRecorder
         _samples.Clear();
         _markers.Clear();
         _samples.AddRange(samples.Take(MaxSamples));
-        _markers.AddRange(markers.Take(MaxMarkers));
+        _markers.AddRange(markers.Take(MaxMarkers).Select(m => m with
+        {
+            Label = SanitizeLabel(m.Label),
+            Kind = SessionMarkerKinds.Normalize(m.Kind),
+        }));
         StartedAt = startedAt ?? (_samples.Count > 0 ? _samples[0].At : null);
         IsRecording = false;
     }
@@ -175,5 +258,5 @@ internal sealed class SensorSessionRecorder
         Cell(s.CpuLoad), Cell(s.GpuLoad), Cell(s.CpuPower), Cell(s.GpuPower), "");
 
     private static string MarkerRow(SessionMarker m) => string.Join(";",
-        Instant(m.At), "", "", "", "", "", "", CsvCell.Neutralize(m.Label));
+        Instant(m.At), "", "", "", "", "", "", CsvCell.Neutralize(SessionMarkerKinds.Encode(m)));
 }

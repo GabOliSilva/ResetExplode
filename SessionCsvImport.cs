@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 
 namespace ResetExplode;
 
@@ -49,7 +49,7 @@ internal static class SessionCsvImport
                 ignored++;
                 continue;
             }
-            string label = SensorSessionRecorder.SanitizeLabel(
+            (SessionMarkerKind kind, string label) = SessionMarkerKinds.Decode(
                 parts[7].Trim().TrimStart('\''));
             bool hasReading = parts.Skip(1).Take(6).Any(p => p.Trim().Length > 0);
             if (hasReading && samples.Count < SensorSessionRecorder.MaxSamples)
@@ -62,7 +62,7 @@ internal static class SessionCsvImport
             else if (parts[7].Trim().Length > 0 &&
                      markers.Count < SensorSessionRecorder.MaxMarkers)
             {
-                markers.Add(new SessionMarker(at, label));
+                markers.Add(new SessionMarker(at, label, kind));
             }
             else
             {
