@@ -675,6 +675,7 @@
                             <Button Style="{StaticResource PrimaryButton}" Content="ATUALIZAR" AutomationProperties.Name="ATUALIZAR histórico e recomendações" Padding="16,8" Margin="0,0,8,8" Click="BtnHistoryRefresh_Click"/>
                             <Button Style="{StaticResource OutlineButton}" Content="EXPORTAR" AutomationProperties.Name="EXPORTAR histórico em JSON" Padding="16,8" Margin="0,0,8,8" Click="BtnHistoryExport_Click"/>
                             <Button Style="{StaticResource OutlineButton}" Content="IMPORTAR" AutomationProperties.Name="IMPORTAR histórico de arquivo JSON validado" Padding="16,8" Margin="0,0,8,8" Click="BtnHistoryImport_Click"/>
+                            <Button Style="{StaticResource OutlineButton}" Content="COMPARAR RELATÓRIO" AutomationProperties.Name="COMPARAR com relatório JSON de outro PC, sem mesclar no histórico" Padding="16,8" Margin="0,0,8,8" Click="BtnReportCompare_Click"/>
                             <Button Style="{StaticResource OutlineButton}" Content="LIMPAR" AutomationProperties.Name="LIMPAR todo o histórico local" Padding="16,8" Margin="0,0,8,8" Click="BtnHistoryClear_Click"/>
                         </WrapPanel>
 
@@ -706,6 +707,27 @@
                         <TextBlock Text="Medição mais recente contra a mediana das anteriores comparáveis, com a direção de cada métrica."
                                    Foreground="{DynamicResource Muted}" FontSize="12.5" TextWrapping="Wrap" Margin="0,0,0,12"/>
                         <ItemsControl x:Name="ComparisonList" AutomationProperties.Name="Comparações do histórico" Margin="0,0,0,20">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource CardBorder}" Margin="0,0,0,10" Padding="18">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Direction}" Foreground="{DynamicResource Muted}"
+                                                       FontSize="10.5" FontWeight="Bold"/>
+                                            <TextBlock Text="{Binding Title}" Foreground="{DynamicResource Fg}"
+                                                       FontSize="15" FontWeight="SemiBold" Margin="0,4,0,4"/>
+                                            <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Muted}"
+                                                       FontSize="12.5" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <TextBlock Text="COMPARAÇÃO COM OUTRO PC" Style="{StaticResource Label}"/>
+                        <TextBlock x:Name="ReportCompareSummary" Foreground="{DynamicResource Muted}" FontSize="12.5" TextWrapping="Wrap" Margin="0,0,0,12"
+                                   AutomationProperties.LiveSetting="Polite"
+                                   Text="Use COMPARAR RELATÓRIO para abrir o relatório JSON de outro PC (ou de antes de um upgrade) e comparar as métricas lado a lado, sem mesclar nada no seu histórico."/>
+                        <ItemsControl x:Name="ReportCompareList" AutomationProperties.Name="Comparação com relatório de outro PC" Margin="0,0,0,20">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <Border Style="{StaticResource CardBorder}" Margin="0,0,0,10" Padding="18">

@@ -266,4 +266,22 @@ public sealed class HistoryComparisonTests
         var rows = HistoryPresentation.ComparisonRows(all, Inv);
         Assert.Contains(rows, r => r.Direction.Contains("Menor é melhor · melhorou"));
     }
+
+    [Fact]
+    public void LatestByKey_UmaMedicaoJaComparaSemAnterior()
+    {
+        var events = new[]
+        {
+            Bench("score:gpu", 900, 5),
+            Bench("score:gpu", 1000, 0),
+            Bench("rede:internet-ping-ms", 20, 1, "Diagnóstico de rede", "diagnostico"),
+            Bench("score:cpu", 500, 200),
+        };
+        var latest = HistoryComparison.LatestByKey(events, Now);
+        Assert.Equal(2, latest.Count);
+        MetricComparison gpu = latest.Single(c => c.Key == "score:gpu");
+        Assert.Equal(1000, gpu.Current);
+        Assert.Equal(0, gpu.PreviousSamples);
+        Assert.True(latest.Single(c => c.Key == "rede:internet-ping-ms").LowerIsBetter);
+    }
 }
