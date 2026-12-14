@@ -43,6 +43,10 @@ public static class WindowsTweaks
 {
     private const string HighPerformance = "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c";
 
+    private static readonly string[] MouseNames = { "MouseSpeed", "MouseThreshold1", "MouseThreshold2" };
+    private static readonly string[] MouseOff = { "0", "0", "0" };
+    private static readonly string[] MouseOn = { "1", "6", "10" }; // padrão do Windows
+
     public static List<Tweak> All() => new()
     {
         new Tweak
@@ -125,15 +129,15 @@ public static class WindowsTweaks
             Read = () => ReadString(Registry.CurrentUser, @"Control Panel\Mouse", "MouseSpeed") == "0",
             Write = (on, s) =>
             {
-                foreach (var n in new[] { "MouseSpeed", "MouseThreshold1", "MouseThreshold2" })
+                foreach (var n in MouseNames)
                     if (!s.TweakBackup.ContainsKey($"mouse.{n}")) s.TweakBackup[$"mouse.{n}"] = ReadString(Registry.CurrentUser, @"Control Panel\Mouse", n);
-                var v = on ? new[] { "0", "0", "0" } : new[] { "1", "6", "10" }; // padrão do Windows
+                var v = on ? MouseOff : MouseOn;
                 ApplyMouse(v);
             },
             Restore = s =>
             {
                 if (!s.TweakBackup.ContainsKey("mouse.MouseSpeed")) return;
-                ApplyMouse(new[] { "MouseSpeed", "MouseThreshold1", "MouseThreshold2" }
+                ApplyMouse(MouseNames
                     .Select(n => s.TweakBackup.GetValueOrDefault($"mouse.{n}") ?? "0").ToArray());
             },
         },

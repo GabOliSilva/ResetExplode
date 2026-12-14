@@ -194,8 +194,11 @@ public static class UsbCleaner
 
     private static string InstanceId(IntPtr set, ref SP_DEVINFO_DATA data)
     {
-        var sb = new StringBuilder(512);
-        return SetupDiGetDeviceInstanceIdW(set, ref data, sb, sb.Capacity, out _) ? sb.ToString() : "";
+        var buffer = new char[512];
+        if (!SetupDiGetDeviceInstanceIdW(set, ref data, buffer, buffer.Length, out _))
+            return "";
+        int end = Array.IndexOf(buffer, '\0');
+        return new string(buffer, 0, end < 0 ? buffer.Length : end);
     }
 
     private static string? RegString(IntPtr set, ref SP_DEVINFO_DATA data, uint prop)
@@ -229,7 +232,7 @@ public static class UsbCleaner
     [DllImport("setupapi.dll", SetLastError = true)]
     private static extern bool SetupDiEnumDeviceInfo(IntPtr set, uint index, ref SP_DEVINFO_DATA data);
     [DllImport("setupapi.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-    private static extern bool SetupDiGetDeviceInstanceIdW(IntPtr set, ref SP_DEVINFO_DATA data, StringBuilder id, int size, out int required);
+    private static extern bool SetupDiGetDeviceInstanceIdW(IntPtr set, ref SP_DEVINFO_DATA data, char[] id, int size, out int required);
     [DllImport("setupapi.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern bool SetupDiGetDeviceRegistryPropertyW(IntPtr set, ref SP_DEVINFO_DATA data, uint prop, out uint regType,
                                                                  byte[] buffer, uint size, out uint required);

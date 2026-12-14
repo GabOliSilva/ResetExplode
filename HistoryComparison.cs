@@ -55,10 +55,11 @@ public static class HistoryComparison
             foreach ((string key, double value) in e.Metrics)
             {
                 // "Multi" e "multi" no mesmo evento são uma medição só.
-                if (!seenInEvent.Add((key ?? "").Trim())) continue;
-                if (!IsPerformanceKey(key) || !double.IsFinite(value) || value <= 0) continue;
-                if (!byKey.TryGetValue(key, out var list))
-                    byKey[key] = list = new List<(HistoryEvent, double)>();
+                string metricKey = (key ?? "").Trim();
+                if (!seenInEvent.Add(metricKey)) continue;
+                if (!IsPerformanceKey(metricKey) || !double.IsFinite(value) || value <= 0) continue;
+                if (!byKey.TryGetValue(metricKey, out var list))
+                    byKey[metricKey] = list = new List<(HistoryEvent, double)>();
                 list.Add((e, value));
             }
         }
@@ -168,10 +169,11 @@ public static class HistoryComparison
             var seenInEvent = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach ((string key, double value) in e.Metrics)
             {
-                if (!seenInEvent.Add((key ?? "").Trim())) continue;
-                if (!include(key) || !double.IsFinite(value) || value <= 0) continue;
-                if (!byKey.TryGetValue(key, out var list))
-                    byKey[key] = list = new List<(HistoryEvent, double)>();
+                string metricKey = (key ?? "").Trim();
+                if (!seenInEvent.Add(metricKey)) continue;
+                if (!include(metricKey) || !double.IsFinite(value) || value <= 0) continue;
+                if (!byKey.TryGetValue(metricKey, out var list))
+                    byKey[metricKey] = list = new List<(HistoryEvent, double)>();
                 list.Add((e, value));
             }
         }

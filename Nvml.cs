@@ -27,8 +27,8 @@ internal static class Nvml
     [DllImport(Dll, EntryPoint = "nvmlDeviceGetCount_v2")] private static extern int nvmlDeviceGetCount(out uint count);
     [DllImport(Dll, EntryPoint = "nvmlDeviceGetHandleByIndex_v2")] private static extern int nvmlDeviceGetHandleByIndex(uint index, out IntPtr device);
     [DllImport(Dll, EntryPoint = "nvmlDeviceGetPciInfo_v3")] private static extern int nvmlDeviceGetPciInfo(IntPtr device, out PciInfo pci);
-    [DllImport(Dll, CharSet = CharSet.Ansi)] private static extern int nvmlDeviceGetVbiosVersion(IntPtr device, StringBuilder version, uint length);
-    [DllImport(Dll, CharSet = CharSet.Ansi)] private static extern int nvmlSystemGetDriverVersion(StringBuilder version, uint length);
+    [DllImport(Dll, CharSet = CharSet.Ansi)] private static extern int nvmlDeviceGetVbiosVersion(IntPtr device, byte[] version, uint length);
+    [DllImport(Dll, CharSet = CharSet.Ansi)] private static extern int nvmlSystemGetDriverVersion(byte[] version, uint length);
     [DllImport(Dll, EntryPoint = "nvmlSystemGetCudaDriverVersion_v2")] private static extern int nvmlSystemGetCudaDriverVersion(out int version);
     [DllImport(Dll)] private static extern int nvmlDeviceGetMemoryInfo(IntPtr device, out Memory memory);
     [DllImport(Dll)] private static extern int nvmlDeviceGetBAR1MemoryInfo(IntPtr device, out Memory bar1);
@@ -99,8 +99,15 @@ internal static class Nvml
 
     public static string? DriverVersion()
     {
-        var sb = new StringBuilder(96);
-        return Call(() => nvmlSystemGetDriverVersion(sb, (uint)sb.Capacity)) ? sb.ToString() : null;
+        var buffer = new byte[96];
+        return Call(() => nvmlSystemGetDriverVersion(buffer, (uint)buffer.Length))
+            ? AnsiText(buffer) : null;
+    }
+
+    private static string AnsiText(byte[] buffer)
+    {
+        int end = Array.IndexOf(buffer, (byte)0);
+        return Encoding.ASCII.GetString(buffer, 0, end < 0 ? buffer.Length : end);
     }
 
     public static string? CudaVersion()
@@ -111,8 +118,9 @@ internal static class Nvml
 
     public static string? Vbios(IntPtr h)
     {
-        var sb = new StringBuilder(64);
-        return Call(() => nvmlDeviceGetVbiosVersion(h, sb, (uint)sb.Capacity)) ? sb.ToString() : null;
+        var buffer = new byte[64];
+        return Call(() => nvmlDeviceGetVbiosVersion(h, buffer, (uint)buffer.Length))
+            ? AnsiText(buffer) : null;
     }
 
     public static Memory? MemoryInfo(IntPtr h) { Memory m = default; return Call(() => nvmlDeviceGetMemoryInfo(h, out m)) ? m : null; }

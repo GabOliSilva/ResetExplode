@@ -181,16 +181,16 @@ public sealed class GpuRtBench
         b.End();
     }
 
-    internal static void Torus(MeshBuilder b, int seg, int side, float R, float r)
+    internal static void Torus(MeshBuilder b, int seg, int side, float majorRadius, float minorRadius)
     {
         b.Begin();
         for (int i = 0; i <= seg; i++)
             for (int j = 0; j <= side; j++)
             {
                 float u = 2 * MathF.PI * i / seg, v = 2 * MathF.PI * j / side;
-                var c = new Vector3(MathF.Cos(u) * R, 0, MathF.Sin(u) * R);
+                var c = new Vector3(MathF.Cos(u) * majorRadius, 0, MathF.Sin(u) * majorRadius);
                 var n = new Vector3(MathF.Cos(u) * MathF.Cos(v), MathF.Sin(v), MathF.Sin(u) * MathF.Cos(v));
-                b.Add(c + n * r, n);
+                b.Add(c + n * minorRadius, n);
             }
         for (int i = 0; i < seg; i++)
             for (int j = 0; j < side; j++)

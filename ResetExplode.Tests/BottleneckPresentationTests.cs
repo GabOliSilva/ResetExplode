@@ -76,8 +76,8 @@ public sealed class BottleneckPresentationTests
         Assert.False(SearchFilter.SensorMatches(null, "cpu", "Temperaturas", "GPU Core", "RTX"));
         // Acento não casa sem acento (ordinal), campo nulo não quebra.
         Assert.False(SearchFilter.TextMatches("nucleo", "Núcleo 3"));
-        Assert.False(SearchFilter.TextMatches("gpu", null, null));
-        Assert.True(SearchFilter.TextMatches("", null));
+        Assert.False(SearchFilter.TextMatches("gpu", null!, null!));
+        Assert.True(SearchFilter.TextMatches("", null!));
     }
 
     [Fact]
