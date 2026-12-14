@@ -89,6 +89,8 @@ public partial class MainWindow
     private void Theme_Click(object sender, RoutedEventArgs e)
     {
         ThemeManager.Apply(!ThemeManager.IsLight);
+        if (ThemeManager.IsHighContrast)
+            AnnounceTerminal("O tema segue o alto contraste do Windows; a preferência fica salva para quando ele sair.");
         _settings.LightTheme = ThemeManager.IsLight;
         try { _settings.Save(); } catch (Exception ex) { AppLog.Warn("config", "Falha ao salvar a preferência de tema.", ex); }
         UpdateThemeButton();
@@ -99,9 +101,9 @@ public partial class MainWindow
     {
         bool light = ThemeManager.IsLight;
         BtnTheme.Content = EnergyNetPresentation.ThemeIcon(light);
-        BtnTheme.ToolTip = EnergyNetPresentation.ThemeTooltip(light);
+        BtnTheme.ToolTip = EnergyNetPresentation.ThemeTooltip(light, ThemeManager.IsHighContrast);
         System.Windows.Automation.AutomationProperties.SetName(
-            BtnTheme, EnergyNetPresentation.ThemeAccessibleName(light));
+            BtnTheme, EnergyNetPresentation.ThemeAccessibleName(light, ThemeManager.IsHighContrast));
         TitleLogo.Source = new System.Windows.Media.Imaging.BitmapImage(
             new Uri(EnergyNetPresentation.ThemeLogoUri(light)));
     }
