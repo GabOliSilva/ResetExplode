@@ -16,7 +16,7 @@ public partial class MainWindow
     {
         if (_diagnosisRunning) return;
         _diagnosisRunning = true;
-        BtnGuidedDiagnosis.IsEnabled = false;
+        DisableKeepingFocus(BtnGuidedDiagnosis);
         GuidedDiagnosisSummary.Text = "Lendo o registro do Windows…";
         AnnounceImmediate(GuidedDiagnosisSummary.Text);
         try
@@ -43,7 +43,7 @@ public partial class MainWindow
         finally
         {
             _diagnosisRunning = false;
-            BtnGuidedDiagnosis.IsEnabled = true;
+            EnableRestoringFocus(BtnGuidedDiagnosis);
         }
     }
     private bool _ocRunning;
