@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -93,6 +93,7 @@ public partial class MainWindow : Window
 
     private readonly AdminAction? _pendingAdminAction;
     private bool _tickFalhou;
+    private bool _sensorRefreshFailed;
 
     public MainWindow(AdminAction? pendingAdminAction = null,
         (string Version, string Nonce)? updatedNotice = null,
@@ -148,9 +149,10 @@ public partial class MainWindow : Window
             // Durante a cena de GPU as leituras de sensores (NVML/driver) ficam pausadas: cada consulta trava o driver
             // por um instante e aparecia como engasgo no 1% low do benchmark.
             if (_gpuBenchActive) return;
-            try { _monitor.Refresh(); }
+            try { _monitor.Refresh(); _sensorRefreshFailed = false; }
             catch (Exception ex)
             {
+                _sensorRefreshFailed = true;
                 // Supervisão do stress não pode depender da leitura:
                 // se Refresh falhar sempre, a parada térmica/duração
                 // precisa continuar rodando com a última leitura.
@@ -2074,6 +2076,12 @@ public partial class MainWindow : Window
     private void StartStress()
     {
         StressHint.Text = "";
+        if (BenchGuardRules.StressStartBlocked(AnyBenchRunning, _ocRunning, _netRunning))
+        {
+            StressHint.Text = "Termine o outro teste antes.";
+            AnnounceImmediate(StressHint.Text);
+            return;
+        }
         bool cpu = ChkCpu.IsChecked == true, ram = ChkRam.IsChecked == true, gpu = ChkGpu.IsChecked == true;
         if (!cpu && !ram && !gpu) { StressHint.Text = "Ative CPU, RAM ou GPU."; AnnounceImmediate(StressHint.Text); return; }
 
@@ -2271,12 +2279,16 @@ public partial class MainWindow : Window
             }
             // Só conta ausência de sensor que existia no início; quem
             // começou sem sensor confirmou o aviso explicitamente.
-            _stressCpuMissingTicks = _stressCpuSensorSeen && temp == null
+            // Leitura velha (atualização falhou) conta como ausência:
+            // sem isso, sensor congelado abaixo do limite nunca aborta.
+            float? cpuTemp = StressRules.EffectiveTemp(temp, _sensorRefreshFailed);
+            float? gpuTemp = StressRules.EffectiveTemp(gTemp, _sensorRefreshFailed);
+            _stressCpuMissingTicks = _stressCpuSensorSeen && cpuTemp == null
                 ? _stressCpuMissingTicks + 1 : 0;
-            _stressGpuMissingTicks = _stressGpuSensorSeen && gTemp == null
+            _stressGpuMissingTicks = _stressGpuSensorSeen && gpuTemp == null
                 ? _stressGpuMissingTicks + 1 : 0;
-            if (temp != null) _stressCpuSensorSeen = true;
-            if (gTemp != null) _stressGpuSensorSeen = true;
+            if (cpuTemp != null) _stressCpuSensorSeen = true;
+            if (gpuTemp != null) _stressGpuSensorSeen = true;
 
             if (_stressStopPendingReason != null)
             {
@@ -2284,8 +2296,8 @@ public partial class MainWindow : Window
             }
             else
             {
-                string? stop = StressRules.StopReason(_stress.Running, temp, _tempLimit,
-                                                      _gpuBurnOn, gTemp, _gpuTempLimit,
+                string? stop = StressRules.StopReason(_stress.Running, cpuTemp, _tempLimit,
+                                                      _gpuBurnOn, gpuTemp, _gpuTempLimit,
                                                       _stress.MemoryErrors, _burn.Running, _burn.Error,
                                                       _stressDuration, elapsed,
                                                       _stressCpuMissingTicks,
