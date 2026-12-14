@@ -32,9 +32,9 @@ internal static class SimView
 
     /// <summary>Status enquanto simula, com o progresso em percentual.</summary>
     internal static string RunningText(double progress, CultureInfo culture) =>
-        $"Simulando · {progress.ToString("P0", culture)}";
+        $"Simulando · {FiniteText.Progress(progress).ToString("P0", culture)}";
 
     /// <summary>FPS atual da simulação (vazio antes da primeira medição).</summary>
     internal static string FpsText(double fps, CultureInfo culture) =>
-        fps > 0 ? $"{fps.ToString("0", culture)} FPS" : "";
+        double.IsFinite(fps) && fps > 0 ? $"{fps.ToString("0", culture)} FPS" : "";
 }
