@@ -1,29 +1,31 @@
 ﻿# Recomeço — fundação profissional
 
-> **Estado atual (2026-12-13):** entregas até o PR #289 integradas com CI
-> verde; sem release publicada. Produto/integrações maiores (PRs
-> #275–#289): preferências transferíveis por allowlist sem segredos nem
-> caminhos; Authenticode único e DLL Corsair verificada antes de carregar;
-> HttpClient único sem vazar chave em redirect e tetos em respostas
-> remotas; histórico de rede estruturado sem endereços locais, benchmark
-> de disco por unidade, sessão de jogo persistida com CSV, importação do
-> histórico por merge validado e antes/depois completo na tela e no
-> relatório; fundação visual aprovada (vidro opaco em camadas, acento
-> acessível, brilho radial contido, tipografia) e busca de páginas com
-> Ctrl+K; runner único de processos externos, tetos de leitura local,
-> localconfig da Steam atômico, Razer Chroma só loopback com coalescing
-> e analyzers Recommended como warning com catraca.
+> **Estado atual (2026-12-13):** entregas até o PR #303 integradas com CI
+> verde; sem release publicada. Ciclo de vida 01–05 (PRs #291–#295): falha
+> de benchmark não vira sucesso no histórico, verificação de estabilidade
+> não prende a interface, fechar a janela cancela todas as tarefas, CTS
+> descartado ao terminar, monitores de sensores/frames sem corrida no
+> descarte e parada de stress respeitando o timeout das threads.
+> Acessibilidade 23–26 (PRs #296, #297, #302, #303): aviso respeita
+> movimento reduzido, checklist de saúde com palavra de estado, seleção
+> legível nos dois modos e alto contraste do Windows mandando na paleta
+> (reaplica ao alternar com o app aberto). Qualidade (PRs #298–#299):
+> catraca de analyzers lotes A/B como erro e fim do ruído CA1707/CA1861
+> nos testes, JSON cacheado. Distribuição/Produto (PRs #300–#301):
+> confirmação de publicação exata e documentação alinhada ao código.
 > **Pendências:** checks secundários no PC de Gabriel (histórico/
 > recomendações, relatório anonimizado, OC travado, overlay, Narrador/
-> teclado/foco, DPI, publicar.bat local e os fluxos novos deste lote),
-> consentimento de escrita no Linear, configurações de segurança do
-> repositório, termos de redistribuição dos drivers embutidos, destino
-> do .NET 8 e a primeira publicação manual (decisão dele, inclusive
-> número/texto da primeira release do fork e ritual latest x tag).
-> **Próxima frente:** promover famílias de analyzers a erro a partir do
-> inventário, status/checklist semântico e alto contraste/movimento
-> reduzido na interface, ciclo de vida de monitores/CTS e revisão final
-> pré-publicação, sempre verificando branches, PRs, CI e tarefas.
+> teclado/foco, DPI, publicar.bat local, temas de alto contraste e
+> movimento reduzido), consentimento de escrita no Linear, configurações
+> de segurança do repositório, termos de redistribuição dos drivers
+> embutidos, destino do .NET 8 e a primeira publicação manual (decisão
+> dele, inclusive número/texto da primeira release do fork e ritual
+> latest x tag).
+> **Próxima frente:** foco/nomes restantes e superfícies fixas
+> (overlay/toast em alto contraste), SBOM por conjunto exato, smoke de
+> publish no CI, notas da primeira release do fork prontas para a decisão
+> e revisão final pré-publicação, sempre verificando branches, PRs, CI e
+> tarefas.
 
 Base limpa: main do fork, sem reaproveitar branches ou decisões anteriores.
 Regras do proprietário: executar autonomamente, parar só quando pertinente e
