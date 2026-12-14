@@ -119,7 +119,7 @@ public sealed class AccessibilityTests
         foreach (XElement button in main.Descendants(Xaml + "Button")
                      .Where(e => (string?)e.Attribute("Content") is
                          "INICIAR" or "ATUALIZAR" or "VERIFICAR" or "APLICAR"
-                         or "PROCURAR" or "INSTALAR TODOS"))
+                         or "PROCURAR" or "INSTALAR TODOS" or "JOGAR"))
         {
             string? name = AccessibleName(button);
             Assert.False(string.IsNullOrWhiteSpace(name), button.ToString());
@@ -362,6 +362,12 @@ public sealed class AccessibilityTests
             File.ReadAllText(Path.Combine(raiz, "MainWindow.Integ.cs")));
         Assert.Contains("AutomationProperties.SetName(b, $\"Adicionar {label}: {hint}\")",
             File.ReadAllText(Path.Combine(raiz, "MainWindow.Launcher.cs")));
+        // JOGAR/PARAR ACOMPANHAMENTO nomeia o jogo e anuncia o início:
+        // era o único botão iniciar/parar trocando Content na mão.
+        string launcher = File.ReadAllText(Path.Combine(raiz, "MainWindow.Launcher.cs"));
+        Assert.Contains("SetActionState(BtnPlay", launcher);
+        Assert.Contains("PlayName(g.Name, tracking: true)", launcher);
+        Assert.Contains("PlayStartAnnounce(g.Name)", launcher);
         // Chips dinâmicos com o contexto da escolha, como os estáticos.
         string main = File.ReadAllText(Path.Combine(raiz, "MainWindow.xaml.cs"));
         Assert.Contains("(placa de vídeo)", main);
