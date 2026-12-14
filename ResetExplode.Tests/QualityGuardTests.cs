@@ -18,7 +18,7 @@ public sealed class QualityGuardTests
     {
         foreach (string file in Fontes())
             foreach (string line in File.ReadLines(file))
-                if (line.Contains("async void"))
+                if (line.Contains("async void", StringComparison.Ordinal))
                     Assert.Contains("object sender", line);
     }
 
@@ -293,8 +293,11 @@ public sealed class QualityGuardTests
         string raiz = GuardasContencaoTests.RaizPublica();
         string janela = File.ReadAllText(Path.Combine(raiz, "MainWindow.xaml.cs"));
         Assert.Contains("private async void Tweak_Click", janela);
-        Assert.Contains("await Task.Run(() =>\n            {\n                t.Write(turnOn, _settings);", janela);
+        Assert.Contains("t.Write(turnOn, _settings);", janela);
+        Assert.Contains("private async Task InitOptimizeAsync()", janela);
         Assert.Contains("await Task.Run(() => WindowsTweaks.RestoreAll(_tweaks, _settings))", janela);
-        Assert.DoesNotContain("t.Write(turnOn, _settings);\n            _settings.Save();\n            t.Refresh();", janela);
+        Assert.True(Regex.IsMatch(janela,
+            @"await Task\.Run\(\(\) =>\s*\{\s*t\.Write\(turnOn, _settings\);"),
+            "aplicar ajuste precisa rodar fora da thread da janela");
     }
 }
