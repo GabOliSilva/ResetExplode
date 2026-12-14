@@ -320,6 +320,106 @@ public partial class MainWindow
         if (!_settings.ResourceAlertsEnabled) _resourceAlerts.Reset();
     }
 
+    // ---------------- gravação de sessão de sensores ----------------
+
+    private void BtnSessionStart_Click(object sender, RoutedEventArgs e)
+    {
+        _session.Start(DateTimeOffset.Now);
+        UpdateSessionButtons();
+        SessionStatus.Text = "Gravando sessão de sensores… use MARCADOR quando algo acontecer.";
+        AnnounceTerminal(SessionStatus.Text);
+    }
+
+    private void BtnSessionMark_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_session.Mark("Marcador " + (_session.Markers.Count + 1), DateTimeOffset.Now))
+        {
+            SessionStatus.Text = "Limite de marcadores atingido nesta sessão.";
+            return;
+        }
+        UpdateSessionStatus();
+    }
+
+    private void BtnSessionStop_Click(object sender, RoutedEventArgs e)
+    {
+        SessionSummary summary = _session.Stop(DateTimeOffset.Now);
+        UpdateSessionButtons();
+        SessionStatus.Text = SensorSessionRecorder.Describe(summary) +
+            " Use EXPORTAR CSV para guardar os dados.";
+        AnnounceTerminal(SessionStatus.Text);
+        var metrics = new Dictionary<string, double>
+        {
+            ["amostras"] = summary.SampleCount,
+            ["marcadores"] = summary.MarkerCount,
+            ["duracaoMin"] = Math.Round(summary.Duration.TotalMinutes, 1),
+        };
+        if (summary.CpuTemperature is { } cpu) metrics["cpuTempMax"] = Math.Round(cpu.Max, 1);
+        if (summary.GpuTemperature is { } gpu) metrics["gpuTempMax"] = Math.Round(gpu.Max, 1);
+        History.RecordSafe("diagnostico", "Sessão de sensores gravada",
+            SensorSessionRecorder.Describe(summary), "info", metrics);
+    }
+
+    private void BtnSessionExport_Click(object sender, RoutedEventArgs e)
+    {
+        if (_session.Samples.Count == 0)
+        {
+            SessionStatus.Text = "Nenhuma amostra para exportar ainda.";
+            return;
+        }
+        var dlg = new Microsoft.Win32.SaveFileDialog
+        {
+            Title = "Exportar sessão de sensores",
+            Filter = "Sessão CSV (*.csv)|*.csv",
+            DefaultExt = ".csv",
+            FileName = "reset-explode-sessao-sensores.csv",
+        };
+        if (dlg.ShowDialog(this) != true) return;
+        try
+        {
+            File.WriteAllText(dlg.FileName, _session.ToCsv());
+            SessionStatus.Text = "Sessão exportada para o arquivo escolhido.";
+            AnnounceTerminal(SessionStatus.Text);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            SessionStatus.Text = "Não foi possível gravar o CSV da sessão: " + ex.Message;
+            AnnounceTerminal(SessionStatus.Text);
+        }
+    }
+
+    /// <summary>Amostra de 1 s da sessão em gravação (chamado pelo tick principal).</summary>
+    private void CollectSessionSample()
+    {
+        if (!_session.IsRecording) return;
+        bool accepted = _session.Add(new SensorSample(
+            DateTimeOffset.Now,
+            _monitor.CpuTemperature, MainGpuTemp(),
+            _monitor.CpuLoad, MainGpuLoad(),
+            _monitor.CpuPower, MainGpuPower()));
+        if (!accepted)
+        {
+            // Encheu as 2 horas: para sozinho e avisa, sem apagar o começo.
+            BtnSessionStop_Click(this, new RoutedEventArgs());
+            return;
+        }
+        if (PageHistory.IsVisible) UpdateSessionStatus();
+    }
+
+    private void UpdateSessionStatus()
+    {
+        if (!_session.IsRecording) return;
+        SessionStatus.Text =
+            $"Gravando… {_session.Samples.Count} amostra(s), {_session.Markers.Count} marcador(es).";
+    }
+
+    private void UpdateSessionButtons()
+    {
+        BtnSessionStart.IsEnabled = !_session.IsRecording;
+        BtnSessionMark.IsEnabled = _session.IsRecording;
+        BtnSessionStop.IsEnabled = _session.IsRecording;
+        BtnSessionExport.IsEnabled = !_session.IsRecording && _session.Samples.Count > 0;
+    }
+
     private void RecommendationAction_Click(object sender, RoutedEventArgs e)
     {
         if ((sender as FrameworkElement)?.Tag is not string page) return;
