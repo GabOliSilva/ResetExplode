@@ -95,11 +95,10 @@ public static class MemoryBench
     /// </summary>
     public static LoadResult MeasureLoading(Action<string, double> progress, CancellationToken ct)
     {
-        string dir = Path.Combine(Path.GetTempPath(), "ResetExplodeBench");
+        string dir = BenchTemp.Create(Path.GetTempPath());
         string drive = Path.GetPathRoot(dir) ?? "";
         try
         {
-            Directory.CreateDirectory(dir);
             string pack = Path.Combine(dir, "mapa.pak");
 
             // 1) Preparação (escrita) — não entra na nota.
@@ -155,7 +154,7 @@ public static class MemoryBench
         }
         finally
         {
-            try { if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true); }
+            try { BenchTemp.DeleteOwn(dir); }
             catch (Exception ex) { AppLog.Warn("memoria", "Não foi possível apagar a pasta de teste do benchmark de memória.", ex); }
         }
     }
