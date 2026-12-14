@@ -14,7 +14,7 @@
                 <TextBlock x:Name="TIcon" Text="&#xE88E;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="17"
                            Foreground="{DynamicResource OverlayBg}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
-            <!-- Sem LiveSetting no contêiner: quem anuncia é a região ao vivo da janela principal. -->
+            <!-- Quem anuncia é a região ao vivo da janela principal. -->
             <StackPanel Grid.Column="1">
                 <TextBlock x:Name="TTitle" Foreground="{DynamicResource OverlayFg}" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13.5"
                            FontWeight="SemiBold" TextWrapping="Wrap"/>
