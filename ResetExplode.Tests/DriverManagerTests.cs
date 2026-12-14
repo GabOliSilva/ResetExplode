@@ -1,4 +1,4 @@
-﻿using Xunit;
+using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -73,6 +73,18 @@ public sealed class DriverManagerTests
         Assert.Contains("amd-radeon-rx-7900-xtx.html", DriverManager.AmdSupportPage("AMD Radeon RX 7900 XTX"));
         Assert.Contains("radeon-rx-7000-series", DriverManager.AmdSupportPage("RX 7600"));
         Assert.Contains("amd-radeon-rx-6800-xt.html", DriverManager.AmdSupportPage("rx 6800 xt"));
+        Assert.Equal(
+            "https://www.amd.com/en/support/downloads/drivers.html/graphics/radeon-600-500-400/radeon-rx-500-series/radeon-rx-570.html",
+            DriverManager.AmdSupportPage("AMD Radeon RX 570"));
+        Assert.Contains("radeon-rx-400-series/radeon-rx-480.html",
+            DriverManager.AmdSupportPage("Radeon RX 480"));
+        Assert.Contains("radeon-rx-vega-series/radeon-rx-vega-64.html",
+            DriverManager.AmdSupportPage("Radeon RX Vega 64"));
+        Assert.Contains("radeon-rx-vega-56.html",
+            DriverManager.AmdSupportPage("Radeon RX Vega 56"));
+        // RX 5700 não pode cair na página legada da RX 570.
+        Assert.Contains("amd-radeon-rx-5700-xt.html",
+            DriverManager.AmdSupportPage("AMD Radeon RX 5700 XT"));
         Assert.Null(DriverManager.AmdSupportPage("RX 12345"));
         Assert.Null(DriverManager.AmdSupportPage("GeForce RTX 4070"));
         Assert.Null(DriverManager.AmdSupportPage(null));
