@@ -24,6 +24,33 @@ public sealed class HistoryStoreTests : IDisposable
     }
 
     [Fact]
+    public void Append_TextoSensivelNaoEntraNemSaiNaExportacao()
+    {
+        var store = new HistoryStore(FilePath);
+        HistoryEvent item = store.Append("sistema", "Falha ao salvar",
+            @"Erro em C:\Users\gabriel\AppData\config.json", "erro",
+            new Dictionary<string, double>
+            {
+                ["score"] = 10,
+                [@"c:\users\gabriel"] = 1,
+                ["aa:bb:cc:dd:ee:ff"] = 2,
+            });
+        Assert.Equal("[omitido por privacidade]", item.Summary);
+        Assert.Single(item.Metrics);
+        string exported = store.ExportJson();
+        Assert.DoesNotContain("gabriel", exported,
+            StringComparison.OrdinalIgnoreCase);
+        // Arquivo editado à mão também é limpo na leitura.
+        var reopened = new HistoryStore(FilePath);
+        Assert.DoesNotContain("gabriel", reopened.ExportJson(),
+            StringComparison.OrdinalIgnoreCase);
+        // Resumo comum continua intacto.
+        HistoryEvent normal = store.Append(
+            "diagnostico", "Sessão gravada", "CPU até 70 °C.", "info");
+        Assert.Equal("CPU até 70 °C.", normal.Summary);
+    }
+
+    [Fact]
     public void Append_RespeitaRetencaoMaxima()
     {
         var store = new HistoryStore(FilePath);
