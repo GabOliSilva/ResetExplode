@@ -259,8 +259,23 @@ internal static class AppUpdateService
         for (int hop = 0; ; hop++)
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, url);
-            using HttpResponseMessage resp = await Http.SendAsync(
-                request, HttpCompletionOption.ResponseHeadersRead, overall.Token);
+            HttpResponseMessage resp;
+            try
+            {
+                resp = await Http.SendAsync(
+                    request, HttpCompletionOption.ResponseHeadersRead, overall.Token);
+            }
+            catch (HttpRequestException ex)
+            {
+                // Falha de rede vira texto próprio em português: a
+                // mensagem crua do .NET viria no idioma do sistema e,
+                // sem conversão, escapava do catch da janela deixando
+                // o status preso em "Baixando…".
+                throw new InvalidOperationException(
+                    "Não foi possível baixar a atualização (falha de rede). " +
+                    "Confira a conexão e tente de novo.", ex);
+            }
+            using HttpResponseMessage respGuard = resp;
             if (resp.StatusCode is HttpStatusCode.MovedPermanently
                 or HttpStatusCode.Found or HttpStatusCode.SeeOther
                 or HttpStatusCode.TemporaryRedirect
@@ -283,7 +298,10 @@ internal static class AppUpdateService
                 throw new InvalidOperationException(
                     "O arquivo da release não foi encontrado (a publicação pode " +
                     "estar sendo refeita); tente de novo em alguns minutos.");
-            resp.EnsureSuccessStatusCode();
+            if (!resp.IsSuccessStatusCode)
+                throw new InvalidOperationException(
+                    $"O download da atualização falhou (HTTP {(int)resp.StatusCode}); " +
+                    "tente de novo em alguns minutos.");
             if (resp.Content.Headers.ContentLength is long declared &&
                 (declared != asset.Size || declared > cap))
                 throw new InvalidOperationException(

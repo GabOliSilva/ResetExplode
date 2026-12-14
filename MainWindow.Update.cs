@@ -236,7 +236,10 @@ public partial class MainWindow
                 return;
             }
 
-            BtnCheckUpdate.Content = "CANCELAR DOWNLOAD";
+            SetActionState(BtnCheckUpdate, true,
+                "VERIFICAR ATUALIZAÇÃO",
+                "Verificar atualização do RESET EXPLODE agora",
+                "CANCELAR DOWNLOAD", "CANCELAR DOWNLOAD da atualização");
             AppUpdateService.StagedUpdate staged =
                 await AppUpdateService.DownloadAndStageAsync(release,
                     text =>
@@ -284,9 +287,25 @@ public partial class MainWindow
         }
         catch (OperationCanceledException)
         {
-            UpdateStatusText.Text =
-                "Download da atualização cancelado; nada foi alterado.";
+            // Cancelamento do usuário e timeout do download chegam pelo
+            // mesmo tipo: só o primeiro é "cancelado" por escolha.
+            UpdateStatusText.Text = _updateCts?.IsCancellationRequested == true
+                ? "Download da atualização cancelado; nada foi alterado."
+                : "O download da atualização demorou demais e foi " +
+                  "interrompido; nada foi alterado. Tente de novo.";
             AnnounceTerminal(UpdateStatusText.Text);
+        }
+        catch (System.Net.Http.HttpRequestException ex)
+        {
+            AppLog.Error("atualizacao", "Falha de rede na atualização.", ex);
+            UpdateStatusText.Text =
+                "Não foi possível falar com o GitHub (falha de rede); " +
+                "nada foi alterado. Confira a conexão e tente de novo.";
+            AnnounceTerminal(UpdateStatusText.Text);
+            if (manual)
+                MessageBox.Show(this, UpdateStatusText.Text,
+                    "RESET EXPLODE · Atualização",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         catch (Exception ex) when (ex is InvalidOperationException
                                        or System.IO.IOException
@@ -305,7 +324,10 @@ public partial class MainWindow
             _updateBusy = false;
             _updateCts?.Dispose();
             _updateCts = null;
-            BtnCheckUpdate.Content = "VERIFICAR ATUALIZAÇÃO";
+            SetActionState(BtnCheckUpdate, false,
+                "VERIFICAR ATUALIZAÇÃO",
+                "Verificar atualização do RESET EXPLODE agora",
+                "CANCELAR DOWNLOAD", "CANCELAR DOWNLOAD da atualização");
         }
     }
 }

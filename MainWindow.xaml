@@ -658,8 +658,11 @@
                             <Button x:Name="BtnCheckUpdate" Style="{StaticResource OutlineButton}" Content="VERIFICAR ATUALIZAÇÃO"
                                     AutomationProperties.Name="Verificar atualização do RESET EXPLODE agora"
                                     Padding="16,8" Click="BtnCheckUpdate_Click"/>
+                            <!-- Sem LiveSetting: o progresso muda a cada poucos MB e
+                                 inundaria o Narrador; o desfecho é anunciado
+                                 por AnnounceTerminal. -->
                             <TextBlock x:Name="UpdateStatusText" Foreground="{DynamicResource Muted}" FontSize="13"
-                                       AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap"
+                                       TextWrapping="Wrap"
                                        VerticalAlignment="Center" Margin="12,0,0,0" MaxWidth="640"
                                        Text="Sem script: a atualização é oferecida aqui quando houver publicação oficial."/>
                         </StackPanel>
