@@ -16,6 +16,28 @@
 - O executável x86 é experimental: sensores de CPU, ray tracing e
   iluminação Corsair podem não estar disponíveis em 32 bits.
 
+**O que a modernização entrega**
+- **Acessibilidade:** leitor de tela com anúncios de início, marcos e
+  desfecho, progresso consultável, foco preservado, alto contraste do
+  Windows, movimento reduzido e busca de páginas com Ctrl+K.
+- **Histórico e recomendações:** histórico unificado local (benchmarks,
+  rede, disco, sessão de jogo e gargalo), antes/depois completo,
+  exportação e importação por merge validado e recomendações a partir
+  do que foi medido. Relatório em HTML/JSON/CSV sem nome da máquina,
+  com opção anonimizada que mascara IP/MAC.
+- **Preferências transferíveis:** exportar/importar ajustes por arquivo
+  manual, sem segredos, backups ou caminhos do seu PC.
+- **Alertas:** temperatura sustentada, saúde de disco e bateria (carga
+  baixa e desgaste), cada um com interruptor.
+- **Elevação sob demanda:** o app abre sem administrador e continua
+  utilizável; ações que precisam de elevação pedem UAC na hora e
+  cancelar não fecha o programa nem altera nada.
+- **Em teste nesta versão:** RESET INTEGRAÇÃO (iluminação Corsair
+  iCUE, OpenRGB e Razer Chroma), RESET DRIVER (inventário, NVIDIA/AMD,
+  Windows Update e backup de drivers) e RESET JOGOS (inicializador,
+  perfil por jogo e opções da Steam) são primeiras versões — use com
+  atenção e relate problemas pelo canal do SECURITY.md.
+
 **Correções e melhorias pedidas pela comunidade**
 - **Clock da CPU (#13):** a Visão Geral, o overlay e o RESET BENCH agora mostram o clock dos núcleos que estão trabalhando
   (carga a partir de 10%), como o Gerenciador de Tarefas, em vez da média de todos os núcleos, que caía por causa dos parados.
