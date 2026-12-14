@@ -36,11 +36,11 @@ public sealed class FanAlertTests
     }
 
     [Theory]
-    [InlineData(null, 90, 95, 90)]   // RPM ausente nunca alerta
-    [InlineData(0, null, 5, 40)]     // repouso semi-passivo
-    [InlineData(0, 20, 50, 65)]      // comando e carga baixos
-    [InlineData(900, 90, 95, 90)]    // girando
-    [InlineData(double.NaN, 90, 95, 90)]
+    [InlineData(null, 90.0, 95.0, 90.0)]   // RPM ausente nunca alerta
+    [InlineData(0.0, null, 5.0, 40.0)]     // repouso semi-passivo
+    [InlineData(0.0, 20.0, 50.0, 65.0)]      // comando e carga baixos
+    [InlineData(900.0, 90.0, 95.0, 90.0)]    // girando
+    [InlineData(double.NaN, 90.0, 95.0, 90.0)]
     public void SemCondicao_NuncaAlerta(
         double? rpm, double? cmd, double? load, double? temp)
     {
