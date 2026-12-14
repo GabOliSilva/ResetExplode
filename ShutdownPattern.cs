@@ -34,6 +34,9 @@ internal static class ShutdownPattern
     internal static ShutdownPatternResult Analyze(
         IReadOnlyList<WindowsEventSample> events, DateTimeOffset now)
     {
+        // Evento datado no futuro (relógio errado) não vira episódio:
+        // mesma tolerância de 5 min do restante do diagnóstico.
+        events = events.Where(e => e.When <= now.AddMinutes(5)).ToList();
         var abrupt = events.Where(GuidedDiagnosis.IsAbruptShutdown)
             .Select(e => e.When).OrderBy(t => t).ToList();
         var episodes = new List<DateTimeOffset>(abrupt);
