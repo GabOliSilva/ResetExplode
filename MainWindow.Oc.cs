@@ -177,7 +177,7 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            // Os 5 handlers são async void: sem esta contenção, falha fora
+            // Os 5 handlers delegam para cá: sem esta contenção, falha fora
             // dos catches internos caía no handler global e o usuário não
             // recebia retorno nenhum do clique.
             AppLog.Warn("diagnostico", "Falha ao registrar o checklist de energia.", ex);
