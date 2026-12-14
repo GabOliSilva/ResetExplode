@@ -151,6 +151,10 @@ public partial class MainWindow
             FileName = "resumo-episodio-reset-explode.txt",
         };
         if (dlg.ShowDialog() != true) return;
+        // Snapshot antes da tarefa: a gravação pode seguir na UI e a
+        // lista viva não pode ser lida de outra thread.
+        SensorSample[] sessionSamples = _session.Samples.ToArray();
+        SessionMarker[] sessionMarkers = _session.Markers.ToArray();
         try
         {
             string pack = await Task.Run(() =>
@@ -162,9 +166,11 @@ public partial class MainWindow
                     GuidedDiagnosis.Analyze(events, now),
                     ShutdownPattern.Analyze(events, now),
                     _settings.PowerExperiments,
-                    _session.Samples.Count > 0
-                        ? SessionEpisodeAnalysis.Analyze(_session.Samples) : null,
-                    now);
+                    sessionSamples.Length > 0
+                        ? SessionEpisodeAnalysis.Analyze(sessionSamples) : null,
+                    now,
+                    SessionMarkerCorrelation.Correlate(
+                        sessionSamples, sessionMarkers));
             });
             await System.IO.File.WriteAllTextAsync(dlg.FileName, pack);
             History.RecordSafe("relatorio", "Resumo do episódio exportado",
