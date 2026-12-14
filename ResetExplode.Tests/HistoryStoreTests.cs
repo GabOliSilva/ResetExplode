@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -71,8 +71,8 @@ public sealed class HistoryStoreTests : IDisposable
         HistoryStore.PruneCorruptedCopies(FilePath);
         var restam = Directory.GetFiles(_folder, "*.corrompido-*");
         Assert.Equal(3, restam.Length);
-        Assert.Contains(restam, f => f.EndsWith("20260105-000000"));
-        Assert.DoesNotContain(restam, f => f.EndsWith("20260101-000000"));
+        Assert.Contains(restam, f => f.EndsWith("20260105-000000", StringComparison.Ordinal));
+        Assert.DoesNotContain(restam, f => f.EndsWith("20260101-000000", StringComparison.Ordinal));
     }
 
     public void Dispose()
