@@ -385,7 +385,7 @@ public partial class MainWindow
     /// assinatura de fabricante da lista fechada. Devolve o erro para a
     /// tela ou null com o SHA-256 para reconferir antes de abrir.
     /// </summary>
-    private string? ValidateDduFile(string path, out string hash)
+    private static string? ValidateDduFile(string path, out string hash)
     {
         hash = "";
         if (!DduGuide.IsCandidatePath(path, out string error)) return error;
