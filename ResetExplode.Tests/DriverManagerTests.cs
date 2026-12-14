@@ -146,4 +146,17 @@ public sealed class DriverManagerTests
             () => DriverManager.InstallWindowsUpdateAsync(
                 new List<WuDriver>(), (_, _) => { }, cts.Token));
     }
+
+    [Theory]
+    [InlineData(0, false, 12, "12 drivers salvos")]
+    [InlineData(1, false, 12, "Backup parcial")]
+    [InlineData(5, false, 0, "código 5")]
+    [InlineData(0, true, 3, "backup parcial")]
+    [InlineData(0, true, 0, "demorou demais")]
+    public void FormatBackupResult_CodigoManda(int code, bool timedOut, int folders, string trecho) =>
+        Assert.Contains(trecho, DriverManager.FormatBackupResult(code, timedOut, folders, "pasta"));
+
+    [Fact]
+    public void FormatBackupResult_FalhaSemPastasNaoPresumeAdministrador() =>
+        Assert.DoesNotContain("administrador", DriverManager.FormatBackupResult(5, false, 0, "pasta"));
 }
