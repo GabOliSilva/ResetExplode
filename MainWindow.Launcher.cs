@@ -13,6 +13,7 @@ public partial class MainWindow
     private GameProfile? _lp;
     private bool _lLoading, _launcherInited;
     private CancellationTokenSource? _launchCts;
+    private CancellationTokenSource? _steamCts;
     private readonly Dictionary<string, string?> _exeGuess = new();
 
     private void InitLauncher()
@@ -257,6 +258,7 @@ public partial class MainWindow
         if (g == null || !g.IsSteam || _lp == null) return;
         string opts = GameLauncher.BuildArgs(_lp);
         DisableKeepingFocus(BtnSteamApply);
+        var cts = _steamCts = new CancellationTokenSource();
         try
         {
             if (SteamInfo.IsRunning)
@@ -268,20 +270,23 @@ public partial class MainWindow
                 if (ask != MessageBoxResult.Yes) return;
                 LStatus.Text = "Fechando a Steam…";
                 AnnounceImmediate(LStatus.Text);
-                if (!await SteamInfo.ShutdownAsync()) { LStatus.Text = "A Steam não fechou. Feche-a manualmente e tente de novo."; AnnounceTerminal(LStatus.Text); return; }
+                if (!await SteamInfo.ShutdownAsync(cts.Token)) { LStatus.Text = "A Steam não fechou. Feche-a manualmente e tente de novo."; AnnounceTerminal(LStatus.Text); return; }
             }
-            string? err = await Task.Run(() => SteamInfo.SetLaunchOptions(g.Id, opts));
+            // Fechar durante a espera não grava as opções depois.
+            cts.Token.ThrowIfCancellationRequested();
+            string? err = await Task.Run(() => SteamInfo.SetLaunchOptions(g.Id, opts), cts.Token);
             LStatus.Text = LauncherPresentation.SteamAppliedText(err, opts);
             AnnounceTerminal(LStatus.Text);
             LSteamNow.Text = LauncherPresentation.SteamNowText(SteamInfo.GetLaunchOptions(g.Id));
         }
+        catch (OperationCanceledException) { LStatus.Text = "Cancelado: nada foi gravado."; }
         catch (Exception ex)
         {
             AppLog.Warn("jogos", "Falha ao aplicar opções de inicialização da Steam.", ex);
             LStatus.Text = "Falhou: " + ex.Message;
             AnnounceTerminal(LStatus.Text);
         }
-        finally { EnableRestoringFocus(BtnSteamApply); }
+        finally { cts.Dispose(); if (_steamCts == cts) _steamCts = null; EnableRestoringFocus(BtnSteamApply); }
     }
 
     // ---------------- Jogar ----------------

@@ -116,12 +116,15 @@ public static class Optimizer
     /// Fecha os programas: com janela → pede para fechar (como clicar no X), sem forçar, para não perder nada
     /// não salvo; sem janela (segundo plano) → encerra.
     /// </summary>
-    public static CloseResult CloseApps(IEnumerable<BackgroundApp> apps)
+    public static CloseResult CloseApps(IEnumerable<BackgroundApp> apps, CancellationToken ct)
     {
         var closed = new List<string>();
         var notClosed = new List<string>();
         foreach (var app in apps)
         {
+            // Cancelar devolve o parcial coletado (resumo honesto), sem
+            // lançar: quem chamou decide não seguir para a próxima etapa.
+            if (ct.IsCancellationRequested) break;
             var procs = Process.GetProcessesByName(app.ProcessName);
             foreach (var p in procs)
             {
@@ -134,7 +137,8 @@ public static class Optimizer
             }
             // Dá até 4 s para fecharem sozinhos.
             var sw = Stopwatch.StartNew();
-            while (sw.Elapsed.TotalSeconds < 4 && Process.GetProcessesByName(app.ProcessName).Length > 0) Thread.Sleep(200);
+            while (sw.Elapsed.TotalSeconds < 4 && !ct.IsCancellationRequested
+                   && Process.GetProcessesByName(app.ProcessName).Length > 0) Thread.Sleep(200);
             if (Process.GetProcessesByName(app.ProcessName).Length == 0) closed.Add(app.Title);
             else notClosed.Add(app.Title);
         }
@@ -146,8 +150,9 @@ public static class Optimizer
     /// A lista de espera é cache que o Windows libera sozinho quando precisa; esvaziá-la antes de jogar
     /// ajuda quando a RAM está quase cheia e o jogo engasga ao carregar áreas novas.
     /// </summary>
-    public static CleanupResult CleanMemory()
+    public static CleanupResult CleanMemory(CancellationToken ct)
     {
+        ct.ThrowIfCancellationRequested();
         long before = AvailableBytes();
         int trimmed = 0;
         int self = Environment.ProcessId;
@@ -161,6 +166,7 @@ public static class Optimizer
             catch { } // EmptyWorkingSet sem admin em processo alheio: o contador trimmed é o resultado
         }
 
+        ct.ThrowIfCancellationRequested();
         bool purged = false;
         string? error = null;
         try

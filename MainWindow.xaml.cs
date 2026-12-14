@@ -57,6 +57,7 @@ public partial class MainWindow : Window
     private readonly BenchRenderer _bench = new();
     private System.Windows.Media.Imaging.WriteableBitmap? _benchBitmap;
     private CancellationTokenSource? _benchCts;
+    private CancellationTokenSource? _optCts;
     private DispatcherTimer? _benchTimer;
     private DateTime _benchStart;
     private string _benchPhase = "";
@@ -174,7 +175,7 @@ public partial class MainWindow : Window
             _netCts?.Cancel(); _ocCts?.Cancel(); _drvCts?.Cancel();
             _gameFetch?.Cancel(); _launchCts?.Cancel();
             _gpuBench?.Cancel(); _rtBench?.Cancel(); _appsCts?.Cancel();
-            _makerCts?.Cancel();
+            _makerCts?.Cancel(); _steamCts?.Cancel(); _optCts?.Cancel();
             _overlay?.Close();
             _toast?.Close();
             _frames.Dispose();
@@ -1049,10 +1050,18 @@ public partial class MainWindow : Window
         AnnounceImmediate("Otimização iniciada.");
         CloseResult closeResult;
         CleanupResult mem;
+        var cts = _optCts = new CancellationTokenSource();
         try
         {
-            closeResult = await Task.Run(() => Optimizer.CloseApps(toClose));
-            mem = await Task.Run(Optimizer.CleanMemory); // depois de fechar, para contar a memória liberada por eles também
+            closeResult = await Task.Run(() => Optimizer.CloseApps(toClose, cts.Token), cts.Token);
+            // Fechar no meio não limpa memória nem grava histórico depois.
+            cts.Token.ThrowIfCancellationRequested();
+            mem = await Task.Run(() => Optimizer.CleanMemory(cts.Token), cts.Token); // depois de fechar, para contar a memória liberada por eles também
+        }
+        catch (OperationCanceledException)
+        {
+            OptResult.Text = "Cancelado.";
+            return;
         }
         catch (Exception ex)
         {
@@ -1063,6 +1072,7 @@ public partial class MainWindow : Window
         }
         finally
         {
+            cts.Dispose(); if (_optCts == cts) _optCts = null;
             EnableRestoringFocus(BtnOptimize);
             BtnOptimize.Content = "RESET OTIMIZA";
             System.Windows.Automation.AutomationProperties.SetName(BtnOptimize, "RESET OTIMIZA (executar otimização)");

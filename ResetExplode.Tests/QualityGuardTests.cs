@@ -165,6 +165,7 @@ public sealed class QualityGuardTests
             "_ocCts?.Cancel()", "_drvCts?.Cancel()", "_gameFetch?.Cancel()",
             "_launchCts?.Cancel()", "_gpuBench?.Cancel()", "_rtBench?.Cancel()",
             "_benchTimer?.Stop()", "_usbDebounce?.Stop()", "_makerCts?.Cancel()",
+            "_steamCts?.Cancel()", "_optCts?.Cancel()",
         })
             Assert.Contains(trecho, fechamento);
         string driver = File.ReadAllText(Path.Combine(raiz, "MainWindow.Driver.cs"));
@@ -205,6 +206,8 @@ public sealed class QualityGuardTests
             ("MainWindow.Launcher.cs", "_launchCts", 1),
             ("MainWindow.Maker.cs", "_makerCts", 6),
             ("MainWindow.Integ.cs", "_sdkCts", 1),
+            ("MainWindow.Launcher.cs", "_steamCts", 1),
+            ("MainWindow.xaml.cs", "_optCts", 1),
         };
         foreach (var (arquivo, campo, minimo) in casos)
         {
