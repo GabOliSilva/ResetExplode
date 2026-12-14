@@ -37,6 +37,17 @@ public sealed class RecommendationEngineDeepTests
         Assert.Equal(expected, new Recommendation(priority, "T", "D", "A", "PageDash").PriorityLabel);
 
     [Fact]
+    public void AccessibleActionLabel_JuntaAcaoETitulo()
+    {
+        var rec = new Recommendation(90, "Cortes em rajada", "D",
+            "Abrir checklist de energia", "PageOc");
+        Assert.Equal("Abrir checklist de energia: Cortes em rajada",
+            rec.AccessibleActionLabel);
+        var semTitulo = new Recommendation(90, " ", "D", "Abrir", "PageOc");
+        Assert.Equal("Abrir", semTitulo.AccessibleActionLabel);
+    }
+
+    [Fact]
     public void SemHistorico_TresLacunasEmOrdemDePrioridade()
     {
         IReadOnlyList<Recommendation> result = RecommendationEngine.Build(Array.Empty<HistoryEvent>(), Now);
