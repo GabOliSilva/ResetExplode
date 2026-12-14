@@ -1,6 +1,6 @@
 ﻿# Recomeço — fundação profissional
 
-> **Estado atual (2026-12-14):** entregas até o PR #393 integradas com CI
+> **Estado atual (2026-12-14):** entregas até o PR #406 integradas com CI
 > verde (build-test + smoke-publish); sem release publicada.
 > Produto 42–43 (PRs #344–#345): diagnóstico guiado de desligamentos e
 > travamentos na página de OC (Kernel-Power 41/6008, WER 1001, WHEA,
@@ -105,8 +105,43 @@
 > Distribuição 43 (PR #393): job release reconfere hashes e pacotes
 > antes de atestar (como a simulação), notas da release validadas
 > (versão+commit+seção) e documentos do ritual/marcadores alinhados.
-> Produto 71: este checkpoint.
-> **Pendências:** checks secundários no PC de Gabriel (marcadores tipados e
+Produto 71 (PR #394): checkpoint anterior.
+> Produto 72 (PR #395): código da tela azul traduzido e agrupado no
+> diagnóstico guiado (catálogo curto, área provável, hex honesto fora
+> do catálogo; WER sem código não inventa; código não prova causa).
+> Qualidade 15 (PR #396): registro do Windows ilegível não vira zero
+> episódio nem veredito estável (inconclusivo); checklist grava
+> episódios desconhecidos em vez de zero.
+> Qualidade 16 (PR #397): caminho local com barra normal, %VAR% e ~/
+> não vaza no histórico/log; sobrenome com espaço redigido; carimbo
+> do log em cultura invariante.
+> Produto 73 (PR #398): linha do tempo unificada do episódio no pacote
+> de suporte (ligou, passo, marcador só pelo tipo, corte com delta,
+> tela azul com código; tempo relativo, sem instante absoluto).
+> Distribuição 44 (PR #399): JSON do gh ilegível/sem campos falha
+> fechado antes de qualquer ramo; erro de parse não apaga release.
+> Qualidade 17 (PR #400): score de benchmark sempre finito/gravável
+> (SafeScore), sem envenenar configurações e histórico.
+> Distribuição 45 (PR #401): publicar.bat prova o binário com --versao
+> exato do csproj antes dos hashes, confere a outra arquitetura já na
+> pasta e recusa subpasta em ResetExplode-dist.
+> Qualidade 18 (PR #402): checklist sem clique duplo, salvamento falho
+> honesto (reverte, mantém nota, sem histórico de sucesso), foco
+> preservado nos botões e exportação do pacote sem reentrância.
+> Acessibilidade 38 (PR #403): nome acessível único com grupo nas
+> caixas dinâmicas do overlay.
+> Produto 74 (PR #404): janela de observação do checklist avisa na
+> central de recomendações (vencida pede desfecho sem afirmar
+> resolvido; bloqueio suprime) e falha do diário da sessão avisa na
+> tela em vez de degradar em silêncio.
+> Distribuição 46 (PR #405): versão estrita maior.menor.patch única,
+> Ref amarrado ao RefName, títulos exatos de README/LEIA-ME (LEIA-ME
+> versionado) e Curta derivada da Versao.
+> Produto 75 (PR #406): documentos alinhados às entregas acima.
+> Produto 76: este checkpoint.
+> **Pendências:** checks secundários no PC de Gabriel (código de tela azul
+> e linha do tempo no diagnóstico/pacote, observação vencida nas
+> recomendações, aviso de falha do diário, marcadores tipados e
 > correlação na sessão, checklist experimental de
 > energia e resumo do episódio, caixa-preta e recuperação de sessão,
 > comparar CSV, padrão temporal, alerta de
