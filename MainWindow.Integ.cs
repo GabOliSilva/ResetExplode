@@ -108,6 +108,7 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
+            AppLog.Warn("integracao", "Falha geral ao conectar a iluminação.", ex);
             Diag("Falha geral: " + ex.Message);
             if (anunciar) AnnounceTerminal("Falha ao conectar a iluminação: " + ex.Message);
         }
