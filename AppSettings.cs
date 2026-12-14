@@ -88,6 +88,9 @@ public sealed class AppSettings
     // Alertas de recurso (RAM sustentada, disco quase cheio): ligados por padrão.
     public bool ResourceAlertsEnabled { get; set; } = true;
 
+    // Checklist experimental de energia (diagnóstico de desligamentos)
+    public List<PowerExperimentRun> PowerExperiments { get; set; } = new();
+
     // Overlay
     public string OverlayCorner { get; set; } = "TL";
     public double OverlayScale { get; set; } = 1.0;
@@ -242,6 +245,7 @@ public sealed class AppSettings
                 helper.Args = Text(helper.Args);
             }
         }
+        PowerExperiments = PowerExperiment.Sanitize(PowerExperiments, DateTimeOffset.Now);
         if (SchemaVersion < 0) SchemaVersion = 0;
         if (SchemaVersion > CurrentSchemaVersion)
             LoadWarning ??= "As configurações vieram de uma versão mais nova do RESET EXPLODE; " +

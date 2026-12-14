@@ -46,6 +46,78 @@ public partial class MainWindow
             EnableRestoringFocus(BtnGuidedDiagnosis);
         }
     }
+
+    private void RefreshPowerExperiment()
+    {
+        PowerExperimentList.ItemsSource =
+            PowerExperimentPresentation.Rows(_settings.PowerExperiments);
+        PowerExperimentSummary.Text =
+            PowerExperimentPresentation.Summary(_settings.PowerExperiments);
+        bool hasNext = PowerExperiment.NextStep(_settings.PowerExperiments) != null;
+        BtnPowerStart.IsEnabled = hasNext;
+        BtnPowerCut.IsEnabled = hasNext;
+        BtnPowerStable.IsEnabled = hasNext;
+        BtnPowerInconclusive.IsEnabled = hasNext;
+        BtnPowerBlocked.IsEnabled = hasNext;
+    }
+
+    private async void BtnPowerStart_Click(object sender, RoutedEventArgs e) => await RecordPowerExperimentAsync(ExperimentOutcome.EmTeste);
+
+    private async void BtnPowerCut_Click(object sender, RoutedEventArgs e) => await RecordPowerExperimentAsync(ExperimentOutcome.Cortou);
+
+    private async void BtnPowerStable_Click(object sender, RoutedEventArgs e) => await RecordPowerExperimentAsync(ExperimentOutcome.Estavel);
+
+    private async void BtnPowerInconclusive_Click(object sender, RoutedEventArgs e) => await RecordPowerExperimentAsync(ExperimentOutcome.Inconclusivo);
+
+    private async void BtnPowerBlocked_Click(object sender, RoutedEventArgs e) => await RecordPowerExperimentAsync(ExperimentOutcome.BloqueadoSeguranca);
+
+    private async Task RecordPowerExperimentAsync(ExperimentOutcome outcome)
+    {
+        PowerExperimentStep? step = PowerExperiment.NextStep(_settings.PowerExperiments);
+        if (step == null) return;
+        DateTimeOffset now = DateTimeOffset.Now;
+        // Início do teste em andamento é preservado ao registrar o desfecho.
+        DateTimeOffset started = PowerExperiment.LatestByStep(_settings.PowerExperiments)
+            .TryGetValue(step.Id, out PowerExperimentRun? current)
+            && current.Outcome == ExperimentOutcome.EmTeste
+            ? current.StartedAt : now;
+        int episodes = 0;
+        try
+        {
+            episodes = await Task.Run(() => ShutdownPattern.Analyze(
+                OcCheck.ShutdownEvents(DateTime.Now.AddDays(-GuidedDiagnosis.DefaultWindowDays)),
+                DateTimeOffset.Now).EpisodeCount);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("diagnostico",
+                "Não foi possível contar episódios para o checklist de energia.", ex);
+        }
+        var run = new PowerExperimentRun(step.Id, started,
+            outcome == ExperimentOutcome.EmTeste ? null : now,
+            outcome, PowerExperiment.SanitizeNote(PowerExperimentNote.Text), episodes);
+        _settings.PowerExperiments = PowerExperiment.Sanitize(
+            _settings.PowerExperiments.Append(run), now);
+        try { _settings.Save(); }
+        catch (Exception ex)
+        {
+            AppLog.Warn("config", "Não foi possível salvar o checklist de energia.", ex);
+        }
+        PowerExperimentNote.Text = "";
+        RefreshPowerExperiment();
+        string severity = outcome switch
+        {
+            ExperimentOutcome.Cortou or ExperimentOutcome.BloqueadoSeguranca => "aviso",
+            ExperimentOutcome.Estavel => "sucesso",
+            _ => "info",
+        };
+        History.RecordSafe("diagnostico", $"Experimento de energia: {step.Title}",
+            PowerExperimentPresentation.HistorySummary(step, run), severity,
+            new Dictionary<string, double> { ["episodiosAntes"] = episodes });
+        AnnounceTerminal(
+            $"Checklist de energia: {step.Title}, {PowerExperiment.OutcomeText(outcome)}.");
+    }
+
     private bool _ocRunning;
     private int _ocMilestone;
 
@@ -91,6 +163,7 @@ public partial class MainWindow
                 Chip(label, on: cap == null);
             UpdateOcGpuState();
         }
+        RefreshPowerExperiment();
         BuildOcGuide();
         UpdateOcHistory();
         UpdateRecentErrors();

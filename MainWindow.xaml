@@ -2914,6 +2914,57 @@
                             </StackPanel>
                         </Border>
 
+                        <!-- Checklist experimental de energia -->
+                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBlock Text="CHECKLIST EXPERIMENTAL · ENERGIA" Style="{StaticResource Label}"/>
+                                <TextBlock Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,12">
+                                    Um passo por vez, uma variável por vez, com o desfecho registrado.
+                                    Passo com carga só é sugerido depois dos passos sem carga, e bloqueio
+                                    de segurança trava a carga. Registrar não afirma causa.
+                                </TextBlock>
+                                <TextBlock x:Name="PowerExperimentSummary" Foreground="{DynamicResource Fg}" TextWrapping="Wrap"
+                                           AutomationProperties.LiveSetting="Polite"/>
+                                <ItemsControl x:Name="PowerExperimentList" AutomationProperties.Name="Passos do checklist experimental de energia" Margin="0,10,0,0">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,10" Padding="18">
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Title}" Foreground="{DynamicResource Fg}"
+                                                               FontSize="15" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                                                    <TextBlock Text="{Binding State}" Foreground="{DynamicResource Muted}"
+                                                               FontSize="12.5" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                                                    <TextBlock Text="{Binding Instruction}" Foreground="{DynamicResource Fg}"
+                                                               FontSize="12.5" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                                                    <TextBlock Text="{Binding StopCondition}" Foreground="{DynamicResource Muted}"
+                                                               FontSize="12.5" TextWrapping="Wrap"/>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBox x:Name="PowerExperimentNote" AutomationProperties.Name="Nota do teste de energia"
+                                         Tag="Nota curta do teste (opcional)" Margin="0,4,0,10"/>
+                                <WrapPanel>
+                                    <Button x:Name="BtnPowerStart" Style="{StaticResource PrimaryButton}" Content="COMEÇAR TESTE"
+                                            AutomationProperties.Name="COMEÇAR TESTE do próximo passo do checklist de energia"
+                                            Padding="18,9" Margin="0,0,8,8" Click="BtnPowerStart_Click"/>
+                                    <Button x:Name="BtnPowerCut" Style="{StaticResource OutlineButton}" Content="CORTOU"
+                                            AutomationProperties.Name="Registrar que cortou no teste de energia"
+                                            Padding="18,9" Margin="0,0,8,8" Click="BtnPowerCut_Click"/>
+                                    <Button x:Name="BtnPowerStable" Style="{StaticResource OutlineButton}" Content="FICOU ESTÁVEL"
+                                            AutomationProperties.Name="Registrar que ficou estável no teste de energia"
+                                            Padding="18,9" Margin="0,0,8,8" Click="BtnPowerStable_Click"/>
+                                    <Button x:Name="BtnPowerInconclusive" Style="{StaticResource OutlineButton}" Content="INCONCLUSIVO"
+                                            AutomationProperties.Name="Registrar teste de energia inconclusivo"
+                                            Padding="18,9" Margin="0,0,8,8" Click="BtnPowerInconclusive_Click"/>
+                                    <Button x:Name="BtnPowerBlocked" Style="{StaticResource OutlineButton}" Content="BLOQUEIO DE SEGURANÇA"
+                                            AutomationProperties.Name="Registrar bloqueio de segurança no checklist de energia"
+                                            Padding="18,9" Margin="0,0,8,8" Click="BtnPowerBlocked_Click"/>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+
                         <!-- Guia de overclock na BIOS -->
                         <Border Style="{StaticResource CardBorder}">
                             <StackPanel>
