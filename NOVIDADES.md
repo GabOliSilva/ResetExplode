@@ -1,4 +1,4 @@
-## Novidades da v0.17
+﻿## Novidades da v0.17
 
 **Primeira publicação deste fork**
 - Este é o fork de Gabriel do RESET EXPLODE, projeto original de Gustavo
@@ -11,8 +11,9 @@
   desta release (`Get-FileHash` no PowerShell); o `sbom.spdx.json` lista
   os componentes e a atestação do GitHub prova a origem do build.
 - Temperatura e consumo da CPU usam o driver PawnIO: o app abre sem
-  administrador, explica o que falta e o botão CORRIGIR instala com
-  confirmação. Nada é instalado sem você pedir.
+  administrador e explica o que falta; o botão CORRIGIR faz a ação do
+  caso (reabrir como administrador, ou instalar o PawnIO com confirmação
+  e pedir para fechar e abrir o programa). Nada é instalado sem você pedir.
 - O executável x86 é experimental: sensores de CPU, ray tracing e
   iluminação Corsair podem não estar disponíveis em 32 bits.
 
@@ -25,7 +26,7 @@
   exportação e importação por merge validado, comparação com o relatório
   JSON de outro PC sem mesclar no histórico e recomendações a partir
   do que foi medido. Relatório em HTML/JSON/CSV sem nome da máquina,
-  anonimizado por padrão, sem nome da máquina e com IP/MAC omitidos.
+  anonimizado por padrão, com IP/MAC omitidos.
 - **Preferências transferíveis:** exportar/importar ajustes por arquivo
   manual, sem segredos, backups ou caminhos do seu PC.
 - **Alertas:** temperatura sustentada, saúde de disco, bateria (carga
@@ -37,6 +38,11 @@
   saúde comparando avisos/erros das duas últimas semanas. Para suporte,
   `ResetExplode.exe --resumo-historico resumo.txt` grava um resumo em
   texto do histórico local sem abrir a janela.
+- **Diagnóstico guiado de desligamentos:** na página de overclock, o
+  botão ANALISAR DESLIGAMENTOS lê os eventos do Windows (Kernel-Power 41,
+  EventLog 6008, WHEA e falhas de driver de vídeo) e lista indícios
+  ordenados — sem afirmar causa — para orientar a investigação de PC que
+  desliga ou trava sozinho.
 - **Elevação sob demanda:** o app abre sem administrador e continua
   utilizável; ações que precisam de elevação pedem UAC na hora e
   cancelar não fecha o programa nem altera nada.
