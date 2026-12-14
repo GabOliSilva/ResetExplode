@@ -151,8 +151,10 @@ public static class GpuSpecDb
         return false;
     }
 
+    private static readonly char[] TokenSeparators = { ' ', '-', '_', '/', '(', ')' };
+
     private static string[] Tokens(string? text) =>
-        (text ?? "").Split(new[] { ' ', '-', '_', '/', '(', ')' },
+        (text ?? "").Split(TokenSeparators,
             StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
     public static string SubvendorName(string id) => id.ToUpperInvariant() switch
