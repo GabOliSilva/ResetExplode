@@ -13,6 +13,24 @@ param(
 )
 
 $ErrorActionPreference = "Continue"
+# JSON do gh ilegivel ou sem os campos obrigatorios e falha fechada:
+# sem isto, erro de parse virava "release de outro commit" e o fluxo
+# caia no caminho destrutivo (apagar a release latest).
+function Ler-JsonObrigatorio($Saida, [string[]]$Campos, [string]$Titulo) {
+  try {
+    $obj = ($Saida | Out-String) | ConvertFrom-Json -ErrorAction Stop
+  } catch {
+    Write-Host "::error title=$Titulo::Resposta do gh nao e JSON valido: $Saida"
+    exit 1
+  }
+  foreach ($campo in $Campos) {
+    if ($null -eq $obj -or $obj.PSObject.Properties.Name -notcontains $campo) {
+      Write-Host "::error title=$Titulo::Resposta do gh sem o campo obrigatorio '$campo': $Saida"
+      exit 1
+    }
+  }
+  return $obj
+}
 if ($Modo -eq "latest") {
 # Falha de rede/autenticacao nao pode ser confundida com "sem
 # release anterior": so o "release not found" libera o caminho.
@@ -20,7 +38,7 @@ $esperados = @("ResetExplode.zip", "ResetExplode-x86.zip", "ResetExplode.exe", "
 $reparar = $false
 $saida = & $ExecutavelGh release view latest --json tagName,targetCommitish,assets 2>&1
 if ($LASTEXITCODE -eq 0) {
-  $anterior = ($saida | Out-String) | ConvertFrom-Json
+  $anterior = Ler-JsonObrigatorio $saida @("targetCommitish", "assets") "Release latest"
   if ($anterior.targetCommitish -eq $Sha) {
     # Mesmo commit nao e no-op: uma criacao interrompida no meio
     # do upload deixaria a release quebrada para sempre. Repara:
@@ -68,7 +86,7 @@ if ($LASTEXITCODE -ne 0) {
   Write-Host "::error title=Release latest::Nao foi possivel conferir a release criada: $saidaNova"
   exit 1
 }
-$nova = ($saidaNova | Out-String) | ConvertFrom-Json
+$nova = Ler-JsonObrigatorio $saidaNova @("targetCommitish", "assets") "Release latest"
 if ($nova.targetCommitish -ne $Sha) {
   Write-Host "::error title=Release latest::Release criada nao aponta para $Sha."
   exit 1
@@ -90,21 +108,21 @@ $esperados = @("ResetExplode.zip", "ResetExplode-x86.zip", "ResetExplode.exe", "
 # resolve a referencia (tag anotada aponta para objeto tag).
 $saidaRef = & $ExecutavelGh api "repos/$Repositorio/git/ref/tags/$RefName" 2>&1
 if ($LASTEXITCODE -ne 0) { Write-Host "::error title=Release da versao::Nao foi possivel resolver a tag $RefName : $saidaRef"; exit 1 }
-$ref = ($saidaRef | Out-String) | ConvertFrom-Json
+$ref = Ler-JsonObrigatorio $saidaRef @("object") "Release da versao"
 $alvoTag = $ref.object.sha
 if ($ref.object.type -eq "tag") {
   $saidaTag = & $ExecutavelGh api "repos/$Repositorio/git/tags/$alvoTag" 2>&1
   if ($LASTEXITCODE -ne 0) { Write-Host "::error title=Release da versao::Nao foi possivel resolver a tag anotada: $saidaTag"; exit 1 }
-  $alvoTag = (($saidaTag | Out-String) | ConvertFrom-Json).object.sha
+  $alvoTag = (Ler-JsonObrigatorio $saidaTag @("object") "Release da versao").object.sha
 }
-if ($alvoTag -ne $Sha) {
+if (-not $alvoTag -or $alvoTag -ne $Sha) {
   Write-Host "::error title=Release da versao::Tag $RefName aponta para $alvoTag, nao para $Sha."
   exit 1
 }
 $saida = & $ExecutavelGh release view $RefName --json tagName,assets 2>&1
 if ($LASTEXITCODE -eq 0) {
   Write-Host "Release $RefName ja existe; completando os assets."
-  $anterior = ($saida | Out-String) | ConvertFrom-Json
+  $anterior = Ler-JsonObrigatorio $saida @("assets") "Release da versao"
   foreach ($nome in @($anterior.assets | ForEach-Object { $_.name } | Where-Object { $esperados -notcontains $_ })) {
     & $ExecutavelGh release delete-asset $RefName $nome --yes
     if ($LASTEXITCODE -ne 0) { Write-Host "::error title=Release da versao::Falha ao remover asset estranho $nome."; exit 1 }
@@ -125,7 +143,7 @@ if ($LASTEXITCODE -ne 0) {
   Write-Host "::error title=Release da versao::Nao foi possivel conferir a release publicada: $saidaNova"
   exit 1
 }
-$nova = ($saidaNova | Out-String) | ConvertFrom-Json
+$nova = Ler-JsonObrigatorio $saidaNova @("assets") "Release da versao"
 $nomes = @($nova.assets | ForEach-Object { $_.name })
 if ($nomes.Count -ne $esperados.Count -or @($esperados | Where-Object { $nomes -notcontains $_ }).Count -gt 0) {
   Write-Host "::error title=Release da versao::Assets publicados: $($nomes -join ', '); esperado: $($esperados -join ', ')."
