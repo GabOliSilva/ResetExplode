@@ -18,7 +18,8 @@ internal static class EpisodeSupportPack
         IReadOnlyList<PowerExperimentRun> runs,
         EpisodeAnalysis? episode,
         DateTimeOffset now,
-        IReadOnlyList<MarkerCorrelation>? correlations = null)
+        IReadOnlyList<MarkerCorrelation>? correlations = null,
+        IReadOnlyList<TimelineEntry>? timeline = null)
     {
         var sb = new StringBuilder();
         sb.AppendLine("RESET EXPLODE - resumo do episódio de desligamento/travamento");
@@ -81,6 +82,13 @@ internal static class EpisodeSupportPack
                 sb.AppendLine(string.Create(CultureInfo.InvariantCulture,
                     $"- ({symptoms.Count} marcadores de sintoma no total; acima, os 5 últimos.)"));
         }
+        sb.AppendLine();
+        sb.AppendLine("Linha do tempo (tempo relativo; proximidade não é causa):");
+        if (timeline == null || timeline.Count == 0)
+            sb.AppendLine("- Sem fatos na janela para montar a sequência.");
+        else
+            foreach (string line in EpisodeTimeline.DescribeRelative(timeline, now))
+                sb.AppendLine(line);
         return sb.ToString();
     }
 }

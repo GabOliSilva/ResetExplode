@@ -1,0 +1,97 @@
+﻿using System.Globalization;
+
+namespace ResetExplode;
+
+/// <summary>Um fato da linha do tempo do episódio, já em texto seguro.</summary>
+internal sealed record TimelineEntry(DateTimeOffset When, string Text);
+
+/// <summary>
+/// Linha do tempo unificada do episódio: ligar, passo do checklist,
+/// marcador de sintoma, corte e tela azul na mesma sequência, para
+/// separar "corta sob carga" de "corta logo após ligar" sem cruzar
+/// telas. Só interpretação pura do que já foi lido; proximidade no
+/// tempo é anotada como fato, nunca como causa. Marcador entra só
+/// pelo tipo (rótulo livre não vaza para o pacote anonimizado).
+/// </summary>
+internal static class EpisodeTimeline
+{
+    internal const int MaxEntries = 20;
+
+    internal static List<TimelineEntry> Build(
+        IReadOnlyList<WindowsEventSample> events,
+        IReadOnlyList<PowerExperimentRun> runs,
+        IReadOnlyList<SessionMarker> markers,
+        DateTimeOffset now)
+    {
+        var entries = new List<TimelineEntry>();
+        var boots = events.Where(ShutdownPattern.IsBoot)
+            .Select(e => e.When).OrderBy(t => t).ToList();
+        foreach (DateTimeOffset boot in boots)
+            entries.Add(new TimelineEntry(boot, "PC ligou/acordou"));
+
+        ShutdownPatternResult pattern = ShutdownPattern.Analyze(events, now);
+        foreach (DateTimeOffset episode in pattern.Episodes)
+        {
+            // Select para anulável: FirstOrDefault de DateTimeOffset
+            // devolveria MinValue, não null, e inventaria um delta.
+            DateTimeOffset? boot = boots.Where(b => b < episode)
+                .OrderByDescending(b => b)
+                .Select(b => (DateTimeOffset?)b).FirstOrDefault();
+            // O boot que registra o próprio corte fica a segundos dele;
+            // só anota quando há distância real.
+            string delta = boot is { } b && episode - b > ShutdownPattern.PairWindow
+                ? $" ({FormatSpan(episode - b)} após ligar)"
+                : "";
+            entries.Add(new TimelineEntry(episode, "corte abrupto" + delta));
+        }
+
+        foreach (WindowsEventSample e in events.Where(GuidedDiagnosis.IsBugcheck))
+        {
+            string code = e.BugcheckCode is { } c && c != 0
+                ? " " + BugcheckCatalog.Format(c) : "";
+            entries.Add(new TimelineEntry(e.When, "tela azul" + code));
+        }
+
+        foreach (PowerExperimentRun run in runs)
+        {
+            PowerExperimentStep? step = PowerExperiment.StepById(run.StepId);
+            if (step == null) continue;
+            entries.Add(new TimelineEntry(run.StartedAt,
+                $"passo do checklist: {step.Title} ({PowerExperiment.OutcomeText(run.Outcome)})"));
+        }
+
+        foreach (SessionMarker marker in markers)
+            entries.Add(new TimelineEntry(marker.At,
+                "marcador: " + SessionMarkerKinds.Display(
+                    SessionMarkerKinds.Normalize(marker.Kind)).ToLowerInvariant()));
+
+        return entries
+            .Where(e => e.When <= now.AddMinutes(5))
+            .OrderBy(e => e.When)
+            .TakeLast(MaxEntries)
+            .ToList();
+    }
+
+    /// <summary>
+    /// Linhas com tempo relativo ("há 2 h"), sem instante absoluto:
+    /// é o formato do pacote anonimizado.
+    /// </summary>
+    internal static List<string> DescribeRelative(
+        IReadOnlyList<TimelineEntry> entries, DateTimeOffset now) =>
+        entries.Select(e => string.Create(CultureInfo.InvariantCulture,
+            $"- há {FormatSpan(now - e.When)}: {e.Text}")).ToList();
+
+    internal static string FormatSpan(TimeSpan span)
+    {
+        if (span < TimeSpan.Zero) span = TimeSpan.Zero;
+        if (span.TotalMinutes < 1) return "menos de 1 min";
+        if (span.TotalMinutes < 60)
+            return string.Create(CultureInfo.InvariantCulture,
+                $"{span.TotalMinutes:0} min");
+        if (span.TotalHours < 48)
+            return string.Create(CultureInfo.InvariantCulture,
+                $"{span.TotalHours:0.#} h");
+        return string.Create(CultureInfo.InvariantCulture,
+            $"{span.TotalDays:0.#} dia(s)");
+    }
+}
