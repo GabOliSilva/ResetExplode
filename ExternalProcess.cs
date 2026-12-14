@@ -18,6 +18,34 @@ internal static class ExternalProcess
 {
     internal const int DefaultMaxOutputChars = 200_000;
 
+    /// <summary>
+    /// Resolve ferramenta do Windows para caminho absoluto. Nome nu na
+    /// ordem de busca do CreateProcess acha primeiro a pasta do app e o
+    /// diretório atual: um pnputil.exe/powercfg.exe plantado ao lado do
+    /// programa rodaria com o privilégio dele (inclusive elevado).
+    /// Caminho absoluto já conferido pelo chamador passa intacto; nome
+    /// nu fora da lista fechada é recusado em vez de buscado.
+    /// </summary>
+    internal static string ResolveSystemTool(string fileName, string? systemDirectory = null)
+    {
+        if (Path.IsPathFullyQualified(fileName)) return fileName;
+        if (fileName.Contains('\\') || fileName.Contains('/'))
+            throw new InvalidOperationException(
+                $"Ferramenta sem caminho absoluto recusada: {fileName}.");
+        string system32 = systemDirectory ?? Environment.SystemDirectory;
+        string name = Path.GetFileName(fileName);
+        if (name.Equals("powershell.exe", StringComparison.OrdinalIgnoreCase))
+            return Path.Combine(system32, "WindowsPowerShell", "v1.0", "powershell.exe");
+        if (name.Equals("explorer.exe", StringComparison.OrdinalIgnoreCase))
+            return Path.Combine(Path.GetDirectoryName(system32) ?? system32, "explorer.exe");
+        if (name.Equals("cmd.exe", StringComparison.OrdinalIgnoreCase)
+            || name.Equals("pnputil.exe", StringComparison.OrdinalIgnoreCase)
+            || name.Equals("powercfg.exe", StringComparison.OrdinalIgnoreCase))
+            return Path.Combine(system32, name.ToLowerInvariant());
+        throw new InvalidOperationException(
+            $"Ferramenta sem caminho absoluto recusada: {fileName}.");
+    }
+
     internal static async Task<ExternalProcessResult> RunAsync(
         string fileName,
         string arguments,
@@ -27,7 +55,7 @@ internal static class ExternalProcess
         Encoding? encoding = null,
         CancellationToken ct = default)
     {
-        var psi = new ProcessStartInfo(fileName, arguments)
+        var psi = new ProcessStartInfo(ResolveSystemTool(fileName), arguments)
         {
             UseShellExecute = false,
             CreateNoWindow = true,
