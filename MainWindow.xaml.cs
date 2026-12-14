@@ -1474,7 +1474,7 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Troca conteúdo e nome acessível do botão de ação juntos.</summary>
-    private void SetActionState(Button btn, bool running,
+    private static void SetActionState(Button btn, bool running,
         string startContent, string startName, string stopContent, string stopName)
     {
         btn.Content = running ? stopContent : startContent;
