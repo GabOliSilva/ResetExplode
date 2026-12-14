@@ -51,11 +51,15 @@ public static class AppLog
     /// </summary>
     internal static string FormatLine(DateTimeOffset when, string level, string? area, string? message, Exception? ex)
     {
-        static string OneLine(string? text) =>
-            string.IsNullOrEmpty(text)
-                ? ""
-                : RedactSensitive(RedactLocalPaths(
-                    text.Replace('\r', ' ').Replace('\n', ' '))).Trim();
+        // Teto de entrada antes de redigir: regex sobre mensagem
+        // gigante/hostil, sob o lock do log, travava quem mais loga.
+        static string OneLine(string? text)
+        {
+            if (string.IsNullOrEmpty(text)) return "";
+            string capped = text.Length > 16384 ? text[..16384] : text;
+            return RedactSensitive(RedactLocalPaths(
+                capped.Replace('\r', ' ').Replace('\n', ' '))).Trim();
+        }
         // Cultura invariante: em calendário não gregoriano o ano mudaria
         // e quebraria ordenação/busca do log.
         string line = string.Create(CultureInfo.InvariantCulture,
@@ -80,10 +84,13 @@ public static class AppLog
     // com espaço (C:\Users\João Silva\...) não sobrar no log.
     private static readonly Regex LocalPathToken = new(
         @"(?:[A-Za-z]:[/\\]|\\\\[^\\\s]+[/\\]|/home/|/Users/|%[A-Za-z_][A-Za-z0-9_]*%[/\\]|~[/\\])[^""']*",
-        RegexOptions.Compiled);
+        RegexOptions.Compiled, TimeSpan.FromMilliseconds(100));
 
-    internal static string RedactLocalPaths(string text) =>
-        LocalPathToken.Replace(text, "[caminho]");
+    internal static string RedactLocalPaths(string text)
+    {
+        try { return LocalPathToken.Replace(text, "[caminho]"); }
+        catch (RegexMatchTimeoutException) { return "[omitido]"; }
+    }
 
     // MAC, UUID, IP local e e-mail em mensagem de exceção também são
     // dado pessoal: o log pode ser anexado a um pedido de ajuda.
@@ -92,7 +99,7 @@ public static class AppLog
         @"|\b[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}\b" +
         @"|\b(?:10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}|169\.254\.\d{1,3}\.\d{1,3})\b" +
         @"|\b[\w.+-]+@[\w-]+\.[\w.-]+\b",
-        RegexOptions.Compiled);
+        RegexOptions.Compiled, TimeSpan.FromMilliseconds(100));
 
     // Valor rotulado identifica a máquina/pessoa mesmo sem formato
     // próprio: "Serial: ABC123", "hostname=PC-DO-GABRIEL", "usuário: joao".
@@ -102,12 +109,19 @@ public static class AppLog
     private static readonly Regex LabeledSensitive = new(
         @"(?<rotulo>\b(?:n[ºo°.]?\s*de\s*s[ée]rie|s[ée]rie|serial(?:\s*number)?|hostname|nome\s+do\s+computador|usu[áa]rio|user(?:name)?|ip(?:\s+(?:local|p[úu]blico|externo))?)\s*[:=]\s*)" +
         @"(?<valor>[^\s,;|)\]]+)",
-        RegexOptions.Compiled | RegexOptions.IgnoreCase);
+        RegexOptions.Compiled | RegexOptions.IgnoreCase,
+        TimeSpan.FromMilliseconds(100));
 
-    internal static string RedactSensitive(string text) =>
-        LabeledSensitive.Replace(
-            SensitiveToken.Replace(text, "[omitido]"),
-            m => m.Groups["rotulo"].Value + "[omitido]");
+    internal static string RedactSensitive(string text)
+    {
+        try
+        {
+            return LabeledSensitive.Replace(
+                SensitiveToken.Replace(text, "[omitido]"),
+                m => m.Groups["rotulo"].Value + "[omitido]");
+        }
+        catch (RegexMatchTimeoutException) { return "[omitido]"; }
+    }
 
     private static void Write(string level, string area, string message, Exception? ex)
     {
