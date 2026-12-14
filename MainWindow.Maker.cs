@@ -23,7 +23,18 @@ public partial class MainWindow
         SetEnabledKeepingFocus(BtnMakerScan, !busy);
         SetEnabledKeepingFocus(BtnMakerBundleAll, !busy);
         SetEnabledKeepingFocus(BtnMakerIde, !busy);
+        BtnMakerStop.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
+        if (busy) EnableRestoringFocus(BtnMakerStop);
         if (status != null) MakerStatus.Text = status;
+    }
+
+    private void BtnMakerStop_Click(object sender, RoutedEventArgs e)
+    {
+        if (_makerCts == null) return;
+        _makerCts.Cancel();
+        DisableKeepingFocus(BtnMakerStop);
+        MakerStatus.Text = "Cancelando…";
+        AnnounceImmediate("Cancelando a tarefa de drivers seriais…");
     }
 
     private async void BtnMakerScan_Click(object sender, RoutedEventArgs e)
