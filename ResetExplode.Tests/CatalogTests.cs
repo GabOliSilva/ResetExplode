@@ -177,7 +177,7 @@ public sealed class GpuSpecDbTests
         string fonte = File.ReadAllText(Path.Combine(
             GuardasContencaoTests.RaizPublica(), "GpuSpecDb.cs"));
         var chaves = System.Text.RegularExpressions.Regex
-            .Matches(fonte, "\[\"(?<k>[0-9A-F]{4}:[0-9A-F]{4})\"\]")
+            .Matches(fonte, "\\[\"(?<k>[0-9A-F]{4}:[0-9A-F]{4})\"\\]")
             .Select(m => m.Groups["k"].Value).ToList();
         Assert.Equal(chaves.Count, chaves.Distinct().Count());
     }
