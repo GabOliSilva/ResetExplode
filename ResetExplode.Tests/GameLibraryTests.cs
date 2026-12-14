@@ -31,6 +31,25 @@ public sealed class GameLibraryTests
     public void IsSteamTool_FiltraRuntimes(string? id, string? name, bool expected) =>
         Assert.Equal(expected, GameLibrary.IsSteamTool(id, name));
 
+    [Theory]
+    [InlineData("730", true)]
+    [InlineData("228980", true)]
+    [InlineData("", false)]
+    [InlineData(null, false)]
+    [InlineData("730/extra", false)]
+    [InlineData("730?parametro=1", false)]
+    [InlineData(" 730", false)]
+    [InlineData("12345678901", false)]
+    public void IsSteamAppId_SoDigitos(string? id, bool expected) =>
+        Assert.Equal(expected, GameLibrary.IsSteamAppId(id));
+
+    [Fact]
+    public void SteamLaunchUri_MontaOuNulo()
+    {
+        Assert.Equal("steam://rungameid/730", GameLibrary.SteamLaunchUri("730"));
+        Assert.Null(GameLibrary.SteamLaunchUri("730/../../algo"));
+    }
+
     [Fact]
     public void EpicLaunchUri_MontaOuNulo()
     {
