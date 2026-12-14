@@ -48,7 +48,7 @@ internal static class WheelScrollRules
     {
         double max = double.IsFinite(scrollable) ? Math.Max(0, scrollable) : 0;
         double current = double.IsFinite(offset) ? Math.Clamp(offset, 0, max) : 0;
-        if (delta == 0 || max == 0)
+        if (delta == 0 || max == 0 || !double.IsFinite(offset))
             return current;
         double lines = wheelLines == 0 ? DefaultWheelLines : wheelLines;
         double step = wheelLines < 0
