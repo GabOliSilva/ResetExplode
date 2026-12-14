@@ -21,6 +21,16 @@ public sealed class PageSearchTests
     }
 
     [Fact]
+    public void StatusText_DizContagemESelecionada()
+    {
+        Assert.Equal("Nenhuma página encontrada.", PageSearch.StatusText(0, null));
+        Assert.Equal("3 página(s) encontrada(s). Selecionada: Rede. Use as setas e Enter.",
+            PageSearch.StatusText(3, "Rede"));
+        Assert.Equal("1 página(s) encontrada(s). Use as setas e Enter.",
+            PageSearch.StatusText(1, "  "));
+    }
+
+    [Fact]
     public void Catalogo_CobrePaginasSemDuplicar()
     {
         Assert.Equal(22, PageSearch.Catalog.Count);
