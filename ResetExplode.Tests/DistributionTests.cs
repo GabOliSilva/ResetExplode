@@ -217,10 +217,16 @@ public sealed class DistributionTests
     public void PublicarBat_NaoApagaOutraArquiteturaNemAceitaArgumentoErrado()
     {
         string bat = Ler("publicar.bat");
+        string local = Ler("scripts", "distribuicao", "publicar-local.ps1");
         Assert.Contains("Uso: publicar.bat", bat);
         Assert.DoesNotContain("(ResetExplode.exe ResetExplode-x86.exe", bat);
-        Assert.Contains("taskkill /f /im %EXE%", bat);
-        Assert.DoesNotContain("taskkill /f /im ResetExplode-x86.exe", bat);
+        // A casca chama o script em staging; sem ExecutionPolicy Bypass
+        // (so neste processo) o Restricted bloquearia o .ps1 local.
+        Assert.Contains("publicar-local.ps1", bat);
+        Assert.Contains("-ExecutionPolicy Bypass", bat);
+        // Fechamento forcado so da arquitetura pedida, no fim da troca.
+        Assert.Contains("/f\", \"/im\", $exe", local);
+        Assert.DoesNotContain("taskkill /f /im ResetExplode-x86.exe", bat + local);
         Assert.Contains("nao roda testes nem gera zip/SBOM", bat);
         string atributos = Ler(".gitattributes");
         Assert.Contains("*.bat text eol=crlf", atributos);
@@ -335,18 +341,25 @@ public sealed class DistributionTests
     [Fact]
     public void PublicarBat_ParidadeComRelease()
     {
-        string bat = Ler("publicar.bat");
-        Assert.Contains("--locked-mode", bat);
-        Assert.Contains("-p:RestoreLockedMode=true", bat);
-        Assert.Contains("Residuo desconhecido", bat);
-        Assert.Contains("Hash divergente", bat);
+        // A logica saiu do .bat para o publicar-local.ps1 em staging:
+        // falha de build/prova nao apaga mais o pacote anterior.
+        string local = Ler("scripts", "distribuicao", "publicar-local.ps1");
+        Assert.Contains("--locked-mode", local);
+        Assert.Contains("-p:RestoreLockedMode=true", local);
+        Assert.Contains("Residuo desconhecido", local);
+        Assert.Contains("Hash divergente", local);
+        Assert.Contains("staging", local);
+        Assert.Contains("ficou intacto", local);
         // Prova do binário: --versao exato do csproj antes dos hashes,
         // outra arquitetura conferida e subpasta recusada.
-        Assert.Contains("--versao", bat);
-        Assert.Contains("RESET EXPLODE ' + $versao", bat);
-        Assert.Contains("Subpasta inesperada", bat);
-        Assert.True(bat.IndexOf("--versao", StringComparison.Ordinal) <
-                    bat.IndexOf("SHA256SUMS.txt') -Encoding ascii", StringComparison.Ordinal));
+        Assert.Contains("--versao", local);
+        Assert.Contains("RESET EXPLODE ' + $versao", local);
+        Assert.Contains("Subpasta inesperada", local);
+        Assert.True(local.IndexOf("--versao", StringComparison.Ordinal) <
+                    local.IndexOf("SHA256SUMS.txt') -Encoding ascii", StringComparison.Ordinal));
+        // A fixture do staging roda nos dois workflows.
+        Assert.Contains("testar-publicar-local.ps1", Ler(".github", "workflows", "ci.yml"));
+        Assert.Contains("testar-publicar-local.ps1", Ler(".github", "workflows", "publicar.yml"));
     }
 
     [Fact]
@@ -501,7 +514,7 @@ public sealed class DistributionTests
                      "testar-conferir-origem.ps1", "testar-auditoria-nuget.ps1",
                      "testar-hashes.ps1", "testar-verificar-pacotes.ps1",
                      "testar-montar-pacotes.ps1", "testar-gerar-sbom.ps1",
-                     "testar-publicar-release.ps1",
+                     "testar-publicar-release.ps1", "testar-publicar-local.ps1",
                  })
             Assert.Contains(fixture, publicar);
         // Build, job release e simulação verificam pacotes/notas com o
