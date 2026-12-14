@@ -1558,7 +1558,10 @@ public partial class MainWindow : Window
     private void EnableRestoringFocus(FrameworkElement element)
     {
         element.IsEnabled = true;
-        if (!AccessibleProgress.ShouldRestoreFocus(_focusToRestore.Remove(element), element.IsEnabled))
+        bool focusLost = System.Windows.Input.Keyboard.FocusedElement is null
+            || ReferenceEquals(System.Windows.Input.Keyboard.FocusedElement, this);
+        if (!AccessibleProgress.ShouldRestoreFocus(
+                _focusToRestore.Remove(element), element.IsEnabled, focusLost))
             return;
         if (element.Focusable && element.Focus()) return;
         foreach (FrameworkElement child in Descendants(element))
