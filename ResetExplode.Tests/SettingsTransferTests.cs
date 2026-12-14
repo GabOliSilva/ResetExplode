@@ -18,6 +18,7 @@ public sealed class SettingsTransferTests
             ThermalAlertsEnabled = false,
             BatteryAlertsEnabled = true,
             ResourceAlertsEnabled = false,
+            SentinelEnabled = true,
             OverlayCorner = "BR",
             OverlayScale = 1.5,
             OverlayItems = new List<string> { "gpu_temp", "fps", "desconhecido" },
@@ -68,6 +69,7 @@ public sealed class SettingsTransferTests
         Assert.Contains("\"Steam:730\"", json);
         Assert.Contains("\"temaClaro\": true", json);
         Assert.Contains("\"alertasRecurso\": false", json);
+        Assert.Contains("\"sentinela\": true", json);
         Assert.Contains("\"overlayItens\"", json);
         foreach (string forbidden in new[]
                  {
@@ -107,6 +109,7 @@ public sealed class SettingsTransferTests
         Assert.True(target.LightTheme);
         Assert.False(target.ThermalAlertsEnabled);
         Assert.False(target.ResourceAlertsEnabled);
+        Assert.True(target.SentinelEnabled);
         Assert.Equal("BR", target.OverlayCorner);
         Assert.Equal(1.5, target.OverlayScale);
         Assert.Equal(new[] { "fps", "gpu_temp" }, target.OverlayItems);
@@ -133,6 +136,12 @@ public sealed class SettingsTransferTests
             .Replace("\"alertasRecurso\": false", "\"alertasRecurso\": \"não\"",
                 StringComparison.Ordinal);
         Assert.False(SettingsTransfer.TryParse(invalido, out _, out _));
+
+        // Sentinela é opt-in: arquivo antigo sem o campo vale desligada.
+        string semSentinela = SettingsTransfer.Export(Sample())
+            .Replace("\"sentinela\": true,", "", StringComparison.Ordinal);
+        Assert.True(SettingsTransfer.TryParse(semSentinela, out var antigo, out error), error);
+        Assert.False(antigo!.SentinelEnabled);
     }
 
     [Fact]
