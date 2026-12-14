@@ -217,6 +217,32 @@ public sealed class AccessibilityTests
     }
 
     [Fact]
+    public void NavegacaoPrincipal_ItensTemNomeAcessivelSemGlifo()
+    {
+        // Conteúdo é StackPanel com glifo de ícone + rótulo: sem nome
+        // declarado o Narrador pode anunciar vazio ou o glifo.
+        XDocument main = Load("MainWindow.xaml");
+        var nav = main.Descendants(Xaml + "RadioButton")
+            .Where(e => ((string?)e.Attribute(X + "Name") ?? "")
+                .StartsWith("Nav", StringComparison.Ordinal))
+            .ToList();
+        Assert.True(nav.Count >= 20, nav.Count.ToString());
+        foreach (XElement item in nav)
+        {
+            string? name = AccessibleName(item);
+            Assert.False(string.IsNullOrWhiteSpace(name),
+                (string?)item.Attribute(X + "Name"));
+            Assert.DoesNotContain(name!, c => c >= '\uE000' && c <= '\uF8FF');
+        }
+        XElement corrigir = main.Descendants(Xaml + "Button")
+            .Single(e => (string?)e.Attribute("Content") == "CORRIGIR");
+        Assert.Equal("CORRIGIR sensores da CPU", AccessibleName(corrigir));
+        foreach (XElement filtro in main.Descendants(Xaml + "Button")
+                     .Where(e => (string?)e.Attribute("Click") == "HistoryFilter_Click"))
+            Assert.StartsWith("Filtrar histórico:", AccessibleName(filtro));
+    }
+
+    [Fact]
     public void RestaurarFoco_PainelFocaDescendenteMarcado()
     {
         string janela = File.ReadAllText(Path.Combine(
