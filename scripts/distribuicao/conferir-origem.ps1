@@ -26,6 +26,11 @@ if ($Confirmar -cne $esperado) {
   Falhar "Confirmacao ausente" "Digite $esperado no campo de confirmacao (modo $Modo)."
 }
 Write-Host "Modo: $Modo"
+# SHA informado precisa ser o commit completo: curto/lixo quebraria
+# notas, SBOM e atestacao amarrados a ele.
+if ($Sha -and $Sha -cnotmatch '^[0-9a-f]{40}$') {
+  Falhar "Sha invalido" "Sha '$Sha' fora do formato de commit completo (40 hex minusculos)."
+}
 
 $csproj = Join-Path $Raiz "ResetExplode.csproj"
 # Exatamente uma <Version>, no formato estrito maior.menor.patch sem
@@ -77,12 +82,13 @@ if ($titulosAceitos -cnotcontains $tituloReadme) {
 # LEIA-ME viaja no zip sem o NOVIDADES: o titulo precisa dizer a versao
 # para o pacote offline se identificar (alem do --versao).
 $leiaMe = Join-Path $Raiz "LEIA-ME.txt"
-if (Test-Path $leiaMe) {
-  $tituloLeiaMe = (Get-Content $leiaMe -TotalCount 1).Trim()
-  if ($tituloLeiaMe -cne "RESET EXPLODE v$curta" -and
-      $tituloLeiaMe -cne "RESET EXPLODE v$versao") {
-    Falhar "LEIA-ME divergente" "Titulo do LEIA-ME e '$tituloLeiaMe', esperado 'RESET EXPLODE v$curta'."
-  }
+if (-not (Test-Path $leiaMe)) {
+  Falhar "LEIA-ME ausente" "LEIA-ME.txt nao encontrado na raiz; ele viaja no zip e precisa identificar a versao."
+}
+$tituloLeiaMe = (Get-Content $leiaMe -TotalCount 1).Trim()
+if ($tituloLeiaMe -cne "RESET EXPLODE v$curta" -and
+    $tituloLeiaMe -cne "RESET EXPLODE v$versao") {
+  Falhar "LEIA-ME divergente" "Titulo do LEIA-ME e '$tituloLeiaMe', esperado 'RESET EXPLODE v$curta'."
 }
 
 if ($GithubEnv) {

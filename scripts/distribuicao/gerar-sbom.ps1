@@ -1,4 +1,4 @@
-# Gera o SBOM SPDX 2.3 da release: pacotes NuGet do lockfile (com
+﻿# Gera o SBOM SPDX 2.3 da release: pacotes NuGet do lockfile (com
 # licenca/supplier do mapa curado), runtime .NET embutido (deps.json
 # por RID) e drivers seriais embutidos (manifesto SHA-256). Extraido
 # do publicar.yml para ser testavel com fixtures (testar-gerar-sbom.ps1).
@@ -81,6 +81,14 @@ foreach ($tfm in $lock.dependencies.PSObject.Properties) {
     }
   }
 }
+# Licenca orfa (pacote removido do lockfile, entrada esquecida no
+# mapa) e drift silencioso com os avisos: reprova como a faltante.
+foreach ($prop in $licencas.PSObject.Properties) {
+  if (-not $versaoPorNome.ContainsKey($prop.Name)) {
+    Write-Host "::error title=SBOM licenca orfa::Entrada $($prop.Name) em licencas.json sem pacote no lockfile; remova ou restaure o pacote."
+    exit 1
+  }
+}
 # Runtime .NET embutido (self-contained): nao esta no lockfile,
 # mas e o maior componente dos executaveis. A versao resolvida
 # vem do deps.json de cada publish (x64 e x86).
@@ -104,8 +112,14 @@ foreach ($depsFile in $depsFiles) {
     if ($lib.Name -like "runtimepack.*") { $runtimePacks[$lib.Name] = $true }
   }
 }
-if ($runtimePacks.Count -eq 0) {
-  Write-Host "::error title=SBOM sem runtime::Nenhum runtimepack no deps.json dos publishes"
+$runtimeEsperados = @(
+  "runtimepack.Microsoft.NETCore.App.Runtime.win-x64",
+  "runtimepack.Microsoft.NETCore.App.Runtime.win-x86",
+  "runtimepack.Microsoft.WindowsDesktop.App.Runtime.win-x64",
+  "runtimepack.Microsoft.WindowsDesktop.App.Runtime.win-x86")
+$runtimeNomes = @($runtimePacks.Keys | ForEach-Object { ($_ -split '/', 2)[0] } | Sort-Object -Unique)
+if (($runtimeNomes -join ',') -ne (($runtimeEsperados | Sort-Object) -join ',')) {
+  Write-Host "::error title=SBOM runtime divergente::Runtime packs fora do conjunto esperado de 4: $($runtimeNomes -join ', ')"
   exit 1
 }
 foreach ($chave in @($runtimePacks.Keys | Sort-Object)) {
@@ -125,13 +139,21 @@ foreach ($chave in @($runtimePacks.Keys | Sort-Object)) {
 # SPDX com o SHA-256 do manifesto versionado Drivers/SHA256SUMS.txt,
 # o mesmo conferido no CI.
 $arquivosSbom = @()
+$driversVistos = @{}
+$pastasDrivers = @{}
 foreach ($linha in Get-Content (Join-Path $Raiz "Drivers/SHA256SUMS.txt")) {
   $partes = $linha -split '  ', 2
   if ($partes.Count -ne 2 -or $partes[0] -notmatch '^[0-9a-f]{64}$') {
     Write-Host "::error title=SBOM drivers::Linha invalida em Drivers/SHA256SUMS.txt: $linha"
     exit 1
   }
+  if ($driversVistos.ContainsKey($partes[1])) {
+    Write-Host "::error title=SBOM drivers::Arquivo duplicado em Drivers/SHA256SUMS.txt: $($partes[1])"
+    exit 1
+  }
+  $driversVistos[$partes[1]] = $true
   $pastaDriver = ($partes[1] -split '/')[0]
+  $pastasDrivers[$pastaDriver] = $true
   $licencaDriver = $licencasDrivers.PSObject.Properties[$pastaDriver].Value
   if (-not $licencaDriver) {
     Write-Host "::error title=SBOM sem licenca::Driver $pastaDriver sem entrada em scripts/distribuicao/licencas.json"
@@ -144,6 +166,12 @@ foreach ($linha in Get-Content (Join-Path $Raiz "Drivers/SHA256SUMS.txt")) {
     licenseConcluded = $licencaDriver.licenseConcluded
     copyrightText = "NOASSERTION"
     fileContributors = @($licencaDriver.contributor)
+  }
+}
+foreach ($prop in $licencasDrivers.PSObject.Properties) {
+  if (-not $pastasDrivers.ContainsKey($prop.Name)) {
+    Write-Host "::error title=SBOM licenca orfa::Driver $($prop.Name) em licencas.json sem arquivo no manifesto; remova ou restaure."
+    exit 1
   }
 }
 if ($arquivosSbom.Count -eq 0) {
