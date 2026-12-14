@@ -335,6 +335,13 @@ public sealed class DistributionTests
         Assert.Contains("-p:RestoreLockedMode=true", bat);
         Assert.Contains("Residuo desconhecido", bat);
         Assert.Contains("Hash divergente", bat);
+        // Prova do binário: --versao exato do csproj antes dos hashes,
+        // outra arquitetura conferida e subpasta recusada.
+        Assert.Contains("--versao", bat);
+        Assert.Contains("RESET EXPLODE ' + $versao", bat);
+        Assert.Contains("Subpasta inesperada", bat);
+        Assert.True(bat.IndexOf("--versao", StringComparison.Ordinal) <
+                    bat.IndexOf("SHA256SUMS.txt') -Encoding ascii", StringComparison.Ordinal));
     }
 
     [Fact]
