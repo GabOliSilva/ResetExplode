@@ -157,7 +157,7 @@
                 <StackPanel>
                     <TextBlock x:Name="PageSearchStatus" Style="{StaticResource Caption}"
                                AutomationProperties.LiveSetting="Polite" Margin="4,0,4,8"/>
-                    <ListBox x:Name="PageSearchResults" AutomationProperties.Name="Páginas encontradas na busca" MaxHeight="320"
+                    <ListBox x:Name="PageSearchResults" MaxHeight="320"
                              AutomationProperties.Name="Resultados da busca de páginas"
                              MouseLeftButtonUp="PageSearchResults_MouseLeftButtonUp"
                              KeyDown="PageSearchResults_KeyDown">
