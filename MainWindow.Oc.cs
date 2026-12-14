@@ -69,6 +69,8 @@ public partial class MainWindow
             };
             // Painel contido/desativado: chip é só seleção visual até existir
             // arquitetura segura de aplicação; nenhum teto pendente é guardado.
+            System.Windows.Automation.AutomationProperties.SetName(
+                radioButton, $"{label} (teto de clock)");
             OcClockPanel.Children.Add(radioButton);
         }
     }
