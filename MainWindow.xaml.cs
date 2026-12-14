@@ -1364,12 +1364,37 @@ public partial class MainWindow : Window
         element.IsEnabled = false;
     }
 
-    /// <summary>Reabilita e devolve o foco a quem o tinha ao desabilitar.</summary>
+    /// <summary>Reabilita e devolve o foco a quem o tinha ao desabilitar.
+    /// Painel (WrapPanel e afins) não é focável: foca o descendente
+    /// marcado ou o primeiro focável habilitado, senão o foco se perde
+    /// para a janela após a tarefa longa.</summary>
     private void EnableRestoringFocus(FrameworkElement element)
     {
         element.IsEnabled = true;
-        if (AccessibleProgress.ShouldRestoreFocus(_focusToRestore.Remove(element), element.IsEnabled))
-            element.Focus();
+        if (!AccessibleProgress.ShouldRestoreFocus(_focusToRestore.Remove(element), element.IsEnabled))
+            return;
+        if (element.Focusable && element.Focus()) return;
+        foreach (FrameworkElement child in Descendants(element))
+        {
+            bool marked = child is System.Windows.Controls.Primitives.ToggleButton { IsChecked: true };
+            if (marked && child.IsEnabled && child.Focus()) return;
+        }
+        foreach (FrameworkElement child in Descendants(element))
+            if (child.Focusable && child.IsEnabled && child.Focus()) return;
+    }
+
+    private static IEnumerable<FrameworkElement> Descendants(FrameworkElement root)
+    {
+        int count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);
+        for (int i = 0; i < count; i++)
+        {
+            if (System.Windows.Media.VisualTreeHelper.GetChild(root, i) is FrameworkElement child)
+            {
+                yield return child;
+                foreach (FrameworkElement nested in Descendants(child))
+                    yield return nested;
+            }
+        }
     }
 
     private void SetEnabledKeepingFocus(FrameworkElement element, bool enabled)
