@@ -1,4 +1,5 @@
 ﻿using System.Management;
+using System.Globalization;
 using System.Text.RegularExpressions;
 using LibreHardwareMonitor.Hardware;
 
@@ -194,7 +195,7 @@ public static class DiskHealth
                 {
                     var m = Regex.Match(disk, @"PHYSICALDRIVE(\d+)", RegexOptions.IgnoreCase);
                     if (!m.Success) continue;
-                    int idx = int.Parse(m.Groups[1].Value);
+                    int idx = int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture);
                     if (!letters.TryGetValue(idx, out var l)) letters[idx] = l = new List<string>();
                     l.Add(letter);
                 }
