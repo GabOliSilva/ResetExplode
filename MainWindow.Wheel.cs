@@ -1,4 +1,5 @@
-﻿using System.Windows;
+﻿using System.Globalization;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -9,38 +10,176 @@ namespace ResetExplode;
 /// <summary>
 /// Rodinha do mouse explícita (GAB-6): em validação real a rodinha para
 /// baixo não descia nenhuma página, embora para cima, arrastar a barra e
-/// Page Down funcionassem. Em vez de depender do MouseWheel padrão do
-/// ScrollViewer, a janela intercepta o PreviewMouseWheel, acha o
-/// ScrollViewer mais interno sob o ponteiro que ainda pode rolar naquele
-/// sentido (lista, grade e caixa de texto interna primeiro; a página
-/// assume quando o interno chega ao fim) e aplica o deslocamento de
-/// WheelScrollRules. Ctrl fica de fora para não roubar atalho de zoom.
+/// Page Down funcionassem — e continuou assim mesmo depois da primeira
+/// interceptação (PR #470). Esta versão cobre as causas que sobraram:
+/// resíduo fracionário de rodinha de alta resolução acumulado em vez de
+/// relido do offset truncado (descer 0,4 px truncava para o mesmo lugar,
+/// subir 0,4 px movia: assimetria perfeita), alvo interno que absorve o
+/// evento sem mover (só marca tratado se o offset mudou de fato, senão o
+/// próximo ScrollViewer ancestral assume) e cadeia de origem que não
+/// passa pela página (busca o ScrollViewer visível sob o ponteiro).
+/// Cada sentido registra uma linha de diagnóstico no log local (delta,
+/// alvo, offset antes/depois), para a próxima validação provar se o
+/// evento chegou, com que delta e se o offset moveu. Ctrl fica de fora
+/// para não roubar atalho de zoom.
 /// </summary>
 public partial class MainWindow
 {
+    // Resíduo fracionário da rodinha, por alvo: sem acumular, passos
+    // menores que 1 px/item eram truncados e nunca somavam.
+    private ScrollViewer? _wheelViewer;
+    private double _wheelRemainder;
+
     private void Window_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
     {
-        if (e.Delta == 0 || Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
+        if (e.Delta == 0)
             return;
+        if (Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
+        {
+            AppLog.InfoOnce("rodinha", "Rodinha ignorada com Ctrl pressionado (delta "
+                + e.Delta.ToString(CultureInfo.InvariantCulture) + ").");
+            return;
+        }
+
+        var tried = new HashSet<ScrollViewer>();
         DependencyObject? node = e.OriginalSource as DependencyObject;
         while (node != null)
         {
-            if (node is ScrollViewer viewer
-                && WheelScrollRules.CanScroll(
-                    viewer.VerticalOffset, viewer.ScrollableHeight, e.Delta))
+            if (node is ScrollViewer viewer && tried.Add(viewer)
+                && TryWheelScroll(viewer, e.Delta))
             {
-                // Lista/grade rola em itens (rolagem lógica do template);
-                // página e caixa de texto rolam em pixels.
-                viewer.ScrollToVerticalOffset(WheelScrollRules.NewOffset(
-                    viewer.VerticalOffset, viewer.ScrollableHeight,
-                    viewer.ViewportHeight, e.Delta,
-                    SystemParameters.WheelScrollLines,
-                    logicalUnits: viewer.TemplatedParent is ItemsControl));
                 e.Handled = true;
                 return;
             }
             node = ParentOf(node);
         }
+
+        // A cadeia da origem não passou por nenhum alvo que movesse
+        // (sobreposição, popup, origem fora da página): tenta o
+        // ScrollViewer visível sob o ponteiro, o menor que contém o
+        // ponto e ainda pode rolar neste sentido.
+        ScrollViewer? under = ViewerUnderPoint(e.GetPosition(this), e.Delta, tried);
+        if (under != null && TryWheelScroll(under, e.Delta))
+        {
+            e.Handled = true;
+            return;
+        }
+
+        AppLog.InfoOnce("rodinha", "Rodinha sem alvo que movesse: delta "
+            + e.Delta.ToString(CultureInfo.InvariantCulture)
+            + ", origem " + (e.OriginalSource?.GetType().Name ?? "nula") + ".");
+    }
+
+    /// <summary>
+    /// Aplica um evento da rodinha neste alvo. Verdadeiro só se o offset
+    /// mudou de fato ou se o passo ficou acumulado no resíduo (rodinha
+    /// de alta resolução); falso deixa o próximo alvo tentar, em vez de
+    /// o evento morrer absorvido sem mover nada.
+    /// </summary>
+    private bool TryWheelScroll(ScrollViewer viewer, int delta)
+    {
+        if (!WheelScrollRules.CanScroll(
+                viewer.VerticalOffset, viewer.ScrollableHeight, delta))
+            return false;
+
+        // Lista/grade rola em itens (rolagem lógica do template);
+        // página e caixa de texto rolam em pixels.
+        double before = viewer.VerticalOffset;
+        double target = WheelScrollRules.NewOffset(
+            before, viewer.ScrollableHeight, viewer.ViewportHeight, delta,
+            SystemParameters.WheelScrollLines,
+            logicalUnits: viewer.TemplatedParent is ItemsControl);
+        if (!ReferenceEquals(_wheelViewer, viewer))
+        {
+            _wheelViewer = viewer;
+            _wheelRemainder = 0;
+        }
+        (double step, double remainder) = WheelScrollRules.AccumulateStep(
+            _wheelRemainder, target - before);
+        _wheelRemainder = remainder;
+        if (step == 0)
+        {
+            // Passo fracionário guardado: os próximos eventos somam até
+            // mover 1 px/item inteiro, nos dois sentidos.
+            LogWheelOnce(delta, viewer, before, before);
+            return true;
+        }
+
+        viewer.ScrollToVerticalOffset(before + step);
+        double after = viewer.VerticalOffset;
+        if (Math.Abs(after - before) < 0.001)
+        {
+            // Alvo que dizia poder rolar mas não moveu: não absorve o
+            // evento; o resíduo zera e o próximo alvo assume.
+            _wheelRemainder = 0;
+            _wheelViewer = null;
+            return false;
+        }
+        if (Math.Abs(after - (before + step)) > 0.001)
+            _wheelRemainder = 0; // bateu na ponta: resíduo não empurra depois
+        LogWheelOnce(delta, viewer, before, after);
+        return true;
+    }
+
+    private static void LogWheelOnce(
+        int delta, ScrollViewer viewer, double before, double after)
+    {
+        string alvo = viewer.Name.Length > 0
+            ? viewer.Name
+            : viewer.TemplatedParent?.GetType().Name ?? "ScrollViewer";
+        AppLog.InfoOnce("rodinha",
+            "Rodinha " + (delta < 0 ? "para baixo" : "para cima")
+            + ": delta " + delta.ToString(CultureInfo.InvariantCulture)
+            + ", alvo " + alvo
+            + ", offset " + before.ToString("0.##", CultureInfo.InvariantCulture)
+            + " -> " + after.ToString("0.##", CultureInfo.InvariantCulture)
+            + " de " + viewer.ScrollableHeight.ToString(
+                "0.##", CultureInfo.InvariantCulture) + ".");
+    }
+
+    /// <summary>
+    /// Menor ScrollViewer visível que contém o ponto e pode rolar neste
+    /// sentido, fora os já tentados. Só roda quando a cadeia da origem
+    /// não resolveu, então varrer a árvore visível é raro e barato;
+    /// páginas recolhidas são podadas pela visibilidade.
+    /// </summary>
+    private ScrollViewer? ViewerUnderPoint(
+        Point point, int delta, HashSet<ScrollViewer> tried)
+    {
+        ScrollViewer? best = null;
+        double bestArea = double.MaxValue;
+        void Visit(DependencyObject node)
+        {
+            if (node is FrameworkElement element
+                && element.Visibility != Visibility.Visible)
+                return;
+            if (node is ScrollViewer viewer && !tried.Contains(viewer)
+                && viewer.IsVisible
+                && WheelScrollRules.CanScroll(
+                    viewer.VerticalOffset, viewer.ScrollableHeight, delta))
+            {
+                try
+                {
+                    Rect bounds = viewer.TransformToAncestor(this)
+                        .TransformBounds(new Rect(viewer.RenderSize));
+                    double area = bounds.Width * bounds.Height;
+                    if (bounds.Contains(point) && area < bestArea)
+                    {
+                        best = viewer;
+                        bestArea = area;
+                    }
+                }
+                catch (InvalidOperationException)
+                {
+                    // Sem ancestral comum (popup): não é alvo da página.
+                }
+            }
+            int children = VisualTreeHelper.GetChildrenCount(node);
+            for (int i = 0; i < children; i++)
+                Visit(VisualTreeHelper.GetChild(node, i));
+        }
+        Visit(this);
+        return best;
     }
 
     private static DependencyObject? ParentOf(DependencyObject node)
