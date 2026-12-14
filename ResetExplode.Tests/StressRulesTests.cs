@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using Xunit;
 
@@ -126,5 +127,61 @@ public sealed class StressRulesTests
             gpuRunning: false, null, 85, 0, false, null,
             TimeSpan.Zero, TimeSpan.FromMinutes(10),
             cpuSensorMissingTicks: StressRules.SensorMissingGraceTicks));
+    }
+}
+
+public sealed class StressElapsedTests
+{
+    [Fact]
+    public void ElapsedSince_MesmoCarimboZero_EUmSegundoExato()
+    {
+        long start = Stopwatch.GetTimestamp();
+        Assert.Equal(TimeSpan.Zero, StressRules.ElapsedSince(start, start));
+        Assert.Equal(TimeSpan.FromSeconds(1),
+            StressRules.ElapsedSince(start, start + Stopwatch.Frequency));
+    }
+
+    [Fact]
+    public void ElapsedSince_CarimboRegressivoViraZeroNuncaNegativo()
+    {
+        long start = Stopwatch.GetTimestamp();
+        Assert.Equal(TimeSpan.Zero, StressRules.ElapsedSince(start, start - 1));
+        Assert.Equal(TimeSpan.Zero,
+            StressRules.ElapsedSince(start, start - Stopwatch.Frequency * 3600));
+    }
+
+    [Fact]
+    public void ElapsedSince_SaltoDe24HorasSemEstouro()
+    {
+        long start = Stopwatch.GetTimestamp();
+        Assert.Equal(TimeSpan.FromHours(24),
+            StressRules.ElapsedSince(start, start + Stopwatch.Frequency * 86400));
+    }
+
+    [Fact]
+    public void Janela_StressNaoUsaRelogioDeParedeParaDuracao()
+    {
+        // Regressão: DateTime.Now como início fazia salto de relógio
+        // encerrar antes ou prorrogar a carga além do configurado.
+        string janela = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.xaml.cs"));
+        Assert.Contains("_stressStartTimestamp = Stopwatch.GetTimestamp()", janela);
+        Assert.DoesNotContain("DateTime _stressStart", janela);
+        Assert.DoesNotContain("DateTime.Now - _stressStart", janela);
+    }
+
+    [Fact]
+    public void ElapsedMonotonico_DecideOTempoEsgotadoNaFronteira()
+    {
+        long start = Stopwatch.GetTimestamp();
+        var quase = StressRules.ElapsedSince(
+            start, start + Stopwatch.Frequency * 599);
+        var cheio = StressRules.ElapsedSince(
+            start, start + Stopwatch.Frequency * 600);
+        Assert.Null(StressRules.StopReason(true, 70, 90, false, null, 85, 0,
+            true, null, TimeSpan.FromMinutes(10), quase));
+        Assert.Contains("tempo esgotado",
+            StressRules.StopReason(true, 70, 90, false, null, 85, 0,
+                true, null, TimeSpan.FromMinutes(10), cheio));
     }
 }
