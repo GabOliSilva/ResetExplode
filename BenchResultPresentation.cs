@@ -95,11 +95,21 @@ internal static class BenchResultPresentation
     internal static double LoadingFraction(double fraction) => 0.35 + fraction * 0.6;
 
     /// <summary>
+    /// Nota segura para gravar: finita e na mesma faixa que o saneamento
+    /// das configurações aceita na leitura (0 a 10 milhões). Score
+    /// infinito/NaN em memória fazia todo Save seguinte falhar no JSON.
+    /// </summary>
+    internal static double SafeScore(double score) =>
+        double.IsFinite(score) ? Math.Clamp(score, 0, 10_000_000) : 0;
+
+    /// <summary>
     /// Nota do teste de memória para o histórico: inverso da latência ×
-    /// velocidade de carga. Medição não positiva não gera infinito.
+    /// velocidade de carga. Medição degenerada (epsilon) não gera
+    /// infinito: o resultado passa por SafeScore.
     /// </summary>
     internal static double MemScore(double latencyNs, double mapLoadSeconds) =>
-        (latencyNs > 0 ? 1000 / latencyNs : 0) + (mapLoadSeconds > 0 ? 10 / mapLoadSeconds : 0);
+        SafeScore((latencyNs > 0 ? 1000 / latencyNs : 0) +
+                  (mapLoadSeconds > 0 ? 10 / mapLoadSeconds : 0));
 
     /// <summary>Resumo do teste de memória para o histórico.</summary>
     internal static string MemSummary(
