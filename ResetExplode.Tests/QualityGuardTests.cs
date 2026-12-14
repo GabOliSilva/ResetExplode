@@ -120,6 +120,10 @@ public sealed class QualityGuardTests
             "MakerBusy(false) precisa estar em finally nos handlers do Maker");
         Assert.Contains("Falha ao reinstalar driver serial", maker);
         Assert.Contains("Falha ao instalar o driver embutido", maker);
+        // O catch externo do InstallBundledAsync: falha ao reler a lista
+        // depois de instalar não pode escapar sem status/anúncio.
+        Assert.Contains("Falha ao concluir a instalação dos drivers embutidos", maker);
+        Assert.Contains("Nenhum driver embutido foi instalado.", maker);
         Assert.True(Regex.Matches(launcher, @"finally \{ _lLoading = false; \}").Count >= 2,
             "_lLoading precisa voltar a false em finally");
         Assert.Contains("Falha ao aplicar opções de inicialização da Steam", launcher);

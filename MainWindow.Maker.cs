@@ -161,13 +161,30 @@ public partial class MainWindow
             await Task.Delay(1000, cts.Token);
             RefreshMakerDevices();
             await RefreshMakerPackagesAsync(cts.Token);
-            MakerStatus.Text = MakerPresentation.BundledSummary(results);
+            string resumo = MakerPresentation.BundledSummary(results);
+            // Resumo vazio (tudo "não incluído" ou nenhum chip) também é
+            // desfecho: sem texto, o anúncio terminal era no-op e o leitor
+            // de tela nunca ouvia o fim da tarefa.
+            MakerStatus.Text = resumo.Length > 0 ? resumo : "Nenhum driver embutido foi instalado.";
             AnnounceTerminal(MakerStatus.Text);
         }
         catch (OperationCanceledException)
         {
             string feito = MakerPresentation.BundledSummary(results);
             MakerStatus.Text = feito.Length > 0 ? feito + " Cancelado: o restante não foi instalado." : "Cancelado.";
+            AnnounceTerminal(MakerStatus.Text);
+        }
+        catch (Exception ex)
+        {
+            // Falha fora do catch por chip (reler dispositivos/pacotes,
+            // anunciar): sem esta contenção escapava para o handler
+            // global, o status congelava em "Instalando…" e os resultados
+            // já obtidos sumiam sem anúncio.
+            AppLog.Warn("maker", "Falha ao concluir a instalação dos drivers embutidos.", ex);
+            string feito = MakerPresentation.BundledSummary(results);
+            MakerStatus.Text = (feito.Length > 0 ? feito + " " : "")
+                + $"Falhou ao concluir/atualizar a lista: {ex.Message}";
+            AnnounceTerminal(MakerStatus.Text);
         }
         finally { cts.Dispose(); if (_makerCts == cts) _makerCts = null; MakerBusy(false); }
     }
