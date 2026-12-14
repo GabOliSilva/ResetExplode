@@ -21,7 +21,8 @@ internal static class EpisodeSupportPack
         IReadOnlyList<MarkerCorrelation>? correlations = null,
         IReadOnlyList<TimelineEntry>? timeline = null,
         ShutdownContextResult? context = null,
-        PowerAuditSnapshot? powerAudit = null)
+        PowerAuditSnapshot? powerAudit = null,
+        CrashEvidenceSnapshot? crashEvidence = null)
     {
         var sb = new StringBuilder();
         sb.AppendLine("RESET EXPLODE - resumo do episódio de desligamento/travamento");
@@ -49,6 +50,11 @@ internal static class EpisodeSupportPack
         {
             sb.AppendLine();
             sb.AppendLine(PowerAudit.DescribeText(powerAudit));
+        }
+        if (crashEvidence != null)
+        {
+            sb.AppendLine();
+            sb.AppendLine(CrashEvidenceAudit.DescribeText(crashEvidence));
         }
         sb.AppendLine();
         sb.AppendLine("Checklist experimental de energia (uma variável por vez):");
