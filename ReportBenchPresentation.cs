@@ -24,8 +24,8 @@ internal static class ReportBenchPresentation
     internal static string RunSummary(BenchRun run, CultureInfo culture)
     {
         var parts = new List<string>();
-        if (run.Multi is double mt) parts.Add($"multi-core {mt.ToString("N0", culture)} pts");
-        if (run.Single is double st) parts.Add($"single-core {st.ToString("N0", culture)} pts");
+        if (FiniteText.IsScore(run.Multi)) parts.Add($"multi-core {FiniteText.Score(run.Multi, "N0", culture)} pts");
+        if (FiniteText.IsScore(run.Single)) parts.Add($"single-core {FiniteText.Score(run.Single, "N0", culture)} pts");
         if (run.Sustained) parts.Add("sustentado");
         string summary = string.Join(" · ", parts);
         if (!string.IsNullOrEmpty(run.Cpu))

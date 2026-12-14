@@ -35,15 +35,15 @@ internal static class DiskPresentation
     internal static List<(string Label, string Value, string Hint)> BenchRows(
         DiskBenchResult r, CultureInfo culture) => new()
     {
-        ("Leitura sequencial", $"{r.SeqReadMBs.ToString("N0", culture)} MB/s",
+        ("Leitura sequencial", $"{FiniteText.Num(r.SeqReadMBs, "N0", culture)} MB/s",
             "Blocos de 1 MB. Mede copiar arquivos grandes e carregar jogos."),
-        ("Escrita sequencial", $"{r.SeqWriteMBs.ToString("N0", culture)} MB/s",
+        ("Escrita sequencial", $"{FiniteText.Num(r.SeqWriteMBs, "N0", culture)} MB/s",
             "Blocos de 1 MB, direto no disco. SSDs com cache SLC caem depois de gravar dezenas de GB."),
-        ("Leitura 4 KB aleatória (1 por vez)", $"{r.ReadIopsQ1.ToString("N0", culture)} IOPS",
-            $"Latência média de {r.ReadLatencyUs.ToString("0.0", culture)} µs. É o que define a sensação de rapidez do sistema e dos programas."),
-        ("Escrita 4 KB aleatória (1 por vez)", $"{r.WriteIopsQ1.ToString("N0", culture)} IOPS",
-            $"Latência média de {r.WriteLatencyUs.ToString("0.0", culture)} µs."),
-        ("Leitura 4 KB aleatória (8 em paralelo)", $"{r.ReadIopsQ8.ToString("N0", culture)} IOPS",
+        ("Leitura 4 KB aleatória (1 por vez)", $"{FiniteText.Num(r.ReadIopsQ1, "N0", culture)} IOPS",
+            $"Latência média de {FiniteText.Num(r.ReadLatencyUs, "0.0", culture)} µs. É o que define a sensação de rapidez do sistema e dos programas."),
+        ("Escrita 4 KB aleatória (1 por vez)", $"{FiniteText.Num(r.WriteIopsQ1, "N0", culture)} IOPS",
+            $"Latência média de {FiniteText.Num(r.WriteLatencyUs, "0.0", culture)} µs."),
+        ("Leitura 4 KB aleatória (8 em paralelo)", $"{FiniteText.Num(r.ReadIopsQ8, "N0", culture)} IOPS",
             "Várias leituras ao mesmo tempo, como ao abrir muitos programas."),
     };
 
@@ -53,8 +53,8 @@ internal static class DiskPresentation
 
     /// <summary>Resumo do benchmark de disco para o histórico.</summary>
     internal static string BenchSummary(DiskBenchResult r, CultureInfo culture) =>
-        $"{r.Drive} · {r.SeqReadMBs.ToString("N0", culture)}/{r.SeqWriteMBs.ToString("N0", culture)} MB/s · " +
-        $"4K {(r.ReadIopsQ1 / 1000).ToString("0.#", culture)}k IOPS";
+        $"{r.Drive} · {FiniteText.Num(r.SeqReadMBs, "N0", culture)}/{FiniteText.Num(r.SeqWriteMBs, "N0", culture)} MB/s · " +
+        $"4K {FiniteText.Num(r.ReadIopsQ1 / 1000, "0.#", culture)}k IOPS";
 
     /// <summary>
     /// Chave histórica do benchmark de disco por unidade: comparar C: com

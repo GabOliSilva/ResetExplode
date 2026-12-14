@@ -56,12 +56,12 @@ internal static class BenchEventPresentation
         var events = new List<DashEvent>();
         foreach (var r in runs)
         {
-            if (r.Multi is double m)
+            if (FiniteText.IsScore(r.Multi))
                 events.Add(new DashEvent("\ue8b9", "RESET BENCH", "Render · multi-core",
-                                         $"{m.ToString("N0", culture)} pts", r.Date));
-            else if (r.Single is double s)
+                                         $"{FiniteText.Score(r.Multi, "N0", culture)} pts", r.Date));
+            else if (FiniteText.IsScore(r.Single))
                 events.Add(new DashEvent("\ue8b9", "RESET BENCH", "Render · single-core",
-                                         $"{s.ToString("N0", culture)} pts", r.Date));
+                                         $"{FiniteText.Score(r.Single, "N0", culture)} pts", r.Date));
         }
         foreach (var r in records)
         {

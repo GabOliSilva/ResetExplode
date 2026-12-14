@@ -49,9 +49,9 @@ internal static class OverlayPlacement
         string fpsText, frameTimeText, lowText;
         if (f != null)
         {
-            fpsText = f.Fps.ToString("0", culture);
-            frameTimeText = $"{f.FrameTimeMs.ToString("0.0", culture)} ms";
-            lowText = $"1% low {f.Low1Fps.ToString("0", culture)}";
+            fpsText = FiniteText.Num(f.Fps, "0", culture);
+            frameTimeText = $"{FiniteText.Num(f.FrameTimeMs, "0.0", culture)} ms";
+            lowText = $"1% low {FiniteText.Num(f.Low1Fps, "0", culture)}";
         }
         else
         {
