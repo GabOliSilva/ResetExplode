@@ -169,4 +169,42 @@ public sealed class AppSettingsTests
             "{\"SchemaVersion\": -5}")!.Sanitize();
         Assert.Equal(AppSettings.CurrentSchemaVersion, negativo.SchemaVersion);
     }
+
+    [Fact]
+    public void Sanitize_ChavesQueColidemAposCorteNaoDerrubamAbertura()
+    {
+        string prefixo = new string('k', 128);
+        var settings = new AppSettings();
+        settings.TweakBackup[prefixo + "a"] = "1";
+        settings.TweakBackup[prefixo + "b"] = "2";
+        settings.GameProfiles[new string('g', 1024) + "a"] = new GameProfile();
+        settings.GameProfiles[new string('g', 1024) + "b"] = new GameProfile();
+        settings.Sanitize();
+        Assert.Single(settings.TweakBackup);
+        Assert.Single(settings.GameProfiles);
+    }
+
+    [Fact]
+    public void Sanitize_BackupDeAjusteInvalidoEDescartado()
+    {
+        var settings = new AppSettings();
+        settings.TweakBackup["power"] = "x /hibernate off";
+        settings.TweakBackup["hags"] = "abc";
+        settings.TweakBackup["gamemode"] = "<ausente>";
+        settings.TweakBackup["gamedvr.a"] = "0";
+        settings.TweakBackup["mouse.MouseSpeed"] = "999999999999";
+        settings.TweakBackup["mouse.MouseThreshold1"] = "6";
+        settings.TweakBackup["futuro"] = "qualquer";
+        settings.Sanitize();
+        Assert.False(settings.TweakBackup.ContainsKey("power"));
+        Assert.False(settings.TweakBackup.ContainsKey("hags"));
+        Assert.False(settings.TweakBackup.ContainsKey("mouse.MouseSpeed"));
+        Assert.Equal("<ausente>", settings.TweakBackup["gamemode"]);
+        Assert.Equal("0", settings.TweakBackup["gamedvr.a"]);
+        Assert.Equal("6", settings.TweakBackup["mouse.MouseThreshold1"]);
+        Assert.Equal("qualquer", settings.TweakBackup["futuro"]);
+        settings.TweakBackup["power"] = "381b4222-f694-41f0-9685-ff5bb260df2e";
+        settings.Sanitize();
+        Assert.True(settings.TweakBackup.ContainsKey("power"));
+    }
 }
