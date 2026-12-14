@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -61,6 +61,24 @@ public sealed class SessionCsvImportTests
             imported.Samples, imported.Samples);
         Assert.Contains("Antes:", text);
         Assert.Contains("Depois:", text);
+        Assert.Contains("Ressalva:", text);
+        Assert.DoesNotContain("Marcadores por tipo", text);
+    }
+
+    [Fact]
+    public void ComparacaoComMarcadores_MostraTiposDosDoisLados()
+    {
+        ImportedSession imported = Assert.IsType<ImportedSession>(
+            SessionCsvImport.Parse(Exported()));
+        var markers = new[]
+        {
+            new SessionMarker(imported.Samples[30].At, "travou",
+                SessionMarkerKind.Travamento),
+        };
+        string text = SessionCsvImport.Compare(
+            imported.Samples, imported.Samples, markers, markers);
+        Assert.Contains("Antes — Marcadores por tipo: Travamento: 1", text);
+        Assert.Contains("Depois — Marcadores por tipo: Travamento: 1", text);
         Assert.Contains("Ressalva:", text);
     }
 }
