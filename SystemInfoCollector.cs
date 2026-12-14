@@ -1,4 +1,5 @@
 ﻿using System.Management;
+using System.Globalization;
 
 namespace ResetExplode;
 
@@ -179,7 +180,7 @@ public static class SystemInfoCollector
     {
         if (string.IsNullOrWhiteSpace(part)) return null;
         var m = SpeedInPart.Match(part);
-        return m.Success ? int.Parse(m.Value) : null;
+        return m.Success ? int.Parse(m.Value, CultureInfo.InvariantCulture) : null;
     }
 
     /// <summary>Estimativa do perfil EXPO/XMP pela velocidade em uso, do part number e nominal.</summary>
