@@ -145,7 +145,7 @@ public static class Vdf
         return s[start..Math.Min(i, start + MaxTokenChars)];
     }
 
-    private static string Esc(string v) => v.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\n", "\\n").Replace("\t", "\\t");
+    private static string Esc(string v) => v.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal).Replace("\n", "\\n", StringComparison.Ordinal).Replace("\t", "\\t", StringComparison.Ordinal);
 
     public static string Serialize(VdfNode root)
     {
