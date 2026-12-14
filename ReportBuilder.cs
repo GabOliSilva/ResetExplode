@@ -46,9 +46,18 @@ public static class ReportBuilder
         @"|\b[\w.+-]+@[\w-]+\.[\w.-]+\b",
         RegexOptions.Compiled);
 
+    // Valor rotulado (Serial: ..., hostname=..., usuário: ...) identifica
+    // mesmo sem formato próprio; IP público rotulado idem. Versão de
+    // driver (32.0.15.6094) sem rótulo continua comum.
+    private static readonly Regex LabeledSensitiveValue = new(
+        @"\b(?:n[ºo°.]?\s*de\s*s[ée]rie|s[ée]rie|serial(?:\s*number)?|hostname|nome\s+do\s+computador|usu[áa]rio|user(?:name)?|ip(?:\s+(?:local|p[úu]blico|externo))?)\s*[:=]\s*\S+",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
     internal static bool HasSensitiveValue(string? value) =>
         !string.IsNullOrEmpty(value)
-        && (SensitiveValue.IsMatch(value) || HistoryStore.ContainsLocalPath(value));
+        && (SensitiveValue.IsMatch(value)
+            || LabeledSensitiveValue.IsMatch(value)
+            || HistoryStore.ContainsLocalPath(value));
 
     private static readonly string[] SensitiveTitles =
         { "série", "serial", "uuid", "guid", "mac", "endereço físico", "ip local", "hostname", "nome do computador", "gateway" };
