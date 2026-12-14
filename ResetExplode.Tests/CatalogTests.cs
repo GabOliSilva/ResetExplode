@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -72,7 +72,7 @@ public sealed class GpuSpecDbTests
     [InlineData("AMD Radeon RX 7900 XT", 5376)]
     public void Find_MesmoIdComVariantes_DesempataPeloNome(string name, int shaders)
     {
-        string device = name.Contains("9070") ? "7550" : "744C";
+        string device = name.Contains("9070", StringComparison.Ordinal) ? "7550" : "744C";
         var spec = GpuSpecDb.Find("1002", device, name);
         Assert.NotNull(spec);
         Assert.Equal(shaders, spec!.Shaders);
