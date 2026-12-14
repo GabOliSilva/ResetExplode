@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -156,10 +156,10 @@ public sealed class SettingsTransferTests
     public void Importar_TipoErradoEPerfilManualSaoRecusados()
     {
         string valid = SettingsTransfer.Export(Sample());
-        string wrongType = valid.Replace("\"temaClaro\": true", "\"temaClaro\": \"sim\"");
+        string wrongType = valid.Replace("\"temaClaro\": true", "\"temaClaro\": \"sim\"", StringComparison.Ordinal);
         Assert.False(SettingsTransfer.TryParse(wrongType, out _, out _));
 
-        string manual = valid.Replace("\"Steam:730\"", "\"Manual:C:\\\\Jogos\\\\manual.exe\"");
+        string manual = valid.Replace("\"Steam:730\"", "\"Manual:C:\\\\Jogos\\\\manual.exe\"", StringComparison.Ordinal);
         Assert.False(SettingsTransfer.TryParse(manual, out _, out _));
     }
 
@@ -167,10 +167,10 @@ public sealed class SettingsTransferTests
     public void Importar_ValoresForaDaFaixaSaoSaneados()
     {
         string json = SettingsTransfer.Export(Sample())
-            .Replace("\"overlayCanto\": \"BR\"", "\"overlayCanto\": \"MEIO\"")
-            .Replace("\"overlayEscala\": 1.5", "\"overlayEscala\": 99")
-            .Replace("\"prioridade\": \"high\"", "\"prioridade\": \"turbo\"")
-            .Replace("\"hz\": 240", "\"hz\": -5");
+            .Replace("\"overlayCanto\": \"BR\"", "\"overlayCanto\": \"MEIO\"", StringComparison.Ordinal)
+            .Replace("\"overlayEscala\": 1.5", "\"overlayEscala\": 99", StringComparison.Ordinal)
+            .Replace("\"prioridade\": \"high\"", "\"prioridade\": \"turbo\"", StringComparison.Ordinal)
+            .Replace("\"hz\": 240", "\"hz\": -5", StringComparison.Ordinal);
 
         Assert.True(SettingsTransfer.TryParse(json, out var parsed, out string error), error);
         var target = new AppSettings();
