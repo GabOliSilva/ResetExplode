@@ -237,10 +237,11 @@ public sealed class DistributionTests
         // no-op; pos-publicacao confere alvo e assets; release de tag
         // parcial e reparada e a tag precisa apontar para o commit do job.
         Assert.Contains("release not found", Ler("scripts", "distribuicao", "publicar-release.ps1"));
-        Assert.Contains("git/refs/tags/latest", Ler("scripts", "distribuicao", "publicar-release.ps1"));
-        Assert.Contains("ja aponta para este commit; conferindo e reparando", Ler("scripts", "distribuicao", "publicar-release.ps1"));
-        Assert.Contains("delete-asset latest", Ler("scripts", "distribuicao", "publicar-release.ps1"));
-        Assert.Contains("delete-asset $RefName", Ler("scripts", "distribuicao", "publicar-release.ps1"));
+        Assert.Contains("git/refs/tags/$Tag", Ler("scripts", "distribuicao", "publicar-release.ps1"));
+        Assert.Contains("latest-candidato", Ler("scripts", "distribuicao", "publicar-release.ps1"));
+        Assert.Contains("--tag latest --draft=false --latest", Ler("scripts", "distribuicao", "publicar-release.ps1"));
+        Assert.Contains("delete-asset $Tag", Ler("scripts", "distribuicao", "publicar-release.ps1"));
+        
         // SBOM descreve o runtime .NET embutido (deps.json dos publishes),
         // nao so os pacotes NuGet do lockfile.
         Assert.Contains("runtimepack.Microsoft.NETCore.App", Ler("scripts", "distribuicao", "verificar-pacotes.ps1"));
@@ -254,7 +255,7 @@ public sealed class DistributionTests
         Assert.Contains("CONTAINS", Ler("scripts", "distribuicao", "gerar-sbom.ps1"));
         Assert.Contains("git/ref/tags/$RefName", Ler("scripts", "distribuicao", "publicar-release.ps1"));
         Assert.Contains("targetCommitish", Ler("scripts", "distribuicao", "publicar-release.ps1"));
-        Assert.Contains("upload $RefName", Ler("scripts", "distribuicao", "publicar-release.ps1"));
+        Assert.Contains("upload $Tag", Ler("scripts", "distribuicao", "publicar-release.ps1"));
         Assert.Contains("--clobber", Ler("scripts", "distribuicao", "publicar-release.ps1"));
     }
 
@@ -514,9 +515,16 @@ public sealed class DistributionTests
         string verificar = Ler("scripts", "distribuicao", "verificar-pacotes.ps1");
         Assert.Contains("NOTAS-RELEASE.md", verificar);
         Assert.Contains("Notas divergentes", verificar);
-        // Notas da release também atestadas (antes ficavam fora).
+        // Atestacao entre preparar e finalizar, so dos seis assets
+        // recebidos: NOTAS-RELEASE.md vira o corpo, nao e asset.
+        int preparar = publicar.IndexOf("-Fase preparar", StringComparison.Ordinal);
+        int finalizar = publicar.IndexOf("-Fase finalizar", StringComparison.Ordinal);
+        Assert.True(preparar >= 0 && preparar < atestar && atestar < finalizar);
         int atestacao = publicar.IndexOf("attest-build-provenance@", StringComparison.Ordinal);
-        Assert.True(publicar.IndexOf("NOTAS-RELEASE.md", atestacao, StringComparison.Ordinal) > atestacao);
+        string sujeitos = publicar[atestacao..publicar.IndexOf(
+            "- name: Atualizar release", atestacao, StringComparison.Ordinal)];
+        Assert.DoesNotContain("NOTAS-RELEASE.md", sujeitos);
+        Assert.Contains("SHA256SUMS.txt", sujeitos);
     }
 
     [Fact]
