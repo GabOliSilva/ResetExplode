@@ -142,4 +142,40 @@ public sealed class ThemeManagerTests
         Assert.True(Contrast(Parse(byKey["AccentInk"].Dark), Parse(byKey["Accent"].Dark)) >= 4.5);
         Assert.True(Contrast(Parse(byKey["AccentInk"].Light), Parse(byKey["Accent"].Light)) >= 4.5);
     }
+
+    [Theory]
+    [InlineData("#000000", "#FFFFFF")] // branco sobre preto
+    [InlineData("#FFFFFF", "#000000")] // preto sobre branco
+    [InlineData("#000000", "#FFFF00")] // amarelo sobre preto
+    public void AltoContraste_SegueCoresDoSistemaComContraste(string window, string windowText)
+    {
+        var system = new ThemeManager.SystemPalette(
+            window, windowText, windowText, window, windowText, windowText);
+        var resolved = ThemeManager.Resolve(light: false, highContrast: true, system)
+            .Where(p => p.Key is string)
+            .ToDictionary(p => (string)p.Key, p => p.Hex);
+        Assert.Equal(window, resolved["Bg"]);
+        Assert.Equal(window, resolved["GlassTop"]);
+        Assert.Equal(windowText, resolved["Fg"]);
+        Assert.Equal(windowText, resolved["Muted"]);
+        Assert.True(Contrast(Parse(resolved["Fg"]), Parse(resolved["Bg"])) >= 4.5);
+        Assert.True(Contrast(Parse(resolved["AccentInk"]), Parse(resolved["Accent"])) >= 4.5);
+        // Sem alto contraste, a tabela escuro/claro continua mandando.
+        var normal = ThemeManager.Resolve(light: true, highContrast: false, system)
+            .Where(p => p.Key is string)
+            .ToDictionary(p => (string)p.Key, p => p.Hex);
+        Assert.Equal("#FFFFFF", normal["Bg"]);
+        Assert.Equal("#111111", normal["Fg"]);
+    }
+
+    [Fact]
+    public void AltoContraste_ConsultadoEReaplicado()
+    {
+        string raiz = GuardasContencaoTests.RaizPublica();
+        Assert.Contains("SystemParameters.HighContrast",
+            File.ReadAllText(Path.Combine(raiz, "ThemeManager.cs")));
+        string janela = File.ReadAllText(Path.Combine(raiz, "MainWindow.xaml.cs"));
+        Assert.Contains("SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged", janela);
+        Assert.Contains("SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged", janela);
+    }
 }

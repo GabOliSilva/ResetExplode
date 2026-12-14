@@ -11,6 +11,14 @@ public static class ThemeManager
 {
     public static bool IsLight { get; private set; }
 
+    /// <summary>Alto contraste do Windows ativo na última aplicação do tema.</summary>
+    public static bool IsHighContrast { get; private set; }
+
+    /// <summary>Cores do sistema usadas no alto contraste (hex), injetáveis para teste.</summary>
+    internal sealed record SystemPalette(
+        string Window, string WindowText, string Highlight, string HighlightText,
+        string GrayText, string HotTrack);
+
     // Interna para teste: a paleta precisa ter chaves únicas, hex válidos e
     // contraste de leitura nos dois modos (ver ThemeManagerTests).
     internal static readonly (object Key, string Dark, string Light)[] Palette =
@@ -44,21 +52,59 @@ public static class ThemeManager
         (SystemColors.InactiveSelectionHighlightTextBrushKey, "#F5F5F5", "#111111"),
     };
 
+    /// <summary>
+    /// Resolve a paleta final: sem alto contraste, escuro/claro da tabela;
+    /// com alto contraste, as cores do sistema do usuário mandam (superfície
+    /// = Window, texto = WindowText, hierarquia por peso/tamanho, sem
+    /// brilho). Pura para teste com paletas fictícias.
+    /// </summary>
+    internal static (object Key, string Hex)[] Resolve(
+        bool light, bool highContrast, SystemPalette system)
+    {
+        if (!highContrast)
+            return Palette.Select(p => (p.Key, light ? p.Light : p.Dark)).ToArray();
+
+        string surface = system.Window, text = system.WindowText;
+        return new (object, string)[]
+        {
+            ("Bg", surface), ("Panel", surface), ("Card", surface),
+            ("Hover", surface), ("Line", system.GrayText), ("LineStrong", text),
+            ("Fg", text), ("Muted", text), ("Faint", text), ("Ink", surface),
+            ("ThumbBrush", text), ("ThumbHover", text), ("ThumbDrag", text),
+            ("Accent", text), ("AccentInk", surface),
+            ("Success", text), ("Warning", text),
+            ("GlassTop", surface), ("GlassBottom", surface),
+            (SystemColors.ControlBrushKey, surface),
+            (SystemColors.HighlightBrushKey, system.Highlight),
+            (SystemColors.InactiveSelectionHighlightBrushKey, system.Highlight),
+            (SystemColors.HighlightTextBrushKey, system.HighlightText),
+            (SystemColors.InactiveSelectionHighlightTextBrushKey, system.HighlightText),
+        };
+    }
+
     public static void Apply(bool light)
     {
         IsLight = light;
+        IsHighContrast = SystemParameters.HighContrast;
+        var system = new SystemPalette(
+            Hex(SystemColors.WindowColor), Hex(SystemColors.WindowTextColor),
+            Hex(SystemColors.HighlightColor), Hex(SystemColors.HighlightTextColor),
+            Hex(SystemColors.GrayTextColor), Hex(SystemColors.HotTrackColor));
         var res = Application.Current.Resources;
-        foreach (var (key, dark, lightHex) in Palette)
+        foreach (var (key, hex) in Resolve(light, IsHighContrast, system))
         {
-            var color = (Color)ColorConverter.ConvertFromString(light ? lightHex : dark);
+            var color = (Color)ColorConverter.ConvertFromString(hex);
             var brush = new SolidColorBrush(color);
             brush.Freeze();
             res[key] = brush; // o XAML usa DynamicResource: trocar o pincel atualiza todos os controles na hora
             if (key is "GlassTop" or "GlassBottom")
                 res[key + "Color"] = color;
         }
-        res["GlowColor"] = (Color)ColorConverter.ConvertFromString(
-            light ? "#1A005FCC" : "#2E2D4D73");
+        res["GlowColor"] = IsHighContrast
+            ? Colors.Transparent
+            : (Color)ColorConverter.ConvertFromString(light ? "#1A005FCC" : "#2E2D4D73");
     }
-}
 
+    private static string Hex(Color color) =>
+        $"#{color.R:X2}{color.G:X2}{color.B:X2}";
+}
