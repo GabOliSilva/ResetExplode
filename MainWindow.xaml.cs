@@ -138,6 +138,7 @@ public partial class MainWindow : Window
             UpdateStressPanel();
             UpdateThermalAlerts();
             UpdateResourceAlerts();
+            CollectSessionSample();
             if (++_batteryTick >= 300) { _batteryTick = 0; _ = UpdateBatteryAlertsAsync(); }
             if (++_diskAlertTick >= 300) { _diskAlertTick = 0; _ = UpdateDiskAlertsAsync(); }
             UpdateGpuLive();
@@ -393,6 +394,7 @@ public partial class MainWindow : Window
     private readonly ThermalAlertTracker _thermalAlerts = new();
     private readonly BatteryAlertTracker _batteryAlerts = new();
     private readonly ResourceAlertTracker _resourceAlerts = new();
+    private readonly SensorSessionRecorder _session = new();
     private int _batteryTick;
     private bool _batteryBusy;
     private int _diskAlertTick = 240; // primeira leitura de disco ~1 min após abrir
