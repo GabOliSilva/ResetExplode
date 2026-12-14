@@ -1,4 +1,4 @@
-namespace ResetExplode;
+﻿namespace ResetExplode;
 
 /// <summary>Assinatura dos últimos minutos de uma sessão de sensores.</summary>
 internal sealed record EpisodeAnalysis(
@@ -72,6 +72,34 @@ internal static class SessionEpisodeAnalysis
         else
             hints.Add("Sem assinatura clara no fim da sessão: nem salto de " +
                       "carga nem aquecimento prolongado registrados.");
+        // Sessão v2: ventoinha e RAM só viram indício quando sustentados
+        // e com contexto (0 rpm em repouso é semi-passivo legítimo).
+        double gpuFanStopped = SecondsWhere(lastFive, s =>
+            Plausible(s.GpuFanRpm, 0, 30000) is 0
+            && ((Plausible(s.GpuFanCommandPct, 0, 100) ?? 0) >= FanAlertTracker.MinCommandPercent
+                || ((Plausible(s.GpuLoad, 0, 100) ?? 0) >= FanAlertTracker.MinLoadPercent
+                    && (Plausible(s.GpuTemperature, 0, 130) ?? 0) >= FanAlertTracker.MinTemperature)));
+        if (gpuFanStopped >= 30)
+            hints.Add($"Indício: ventoinha da GPU a 0 rpm sob comando/carga por " +
+                      $"cerca de {gpuFanStopped:0} s nos últimos 5 minutos — " +
+                      "verificar se gira, poeira e conector, sem afirmar causa.");
+        double boardFanStopped = Math.Max(
+            SecondsWhere(lastFive, s => Plausible(s.BoardFan1Rpm, 0, 30000) is 0),
+            SecondsWhere(lastFive, s => Plausible(s.BoardFan2Rpm, 0, 30000) is 0));
+        bool boardFanPresent = lastFive.Any(s =>
+            Plausible(s.BoardFan1Rpm, 0, 30000) != null
+            || Plausible(s.BoardFan2Rpm, 0, 30000) != null);
+        if (boardFanPresent && boardFanStopped >= 60)
+            hints.Add($"Indício: uma ventoinha da placa-mãe ficou a 0 rpm por " +
+                      $"cerca de {boardFanStopped:0} s nos últimos 5 minutos — " +
+                      "verificar qual é (CPU/exaustora), conector e poeira; " +
+                      "o programa não sabe qual ventoinha é qual.");
+        double ramFull = SecondsAtLeast(lastFive,
+            s => Plausible(s.RamLoadPct, 0, 100), 95);
+        if (ramFull >= 60)
+            hints.Add($"Indício: RAM acima de 95% por cerca de {ramFull:0} s " +
+                      "nos últimos 5 minutos — pressão de memória pode travar " +
+                      "o sistema, sem afirmar que causou o episódio.");
         if (gaps > 0)
             hints.Add($"Houve {gaps} lacuna(s) de amostragem maior(es) que 3 s; " +
                       "o que aconteceu nelas não foi registrado.");
@@ -128,6 +156,20 @@ internal static class SessionEpisodeAnalysis
             double step = i + 1 < samples.Count
                 ? (samples[i + 1].At - samples[i].At).TotalSeconds
                 : 1;
+            seconds += Math.Clamp(step, 0, 3);
+        }
+        return seconds;
+    }
+
+    private static double SecondsWhere(
+        IReadOnlyList<SensorSample> samples, Func<SensorSample, bool> match)
+    {
+        double seconds = 0;
+        for (int i = 0; i < samples.Count; i++)
+        {
+            if (!match(samples[i])) continue;
+            double step = i + 1 < samples.Count
+                ? (samples[i + 1].At - samples[i].At).TotalSeconds : 1;
             seconds += Math.Clamp(step, 0, 3);
         }
         return seconds;
