@@ -56,6 +56,10 @@ public sealed class GpuBurn
     /// parando. NÃO bloqueia (quem chama é a thread da janela; Join
     /// de 3 s congelava a interface a cada tick de retry): sinaliza
     /// e sonda, o tick repete até liberar.</summary>
+    /// <summary>Sinaliza a parada de qualquer thread (watchdog):
+    /// só marca a flag volátil; sondagem/finalização é do Stop().</summary>
+    public void SignalStop() => _stop = true;
+
     public bool Stop()
     {
         _stop = true;
