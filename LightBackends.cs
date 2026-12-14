@@ -338,6 +338,8 @@ public sealed class RazerChromaBackend : ILightBackend
     private int _workerRunning;
     private int _heartbeatRunning;
 
+    private static readonly double[] SingleLed = { 0.0 };
+
     private static readonly (string Key, string Name)[] Kinds =
     {
         ("keyboard", "Teclado"), ("mouse", "Mouse"), ("headset", "Headset"), ("mousepad", "Mousepad"),
@@ -375,7 +377,7 @@ public sealed class RazerChromaBackend : ILightBackend
             if (string.IsNullOrEmpty(_uri)) return (list, "o Razer Synapse respondeu, mas não abriu a sessão do Chroma. Ative o Chroma Connect no Synapse.");
             _lastBeat = Environment.TickCount64;
             foreach (var (key, name) in Kinds)
-                list.Add(new LightDevice { Backend = this, Id = key, Name = name, Detail = "Razer Chroma · cor única (se você tiver este tipo de dispositivo)", LedX = new[] { 0.0 } });
+                list.Add(new LightDevice { Backend = this, Id = key, Name = name, Detail = "Razer Chroma · cor única (se você tiver este tipo de dispositivo)", LedX = SingleLed });
             return (list, "conectado ao Razer Synapse (Chroma). A lista mostra as categorias; as que você não tem simplesmente não reagem.");
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
