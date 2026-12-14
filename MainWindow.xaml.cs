@@ -92,6 +92,7 @@ public partial class MainWindow : Window
             .GetName().Version?.ToString(2) ?? "");
         ThemeManager.Apply(_settings.LightTheme);
         UpdateThemeButton();
+        Microsoft.Win32.SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
         ShowPage("PageDash");
 
         // Sensores: a lista começa vazia e é preenchida quando a detecção do hardware termina (LoadHardwareAsync).
@@ -178,8 +179,20 @@ public partial class MainWindow : Window
             _frames.Dispose();
             UnregisterHotKey(new System.Windows.Interop.WindowInteropHelper(this).Handle, HotkeyId);
             ShutdownInteg();
+            Microsoft.Win32.SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
             _monitor.Dispose();
         };
+    }
+
+    private void OnUserPreferenceChanged(object sender, Microsoft.Win32.UserPreferenceChangedEventArgs e)
+    {
+        // Alternar alto contraste/tema do Windows com o app aberto reaplica
+        // a paleta sem reiniciar.
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            ThemeManager.Apply(_settings.LightTheme);
+            UpdateThemeButton();
+        }));
     }
 
     /// <summary>Coletas lentas da abertura, em paralelo e fora da thread da janela; cada parte preenche a tela quando fica pronta.</summary>
