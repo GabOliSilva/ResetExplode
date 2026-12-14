@@ -65,10 +65,9 @@ public static class BatteryInfo
     {
         if (design is not > 0 || fullCap is not > 0) return null;
         double wear = 100.0 * (1 - (double)fullCap.Value / design.Value);
-        // Unidade errada do WMI pode gerar desgaste absurdo: fora de
-        // 0-100 (com folga de arredondamento) é ausência, não veredito.
-        return double.IsFinite(wear) && wear >= -1 && wear <= 100
-            ? Math.Max(0, wear) : null;
+        // Capacidade atual acima da de projeto (bateria nova) é 0 de
+        // desgaste, não ausência; só valor não finito vira ausência.
+        return double.IsFinite(wear) ? Math.Clamp(wear, 0, 100) : null;
     }
 
     /// <summary>Veredito da bateria pelo desgaste (e ciclos altos derrubam um "saudável" para atenção).</summary>
