@@ -57,7 +57,8 @@ public partial class MainWindow
         SetEnabledKeepingFocus(BtnDrvWuSearch, buttons.WuSearch);
         SetEnabledKeepingFocus(BtnDrvInstall, buttons.Install);
         SetEnabledKeepingFocus(BtnDrvWuInstall, buttons.WuInstall);
-        BtnDrvStop.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
+        if (busy) BtnDrvStop.Visibility = Visibility.Visible;
+        else HideKeepingFocus(BtnDrvStop, BtnDrvScan);
         if (busy) EnableRestoringFocus(BtnDrvStop);
     }
 
@@ -126,7 +127,7 @@ public partial class MainWindow
     {
         var b = _drvBoardInfo;
         DrvBoard.Text = DriverPresentation.BoardText(b.Maker, b.Model, b.Bios, b.Brand);
-        BtnDrvBoardPage.IsEnabled = b.SupportUrl.Length > 0;
+        SetEnabledKeepingFocus(BtnDrvBoardPage, b.SupportUrl.Length > 0);
     }
 
     private static void OpenUrl(string url)
