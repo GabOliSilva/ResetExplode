@@ -51,7 +51,7 @@ internal static class HistoryPresentation
     internal static List<HistoryRow> Rows(
         IReadOnlyList<HistoryEvent> events, CultureInfo? culture = null) =>
         events.Select(e => new HistoryRow(
-            e.TimestampUtc.ToLocalTime().ToString("dd/MM/yyyy HH:mm"),
+            e.TimestampUtc.ToLocalTime().ToString("dd/MM/yyyy HH:mm", CultureInfo.CurrentCulture),
             e.Category,
             e.Title,
             e.Summary,
