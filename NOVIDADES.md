@@ -29,9 +29,9 @@
   anonimizado por padrão, com IP/MAC omitidos.
 - **Preferências transferíveis:** exportar/importar ajustes por arquivo
   manual, sem segredos, backups ou caminhos do seu PC.
-- **Alertas:** temperatura sustentada, saúde de disco, bateria (carga
-  baixa e desgaste) e recurso (RAM acima de 92% por 60 s e disco quase
-  cheio), cada um com interruptor.
+- **Alertas:** temperatura sustentada, ventoinha da GPU parada sob carga,
+  saúde de disco, bateria (carga baixa e desgaste) e recurso (RAM acima
+  de 92% por 60 s e disco quase cheio), cada um com interruptor.
 - **Sessão de sensores e tendência:** grave temperatura, carga e consumo
   de CPU/GPU a cada segundo (até 2 horas) com marcadores e exporte em
   CSV sem dados pessoais; a página de Histórico mostra a tendência de
