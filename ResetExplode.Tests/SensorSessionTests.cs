@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -107,5 +107,31 @@ public sealed class SensorSessionTests
         Assert.Empty(recorder.Samples);
         Assert.Empty(recorder.Markers);
         Assert.True(recorder.IsRecording);
+    }
+
+    [Fact]
+    public void Restaurar_SaneiaAmostraEMarcadorComoNaGravacao()
+    {
+        var recorder = new SensorSessionRecorder();
+        recorder.Restore(
+            new[]
+            {
+                new SensorSample(T0, double.NaN, 9999, -1, 150,
+                    double.PositiveInfinity, 120),
+            },
+            new[] { new SessionMarker(T0, "x\n=1+1;y") },
+            T0);
+        SessionSummary summary = recorder.Summarize(T0);
+        Assert.Null(summary.CpuTemperature);
+        Assert.Null(summary.GpuTemperature);
+        Assert.Null(summary.CpuLoad);
+        Assert.Null(summary.GpuLoad);
+        Assert.Null(summary.CpuPower);
+        Assert.NotNull(summary.GpuPower);
+        string csv = recorder.ToCsv();
+        Assert.DoesNotContain("NaN", csv);
+        Assert.DoesNotContain("9999", csv);
+        // Uma linha por amostra/marcador: o rótulo não injeta linha nova.
+        Assert.Equal(3, csv.TrimEnd('\n').Split('\n').Length);
     }
 }
