@@ -508,27 +508,40 @@ public partial class MainWindow
                         AdapterName = OcPresentation.AdapterName(_gpus.Count > 0 ? _gpus[0].Name : null)
                     });
                 }
+                // Mesma supervisão do stress: leitura velha (atualização
+                // dos sensores falhou) conta como ausência, e sensor que
+                // existia e sumiu além da carência torna o veredito
+                // inconclusivo em vez de "estável" com sensor congelado.
+                var supervisor = new StressSupervisor();
+                supervisor.Reset(cpu && _monitor.CpuTemperature != null,
+                                 gpu && MainGpuTemp() != null);
                 Stopwatch sw = Stopwatch.StartNew();
                 while (sw.Elapsed < duration && !ct.IsCancellationRequested)
                 {
                     await Task.Delay(1000);
-                    float? cpuTemperature = _monitor.CpuTemperature;
-                    float? num = MainGpuTemp();
+                    bool stale = _sensorRefreshFailed;
+                    float? cpuTemperature = StressRules.EffectiveTemp(_monitor.CpuTemperature, stale);
+                    float? num = StressRules.EffectiveTemp(MainGpuTemp(), stale);
+                    var (cpuMissing, gpuMissing) = supervisor.Observe(
+                        cpuTemperature, num, Stopwatch.GetTimestamp());
                     stats.Add(cpu, gpu, cpuTemperature, num,
-                              _monitor.CpuPower, MainGpuPower());
+                              stale ? null : _monitor.CpuPower,
+                              stale ? null : MainGpuPower());
+                    // Erros de hardware só são lidos a cada 5 s (registro de eventos é caro).
+                    HardwareErrors? hardwareErrors = OcPresentation.ShouldPollHardware(sw.Elapsed)
+                        ? OcCheck.ErrorsSince(start) : null;
+                    // Decisão antes do cosmético: exceção no texto de
+                    // progresso não pode pular a avaliação de falha.
+                    fail = OcStabilityRules.EvaluateFailure(
+                        cpu, gpu, cpuTemperature, num, stress.MemoryErrors,
+                        burn.Running, burn.Error, hardwareErrors,
+                        stress.RamAllocationFailed, cpuMissing, gpuMissing);
+                    if (fail != null) break;
                     OcProgress.Value = AccessibleProgress.Percent(OcPresentation.ProgressRatio(sw.Elapsed, duration));
                     AnnounceProgress("Verificação de estabilidade", OcPresentation.ProgressRatio(sw.Elapsed, duration), ref _ocMilestone);
                     OcStatus.Text = OcPresentation.StressStatus(cpu, gpu, sw.Elapsed, duration,
                         stats.MaxCpu, stats.MaxGpu,
                         System.Globalization.CultureInfo.CurrentCulture);
-                    // Erros de hardware só são lidos a cada 5 s (registro de eventos é caro).
-                    HardwareErrors? hardwareErrors = OcPresentation.ShouldPollHardware(sw.Elapsed)
-                        ? OcCheck.ErrorsSince(start) : null;
-                    fail = OcStabilityRules.EvaluateFailure(
-                        cpu, gpu, cpuTemperature, num, stress.MemoryErrors,
-                        burn.Running, burn.Error, hardwareErrors,
-                        stress.RamAllocationFailed);
-                    if (fail != null) break;
                 }
             }
         }
