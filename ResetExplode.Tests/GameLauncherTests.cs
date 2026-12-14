@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -69,5 +69,16 @@ public sealed class GameLauncherTests
     {
         Assert.Null(GameLauncher.FindMainExe(
             Path.Combine(Path.GetTempPath(), "reset-explode-nao-existe-" + Guid.NewGuid().ToString("N")), "Jogo"));
+    }
+
+    [Fact]
+    public void RunAsync_NaoCongelaJanelaComPowerCfgSincrono()
+    {
+        string fonte = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "GameLauncher.cs"));
+        Assert.DoesNotContain("ExternalProcess.Run(\"powercfg.exe\"", fonte);
+        Assert.DoesNotContain("WaitForExit(1500)", fonte);
+        Assert.Contains("PowerCfgAsync", fonte);
+        Assert.Contains("Task.Run(() => FindMainExe", fonte);
     }
 }
