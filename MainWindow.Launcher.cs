@@ -1,4 +1,5 @@
-﻿using System.IO;
+﻿using System.Globalization;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Win32;
@@ -136,7 +137,7 @@ public partial class MainWindow
         LChkFso.IsChecked = p.DisableFso;
         SetChip(LModePanel, p.WinMode);
         SetChip(LResPanel, p.Res);
-        SetChip(LHzPanel, p.Hz.ToString());
+        SetChip(LHzPanel, p.Hz.ToString(CultureInfo.InvariantCulture));
         SetChip(LStylePanel, p.Style);
         LExtra.Text = p.Extra;
         LHelpers.ItemsSource = null;
