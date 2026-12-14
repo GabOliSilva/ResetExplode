@@ -61,40 +61,50 @@ public static class BatteryInfo
     };
 
     /// <summary>Desgaste em %: quanto da capacidade de projeto já se perdeu (nunca negativo).</summary>
-    internal static double? WearPercent(long? design, long? fullCap) =>
-        design is > 0 && fullCap is > 0
-            ? Math.Max(0, 100.0 * (1 - (double)fullCap.Value / design.Value))
-            : null;
+    internal static double? WearPercent(long? design, long? fullCap)
+    {
+        if (design is not > 0 || fullCap is not > 0) return null;
+        double wear = 100.0 * (1 - (double)fullCap.Value / design.Value);
+        // Unidade errada do WMI pode gerar desgaste absurdo: fora de
+        // 0-100 (com folga de arredondamento) é ausência, não veredito.
+        return double.IsFinite(wear) && wear >= -1 && wear <= 100
+            ? Math.Max(0, wear) : null;
+    }
 
     /// <summary>Veredito da bateria pelo desgaste (e ciclos altos derrubam um "saudável" para atenção).</summary>
     internal static (DiskVerdict Verdict, string Label, string Reason) ClassifyWear(double? wear, long? cycles)
     {
         DiskVerdict verdict;
         string label, reason;
-        if (wear == null)
+        if (wear is not double w || !double.IsFinite(w) || w < 0 || w > 100)
         {
             verdict = DiskVerdict.Unknown; label = "SEM DADOS";
             reason = "O Windows não informou a capacidade de projeto ou a atual, então o desgaste não pôde ser calculado.";
         }
-        else if (wear >= 50)
+        else if (w >= 90)
         {
             verdict = DiskVerdict.Critical; label = "DESGASTADA";
-            reason = $"Perdeu {wear:0}% da capacidade original: a autonomia é metade do que era. Vale trocar a bateria.";
+            reason = $"Perdeu {w:0}% da capacidade original: quase não segura carga. Vale trocar a bateria.";
         }
-        else if (wear >= 30)
+        else if (w >= 50)
+        {
+            verdict = DiskVerdict.Critical; label = "DESGASTADA";
+            reason = $"Perdeu {w:0}% da capacidade original: a autonomia é metade do que era. Vale trocar a bateria.";
+        }
+        else if (w >= 30)
         {
             verdict = DiskVerdict.Warning; label = "ATENÇÃO";
-            reason = $"Perdeu {wear:0}% da capacidade original. Ainda funciona, mas a autonomia já caiu bastante.";
+            reason = $"Perdeu {w:0}% da capacidade original. Ainda funciona, mas a autonomia já caiu bastante.";
         }
-        else if (wear >= 15)
+        else if (w >= 15)
         {
             verdict = DiskVerdict.Good; label = "SAUDÁVEL";
-            reason = $"Desgaste de {wear:0}%, normal para uma bateria com uso.";
+            reason = $"Desgaste de {w:0}%, normal para uma bateria com uso.";
         }
         else
         {
             verdict = DiskVerdict.Good; label = "SAUDÁVEL";
-            reason = $"Desgaste de apenas {wear:0}%: bateria em ótimo estado.";
+            reason = $"Desgaste de apenas {w:0}%: bateria em ótimo estado.";
         }
         if (cycles is >= 1000 && verdict == DiskVerdict.Good) { verdict = DiskVerdict.Warning; label = "ATENÇÃO"; }
         return (verdict, label, reason);
