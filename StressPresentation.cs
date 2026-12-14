@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 
 namespace ResetExplode;
 
@@ -78,7 +78,7 @@ internal static class StressPresentation
 
     /// <summary>Parada por aborto de segurança (prefixo ABORTADO).</summary>
     internal static bool IsAborted(string? reason) =>
-        reason != null && reason.StartsWith("ABORTADO");
+        reason != null && reason.StartsWith("ABORTADO", StringComparison.Ordinal);
 
     /// <summary>Resumo da GPU queimada no log de parada.</summary>
     internal static string GpuSummary(
