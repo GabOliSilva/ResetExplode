@@ -130,6 +130,23 @@ public sealed class AccessibilityTests
     }
 
     [Fact]
+    public void BotaoComConteudoBinding_TemNomeAcessivelBinding()
+    {
+        XDocument main = Load("MainWindow.xaml");
+        // Conteúdo via Binding escapa das guardas de texto fixo: o
+        // rótulo pode se repetir entre itens (recomendações), então o
+        // nome acessível também precisa vir de Binding contextual.
+        foreach (XElement button in main.Descendants(Xaml + "Button")
+                     .Where(e => ((string?)e.Attribute("Content") ?? "")
+                         .Contains("Binding", StringComparison.Ordinal)))
+        {
+            string? name = AccessibleName(button);
+            Assert.False(string.IsNullOrWhiteSpace(name), button.ToString());
+            Assert.Contains("Binding", name);
+        }
+    }
+
+    [Fact]
     public void EstilosPrincipais_MostramFocoDoTeclado()
     {
         string theme = File.ReadAllText(
