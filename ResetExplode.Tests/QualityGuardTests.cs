@@ -183,7 +183,7 @@ public sealed class QualityGuardTests
             "_benchCts?.Cancel()", "_gameBenchCts?.Cancel()", "_netCts?.Cancel()",
             "_ocCts?.Cancel()", "_drvCts?.Cancel()", "_gameFetch?.Cancel()",
             "_launchCts?.Cancel()", "_gpuBench?.Cancel()", "_rtBench?.Cancel()",
-            "_benchTimer?.Stop()", "_usbDebounce?.Stop()", "_makerCts?.Cancel()",
+            "_benchTimer?.Stop()", "_usbDebounce?.Stop()", "_makerCts?.Cancel()", "CloseSessionJournalCleanly()",
             "_steamCts?.Cancel()", "_optCts?.Cancel()",
         })
             Assert.Contains(trecho, fechamento);
