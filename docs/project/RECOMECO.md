@@ -1,7 +1,7 @@
 ﻿# Recomeço — fundação profissional
 
-> **Estado atual (2026-12-15):** entregas até o PR #547 integradas com CI
-> verde (build-test + smoke-publish), versão 0.17.16; sem release
+> **Estado atual (2026-12-15):** entregas até o PR #549 integradas com CI
+> verde (build-test + smoke-publish), versão 0.17.17; sem release
 > publicada (decisão de Gabriel: ele decide a primeira publicação
 > manual; drivers embutidos mantidos por ora com manifesto/hashes/
 > SBOM/avisos e declaração honesta de risco, .NET 8 mantido até depois
@@ -71,13 +71,15 @@
 > Gabriel revalidou a v0.17.15 no PC em 2026-12-15 à tarde (lateral
 > v0.17.15, leituras normais, CPU 47,5 °C e GPU 38 °C nas capturas).
 > PR #547: MainModule sempre descartado (3 pontos, um em laço sobre
-> todos os processos na busca do jogo), com guarda.
-> Pendências de Gabriel (não bloqueiam): revalidar a v0.17.16 no PC
+> todos os processos na busca do jogo), com guarda. PR #549: socket
+> do OpenRGB descartado também na recusa de conexão (o Shutdown do
+> catch externo não alcançava o TcpClient local), com guarda;
+> auditoria das demais classes descartáveis sem vazamento novo.
+> Pendências de Gabriel (não bloqueiam): revalidar a v0.17.17 no PC
 > com o script completo baixar-e-abrir-reset-explode.ps1 (conferir
-> v0.17.16 na lateral; lista de programas em segundo plano e página
-> de jogos abrindo normais; sem carga pesada enquanto backup/chave
-> do BitLocker não confirmados). Publicação, renomear e vender
-> continuam fora de pauta até a versão top.
+> v0.17.17 na lateral e leituras normais; sem carga pesada enquanto
+> backup/chave do BitLocker não confirmados). Publicação, renomear
+> e vender continuam fora de pauta até a versão top.
 > PRs #453–#461 (este checkpoint): comparador de histórico casando com
 > as chaves reais de rede/disco/jogo (antes nunca apareciam);
 > confirmação Sim/Não com padrão Não e diálogo com dono; data futura
