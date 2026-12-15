@@ -24,6 +24,12 @@ internal static class SessionJournal
 {
     internal const int MaxLines = SensorSessionRecorder.MaxSamples +
                                   SensorSessionRecorder.MaxMarkers + 2;
+    // Linha legítima fica bem abaixo de 512 caracteres (amostra com
+    // 17 células curtas; marcador com rótulo saneado). Os tetos de
+    // leitura impedem linha gigante corrompida de alocar sem limite
+    // antes do teto de linhas agir.
+    internal const int MaxLineChars = 1024;
+    internal const int MaxJournalChars = (MaxLines + 1) * 512;
 
     internal static string StartLine(string id, DateTimeOffset at) =>
         $"inicio;{SanitizeId(id)};{Instant(at)}";
