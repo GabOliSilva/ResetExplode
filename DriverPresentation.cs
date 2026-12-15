@@ -48,14 +48,31 @@ internal static class DriverPresentation
             : "https://www.nvidia.com/Download/index.aspx";
     }
 
-    /// <summary>Confirmação de download/instalação do driver de vídeo.</summary>
+    /// <summary>
+    /// Confirmação de download/instalação do driver de vídeo. Com o
+    /// programa elevado, avisa que o instalador herdará administrador
+    /// sem a tela do Windows (UAC) mostrar o publicador — a assinatura
+    /// continua conferida antes de abrir, mas a decisão volta ao
+    /// usuário, com a saída de reabrir sem administrador.
+    /// </summary>
     internal static string InstallConfirm(
-        string? vendor, string? latest, string? sizeText, string? installed, bool updateAvailable) =>
-        vendor == "AMD"
+        string? vendor, string? latest, string? sizeText, string? installed, bool updateAvailable,
+        bool isElevated = false)
+    {
+        string text = vendor == "AMD"
             ? $"Baixar e abrir o instalador AMD Software {latest}?\nO arquivo vem do servidor oficial da AMD."
             : updateAvailable
             ? $"Instalar o driver NVIDIA {latest} ({sizeText})?\nO instalador oficial será baixado e aberto."
             : $"Você já está com a versão {installed}. Baixar e abrir o instalador {latest} mesmo assim (reinstalação)?";
+        if (isElevated)
+            text += "\n\nAtenção: o RESET EXPLODE está aberto como administrador, " +
+                    "então o instalador herdará administrador sem a tela do " +
+                    "Windows (UAC) mostrar o publicador. A assinatura do " +
+                    "fabricante é conferida antes de abrir; se preferir a " +
+                    "conferência do Windows, cancele e reabra o RESET " +
+                    "EXPLODE sem administrador.";
+        return text;
+    }
 
     /// <summary>Lista de drivers do Windows Update com tamanho em MB.</summary>
     internal static string WuListText(
