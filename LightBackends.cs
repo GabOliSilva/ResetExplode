@@ -42,8 +42,49 @@ public sealed class LightDevice
 // =====================================================================================================================
 public sealed class CorsairBackend : ILightBackend
 {
-    private readonly CorsairSdk _sdk;
+    private readonly CorsairSdk? _sdk;
+    private readonly Func<CorsairDevice, (byte R, byte G, byte B)[], int>? _sendOverride;
+    private readonly Func<CorsairDevice, int, int>? _acquireOverride;
+    private readonly Func<CorsairDevice, int>? _releaseOverride;
+
+    // Envio fora da janela, como OpenRGB/Razer: o tick de 33 ms só
+    // enfileira a última cor de cada dispositivo (coalescência) e um
+    // worker único chama o SDK nativo. iCUE travado bloqueia o worker,
+    // nunca a janela. O gate serializa TODAS as chamadas ao SDK
+    // (SetColors usa buffer compartilhado no CorsairSdk; Acquire/
+    // Release/Shutdown não intercalam com um envio em andamento) e a
+    // geração descarta quadro pendente de sessão anterior: liberar ou
+    // desconectar não é repintado por quadro atrasado.
+    private readonly ConcurrentDictionary<string, (CorsairDevice Device, long Generation, (byte R, byte G, byte B)[] Colors)> _pending = new();
+    private readonly object _sdkGate = new();
+    private int _workerRunning;
+    private long _generation;
+    private int _errors;
+
     public CorsairBackend(CorsairSdk sdk) => _sdk = sdk;
+
+    /// <summary>Costura de teste: chamadas ao SDK injetáveis (sem iCUE).</summary>
+    internal CorsairBackend(
+        Func<CorsairDevice, (byte R, byte G, byte B)[], int> sendOverride,
+        Func<CorsairDevice, int, int>? acquireOverride = null,
+        Func<CorsairDevice, int>? releaseOverride = null)
+    {
+        _sendOverride = sendOverride;
+        _acquireOverride = acquireOverride;
+        _releaseOverride = releaseOverride;
+    }
+
+    /// <summary>Erros de envio no worker (a janela só vê "aceito").</summary>
+    internal int SendErrors => Volatile.Read(ref _errors);
+
+    /// <summary>Geração corrente da fila (costura de teste/diagnóstico).</summary>
+    internal long CurrentGeneration => Volatile.Read(ref _generation);
+
+    private void InvalidatePending()
+    {
+        Interlocked.Increment(ref _generation);
+        _pending.Clear();
+    }
 
     public string Name => "Corsair iCUE";
     public int MinIntervalMs => 0;
@@ -56,12 +97,97 @@ public sealed class CorsairBackend : ILightBackend
         LedX = d.LedX, Native = d,
     }).ToList();
 
-    public int Acquire(LightDevice d, bool exclusive) => _sdk.RequestControl((CorsairDevice)d.Native!, exclusive ? 1 : 0);
-    public int Send(LightDevice d, ReadOnlySpan<(byte R, byte G, byte B)> colors) => _sdk.SetColors((CorsairDevice)d.Native!, colors);
-    public void Release(LightDevice d) { _sdk.ReleaseControl((CorsairDevice)d.Native!); }
-    public void EndSession() { }
+    public int Acquire(LightDevice d, bool exclusive)
+    {
+        if (d.Native is not CorsairDevice dev) return 1;
+        InvalidatePending();
+        lock (_sdkGate)
+            return _acquireOverride?.Invoke(dev, exclusive ? 1 : 0)
+                   ?? _sdk?.RequestControl(dev, exclusive ? 1 : 0) ?? 1;
+    }
+
+    /// <summary>
+    /// Enfileira a última cor do dispositivo e volta na hora: 0 =
+    /// aceito (igual a OpenRGB/Razer), 1 = dispositivo desconhecido.
+    /// Falha do SDK acontece no worker e fica no log.
+    /// </summary>
+    public int Send(LightDevice d, ReadOnlySpan<(byte R, byte G, byte B)> colors)
+    {
+        if (d.Native is not CorsairDevice dev) return 1;
+        _pending[d.Id] = (dev, Volatile.Read(ref _generation), colors.ToArray());
+        if (Interlocked.Exchange(ref _workerRunning, 1) == 0)
+            _ = Task.Run(DrainPending);
+        return 0;
+    }
+
+    private void DrainPending()
+    {
+        try
+        {
+            while (!_pending.IsEmpty)
+            {
+                foreach (string id in _pending.Keys.ToArray())
+                {
+                    if (!_pending.TryRemove(id, out var frame)) continue;
+                    try
+                    {
+                        int err;
+                        // Geração conferida dentro do gate: descarte e
+                        // envio são atômicos frente ao Release.
+                        lock (_sdkGate)
+                        {
+                            if (frame.Generation != Volatile.Read(ref _generation)) continue;
+                            err = _sendOverride?.Invoke(frame.Device, frame.Colors)
+                                  ?? _sdk?.SetColors(frame.Device, frame.Colors) ?? 1;
+                        }
+                        if (err != 0)
+                        {
+                            Interlocked.Increment(ref _errors);
+                            if (frame.Generation == Volatile.Read(ref _generation))
+                                AppLog.WarnOnce("integracao",
+                                    "Falha ao enviar cores ao iCUE: " + CorsairSdk.ErrorText(err));
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Interlocked.Increment(ref _errors);
+                        if (frame.Generation == Volatile.Read(ref _generation))
+                            AppLog.WarnOnce("integracao", "Falha ao enviar cores ao iCUE.", ex);
+                    }
+                }
+            }
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _workerRunning, 0);
+            // Quadro que entrou na janela de saída não se perde.
+            if (!_pending.IsEmpty
+                && Interlocked.Exchange(ref _workerRunning, 1) == 0)
+                _ = Task.Run(DrainPending);
+        }
+    }
+
+    public void Release(LightDevice d)
+    {
+        InvalidatePending();
+        if (d.Native is not CorsairDevice dev) return;
+        lock (_sdkGate)
+        {
+            if (_releaseOverride != null) _releaseOverride(dev);
+            else _sdk?.ReleaseControl(dev);
+        }
+    }
+
+    public void EndSession() => InvalidatePending();
     public string ErrorText(int e) => CorsairSdk.ErrorText(e);
-    public void Shutdown() { }
+
+    public void Shutdown()
+    {
+        InvalidatePending();
+        // Espera um envio nativo em andamento terminar: quem chama
+        // libera o SDK (buffer de cores) logo depois, sem corrida.
+        lock (_sdkGate) { }
+    }
 }
 
 // =====================================================================================================================
