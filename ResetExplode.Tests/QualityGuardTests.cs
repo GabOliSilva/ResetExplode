@@ -1,4 +1,4 @@
-using System.Text.RegularExpressions;
+﻿using System.Text.RegularExpressions;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -535,6 +535,28 @@ public sealed class QualityGuardTests
             if (!texto.Contains("ReadEvent()", StringComparison.Ordinal)) continue;
             Assert.DoesNotContain("for (EventRecord", texto);
             Assert.Contains("using (rec)", texto);
+        }
+    }
+
+    [Fact]
+    public void FenceRt_EsperaComPrazoECancelamento()
+    {
+        // WaitOne() sem teto no fence do RT prendia a thread para
+        // sempre se a GPU não sinalizasse (removida/TDR): nem o
+        // cancelar era observado e a janela ficava presa em
+        // CANCELAR. A espera é em fatias, com prazo e _stop; a
+        // drenagem do finally tem prazo curto próprio.
+        foreach (string file in Fontes())
+        {
+            foreach (string line in File.ReadLines(file))
+            {
+                if (line.TrimStart().StartsWith("//", StringComparison.Ordinal)) continue;
+                Assert.DoesNotContain(".WaitOne()", line);
+            }
+            string texto = File.ReadAllText(file);
+            if (!texto.Contains("SetEventOnCompletion", StringComparison.Ordinal)) continue;
+            Assert.Contains("WaitOne(100)", texto);
+            Assert.Contains("timeoutMs: 2_000, honorStop: false", texto);
         }
     }
 }
