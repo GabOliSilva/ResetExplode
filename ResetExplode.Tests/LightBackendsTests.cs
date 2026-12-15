@@ -43,7 +43,10 @@ public sealed class LightBackendsTests
         var backend = new OpenRgbBackend();
         var (devices, status) = backend.Connect("127.0.0.1", port);
         Assert.Empty(devices);
-        Assert.Contains("servidor SDK ligado", status);
+        // Recusa imediata ou prazo esgotado, conforme a plataforma:
+        // o que importa é status honesto sem exceção escapando.
+        Assert.True(status.Contains("servidor SDK ligado") ||
+                    status.Contains("não respondeu"), status);
     }
 
     [Fact]
