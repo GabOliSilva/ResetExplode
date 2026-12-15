@@ -45,6 +45,7 @@ public static class CorsairSdkInstaller
         || (Uri.TryCreate(url, UriKind.Absolute, out Uri? uri)
             && uri.Scheme == Uri.UriSchemeHttps
             && string.IsNullOrEmpty(uri.UserInfo)
+            && (uri.IsDefaultPort || uri.Port == 443)
             && (uri.Host.Equals("objects.githubusercontent.com", StringComparison.OrdinalIgnoreCase)
                 || uri.Host.Equals("release-assets.githubusercontent.com", StringComparison.OrdinalIgnoreCase)
                 || uri.Host.Equals("codeload.github.com", StringComparison.OrdinalIgnoreCase)));
@@ -144,12 +145,20 @@ public static class CorsairSdkInstaller
                 && obj.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String
                     ? v.GetString() : null;
             tag = Str(root, "tag_name") ?? "?";
+            // Mesma trava do atualizador: rascunho/pré-release não é
+            // release pública para baixar DLL.
+            static bool Flag(JsonElement obj, string name) =>
+                obj.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.True;
+            if (Flag(root, "draft") || Flag(root, "prerelease"))
+                return (tag, urls);
             if (root.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
                 foreach (var a in assets.EnumerateArray())
                 {
                     string name = Str(a, "name") ?? "";
                     string url = Str(a, "browser_download_url") ?? "";
+                    string? state = Str(a, "state");
                     if (name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)
+                        && (state == null || state == "uploaded")
                         && IsAllowedDownloadUrl(url))
                         urls.Add((name, url));
                 }
