@@ -3,6 +3,7 @@ using System.IO;
 using System.Globalization;
 using System.Management;
 using System.Net.Http;
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
@@ -431,6 +432,11 @@ public static class DriverManager
         if (!name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) name = "driver.exe";
         string file = Path.Combine(folder, name);
         progress("Baixando o driver…", 0);
+        // SHA-256 dos bytes baixados, calculado durante o download: é o
+        // vínculo entre o arquivo conferido e o arquivo lançado depois
+        // do ponto de restauração (assinatura sozinha aceitaria até
+        // outro instalador válido do mesmo fabricante trocado no meio).
+        using var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         using var dreq = new HttpRequestMessage(HttpMethod.Get, g.DownloadUrl);
         if (g.Vendor == "AMD") dreq.Headers.Referrer = new Uri("https://www.amd.com/");
         using (var resp = await DownloadHttp.SendAsync(dreq, HttpCompletionOption.ResponseHeadersRead, ct))
@@ -452,6 +458,7 @@ public static class DriverManager
                 done += r;
                 if (done > MaxDownloadBytes)
                     throw new InvalidOperationException("Instalador maior que o esperado; download cancelado.");
+                sha.AppendData(buf, 0, r);
                 await dst.WriteAsync(buf.AsMemory(0, r), ct);
                 double mb = done / 1048576.0, speed = mb / Math.Max(0.1, sw.Elapsed.TotalSeconds);
                 progress($"Baixando… {mb:F0} de {(total > 0 ? (total / 1048576.0).ToString("F0", CultureInfo.CurrentCulture) : "?")} MB · {speed:F1} MB/s",
@@ -459,18 +466,34 @@ public static class DriverManager
             }
         }
 
+        string downloadedHash = Convert.ToHexString(sha.GetHashAndReset());
+        string publisher = g.Vendor == "AMD" ? "Advanced Micro Devices" : "NVIDIA";
         ct.ThrowIfCancellationRequested();
         progress("Conferindo a assinatura digital…", 1);
-        VerifyPublisher(file, g.Vendor == "AMD" ? "Advanced Micro Devices" : "NVIDIA");
+        VerifyPublisher(file, publisher);
 
         progress("Criando ponto de restauração (se o Windows permitir)…", 1);
         string restore = await TryRestorePointAsync(ct);
 
         // Cancelar/fechar durante verificação ou restauração não abre o instalador.
         ct.ThrowIfCancellationRequested();
+        // Reverificação colada no lançamento, sem espera no meio: o
+        // ponto de restauração pode levar até 60 s, e arquivo trocado
+        // nesse intervalo (mesmo assinado pelo fabricante) não passa —
+        // o hash tem de ser o dos bytes baixados e conferidos.
+        VerifyPublisher(file, publisher);
+        if (!HashMatches(downloadedHash, AppUpdateService.Sha256OfFile(file)))
+            throw new InvalidOperationException(
+                "O instalador mudou depois do download e não será aberto. " +
+                DiscardRejected(file));
         Process.Start(new ProcessStartInfo(file) { UseShellExecute = true, WorkingDirectory = folder });
         return $"Instalador {g.Latest} aberto (assinatura {g.Vendor} válida). {restore} Siga o instalador; a tela pode piscar durante a instalação.";
     }
+
+    /// <summary>Hash esperado confere com o atual; vazio nunca confere.</summary>
+    internal static bool HashMatches(string? expected, string? actual) =>
+        !string.IsNullOrEmpty(expected) && !string.IsNullOrEmpty(actual) &&
+        string.Equals(expected, actual, StringComparison.OrdinalIgnoreCase);
 
     private static void VerifyPublisher(string path, string publisher)
     {
