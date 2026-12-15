@@ -139,7 +139,7 @@ public partial class MainWindow
                 _cue.StateChanged += s => Dispatcher.BeginInvoke(new Action(() =>
                 {
                     if (!IntegPresentation.CorsairIsConnected(s) && _lightRunning)
-                    { StopLighting(false); LightStatus.Text = IntegPresentation.CorsairDisconnectedText(CorsairSdk.StateText(s)); }
+                    { _corsair?.EndSession(); StopLighting(false); LightStatus.Text = IntegPresentation.CorsairDisconnectedText(CorsairSdk.StateText(s)); }
                 }));
             }
             _devsByBackend.Remove(_corsair!.Name);
@@ -409,6 +409,8 @@ public partial class MainWindow
         _sdkCts?.Cancel();
         try { StopLighting(true); }
         catch (Exception ex) { AppLog.WarnOnce("integracao", "Falha ao parar a iluminação no fechamento.", ex); }
+        try { _corsair?.Shutdown(); }
+        catch (Exception ex) { AppLog.WarnOnce("integracao", "Falha ao encerrar a ponte Corsair no fechamento.", ex); }
         try { _cue?.Dispose(); }
         catch (Exception ex) { AppLog.WarnOnce("integracao", "Falha ao liberar o SDK Corsair no fechamento.", ex); }
         try { _orgb?.Shutdown(); }
