@@ -247,14 +247,83 @@ public static class MakerDrivers
         return RemoveVerdict(cd, cs, p.Title, dir, LastLine(od));
     }
 
-    public static bool HasBackups => Directory.Exists(BackupFolder) && Directory.EnumerateFiles(BackupFolder, "*.inf", SearchOption.AllDirectories).Any();
+    /// <summary>
+    /// Candidato legítimo de restauração: .inf de chip conhecido dentro
+    /// de pasta de backup com carimbo (yyyyMMdd-HHmmss-...), no máximo
+    /// um nível abaixo dela (estrutura do export do pnputil). Pasta
+    /// gravável pelo usuário com "*.inf /subdirs" instalaria qualquer
+    /// .inf plantado no driver store, elevado e sem a pessoa ver.
+    /// </summary>
+    internal static bool IsRestoreCandidate(string backupFolder, string path)
+    {
+        string relative;
+        try { relative = Path.GetRelativePath(backupFolder, path); }
+        catch (Exception) { return false; }
+        string[] parts = relative.Split(
+            new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar },
+            StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length is < 2 or > 3) return false;
+        string folder = parts[0];
+        if (folder.Length < 16 || folder[8] != '-' || folder[15] != '-'
+            || !folder[..8].All(char.IsAsciiDigit)
+            || !folder[9..15].All(char.IsAsciiDigit)) return false;
+        string file = parts[^1];
+        return Chips.Any(c => c.Infs.Contains(file, StringComparer.OrdinalIgnoreCase));
+    }
 
-    /// <summary>Devolve ao Windows todos os drivers removidos por aqui.</summary>
+    /// <summary>Backups restauráveis de verdade (sem link simbólico).</summary>
+    public static List<string> RestoreCandidates()
+    {
+        var list = new List<string>();
+        if (!Directory.Exists(BackupFolder)) return list;
+        try
+        {
+            foreach (string path in Directory.EnumerateFiles(
+                         BackupFolder, "*.inf", SearchOption.AllDirectories))
+            {
+                if (!IsRestoreCandidate(BackupFolder, path)) continue;
+                try
+                {
+                    if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
+                        continue;
+                }
+                catch (Exception ex)
+                {
+                    AppLog.WarnOnce("maker", "Falha ao inspecionar backup de driver serial.", ex);
+                    continue;
+                }
+                list.Add(path);
+            }
+        }
+        catch (Exception ex)
+        {
+            AppLog.WarnOnce("maker", "Falha ao listar backups de drivers seriais.", ex);
+        }
+        return list.OrderBy(p => p, StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    public static bool HasBackups => RestoreCandidates().Count > 0;
+
+    /// <summary>Devolve ao Windows só os backups reconhecidos, um a um
+    /// por caminho explícito (nunca curinga recursivo).</summary>
     public static async Task<string> RestoreBackupsAsync(CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
-        var (c, o) = await RunAsync("pnputil.exe", $"/add-driver \"{Path.Combine(BackupFolder, "*.inf")}\" /subdirs /install", CancellationToken.None);
-        return RestoreVerdict(c, LastLine(o));
+        var candidates = RestoreCandidates();
+        if (candidates.Count == 0)
+            return "Nenhum backup de driver serial reconhecido para restaurar.";
+        int restored = 0;
+        string lastFailure = "";
+        foreach (string path in candidates)
+        {
+            var (c, o) = await RunAsync(
+                "pnputil.exe", $"/add-driver \"{path}\" /install", CancellationToken.None);
+            if (c is 0 or 259 or 3010) restored++;
+            else lastFailure = LastLine(o);
+        }
+        return restored == candidates.Count
+            ? $"Drivers restaurados ({restored} pacote(s))."
+            : $"Restaurados {restored} de {candidates.Count} pacote(s). Falha: {lastFailure}";
     }
 
     // ------------------------------------------------------------------ drivers oficiais embutidos no .exe
@@ -472,13 +541,23 @@ public static class MakerDrivers
     public static string ClearIdeCache()
     {
         if (!Directory.Exists(Arduino15)) return "Pasta Arduino15 não encontrada (a IDE ainda não foi aberta neste usuário).";
+        // Junction/symlink aqui faria a limpeza apagar fora da pasta
+        // pretendida (mesma guarda do BenchTemp): recusa honesta.
+        if ((File.GetAttributes(Arduino15) & FileAttributes.ReparsePoint) != 0)
+            return "A pasta Arduino15 é um link (junction/symlink); por segurança, nada foi apagado.";
         int n = 0, failed = 0;
         foreach (var f in Directory.GetFiles(Arduino15, "*_index*.json*"))
             try { File.Delete(f); n++; }
             catch (Exception ex) { failed++; AppLog.Warn("maker", "Falha ao apagar um índice do cache da Arduino IDE.", ex); }
         string staging = Path.Combine(Arduino15, "staging");
         long freed = 0;
-        if (Directory.Exists(staging))
+        if (Directory.Exists(staging)
+            && (File.GetAttributes(staging) & FileAttributes.ReparsePoint) != 0)
+        {
+            failed++;
+            AppLog.Warn("maker", "Pasta staging da Arduino IDE é link; limpeza dela recusada.");
+        }
+        else if (Directory.Exists(staging))
         {
             long size = 0;
             try { size = new DirectoryInfo(staging).EnumerateFiles("*", SearchOption.AllDirectories).Sum(f => f.Length); }

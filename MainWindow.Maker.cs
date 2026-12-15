@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.IO;
 using System.Windows;
 
 namespace ResetExplode;
@@ -216,7 +217,18 @@ public partial class MainWindow
     private async void BtnMakerRestore_Click(object sender, RoutedEventArgs e)
     {
         if (_makerBusy || !RequireAdmin(AdminAction.RestoreSerialDrivers)) return;
-        var r = MessageBox.Show(this, "Devolver ao Windows todos os drivers seriais removidos pelo RESET MAKER?", "RESET MAKER",
+        var candidates = MakerDrivers.RestoreCandidates();
+        if (candidates.Count == 0)
+        {
+            MakerStatus.Text = "Nenhum backup de driver serial reconhecido para restaurar.";
+            AnnounceTerminal(MakerStatus.Text);
+            return;
+        }
+        string list = string.Join("\n", candidates.Select(
+            p => "• " + Path.GetFileName(Path.GetDirectoryName(p)!) + "\\" + Path.GetFileName(p)));
+        var r = MessageBox.Show(this,
+            "Devolver ao Windows estes drivers seriais removidos pelo RESET MAKER?\n\n" + list,
+            "RESET MAKER",
                                 MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
         if (r != MessageBoxResult.Yes) return;
         MakerBusy(true, "Restaurando drivers…");

@@ -214,4 +214,23 @@ public sealed class MakerDriversTests
         }
         finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
     }
+
+    [Fact]
+    public void RestoreCandidate_SoBackupComCarimboEInfConhecido()
+    {
+        string root = Path.Combine(Path.GetTempPath(), "DriversSeriais");
+        Assert.True(MakerDrivers.IsRestoreCandidate(root,
+            Path.Combine(root, "20261214-120000-ch341ser-3.5", "ch341ser.inf")));
+        Assert.True(MakerDrivers.IsRestoreCandidate(root,
+            Path.Combine(root, "20261214-120000-ftdibus-2.12", "amd64", "ftdibus.inf")));
+        // Plantados fora do padrão nunca entram na restauração elevada.
+        Assert.False(MakerDrivers.IsRestoreCandidate(root,
+            Path.Combine(root, "qualquer", "ch341ser.inf")));
+        Assert.False(MakerDrivers.IsRestoreCandidate(root,
+            Path.Combine(root, "20261214-120000-x-1", "driver-desconhecido.inf")));
+        Assert.False(MakerDrivers.IsRestoreCandidate(root,
+            Path.Combine(root, "ch341ser.inf")));
+        Assert.False(MakerDrivers.IsRestoreCandidate(root,
+            Path.Combine(root, "20261214-120000-x-1", "a", "b", "ch341ser.inf")));
+    }
 }
