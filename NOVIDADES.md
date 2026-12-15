@@ -1,6 +1,6 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.10** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.11** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
 
 **Primeira publicação deste fork**
@@ -25,6 +25,18 @@
   Windows de 32 bits. Os executáveis avulsos vão sem os documentos;
   `SHA256SUMS.txt` e `sbom.spdx.json` são downloads separados da mesma
   release, para conferir o que você baixou.
+
+**Honestidade de leitura e consentimento**
+- Gargalo sem nenhum sensor respondendo diz "sem leitura de
+  sensores" em vez de "nada no limite"; sessão de gargalo só dá
+  veredito com amostras suficientes de jogo e sensor, mostrando a
+  cobertura. Zero deixou de ser exibido como medição no overlay e
+  nos benchmarks (1% low sem leitura vira "—"), e o 1% low ao vivo
+  só aparece com amostra suficiente.
+- VRAM do painel usa a mesma leitura do overlay também em GPU AMD.
+- Restaurar drivers seriais e programas de inicialização só devolve
+  o que a confirmação lista, item a item; download do SDK Corsair
+  com as mesmas travas de porta/release do atualizador.
 
 **Banco de placas de vídeo antigas e variantes**
 - A página Placa de vídeo agora reconhece também placas mais antigas:
