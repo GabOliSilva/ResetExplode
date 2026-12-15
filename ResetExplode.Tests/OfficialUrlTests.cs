@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -28,4 +28,30 @@ public sealed class OfficialUrlTests
         Assert.True(line.Length <= 2001);
         Assert.DoesNotContain("gabriel", line, StringComparison.OrdinalIgnoreCase);
     }
+
+    [Fact]
+    public void Plan_ElevadoAbrePeloExplorerSemHerdarAdministrador()
+    {
+        var plan = OfficialUrl.Plan(
+            "https://www.nvidia.com/drivers", elevated: true,
+            @"C:\Windows\explorer.exe");
+        Assert.NotNull(plan);
+        Assert.Equal(@"C:\Windows\explorer.exe", plan!.Value.FileName);
+        Assert.Equal("\"https://www.nvidia.com/drivers\"", plan.Value.Arguments);
+        Assert.False(plan.Value.UseShellExecute);
+
+        var normal = OfficialUrl.Plan(
+            "https://www.nvidia.com/drivers", elevated: false,
+            @"C:\Windows\explorer.exe");
+        Assert.Equal(("https://www.nvidia.com/drivers", "", true), normal!.Value);
+    }
+
+    [Theory]
+    [InlineData("https://example.com/\"calc")]
+    [InlineData("https://example.com/a b")]
+    [InlineData("http://example.com")]
+    [InlineData("file:///C:/Windows/System32/calc.exe")]
+    [InlineData(null)]
+    public void Plan_RecusaUrlInsegura(string? url) =>
+        Assert.Null(OfficialUrl.Plan(url, elevated: true, @"C:\Windows\explorer.exe"));
 }

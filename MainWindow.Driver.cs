@@ -156,7 +156,7 @@ public partial class MainWindow
             AnnounceTerminal("Página oficial indisponível para este item.");
             return;
         }
-        try { Process.Start(new ProcessStartInfo(url.Trim()) { UseShellExecute = true }); }
+        try { if (!OfficialUrl.Open(url)) throw new InvalidOperationException("URL recusada."); }
         catch (Exception ex)
         {
             AppLog.Warn("drivers", "Falha ao abrir página oficial no navegador.", ex);
