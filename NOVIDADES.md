@@ -1,6 +1,6 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.9** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.10** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
 
 **Primeira publicação deste fork**
@@ -247,6 +247,21 @@
 - Falhas que só apareciam na tela (apps, discos, rede, energia,
   inicialização, iluminação, relatório) agora também ficam no
   registro do programa, para diagnóstico.
+
+**Sensor congelado e janela travada não seguram a carga (0.17.10)**
+- Sensor que para de responder sem erro, ou que some da lista,
+  agora é percebido: leitura velha ou grupo de sensores inteiro
+  parado durante o teste conta como ausência e o stress aborta
+  (a verificação de overclock fica inconclusiva) em vez de seguir
+  com temperatura congelada abaixo do limite.
+- Se a janela do programa travar durante o stress ou a verificação
+  de overclock, um vigia fora da janela percebe o silêncio da
+  supervisão em 10 segundos e interrompe a carga por segurança,
+  registrando o motivo.
+- Falhas que sumiam sem registro (alertas de bateria/disco,
+  instalador do PawnIO, USB, exportar histórico) agora ficam no
+  registro do programa; conexão com o OpenRGB e consultas de
+  processo não deixam mais recursos pendentes.
 
 ## Novidades da v0.16 (herdado do projeto original, antes deste fork)
 
