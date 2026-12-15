@@ -103,7 +103,7 @@ public static class Optimizer
             if (!hasWindow && !suggested) continue; // processos auxiliares sem janela ficam de fora
 
             string title = name, detail;
-            try { title = procs[0].MainModule?.FileVersionInfo.FileDescription is { Length: > 0 } d ? d : name; } catch { } // sem acesso ao módulo: fica o nome do processo
+            try { using ProcessModule? module = procs[0].MainModule; title = module?.FileVersionInfo.FileDescription is { Length: > 0 } d ? d : name; } catch { } // sem acesso ao módulo: fica o nome do processo
             detail = suggestedDetail ?? (hasWindow ? "Programa aberto" : "");
             if (procs.Count > 1) detail += $" · {procs.Count} processos";
             long mem = procs.Sum(p => { try { return p.WorkingSet64; } catch { return 0L; } });
