@@ -52,7 +52,9 @@ internal static class SessionExport
             Add("jogo:fpsMaximo", fps.Max());
         }
 
-        var distribution = session.Distribution();
+        var distribution = session.Main == null
+            ? new List<(Limiter Limiter, double Pct)>()
+            : session.Distribution();
         foreach ((Limiter limiter, double pct) in distribution)
             Add("jogo:tempo" + limiter + "Pct", pct);
         if (distribution.Count > 0)
@@ -60,7 +62,7 @@ internal static class SessionExport
 
         Limiter? main = session.Main;
         string severity = session.Count == 0 ? "erro"
-            : !session.SawGame ? "aviso"
+            : main == null ? "aviso"
             : main is Limiter.Thermal or Limiter.Vram or Limiter.Ram or Limiter.Cpu
                 ? "aviso"
                 : "sucesso";
@@ -69,7 +71,11 @@ internal static class SessionExport
             : !session.SawGame
             ? $"Sessão sem jogo detectado: {session.Count} amostra(s) de desktop " +
               $"em {durationMinutes.ToString("0.#", culture)} min, sem diagnóstico de gargalo."
-            : $"{BottleneckRules.Title(main ?? Limiter.Capped)} em " +
+            : main == null
+            ? $"Sessão com amostras de jogo insuficientes para diagnosticar: " +
+              $"{session.DiagnosticCount} com jogo e sensor, {session.GameCount} de " +
+              $"{session.Count} com jogo em {durationMinutes.ToString("0.#", culture)} min."
+            : $"{BottleneckRules.Title(main.Value)} em " +
               $"{distribution[0].Pct.ToString("0", culture)}% do tempo com jogo" +
               (session.AvgFps is { } avgFps
                   ? $"; FPS médio {avgFps.ToString("0", culture)}"

@@ -12,6 +12,9 @@ public sealed class SessionExportTests
     private static BottleneckSession Session()
     {
         var session = new BottleneckSession { Duration = TimeSpan.FromMinutes(1) };
+        // Padrão repetido 4x: 12 amostras, acima do mínimo de diagnóstico.
+        for (int i = 0; i < 4; i++)
+        {
         session.Add(new LoadSample(
             GpuLoad: 95, CpuTotal: 40, CpuMaxCore: 60, BusiestCore: "núcleo 3",
             VramPct: 50, RamPct: 55, GpuTemp: 70, CpuTemp: 65,
@@ -24,6 +27,7 @@ public sealed class SessionExportTests
             GpuLoad: 50, CpuTotal: 95, CpuMaxCore: 99, BusiestCore: "núcleo 1",
             VramPct: 60, RamPct: 62, GpuTemp: 72, CpuTemp: 70,
             GpuThermalCap: false, Fps: 80));
+        }
         return session;
     }
 
@@ -35,7 +39,7 @@ public sealed class SessionExportTests
         Assert.Equal("Sessão de jogo (gargalo)", history.Title);
         Assert.Equal("sucesso", history.Severity); // GPU é o limitador principal
         Assert.Equal(1, history.Metrics["jogo:duracaoMin"]);
-        Assert.Equal(3, history.Metrics["jogo:amostras"]);
+        Assert.Equal(12, history.Metrics["jogo:amostras"]);
         Assert.Equal(100, history.Metrics["jogo:fpsMedio"]);
         Assert.Equal(80, history.Metrics["jogo:fpsMinimo"]);
         Assert.Equal(120, history.Metrics["jogo:fpsMaximo"]);
@@ -72,7 +76,7 @@ public sealed class SessionExportTests
         string csv = SessionExport.Csv(Session());
         string[] lines = csv.TrimEnd().Split('\n');
 
-        Assert.Equal(4, lines.Length);
+        Assert.Equal(13, lines.Length);
         Assert.StartsWith("segundo,limitador,fps,gpu_pct", lines[0]);
         Assert.StartsWith("0,Gpu,100,95,40,60,50,55,70,65,0", lines[1].TrimEnd('\r'));
         Assert.StartsWith("2,Cpu,80,50,95,99,60,62,72,70,0", lines[3].TrimEnd('\r'));

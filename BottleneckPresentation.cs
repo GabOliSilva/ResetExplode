@@ -116,23 +116,35 @@ internal static class BottleneckPresentation
     /// Cartão ao vivo: sem jogo em primeiro plano não há diagnóstico de
     /// gargalo — as leituras são do desktop. Com jogo, vale o limitador.
     /// </summary>
-    internal static (string Title, string Advice) LiveVerdict(bool gameDetected, Limiter limiter) =>
-        gameDetected
-            ? (BottleneckRules.Title(limiter), BottleneckRules.Advice(limiter))
-            : ("Aguardando jogo",
+    internal static (string Title, string Advice) LiveVerdict(
+        bool gameDetected, bool hasSensorData, Limiter limiter) =>
+        !gameDetected
+            ? ("Aguardando jogo",
                "Abra o jogo e volte aqui: o diagnóstico vale com o jogo em primeiro plano. " +
-               "As leituras abaixo são do desktop agora, sem jogo rodando.");
+               "As leituras abaixo são do desktop agora, sem jogo rodando.")
+            : !hasSensorData
+            ? ("Sem leitura de sensores",
+               "O jogo está em primeiro plano, mas nenhum sensor respondeu " +
+               "(sem permissão ou sem suporte nesta máquina), então não há " +
+               "diagnóstico de gargalo para dar agora.")
+            : (BottleneckRules.Title(limiter), BottleneckRules.Advice(limiter));
 
     /// <summary>
     /// Resultado da sessão: sem nenhuma amostra com FPS de jogo, não há
     /// veredito de gargalo para dar.
     /// </summary>
-    internal static (string Title, string Advice) SessionVerdict(bool sawGame, Limiter main) =>
-        sawGame
-            ? (ResultTitle(main), BottleneckRules.Advice(main))
-            : ("Resultado: nenhum jogo detectado nesta sessão",
+    internal static (string Title, string Advice) SessionVerdict(
+        bool sawGame, int diagnosticCount, Limiter main) =>
+        !sawGame
+            ? ("Resultado: nenhum jogo detectado nesta sessão",
                "A coleta não viu FPS de jogo em primeiro plano, então não há gargalo para diagnosticar. " +
-               "Inicie a análise com o jogo aberto na tela.");
+               "Inicie a análise com o jogo aberto na tela.")
+            : diagnosticCount < BottleneckSession.MinDiagnosticSamples
+            ? ("Resultado: amostras de jogo insuficientes",
+               $"Só {diagnosticCount} amostra(s) com jogo e sensor nesta sessão " +
+               $"(mínimo {BottleneckSession.MinDiagnosticSamples} para diagnosticar). " +
+               "Inicie a análise com o jogo aberto e jogue durante a coleta.")
+            : (ResultTitle(main), BottleneckRules.Advice(main));
 
     /// <summary>Rótulos CPU/GPU do equilíbrio.</summary>
     internal static (string Cpu, string Gpu) BalanceNames(string cpuShort, string gpuShort) =>

@@ -81,6 +81,19 @@ public sealed record LoadSample(
     /// RAM cheia → nada no limite (trava de FPS, V-Sync ou menu).
     /// Leitura ausente (null) nunca dispara uma regra.
     /// </summary>
+    /// <summary>Algum sensor respondeu? Sem nenhuma leitura finita,
+    /// Classify cai em Capped por ausência de evidência — isso não é
+    /// diagnóstico ("nada no limite") e quem apresenta precisa saber.</summary>
+    public bool HasSensorData =>
+        GpuThermalCap ||
+        (GpuLoad is { } g && float.IsFinite(g)) ||
+        (CpuTotal is { } ct && float.IsFinite(ct)) ||
+        (CpuMaxCore is { } cm && float.IsFinite(cm)) ||
+        (VramPct is { } v && double.IsFinite(v)) ||
+        (RamPct is { } r && float.IsFinite(r)) ||
+        (GpuTemp is { } gt && float.IsFinite(gt)) ||
+        (CpuTemp is { } cput && float.IsFinite(cput));
+
     public Limiter Classify()
     {
         // Leitura não finita (NaN/infinito de sensor) nunca dispara regra.
@@ -132,9 +145,20 @@ public sealed class BottleneckSession
     private List<(LoadSample Sample, Limiter Limiter)> GameSamples =>
         _samples.Where(x => HasGame(x.Sample)).ToList();
 
+    private List<(LoadSample Sample, Limiter Limiter)> DiagnosticSamples =>
+        _samples.Where(x => HasGame(x.Sample) && x.Sample.HasSensorData).ToList();
+
     /// <summary>Amostras com FPS de jogo (o restante é desktop).</summary>
     public int GameCount => _samples.Count(x => HasGame(x.Sample));
     public bool SawGame => GameCount > 0;
+
+    /// <summary>Mínimo de amostras com jogo E sensor para veredito:
+    /// 1 s de jogo no fim da sessão não diagnostica nada.</summary>
+    public const int MinDiagnosticSamples = 10;
+
+    /// <summary>Amostras que sustentam diagnóstico: jogo + algum sensor.</summary>
+    public int DiagnosticCount =>
+        _samples.Count(x => HasGame(x.Sample) && x.Sample.HasSensorData);
 
     // Distribuição, limitador principal e médias/maximos são só das
     // amostras com jogo: 59 s de desktop + 1 s de jogo não podem gerar
@@ -142,13 +166,14 @@ public sealed class BottleneckSession
     // continuam completas, segundo a segundo.
     public IReadOnlyList<(Limiter Limiter, double Pct)> Distribution()
     {
-        var game = GameSamples;
+        var game = DiagnosticSamples;
         return game.GroupBy(x => x.Limiter)
                 .Select(g => (g.Key, 100.0 * g.Count() / Math.Max(1, game.Count)))
                 .OrderByDescending(x => x.Item2).ToList();
     }
 
-    public Limiter? Main => GameCount == 0 ? null : Distribution()[0].Limiter;
+    public Limiter? Main => DiagnosticCount < MinDiagnosticSamples
+        ? null : Distribution()[0].Limiter;
 
     public double? AvgFps
     {
