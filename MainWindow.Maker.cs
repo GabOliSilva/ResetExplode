@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.IO;
 using System.Windows;
 
@@ -124,7 +124,7 @@ public partial class MainWindow
             AnnounceTerminal(MakerStatus.Text);
             return;
         }
-        try { Process.Start(new ProcessStartInfo(chip.OfficialUrl.Trim()) { UseShellExecute = true }); }
+        try { if (!OfficialUrl.Open(chip.OfficialUrl)) throw new InvalidOperationException("URL recusada."); }
         catch (Exception ex) { AppLog.Warn("maker", "Falha ao abrir a página oficial do driver serial.", ex); MakerStatus.Text = $"Não foi possível abrir o navegador: {ex.Message}"; AnnounceTerminal(MakerStatus.Text); }
     }
 
