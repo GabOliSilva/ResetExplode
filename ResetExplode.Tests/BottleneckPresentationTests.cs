@@ -94,10 +94,42 @@ public sealed class BottleneckPresentationTests
         Assert.True(SearchFilter.SensorMatches(null, "rtx", "Cargas", "GPU Core", "RTX 4070"));
         Assert.False(SearchFilter.SensorMatches("Cargas", "gpu", "Temperaturas", "GPU Core", "RTX"));
         Assert.False(SearchFilter.SensorMatches(null, "cpu", "Temperaturas", "GPU Core", "RTX"));
-        // Acento não casa sem acento (ordinal), campo nulo não quebra.
-        Assert.False(SearchFilter.TextMatches("nucleo", "Núcleo 3"));
         Assert.False(SearchFilter.TextMatches("gpu", null!, null!));
         Assert.True(SearchFilter.TextMatches("", null!));
+    }
+
+    [Fact]
+    public void SearchFilter_AcentoNaoImpedeEncontrar()
+    {
+        // Sem acento acha com acento e vice-versa, nos dois campos.
+        Assert.True(SearchFilter.TextMatches("nucleo", "Núcleo 3"));
+        Assert.True(SearchFilter.TextMatches("núcleo", "Nucleo 3"));
+        Assert.True(SearchFilter.TextMatches("NUCLEO", "Núcleo 3"));
+        Assert.True(SearchFilter.TextMatches("placa de video", "Placa de vídeo"));
+        Assert.True(SearchFilter.TextMatches("acao", "Ação"));
+        Assert.True(SearchFilter.TextMatches("mín", "Mínimo"));
+        Assert.True(SearchFilter.SensorMatches(null, "nucleo", "Temperaturas", "Núcleo 3", "Ryzen"));
+        // Acento não inventa casamento: termo diferente continua fora.
+        Assert.False(SearchFilter.TextMatches("nucleo", "Memória"));
+        Assert.False(SearchFilter.TextMatches("video", "Áudio"));
+        // Normalização pura: nulo/vazio, cedilha, til, dígitos e símbolos intactos.
+        Assert.Equal("", SearchFilter.WithoutAccents(null));
+        Assert.Equal("", SearchFilter.WithoutAccents(""));
+        Assert.Equal("Acao coracao 123 %", SearchFilter.WithoutAccents("Ação coração 123 %"));
+        Assert.Equal("GPU", SearchFilter.WithoutAccents("GPU"));
+        // Busca só com sinal combinante (sem letra base) não casa tudo.
+        Assert.False(SearchFilter.TextMatches("́", "Núcleo 3"));
+        Assert.False(SearchFilter.TextMatches("́", null!));
+    }
+
+    [Fact]
+    public void SearchFilter_EstadoVazioExplica()
+    {
+        Assert.Contains("xyz", SearchFilter.EmptySensorsText(null, "xyz"));
+        Assert.Contains("Temperaturas", SearchFilter.EmptySensorsText("Temperaturas", ""));
+        Assert.Contains("xyz", SearchFilter.EmptySensorsText("Temperaturas", "xyz"));
+        Assert.Equal("Nenhum sensor encontrado.", SearchFilter.EmptySensorsText(null, ""));
+        Assert.Equal("Nenhum sensor encontrado.", SearchFilter.EmptySensorsText(null, null));
     }
 
     [Fact]
