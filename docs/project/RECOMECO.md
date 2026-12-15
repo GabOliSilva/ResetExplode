@@ -1,7 +1,7 @@
 ﻿# Recomeço — fundação profissional
 
-> **Estado atual (2026-12-15):** entregas até o PR #551 integradas com CI
-> verde (build-test + smoke-publish), versão 0.17.18; sem release
+> **Estado atual (2026-12-15):** entregas até o PR #553 integradas com CI
+> verde (build-test + smoke-publish), versão 0.17.19; sem release
 > publicada (decisão de Gabriel: ele decide a primeira publicação
 > manual; drivers embutidos mantidos por ora com manifesto/hashes/
 > SBOM/avisos e declaração honesta de risco, .NET 8 mantido até depois
@@ -78,9 +78,18 @@
 > PR #551: EventRecord sempre descartado sem leitura extra no teto
 > (laços de ReadEvent em while; o for lia um registro a mais ao bater
 > o teto e ele nunca era descartado), com guarda.
-> Pendências de Gabriel (não bloqueiam): revalidar a v0.17.18 no PC
+> Gabriel revalidou a v0.17.18 no PC em 2026-12-15 (leituras
+> normais; stress de GPU curto autorizado, 1 min 720p Normal sem
+> MSAA, 64 FPS médios, máx. 64 °C, encerramento limpo, sem
+> desligamento; nunca overclock). PR #553: extração da DLL do SDK
+> Corsair com teto durante a cópia (o tamanho declarado no zip pode
+> mentir; ExtractToFile escreveria o expandido inteiro antes da
+> conferência), parcial apagado com registro, teste no teto/acima/
+> vazio; CI inicial falhou na guarda de catch silencioso e foi
+> corrigido na PR.
+> Pendências de Gabriel (não bloqueiam): revalidar a v0.17.19 no PC
 > com o script completo baixar-e-abrir-reset-explode.ps1 (conferir
-> v0.17.18 na lateral e leituras normais; sem carga pesada enquanto
+> v0.17.19 na lateral e leituras normais; sem carga pesada enquanto
 > backup/chave do BitLocker não confirmados). Publicação, renomear
 > e vender continuam fora de pauta até a versão top.
 > PRs #453–#461 (este checkpoint): comparador de histórico casando com
