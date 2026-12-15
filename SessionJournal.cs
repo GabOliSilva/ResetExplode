@@ -115,9 +115,15 @@ internal static class SessionJournal
     private static string Instant(DateTimeOffset at) =>
         at.ToString("yyyy-MM-ddTHH:mm:ss.fffzzz", CultureInfo.InvariantCulture);
 
+    // Mesma faixa do CSV importado e do histórico: instante extremo
+    // (ano 0001/9999, relógio/RTC saltando ou linha adulterada) passava
+    // no parse e derrubava a análise de episódio/correlação com
+    // AddSeconds além do limite, fora dos catches da recuperação —
+    // repetindo a cada abertura. Fora da faixa, a linha é ignorada.
     private static DateTimeOffset? ParseInstant(string text) =>
         DateTimeOffset.TryParseExact(text, "yyyy-MM-ddTHH:mm:ss.fffzzz",
-            CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTimeOffset at)
+            CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTimeOffset at) &&
+        at.Year >= 2000 && at <= DateTimeOffset.UtcNow.AddMinutes(5)
             ? at : null;
 
     private static string Cell(double? value) =>
