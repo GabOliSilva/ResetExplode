@@ -46,7 +46,7 @@ public partial class MainWindow
     private void BtnAppsStore_Click(object sender, RoutedEventArgs e)
     {
         // Página do "Instalador de Aplicativo" (App Installer), que traz o winget.
-        try { Process.Start(new ProcessStartInfo("ms-windows-store://pdp/?productid=9NBLGGH4NNS1") { UseShellExecute = true }); }
+        try { Process.Start(new ProcessStartInfo("ms-windows-store://pdp/?productid=9NBLGGH4NNS1") { UseShellExecute = true })?.Dispose(); }
         catch (Exception ex) { AppLog.Warn("apps", "Falha ao abrir a Microsoft Store.", ex); AppsStatus.Text = $"Não foi possível abrir a Microsoft Store: {ex.Message}"; AnnounceTerminal(AppsStatus.Text); }
     }
 

@@ -193,7 +193,7 @@ public partial class MainWindow
                 DiskPresentation.ReportHistoryDetail(ext), "sucesso");
             SystemSub.Text = $"Relatório salvo em {path}";
             AnnounceTerminal(SystemSub.Text);
-            try { Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }); } catch (Exception ex) { AppLog.Warn("discos", "Falha ao abrir o relatório exportado.", ex); }
+            try { Process.Start(new ProcessStartInfo(path) { UseShellExecute = true })?.Dispose(); } catch (Exception ex) { AppLog.Warn("discos", "Falha ao abrir o relatório exportado.", ex); }
         }
         catch (Exception ex)
         {

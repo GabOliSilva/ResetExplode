@@ -486,7 +486,7 @@ public static class DriverManager
             throw new InvalidOperationException(
                 "O instalador mudou depois do download e não será aberto. " +
                 DiscardRejected(file));
-        Process.Start(new ProcessStartInfo(file) { UseShellExecute = true, WorkingDirectory = folder });
+        Process.Start(new ProcessStartInfo(file) { UseShellExecute = true, WorkingDirectory = folder })?.Dispose();
         return $"Instalador {g.Latest} aberto (assinatura {g.Vendor} válida). {restore} Siga o instalador; a tela pode piscar durante a instalação.";
     }
 

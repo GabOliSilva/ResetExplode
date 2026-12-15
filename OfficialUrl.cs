@@ -46,7 +46,7 @@ internal static class OfficialUrl
         Process.Start(new ProcessStartInfo(plan.Value.FileName, plan.Value.Arguments)
         {
             UseShellExecute = plan.Value.UseShellExecute,
-        });
+        })?.Dispose();
         return true;
     }
 }

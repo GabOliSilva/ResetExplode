@@ -124,7 +124,7 @@ public static class Privilege
         {
             string exe = Environment.ProcessPath
                          ?? throw new InvalidOperationException("Executável não localizado.");
-            Process.Start(BuildRelaunchStartInfo(exe, action));
+            Process.Start(BuildRelaunchStartInfo(exe, action))?.Dispose();
             return true;
         }
         catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)

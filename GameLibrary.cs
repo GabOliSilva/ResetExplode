@@ -356,7 +356,7 @@ public static class SteamInfo
         ct.ThrowIfCancellationRequested();
         string? steam = SteamPath();
         if (steam == null) return false;
-        try { Process.Start(new ProcessStartInfo(Path.Combine(steam, "steam.exe"), "-shutdown") { UseShellExecute = true }); }
+        try { Process.Start(new ProcessStartInfo(Path.Combine(steam, "steam.exe"), "-shutdown") { UseShellExecute = true })?.Dispose(); }
         catch (Exception ex) { AppLog.Warn("jogos", "Falha ao pedir o fechamento da Steam.", ex); }
         for (int i = 0; i < 50 && IsRunning; i++) await Task.Delay(500, ct);
         return !IsRunning;
