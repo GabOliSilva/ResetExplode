@@ -414,6 +414,10 @@ public sealed class OpenRgbBackend : ILightBackend
                     tcp.Dispose();
                     return (list, "o OpenRGB não respondeu na porta " + port + ".");
                 }
+                // Recusa (servidor desligado) também descarta: _tcp ainda
+                // é nulo aqui, então o Shutdown do catch externo não
+                // alcançava este socket e o handle vazava até o GC.
+                catch { tcp.Dispose(); throw; }
             }
             _tcp = tcp;
             _ns = tcp.GetStream();
