@@ -94,4 +94,29 @@ public sealed class CorsairSdkInstallerTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
             () => CorsairSdkInstaller.InstallAsync(_ => { }, cts.Token));
     }
+
+    [Fact]
+    public void FinalUrl_PortaNaoPadraoRecusada()
+    {
+        Assert.False(CorsairSdkInstaller.IsAllowedFinalUrl(
+            "https://objects.githubusercontent.com:8443/github-production-release-asset/x"));
+        Assert.True(CorsairSdkInstaller.IsAllowedFinalUrl(
+            "https://objects.githubusercontent.com/github-production-release-asset/x"));
+    }
+
+    [Fact]
+    public void ParseRelease_RascunhoPreReleaseEAssetNaoEnviadoRecusados()
+    {
+        const string asset = "{\"name\":\"sdk.zip\",\"state\":\"uploaded\"," +
+            "\"browser_download_url\":\"https://github.com/CorsairOfficial/cue-sdk/releases/download/v1/sdk.zip\"}";
+        Assert.Empty(CorsairSdkInstaller.ParseRelease(
+            "{\"tag_name\":\"v1\",\"draft\":true,\"assets\":[" + asset + "]}").Candidates);
+        Assert.Empty(CorsairSdkInstaller.ParseRelease(
+            "{\"tag_name\":\"v1\",\"prerelease\":true,\"assets\":[" + asset + "]}").Candidates);
+        Assert.Empty(CorsairSdkInstaller.ParseRelease(
+            "{\"tag_name\":\"v1\",\"assets\":[{\"name\":\"sdk.zip\",\"state\":\"starter\"," +
+            "\"browser_download_url\":\"https://github.com/CorsairOfficial/cue-sdk/releases/download/v1/sdk.zip\"}]}").Candidates);
+        Assert.Single(CorsairSdkInstaller.ParseRelease(
+            "{\"tag_name\":\"v1\",\"assets\":[" + asset + "]}").Candidates);
+    }
 }
