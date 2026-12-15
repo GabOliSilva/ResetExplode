@@ -596,4 +596,17 @@ public sealed class QualityGuardTests
         string update = File.ReadAllText(Path.Combine(raiz, "AppUpdateService.cs"));
         Assert.Contains("ReadAtLeast(pe, pe.Length)", update);
     }
+    [Fact]
+    public void BuscaExeJogo_VarreduraComTetoSemJuncao()
+    {
+        // A busca do .exe principal enumerava a pasta do jogo em
+        // profundidade 4 sem teto e seguindo junção/link, e só
+        // materializava a lista inteira antes de escolher: árvore
+        // enorme ou junção para a pasta-mãe prendia o lançamento.
+        string texto = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "GameLauncher.cs"));
+        Assert.Contains("MaxExeScan = 10_000", texto);
+        Assert.Contains("FileAttributes.ReparsePoint", texto);
+        Assert.Contains("++scanned > maxScan", texto);
+    }
 }
