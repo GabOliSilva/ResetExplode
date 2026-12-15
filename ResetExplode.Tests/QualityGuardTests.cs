@@ -507,4 +507,19 @@ public sealed class QualityGuardTests
             }
         }
     }
+
+    [Fact]
+    public void TcpClient_FalhaDeConexaoDescartaSocket()
+    {
+        // Na conexão com o OpenRGB, _tcp só é atribuído depois de
+        // conectar: recusa (servidor desligado) caía no catch externo,
+        // cujo Shutdown descarta _tcp (ainda nulo) e não o socket
+        // local — handle vazando a cada tentativa até o coletor passar.
+        foreach (string file in Fontes())
+        {
+            string texto = File.ReadAllText(file);
+            if (!texto.Contains("new TcpClient", StringComparison.Ordinal)) continue;
+            Assert.Contains("catch { tcp.Dispose(); throw; }", texto);
+        }
+    }
 }
