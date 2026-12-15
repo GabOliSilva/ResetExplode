@@ -16,7 +16,7 @@ public static class BatteryInfo
         try
         {
             using var s = new ManagementObjectSearcher(scope, "SELECT * FROM " + cls);
-            foreach (ManagementObject o in s.Get())
+            foreach (ManagementObject o in WmiQuery.Objects(s))
             {
                 var d = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
                 foreach (PropertyData p in o.Properties) d[p.Name] = p.Value;
