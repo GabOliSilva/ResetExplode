@@ -256,7 +256,7 @@ public partial class MainWindow
         if (exe == null)
         {
             bool abriu = true;
-            try { Process.Start(new ProcessStartInfo("https://openrgb.org/") { UseShellExecute = true }); } catch (Exception ex) { abriu = false; AppLog.Warn("integracao", "Falha ao abrir o site do OpenRGB no navegador.", ex); }
+            try { if (!OfficialUrl.Open("https://openrgb.org/")) throw new InvalidOperationException("URL recusada."); } catch (Exception ex) { abriu = false; AppLog.Warn("integracao", "Falha ao abrir o site do OpenRGB no navegador.", ex); }
             OrgbStatus.Text = abriu
                 ? "OpenRGB: abri o site openrgb.org no navegador. Baixe, descompacte (pode ser em Downloads ou Documentos), e volte aqui."
                 : "OpenRGB: não consegui abrir o navegador. Acesse openrgb.org, baixe, descompacte (pode ser em Downloads ou Documentos), e volte aqui.";
