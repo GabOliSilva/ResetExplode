@@ -62,11 +62,12 @@ internal static class ShellPresentation
         double? low1, CultureInfo culture)
     {
         if (error != null) return $"Detecção de FPS indisponível: {error}";
-        if (processName != null && fps is double f && double.IsFinite(f) && f >= 0 &&
-            frameTimeMs is double ft && double.IsFinite(ft) && ft >= 0 &&
-            low1 is double l && double.IsFinite(l) && l >= 0)
+        if (processName != null && fps is double f && double.IsFinite(f) && f > 0 &&
+            frameTimeMs is double ft && double.IsFinite(ft) && ft > 0)
             return $"Ativa · {processName}: {f.ToString("0", culture)} FPS " +
-                   $"({ft.ToString("0.0", culture)} ms) · 1% low {l.ToString("0", culture)}";
+                   $"({ft.ToString("0.0", culture)} ms) · 1% low " +
+                   (low1 is double l && double.IsFinite(l) && l > 0
+                       ? l.ToString("0", culture) : "sem leitura");
         return "Ativa · aguardando um jogo em primeiro plano";
     }
 
