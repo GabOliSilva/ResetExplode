@@ -151,9 +151,10 @@ public static class OcCheck
         var result = new List<WindowsEventSample>();
         using var reader = new EventLogReader(
             new EventLogQuery("System", PathType.LogName, query) { ReverseDirection = true });
-        for (EventRecord? rec = reader.ReadEvent();
-             rec != null && result.Count < max;
-             rec = reader.ReadEvent())
+        // while, não for: no for, o incremento lia um registro a mais
+        // ao bater o teto e esse EventRecord nunca era descartado.
+        EventRecord? rec;
+        while (result.Count < max && (rec = reader.ReadEvent()) != null)
         {
             using (rec)
             {
@@ -234,7 +235,8 @@ public static class OcCheck
         capped = false;
         int n = 0;
         using var reader = new EventLogReader(new EventLogQuery("System", PathType.LogName, xpath) { ReverseDirection = true });
-        for (EventRecord? rec = reader.ReadEvent(); rec != null; rec = reader.ReadEvent())
+        EventRecord? rec;
+        while ((rec = reader.ReadEvent()) != null)
         {
             using (rec)
             {
