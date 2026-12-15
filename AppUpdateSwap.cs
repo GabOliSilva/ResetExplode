@@ -298,6 +298,7 @@ internal static class AppUpdateSwap
                 AppLog.Info("atualizacao",
                     $"Atualização confirmada: v{journal.ToVersion} abriu; " +
                     "backup da anterior mantido até a próxima abertura.");
+                launched.Dispose();
                 return 0;
             }
             if (launched.HasExited)
@@ -342,7 +343,7 @@ internal static class AppUpdateSwap
             {
                 UseShellExecute = false,
                 WorkingDirectory = Path.GetDirectoryName(journal.TargetExe)!,
-            });
+            })?.Dispose();
             AppLog.Warn("atualizacao",
                 $"Atualização para v{journal.ToVersion} revertida; " +
                 $"v{journal.FromVersion} restaurada.", null);
@@ -355,6 +356,7 @@ internal static class AppUpdateSwap
             AppLog.Error("atualizacao", "A reversão da atualização falhou.", ex);
             return 2;
         }
+        finally { launched?.Dispose(); }
     }
 
     private static void RestoreDataBackup(string fromVersion)
