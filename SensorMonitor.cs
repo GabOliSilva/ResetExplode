@@ -50,8 +50,26 @@ public sealed class SensorMonitor : IDisposable
     {
         if (!_open) return;
         long now = Stopwatch.GetTimestamp();
+        int total = 0, updated = 0;
+        Exception? lastError = null;
         foreach (var hw in _computer.Hardware)
-            Walk(hw, now);
+        {
+            total++;
+            // Um hardware que lança no Update não pode cegar os demais
+            // (nem abortar o stress com a CPU lendo normalmente).
+            try { Walk(hw, now); updated++; }
+            catch (Exception ex)
+            {
+                lastError = ex;
+                AppLog.WarnOnce("sensores",
+                    $"Falha ao atualizar o hardware {hw.Name}; os demais seguem.", ex);
+            }
+        }
+        // Falha geral só quando nenhum hardware atualizou: aí a
+        // supervisão trata temperatura como ausência, como antes.
+        if (total > 0 && updated == 0 && lastError != null)
+            throw new InvalidOperationException(
+                "Nenhum hardware de sensores atualizou.", lastError);
     }
 
     /// <summary>Quando o grupo deste hardware mudou de valor pela
@@ -91,7 +109,14 @@ public sealed class SensorMonitor : IDisposable
         else
             _groups[hw.Name] = (fingerprint, group.ChangedAt, values.Count);
         foreach (var sub in hw.SubHardware)
-            Walk(sub, now);
+        {
+            try { Walk(sub, now); }
+            catch (Exception ex)
+            {
+                AppLog.WarnOnce("sensores",
+                    $"Falha ao atualizar o sub-hardware {sub.Name}; os demais seguem.", ex);
+            }
+        }
     }
 
     /// <summary>Temperatura principal da CPU fresca: Package (Intel) /

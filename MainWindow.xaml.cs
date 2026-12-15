@@ -207,24 +207,40 @@ public partial class MainWindow : Window
         {
             // Fechar cancela tudo: continuação de tarefa longa não pode
             // escrever na janela fechada nem gravar histórico depois.
-            _timer.Stop(); _overlayTimer?.Stop();
-            _stressWatchdog.Dispose();
-            CloseSessionJournalCleanly();
-            _benchTimer?.Stop(); _usbDebounce?.Stop();
-            _stress.Stop(); _burn.Stop();
-            _benchCts?.Cancel(); _gameBenchCts?.Cancel();
-            _netCts?.Cancel(); _ocCts?.Cancel(); _drvCts?.Cancel();
-            _gameFetch?.Cancel(); _launchCts?.Cancel();
-            _gpuBench?.Cancel(); _rtBench?.Cancel(); _appsCts?.Cancel();
-            _makerCts?.Cancel(); _steamCts?.Cancel(); _optCts?.Cancel();
-            _updateCts?.Cancel();
-            _overlay?.Close();
-            _toast?.Close();
-            _frames.Dispose();
-            UnregisterHotKey(new System.Windows.Interop.WindowInteropHelper(this).Handle, HotkeyId);
-            ShutdownInteg();
-            Microsoft.Win32.SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
-            _monitor.Dispose();
+            // Cada passo contido: um que lança não pula os seguintes
+            // (overlay aberto manteria o processo vivo sem janela).
+            void Step(string name, Action action)
+            {
+                try { action(); }
+                catch (Exception ex) { AppLog.Warn("fechamento", $"Falha ao {name} no fechamento.", ex); }
+            }
+            Step("parar timers", () =>
+            {
+                _timer.Stop(); _overlayTimer?.Stop();
+                _benchTimer?.Stop(); _usbDebounce?.Stop();
+                _updateDelayTimer?.Stop();
+            });
+            Step("parar watchdog do stress", () => _stressWatchdog.Dispose());
+            Step("fechar diário de sessão", () => CloseSessionJournalCleanly());
+            Step("parar stress", () => { _stress.Stop(); _burn.Stop(); });
+            Step("cancelar tarefas", () =>
+            {
+                _benchCts?.Cancel(); _gameBenchCts?.Cancel();
+                _netCts?.Cancel(); _ocCts?.Cancel(); _drvCts?.Cancel();
+                _gameFetch?.Cancel(); _launchCts?.Cancel();
+                _gpuBench?.Cancel(); _rtBench?.Cancel(); _appsCts?.Cancel();
+                _makerCts?.Cancel(); _steamCts?.Cancel(); _optCts?.Cancel();
+                _updateCts?.Cancel();
+            });
+            Step("fechar overlay", () => _overlay?.Close());
+            Step("fechar toast", () => _toast?.Close());
+            Step("parar coleta de frames", () => _frames.Dispose());
+            Step("remover hotkey", () =>
+                UnregisterHotKey(new System.Windows.Interop.WindowInteropHelper(this).Handle, HotkeyId));
+            Step("encerrar integrações", ShutdownInteg);
+            Step("desinscrever tema do Windows", () =>
+                Microsoft.Win32.SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged);
+            Step("fechar sensores", () => _monitor.Dispose());
         };
     }
 
@@ -716,14 +732,19 @@ public partial class MainWindow : Window
 
     private async Task DiffUsbAsync()
     {
-        List<UsbDevice> list;
-        try { list = await Task.Run(UsbCleaner.List); } catch (Exception ex) { AppLog.WarnOnce("usb", "Falha ao listar dispositivos USB para o aviso de mudança.", ex); return; }
-        var diff = UsbChangeDiff.Diff(_usbPresent, list, DateTime.Now, _lastVolumeEvent);
-        _usbPresent = diff.Present;
-        if (PageMakerPorts.IsVisible) ScanUsb();
-        if (PageMakerDrv.IsVisible) RefreshMakerDevices(); // placa plugada/removida: atualiza o diagnóstico
-        if (diff.ToastTitle != null && diff.ToastText != null)
-            Toast(diff.ToastTitle, diff.ToastText, "");
+        // Chamado com _ = : corpo inteiro contido, como os irmãos.
+        try
+        {
+            List<UsbDevice> list;
+            try { list = await Task.Run(UsbCleaner.List); } catch (Exception ex) { AppLog.WarnOnce("usb", "Falha ao listar dispositivos USB para o aviso de mudança.", ex); return; }
+            var diff = UsbChangeDiff.Diff(_usbPresent, list, DateTime.Now, _lastVolumeEvent);
+            _usbPresent = diff.Present;
+            if (PageMakerPorts.IsVisible) ScanUsb();
+            if (PageMakerDrv.IsVisible) RefreshMakerDevices(); // placa plugada/removida: atualiza o diagnóstico
+            if (diff.ToastTitle != null && diff.ToastText != null)
+                Toast(diff.ToastTitle, diff.ToastText, "");
+        }
+        catch (Exception ex) { AppLog.Warn("usb", "Falha ao tratar mudança de dispositivos USB.", ex); }
     }
 
     // ---------------- Placa de vídeo ----------------
@@ -1197,7 +1218,8 @@ public partial class MainWindow : Window
         // Chamado com _ = : RefreshApps fora de try perdia a falha.
         try { RefreshApps(); }
         catch (Exception ex) { AppLog.Warn("otimizacao", "Falha ao listar aplicativos instalados.", ex); }
-        UpdateRamStatus();
+        try { UpdateRamStatus(); }
+        catch (Exception ex) { AppLog.Warn("otimizacao", "Falha ao atualizar o estado da RAM.", ex); }
         if (!_optInit)
         {
             _optInit = true;
