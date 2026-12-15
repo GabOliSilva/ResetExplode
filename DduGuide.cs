@@ -156,18 +156,44 @@ internal static class DduGuide
 
     /// <summary>
     /// Confirmação antes de abrir: padrão Não na tela; o texto lembra
-    /// marca, modo de segurança e que a limpeza é feita pelo DDU.
+    /// marca, modo de segurança e que a limpeza é feita pelo DDU. Com o
+    /// programa elevado, avisa que o DDU herdará administrador sem a
+    /// tela do Windows (UAC) mostrar o publicador — a decisão que o UAC
+    /// tomaria volta para o usuário, com a saída de reabrir sem
+    /// administrador (o DDU pede elevação sozinho).
     /// </summary>
-    internal static string OpenConfirm(string signer)
+    internal static string OpenConfirm(string signer, bool isElevated = false)
     {
         string who = string.IsNullOrWhiteSpace(signer)
             ? "assinatura digital válida"
             : $"assinado por {signer.Trim()}";
+        string elevated = isElevated
+            ? "\n\nAtenção: o RESET EXPLODE está aberto como administrador, " +
+              "então o DDU herdará administrador sem a tela do Windows " +
+              "(UAC) mostrar o publicador. Se preferir essa conferência, " +
+              "cancele, reabra o RESET EXPLODE sem administrador e abra " +
+              "o DDU de novo: ele pede administrador sozinho."
+            : "";
         return $"Abrir o DDU localizado ({who})?\n\n" +
                "Ele é um programa de terceiros (Wagnardsoft) e quem limpa " +
                "o driver é ele, não o RESET EXPLODE. Confira no DDU o " +
                "tipo GPU e a marca certa antes de qualquer limpeza, de " +
-               "preferência em modo de segurança.\n\nAbrir agora?";
+               $"preferência em modo de segurança.{elevated}\n\nAbrir agora?";
+    }
+
+    /// <summary>
+    /// Ordem segura do lançamento: reconferir (hash + assinatura) e só
+    /// então lançar, sem diálogo nem espera entre os dois. A confirmação
+    /// do usuário vem ANTES desta chamada — ela pode ficar aberta por
+    /// tempo ilimitado, e arquivo trocado nesse intervalo não passa.
+    /// Devolve o erro da reconferência (sem lançar) ou null após lançar.
+    /// </summary>
+    internal static string? RecheckThenLaunch(Func<string?> recheck, Action launch)
+    {
+        string? error = recheck();
+        if (error != null) return error;
+        launch();
+        return null;
     }
 
     /// <summary>URL oficial exata (host e caminho), não qualquer https.</summary>
