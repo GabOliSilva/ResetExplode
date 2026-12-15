@@ -522,4 +522,19 @@ public sealed class QualityGuardTests
             Assert.Contains("catch { tcp.Dispose(); throw; }", texto);
         }
     }
+
+    [Fact]
+    public void EventRecord_SempreDescartadoSemLeituraExtra()
+    {
+        // ReadEvent devolve EventRecord descartável. No laço for, o
+        // incremento lia um registro a mais ao bater o teto da leitura
+        // e ele nunca era descartado; o padrão é while com using.
+        foreach (string file in Fontes())
+        {
+            string texto = File.ReadAllText(file);
+            if (!texto.Contains("ReadEvent()", StringComparison.Ordinal)) continue;
+            Assert.DoesNotContain("for (EventRecord", texto);
+            Assert.Contains("using (rec)", texto);
+        }
+    }
 }
