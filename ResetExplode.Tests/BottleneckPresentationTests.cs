@@ -127,15 +127,21 @@ public sealed class BottleneckPresentationTests
         Assert.StartsWith("Resultado: ", BottleneckPresentation.ResultTitle(Limiter.Cpu));
         // Sem jogo não há diagnóstico: nem ao vivo, nem no resultado da sessão.
         Assert.Equal("Aguardando jogo",
-            BottleneckPresentation.LiveVerdict(false, Limiter.Capped).Title);
+            BottleneckPresentation.LiveVerdict(false, true, Limiter.Capped).Title);
         Assert.Contains("desktop",
-            BottleneckPresentation.LiveVerdict(false, Limiter.Capped).Advice);
+            BottleneckPresentation.LiveVerdict(false, true, Limiter.Capped).Advice);
         Assert.Equal(BottleneckRules.Title(Limiter.Cpu),
-            BottleneckPresentation.LiveVerdict(true, Limiter.Cpu).Title);
+            BottleneckPresentation.LiveVerdict(true, true, Limiter.Cpu).Title);
         Assert.Contains("nenhum jogo detectado",
-            BottleneckPresentation.SessionVerdict(false, Limiter.Capped).Title);
+            BottleneckPresentation.SessionVerdict(false, 0, Limiter.Capped).Title);
         Assert.StartsWith("Resultado: ",
-            BottleneckPresentation.SessionVerdict(true, Limiter.Gpu).Title);
+            BottleneckPresentation.SessionVerdict(true, 30, Limiter.Gpu).Title);
+        // Jogo sem nenhum sensor não é "nada no limite".
+        Assert.Equal("Sem leitura de sensores",
+            BottleneckPresentation.LiveVerdict(true, false, Limiter.Capped).Title);
+        // 1 amostra de jogo não conclui diagnóstico de sessão.
+        Assert.Contains("insuficientes",
+            BottleneckPresentation.SessionVerdict(true, 1, Limiter.Gpu).Title);
         Assert.Equal(("CPU · Ryzen 7", "GPU · RTX 4070"),
             BottleneckPresentation.BalanceNames("Ryzen 7", "RTX 4070"));
     }
