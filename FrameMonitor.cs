@@ -124,7 +124,9 @@ public sealed class FrameMonitor : IDisposable
 
     private static string ProcessName(int pid)
     {
-        try { return Process.GetProcessById(pid).ProcessName; }
+        // using: chamado a cada GetStats (overlay/gargalo), sem
+        // descartar segurava handle até o GC.
+        try { using Process process = Process.GetProcessById(pid); return process.ProcessName; }
         catch { return $"PID {pid}"; }
     }
 
