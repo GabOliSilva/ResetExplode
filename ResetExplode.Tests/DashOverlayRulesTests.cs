@@ -107,4 +107,14 @@ public sealed class DashOverlayRulesTests
         Assert.Equal("—", DashOverlayRules.RamModel(-32 * Gb, Inv));
         Assert.Equal("—", DashOverlayRules.RamUsedText(-1, Inv));
     }
+
+    [Fact]
+    public void VramFraction_SemLeituraNaoViraZero()
+    {
+        Assert.Null(DashOverlayRules.VramFraction(null));
+        Assert.Null(DashOverlayRules.VramFraction((0, 0)));
+        Assert.Null(DashOverlayRules.VramFraction((double.NaN, 8)));
+        Assert.Equal(0.5, DashOverlayRules.VramFraction((4, 8))!.Value, precision: 6);
+        Assert.Equal(1, DashOverlayRules.VramFraction((9, 8))!.Value, precision: 6);
+    }
 }
