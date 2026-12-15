@@ -1478,6 +1478,7 @@
                     </Grid>
                     <WrapPanel x:Name="CategoryChips" Grid.Row="1" Margin="0,0,0,14"/>
                     <Border Grid.Row="2" Style="{StaticResource GlassCard}" Padding="6,14,6,6">
+                      <Grid>
                         <DataGrid x:Name="SensorGrid" AutomationProperties.Name="Tabela de sensores" AutomationProperties.HelpText="Sensores agrupados por hardware, com valor atual, mínimo e máximo" AutoGenerateColumns="False" IsReadOnly="True"
                                   CanUserResizeColumns="False">
                             <DataGrid.GroupStyle>
@@ -1497,6 +1498,15 @@
                                 <DataGridTextColumn Header="MÁX." Binding="{Binding Max}" Width="120" ElementStyle="{StaticResource MutedMonoCell}"/>
                             </DataGrid.Columns>
                         </DataGrid>
+                        <!-- Estado vazio da busca/categoria: sem isto a tabela
+                             vazia não dizia se era busca sem resultado ou
+                             sensor que não existe. Não focável, não rouba
+                             Tab nem rolagem; o anúncio vai pela região ao vivo. -->
+                        <TextBlock x:Name="SensorEmpty" Visibility="Collapsed" IsHitTestVisible="False"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   TextAlignment="Center" TextWrapping="Wrap" MaxWidth="520"
+                                   Style="{StaticResource Sub}" AutomationProperties.Name="Nenhum sensor encontrado"/>
+                      </Grid>
                     </Border>
                 </Grid>
 
