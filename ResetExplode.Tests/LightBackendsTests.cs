@@ -32,6 +32,21 @@ public sealed class LightBackendsTests
     }
 
     [Fact]
+    public void OpenRgb_ConexaoRecusadaViraServidorDesligado()
+    {
+        // Porta livre recém-fechada em loopback: recusa imediata, sem
+        // AggregateException nem tarefa pendente sem observação.
+        var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        int port = ((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
+        listener.Stop();
+        var backend = new OpenRgbBackend();
+        var (devices, status) = backend.Connect("127.0.0.1", port);
+        Assert.Empty(devices);
+        Assert.Contains("servidor SDK ligado", status);
+    }
+
+    [Fact]
     public void Payloads_LedsEModo()
     {
         var colors = new (byte, byte, byte)[] { (1, 2, 3), (4, 5, 6), (7, 8, 9) };
