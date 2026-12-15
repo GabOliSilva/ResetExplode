@@ -192,7 +192,7 @@ internal static class AppUpdateService
         using (FileStream fs = File.OpenRead(path))
         {
             Span<byte> header = stackalloc byte[0x40];
-            if (fs.Read(header) < header.Length || header[0] != (byte)'M' || header[1] != (byte)'Z')
+            if (fs.ReadAtLeast(header, header.Length) < header.Length || header[0] != (byte)'M' || header[1] != (byte)'Z')
                 throw new InvalidOperationException(
                     "O arquivo baixado não é um executável do Windows; atualização cancelada.");
             int peOffset = BitConverter.ToInt32(header[0x3C..]);
@@ -201,7 +201,7 @@ internal static class AppUpdateService
                     "O executável baixado está malformado; atualização cancelada.");
             fs.Position = peOffset;
             Span<byte> pe = stackalloc byte[6];
-            if (fs.Read(pe) < pe.Length ||
+            if (fs.ReadAtLeast(pe, pe.Length) < pe.Length ||
                 pe[0] != (byte)'P' || pe[1] != (byte)'E' || pe[2] != 0 || pe[3] != 0)
                 throw new InvalidOperationException(
                     "O executável baixado está malformado; atualização cancelada.");
