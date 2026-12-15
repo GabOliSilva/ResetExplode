@@ -65,4 +65,15 @@ public sealed class OverlayPlacementTests
         Assert.Equal("— ms", soFt.FrameTimeText);
         Assert.Equal(0, soFt.FrameTimeMarginLeft);
     }
+
+    [Fact]
+    public void BuildView_ZeradoMostraSemLeitura()
+    {
+        var f = new FrameStats(1, "jogo.exe", 0, 0, 0, Array.Empty<double>());
+        var v = OverlayPlacement.BuildView(f, 1,
+            new HashSet<string> { "fps", "frametime", "low1" }, null, Inv);
+        Assert.Equal("—", v.FpsText);
+        Assert.Equal("— ms", v.FrameTimeText);
+        Assert.Equal("1% low —", v.LowText);
+    }
 }
