@@ -450,11 +450,31 @@ void Main(uint3 id : SV_DispatchThreadID)
         ID3D12CommandQueue? queue = null; ID3D12Fence? fence = null; ulong fenceValue = 0;
         var fenceEvent = new AutoResetEvent(false);
 
-        void WaitGpu(ulong v)
+        // Espera em fatias com prazo: WaitOne() sem teto prendia a
+        // thread para sempre se o fence nunca sinalizasse (GPU
+        // removida/TDR) — nem o botão de cancelar era observado,
+        // porque _stop só é lido fora da espera, e a janela ficava
+        // presa em CANCELAR. Cena de jogo/stress já sondam _stop.
+        bool WaitGpu(ulong v, int timeoutMs = 30_000, bool honorStop = true)
         {
-            if (fence!.CompletedValue >= v) return;
+            if (fence!.CompletedValue >= v) return true;
             fence.SetEventOnCompletion(v, fenceEvent.SafeWaitHandle.DangerousGetHandle());
-            fenceEvent.WaitOne();
+            var clock = Stopwatch.StartNew();
+            while (fence.CompletedValue < v)
+            {
+                if (honorStop && _stop) { Cancelled = true; return false; }
+                if (clock.ElapsedMilliseconds >= timeoutMs) return false;
+                fenceEvent.WaitOne(100);
+            }
+            return true;
+        }
+
+        void WaitGpuOrThrow(ulong v)
+        {
+            if (WaitGpu(v)) return;
+            if (Cancelled) throw new OperationCanceledException();
+            throw new TimeoutException(
+                "A GPU não respondeu ao benchmark de ray tracing (fence sem sinal); teste interrompido.");
         }
 
         try
@@ -610,7 +630,7 @@ void Main(uint3 id : SV_DispatchThreadID)
             cl.Close();
             queue.ExecuteCommandList(cl);
             queue.Signal(fence, ++fenceValue);
-            WaitGpu(fenceValue);
+            WaitGpuOrThrow(fenceValue);
 
             var (spp, bounces) = Quality;
             var proj = Matrix4x4.CreatePerspectiveFieldOfView(MathF.PI / 3, Width / (float)Height, 0.1f, 2000);
@@ -639,7 +659,7 @@ void Main(uint3 id : SV_DispatchThreadID)
                     int slot = (int)(frame % InFlight);
                     if (frame >= InFlight)
                     {
-                        WaitGpu(frameFence[slot]);
+                        WaitGpuOrThrow(frameFence[slot]);
                         // Tempo entre o fim de dois frames seguidos, no relógio da GPU.
                         ulong ts;
                         unsafe
@@ -729,7 +749,7 @@ void Main(uint3 id : SV_DispatchThreadID)
                         SetWindowTextW(hwnd, $"RESET BENCH · Ray tracing · {Width}x{Height} · {Preset} · {Phase} · {CurrentFps:0} FPS");
                     }
                 }
-                WaitGpu(fenceValue);
+                WaitGpuOrThrow(fenceValue);
                 if (_stop) break;
                 if (warm) continue;
                 var (avgFps, low1Fps, measured) = GpuBenchStatistics.Summarize(frameTimes);
@@ -741,6 +761,11 @@ void Main(uint3 id : SV_DispatchThreadID)
             double grays = result.MedianFps * Width * Height * RaysPerPixel / 1e9;
             return result with { GigaRaysPerSec = grays };
         }
+        catch (OperationCanceledException)
+        {
+            Cancelled = true;
+            return null;
+        }
         catch (Exception ex)
         {
             Error = ex.Message;
@@ -748,7 +773,7 @@ void Main(uint3 id : SV_DispatchThreadID)
         }
         finally
         {
-            try { if (queue != null && fence != null) { queue.Signal(fence, ++fenceValue); WaitGpu(fenceValue); } }
+            try { if (queue != null && fence != null) { queue.Signal(fence, ++fenceValue); WaitGpu(fenceValue, timeoutMs: 2_000, honorStop: false); } }
             catch (Exception ex) { AppLog.WarnOnce("gpu", "Falha ao drenar a fila da GPU no benchmark RT.", ex); }
             for (int i = keep.Count - 1; i >= 0; i--) try { keep[i].Dispose(); } catch { }
             fenceEvent.Dispose();
