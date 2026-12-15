@@ -188,7 +188,7 @@ public sealed class StressTester : IDisposable
         try
         {
             using var s = new ManagementObjectSearcher("SELECT FreePhysicalMemory FROM Win32_OperatingSystem");
-            foreach (ManagementObject mo in s.Get())
+            foreach (ManagementObject mo in WmiQuery.Objects(s))
                 return Convert.ToInt64(mo["FreePhysicalMemory"], CultureInfo.InvariantCulture) * 1024; // vem em KB
         }
         catch (Exception ex) { AppLog.WarnOnce("sistema", "Falha ao ler a RAM livre para dimensionar o stress test.", ex); }
