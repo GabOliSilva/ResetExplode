@@ -1,7 +1,7 @@
 # Recomeço — fundação profissional
 
-> **Estado atual (2026-12-14):** entregas até o PR #531 integradas com CI
-> verde (build-test + smoke-publish), versão 0.17.11; sem release
+> **Estado atual (2026-12-14):** entregas até o PR #537 integradas com CI
+> verde (build-test + smoke-publish), versão 0.17.12; sem release
 > publicada (decisão de Gabriel: ele decide a primeira publicação
 > manual; drivers embutidos mantidos por ora com manifesto/hashes/
 > SBOM/avisos e declaração honesta de risco, .NET 8 mantido até depois
@@ -44,14 +44,24 @@
 > escopo; sensor que falha não cega os demais, fechamento contido
 > passo a passo e timer de atualização parado ao fechar; VRAM do
 > painel com fallback LHM igual ao overlay (GPU AMD).
-> Pendências de Gabriel (não bloqueiam): revalidar a v0.17.11 no PC
+> Gabriel revalidou a v0.17.11 no PC em 2026-12-14 23:55 -03 (Tab,
+> rodinha e Ctrl+K funcionando; Visão geral e Gargalo aprovados nas
+> capturas, VRAM em uso 8%, Gargalo aguardando jogo) e mandou voltar
+> aos trabalhos. PRs #533–#537: busca sem acento com estado vazio nos
+> sensores e categoria buscável digitando; DDU reconferido ao lançar
+> (confirmar, reconferir, abrir) com assinante real e aviso de
+> elevação herdada; instalador GPU com hash do download reverificado
+> após o ponto de restauração e o mesmo aviso; OpenRGB fora da
+> janela com fila coalescente, gate de escrita e geração
+> anti-quadro-velho.
+> Pendências de Gabriel (não bloqueiam): revalidar a v0.17.12 no PC
 > com o script completo baixar-e-abrir-reset-explode.ps1 (conferir
-> v0.17.11 na lateral, vidro em todas as páginas, Tab/rodinha/Ctrl+K,
-> VRAM no painel com a RX 570, gargalo aguardando jogo/sem leitura,
-> stress curto normal sem falso aborto do watchdog/sensor;
-> sem carga pesada enquanto backup/chave do BitLocker não
-> confirmados), decisão da primeira publicação manual e da
-> assinatura destacada do SHA256SUMS.txt.
+> v0.17.12 na lateral; busca "tensao"/termo sem resultado nos
+> sensores; confirmações DDU/driver com e sem administrador, sem
+> limpar nem instalar nada; OpenRGB se usar; sem carga pesada
+> enquanto backup/chave do BitLocker não confirmados), decisão da
+> primeira publicação manual e da assinatura destacada do
+> SHA256SUMS.txt.
 > PRs #453–#461 (este checkpoint): comparador de histórico casando com
 > as chaves reais de rede/disco/jogo (antes nunca apareciam);
 > confirmação Sim/Não com padrão Não e diálogo com dono; data futura
