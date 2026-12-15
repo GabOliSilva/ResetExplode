@@ -18,6 +18,39 @@ public sealed class LocalFilesTests : IDisposable
     }
 
     [Fact]
+    public void ReadLinesCapped_LinhaGiganteViraLixoSemPerderSeguintes()
+    {
+        Directory.CreateDirectory(_folder);
+        string path = Path.Combine(_folder, "diario.txt");
+        File.WriteAllText(path,
+            "inicio;a\n" + new string('x', 100_000) + "\namostra;0\r\nparada");
+        var lines = LocalFiles.ReadLinesCapped(path, 10, 64, 1_000_000);
+        Assert.Equal(new[] { "inicio;a", "", "amostra;0", "parada" }, lines);
+    }
+
+    [Fact]
+    public void ReadLinesCapped_TetosDeLinhasETotalEBordas()
+    {
+        Directory.CreateDirectory(_folder);
+        string path = Path.Combine(_folder, "diario.txt");
+        File.WriteAllText(path, "a\n\nbb\nccc");
+        Assert.Equal(new[] { "a", "" },
+            LocalFiles.ReadLinesCapped(path, 2, 64, 1_000));
+        // Teto total corta no meio da linha: parcial é descartada.
+        Assert.Equal(new[] { "a", "" },
+            LocalFiles.ReadLinesCapped(path, 10, 64, 5));
+        // No teto exato da linha entra; um a mais vira lixo.
+        File.WriteAllText(path, "1234\n12345\n");
+        Assert.Equal(new[] { "1234", "" },
+            LocalFiles.ReadLinesCapped(path, 10, 4, 1_000));
+        File.WriteAllText(path, "");
+        Assert.Empty(LocalFiles.ReadLinesCapped(path, 10, 4, 1_000));
+        Assert.Empty(LocalFiles.ReadLinesCapped(path, 0, 4, 1_000));
+        Assert.Empty(LocalFiles.ReadLinesCapped(path, 10, 0, 1_000));
+        Assert.Empty(LocalFiles.ReadLinesCapped(path, 10, 4, 0));
+    }
+
+    [Fact]
     public void Sanitize_LimitaColecoesENumeros()
     {
         var settings = new AppSettings

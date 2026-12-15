@@ -724,7 +724,9 @@ public partial class MainWindow
             string path = fresh ? JournalPath : RecoveredJournalPath;
             if (!File.Exists(path)) return;
             RecoveredSession? recovered = SessionJournal.Recover(
-                File.ReadLines(path).Take(SessionJournal.MaxLines + 1));
+                LocalFiles.ReadLinesCapped(path, SessionJournal.MaxLines + 1,
+                    SessionJournal.MaxLineChars,
+                    SessionJournal.MaxJournalChars));
             if (recovered == null || recovered.Samples.Count == 0)
             {
                 if (fresh) File.Delete(JournalPath);
