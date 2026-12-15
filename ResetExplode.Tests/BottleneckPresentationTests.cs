@@ -109,6 +109,10 @@ public sealed class BottleneckPresentationTests
         Assert.True(SearchFilter.TextMatches("acao", "Ação"));
         Assert.True(SearchFilter.TextMatches("mín", "Mínimo"));
         Assert.True(SearchFilter.SensorMatches(null, "nucleo", "Temperaturas", "Núcleo 3", "Ryzen"));
+        // Categoria em português é buscável digitando, com ou sem acento.
+        Assert.True(SearchFilter.SensorMatches(null, "tensao", "Tensão", "+12V", "Placa-mãe"));
+        Assert.True(SearchFilter.SensorMatches(null, "frequência", "Frequência", "Core Clock", "Ryzen"));
+        Assert.False(SearchFilter.SensorMatches("Cargas", "tensao", "Tensão", "+12V", "Placa-mãe"));
         // Acento não inventa casamento: termo diferente continua fora.
         Assert.False(SearchFilter.TextMatches("nucleo", "Memória"));
         Assert.False(SearchFilter.TextMatches("video", "Áudio"));
