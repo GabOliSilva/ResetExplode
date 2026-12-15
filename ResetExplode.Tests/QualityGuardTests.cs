@@ -446,6 +446,32 @@ public sealed class QualityGuardTests
     }
 
     [Fact]
+    public void ProcessStart_SempreDescartadoOuAcompanhado()
+    {
+        // Process.Start devolve um Process com handle do sistema: sem
+        // Dispose, o handle só fecha quando o coletor passar. Quem só
+        // dispara e esquece descarta na hora (não mata o processo
+        // aberto); quem acompanha guarda numa variável e descarta no fim.
+        foreach (string file in Fontes())
+        {
+            string fonte = string.Join("\n", File.ReadLines(file)
+                .Where(l => !l.TrimStart().StartsWith("//", StringComparison.Ordinal)));
+            int pos = 0;
+            while ((pos = fonte.IndexOf("Process.Start(", pos, StringComparison.Ordinal)) >= 0)
+            {
+                int inicioLinha = fonte.LastIndexOf('\n', pos) + 1;
+                string antes = fonte[inicioLinha..pos].TrimEnd();
+                int fim = fonte.IndexOf(';', pos);
+                string trecho = fim > pos ? fonte[pos..fim] : fonte[pos..];
+                Assert.True(antes.EndsWith('=')
+                            || trecho.Contains("?.Dispose()", StringComparison.Ordinal),
+                    $"{Path.GetFileName(file)}: Process.Start sem Dispose nem dono: {trecho.Trim()[..Math.Min(80, trecho.Trim().Length)]}");
+                pos += "Process.Start(".Length;
+            }
+        }
+    }
+
+    [Fact]
     public void Wmi_SoPeloAjudanteQueDescartaColecaoEObjetos()
     {
         // ManagementObjectSearcher.Get() devolve coleção e objetos COM que
