@@ -110,6 +110,13 @@ internal static class DashOverlayRules
         totalMb is float t && float.IsFinite(t) && t > 0
             ? (u / 1024.0, t / 1024.0) : null;
 
+    /// <summary>Fração de VRAM em uso a partir de usada/total (mesma
+    /// seleção NVML→LHM do overlay): null sem leitura válida.</summary>
+    internal static double? VramFraction((double Used, double Total)? vram) =>
+        vram is { } v && double.IsFinite(v.Used) && double.IsFinite(v.Total)
+        && v.Used >= 0 && v.Total > 0
+            ? Math.Clamp(v.Used / v.Total, 0, 1) : null;
+
     /// <summary>RAM em uso em GB para o overlay (null sem total).</summary>
     internal static double? RamUsedGb(long totalBytes, long availableBytes) =>
         totalBytes > 0 && availableBytes >= 0 && availableBytes <= totalBytes

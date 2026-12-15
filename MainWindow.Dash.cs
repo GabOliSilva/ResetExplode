@@ -236,9 +236,9 @@ public partial class MainWindow
     {
         var (total, avail) = Optimizer.MemoryStatus();
         double ram = DashChartMath.UsageFraction(total - avail, total);
-        double? vram = null;
-        if (_gpus.Count > 0 && _gpus[0].NvmlHandle != IntPtr.Zero && Nvml.MemoryInfo(_gpus[0].NvmlHandle) is Nvml.Memory m && m.Total > 0)
-            vram = DashChartMath.UsageFraction(m.Used, m.Total);
+        // Mesma seleção do overlay/gargalo (NVML→LHM): GPU AMD sem
+        // NVML não some do painel enquanto aparece nas outras páginas.
+        double? vram = DashOverlayRules.VramFraction(MainGpuVram());
         var c0 = _drives.FirstOrDefault(d => (d.Letter.StartsWith('C') || d.Letter.StartsWith('c')));
 
         (DashMemHero.Text, DashMemSub.Text) = DashOverlayRules.MemHero(
@@ -270,9 +270,15 @@ public partial class MainWindow
         Canvas.SetLeft(center, cx - center.DesiredSize.Width / 2); Canvas.SetTop(center, cy - center.DesiredSize.Height / 2);
         DashRings.Children.Add(center);
 
-        DashRingLegend.ItemsSource = rings.Select(r => new DashRingItem(r.Brush, r.Label,
+        var legend = rings.Select(r => new DashRingItem(r.Brush, r.Label,
             DashOverlayRules.PercentText(r.Frac,
                 System.Globalization.CultureInfo.CurrentCulture))).ToList();
+        // Sem leitura nas duas fontes, a legenda diz "VRAM —" em vez
+        // de a VRAM simplesmente sumir do painel.
+        if (vram == null && _gpus.Count > 0)
+            legend.Insert(Math.Min(1, legend.Count),
+                new DashRingItem(muted, "VRAM", "—"));
+        DashRingLegend.ItemsSource = legend;
     }
 
     private static Geometry RingArc(double frac, double cx, double cy, double r)
