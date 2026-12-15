@@ -16,6 +16,7 @@ public partial class MainWindow
     private readonly (string Version, string Nonce)? _updatedNotice;
     private readonly string? _revertedVersion;
     private CancellationTokenSource? _updateCts;
+    private DispatcherTimer? _updateDelayTimer;
     private bool _updateBusy;
 
     /// <summary>
@@ -88,13 +89,15 @@ public partial class MainWindow
         if (!_settings.AutoUpdateEnabled ||
             !AppUpdate.AutoCheckDue(_settings.LastUpdateCheckUtc, DateTime.UtcNow))
             return;
-        var delay = new DispatcherTimer { Interval = TimeSpan.FromSeconds(8) };
-        delay.Tick += (_, _) =>
+        // Campo, não local: fechar nos primeiros 8 s para o timer no
+        // Closed em vez de disparar verificação sobre janela fechada.
+        _updateDelayTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(8) };
+        _updateDelayTimer.Tick += (_, _) =>
         {
-            delay.Stop();
+            _updateDelayTimer?.Stop();
             _ = CheckForUpdateAsync(manual: false);
         };
-        delay.Start();
+        _updateDelayTimer.Start();
     }
 
     private void AutoUpdate_Changed(object sender, RoutedEventArgs e)
