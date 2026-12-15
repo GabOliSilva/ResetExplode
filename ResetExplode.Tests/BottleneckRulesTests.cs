@@ -1,4 +1,4 @@
-﻿using Xunit;
+using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -139,7 +139,8 @@ public sealed class BottleneckRulesTests
         Assert.Equal(4, session.Count);
         Assert.Equal(3, session.GameCount);
         Assert.True(session.SawGame);
-        Assert.Equal(Limiter.Gpu, session.Main);
+        // 3 amostras de jogo: distribuição existe, veredito ainda não.
+        Assert.Null(session.Main);
         var dist = session.Distribution();
         Assert.Equal(Limiter.Gpu, dist[0].Limiter);
         Assert.Equal(100.0 * 2 / 3, dist[0].Pct, precision: 6);
@@ -178,7 +179,7 @@ public sealed class BottleneckRulesTests
         session.Add(Sample(gpuLoad: 95, fps: 60)); // 1 s de jogo
         Assert.Equal(60, session.Count);
         Assert.Equal(1, session.GameCount);
-        Assert.Equal(Limiter.Gpu, session.Main);
+        Assert.Null(session.Main); // 1 s de jogo não diagnostica
         var dist = session.Distribution();
         Assert.Single(dist);
         Assert.Equal(100, dist[0].Pct, precision: 6);
@@ -199,5 +200,28 @@ public sealed class BottleneckRulesTests
         Assert.Null(session.Avg(s => s.GpuLoad));
         Assert.Null(session.Main);
         Assert.Empty(session.Distribution());
+    }
+
+    [Fact]
+    public void SemSensor_NaoEDiagnosticoNemNaSessao()
+    {
+        var semSensor = new LoadSample(null, null, null, null, null, null,
+            null, null, false, 60);
+        Assert.False(semSensor.HasSensorData);
+        var session = new BottleneckSession();
+        for (int i = 0; i < 30; i++) session.Add(semSensor);
+        Assert.Equal(30, session.GameCount);
+        Assert.Equal(0, session.DiagnosticCount);
+        Assert.Null(session.Main);
+        Assert.Empty(session.Distribution());
+    }
+
+    [Fact]
+    public void Sessao_ComAmostrasSuficientes_DaVeredito()
+    {
+        var session = new BottleneckSession();
+        for (int i = 0; i < BottleneckSession.MinDiagnosticSamples; i++)
+            session.Add(Sample(gpuLoad: 95, fps: 60));
+        Assert.Equal(Limiter.Gpu, session.Main);
     }
 }
