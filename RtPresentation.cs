@@ -12,6 +12,10 @@ internal static class RtPresentation
     private static string Num(double value, string format, CultureInfo culture) =>
         double.IsFinite(value) && value >= 0 ? value.ToString(format, culture) : "—";
 
+    /// <summary>Nota/FPS/1% low: zero é sem leitura, não medição.</summary>
+    private static string Pos(double value, string format, CultureInfo culture) =>
+        FiniteText.Positive(value, format, culture);
+
     /// <summary>Progresso saneado 0–1 (não finito vira 0).</summary>
     private static double SafeProgress(double progress) =>
         double.IsFinite(progress) ? Math.Clamp(progress, 0, 1) : 0;
@@ -65,9 +69,9 @@ internal static class RtPresentation
     {
         var rows = new List<KeyValuePair<string, string>>
         {
-            new("Nota", $"{Num(r.Score, "N0", culture)} pts"),
-            new("FPS (mediana)", Num(r.MedianFps, "0.0", culture)),
-            new("1% low (mediana)", Num(r.MedianLow1, "0.0", culture)),
+            new("Nota", $"{Pos(r.Score, "N0", culture)} pts"),
+            new("FPS (mediana)", Pos(r.MedianFps, "0.0", culture)),
+            new("1% low (mediana)", Pos(r.MedianLow1, "0.0", culture)),
             new("Variação entre passadas", $"{Num(r.VariationPct, "0.0", culture)}%"),
             new("Raios por segundo (estimado)", $"{Num(r.GigaRaysPerSec, "0.0", culture)} bilhões"),
             new("Preset · resolução",
@@ -75,7 +79,7 @@ internal static class RtPresentation
         };
         for (int i = 0; i < r.Passes.Count; i++)
             rows.Add(new($"Passada {i + 1}",
-                $"{Num(r.Passes[i].AvgFps, "0.0", culture)} FPS · 1% low {Num(r.Passes[i].Low1Fps, "0.0", culture)}"));
+                $"{Pos(r.Passes[i].AvgFps, "0.0", culture)} FPS · 1% low {Pos(r.Passes[i].Low1Fps, "0.0", culture)}"));
         return rows;
     }
 
@@ -84,6 +88,6 @@ internal static class RtPresentation
 
     /// <summary>Resumo do resultado para o histórico.</summary>
     internal static string HistorySummary(GpuRtResult r, CultureInfo culture) =>
-        $"{Num(r.Score, "N0", culture)} pts · {Num(r.MedianFps, "0", culture)} FPS · " +
+        $"{Pos(r.Score, "N0", culture)} pts · {Pos(r.MedianFps, "0", culture)} FPS · " +
         $"{BenchHistoryPresentation.RtPresetName(r.Preset)} {r.Height}p" + (r.Reliable ? "" : " · instável");
 }

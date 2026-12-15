@@ -102,4 +102,13 @@ public sealed class FiniteTextTests
         Assert.Single(rows);
         Assert.Equal("GPU", rows[0].Title);
     }
+
+    [Fact]
+    public void Positive_ZeroESemLeitura()
+    {
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        Assert.Equal("—", FiniteText.Positive(0, "0", inv));
+        Assert.Equal("—", FiniteText.Positive(double.NaN, "0", inv));
+        Assert.Equal("60", FiniteText.Positive(60, "0", inv));
+    }
 }

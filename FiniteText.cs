@@ -16,6 +16,11 @@ internal static class FiniteText
     internal static string Num(double value, string format, CultureInfo culture) =>
         double.IsFinite(value) && value >= 0 ? value.ToString(format, culture) : "—";
 
+    /// <summary>Medição que só existe positiva (FPS, frametime, 1% low,
+    /// nota): zero é "sem leitura", nunca medição exibida.</summary>
+    internal static string Positive(double value, string format, CultureInfo culture) =>
+        double.IsFinite(value) && value > 0 ? value.ToString(format, culture) : "—";
+
     /// <summary>Nota opcional formatada, ou "—" quando ausente/inválida.</summary>
     internal static string Score(double? value, string format, CultureInfo culture) =>
         IsScore(value) ? value!.Value.ToString(format, culture) : "—";

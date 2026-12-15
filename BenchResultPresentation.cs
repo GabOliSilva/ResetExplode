@@ -12,6 +12,10 @@ internal static class BenchResultPresentation
     private static string Num(double value, string format, CultureInfo culture) =>
         double.IsFinite(value) && value >= 0 ? value.ToString(format, culture) : "—";
 
+    /// <summary>Nota/FPS/1% low: zero é sem leitura, não medição.</summary>
+    private static string Pos(double value, string format, CultureInfo culture) =>
+        FiniteText.Positive(value, format, culture);
+
     /// <summary>Progresso saneado 0–1 (não finito vira 0).</summary>
     private static double SafeProgress(double progress) =>
         double.IsFinite(progress) ? Math.Clamp(progress, 0, 1) : 0;
@@ -42,16 +46,16 @@ internal static class BenchResultPresentation
     /// <summary>Linhas do resultado da cena de GPU.</summary>
     internal static List<KeyValuePair<string, string>> GpuRows(GpuGameResult r, CultureInfo culture) => new()
     {
-        new("Nota", $"{Num(r.Score, "N0", culture)} pts"),
-        new("FPS médio", Num(r.AvgFps, "0.0", culture)),
-        new("1% low", Num(r.Low1Fps, "0.0", culture)),
+        new("Nota", $"{Pos(r.Score, "N0", culture)} pts"),
+        new("FPS médio", Pos(r.AvgFps, "0.0", culture)),
+        new("1% low", Pos(r.Low1Fps, "0.0", culture)),
         new("Resolução", $"{r.Width}x{r.Height}"),
         new("Frames", Num(r.Frames, "N0", culture)),
     };
 
     /// <summary>Resumo da cena de GPU para o histórico.</summary>
     internal static string GpuSummary(GpuGameResult r, CultureInfo culture) =>
-        $"{Num(r.Score, "N0", culture)} pts · {Num(r.AvgFps, "0", culture)} FPS · {r.Height}p";
+        $"{Pos(r.Score, "N0", culture)} pts · {Pos(r.AvgFps, "0", culture)} FPS · {r.Height}p";
 
     /// <summary>Status de conclusão da simulação.</summary>
     internal static string SimCompleted(GameSimResult r, CultureInfo culture) =>
@@ -61,8 +65,8 @@ internal static class BenchResultPresentation
     internal static List<KeyValuePair<string, string>> SimRows(
         GameSimResult r, int entities, CultureInfo culture) => new()
     {
-        new("FPS médio (nota)", Num(r.AvgFps, "0", culture)),
-        new("1% low", Num(r.Low1Fps, "0", culture)),
+        new("FPS médio (nota)", Pos(r.AvgFps, "0", culture)),
+        new("1% low", Pos(r.Low1Fps, "0", culture)),
         new("Thread principal", $"{Num(r.MainThreadMs, "0.00", culture)} ms/frame"),
         new("Física + IA (paralelo)", $"{Num(r.ParallelMs, "0.00", culture)} ms/frame"),
         new("Unidades", Num(entities, "N0", culture)),
@@ -70,7 +74,7 @@ internal static class BenchResultPresentation
 
     /// <summary>Resumo da simulação para o histórico.</summary>
     internal static string SimSummary(GameSimResult r, CultureInfo culture) =>
-        $"{Num(r.AvgFps, "0", culture)} FPS · 1% low {Num(r.Low1Fps, "0", culture)}";
+        $"{Pos(r.AvgFps, "0", culture)} FPS · 1% low {Pos(r.Low1Fps, "0", culture)}";
 
     /// <summary>Linha de latência da RAM.</summary>
     internal static (string Label, string Value, string Hint) MemLatencyRow(

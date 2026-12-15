@@ -587,6 +587,12 @@ float4 PostPS(FsOut i) : SV_TARGET
             // são desempenho da cena. Frames = frametimes contados.
             var (avgFps, low1Fps, counted) = GpuBenchStatistics.Summarize(
                 frameTimes, Duration >= TimeSpan.FromSeconds(10) ? 2000 : 0);
+            // Nenhum frametime válido não é resultado "0 pts": é falha.
+            if (counted == 0)
+            {
+                Error = "a cena não produziu nenhum frame válido para medir";
+                return null;
+            }
             return new GpuGameResult(avgFps, low1Fps, counted, clock.Elapsed.TotalSeconds, Width, Height, adapterName);
         }
         catch (Exception ex)

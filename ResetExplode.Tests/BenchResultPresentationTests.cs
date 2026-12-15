@@ -88,4 +88,15 @@ public sealed class BenchResultPresentationTests
         Assert.DoesNotContain("NaN", BenchResultPresentation.MemSummary(
             double.NaN, double.PositiveInfinity, double.NaN, Inv));
     }
+
+    [Fact]
+    public void ZeroNaoViraNotaNemLow()
+    {
+        var r = new GpuGameResult(0, 0, 0, 60, 1920, 1080, "GPU");
+        var rows = BenchResultPresentation.GpuRows(r, Inv);
+        Assert.Contains(rows, row => row.Key == "1% low" && row.Value == "—");
+        Assert.DoesNotContain("1% low 0",
+            BenchResultPresentation.SimSummary(
+                new GameSimResult(120, 0, 8, 4, 600, 5), Inv));
+    }
 }
