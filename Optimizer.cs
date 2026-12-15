@@ -79,7 +79,8 @@ public static class Optimizer
 
     public static List<BackgroundApp> ListApps()
     {
-        int session = Process.GetCurrentProcess().SessionId;
+        int session;
+        using (Process self = Process.GetCurrentProcess()) session = self.SessionId;
         var groups = new Dictionary<string, List<Process>>(StringComparer.OrdinalIgnoreCase);
         foreach (var p in Process.GetProcesses())
         {
@@ -160,7 +161,8 @@ public static class Optimizer
     {
         var closed = new List<string>();
         var notClosed = new List<string>();
-        int session = Process.GetCurrentProcess().SessionId;
+        int session;
+        using (Process self = Process.GetCurrentProcess()) session = self.SessionId;
         foreach (var app in apps)
         {
             // Cancelar devolve o parcial coletado (resumo honesto), sem
@@ -264,7 +266,8 @@ public static class Optimizer
 
     private static void EnablePrivilege(string name)
     {
-        if (!OpenProcessToken(Process.GetCurrentProcess().Handle, 0x0020 | 0x0008, out var token)) // ADJUST | QUERY
+        using Process self = Process.GetCurrentProcess();
+        if (!OpenProcessToken(self.Handle, 0x0020 | 0x0008, out var token)) // ADJUST | QUERY
             throw new Win32Exception();
         try
         {
