@@ -69,4 +69,13 @@ public sealed class ShellPresentationTests
         Assert.Equal(("—", "100 %"),
             ShellPresentation.SideGpu(float.NaN, 250, Inv));
     }
+
+    [Fact]
+    public void OverlayStatus_ZeroNaoEMedicao()
+    {
+        Assert.Contains("aguardando",
+            ShellPresentation.OverlayStatus(null, "jogo.exe", 0, 0, 0, Inv));
+        Assert.Contains("1% low sem leitura",
+            ShellPresentation.OverlayStatus(null, "jogo.exe", 120, 8.3, 0, Inv));
+    }
 }
