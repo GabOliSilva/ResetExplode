@@ -788,7 +788,7 @@ public partial class MainWindow : Window
         try
         {
             using var s = new System.Management.ManagementObjectSearcher("SELECT Name FROM Win32_Processor");
-            foreach (System.Management.ManagementObject mo in s.Get()) { _cpuName = mo["Name"]?.ToString()?.Trim() ?? ""; break; }
+            foreach (System.Management.ManagementObject mo in WmiQuery.Objects(s)) { _cpuName = mo["Name"]?.ToString()?.Trim() ?? ""; break; }
         }
         catch (Exception ex) { AppLog.Warn("sistema", "Falha ao ler o nome da CPU para a estimativa de FPS.", ex); }
         _gpuName = _gpus.Count > 0 ? _gpus[0].Name : "";
