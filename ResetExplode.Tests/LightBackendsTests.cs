@@ -263,4 +263,91 @@ public sealed class LightBackendsTests
         Assert.Equal(0, comCostura.Send(Dev(comCostura, "0:Teste"),
             ReadOnlySpan<(byte, byte, byte)>.Empty));
     }
+
+    private static LightDevice CorsairDev(CorsairBackend b) =>
+        new() { Backend = b, Id = "cue1", LedX = new[] { 0.0 },
+                Native = new CorsairDevice { Id = "cue1" } };
+
+    [Fact]
+    public void Corsair_SendNaoBloqueiaECoalesceUltimoQuadro()
+    {
+        var written = new System.Collections.Concurrent.ConcurrentQueue<byte>();
+        using var firstEntered = new ManualResetEventSlim();
+        using var releaseFirst = new ManualResetEventSlim();
+        int calls = 0;
+        var backend = new CorsairBackend((dev, colors) =>
+        {
+            if (Interlocked.Increment(ref calls) == 1)
+            {
+                firstEntered.Set();
+                releaseFirst.Wait(TimeSpan.FromSeconds(10));
+            }
+            written.Enqueue(colors[0].R);
+            return 0;
+        });
+        var d = CorsairDev(backend);
+        Assert.Equal(0, backend.Send(d, new (byte, byte, byte)[] { (1, 0, 0) }));
+        Assert.True(firstEntered.Wait(TimeSpan.FromSeconds(5)));
+        // SDK travado no worker: Send volta na hora e o quadro do meio
+        // é sobrescrito pelo último (coalescência).
+        Assert.Equal(0, backend.Send(d, new (byte, byte, byte)[] { (2, 0, 0) }));
+        Assert.Equal(0, backend.Send(d, new (byte, byte, byte)[] { (3, 0, 0) }));
+        releaseFirst.Set();
+        Assert.True(WaitFor(() => written.Count >= 2));
+        Assert.Equal(new byte[] { 1, 3 }, written.ToArray());
+    }
+
+    [Fact]
+    public void Corsair_ReleaseDescartaPendenteENaoRepinta()
+    {
+        var events = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        using var firstEntered = new ManualResetEventSlim();
+        using var releaseFirst = new ManualResetEventSlim();
+        int calls = 0;
+        var backend = new CorsairBackend(
+            (dev, colors) =>
+            {
+                if (Interlocked.Increment(ref calls) == 1)
+                {
+                    firstEntered.Set();
+                    releaseFirst.Wait(TimeSpan.FromSeconds(10));
+                }
+                events.Enqueue("cor" + colors[0].R);
+                return 0;
+            },
+            releaseOverride: dev => { events.Enqueue("release"); return 0; });
+        var d = CorsairDev(backend);
+        Assert.Equal(0, backend.Send(d, new (byte, byte, byte)[] { (1, 0, 0) }));
+        Assert.True(firstEntered.Wait(TimeSpan.FromSeconds(5)));
+        Assert.Equal(0, backend.Send(d, new (byte, byte, byte)[] { (2, 0, 0) }));
+        long generation = backend.CurrentGeneration;
+        var releasing = Task.Run(() => backend.Release(d));
+        Assert.True(WaitFor(() => backend.CurrentGeneration != generation));
+        releaseFirst.Set();
+        Assert.True(WaitFor(() => releasing.IsCompleted));
+        Thread.Sleep(100);
+        Assert.Equal(new[] { "cor1", "release" }, events.ToArray());
+        // Sem dispositivo nativo, nada é enfileirado nem chamado.
+        var semNative = new LightDevice { Backend = backend, Id = "x" };
+        Assert.Equal(1, backend.Send(semNative, new (byte, byte, byte)[] { (9, 0, 0) }));
+        Assert.Equal(1, backend.Acquire(semNative, exclusive: false));
+    }
+
+    [Fact]
+    public void Corsair_ErroNoWorkerNaoMataAFila()
+    {
+        int calls = 0;
+        using var secondWritten = new ManualResetEventSlim();
+        var backend = new CorsairBackend((dev, colors) =>
+        {
+            if (Interlocked.Increment(ref calls) == 1) return 1;
+            secondWritten.Set();
+            return 0;
+        });
+        var d = CorsairDev(backend);
+        Assert.Equal(0, backend.Send(d, new (byte, byte, byte)[] { (1, 0, 0) }));
+        Assert.True(WaitFor(() => backend.SendErrors == 1));
+        Assert.Equal(0, backend.Send(d, new (byte, byte, byte)[] { (2, 0, 0) }));
+        Assert.True(secondWritten.Wait(TimeSpan.FromSeconds(5)));
+    }
 }
