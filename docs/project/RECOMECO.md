@@ -1,7 +1,7 @@
 ﻿# Recomeço — fundação profissional
 
-> **Estado atual (2026-12-15):** entregas até o PR #561 integradas com CI
-> verde (build-test + smoke-publish), versão 0.17.23; sem release
+> **Estado atual (2026-12-15):** entregas até o PR #563 integradas com CI
+> verde (build-test + smoke-publish), versão 0.17.24; sem release
 > publicada (decisão de Gabriel: ele decide a primeira publicação
 > manual; drivers embutidos mantidos por ora com manifesto/hashes/
 > SBOM/avisos e declaração honesta de risco, .NET 8 mantido até depois
@@ -106,9 +106,13 @@
 > (LocalFiles.ReadTextCapped; marcador relido a cada 500 ms por até
 > 90 s e journal lido em toda abertura, inclusive elevada, eram
 > File.ReadAllText sem teto em pasta gravável), guarda nova.
-> Pendências de Gabriel (não bloqueiam): revalidar a v0.17.23 no PC
+> PR #563: cabeçalho com leitura completa garantida (ReadAtLeast
+> nos 4 pontos: DLL do SDK Corsair candidata/extraída e cabeçalho
+> DOS/assinatura PE do executável da atualização — Stream.Read
+> parcial rejeitava arquivo válido), guarda nova.
+> Pendências de Gabriel (não bloqueiam): revalidar a v0.17.24 no PC
 > em lote com o script completo baixar-e-abrir-reset-explode.ps1
-> (conferir v0.17.23 na lateral e leituras normais; nada visual
+> (conferir v0.17.24 na lateral e leituras normais; nada visual
 > mudou e a atualização automática segue dormente; sem carga pesada
 > enquanto backup/chave do BitLocker não confirmados). Publicação,
 > renomear
