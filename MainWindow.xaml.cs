@@ -176,6 +176,7 @@ public partial class MainWindow : Window
             CollectSessionSample();
             if (++_batteryTick >= 300) { _batteryTick = 0; _ = UpdateBatteryAlertsAsync(); }
             if (++_diskAlertTick >= 300) { _diskAlertTick = 0; _ = UpdateDiskAlertsAsync(); }
+            UpdateSensorEmpty(announce: false);
             UpdateGpuLive();
             UpdateCpuSensorWarning();
             CollectDashSample();
@@ -2099,12 +2100,45 @@ public partial class MainWindow : Window
     private void ApplySensorFilter()
     {
         if (_view == null) return;
-        if (!SearchFilter.IsActive(_category, _search)) { _view.Filter = null; return; }
+        if (!SearchFilter.IsActive(_category, _search)) { _view.Filter = null; UpdateSensorEmpty(announce: false); return; }
         _view.Filter = o =>
         {
             var r = (SensorRow)o;
             return SearchFilter.SensorMatches(_category, _search, r.Category, r.Name, r.Hardware);
         };
+        UpdateSensorEmpty(announce: true);
+    }
+
+    private bool _sensorEmptyAnnounced;
+
+    /// <summary>
+    /// Estado vazio da busca de sensores: com filtro ativo e nenhuma linha
+    /// visível, a tabela vazia ganha explicação (e anúncio uma vez por
+    /// episódio vazio, sem inundar o leitor a cada tecla). Chamado também
+    /// no tick de 1 s: sensor que aparece depois da busca apaga a mensagem
+    /// sem anunciar de novo. Sem filtro, nunca mostra: tabela vazia na
+    /// abertura é "detectando o hardware", já dito no subtítulo.
+    /// </summary>
+    private void UpdateSensorEmpty(bool announce)
+    {
+        if (SensorEmpty == null || _view == null) return;
+        bool empty = SearchFilter.IsActive(_category, _search) && !_view.Cast<object>().Any();
+        if (!empty)
+        {
+            SensorEmpty.Visibility = Visibility.Collapsed;
+            _sensorEmptyAnnounced = false;
+            return;
+        }
+        string text = SearchFilter.EmptySensorsText(_category, _search);
+        SensorEmpty.Text = text;
+        SensorEmpty.Visibility = Visibility.Visible;
+        // Uma vez por episódio vazio: anunciar a cada tecla (o texto muda
+        // com o termo) inundaria o leitor de tela.
+        if (announce && !_sensorEmptyAnnounced)
+        {
+            _sensorEmptyAnnounced = true;
+            AnnounceImmediate(text);
+        }
     }
 
     // ---------------- Stress test ----------------
