@@ -34,6 +34,17 @@ public sealed class GameLauncherTests
         Assert.Equal("-fullscreen -novid", GameLauncher.BuildArgs(profile));
     }
 
+    [Theory]
+    [InlineData("99999999999999999999x1080")]
+    [InlineData("1920x99999999999999999999")]
+    [InlineData("1920x0")]
+    [InlineData("0x1080")]
+    public void BuildArgs_ResolucaoAbsurdaIgnoradaSemEstourar(string res)
+    {
+        var profile = new GameProfile { Style = "source", WinMode = "full", Res = res };
+        Assert.Equal("-fullscreen", GameLauncher.BuildArgs(profile));
+    }
+
     [Fact]
     public void FindMainExe_PrefereNomeParecidoComOJogo()
     {
