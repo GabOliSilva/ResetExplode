@@ -210,7 +210,8 @@ public static class CorsairSdkInstaller
         }
         catch (InvalidDataException)
         {
-            try { File.Delete(outPath); } catch { /* pasta temporária é limpa no finally */ }
+            try { File.Delete(outPath); }
+            catch (Exception ex) { AppLog.WarnOnce("integracao", "Falha ao apagar a DLL parcial do SDK Corsair.", ex); }
             throw;
         }
         return outPath;
