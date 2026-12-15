@@ -72,7 +72,8 @@ public static class AppInstaller
         {
             try
             {
-                using var root = RegistryKey.OpenBaseKey(hive, view).OpenSubKey(path);
+                using var baseKey = RegistryKey.OpenBaseKey(hive, view);
+                using var root = baseKey.OpenSubKey(path);
                 if (root == null) continue;
                 foreach (var sub in root.GetSubKeyNames())
                 {
