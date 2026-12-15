@@ -394,7 +394,11 @@ internal static class AppUpdateSwap
             if (!File.Exists(MarkerPath)) return false;
             if (File.GetLastWriteTimeUtc(MarkerPath) < launchedAt.AddSeconds(-2))
                 return false;
-            string[] lines = File.ReadAllText(MarkerPath)
+            // Teto de leitura: marcador legítimo tem 3 linhas curtas;
+            // arquivo gigante/adulterado na pasta gravável era relido
+            // inteiro a cada 500 ms por até 90 s neste laço, prendendo
+            // o ajudante e adiando a reversão.
+            string[] lines = LocalFiles.ReadTextCapped(MarkerPath, 4_096)
                 .Split('\n', StringSplitOptions.TrimEntries);
             return lines.Length >= 3 &&
                    lines[0].Equals(journal.Nonce, StringComparison.Ordinal) &&
@@ -403,7 +407,8 @@ internal static class AppUpdateSwap
                        StringComparison.Ordinal) &&
                    lines[2].Equals(journal.ToVersion, StringComparison.Ordinal);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException
+                                       or InvalidDataException)
         {
             // Chamado em laço por até 90 s: WarnOnce, senão a reversão
             // acontecia sem registrar que o marcador era ilegível.
@@ -481,8 +486,12 @@ internal static class AppUpdateSwap
         try
         {
             if (!File.Exists(JournalPath)) return null;
+            // Teto de leitura: journal legítimo tem poucos campos
+            // curtos; sem teto, arquivo gigante na pasta gravável era
+            // alocado inteiro em toda abertura (inclusive elevada)
+            // antes de qualquer validação de formato.
             Journal? journal = JsonSerializer.Deserialize<Journal>(
-                File.ReadAllText(JournalPath));
+                LocalFiles.ReadTextCapped(JournalPath, 64_000));
             if (!IsValidJournal(journal))
             {
                 // Journal fora do formato que a preparação grava é
@@ -496,6 +505,15 @@ internal static class AppUpdateSwap
                 return null;
             }
             return journal;
+        }
+        catch (InvalidDataException ex)
+        {
+            // Grande demais para ser journal legítimo: descarta como o
+            // formato inválido, senão toda abertura relê e avisa de novo.
+            AppLog.Warn("atualizacao",
+                "Journal de atualização grande demais; descartado.", ex);
+            AppUpdateService.TryDelete(JournalPath);
+            return null;
         }
         catch (Exception ex) when (ex is IOException or JsonException
                                        or UnauthorizedAccessException)
