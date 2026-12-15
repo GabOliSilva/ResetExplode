@@ -126,7 +126,7 @@ public static class DriverManager
         try
         {
             using var s = new ManagementObjectSearcher("SELECT DeviceName, DeviceClass, Manufacturer, DriverVersion, DriverDate, IsSigned FROM Win32_PnPSignedDriver");
-            foreach (ManagementObject o in s.Get())
+            foreach (ManagementObject o in WmiQuery.Objects(s))
             {
                 string name = Str(o, "DeviceName") ?? "";
                 string cls = Str(o, "DeviceClass") ?? "";
@@ -197,7 +197,7 @@ public static class DriverManager
         try
         {
             using var s = new ManagementObjectSearcher("SELECT Name, DriverVersion, AdapterCompatibility FROM Win32_VideoController");
-            foreach (ManagementObject o in s.Get())
+            foreach (ManagementObject o in WmiQuery.Objects(s))
             {
                 string name = Str(o, "Name") ?? "";
                 string maker = (Str(o, "AdapterCompatibility") ?? "") + " " + name;
@@ -543,12 +543,12 @@ public static class DriverManager
         try
         {
             using (var s = new ManagementObjectSearcher("SELECT Manufacturer, Product FROM Win32_BaseBoard"))
-                foreach (ManagementObject o in s.Get()) { b.Maker = Str(o, "Manufacturer") ?? ""; b.Model = Str(o, "Product") ?? ""; break; }
+                foreach (ManagementObject o in WmiQuery.Objects(s)) { b.Maker = Str(o, "Manufacturer") ?? ""; b.Model = Str(o, "Product") ?? ""; break; }
             using (var s = new ManagementObjectSearcher("SELECT SMBIOSBIOSVersion, ReleaseDate FROM Win32_BIOS"))
-                foreach (ManagementObject o in s.Get()) { b.Bios = $"{Str(o, "SMBIOSBIOSVersion")} ({WmiDate(Str(o, "ReleaseDate"))})"; break; }
+                foreach (ManagementObject o in WmiQuery.Objects(s)) { b.Bios = $"{Str(o, "SMBIOSBIOSVersion")} ({WmiDate(Str(o, "ReleaseDate"))})"; break; }
             string sys = "", sysModel = "";
             using (var s = new ManagementObjectSearcher("SELECT Manufacturer, Model FROM Win32_ComputerSystem"))
-                foreach (ManagementObject o in s.Get()) { sys = Str(o, "Manufacturer") ?? ""; sysModel = Str(o, "Model") ?? ""; break; }
+                foreach (ManagementObject o in WmiQuery.Objects(s)) { sys = Str(o, "Manufacturer") ?? ""; sysModel = Str(o, "Model") ?? ""; break; }
 
             (b.Brand, b.SupportUrl) = ClassifyBoard(b.Maker, sys, b.Model, sysModel);
             if (b.Maker.Length == 0) b.Maker = sys;

@@ -60,7 +60,7 @@ public static class DiskHealth
         try
         {
             using var s = new ManagementObjectSearcher("SELECT Index, Model, SerialNumber, FirmwareRevision, InterfaceType, Size, PNPDeviceID, MediaType FROM Win32_DiskDrive");
-            foreach (ManagementObject d in s.Get())
+            foreach (ManagementObject d in WmiQuery.Objects(s))
             {
                 int idx = Convert.ToInt32(d["Index"] ?? 0, CultureInfo.InvariantCulture);
                 string pnp = d["PNPDeviceID"]?.ToString() ?? "";
@@ -85,7 +85,7 @@ public static class DiskHealth
             scope.Connect();
             var idByDeviceId = new Dictionary<string, int>();
             using (var s = new ManagementObjectSearcher(scope, new ObjectQuery("SELECT * FROM MSFT_PhysicalDisk")))
-                foreach (ManagementObject d in s.Get())
+                foreach (ManagementObject d in WmiQuery.Objects(s))
                 {
                     string devId = d["DeviceId"]?.ToString() ?? "";
                     if (!int.TryParse(devId, NumberStyles.Integer, CultureInfo.InvariantCulture, out int idx) || !raws.TryGetValue(idx, out var r)) continue;
@@ -97,7 +97,7 @@ public static class DiskHealth
                 }
 
             using (var s = new ManagementObjectSearcher(scope, new ObjectQuery("SELECT * FROM MSFT_StorageReliabilityCounter")))
-                foreach (ManagementObject c in s.Get())
+                foreach (ManagementObject c in WmiQuery.Objects(s))
                 {
                     string devId = c["DeviceId"]?.ToString() ?? "";
                     if (!idByDeviceId.TryGetValue(devId, out int idx)) continue;
@@ -119,7 +119,7 @@ public static class DiskHealth
         try
         {
             using var s = new ManagementObjectSearcher(@"root\wmi", "SELECT InstanceName, PredictFailure FROM MSStorageDriver_FailurePredictStatus");
-            foreach (ManagementObject p in s.Get())
+            foreach (ManagementObject p in WmiQuery.Objects(s))
             {
                 string inst = p["InstanceName"]?.ToString() ?? "";
                 bool fail = p["PredictFailure"] is bool b && b;
@@ -211,12 +211,12 @@ public static class DiskHealth
     {
         var diskOfPart = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         using (var s = new ManagementObjectSearcher("SELECT Antecedent, Dependent FROM Win32_DiskDriveToDiskPartition"))
-            foreach (ManagementObject a in s.Get())
+            foreach (ManagementObject a in WmiQuery.Objects(s))
                 if (DriveMap.RefId(a["Antecedent"]) is string disk && DriveMap.RefId(a["Dependent"]) is string part) diskOfPart[part] = disk;
 
         var letters = new Dictionary<int, List<string>>();
         using (var s = new ManagementObjectSearcher("SELECT Antecedent, Dependent FROM Win32_LogicalDiskToPartition"))
-            foreach (ManagementObject a in s.Get())
+            foreach (ManagementObject a in WmiQuery.Objects(s))
                 if (DriveMap.RefId(a["Antecedent"]) is string part && DriveMap.RefId(a["Dependent"]) is string letter &&
                     diskOfPart.TryGetValue(part, out var disk))
                 {
