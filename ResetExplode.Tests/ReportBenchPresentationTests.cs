@@ -78,10 +78,13 @@ public sealed class ReportBenchPresentationTests
                 Kind = "Run", Name = $"App{i}", Command = $"C:\\Apps\\App{i}.exe",
             }).ToList();
         string restore = StartupPresentation.RestoreConfirm(names);
-        Assert.Contains("App1 — C:\\Apps\\App1.exe", restore);
-        Assert.Contains("Devolver 15 programas", restore);
-        Assert.Contains("… e mais 3", restore);
+        Assert.Contains("App1 [seu usuário] — C:\\Apps\\App1.exe", restore);
+        Assert.Contains("Devolver estes 12 programas", restore);
+        Assert.Contains("outros 3 ficam para uma próxima restauração", restore);
         Assert.DoesNotContain("App13", restore);
+        names[0].Machine = true;
+        Assert.Contains("[todos os usuários]",
+            StartupPresentation.RestoreConfirm(names));
         Assert.Equal("Programas restaurados.",
                      StartupPresentation.RestoreResult(new List<string>()));
         Assert.Equal("Não restaurados: A; B",

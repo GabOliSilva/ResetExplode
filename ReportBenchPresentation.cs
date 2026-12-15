@@ -93,17 +93,24 @@ internal static class StartupPresentation
     internal static string ToggleFailed(string name, string error) =>
         $"{name}: falhou ({error}).";
 
+    /// <summary>Lote de restauração: só volta o que a confirmação mostra.</summary>
+    internal const int RestoreBatchSize = 12;
+
     /// <summary>
-    /// Confirmação de restauração: até 12 itens com nome E o comando ou
-    /// caminho que volta à inicialização (a pessoa aprova o que vai rodar,
-    /// não só um nome), e "… e mais N".
+    /// Confirmação de restauração: mostra nome, comando/caminho E escopo
+    /// (seu usuário × todos os usuários) de cada item do lote. Item não
+    /// exibido nunca é restaurado neste clique — fica para a próxima
+    /// restauração, com a própria confirmação.
     /// </summary>
     internal static string RestoreConfirm(IReadOnlyList<StartupBackup> items)
     {
-        string list = string.Join("\n", items.Take(12).Select(b =>
-                          $"  • {b.Name} — {b.Command ?? b.Original ?? ""}"))
-                      + (items.Count > 12 ? $"\n  … e mais {items.Count - 12}" : "");
-        return $"Devolver {items.Count} programas à inicialização do Windows?\n\n{list}";
+        var batch = items.Take(RestoreBatchSize).ToList();
+        string list = string.Join("\n", batch.Select(b =>
+            $"  • {b.Name} [{(b.Machine ? "todos os usuários" : "seu usuário")}] — {b.Command ?? b.Original ?? ""}"));
+        string rest = items.Count > batch.Count
+            ? $"\n\nOs outros {items.Count - batch.Count} ficam para uma próxima restauração."
+            : "";
+        return $"Devolver estes {batch.Count} programas à inicialização do Windows?\n\n{list}{rest}";
     }
 
     /// <summary>Resultado da restauração.</summary>

@@ -65,13 +65,15 @@ public partial class MainWindow
     {
         var removed = _settings.StartupRemoved;
         if (removed.Count == 0) return;
-        if (StartupPresentation.RestoreNeedsAdmin(removed.Select(b => b.Machine)) && !RequireAdmin(AdminAction.RestoreMachineStartup)) return;
+        // Só o lote exibido na confirmação volta neste clique.
+        var batch = removed.Take(StartupPresentation.RestoreBatchSize).ToList();
+        if (StartupPresentation.RestoreNeedsAdmin(batch.Select(b => b.Machine)) && !RequireAdmin(AdminAction.RestoreMachineStartup)) return;
         var r = MessageBox.Show(this, StartupPresentation.RestoreConfirm(removed),
                                 "Inicialização", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
         if (r != MessageBoxResult.Yes) return;
 
         var failed = new List<string>();
-        foreach (var b in removed.ToList())
+        foreach (var b in batch)
         {
             try { StartupManager.Restore(b); removed.Remove(b); }
             catch (Exception ex) { AppLog.Warn("inicializacao", "Falha ao restaurar programa de inicialização.", ex); failed.Add($"{b.Name} ({ex.Message})"); }
