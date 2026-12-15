@@ -488,4 +488,23 @@ public sealed class QualityGuardTests
         Assert.Contains("using ManagementObjectCollection", ajudante);
         Assert.Contains("atual?.Dispose()", ajudante);
     }
+
+    [Fact]
+    public void MainModule_SempreDescartado()
+    {
+        // Process.MainModule devolve um ProcessModule descartável: sem
+        // Dispose, o handle do módulo só fecha quando o coletor passar.
+        // Na busca do processo do jogo isso rodava sobre todos os
+        // processos do sistema a cada tentativa.
+        foreach (string file in Fontes())
+        {
+            foreach (string line in File.ReadLines(file))
+            {
+                if (line.TrimStart().StartsWith("//", StringComparison.Ordinal)) continue;
+                if (!line.Contains(".MainModule", StringComparison.Ordinal)) continue;
+                Assert.True(line.Contains("using ProcessModule?", StringComparison.Ordinal),
+                    $"{Path.GetFileName(file)}: MainModule sem Dispose: {line.Trim()}");
+            }
+        }
+    }
 }

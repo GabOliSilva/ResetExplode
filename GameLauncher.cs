@@ -125,7 +125,8 @@ public static class GameLauncher
             bool keep = false;
             try
             {
-                string? path = pr.MainModule?.FileName;
+                using ProcessModule? module = pr.MainModule;
+                string? path = module?.FileName;
                 if (found == null && path != null &&
                     ((exe != null && path.Equals(exe, StringComparison.OrdinalIgnoreCase)) || path.StartsWith(dir.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase)))
                 { found = pr; keep = true; }
@@ -231,7 +232,8 @@ public static class GameLauncher
             {
                 try
                 {
-                    string? real = game.MainModule?.FileName;
+                    using ProcessModule? module = game.MainModule;
+                    string? real = module?.FileName;
                     if (real != null) { learnedExe(real); }
                     game.PriorityClass = p.Priority switch { "high" => ProcessPriorityClass.High, "above" => ProcessPriorityClass.AboveNormal, _ => ProcessPriorityClass.Normal };
                 }
