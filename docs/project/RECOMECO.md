@@ -1,7 +1,7 @@
 ﻿# Recomeço — fundação profissional
 
-> **Estado atual (2026-12-15):** entregas até o PR #555 integradas com CI
-> verde (build-test + smoke-publish), versão 0.17.20; sem release
+> **Estado atual (2026-12-15):** entregas até o PR #557 integradas com CI
+> verde (build-test + smoke-publish), versão 0.17.21; sem release
 > publicada (decisão de Gabriel: ele decide a primeira publicação
 > manual; drivers embutidos mantidos por ora com manifesto/hashes/
 > SBOM/avisos e declaração honesta de risco, .NET 8 mantido até depois
@@ -93,9 +93,14 @@
 > varredura total — linha gigante corrompida vira lixo ignorado sem
 > alocar sem limite nem perder as linhas válidas seguintes
 > (File.ReadLines alocava a linha toda antes do teto de linhas).
-> Pendências de Gabriel (não bloqueiam): revalidar a v0.17.20 no PC
+> Gabriel revalidou a v0.17.20 no PC em 2026-12-15. PR #557:
+> int.Parse com teto de dígitos na resolução do perfil de jogo
+> (absurda/zero ignorada sem estourar) e no índice PHYSICALDRIVE
+> do WMI (referência corrompida ignorada item a item, sem todos
+> os discos perderem as letras).
+> Pendências de Gabriel (não bloqueiam): revalidar a v0.17.21 no PC
 > com o script completo baixar-e-abrir-reset-explode.ps1 (conferir
-> v0.17.20 na lateral e leituras normais; sem carga pesada enquanto
+> v0.17.21 na lateral e leituras normais; sem carga pesada enquanto
 > backup/chave do BitLocker não confirmados). Publicação, renomear
 > e vender continuam fora de pauta até a versão top.
 > PRs #453–#461 (este checkpoint): comparador de histórico casando com
