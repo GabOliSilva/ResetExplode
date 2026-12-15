@@ -291,7 +291,7 @@ public partial class MainWindow
         }
         try
         {
-            Process.Start(new ProcessStartInfo(exe, "--server --startminimized") { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(exe)! });
+            Process.Start(new ProcessStartInfo(exe, "--server --startminimized") { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(exe)! })?.Dispose();
             OrgbStatus.Text = "OpenRGB: abrindo o servidor…";
             AnnounceImmediate(OrgbStatus.Text);
             await Task.Delay(4000);
