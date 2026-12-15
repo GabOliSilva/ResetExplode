@@ -121,8 +121,10 @@ public static class UsbCleaner
     /// <summary>Números COM reservados no ComDB (cada bit = uma porta) e os realmente em uso agora.</summary>
     public static (List<int> Reserved, List<int> InUse) ComStatus()
     {
-        var reserved = Registry.LocalMachine.OpenSubKey(ArbiterKey)?.GetValue("ComDB") is byte[] db
-            ? ReservedPorts(db) : new List<int>();
+        List<int> reserved;
+        using (var arbiter = Registry.LocalMachine.OpenSubKey(ArbiterKey))
+            reserved = arbiter?.GetValue("ComDB") is byte[] db
+                ? ReservedPorts(db) : new List<int>();
         return (reserved, PortsInUse());
     }
 

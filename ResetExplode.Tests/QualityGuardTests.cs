@@ -426,4 +426,22 @@ public sealed class QualityGuardTests
         Assert.True(reserva >= 0 && verifica > reserva,
             "reserva do bench RT precisa vir antes do await de verificação");
     }
+
+    [Fact]
+    public void HandlesRegistroEProcesso_SempreDescartados()
+    {
+        // Chave-base do registro encadeada (OpenBaseKey(...).OpenSubKey)
+        // vazava o handle da base a cada leitura; o mesmo valia para
+        // OpenSubKey(...)?.GetValue e GetCurrentProcess().Propriedade.
+        // O padrão certo é o do SensorMonitor: using na base e na subchave.
+        foreach (string file in Fontes())
+        {
+            string fonte = File.ReadAllText(file);
+            Assert.DoesNotContain("OpenBaseKey(", fonte.Replace(
+                "using var baseKey = RegistryKey.OpenBaseKey(", "")
+                .Replace("using var hklm = Microsoft.Win32.RegistryKey.OpenBaseKey(", ""));
+            Assert.DoesNotContain("GetCurrentProcess().", fonte);
+            Assert.DoesNotContain(")?.GetValue(", fonte);
+        }
+    }
 }

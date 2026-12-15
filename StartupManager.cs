@@ -58,7 +58,8 @@ public static class StartupManager
     {
         try
         {
-            using var key = RegistryKey.OpenBaseKey(hive, view).OpenSubKey(RunPath);
+            using var baseKey = RegistryKey.OpenBaseKey(hive, view);
+            using var key = baseKey.OpenSubKey(RunPath);
             if (key == null) return;
             foreach (var name in key.GetValueNames())
             {
@@ -154,9 +155,9 @@ public static class StartupManager
         }
         else
         {
-            using var key = RegistryKey.OpenBaseKey(e.Machine ? RegistryHive.LocalMachine : RegistryHive.CurrentUser,
-                                                    e.Kind == "Run32" ? RegistryView.Registry32 : e.Machine ? RegistryView.Registry64 : RegistryView.Default)
-                                       .OpenSubKey(RunPath, writable: true)
+            using var baseKey = RegistryKey.OpenBaseKey(e.Machine ? RegistryHive.LocalMachine : RegistryHive.CurrentUser,
+                                                    e.Kind == "Run32" ? RegistryView.Registry32 : e.Machine ? RegistryView.Registry64 : RegistryView.Default);
+            using var key = baseKey.OpenSubKey(RunPath, writable: true)
                             ?? throw new InvalidOperationException("Chave Run não encontrada.");
             key.DeleteValue(e.Name);
             b = new StartupBackup { Kind = e.Kind, Machine = e.Machine, Name = e.Name, Command = e.Command };
@@ -247,9 +248,9 @@ public static class StartupManager
             File.Move(b.Backup, b.Original, overwrite: true);
             return;
         }
-        using var key = RegistryKey.OpenBaseKey(b.Machine ? RegistryHive.LocalMachine : RegistryHive.CurrentUser,
-                                                b.Kind == "Run32" ? RegistryView.Registry32 : b.Machine ? RegistryView.Registry64 : RegistryView.Default)
-                                   .CreateSubKey(RunPath);
+        using var baseKey = RegistryKey.OpenBaseKey(b.Machine ? RegistryHive.LocalMachine : RegistryHive.CurrentUser,
+                                                b.Kind == "Run32" ? RegistryView.Registry32 : b.Machine ? RegistryView.Registry64 : RegistryView.Default);
+        using var key = baseKey.CreateSubKey(RunPath);
         key.SetValue(b.Name, b.Command ?? "", RegistryValueKind.String);
     }
 

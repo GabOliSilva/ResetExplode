@@ -227,8 +227,12 @@ public static class SteamInfo
     {
         try
         {
-            string? p = Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam")?.GetValue("SteamPath") as string;
-            p ??= Registry.LocalMachine.OpenSubKey(@"SOFTWARE\WOW6432Node\Valve\Steam")?.GetValue("InstallPath") as string;
+            string? p;
+            using (var steamKey = Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam"))
+                p = steamKey?.GetValue("SteamPath") as string;
+            if (p == null)
+                using (var steamKey = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\WOW6432Node\Valve\Steam"))
+                    p = steamKey?.GetValue("InstallPath") as string;
             if (p != null) p = Path.GetFullPath(p.Replace('/', '\\'));
             if (p != null && Directory.Exists(p)) return p;
         }

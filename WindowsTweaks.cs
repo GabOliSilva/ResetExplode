@@ -126,7 +126,10 @@ public static class WindowsTweaks
             Write = (on, s) =>
             {
                 if (!s.TweakBackup.ContainsKey("windowed"))
-                    s.TweakBackup["windowed"] = Registry.CurrentUser.OpenSubKey(DxPath)?.GetValue("DirectXUserGlobalSettings") as string ?? "<ausente>";
+                {
+                    using var dxKey = Registry.CurrentUser.OpenSubKey(DxPath);
+                    s.TweakBackup["windowed"] = dxKey?.GetValue("DirectXUserGlobalSettings") as string ?? "<ausente>";
+                }
                 var d = DxSettings();
                 d["SwapEffectUpgradeEnable"] = on ? "1" : "0";
                 using var k = Registry.CurrentUser.CreateSubKey(DxPath);
@@ -244,7 +247,9 @@ public static class WindowsTweaks
     private static Dictionary<string, string> DxSettings()
     {
         var d = new Dictionary<string, string>();
-        string raw = Registry.CurrentUser.OpenSubKey(DxPath)?.GetValue("DirectXUserGlobalSettings") as string ?? "";
+        string raw;
+        using (var dxKey = Registry.CurrentUser.OpenSubKey(DxPath))
+            raw = dxKey?.GetValue("DirectXUserGlobalSettings") as string ?? "";
         foreach (var part in raw.Split(';', StringSplitOptions.RemoveEmptyEntries))
         {
             var kv = part.Split('=', 2);
