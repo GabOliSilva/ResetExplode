@@ -74,4 +74,25 @@ public sealed class SessionJournalTests
         Assert.Null(recovered.Samples[0].CpuLoad);
         Assert.Equal(90, recovered.Samples[0].GpuLoad);
     }
+
+    [Fact]
+    public void InstanteExtremo_LinhaIgnoradaSemDerrubarRecuperacao()
+    {
+        // Amostra em 0001 e marcador em 9999 derrubavam a análise com
+        // AddSeconds além do limite; a recuperação descarta as linhas
+        // fora da faixa e mantém as válidas.
+        var lines = new[]
+        {
+            SessionJournal.StartLine("extremo", T0),
+            "amostra;0;0001-01-01T00:00:00.000+00:00;55;65;30;90;40;120",
+            SessionJournal.SampleLine(1, Sample(1)),
+            "marcador;9999-12-31T23:59:59.000+00:00;travou",
+            SessionJournal.MarkerLine(new SessionMarker(T0.AddSeconds(1), "ok")),
+        };
+        RecoveredSession recovered = Assert.IsType<RecoveredSession>(
+            SessionJournal.Recover(lines));
+        Assert.Single(recovered.Samples);
+        Assert.Single(recovered.Markers);
+        Assert.Equal("ok", recovered.Markers[0].Label);
+    }
 }
