@@ -235,7 +235,19 @@ public sealed class OpenRgbBackend : ILightBackend
         try
         {
             var tcp = new TcpClient { NoDelay = true };
-            if (!tcp.ConnectAsync(host, port).Wait(2000)) { tcp.Dispose(); return (list, "o OpenRGB não respondeu na porta " + port + "."); }
+            // Cancelamento com prazo em vez de Wait(2000): timeout não
+            // deixa ConnectAsync pendente sem observação e a recusa
+            // chega como SocketException, sem AggregateException.
+            // Chamador já roda fora da janela (Task.Run).
+            using (var connectCts = new CancellationTokenSource(2000))
+            {
+                try { tcp.ConnectAsync(host, port, connectCts.Token).AsTask().GetAwaiter().GetResult(); }
+                catch (OperationCanceledException)
+                {
+                    tcp.Dispose();
+                    return (list, "o OpenRGB não respondeu na porta " + port + ".");
+                }
+            }
             _tcp = tcp;
             _ns = tcp.GetStream();
             _ns.ReadTimeout = 3000;
@@ -277,7 +289,7 @@ public sealed class OpenRgbBackend : ILightBackend
         catch (Exception ex)
         {
             Shutdown();
-            bool refused = ex is AggregateException ae && ae.InnerException is SocketException || ex is SocketException;
+            bool refused = ex is SocketException;
             return (list, refused
                 ? "o OpenRGB não está com o servidor SDK ligado em " + host + ":" + port + "."
                 : "falha na conversa com o OpenRGB: " + ex.Message);
