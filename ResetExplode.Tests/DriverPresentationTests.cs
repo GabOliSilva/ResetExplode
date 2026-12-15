@@ -62,6 +62,18 @@ public sealed class DriverPresentationTests
     }
 
     [Fact]
+    public void InstallConfirm_ElevadoAvisaHerancaSemUac()
+    {
+        string elevado = DriverPresentation.InstallConfirm(
+            "AMD", "24.10", "", "24.9", false, isElevated: true);
+        Assert.Contains("como administrador", elevado, StringComparison.Ordinal);
+        Assert.Contains("UAC", elevado, StringComparison.Ordinal);
+        string comum = DriverPresentation.InstallConfirm(
+            "AMD", "24.10", "", "24.9", false, isElevated: false);
+        Assert.DoesNotContain("UAC", comum, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void WindowsUpdate_ListaEResumos()
     {
         Assert.Equal("Nenhum driver novo no Windows Update.",
