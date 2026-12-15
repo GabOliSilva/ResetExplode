@@ -119,4 +119,23 @@ public sealed class CorsairSdkInstallerTests
         Assert.Single(CorsairSdkInstaller.ParseRelease(
             "{\"tag_name\":\"v1\",\"assets\":[" + asset + "]}").Candidates);
     }
+
+    [Fact]
+    public void CopyCapped_NoTetoCopia_PassandoDoTetoParaSemEscreverExcedente()
+    {
+        using var src = new MemoryStream(new byte[10]);
+        using var dst = new MemoryStream();
+        Assert.Equal(10, CorsairSdkInstaller.CopyCapped(src, dst, 10));
+        Assert.Equal(10, dst.Length);
+
+        using var src2 = new MemoryStream(new byte[11]);
+        using var dst2 = new MemoryStream();
+        Assert.Throws<InvalidDataException>(
+            () => CorsairSdkInstaller.CopyCapped(src2, dst2, 10));
+        Assert.True(dst2.Length <= 10);
+
+        using var src3 = new MemoryStream(Array.Empty<byte>());
+        using var dst3 = new MemoryStream();
+        Assert.Equal(0, CorsairSdkInstaller.CopyCapped(src3, dst3, 0));
+    }
 }

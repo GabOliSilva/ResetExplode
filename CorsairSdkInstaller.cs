@@ -198,13 +198,42 @@ public static class CorsairSdkInstaller
         if (entry.Length > MaxDllBytes)
             throw new InvalidDataException("DLL do SDK maior que o esperado.");
         string outPath = Path.Combine(tmpDir, DllName);
-        entry.ExtractToFile(outPath, true); // só esta DLL é extraída; nenhum outro arquivo do pacote toca o disco
-        if (new FileInfo(outPath).Length > MaxDllBytes)
+        // Só esta DLL é extraída, com teto DURANTE a cópia: o tamanho
+        // declarado no zip pode mentir e ExtractToFile escreveria o
+        // conteúdo expandido inteiro antes de qualquer conferência.
+        try
         {
-            File.Delete(outPath);
-            throw new InvalidDataException("DLL do SDK maior que o esperado.");
+            using var src = entry.Open();
+            using var dst = new FileStream(outPath, FileMode.Create,
+                FileAccess.Write, FileShare.None);
+            CopyCapped(src, dst, MaxDllBytes);
+        }
+        catch (InvalidDataException)
+        {
+            try { File.Delete(outPath); }
+            catch (Exception ex) { AppLog.WarnOnce("integracao", "Falha ao apagar a DLL parcial do SDK Corsair.", ex); }
+            throw;
         }
         return outPath;
+    }
+
+    /// <summary>
+    /// Copia no máximo <paramref name="cap"/> bytes; ao passar do teto,
+    /// para sem escrever o excedente e lança InvalidDataException.
+    /// </summary>
+    internal static long CopyCapped(Stream src, Stream dst, long cap)
+    {
+        var buf = new byte[81920];
+        long done = 0;
+        int n;
+        while ((n = src.Read(buf, 0, buf.Length)) > 0)
+        {
+            if (n > cap - done)
+                throw new InvalidDataException("DLL do SDK maior que o esperado.");
+            dst.Write(buf, 0, n);
+            done += n;
+        }
+        return done;
     }
 
     /// <summary>Confere o arquivo; lança exceção se for inválido, não assinado ou de outro fabricante.</summary>
