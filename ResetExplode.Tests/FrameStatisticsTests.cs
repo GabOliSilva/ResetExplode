@@ -92,4 +92,17 @@ public sealed class FrameStatisticsTests
         var stale = FrameStatistics.StalePids(lastSeen, t => 10 - t, maxAgeSeconds: 4);
         Assert.Equal(new[] { 10, 20 }, stale.OrderBy(x => x));
     }
+
+    [Fact]
+    public void Compute_Low1SoComCemFrametimesValidos()
+    {
+        // 50 frames com uma travada de carregamento: 1% low ainda é
+        // sem leitura (0), não a travada disfarçada de estatística.
+        var ts = new List<double> { 0 };
+        for (int i = 0; i < 49; i++) ts.Add(ts[^1] + 10);
+        ts.Add(ts[^1] + 200);
+        var stats = FrameStatistics.Compute(1, "jogo", ts);
+        Assert.NotNull(stats);
+        Assert.Equal(0, stats!.Low1Fps);
+    }
 }
