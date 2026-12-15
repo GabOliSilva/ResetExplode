@@ -375,7 +375,7 @@ public partial class MainWindow : Window
                 ExternalProcess.ResolveSystemTool("cmd.exe"),
                 "/c \"\"" + winget + "\" install --id namazso.PawnIO -e --accept-package-agreements --accept-source-agreements" +
                 " && echo. && echo Pronto! Feche o RESET EXPLODE e abra de novo. & pause\"")
-            { UseShellExecute = true });
+            { UseShellExecute = true })?.Dispose();
         }
         catch (Exception ex)
         {
