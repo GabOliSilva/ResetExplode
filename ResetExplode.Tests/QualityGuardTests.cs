@@ -574,4 +574,26 @@ public sealed class QualityGuardTests
         Assert.Contains("ReadTextCapped(MarkerPath, 4_096)", swap);
         Assert.Contains("ReadTextCapped(JournalPath, 64_000)", swap);
     }
+
+    [Fact]
+    public void Cabecalho_LeituraCompletaGarantida()
+    {
+        // Stream.Read pode devolver menos bytes que o pedido mesmo
+        // sem fim de arquivo: cabeçalho lido pela metade rejeitava
+        // DLL do SDK e executável de atualização válidos (falha
+        // fechada, mas errada). Leitura de cabeçalho usa ReadAtLeast
+        // e confere o total; os laços que já repetiam (OpenRGB,
+        // varredura de disco) não usam Read direto em header/pe.
+        string raiz = GuardasContencaoTests.RaizPublica();
+        foreach (string nome in new[]
+                 { "CorsairSdk.cs", "CorsairSdkInstaller.cs", "AppUpdateService.cs" })
+        {
+            string texto = File.ReadAllText(Path.Combine(raiz, nome));
+            Assert.DoesNotContain(".Read(header)", texto);
+            Assert.DoesNotContain(".Read(pe)", texto);
+            Assert.Contains("ReadAtLeast(header, header.Length)", texto);
+        }
+        string update = File.ReadAllText(Path.Combine(raiz, "AppUpdateService.cs"));
+        Assert.Contains("ReadAtLeast(pe, pe.Length)", update);
+    }
 }

@@ -139,8 +139,9 @@ public sealed unsafe class CorsairSdk : IDisposable
             if (info.Length < 100_000 || info.Length > CorsairSdkInstaller.MaxDllBytes)
                 return $"A DLL em {path} tem tamanho inesperado e não foi carregada.";
             Span<byte> header = stackalloc byte[2];
-            using (var stream = File.OpenRead(path)) _ = stream.Read(header);
-            if (!CorsairSdkInstaller.CheckDllHeader(info.Length, header))
+            int lidos;
+            using (var stream = File.OpenRead(path)) lidos = stream.ReadAtLeast(header, header.Length);
+            if (lidos < header.Length || !CorsairSdkInstaller.CheckDllHeader(info.Length, header))
                 return $"O arquivo em {path} não é uma DLL do Windows e não foi carregado.";
             AuthenticodeSigner.Result result = AuthenticodeSigner.Verify(path, "Corsair",
                 ex => AppLog.Warn("integracao", "Falha ao ler o certificado da DLL do SDK Corsair.", ex));
