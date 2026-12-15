@@ -45,8 +45,13 @@ public static class FrameStatistics
         double fps = span > 0 ? frames * 1000 / span : 0;
 
         // 1% low: definição única do programa (média dos piores 1%);
-        // frametime zero de instantes iguais não entra na conta.
-        double low1 = GpuBenchStatistics.Low1Fps(frameTimes);
+        // frametime zero de instantes iguais não entra na conta. Ao vivo,
+        // só publica com pelo menos 100 frametimes válidos: antes disso
+        // o "1% low" seria só a pior travada de carregamento. Zero aqui
+        // é o marcador de sem leitura que a apresentação já traduz.
+        int validFrameTimes = frameTimes.Count(t => double.IsFinite(t) && t > 0);
+        double low1 = validFrameTimes >= 100
+            ? GpuBenchStatistics.Low1Fps(frameTimes) : 0;
 
         var recent = frameTimes.Skip(Math.Max(0, frameTimes.Count - RecentCount)).ToList();
         return new FrameStats(processId, processName ?? "", fps, fps > 0 ? 1000 / fps : 0, low1, recent);
