@@ -498,7 +498,7 @@ public partial class MainWindow
                     {
                         UseShellExecute = true,
                         WorkingDirectory = Path.GetDirectoryName(_dduPath) ?? "",
-                    });
+                    })?.Dispose();
                 }
                 catch (Exception ex)
                 {
