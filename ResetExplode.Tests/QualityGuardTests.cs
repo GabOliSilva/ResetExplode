@@ -559,4 +559,19 @@ public sealed class QualityGuardTests
             Assert.Contains("timeoutMs: 2_000, honorStop: false", texto);
         }
     }
+
+    [Fact]
+    public void JournalEMarcador_LeituraComTeto()
+    {
+        // Journal e marcador moram em pasta gravável pelo usuário e
+        // eram lidos com File.ReadAllText sem teto: o marcador é
+        // relido a cada 500 ms por até 90 s no laço de confirmação e
+        // o journal em toda abertura, inclusive elevada. Arquivo
+        // gigante/adulterado alocava sem limite antes da validação.
+        string swap = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "AppUpdateSwap.cs"));
+        Assert.DoesNotContain("File.ReadAllText", swap);
+        Assert.Contains("ReadTextCapped(MarkerPath, 4_096)", swap);
+        Assert.Contains("ReadTextCapped(JournalPath, 64_000)", swap);
+    }
 }
