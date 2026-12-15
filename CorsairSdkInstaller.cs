@@ -242,8 +242,9 @@ public static class CorsairSdkInstaller
         var fi = new FileInfo(path);
         if (fi.Length < 100_000) throw new InvalidOperationException("O arquivo extraído é pequeno demais para ser a DLL do SDK.");
         Span<byte> header = stackalloc byte[2];
-        using (var fs = File.OpenRead(path)) _ = fs.Read(header);
-        if (!CheckDllHeader(fi.Length, header)) throw new InvalidOperationException("O arquivo extraído não é uma DLL do Windows.");
+        int lidos;
+        using (var fs = File.OpenRead(path)) lidos = fs.ReadAtLeast(header, header.Length);
+        if (lidos < header.Length || !CheckDllHeader(fi.Length, header)) throw new InvalidOperationException("O arquivo extraído não é uma DLL do Windows.");
 
         AuthenticodeSigner.Result result = AuthenticodeSigner.Verify(path, "Corsair",
             ex => AppLog.Warn("integracao", "Falha ao ler o certificado da DLL do SDK Corsair.", ex));
