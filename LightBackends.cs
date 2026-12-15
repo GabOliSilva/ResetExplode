@@ -98,6 +98,9 @@ public sealed class OpenRgbBackend : ILightBackend
     /// <summary>Erros de envio no worker (a janela só vê "aceito").</summary>
     internal int SendErrors => Volatile.Read(ref _errors);
 
+    /// <summary>Geração corrente da fila (costura de teste/diagnóstico).</summary>
+    internal long CurrentGeneration => Volatile.Read(ref _generation);
+
     /// <summary>Registra dispositivo sem servidor (costura de teste).</summary>
     internal void RegisterDevice(string id, int index, int activeMode = 0, byte[]? modeBytes = null) =>
         _info[id] = (index, activeMode, modeBytes);
