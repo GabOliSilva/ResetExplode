@@ -203,8 +203,14 @@ internal static class SearchFilter
                 ? $"Nenhum sensor na categoria \"{category}\" neste hardware."
                 : "Nenhum sensor encontrado.";
 
-    /// <summary>Sensor visível: categoria (se houver) e texto em nome/hardware.</summary>
+    /// <summary>
+    /// Sensor visível: categoria escolhida no chip (se houver) e texto em
+    /// nome, hardware ou categoria — os nomes vêm em inglês do monitor,
+    /// mas a categoria é em português ("Tensão", "Frequência"), então
+    /// digitar "tensao" precisa achar sem depender do chip.
+    /// </summary>
     internal static bool SensorMatches(
         string? category, string? search, string? rowCategory, string? name, string? hardware) =>
-        (category == null || rowCategory == category) && TextMatches(search, name, hardware);
+        (category == null || rowCategory == category) &&
+        TextMatches(search, name, hardware, rowCategory);
 }
