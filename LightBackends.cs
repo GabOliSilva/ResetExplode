@@ -1,4 +1,5 @@
-﻿using System.IO;
+﻿using System.Collections.Concurrent;
+using System.IO;
 using System.Net.Http;
 using System.Net.Sockets;
 using System.Text;
@@ -74,6 +75,39 @@ public sealed class OpenRgbBackend : ILightBackend
     private int _proto = 3;
     private readonly Dictionary<string, (int Index, int ActiveMode, byte[]? ModeBytes)> _info = new();
 
+    // Envio fora da janela, como o Razer: o tick de 33 ms só enfileira a
+    // última cor de cada dispositivo (coalescência) e um worker único
+    // escreve no socket. Servidor travado bloqueia o worker até o
+    // WriteTimeout, nunca a janela. O gate serializa TODAS as escritas
+    // (cabeçalho+payload nunca intercalam com Acquire/Release/Connect)
+    // e a geração descarta quadro pendente de sessão anterior: parar o
+    // controle restaura o modo e quadro atrasado não repinta depois.
+    private readonly ConcurrentDictionary<string, (uint Index, long Generation, byte[] Payload)> _pending = new();
+    private readonly object _writeGate = new();
+    private int _workerRunning;
+    private long _generation;
+    private int _errors;
+    private readonly Action<uint, uint, byte[]>? _writeOverride;
+
+    public OpenRgbBackend() { }
+
+    /// <summary>Costura de teste: escrita injetável (sem servidor).</summary>
+    internal OpenRgbBackend(Action<uint, uint, byte[]> writeOverride) =>
+        _writeOverride = writeOverride;
+
+    /// <summary>Erros de envio no worker (a janela só vê "aceito").</summary>
+    internal int SendErrors => Volatile.Read(ref _errors);
+
+    /// <summary>Registra dispositivo sem servidor (costura de teste).</summary>
+    internal void RegisterDevice(string id, int index, int activeMode = 0, byte[]? modeBytes = null) =>
+        _info[id] = (index, activeMode, modeBytes);
+
+    private void InvalidatePending()
+    {
+        Interlocked.Increment(ref _generation);
+        _pending.Clear();
+    }
+
     public string Name => "OpenRGB";
     public int MinIntervalMs => 25;
     public int ProtocolVersion => _proto;
@@ -145,10 +179,14 @@ public sealed class OpenRgbBackend : ILightBackend
 
     private void Write(uint dev, uint type, byte[] payload)
     {
-        var h = BuildHeader(dev, type, payload.Length);
-        _ns!.Write(h, 0, 16);
-        if (payload.Length > 0) _ns.Write(payload, 0, payload.Length);
-        _ns.Flush();
+        lock (_writeGate)
+        {
+            if (_writeOverride != null) { _writeOverride(dev, type, payload); return; }
+            var h = BuildHeader(dev, type, payload.Length);
+            _ns!.Write(h, 0, 16);
+            if (payload.Length > 0) _ns.Write(payload, 0, payload.Length);
+            _ns.Flush();
+        }
     }
 
     private byte[] ReadExact(int n)
@@ -302,19 +340,68 @@ public sealed class OpenRgbBackend : ILightBackend
         catch (Exception ex) { AppLog.WarnOnce("integracao", "Falha ao assumir dispositivo no OpenRGB.", ex); return 1; }
     }
 
+    /// <summary>
+    /// Enfileira a última cor do dispositivo e volta na hora: 0 =
+    /// aceito (igual ao Razer), 1 = sem conexão ou dispositivo
+    /// desconhecido. Falha de escrita acontece no worker e fica no log.
+    /// </summary>
     public int Send(LightDevice d, ReadOnlySpan<(byte R, byte G, byte B)> colors)
+    {
+        if (_ns == null && _writeOverride == null) return 1;
+        if (!_info.TryGetValue(d.Id, out var info)) return 1;
+        _pending[d.Id] = ((uint)info.Index, Volatile.Read(ref _generation),
+                          BuildLedPayload(colors, d.LedCount));
+        if (Interlocked.Exchange(ref _workerRunning, 1) == 0)
+            _ = Task.Run(DrainPending);
+        return 0;
+    }
+
+    private void DrainPending()
     {
         try
         {
-            Write((uint)_info[d.Id].Index, UpdateLeds, BuildLedPayload(colors, d.LedCount));
-            return 0;
+            while (!_pending.IsEmpty)
+            {
+                foreach (string id in _pending.Keys.ToArray())
+                {
+                    if (!_pending.TryRemove(id, out var frame)) continue;
+                    try
+                    {
+                        // Geração conferida dentro do gate: descarte e
+                        // escrita são atômicos frente ao Release — quadro
+                        // pendente nunca repinta depois de restaurar.
+                        lock (_writeGate)
+                        {
+                            if (frame.Generation == Volatile.Read(ref _generation))
+                                Write(frame.Index, UpdateLeds, frame.Payload);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Interlocked.Increment(ref _errors);
+                        // Dispose no fechamento/reconexão não é falha nova.
+                        if (frame.Generation == Volatile.Read(ref _generation))
+                            AppLog.WarnOnce("integracao", "Falha ao enviar cores ao OpenRGB.", ex);
+                    }
+                }
+            }
         }
-        catch (Exception ex) { AppLog.WarnOnce("integracao", "Falha ao enviar cores ao OpenRGB.", ex); return 1; }
+        finally
+        {
+            Interlocked.Exchange(ref _workerRunning, 0);
+            // Quadro que entrou na janela de saída não se perde.
+            if (!_pending.IsEmpty
+                && Interlocked.Exchange(ref _workerRunning, 1) == 0)
+                _ = Task.Run(DrainPending);
+        }
     }
 
     /// <summary>Volta o dispositivo ao modo que estava ativo quando conectamos.</summary>
     public void Release(LightDevice d)
     {
+        // Pendentes de todos os dispositivos caem: o único chamador para
+        // o controle inteiro antes de liberar (StopLighting).
+        InvalidatePending();
         try
         {
             var (idx, active, mode) = _info[d.Id];
@@ -324,11 +411,12 @@ public sealed class OpenRgbBackend : ILightBackend
         catch (Exception ex) { AppLog.WarnOnce("integracao", "Falha ao liberar um dispositivo no OpenRGB.", ex); }
     }
 
-    public void EndSession() { }
+    public void EndSession() => InvalidatePending();
     public string ErrorText(int e) => e == 0 ? "ok" : "falha de comunicação com o OpenRGB";
 
     public void Shutdown()
     {
+        InvalidatePending();
         try { _ns?.Dispose(); } catch { }
         try { _tcp?.Dispose(); } catch { }
         _ns = null; _tcp = null;
