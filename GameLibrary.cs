@@ -258,7 +258,17 @@ public static class SteamInfo
         return list;
     }
 
-    public static bool IsRunning => Process.GetProcessesByName("steam").Length > 0;
+    public static bool IsRunning
+    {
+        get
+        {
+            // Cada Process segura handle até o GC; chamado em laço no
+            // fechamento da Steam, descartar todos (padrão MakerDrivers).
+            Process[] processes = Process.GetProcessesByName("steam");
+            try { return processes.Length > 0; }
+            finally { foreach (Process p in processes) p.Dispose(); }
+        }
+    }
 
     /// <summary>localconfig.vdf mais recente (a conta que usou a Steam por último).</summary>
     private static string? LocalConfig()
