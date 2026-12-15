@@ -1,7 +1,7 @@
 ﻿# Recomeço — fundação profissional
 
-> **Estado atual (2026-12-15):** entregas até o PR #559 integradas com CI
-> verde (build-test + smoke-publish), versão 0.17.22; sem release
+> **Estado atual (2026-12-15):** entregas até o PR #561 integradas com CI
+> verde (build-test + smoke-publish), versão 0.17.23; sem release
 > publicada (decisão de Gabriel: ele decide a primeira publicação
 > manual; drivers embutidos mantidos por ora com manifesto/hashes/
 > SBOM/avisos e declaração honesta de risco, .NET 8 mantido até depois
@@ -102,11 +102,16 @@
 > cancelamento (WaitOne sem teto prendia a thread e o botão
 > CANCELAR se a GPU não sinalizasse); drenagem do finally com
 > prazo curto de 2 s, guarda nova em QualityGuardTests.
-> Pendências de Gabriel (não bloqueiam): revalidar a v0.17.22 no PC
+> PR #561: journal e marcador da atualização com teto de leitura
+> (LocalFiles.ReadTextCapped; marcador relido a cada 500 ms por até
+> 90 s e journal lido em toda abertura, inclusive elevada, eram
+> File.ReadAllText sem teto em pasta gravável), guarda nova.
+> Pendências de Gabriel (não bloqueiam): revalidar a v0.17.23 no PC
 > em lote com o script completo baixar-e-abrir-reset-explode.ps1
-> (conferir v0.17.22 na lateral e leituras normais; a correção é
-> do benchmark RT, que a RX 570 não roda; sem carga pesada enquanto
-> backup/chave do BitLocker não confirmados). Publicação, renomear
+> (conferir v0.17.23 na lateral e leituras normais; nada visual
+> mudou e a atualização automática segue dormente; sem carga pesada
+> enquanto backup/chave do BitLocker não confirmados). Publicação,
+> renomear
 > e vender continuam fora de pauta até a versão top.
 > PRs #453–#461 (este checkpoint): comparador de histórico casando com
 > as chaves reais de rede/disco/jogo (antes nunca apareciam);
