@@ -177,7 +177,8 @@ public partial class MainWindow
         var g = _drvGpus.FirstOrDefault(x => x.CanAutoInstall);
         if (g == null || _drvBusy) return;
         string msg = DriverPresentation.InstallConfirm(
-            g.Vendor, g.Latest, g.SizeText, g.Installed, g.UpdateAvailable);
+            g.Vendor, g.Latest, g.SizeText, g.Installed, g.UpdateAvailable,
+            Privilege.IsElevated);
         if (MessageBox.Show(this, msg, "RESET DRIVER", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
 
         DrvBusy(true);
