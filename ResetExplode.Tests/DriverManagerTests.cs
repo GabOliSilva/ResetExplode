@@ -21,6 +21,16 @@ public sealed class DriverManagerTests
         Assert.Equal(expected, Math.Sign(GpuDriverStatus.CompareVersions(a, b)));
 
     [Fact]
+    public void HashMatches_VinculoDoInstalador()
+    {
+        Assert.True(DriverManager.HashMatches("AB12", "ab12"));
+        Assert.False(DriverManager.HashMatches("AB12", "CD34"));
+        Assert.False(DriverManager.HashMatches("", ""));
+        Assert.False(DriverManager.HashMatches(null, "AB12"));
+        Assert.False(DriverManager.HashMatches("AB12", null));
+    }
+
+    [Fact]
     public void UpdateAvailable_SoNvidiaComVersaoMaior()
     {
         var g = new GpuDriverStatus { Vendor = "NVIDIA", Installed = "546.9", Latest = "546.10", DownloadUrl = "https://x" };
