@@ -1,4 +1,5 @@
 ﻿using System.Globalization;
+using System.Text;
 
 namespace ResetExplode;
 
@@ -155,8 +156,8 @@ internal static class BottleneckPresentation
 
 /// <summary>
 /// Filtro de busca puro (sensores e jogos): categoria exata e texto contido
-/// sem diferenciar caixa. Acento não casa sem acento, como antes
-/// (comparação ordinal). Campo nulo nunca casa nem quebra.
+/// sem diferenciar caixa nem acento ("nucleo" acha "Núcleo", "núcleo" acha
+/// "Nucleo"). Campo nulo nunca casa nem quebra.
 /// </summary>
 internal static class SearchFilter
 {
@@ -164,13 +165,43 @@ internal static class SearchFilter
     internal static bool IsActive(string? category, string? search) =>
         category != null || !string.IsNullOrEmpty(search);
 
-    /// <summary>Texto contido em algum dos campos; busca vazia casa tudo.</summary>
+    /// <summary>
+    /// Remove os sinais diacríticos (acentos, cedilha, til) decompondo em
+    /// FormD e descartando as marcas combinantes. Nulo vira vazio; o resto
+    /// do texto (caixa, dígitos, símbolos) fica como está.
+    /// </summary>
+    internal static string WithoutAccents(string? text)
+    {
+        if (string.IsNullOrEmpty(text)) return "";
+        string decomposed = text.Normalize(NormalizationForm.FormD);
+        var builder = new StringBuilder(decomposed.Length);
+        foreach (char c in decomposed)
+            if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
+                builder.Append(c);
+        return builder.ToString();
+    }
+
+    /// <summary>
+    /// Texto contido em algum dos campos, sem caixa nem acento; busca vazia
+    /// casa tudo. Busca só com sinais combinantes (sem letra base) não casa
+    /// nada: mostrar tudo fingiria que o termo foi encontrado.
+    /// </summary>
     internal static bool TextMatches(string? search, params string?[] fields)
     {
         if (string.IsNullOrEmpty(search)) return true;
+        string needle = WithoutAccents(search);
+        if (needle.Length == 0) return false;
         return fields.Any(f => f != null &&
-                               f.Contains(search, StringComparison.OrdinalIgnoreCase));
+                               WithoutAccents(f).Contains(needle, StringComparison.OrdinalIgnoreCase));
     }
+
+    /// <summary>Mensagem do estado vazio da busca de sensores.</summary>
+    internal static string EmptySensorsText(string? category, string? search) =>
+        !string.IsNullOrEmpty(search)
+            ? $"Nenhum sensor encontrado para \"{search}\". Apague a busca ou escolha outra categoria."
+            : category != null
+                ? $"Nenhum sensor na categoria \"{category}\" neste hardware."
+                : "Nenhum sensor encontrado.";
 
     /// <summary>Sensor visível: categoria (se houver) e texto em nome/hardware.</summary>
     internal static bool SensorMatches(
