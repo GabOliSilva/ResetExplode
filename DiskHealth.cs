@@ -207,6 +207,21 @@ public static class DiskHealth
         Reasons = msg,
     };
 
+    /// <summary>
+    /// Índice do PHYSICALDRIVE da referência WMI, com teto de dígitos:
+    /// referência corrompida com número gigante é ignorada item a
+    /// item — antes o int.Parse estourava e a exceção externa fazia
+    /// todos os discos perderem as letras.
+    /// </summary>
+    internal static bool TryPhysicalDriveIndex(string? disk, out int idx)
+    {
+        idx = 0;
+        var m = Regex.Match(disk ?? "", @"PHYSICALDRIVE(\d{1,6})(?!\d)",
+            RegexOptions.IgnoreCase);
+        return m.Success && int.TryParse(m.Groups[1].Value,
+            CultureInfo.InvariantCulture, out idx);
+    }
+
     private static void FillLetters(Dictionary<int, Raw> raws)
     {
         var diskOfPart = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -220,9 +235,7 @@ public static class DiskHealth
                 if (DriveMap.RefId(a["Antecedent"]) is string part && DriveMap.RefId(a["Dependent"]) is string letter &&
                     diskOfPart.TryGetValue(part, out var disk))
                 {
-                    var m = Regex.Match(disk, @"PHYSICALDRIVE(\d+)", RegexOptions.IgnoreCase);
-                    if (!m.Success) continue;
-                    int idx = int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture);
+                    if (!TryPhysicalDriveIndex(disk, out int idx)) continue;
                     if (!letters.TryGetValue(idx, out var l)) letters[idx] = l = new List<string>();
                     l.Add(letter);
                 }
