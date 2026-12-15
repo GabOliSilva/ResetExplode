@@ -21,8 +21,15 @@ public static class GameLauncher
     {
         var a = new List<string>();
         int w = 0, h = 0;
-        var m = Regex.Match(p.Res ?? "", @"^(\d+)x(\d+)$");
-        if (m.Success) { w = int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture); h = int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture); }
+        // Dígitos com teto e TryParse: resolução absurda vinda de
+        // perfil adulterado é ignorada, nunca estoura o int.Parse
+        // nem vira argumento com altura zero.
+        var m = Regex.Match(p.Res ?? "", @"^(\d{1,5})x(\d{1,5})$");
+        if (m.Success
+            && int.TryParse(m.Groups[1].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int rw)
+            && int.TryParse(m.Groups[2].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int rh)
+            && rw > 0 && rh > 0)
+        { w = rw; h = rh; }
 
         switch (p.Style)
         {

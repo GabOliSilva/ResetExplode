@@ -137,4 +137,17 @@ public sealed class DiskHealthTests : IDisposable
         Assert.Equal("Kingston A400",
             DiskHealth.ModelOrFallback(" Kingston A400 ", 2));
     }
+
+    [Theory]
+    [InlineData(@"\\.\PHYSICALDRIVE0", true, 0)]
+    [InlineData(@"\\.\physicaldrive12", true, 12)]
+    [InlineData(@"\\.\PHYSICALDRIVE99999999999999999999", false, 0)]
+    [InlineData(@"\\.\PHYSICALDRIVE", false, 0)]
+    [InlineData("", false, 0)]
+    [InlineData(null, false, 0)]
+    public void IndicePhysicalDrive_ComTetoSemEstourar(string? disk, bool ok, int expected)
+    {
+        Assert.Equal(ok, DiskHealth.TryPhysicalDriveIndex(disk, out int idx));
+        Assert.Equal(expected, idx);
+    }
 }
