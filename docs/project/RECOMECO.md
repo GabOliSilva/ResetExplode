@@ -1,7 +1,7 @@
 # Recomeço — fundação profissional
 
-> **Estado atual (2026-12-14):** entregas até o PR #523 integradas com CI
-> verde (build-test + smoke-publish), versão 0.17.10; sem release
+> **Estado atual (2026-12-14):** entregas até o PR #531 integradas com CI
+> verde (build-test + smoke-publish), versão 0.17.11; sem release
 > publicada (decisão de Gabriel: ele decide a primeira publicação
 > manual; drivers embutidos mantidos por ora com manifesto/hashes/
 > SBOM/avisos e declaração honesta de risco, .NET 8 mantido até depois
@@ -34,9 +34,20 @@
 > janela) interrompe a carga se o tick travar, no stress e no OC;
 > falhas fire-and-forget/PawnIO/USB/exportar histórico com log;
 > handles de processo descartados e OpenRGB com cancelamento.
-> Pendências de Gabriel (não bloqueiam): revalidar a v0.17.10 no PC
+> PRs #525–#531: diário de sessão ignora instante extremo sem
+> derrubar a recuperação; gargalo sem sensor/com poucas amostras não
+> inventa veredito (cobertura exibida); zero é sem leitura no overlay
+> e nos benchmarks, 1% low ao vivo exige 100 frametimes e cena sem
+> frame válido é falha; restauração Maker só com backup reconhecido
+> listado na confirmação e cache Arduino recusa link; SDK Corsair
+> com trava de porta/release e inicialização só do lote exibido com
+> escopo; sensor que falha não cega os demais, fechamento contido
+> passo a passo e timer de atualização parado ao fechar; VRAM do
+> painel com fallback LHM igual ao overlay (GPU AMD).
+> Pendências de Gabriel (não bloqueiam): revalidar a v0.17.11 no PC
 > com o script completo baixar-e-abrir-reset-explode.ps1 (conferir
-> v0.17.10 na lateral, vidro em todas as páginas, Tab/rodinha/Ctrl+K,
+> v0.17.11 na lateral, vidro em todas as páginas, Tab/rodinha/Ctrl+K,
+> VRAM no painel com a RX 570, gargalo aguardando jogo/sem leitura,
 > stress curto normal sem falso aborto do watchdog/sensor;
 > sem carga pesada enquanto backup/chave do BitLocker não
 > confirmados), decisão da primeira publicação manual e da
