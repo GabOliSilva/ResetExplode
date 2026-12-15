@@ -519,7 +519,8 @@ public static class MakerDrivers
         {
             try
             {
-                using var root = RegistryKey.OpenBaseKey(hive, view).OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall");
+                using var baseKey = RegistryKey.OpenBaseKey(hive, view);
+                using var root = baseKey.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall");
                 foreach (var sub in root?.GetSubKeyNames() ?? Array.Empty<string>())
                 {
                     using var k = root!.OpenSubKey(sub);
