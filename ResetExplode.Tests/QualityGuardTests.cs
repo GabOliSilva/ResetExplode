@@ -444,4 +444,22 @@ public sealed class QualityGuardTests
             Assert.DoesNotContain(")?.GetValue(", fonte);
         }
     }
+
+    [Fact]
+    public void Wmi_SoPeloAjudanteQueDescartaColecaoEObjetos()
+    {
+        // ManagementObjectSearcher.Get() devolve coleção e objetos COM que
+        // precisam de Dispose; direto no foreach, vazavam a cada consulta.
+        // Só o WmiQuery pode chamar Get(), descartando coleção e objetos
+        // inclusive em break/return.
+        foreach (string file in Fontes())
+        {
+            if (Path.GetFileName(file) == "WmiQuery.cs") continue;
+            Assert.DoesNotContain(".Get()", File.ReadAllText(file));
+        }
+        string ajudante = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "WmiQuery.cs"));
+        Assert.Contains("using ManagementObjectCollection", ajudante);
+        Assert.Contains("atual?.Dispose()", ajudante);
+    }
 }
