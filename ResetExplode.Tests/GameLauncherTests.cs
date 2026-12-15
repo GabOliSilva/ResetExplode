@@ -83,6 +83,22 @@ public sealed class GameLauncherTests
     }
 
     [Fact]
+    public void FindMainExe_TetoDeVarreduraZeroNaoProcura()
+    {
+        string dir = Directory.CreateDirectory(
+            Path.Combine(Path.GetTempPath(), "reset-explode-test-" + Guid.NewGuid().ToString("N"))).FullName;
+        try
+        {
+            File.WriteAllBytes(Path.Combine(dir, "MeuJogo.exe"), new byte[10]);
+            Assert.Null(GameLauncher.FindMainExe(dir, "Meu Jogo", maxScan: 0));
+            Assert.Null(GameLauncher.FindMainExe(dir, "Meu Jogo", maxScan: -1));
+            Assert.Equal(Path.Combine(dir, "MeuJogo.exe"),
+                GameLauncher.FindMainExe(dir, "Meu Jogo", maxScan: 10));
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Fact]
     public void RunAsync_NaoCongelaJanelaComPowerCfgSincrono()
     {
         string fonte = File.ReadAllText(Path.Combine(
