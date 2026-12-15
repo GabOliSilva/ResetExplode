@@ -117,7 +117,7 @@ public partial class MainWindow
         try
         {
             using var s = new System.Management.ManagementObjectSearcher("SELECT Name, DriverVersion FROM Win32_VideoController");
-            foreach (System.Management.ManagementObject mo in s.Get())
+            foreach (System.Management.ManagementObject mo in WmiQuery.Objects(s))
                 if (mo["Name"] is string n && UiTagParsing.AdapterNameMatches(adapter, n))
                     return mo["DriverVersion"]?.ToString() ?? "";
         }
