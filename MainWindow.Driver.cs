@@ -17,6 +17,7 @@ public partial class MainWindow
     private string _drvTask = "Drivers";
     private string _dduPath = "";
     private string _dduHash = "";
+    private string _dduSigner = "";
 
     private void InitDriver()
     {
@@ -375,11 +376,12 @@ public partial class MainWindow
 
     private void AcceptDdu(string path)
     {
-        string? error = ValidateDduFile(path, out string hash);
+        string? error = ValidateDduFile(path, out string hash, out string signer);
         if (error != null)
         {
             _dduPath = "";
             _dduHash = "";
+            _dduSigner = "";
             DduRefresh();
             DduStatus.Text = error;
             AnnounceTerminal(error);
@@ -387,6 +389,7 @@ public partial class MainWindow
         }
         _dduPath = Path.GetFullPath(path);
         _dduHash = hash;
+        _dduSigner = signer;
         DduRefresh();
         AnnounceTerminal("DDU localizado e conferido. Complete o preparo para liberar ABRIR DDU.");
     }
@@ -394,11 +397,13 @@ public partial class MainWindow
     /// <summary>
     /// Nome/caminho local, sem rede nem link, metadados do produto e
     /// assinatura de fabricante da lista fechada. Devolve o erro para a
-    /// tela ou null com o SHA-256 para reconferir antes de abrir.
+    /// tela ou null com o SHA-256 para reconferir antes de abrir e o
+    /// assinante real (CN/O) para exibir na confirmação.
     /// </summary>
-    private static string? ValidateDduFile(string path, out string hash)
+    private static string? ValidateDduFile(string path, out string hash, out string signerDisplay)
     {
         hash = "";
+        signerDisplay = "";
         if (!DduGuide.IsCandidatePath(path, out string error)) return error;
         string full = Path.GetFullPath(path);
         if (!File.Exists(full))
@@ -437,6 +442,7 @@ public partial class MainWindow
                 {
                     using var stream = File.OpenRead(full);
                     hash = Convert.ToHexString(SHA256.HashData(stream));
+                    signerDisplay = DduGuide.SignerDisplay(result.Signer);
                     return null;
                 }
             }
@@ -462,38 +468,56 @@ public partial class MainWindow
             AnnounceImmediate(DduStatus.Text);
             return;
         }
-        // Reconferir imediatamente antes de abrir: arquivo trocado
-        // entre localizar e abrir não passa (hash + assinatura).
-        string? error = ValidateDduFile(_dduPath, out string hash);
-        if (error != null || !string.Equals(hash, _dduHash, StringComparison.Ordinal))
-        {
-            _dduPath = "";
-            _dduHash = "";
-            DduRefresh();
-            string text = error
-                ?? "O arquivo do DDU mudou desde que foi localizado. Localize de novo para conferir.";
-            DduStatus.Text = text;
-            AnnounceTerminal(text);
-            return;
-        }
-        string confirm = DduGuide.OpenConfirm("Wagnardsoft");
+        // Confirmação primeiro (assinante real, aviso de elevação
+        // herdada): ela pode ficar aberta por tempo ilimitado, então a
+        // reconferência de hash + assinatura vem depois do "Sim",
+        // colada no lançamento, sem diálogo no meio. Arquivo trocado
+        // enquanto a confirmação esperava não passa.
+        string confirm = DduGuide.OpenConfirm(_dduSigner, Privilege.IsElevated);
         if (MessageBox.Show(this, confirm, "RESET DRIVER", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
         {
             AnnounceImmediate("Abertura do DDU cancelada.");
             return;
         }
-        try
-        {
-            Process.Start(new ProcessStartInfo(_dduPath)
+        string? launchError = null;
+        string? error = DduGuide.RecheckThenLaunch(
+            () =>
             {
-                UseShellExecute = true,
-                WorkingDirectory = Path.GetDirectoryName(_dduPath) ?? "",
+                string? e = ValidateDduFile(_dduPath, out string hash, out _);
+                if (e != null) return e;
+                return string.Equals(hash, _dduHash, StringComparison.Ordinal)
+                    ? null
+                    : "O arquivo do DDU mudou desde que foi localizado. Localize de novo para conferir.";
+            },
+            () =>
+            {
+                try
+                {
+                    Process.Start(new ProcessStartInfo(_dduPath)
+                    {
+                        UseShellExecute = true,
+                        WorkingDirectory = Path.GetDirectoryName(_dduPath) ?? "",
+                    });
+                }
+                catch (Exception ex)
+                {
+                    AppLog.Warn("drivers", "Falha ao abrir o DDU localizado.", ex);
+                    launchError = "Não foi possível abrir o DDU localizado.";
+                }
             });
-        }
-        catch (Exception ex)
+        if (error != null)
         {
-            AppLog.Warn("drivers", "Falha ao abrir o DDU localizado.", ex);
-            AnnounceTerminal("Não foi possível abrir o DDU localizado.");
+            _dduPath = "";
+            _dduHash = "";
+            _dduSigner = "";
+            DduRefresh();
+            DduStatus.Text = error;
+            AnnounceTerminal(error);
+            return;
+        }
+        if (launchError != null)
+        {
+            AnnounceTerminal(launchError);
             return;
         }
         History.RecordSafe("diagnostico", "Assistente DDU guiado",

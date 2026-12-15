@@ -96,6 +96,38 @@ public sealed class DduGuideTests
     }
 
     [Fact]
+    public void Confirmacao_ElevadoAvisaHerancaSemUac()
+    {
+        string elevado = DduGuide.OpenConfirm("CN=Wagnardsoft", isElevated: true);
+        Assert.Contains("como administrador", elevado, StringComparison.Ordinal);
+        Assert.Contains("UAC", elevado, StringComparison.Ordinal);
+        Assert.Contains("sem administrador", elevado, StringComparison.Ordinal);
+        // Sem elevação, nenhum aviso de herança: o UAC mostra o publicador.
+        string comum = DduGuide.OpenConfirm("CN=Wagnardsoft", isElevated: false);
+        Assert.DoesNotContain("UAC", comum, StringComparison.Ordinal);
+        Assert.Equal(comum, DduGuide.OpenConfirm("CN=Wagnardsoft"));
+    }
+
+    [Fact]
+    public void Lancamento_ReconfereAntesDeLancar()
+    {
+        var ordem = new List<string>();
+        string? erro = DduGuide.RecheckThenLaunch(
+            () => { ordem.Add("reconferir"); return null; },
+            () => ordem.Add("lançar"));
+        Assert.Null(erro);
+        Assert.Equal(new[] { "reconferir", "lançar" }, ordem);
+
+        // Reconferência reprovada: lançador nunca é chamado.
+        bool lancou = false;
+        string? erro2 = DduGuide.RecheckThenLaunch(
+            () => "arquivo mudou",
+            () => lancou = true);
+        Assert.Equal("arquivo mudou", erro2);
+        Assert.False(lancou);
+    }
+
+    [Fact]
     public void Historico_SemCaminhoPessoal()
     {
         foreach (bool opened in new[] { true, false })
