@@ -1,7 +1,7 @@
 # Recomeço — fundação profissional
 
-> **Estado atual (2026-12-14):** entregas até o PR #518 integradas com CI
-> verde (build-test + smoke-publish), versão 0.17.9; sem release
+> **Estado atual (2026-12-14):** entregas até o PR #523 integradas com CI
+> verde (build-test + smoke-publish), versão 0.17.10; sem release
 > publicada (decisão de Gabriel: ele decide a primeira publicação
 > manual; drivers embutidos mantidos por ora com manifesto/hashes/
 > SBOM/avisos e declaração honesta de risco, .NET 8 mantido até depois
@@ -27,9 +27,17 @@
 > sensor por tempo (5 s) e falha de supervisão abortando; OC sem
 > aprovar com sensor congelado/sumido; aviso de elevação herdada ao
 > fechar a Steam; falha que só ia para a tela deixando registro.
-> Pendências de Gabriel (não bloqueiam): revalidar a v0.17.9 no PC
+> PRs #520–#523: idade de leitura por sensor (visita ≤ 3 s) e grupo
+> de hardware congelado (> 30 s sem mudança sob carga) contam como
+> ausência na supervisão do stress/OC, principal velho cai para
+> núcleo vivo; watchdog de silêncio da supervisão (10 s, fora da
+> janela) interrompe a carga se o tick travar, no stress e no OC;
+> falhas fire-and-forget/PawnIO/USB/exportar histórico com log;
+> handles de processo descartados e OpenRGB com cancelamento.
+> Pendências de Gabriel (não bloqueiam): revalidar a v0.17.10 no PC
 > com o script completo baixar-e-abrir-reset-explode.ps1 (conferir
-> v0.17.9 na lateral, vidro em todas as páginas, Tab/rodinha/Ctrl+K;
+> v0.17.10 na lateral, vidro em todas as páginas, Tab/rodinha/Ctrl+K,
+> stress curto normal sem falso aborto do watchdog/sensor;
 > sem carga pesada enquanto backup/chave do BitLocker não
 > confirmados), decisão da primeira publicação manual e da
 > assinatura destacada do SHA256SUMS.txt.
