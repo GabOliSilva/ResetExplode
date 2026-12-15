@@ -1,6 +1,6 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.11** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.12** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
 
 **Primeira publicação deste fork**
@@ -37,6 +37,17 @@
 - Restaurar drivers seriais e programas de inicialização só devolve
   o que a confirmação lista, item a item; download do SDK Corsair
   com as mesmas travas de porta/release do atualizador.
+- Busca de sensores e jogos sem diferenciar acento ("nucleo" acha
+  "Núcleo", "tensao" acha a categoria Tensão) e busca sem resultado
+  agora explica na tela em vez de mostrar a tabela vazia em silêncio.
+- DDU e instalador de driver de vídeo são reconferidos (hash e
+  assinatura) no instante de abrir, depois de qualquer confirmação
+  ou ponto de restauração; com o programa aberto como administrador,
+  a confirmação avisa que eles herdarão administrador sem a tela do
+  Windows mostrar o publicador.
+- Iluminação OpenRGB não trava mais a janela se o servidor parar de
+  responder: as cores vão por uma fila em segundo plano e só a
+  última de cada dispositivo é enviada.
 
 **Banco de placas de vídeo antigas e variantes**
 - A página Placa de vídeo agora reconhece também placas mais antigas:
