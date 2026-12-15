@@ -218,9 +218,13 @@ public sealed class LightBackendsTests
         Assert.Equal(0, backend.Send(d, new (byte, byte, byte)[] { (2, 0, 0) }));
         // Release em outra thread: espera o quadro em voo (gate),
         // restaura o modo e o pendente é descartado pela geração.
+        // Só libera o quadro em voo depois que a invalidação aconteceu
+        // (senão o worker escreve o pendente antes do Release rodar).
+        long generation = backend.CurrentGeneration;
         var releasing = Task.Run(() => backend.Release(d));
+        Assert.True(WaitFor(() => backend.CurrentGeneration != generation));
         releaseFirst.Set();
-        Assert.True(releasing.Wait(TimeSpan.FromSeconds(5)));
+        Assert.True(WaitFor(() => releasing.IsCompleted));
         Thread.Sleep(100);
         Assert.Equal(new uint[] { 1050, 1101 }, types.ToArray());
     }
