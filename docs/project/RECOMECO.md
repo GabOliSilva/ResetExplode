@@ -1,7 +1,7 @@
 ﻿# Recomeço — fundação profissional
 
-> **Estado atual (2026-12-15):** entregas até o PR #543 integradas com CI
-> verde (build-test + smoke-publish), versão 0.17.14; sem release
+> **Estado atual (2026-12-15):** entregas até o PR #545 integradas com CI
+> verde (build-test + smoke-publish), versão 0.17.15; sem release
 > publicada (decisão de Gabriel: ele decide a primeira publicação
 > manual; drivers embutidos mantidos por ora com manifesto/hashes/
 > SBOM/avisos e declaração honesta de risco, .NET 8 mantido até depois
@@ -64,10 +64,13 @@
 > de registro/processo sempre descartados (chave-base encadeada,
 > OpenSubKey?.GetValue, GetCurrentProcess) e consultas WMI pelo
 > ajudante único WmiQuery, que descarta coleção e objetos inclusive
-> em break/return; guardas novas em QualityGuardTests.
-> Pendências de Gabriel (não bloqueiam): revalidar a v0.17.14 no PC
+> em break/return; guardas novas em QualityGuardTests. PR #545:
+> Process.Start sempre descartado ou acompanhado (14 pontos de
+> dispara-e-esquece descartam o handle na hora; processo da troca de
+> atualização descartado na confirmação e na reversão), com guarda.
+> Pendências de Gabriel (não bloqueiam): revalidar a v0.17.15 no PC
 > amanhã com o script completo baixar-e-abrir-reset-explode.ps1
-> (conferir v0.17.14 na lateral; abrir página oficial com o app
+> (conferir v0.17.15 na lateral; abrir página oficial com o app
 > elevado e confirmar navegador sem administrador; leituras de
 > bateria/discos/GPU normais; sem carga pesada enquanto backup/chave
 > do BitLocker não confirmados). Publicação, renomear e vender
