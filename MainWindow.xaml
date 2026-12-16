@@ -2882,8 +2882,8 @@
                                 </WrapPanel>
                                 <TextBlock x:Name="OcGpuResult" TextWrapping="Wrap"/>
                                 <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap" Margin="0,8,0,0">
-                                    Ajustes temporários: voltam ao padrão ao reiniciar o PC. Usa só os controles oficiais do driver NVIDIA (NVML);
-                                    offset de clock/memória não é liberado por essa via no Windows.
+                                    Nesta fase nada é aplicado: os controles acima são só leitura do estado atual da placa.
+                                    Offset de clock/memória não é liberado pelos controles oficiais do driver NVIDIA (NVML) no Windows.
                                 </TextBlock>
                             </StackPanel>
                         </Border>
