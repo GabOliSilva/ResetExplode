@@ -130,4 +130,22 @@ public sealed class OverlayLinesTests : IDisposable
         Assert.Contains("100%", all);
         Assert.Contains("0%", all);
     }
+
+    [Fact]
+    public void Build_ZeroDeSensorViraSemLeituraMasCargaZeroFica()
+    {
+        // Temperatura/clock/consumo/tensão/VRAM/RAM em 0 = sem leitura;
+        // carga em 0% é ocioso de verdade e continua aparecendo.
+        var lines = OverlayLines.Build(
+            Show("gpu_load", "gpu_temp", "gpu_hotspot", "gpu_clock", "gpu_memclock",
+                 "gpu_power", "gpu_volt", "vram_used", "vram_temp", "cpu_temp",
+                 "ram_used", "ram_pct"),
+            Snap(gpuLoad: 0, gpuTemp: 0, hotspot: 0, gpuClock: 0, memClock: 0,
+                 gpuPower: 0, volt: 0, vramUsed: 0, vramTemp: 0, cpuTemp: 0,
+                 ramUsed: 0, ramPct: 0));
+        Assert.Equal("0%  —  HS —  — MHz  mem —  — W  — V", lines[0].Value);
+        Assert.Equal("—  —", lines[1].Value);
+        Assert.Equal("—", lines[2].Value);
+        Assert.Equal("—  0%", lines[3].Value);
+    }
 }

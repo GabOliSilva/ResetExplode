@@ -85,11 +85,29 @@ public static class SystemInfoCollector
     internal static string Bytes(object? v)
     {
         double b = SafeDouble(v);
-        if (!double.IsFinite(b) || b < 0) return "—";
+        // Capacidade/total em 0 é WMI sem leitura (SafeULong devolve 0
+        // no divergente), não um disco/RAM de 0 B.
+        if (!double.IsFinite(b) || b <= 0) return "—";
         string[] u = { "B", "KB", "MB", "GB", "TB" };
         int i = 0;
         while (b >= 1024 && i < u.Length - 1) { b /= 1024; i++; }
         return $"{b:0.##} {u[i]}";
+    }
+
+    /// <summary>Valor WMI com unidade; zero/ausente é sem leitura
+    /// ("—"), nunca "0 MHz"/"0 KB" como se fosse medição.</summary>
+    internal static string PositiveText(object? v, string unit)
+    {
+        int value = SafeInt(v);
+        return value > 0 ? $"{value} {unit}" : "—";
+    }
+
+    /// <summary>Resolução atual; qualquer campo zerado/ausente é sem
+    /// leitura, nunca "0x0 @ 0 Hz".</summary>
+    internal static string ResolutionText(object? width, object? height, object? refresh)
+    {
+        int w = SafeInt(width), h = SafeInt(height), hz = SafeInt(refresh);
+        return w > 0 && h > 0 && hz > 0 ? $"{w}x{h} @ {hz} Hz" : "—";
     }
 
     private static void CollectOs(InfoNode n)
@@ -162,9 +180,9 @@ public static class SystemInfoCollector
             cpu.Add("Soquete", S(c, "SocketDesignation"));
             cpu.Add("Núcleos físicos", S(c, "NumberOfCores"));
             cpu.Add("Threads (lógicos)", S(c, "NumberOfLogicalProcessors"));
-            cpu.Add("Clock base/máx. declarado", S(c, "MaxClockSpeed") + " MHz");
-            cpu.Add("Cache L2", S(c, "L2CacheSize") + " KB");
-            cpu.Add("Cache L3", S(c, "L3CacheSize") + " KB");
+            cpu.Add("Clock base/máx. declarado", PositiveText(c["MaxClockSpeed"], "MHz"));
+            cpu.Add("Cache L2", PositiveText(c["L2CacheSize"], "KB"));
+            cpu.Add("Cache L3", PositiveText(c["L3CacheSize"], "KB"));
             cpu.Add("Virtualização habilitada", S(c, "VirtualizationFirmwareEnabled"));
         }
     }
@@ -332,7 +350,7 @@ public static class SystemInfoCollector
             slot.Add("Velocidade nominal", m.Rated > 0 ? $"{m.Rated} MT/s" : "—");
             slot.Add("Tensão em uso", m.VoltCfg);
             slot.Add("Faixa de tensão do módulo", m.VoltRange);
-            slot.Add("Largura de dados / total", m.DataW > 0 ? $"{m.DataW} / {m.TotalW} bits" : "—");
+            slot.Add("Largura de dados / total", m.DataW > 0 && m.TotalW > 0 ? $"{m.DataW} / {m.TotalW} bits" : m.DataW > 0 ? $"{m.DataW} bits" : "—");
             slot.Add("Fabricante", m.Maker);
             slot.Add("Part number", m.Part);
             slot.Add("Nº de série", m.Serial);
@@ -347,7 +365,7 @@ public static class SystemInfoCollector
             gpu.Add("Versão do driver", S(g, "DriverVersion"));
             // Sem linha de VRAM aqui: o AdapterRAM do WMI tem teto de 4 GB e
             // contradiz o total real (DXGI) da página Placa de vídeo.
-            gpu.Add("Resolução atual", $"{S(g, "CurrentHorizontalResolution")}x{S(g, "CurrentVerticalResolution")} @ {S(g, "CurrentRefreshRate")} Hz");
+            gpu.Add("Resolução atual", ResolutionText(g["CurrentHorizontalResolution"], g["CurrentVerticalResolution"], g["CurrentRefreshRate"]));
         }
     }
 

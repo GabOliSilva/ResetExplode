@@ -14,7 +14,7 @@ public sealed class SystemInfoCollectorTests
 
     [Theory]
     [InlineData(null, "—")]
-    [InlineData(0, "0 B")]
+    [InlineData(0, "—")] // capacidade 0 = WMI sem leitura
     [InlineData(1023, "1023 B")]
     [InlineData(1024, "1 KB")]
     [InlineData(1536, "1.5 KB")]
@@ -122,5 +122,18 @@ public sealed class SystemInfoCollectorTests
         Assert.Equal(30UL, SystemInfoCollector.SaturatingAdd(10, 20));
         Assert.Equal(ulong.MaxValue, SystemInfoCollector.SaturatingAdd(ulong.MaxValue - 1, 10));
         Assert.Equal(ulong.MaxValue, SystemInfoCollector.SaturatingAdd(ulong.MaxValue, ulong.MaxValue));
+    }
+
+    [Fact]
+    public void PositiveTextEResolutionText_ZeroViraSemLeitura()
+    {
+        Assert.Equal("3600 MHz", SystemInfoCollector.PositiveText(3600, "MHz"));
+        Assert.Equal("—", SystemInfoCollector.PositiveText(0, "MHz"));
+        Assert.Equal("—", SystemInfoCollector.PositiveText(null, "KB"));
+        Assert.Equal("—", SystemInfoCollector.PositiveText("lixo", "KB"));
+        Assert.Equal("1920x1080 @ 60 Hz",
+            SystemInfoCollector.ResolutionText(1920, 1080, 60));
+        Assert.Equal("—", SystemInfoCollector.ResolutionText(0, 0, 0));
+        Assert.Equal("—", SystemInfoCollector.ResolutionText(1920, null, 60));
     }
 }
