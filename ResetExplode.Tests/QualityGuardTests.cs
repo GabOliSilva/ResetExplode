@@ -837,5 +837,17 @@ public sealed class QualityGuardTests
         Assert.Contains("Directory.EnumerateDirectories(dir)", texto);
         Assert.DoesNotContain("Directory.GetDirectories(dir)", texto);
     }
+
+    [Fact]
+    public void RegistroGpu_ValoresComTeto()
+    {
+        // DriverRegistry varria todos os GetValueNames da chave de
+        // classe sem teto.
+        string texto = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "GpuInfoCollector.cs"));
+        Assert.Contains("MaxDriverValueScan = 1_000", texto);
+        Assert.Contains("key.GetValueNames(), MaxDriverValueScan", texto);
+        Assert.DoesNotContain("foreach (var n in key.GetValueNames())", texto);
+    }
 }
 
