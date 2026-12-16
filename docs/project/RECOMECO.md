@@ -1,7 +1,7 @@
 ﻿# Recomeço — fundação profissional
 
-> **Estado atual (2026-12-15):** entregas até o PR #594 integradas com CI
-> verde (build-test + smoke-publish), versão 0.17.35; sem release
+> **Estado atual (2026-12-16):** entregas até o PR #600 integradas com CI
+> verde (build-test + smoke-publish), versão 0.17.36; sem release
 > publicada (decisão de Gabriel: ele decide a primeira publicação
 > manual; drivers embutidos mantidos por ora com manifesto/hashes/
 > SBOM/avisos e declaração honesta de risco, .NET 8 mantido até depois
