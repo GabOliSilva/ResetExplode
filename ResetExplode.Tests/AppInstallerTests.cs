@@ -25,6 +25,29 @@ public sealed class AppInstallerTests
     }
 
     [Fact]
+    public void SelectionLocked_TravaCheckboxSemApagarSelecao()
+    {
+        var app = new InstallableApp { Name = "X", Selected = true };
+        Assert.True(app.CanSelect);
+        var notified = new List<string?>();
+        app.PropertyChanged += (_, e) => notified.Add(e.PropertyName);
+
+        app.SelectionLocked = true;
+        Assert.False(app.CanSelect);
+        Assert.True(app.Selected); // travar não desmarca a fila
+        Assert.Contains(nameof(InstallableApp.CanSelect), notified);
+
+        app.SelectionLocked = false;
+        Assert.True(app.CanSelect);
+
+        app.Installed = true;
+        Assert.False(app.CanSelect);
+        app.SelectionLocked = true;
+        app.SelectionLocked = false;
+        Assert.False(app.CanSelect); // instalado continua travado
+    }
+
+    [Fact]
     public void WingetArgs_InstalarEAtualizar()
     {
         Assert.Equal(
