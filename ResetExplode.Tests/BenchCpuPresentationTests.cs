@@ -23,6 +23,10 @@ public sealed class BenchCpuPresentationTests
         Assert.Equal("01:05", BenchCpuPresentation.ElapsedText(TimeSpan.FromSeconds(65), Inv));
         Assert.Equal("Concluído em 1:05",
             BenchCpuPresentation.CompletedText(TimeSpan.FromSeconds(65), Inv));
+        Assert.Equal("65:00", BenchCpuPresentation.ElapsedText(
+            TimeSpan.FromMinutes(65), Inv));
+        Assert.Equal("00:00", BenchCpuPresentation.ElapsedText(
+            TimeSpan.FromSeconds(-30), Inv));
     }
 
     [Fact]
