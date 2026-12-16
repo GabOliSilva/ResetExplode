@@ -512,7 +512,8 @@ internal static class NotebookProfile
     /// </summary>
     internal static string ShareText(
         NotebookIdentity identity, NotebookSpecs specs,
-        NotebookVerdict verdict, CultureInfo culture)
+        NotebookVerdict verdict, CultureInfo culture,
+        UsbSection? usb = null)
     {
         var sb = new StringBuilder();
         string what = identity.Kind == NotebookKind.Notebook
@@ -539,6 +540,12 @@ internal static class NotebookProfile
             sb.AppendLine("Aguenta bem: " + string.Join(" ", verdict.Capacities));
         if (verdict.Limits.Count > 0)
             sb.AppendLine("Limites: " + string.Join(" ", verdict.Limits));
+        if (usb is { HasReading: true })
+        {
+            sb.AppendLine("USB e USB-C:");
+            foreach (string line in usb.Lines)
+                sb.AppendLine(line);
+        }
         IReadOnlyList<StoreSearch> stores = StoreSearches(identity);
         if (stores.Count > 0)
         {
@@ -550,3 +557,4 @@ internal static class NotebookProfile
         return sb.ToString().TrimEnd();
     }
 }
+

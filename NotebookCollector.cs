@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.IO;
 using System.Management;
+using System.Text.RegularExpressions;
 
 namespace ResetExplode;
 
@@ -13,7 +14,8 @@ namespace ResetExplode;
 /// </summary>
 internal static class NotebookCollector
 {
-    internal sealed record Result(NotebookIdentity Identity, NotebookSpecs Specs);
+    internal sealed record Result(
+        NotebookIdentity Identity, NotebookSpecs Specs, UsbSection Usb);
 
     internal static Result Collect()
     {
@@ -126,7 +128,114 @@ internal static class NotebookCollector
             cpu, gpus, ramGb,
             disks.Count > 0 ? string.Join(" · ", disks) : null,
             freePercent, screen, battery?.WearPercent);
-        return new Result(identity, specs);
+        return new Result(identity, specs, CollectUsb());
+    }
+
+    /// <summary>
+    /// Conectores USB/USB-C pelo que o Windows expõe: controladoras
+    /// (Win32_USBController), hubs (Win32_USBHub), dispositivos USB
+    /// conectados (Win32_PnPEntity) ligados à controladora pela
+    /// associação Win32_USBControllerDevice, e evidência de USB-C do
+    /// firmware (UCSI/controladora Type-C/Thunderbolt pelo nome).
+    /// DeviceID só é usado para casar dispositivo com controladora
+    /// aqui dentro: nunca é exibido nem exportado, porque a instância
+    /// de aparelho USB pode conter o serial dele.
+    /// </summary>
+    private static UsbSection CollectUsb()
+    {
+        var controllerNames = new List<string?>();
+        var controllerById = new Dictionary<string, string?>(
+            StringComparer.OrdinalIgnoreCase);
+        Query("SELECT Name, DeviceID FROM Win32_USBController", mo =>
+        {
+            string? name = Text(mo, "Name");
+            controllerNames.Add(name);
+            if (Text(mo, "DeviceID") is { } id)
+                controllerById[id] = name;
+        });
+
+        var hubPorts = new Dictionary<string, int>(
+            StringComparer.OrdinalIgnoreCase);
+        // NumberOfPorts nem todo provedor expõe: consulta separada,
+        // cuja falha vira só ausência da contagem declarada.
+        Query("SELECT DeviceID, NumberOfPorts FROM Win32_USBHub", mo =>
+        {
+            if (Text(mo, "DeviceID") is { } id)
+                hubPorts[id] = SystemInfoCollector.SafeInt(mo["NumberOfPorts"]);
+        });
+        var hubs = new List<UsbHubReading>();
+        Query("SELECT Name, DeviceID FROM Win32_USBHub", mo =>
+        {
+            string? id = Text(mo, "DeviceID");
+            int? ports = id != null && hubPorts.TryGetValue(id, out int p)
+                ? p : null;
+            hubs.Add(new UsbHubReading(Text(mo, "Name"), ports));
+        });
+
+        var busByDevice = new Dictionary<string, string?>(
+            StringComparer.OrdinalIgnoreCase);
+        Query("SELECT Antecedent, Dependent FROM Win32_USBControllerDevice",
+            mo =>
+            {
+                string? controllerId = DeviceIdFromPath(Text(mo, "Antecedent"));
+                string? deviceId = DeviceIdFromPath(Text(mo, "Dependent"));
+                if (controllerId != null && deviceId != null &&
+                    controllerById.TryGetValue(controllerId, out string? name))
+                    busByDevice[deviceId] = UsbConnectors.Classify(name).Label;
+            });
+
+        var devices = new List<UsbDeviceReading>();
+        Query("SELECT Name, DeviceID, ConfigManagerErrorCode " +
+              "FROM Win32_PnPEntity WHERE DeviceID LIKE 'USB%'", mo =>
+        {
+            if (devices.Count >= 64) return;
+            string? id = Text(mo, "DeviceID");
+            // Só o enumerador USB (USB\...): USBSTOR e afins são o
+            // mesmo aparelho por outra classe e duplicariam a lista.
+            if (id == null ||
+                !id.StartsWith(@"USB\", StringComparison.OrdinalIgnoreCase))
+                return;
+            // 45 = dispositivo não presente (fantasma de aparelho
+            // que já foi plugado um dia, não o conectado agora).
+            if (SystemInfoCollector.SafeInt(mo["ConfigManagerErrorCode"]) == 45)
+                return;
+            string? name = Text(mo, "Name");
+            // Hub já aparece na parte de hubs; repetir como aparelho
+            // conectado inflaria a contagem.
+            if (UsbConnectors.IsRootHub(name) ||
+                (name != null &&
+                 name.Contains("USB Hub", StringComparison.OrdinalIgnoreCase)))
+                return;
+            busByDevice.TryGetValue(id, out string? bus);
+            devices.Add(new UsbDeviceReading(name, bus));
+        });
+
+        var platform = new List<string?>();
+        Query("SELECT Name FROM Win32_PnPEntity WHERE Name LIKE '%UCSI%' " +
+              "OR Name LIKE '%Connector Manager%' " +
+              "OR Name LIKE '%Thunderbolt%' " +
+              "OR Name LIKE '%Type-C%Controller%' " +
+              "OR Name LIKE '%USB-C%Controller%'",
+            mo => platform.Add(Text(mo, "Name")));
+
+        return UsbConnectors.Build(new UsbRawReading(
+            controllerNames, hubs, devices, platform));
+    }
+
+    /// <summary>
+    /// DeviceID dentro do caminho de associação WMI
+    /// (...Win32_USBController.DeviceID="PCI\\VEN_..."), já
+    /// desescapado para casar com o DeviceID lido direto.
+    /// </summary>
+    private static string? DeviceIdFromPath(string? path)
+    {
+        if (string.IsNullOrEmpty(path)) return null;
+        Match m = Regex.Match(path, @"DeviceID=""((?:\\.|[^""])*)""");
+        if (!m.Success) return null;
+        return m.Groups[1].Value
+            .Replace(@"\\", "\0", StringComparison.Ordinal)
+            .Replace("\\\"", "\"", StringComparison.Ordinal)
+            .Replace("\0", @"\", StringComparison.Ordinal);
     }
 
     private static string? Text(ManagementObject mo, string prop) =>

@@ -111,6 +111,12 @@ public partial class MainWindow
         NotebookMeasurementsPanel.Visibility = verdict.Measurements.Count > 0
             ? Visibility.Visible : Visibility.Collapsed;
 
+        // USB/USB-C vale para notebook e PC de mesa: seção sempre
+        // visível, com estado honesto quando a leitura não veio.
+        NotebookUsb.ItemsSource = result.Usb.Lines;
+        NotebookUsbEmpty.Visibility = result.Usb.HasReading
+            ? Visibility.Collapsed : Visibility.Visible;
+
         bool hasStores = _notebookStores.Count > 0 &&
                          identity.Kind != NotebookKind.Desktop;
         NotebookStoresPanel.Visibility = hasStores
@@ -169,7 +175,7 @@ public partial class MainWindow
         }
         string text = NotebookProfile.ShareText(
             _notebook.Identity, _notebook.Specs, _notebookVerdict,
-            CultureInfo.CurrentCulture);
+            CultureInfo.CurrentCulture, _notebook.Usb);
         try
         {
             Clipboard.SetText(text);
@@ -238,3 +244,4 @@ public partial class MainWindow
         encoder.Save(stream);
     }
 }
+

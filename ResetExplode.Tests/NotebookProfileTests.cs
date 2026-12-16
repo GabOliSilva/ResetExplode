@@ -316,4 +316,24 @@ public sealed class NotebookProfileTests
         Assert.DoesNotContain(v.Limits, l => l.Contains("Bateria"));
         Assert.DoesNotContain(v.Limits, l => l.Contains("superfície firme"));
     }
+
+    [Fact]
+    public void ShareText_IncluiSecaoUsbSemIdentificador()
+    {
+        var identity = new NotebookIdentity(
+            NotebookKind.Notebook, "Acer", "Nitro 5 AN515-57");
+        NotebookSpecs specs = Specs();
+        UsbSection usb = UsbConnectors.Build(new UsbRawReading(
+            new[] { "Intel(R) USB 3.1 eXtensible Host Controller" },
+            Array.Empty<UsbHubReading>(),
+            new[] { new UsbDeviceReading("USB Receiver", "USB 3.1") },
+            new[] { "UCM-UCSI ACPI Device" }));
+        string text = NotebookProfile.ShareText(identity, specs,
+            NotebookProfile.Verdict(specs, Evidence(cpuMulti: 9000), Pt),
+            Pt, usb);
+        Assert.Contains("USB e USB-C:", text);
+        Assert.Contains("pelo menos uma porta USB-C", text);
+        Assert.Contains("USB Receiver", text);
+        Assert.DoesNotContain(@"USB\VID", text);
+    }
 }
