@@ -1033,6 +1033,20 @@ public sealed class QualityGuardTests
     }
 
     [Fact]
+    public void DllEBackupAtualizacao_LinkRecusado()
+    {
+        // DLL Corsair destino como link: cópia gravaria no alvo.
+        // Backup de dados da atualização idem, e a reversão não
+        // grava por cima de settings/history link.
+        string raiz = GuardasContencaoTests.RaizPublica();
+        Assert.Contains("EnsureNotLinkFile(TargetPath)",
+            File.ReadAllText(Path.Combine(raiz, "CorsairSdkInstaller.cs")));
+        string troca = File.ReadAllText(Path.Combine(raiz, "AppUpdateSwap.cs"));
+        Assert.Contains("EnsureNotLinkFile(destination)", troca);
+        Assert.Contains("AppSettings.IsLink(destination)", troca);
+    }
+
+    [Fact]
     public void Iluminacao_AssumirEDevolverForaDaUi()
     {
         // Acquire/Release chamavam SDK nativo e socket na janela:
