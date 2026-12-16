@@ -177,9 +177,22 @@ public sealed class BottleneckSession
     public IReadOnlyList<(Limiter Limiter, double Pct)> Distribution()
     {
         var game = DiagnosticSamples;
+        // Empate percentual desempata pela prioridade do Classify
+        // (Vram > Thermal > Gpu > Cpu > Ram > Capped): sem isso o
+        // limitador principal mudava conforme quem apareceu primeiro.
+        static int Priority(Limiter l) => l switch
+        {
+            Limiter.Vram => 0,
+            Limiter.Thermal => 1,
+            Limiter.Gpu => 2,
+            Limiter.Cpu => 3,
+            Limiter.Ram => 4,
+            _ => 5,
+        };
         return game.GroupBy(x => x.Limiter)
                 .Select(g => (g.Key, 100.0 * g.Count() / Math.Max(1, game.Count)))
-                .OrderByDescending(x => x.Item2).ToList();
+                .OrderByDescending(x => x.Item2)
+                .ThenBy(x => Priority(x.Key)).ToList();
     }
 
     public Limiter? Main => DiagnosticCount < MinDiagnosticSamples
