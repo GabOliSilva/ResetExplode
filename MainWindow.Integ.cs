@@ -228,12 +228,31 @@ public partial class MainWindow
     {
         try
         {
-            static List<(string, IReadOnlyList<string>)> FoundIn(string baseDir) =>
-                Directory.Exists(baseDir)
-                    ? Directory.GetDirectories(baseDir, "OpenRGB*")
-                        .Select(sub => (sub, (IReadOnlyList<string>)Directory.GetDirectories(sub)))
-                        .ToList()
-                    : new List<(string, IReadOnlyList<string>)>();
+            // Downloads/Desktop são graváveis: sem teto, dezenas de
+            // milhares de pastas OpenRGB* plantadas (cada uma com as
+            // subpastas materializadas) prenderiam o clique.
+            static List<(string, IReadOnlyList<string>)> FoundIn(string baseDir)
+            {
+                var found = new List<(string, IReadOnlyList<string>)>();
+                if (!Directory.Exists(baseDir)) return found;
+                var candidates = AppInstaller.TakeCapped(
+                    Directory.EnumerateDirectories(baseDir, "OpenRGB*"),
+                    IntegPresentation.MaxOpenRgbScan, out bool truncated);
+                if (truncated)
+                    AppLog.WarnOnce("integracao",
+                        $"Pastas OpenRGB demais em {Path.GetFileName(baseDir)}: só as primeiras {IntegPresentation.MaxOpenRgbScan} foram examinadas.");
+                foreach (string sub in candidates)
+                {
+                    var subDirs = AppInstaller.TakeCapped(
+                        Directory.EnumerateDirectories(sub),
+                        IntegPresentation.MaxOpenRgbScan, out bool subTruncated);
+                    if (subTruncated)
+                        AppLog.WarnOnce("integracao",
+                            $"Subpastas demais numa candidata OpenRGB: só as primeiras {IntegPresentation.MaxOpenRgbScan} foram examinadas.");
+                    found.Add((sub, subDirs));
+                }
+                return found;
+            }
             var dirs = IntegPresentation.OpenRgbCandidateDirs(
                 Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
                 Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),

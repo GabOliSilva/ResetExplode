@@ -158,6 +158,11 @@ internal static class IntegPresentation
     /// Trabalho (com as subpastas de cada uma). A janela enumera o disco
     /// e entrega as subpastas encontradas; duplicatas são preservadas.
     /// </summary>
+    /// <summary>Teto de pastas OpenRGB* examinadas por pasta comum
+    /// (Downloads/Desktop, graváveis pelo usuário) e de subpastas de
+    /// cada candidata; o normal é uma ou poucas.</summary>
+    internal const int MaxOpenRgbScan = 100;
+
     internal static List<string> OpenRgbCandidateDirs(
         string programFiles, string programFilesX86, string localAppData,
         IReadOnlyList<(string Dir, IReadOnlyList<string> SubDirs)> downloads,
