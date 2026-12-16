@@ -146,7 +146,7 @@ public static class DriverManager
                 if (!ShouldInclude(name, cls, maker)) continue;
                 list.Add(new DriverRow
                 {
-                    Device = name, Class = cls, Vendor = maker,
+                    Device = name, Class = ClassName(cls), Vendor = maker,
                     Version = Str(o, "DriverVersion") ?? "—",
                     Date = WmiDate(Str(o, "DriverDate")),
                     Signed = o["IsSigned"] is bool b && b
@@ -169,6 +169,22 @@ public static class DriverManager
         digits = digits[^5..];
         return digits[..3] + "." + digits[3..];
     }
+
+    /// <summary>Classe do dispositivo em português para a tela: o WMI
+    /// entrega DISPLAY/NET/MEDIA em inglês; desconhecida vira "Outros",
+    /// nunca o nome cru do sistema.</summary>
+    internal static string ClassName(string? cls) =>
+        (cls ?? "").Trim().ToUpperInvariant() switch
+        {
+            "DISPLAY" => "Vídeo",
+            "NET" => "Rede",
+            "MEDIA" => "Áudio e mídia",
+            "BLUETOOTH" => "Bluetooth",
+            "HDC" or "SCSIADAPTER" => "Armazenamento",
+            "USB" => "USB",
+            "SYSTEM" => "Sistema",
+            _ => "Outros",
+        };
 
     /// <summary>Regra pura do inventário: classes principais; genéricos Microsoft só vídeo/rede/áudio.</summary>
     internal static bool ShouldInclude(string? name, string? cls, string? maker)
