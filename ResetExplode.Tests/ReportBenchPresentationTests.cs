@@ -89,6 +89,12 @@ public sealed class ReportBenchPresentationTests
                      StartupPresentation.RestoreResult(new List<string>()));
         Assert.Equal("Não restaurados: A; B",
                      StartupPresentation.RestoreResult(new List<string> { "A", "B" }));
+        string um = StartupPresentation.RestoreConfirm(new List<StartupBackup>
+        {
+            new() { Kind = "Run", Name = "Solo", Command = @"C:\Apps\Solo.exe" },
+        });
+        Assert.Contains("Devolver este programa", um);
+        Assert.DoesNotContain("estes 1 programas", um);
     }
 
     [Fact]
