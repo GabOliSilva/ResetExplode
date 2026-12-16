@@ -77,6 +77,13 @@ internal static class AccessibleProgress
         // para outro controle durante a tarefa não é puxado de volta.
         wasFocusedWhenDisabled && nowEnabled && focusLost;
 
+    /// <summary>Índice que recebe o foco após remover o item focado:
+    /// quem ocupou o lugar dele, ou o último se ele era o último;
+    /// -1 sem itens restantes (foco vai para a ação vizinha).</summary>
+    internal static int TerminalFocusIndex(int removedIndex, int remainingCount) =>
+        remainingCount <= 0 ? -1
+        : Math.Clamp(removedIndex, 0, remainingCount - 1);
+
     /// <summary>Texto do anúncio de marco, ex.: "Instalação de aplicativos: 50% concluído."</summary>
     internal static string AnnouncementText(string task, double fraction) =>
         $"{task}: {Milestone(fraction)}% concluído.";

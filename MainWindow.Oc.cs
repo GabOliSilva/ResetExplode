@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -144,11 +144,23 @@ public partial class MainWindow
             && !_powerBusy;
         // SetEnabledKeepingFocus: desabilitar direto o botão focado
         // (último passo ou bloqueio) perdia o foco de teclado.
-        SetEnabledKeepingFocus(BtnPowerStart, hasNext);
-        SetEnabledKeepingFocus(BtnPowerCut, hasNext);
-        SetEnabledKeepingFocus(BtnPowerStable, hasNext);
-        SetEnabledKeepingFocus(BtnPowerInconclusive, hasNext);
-        SetEnabledKeepingFocus(BtnPowerBlocked, hasNext);
+        var powerButtons = new[]
+        {
+            BtnPowerStart, BtnPowerCut, BtnPowerStable,
+            BtnPowerInconclusive, BtnPowerBlocked,
+        };
+        foreach (var button in powerButtons)
+            SetEnabledKeepingFocus(button, hasNext);
+        if (!hasNext && !_powerBusy
+            && powerButtons.Any(b => _focusToRestore.Contains(b)))
+        {
+            // Checklist terminado/bloqueado: os cinco botões ficam
+            // desabilitados de vez e o foco do botão clicado não
+            // tinha destino. Vai para a nota, sempre editável.
+            foreach (var button in powerButtons)
+                _focusToRestore.Remove(button);
+            PowerExperimentNote.Focus();
+        }
     }
 
     private async void BtnPowerStart_Click(object sender, RoutedEventArgs e) => await RecordPowerExperimentAsync(ExperimentOutcome.EmTeste);
