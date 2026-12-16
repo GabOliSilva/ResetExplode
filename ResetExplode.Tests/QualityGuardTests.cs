@@ -654,4 +654,16 @@ public sealed class QualityGuardTests
         Assert.Contains("ManifestsCapped(Directory.EnumerateFiles(dir", texto);
         Assert.Contains("ManifestsCapped(root.GetSubKeyNames()", texto);
     }
+
+    [Fact]
+    public void SdkCorsair_ZipComTetoDeEntradas()
+    {
+        // O zip do SDK tinha teto de download e de DLL, mas não de
+        // número de entradas: milhões de entradas no diretório central
+        // prenderiam a extração materializando todas.
+        string texto = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "CorsairSdkInstaller.cs"));
+        Assert.Contains("MaxZipEntries = 10_000", texto);
+        Assert.Contains("zip.Entries.Count > MaxZipEntries", texto);
+    }
 }
