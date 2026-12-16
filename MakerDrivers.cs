@@ -541,6 +541,11 @@ public static class MakerDrivers
         }
     }
 
+    /// <summary>Teto de subchaves Uninstall examinadas por fonte ao
+    /// procurar a Arduino IDE (o normal é centenas; HKCU é gravável
+    /// sem administrador, como em AppInstaller.InstalledNames).</summary>
+    internal const int MaxIdeScan = 5_000;
+
     public static string? IdeVersion()
     {
         foreach (var (hive, view) in new[] { (RegistryHive.LocalMachine, RegistryView.Registry64), (RegistryHive.CurrentUser, RegistryView.Default),
@@ -550,7 +555,13 @@ public static class MakerDrivers
             {
                 using var baseKey = RegistryKey.OpenBaseKey(hive, view);
                 using var root = baseKey.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall");
-                foreach (var sub in root?.GetSubKeyNames() ?? Array.Empty<string>())
+                if (root == null) continue;
+                var subs = AppInstaller.TakeCapped(root.GetSubKeyNames(),
+                    MaxIdeScan, out bool truncated);
+                if (truncated)
+                    AppLog.WarnOnce("maker",
+                        $"Uninstall com entradas demais numa fonte: só as primeiras {MaxIdeScan} foram examinadas ao procurar a Arduino IDE.");
+                foreach (var sub in subs)
                 {
                     using var k = root!.OpenSubKey(sub);
                     if (k?.GetValue("DisplayName") is string n && n.StartsWith("Arduino IDE", StringComparison.OrdinalIgnoreCase))
