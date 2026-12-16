@@ -224,12 +224,21 @@ internal static class NotebookCollector
         });
 
         var platform = new List<string?>();
-        Query("SELECT Name FROM Win32_PnPEntity WHERE Name LIKE '%UCSI%' " +
+        Query("SELECT Name, ConfigManagerErrorCode FROM Win32_PnPEntity " +
+              "WHERE Name LIKE '%UCSI%' " +
               "OR Name LIKE '%Connector Manager%' " +
               "OR Name LIKE '%Thunderbolt%' " +
               "OR Name LIKE '%Type-C%Controller%' " +
-              "OR Name LIKE '%USB-C%Controller%'",
-            mo => platform.Add(Text(mo, "Name")));
+              "OR Name LIKE '%USB-C%Controller%'", mo =>
+        {
+            if (platform.Count >= 64) return;
+            // 45 = dispositivo não presente: um Thunderbolt/UCSI
+            // fantasma (dock que já foi plugado um dia) não é
+            // evidência de porta USB-C nesta máquina agora.
+            if (SystemInfoCollector.SafeInt(mo["ConfigManagerErrorCode"]) == 45)
+                return;
+            platform.Add(Text(mo, "Name"));
+        });
 
         return UsbConnectors.Build(new UsbRawReading(
             controllerNames, hubs, devices, platform));
