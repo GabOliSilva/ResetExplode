@@ -76,7 +76,7 @@ public partial class MainWindow
 
     private async void BtnDiskBench_Click(object sender, RoutedEventArgs e)
     {
-        var diskDecision = BenchGuardRules.Decide(_gameBenchRunning, BenchRunning, TestRunning);
+        var diskDecision = BenchGuardRules.DecideGameBench(GameBenchOwner.Disk, _gameBenchOwner, BenchRunning || _ocRunning || _netRunning, TestRunning);
         if (diskDecision == BenchStartDecision.CancelOwn) { _gameBenchCts?.Cancel(); AnnounceImmediate("Cancelando o benchmark de disco…"); return; }
         if (diskDecision == BenchStartDecision.Blocked) { DiskStatus.Text = "Termine o outro teste antes."; AnnounceImmediate(DiskStatus.Text); return; }
 

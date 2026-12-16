@@ -1073,7 +1073,7 @@ public partial class MainWindow : Window
 
     private async void BtnBench_Click(object sender, RoutedEventArgs e)
     {
-        var benchDecision = BenchGuardRules.Decide(BenchRunning, _gameBenchRunning, TestRunning);
+        var benchDecision = BenchGuardRules.Decide(BenchRunning, _gameBenchRunning || _ocRunning || _netRunning, TestRunning);
         if (benchDecision == BenchStartDecision.CancelOwn) { _benchCts!.Cancel(); AnnounceImmediate("Cancelando o benchmark de CPU…"); return; }
         if (benchDecision == BenchStartDecision.Blocked) { BenchHint.Text = "Pare o outro teste antes de rodar o benchmark."; AnnounceImmediate(BenchHint.Text); return; }
 
@@ -1577,6 +1577,7 @@ public partial class MainWindow : Window
 
     public sealed record MemRow(string Label, string Value, string Hint);
     private bool _gameBenchRunning;
+    private GameBenchOwner _gameBenchOwner;
     private GpuGameBench? _gpuBench;
     private bool _gpuBenchActive;
     private CancellationTokenSource? _gameBenchCts;
@@ -1742,6 +1743,16 @@ public partial class MainWindow : Window
     private void SetGameBenchRunning(Button btn, bool running)
     {
         _gameBenchRunning = running;
+        _gameBenchOwner = running ? btn.Name switch
+        {
+            "BtnGpuBench" => GameBenchOwner.Gpu,
+            "BtnRtBench" => GameBenchOwner.Rt,
+            "BtnSimBench" => GameBenchOwner.Sim,
+            "BtnMemBench" => GameBenchOwner.Mem,
+            "BtnDiskBench" => GameBenchOwner.Disk,
+            "BtnDiskScan" => GameBenchOwner.DiskScan,
+            _ => GameBenchOwner.None,
+        } : GameBenchOwner.None;
         (string startContent, string startName, string stopName) = btn.Name switch
         {
             "BtnGpuBench" => ("INICIAR", "INICIAR benchmark de GPU", "CANCELAR benchmark de GPU"),
@@ -1761,7 +1772,7 @@ public partial class MainWindow : Window
 
     private async void BtnGpuBench_Click(object sender, RoutedEventArgs e)
     {
-        var gbDecision = BenchGuardRules.Decide(_gameBenchRunning, BenchRunning, TestRunning);
+        var gbDecision = BenchGuardRules.DecideGameBench(GameBenchOwner.Gpu, _gameBenchOwner, BenchRunning || _ocRunning || _netRunning, TestRunning);
         if (gbDecision == BenchStartDecision.CancelOwn) { _gpuBench?.Cancel(); AnnounceImmediate("Cancelando o benchmark de GPU…"); return; }
         if (gbDecision == BenchStartDecision.Blocked) { GbStatus.Text = "Termine o outro teste antes."; AnnounceImmediate(GbStatus.Text); return; }
 
@@ -1831,7 +1842,7 @@ public partial class MainWindow : Window
 
     private async void BtnSimBench_Click(object sender, RoutedEventArgs e)
     {
-        var simDecision = BenchGuardRules.Decide(_gameBenchRunning, BenchRunning, TestRunning);
+        var simDecision = BenchGuardRules.DecideGameBench(GameBenchOwner.Sim, _gameBenchOwner, BenchRunning || _ocRunning || _netRunning, TestRunning);
         if (simDecision == BenchStartDecision.CancelOwn) { _gameBenchCts?.Cancel(); AnnounceImmediate("Cancelando o simulação de jogo…"); return; }
         if (simDecision == BenchStartDecision.Blocked) { SimStatus.Text = "Termine o outro teste antes."; AnnounceImmediate(SimStatus.Text); return; }
 
@@ -1917,7 +1928,7 @@ public partial class MainWindow : Window
 
     private async void BtnMemBench_Click(object sender, RoutedEventArgs e)
     {
-        var memDecision = BenchGuardRules.Decide(_gameBenchRunning, BenchRunning, TestRunning);
+        var memDecision = BenchGuardRules.DecideGameBench(GameBenchOwner.Mem, _gameBenchOwner, BenchRunning || _ocRunning || _netRunning, TestRunning);
         if (memDecision == BenchStartDecision.CancelOwn) { _gameBenchCts?.Cancel(); AnnounceImmediate("Cancelando o benchmark de memória…"); return; }
         if (memDecision == BenchStartDecision.Blocked) { MemStatus.Text = "Termine o outro teste antes."; AnnounceImmediate(MemStatus.Text); return; }
 

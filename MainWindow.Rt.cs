@@ -17,7 +17,7 @@ public partial class MainWindow
 
     private async void BtnRtBench_Click(object sender, RoutedEventArgs e)
     {
-        var rtDecision = BenchGuardRules.Decide(_gameBenchRunning, BenchRunning, TestRunning);
+        var rtDecision = BenchGuardRules.DecideGameBench(GameBenchOwner.Rt, _gameBenchOwner, BenchRunning || _ocRunning || _netRunning, TestRunning);
         if (rtDecision == BenchStartDecision.CancelOwn) { _rtBench?.Cancel(); AnnounceImmediate("Cancelando o benchmark de ray tracing…"); return; }
         if (rtDecision == BenchStartDecision.Blocked) { RtStatus.Text = "Termine o outro teste antes."; AnnounceImmediate(RtStatus.Text); return; }
 

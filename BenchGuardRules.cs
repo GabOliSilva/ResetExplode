@@ -8,6 +8,18 @@ internal enum BenchStartDecision
     Blocked,
 }
 
+/// <summary>Dono atual do canal compartilhado de benchmarks de jogo/disco.</summary>
+internal enum GameBenchOwner
+{
+    None,
+    Gpu,
+    Rt,
+    Sim,
+    Mem,
+    Disk,
+    DiskScan,
+}
+
 /// <summary>
 /// Exclusão mútua dos testes pesados: um benchmark/stress por vez, para a
 /// medição não ser contaminada. Sem UI: a janela informa o estado e age.
@@ -22,6 +34,20 @@ internal static class BenchGuardRules
         bool ownRunning, bool otherBenchRunning, bool stressRunning) =>
         ownRunning ? BenchStartDecision.CancelOwn
         : otherBenchRunning || stressRunning ? BenchStartDecision.Blocked
+        : BenchStartDecision.Start;
+
+    /// <summary>
+    /// Benchmarks de jogo/disco compartilham um canal só: clicar no dono
+    /// cancela o dono; clicar em outro com o canal ocupado bloqueia — nunca
+    /// cancela o teste alheio anunciando o próprio nome.
+    /// </summary>
+    internal static BenchStartDecision DecideGameBench(
+        GameBenchOwner self, GameBenchOwner current,
+        bool otherHeavyRunning, bool stressRunning) =>
+        current != GameBenchOwner.None && current == self
+            ? BenchStartDecision.CancelOwn
+        : current != GameBenchOwner.None || otherHeavyRunning || stressRunning
+            ? BenchStartDecision.Blocked
         : BenchStartDecision.Start;
 
     /// <summary>

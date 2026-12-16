@@ -42,6 +42,35 @@ public sealed class BenchGuardRulesTests
             trecho);
     }
 
+    [Theory]
+    [InlineData(0, 0, false, false, 0)] // ninguém rodando: começa
+    [InlineData(1, 1, false, false, 1)] // dono clica: cancela o próprio
+    [InlineData(6, 3, false, false, 2)] // outro dono: bloqueia, não cancela alheio
+    [InlineData(3, 6, false, false, 2)]
+    [InlineData(1, 0, true, false, 2)]  // OC/rede/CPU rodando: bloqueia
+    [InlineData(1, 0, false, true, 2)]  // stress rodando: bloqueia
+    [InlineData(2, 2, true, true, 1)]   // dono sempre cancela o próprio
+    public void DecideGameBench_DonoExplicito(int self, int current,
+        bool otherHeavy, bool stress, int expected) =>
+        Assert.Equal(expected, (int)BenchGuardRules.DecideGameBench(
+            (GameBenchOwner)self, (GameBenchOwner)current, otherHeavy, stress));
+
+    [Fact]
+    public void Janela_NenhumCallsitePassaGameBenchRunningCruComoProprio()
+    {
+        string raiz = GuardasContencaoTests.RaizPublica();
+        foreach (string arquivo in Directory.GetFiles(raiz, "MainWindow*.cs"))
+        {
+            string texto = File.ReadAllText(arquivo);
+            Assert.DoesNotContain(
+                "BenchGuardRules.Decide(_gameBenchRunning", texto);
+        }
+        string oc = File.ReadAllText(Path.Combine(raiz, "MainWindow.Oc.cs"));
+        Assert.Contains("AnyBenchRunning || _netRunning", oc);
+        string net = File.ReadAllText(Path.Combine(raiz, "MainWindow.Net.cs"));
+        Assert.Contains("AnyBenchRunning || _ocRunning", net);
+    }
+
     [Fact]
     public void IsBlocked_SoComTesteRodando()
     {

@@ -423,7 +423,7 @@ public partial class MainWindow
 
     private async void BtnOcCheck_Click(object sender, RoutedEventArgs e)
     {
-        var ocDecision = BenchGuardRules.Decide(_ocRunning, AnyBenchRunning, TestRunning);
+        var ocDecision = BenchGuardRules.Decide(_ocRunning, AnyBenchRunning || _netRunning, TestRunning);
         if (ocDecision == BenchStartDecision.CancelOwn)
         {
             _ocCts?.Cancel();
