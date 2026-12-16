@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -90,5 +90,23 @@ public sealed class ReportBenchPresentationTests
         Assert.Equal("Não restaurados: A; B",
                      StartupPresentation.RestoreResult(new List<string> { "A", "B" }));
     }
-}
 
+    [Fact]
+    public void Inicializacao_FocoVoltaParaMesmaEntradaOuPosicao()
+    {
+        var keys = new[] { "a", "b", "c" };
+        Assert.Equal(1, StartupPresentation.FocusIndex(keys, "b", -1));
+        // Removida: quem deslizou para a posição recebe o foco.
+        Assert.Equal(1, StartupPresentation.FocusIndex(keys, "sumiu", 1));
+        // Última removida: foco na nova última, sem sair da lista.
+        Assert.Equal(2, StartupPresentation.FocusIndex(keys, null, 9));
+        Assert.Equal(-1, StartupPresentation.FocusIndex(keys, null, -1));
+        Assert.Equal(-1, StartupPresentation.FocusIndex(
+            Array.Empty<string>(), "a", 0));
+        Assert.Equal(-1, StartupPresentation.FocusIndex(null, "a", 0));
+        // Chave distingue mesma nome em fontes/comandos diferentes.
+        Assert.NotEqual(
+            StartupPresentation.EntryKey("App", "Registro", "a.exe"),
+            StartupPresentation.EntryKey("App", "Pasta", "a.exe"));
+    }
+}

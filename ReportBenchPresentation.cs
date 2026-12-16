@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 
 namespace ResetExplode;
 
@@ -62,6 +62,28 @@ internal static class StartupPresentation
     /// <summary>Nome acessível do restaurar removidos, com a contagem que o rótulo mostra.</summary>
     internal static string RestoreAccessibleName(int removed) =>
         removed > 0 ? $"RESTAURAR REMOVIDOS da inicialização ({removed})" : "RESTAURAR REMOVIDOS da inicialização";
+
+    /// <summary>
+    /// Índice que recebe o foco depois de reconstruir a lista: a mesma
+    /// entrada (pela chave) quando ela continua lá; senão a posição
+    /// antiga limitada à lista nova (quem deslizou para o lugar do
+    /// removido); -1 quando não há para onde ir.
+    /// </summary>
+    internal static int FocusIndex(
+        IReadOnlyList<string>? keys, string? key, int fallbackIndex)
+    {
+        if (keys == null || keys.Count == 0) return -1;
+        if (!string.IsNullOrEmpty(key))
+            for (int i = 0; i < keys.Count; i++)
+                if (string.Equals(keys[i], key, StringComparison.Ordinal))
+                    return i;
+        return fallbackIndex < 0 ? -1
+            : Math.Min(fallbackIndex, keys.Count - 1);
+    }
+
+    /// <summary>Chave estável de uma entrada para reencontrar o foco.</summary>
+    internal static string EntryKey(string? name, string? source, string? command) =>
+        $"{name}\u001f{source}\u001f{command}";
 
     /// <summary>Resultado de ativar/desativar um programa.</summary>
     internal static string ToggleResult(string name, bool turnOn) =>
