@@ -12,7 +12,12 @@ public static class BottleneckAnalyzer
     /// <summary>Lê os sensores atuais (LibreHardwareMonitor + NVML) da GPU principal e da CPU.</summary>
     public static LoadSample Sample(SensorMonitor m, GpuInfo? gpu, FrameStats? frames)
     {
-        var rows = m.Rows;
+        // Leitura congelada não classifica: hardware que parou de
+        // atualizar mantém o último valor nas linhas, e o veredito
+        // saía de uma leitura morta ("GPU no limite" por minutos).
+        // Só linhas frescas entram; NVML ao vivo continua valendo.
+        long now = System.Diagnostics.Stopwatch.GetTimestamp();
+        var rows = m.Rows.Where(r => r.IsFresh(now)).ToList();
         float? gpuLoad = null, gpuTemp = null;
         double? vramPct = null;
         bool thermal = false;
