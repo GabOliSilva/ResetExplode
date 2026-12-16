@@ -1,7 +1,15 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.66** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.67** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Correções de leitura**
+- Evidência de USB-C não conta mais dispositivo fantasma (dock que
+  já foi plugado um dia) e os vereditos de bateria e disco seguem o
+  número exibido na tela (50% não vem mais com veredito de faixa
+  abaixo de 50).
+- Retry da troca da atualização com teto e espera honesta, e o
+  watchdog do stress arma antes das cargas.
 
 **Meu notebook**
 - Polimento da página: capacidade só com teste pertinente feito
