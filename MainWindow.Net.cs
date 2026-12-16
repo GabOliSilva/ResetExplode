@@ -44,7 +44,7 @@ public partial class MainWindow
 
     private async void BtnNetTest_Click(object sender, RoutedEventArgs e)
     {
-        var netDecision = BenchGuardRules.Decide(_netRunning, AnyBenchRunning, TestRunning);
+        var netDecision = BenchGuardRules.Decide(_netRunning, AnyBenchRunning || _ocRunning, TestRunning);
         if (netDecision == BenchStartDecision.CancelOwn) { _netCts?.Cancel(); AnnounceImmediate("Cancelando o teste de rede…"); return; }
         if (netDecision == BenchStartDecision.Blocked) { NetStatus.Text = "Termine o outro teste antes."; AnnounceImmediate(NetStatus.Text); return; }
 
