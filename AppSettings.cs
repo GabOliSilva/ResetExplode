@@ -142,6 +142,46 @@ public sealed class AppSettings
 
     // RESET OTIMIZA: valores originais dos ajustes do Windows antes da primeira alteração ("<ausente>" = não existia)
     public Dictionary<string, string?> TweakBackup { get; set; } = new();
+
+    // O backup é mutado em thread de fundo (aplicar/restaurar ajuste,
+    // com powercfg) enquanto Save serializa na UI: sem trava, a
+    // serialização enumerava o dicionário em mutação e derrubava o
+    // salvamento. Toda leitura/escrita do backup passa por estes
+    // métodos, com trava curta (nunca durante powercfg/registro);
+    // a serialização trava o mesmo gate.
+    private readonly object _tweakBackupGate = new();
+
+    internal int TweakBackupCount
+    {
+        get { lock (_tweakBackupGate) return TweakBackup.Count; }
+    }
+
+    internal bool HasTweakBackup(string key)
+    {
+        lock (_tweakBackupGate) return TweakBackup.ContainsKey(key);
+    }
+
+    internal string? GetTweakBackup(string key)
+    {
+        lock (_tweakBackupGate) return TweakBackup.GetValueOrDefault(key);
+    }
+
+    internal void SetTweakBackup(string key, string? value)
+    {
+        lock (_tweakBackupGate) TweakBackup[key] = value;
+    }
+
+    internal void ClearTweakBackup()
+    {
+        lock (_tweakBackupGate) TweakBackup.Clear();
+    }
+
+    /// <summary>Serializa com o gate do backup travado (Save e testes).</summary>
+    internal string SerializeForSave()
+    {
+        lock (_tweakBackupGate)
+            return JsonSerializer.Serialize(this, JsonOptions.Indented);
+    }
     /// <summary>ComDB original (reservas de números COM) antes da primeira "liberação".</summary>
     public byte[]? ComDbBackup { get; set; }
     /// <summary>Programas de inicialização removidos, para "Restaurar removidos".</summary>
@@ -426,7 +466,7 @@ public sealed class AppSettings
         EnsureFolder();
         EnsureNotLinkFile(FilePath);
         EnsureNotLinkFile(FilePath + ".bak");
-        string json = JsonSerializer.Serialize(this, JsonOptions.Indented);
+        string json = SerializeForSave();
         string temp = FilePath + ".tmp-" + Guid.NewGuid().ToString("N");
         try
         {

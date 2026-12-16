@@ -338,4 +338,26 @@ public sealed class AppSettingsTests
             if (Directory.Exists(alvo)) Directory.Delete(alvo, true);
         }
     }
+
+    [Fact]
+    public void TweakBackup_MutacaoEmFundoNaoDerrubaSerializacao()
+    {
+        // Aplicar/restaurar ajuste muta o backup em thread de fundo
+        // enquanto Save serializa na UI: sem trava, a serialização
+        // enumerava o dicionário em mutação e lançava
+        // InvalidOperationException ("Collection was modified").
+        var settings = new AppSettings();
+        Parallel.For(0, 200, i =>
+        {
+            settings.SetTweakBackup("chave" + i, i.ToString(
+                System.Globalization.CultureInfo.InvariantCulture));
+            string json = settings.SerializeForSave();
+            Assert.Contains("TweakBackup", json, StringComparison.Ordinal);
+            Assert.True(settings.HasTweakBackup("chave" + i));
+        });
+        Assert.Equal(200, settings.TweakBackupCount);
+        settings.ClearTweakBackup();
+        Assert.Equal(0, settings.TweakBackupCount);
+        Assert.Null(settings.GetTweakBackup("chave0"));
+    }
 }

@@ -57,7 +57,7 @@ public static class WindowsTweaks
             Read = () => ActiveScheme()?.Equals(HighPerformance, StringComparison.OrdinalIgnoreCase),
             Write = (on, s) =>
             {
-                if (!s.TweakBackup.ContainsKey("power"))
+                if (!s.HasTweakBackup("power"))
                 {
                     // Backup nulo faria a restauração descartar o plano
                     // original declarando sucesso: sem leitura, não mexe.
@@ -65,7 +65,7 @@ public static class WindowsTweaks
                     if (atual == null)
                         throw new InvalidOperationException(
                             "Não consegui ler o plano de energia atual; nada foi alterado.");
-                    s.TweakBackup["power"] = atual;
+                    s.SetTweakBackup("power", atual);
                 }
                 if (on)
                 {
@@ -74,16 +74,16 @@ public static class WindowsTweaks
                         PowerCfg($"-duplicatescheme {HighPerformance} {HighPerformance}");
                     PowerCfg($"/setactive {HighPerformance}");
                 }
-                else if (s.TweakBackup["power"] is string prev && Guid.TryParse(prev, out Guid prevGuid) &&
+                else if (s.GetTweakBackup("power") is string prev && Guid.TryParse(prev, out Guid prevGuid) &&
                          !prev.Equals(HighPerformance, StringComparison.OrdinalIgnoreCase))
                     PowerCfg($"/setactive {prevGuid}");
                 else PowerCfg("/setactive 381b4222-f694-41f0-9685-ff5bb260df2e"); // Equilibrado
             },
             Restore = s =>
             {
-                if (s.TweakBackup.GetValueOrDefault("power") is string prev && Guid.TryParse(prev, out Guid guid))
+                if (s.GetTweakBackup("power") is string prev && Guid.TryParse(prev, out Guid guid))
                     PowerCfg($"/setactive {guid}");
-                else if (s.TweakBackup.ContainsKey("power"))
+                else if (s.HasTweakBackup("power"))
                     // Não declarar restaurado nem apagar o backup: o
                     // plano original guardado não pôde ser reaplicado.
                     throw new InvalidOperationException(
@@ -125,10 +125,10 @@ public static class WindowsTweaks
             Read = () => DxSettings().GetValueOrDefault("SwapEffectUpgradeEnable") == "1",
             Write = (on, s) =>
             {
-                if (!s.TweakBackup.ContainsKey("windowed"))
+                if (!s.HasTweakBackup("windowed"))
                 {
                     using var dxKey = Registry.CurrentUser.OpenSubKey(DxPath);
-                    s.TweakBackup["windowed"] = dxKey?.GetValue("DirectXUserGlobalSettings") as string ?? "<ausente>";
+                    s.SetTweakBackup("windowed", dxKey?.GetValue("DirectXUserGlobalSettings") as string ?? "<ausente>");
                 }
                 var d = DxSettings();
                 d["SwapEffectUpgradeEnable"] = on ? "1" : "0";
@@ -137,7 +137,7 @@ public static class WindowsTweaks
             },
             Restore = s =>
             {
-                if (s.TweakBackup.GetValueOrDefault("windowed") is not string prev) return;
+                if (s.GetTweakBackup("windowed") is not string prev) return;
                 using var k = Registry.CurrentUser.CreateSubKey(DxPath);
                 if (prev == "<ausente>") k.DeleteValue("DirectXUserGlobalSettings", false);
                 else k.SetValue("DirectXUserGlobalSettings", prev);
@@ -152,15 +152,15 @@ public static class WindowsTweaks
             Write = (on, s) =>
             {
                 foreach (var n in MouseNames)
-                    if (!s.TweakBackup.ContainsKey($"mouse.{n}")) s.TweakBackup[$"mouse.{n}"] = ReadString(Registry.CurrentUser, @"Control Panel\Mouse", n);
+                    if (!s.HasTweakBackup($"mouse.{n}")) s.SetTweakBackup($"mouse.{n}", ReadString(Registry.CurrentUser, @"Control Panel\Mouse", n));
                 var v = on ? MouseOff : MouseOn;
                 ApplyMouse(v);
             },
             Restore = s =>
             {
-                if (!s.TweakBackup.ContainsKey("mouse.MouseSpeed")) return;
+                if (!s.HasTweakBackup("mouse.MouseSpeed")) return;
                 ApplyMouse(MouseNames
-                    .Select(n => s.TweakBackup.GetValueOrDefault($"mouse.{n}") ?? "0").ToArray());
+                    .Select(n => s.GetTweakBackup($"mouse.{n}") ?? "0").ToArray());
             },
         },
     };
@@ -173,7 +173,7 @@ public static class WindowsTweaks
 
     /// <summary>Restaurar só exige elevação se algum ajuste administrativo foi de fato alterado.</summary>
     public static bool RestoreNeedsAdmin(IEnumerable<Tweak> tweaks, AppSettings s) =>
-        tweaks.Any(t => t.NeedsAdmin && s.TweakBackup.ContainsKey(t.Id));
+        tweaks.Any(t => t.NeedsAdmin && s.HasTweakBackup(t.Id));
 
     public static RestoreResult RestoreAll(IEnumerable<Tweak> tweaks, AppSettings s, Action<AppSettings>? save = null)
     {
@@ -192,7 +192,7 @@ public static class WindowsTweaks
             }
         }
         if (failed.Count == 0)
-            s.TweakBackup.Clear();
+            s.ClearTweakBackup();
         // Em falha parcial o backup inteiro é preservado: apagar só parte dele
         // exigiria mapear cada chave ao tweak e poderia perder o valor original.
         (save ?? (settings => settings.Save()))(s);
@@ -224,15 +224,15 @@ public static class WindowsTweaks
 
     private static void SetDword(AppSettings s, string backupKey, RegistryKey hive, string path, string name, int value)
     {
-        if (!s.TweakBackup.ContainsKey(backupKey))
-            s.TweakBackup[backupKey] = ReadDword(hive, path, name)?.ToString(CultureInfo.InvariantCulture) ?? "<ausente>";
+        if (!s.HasTweakBackup(backupKey))
+            s.SetTweakBackup(backupKey, ReadDword(hive, path, name)?.ToString(CultureInfo.InvariantCulture) ?? "<ausente>");
         using var k = hive.CreateSubKey(path);
         k.SetValue(name, value, RegistryValueKind.DWord);
     }
 
     private static void RestoreDword(AppSettings s, string backupKey, RegistryKey hive, string path, string name)
     {
-        if (s.TweakBackup.GetValueOrDefault(backupKey) is not string prev) return;
+        if (s.GetTweakBackup(backupKey) is not string prev) return;
         using var k = hive.CreateSubKey(path);
         if (prev == "<ausente>") k.DeleteValue(name, false);
         else if (int.TryParse(prev, NumberStyles.Integer, CultureInfo.InvariantCulture, out int dword))
