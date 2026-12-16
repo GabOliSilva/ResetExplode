@@ -2827,9 +2827,9 @@
                                 <WrapPanel>
                                     <Button x:Name="BtnMakerIde" Style="{StaticResource OutlineButton}" Content="INSTALAR / ATUALIZAR A IDE"
                                             Padding="18,9" Margin="0,0,10,8" Click="BtnMakerIde_Click"/>
-                                    <Button Style="{StaticResource OutlineButton}" Content="FECHAR PROGRAMAS QUE PRENDEM A PORTA"
+                                    <Button x:Name="BtnMakerHolders" Style="{StaticResource OutlineButton}" Content="FECHAR PROGRAMAS QUE PRENDEM A PORTA"
                                             Padding="18,9" Margin="0,0,10,8" Click="BtnMakerHolders_Click"/>
-                                    <Button Style="{StaticResource OutlineButton}" Content="LIMPAR CACHE DA IDE"
+                                    <Button x:Name="BtnMakerCache" Style="{StaticResource OutlineButton}" Content="LIMPAR CACHE DA IDE"
                                             Padding="18,9" Margin="0,0,10,8" Click="BtnMakerCache_Click"/>
                                 </WrapPanel>
                                 <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap">
