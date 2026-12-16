@@ -108,4 +108,14 @@ public sealed class StartupManagerTests
             StartupManager.TakeCapped(ExplodeAlem(), 2, out bool truncado));
         Assert.True(truncado);
     }
+
+    [Fact]
+    public void CommandText_SoTextoVale()
+    {
+        Assert.Equal("C:\\app.exe", StartupManager.CommandText("C:\\app.exe"));
+        Assert.Null(StartupManager.CommandText(new[] { "a", "b" }));
+        Assert.Null(StartupManager.CommandText(new byte[] { 1, 2 }));
+        Assert.Null(StartupManager.CommandText(42));
+        Assert.Null(StartupManager.CommandText(null));
+    }
 }
