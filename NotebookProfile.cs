@@ -37,9 +37,12 @@ public sealed record NotebookIdentity(
             if (Model.Equals(maker, StringComparison.OrdinalIgnoreCase) ||
                 Model.Equals(Maker, StringComparison.OrdinalIgnoreCase))
                 return null; // modelo igual ao fabricante não identifica nada
+            string firstWord = maker.Split(' ')[0];
             bool modelHasMaker =
                 Model.StartsWith(maker + " ", StringComparison.OrdinalIgnoreCase) ||
                 Model.StartsWith(maker + "-", StringComparison.OrdinalIgnoreCase) ||
+                Model.StartsWith(firstWord + " ", StringComparison.OrdinalIgnoreCase) ||
+                Model.StartsWith(firstWord + "-", StringComparison.OrdinalIgnoreCase) ||
                 (Maker != null &&
                  Model.StartsWith(Maker, StringComparison.OrdinalIgnoreCase));
             return modelHasMaker ? Model : maker + " " + Model;
@@ -116,6 +119,9 @@ internal static class NotebookProfile
         "product name", "not applicable", "not available",
         "not specified", "unspecified", "unknown", "invalid",
         "none", "o.e.m.", "oem", "n/a", "na", "notebook", "laptop",
+        "oem notebook", "unknown model", "unknown notebook",
+        "generic notebook", "not defined", "undefined", "tbd",
+        "to be determined",
         "computer", "desktop", "0123456789", "123456789",
         "00000000", "xxxxxxxx", "—", "-",
     };
@@ -137,17 +143,28 @@ internal static class NotebookProfile
         string[] suffixes =
         {
             " COMPUTER INC.", " COMPUTER INC", " ELECTRONICS CO., LTD.",
-            " ELECTRONICS", " TECHNOLOGY", " CORPORATION", " CORP.",
-            " CORP", " INC.", " INC", " CO., LTD.", " CO., LTD",
-            " LTD.", " LTD", " LLC", " GMBH", " S.A.", " S.A",
-            " INCORPORATED",
+            " ELECTRONICS", " TECHNOLOGY", " TECNOLOGIA", " TECHNOLOGIES",
+            " CORPORATION", " CORP.", " CORP", " INC.", " INC",
+            " CO., LTD.", " CO., LTD", " LTD.", " LTD", " LLC", " GMBH",
+            " S.A.", " S.A", " INCORPORATED", " INDUSTRIAL",
         };
-        foreach (string suffix in suffixes)
-            if (upper.EndsWith(suffix, StringComparison.Ordinal))
-            {
-                clean = clean[..^suffix.Length].Trim().TrimEnd(',');
-                break;
-            }
+        // Razão social empilha sufixos ("Positivo Tecnologia S.A.",
+        // "LG Electronics Inc.", "Gigabyte Technology Co., Ltd."):
+        // remover um só deixava a marca duplicada no nome de exibição.
+        bool removed = true;
+        while (removed)
+        {
+            removed = false;
+            upper = clean.ToUpperInvariant();
+            foreach (string suffix in suffixes)
+                if (upper.EndsWith(suffix, StringComparison.Ordinal) &&
+                    clean.Length > suffix.Length + 1)
+                {
+                    clean = clean[..^suffix.Length].Trim().TrimEnd(',');
+                    removed = true;
+                    break;
+                }
+        }
         return clean.Length >= 2 ? clean : null;
     }
 
@@ -162,6 +179,12 @@ internal static class NotebookProfile
         foreach (string exact in PlaceholderExact)
             if (clean.Equals(exact, StringComparison.OrdinalIgnoreCase))
                 return null;
+        // Versão pura ("1.0", "2.3.1") é versão de BIOS, não modelo:
+        // sem isso, Version virava "Acer 1.0" com busca em loja.
+        if (Regex.IsMatch(clean, @"^\d+(\.\d+)+$")) return null;
+        // Repetição de um caractere só ("XXXX", "0000") é placeholder.
+        if (clean.Length >= 3 && clean.All(c => c == clean[0]))
+            return null;
         return clean.Length >= 2 ? clean : null;
     }
 
