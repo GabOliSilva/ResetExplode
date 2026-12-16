@@ -19,6 +19,9 @@ public static class CorsairSdkInstaller
     internal const long MaxDownloadBytes = 200L * 1024 * 1024;
     internal const long MaxDllBytes = 100L * 1024 * 1024;
 
+    /// <summary>Teto de entradas do zip: o pacote real tem poucas centenas.</summary>
+    internal const int MaxZipEntries = 10_000;
+
     /// <summary>
     /// Só o repositório oficial: asset de release em github.com/CorsairOfficial/cue-sdk
     /// ou zipball da API para o mesmo repositório. Outro dono/repo é recusado.
@@ -189,9 +192,15 @@ public static class CorsairSdkInstaller
             ? $"Baixando {name}… {done / 1_048_576.0:0.0} de {total / 1_048_576.0:0.0} MB"
             : $"Baixando {name}… {done / 1_048_576.0:0.0} MB";
 
-    private static string? ExtractDll(string zipPath, string tmpDir)
+    internal static string? ExtractDll(string zipPath, string tmpDir)
     {
         using var zip = ZipFile.OpenRead(zipPath);
+        // Teto de entradas ANTES de varrer nomes: um zip dentro do teto
+        // de download pode trazer milhões de entradas no diretório
+        // central e prender a extração materializando todas. Pacote
+        // assim não é o SDK: falha fechado e o chamador tenta o próximo.
+        if (zip.Entries.Count > MaxZipEntries)
+            throw new InvalidDataException("Pacote do SDK com entradas demais.");
         string? chosen = SelectDllEntry(zip.Entries.Select(e => e.FullName));
         var entry = chosen == null ? null : zip.Entries.First(e => e.FullName == chosen);
         if (entry == null) return null;
