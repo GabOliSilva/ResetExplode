@@ -63,6 +63,25 @@ public sealed class StressWatchdogTests
     }
 
     [Fact]
+    public void Check_RearmeDuranteAbort_NaoGravaNaSessaoNova()
+    {
+        // Sessão nova armada durante o disparo da antiga (janela voltou
+        // e um novo stress começou): o disparo velho não pode marcar a
+        // nova como disparada nem deixar motivo pendente para ela.
+        using var watchdog = new StressWatchdog();
+        int abortsNovos = 0;
+        watchdog.Arm(() => watchdog.Arm(() => abortsNovos++));
+        watchdog.Check(Stopwatch.GetTimestamp() + Sec(11));
+        Assert.False(watchdog.Fired);
+        Assert.Null(watchdog.TakePendingReason());
+        // E a sessão nova ainda dispara por conta própria se travar.
+        watchdog.Check(Stopwatch.GetTimestamp() + Sec(11));
+        Assert.Equal(1, abortsNovos);
+        Assert.True(watchdog.Fired);
+        Assert.Equal(StressWatchdog.AbortReason, watchdog.TakePendingReason());
+    }
+
+    [Fact]
     public void SignalStop_SemRodarEIdempotente()
     {
         using var stress = new StressTester();
