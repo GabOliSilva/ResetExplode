@@ -373,10 +373,37 @@ public static class DriverManager
         return ("", "");
     }
 
-    /// <summary>Texto do resultado do Windows Update (2/3 = sucesso).</summary>
+    /// <summary>Resultado da instalação pelo Windows Update: só o
+    /// código 2 é sucesso total e autoriza descartar a lista.</summary>
+    internal sealed record WuInstallResult(string Text, bool FullySucceeded);
+
+    /// <summary>
+    /// Texto do resultado do Windows Update (OperationResultCode):
+    /// 2 sucesso, 3 sucesso COM ERROS (não é "concluída"), 4 falha,
+    /// 5 abortado. Tratar 3 como sucesso total escondia driver que
+    /// não instalou.
+    /// </summary>
     internal static string FormatWuResult(int code, bool reboot) =>
-        (code is 2 or 3 ? "Instalação concluída." : $"Instalação terminou com código {code}.")
-        + (reboot ? " Reinicie o PC para finalizar." : "");
+        (code switch
+        {
+            2 => "Instalação concluída.",
+            3 => "Instalação concluída com erros: parte dos drivers pode não ter sido instalada.",
+            4 => "A instalação falhou (código 4 do Windows Update).",
+            5 => "A instalação foi abortada pelo Windows Update (código 5).",
+            _ => $"Instalação terminou com código {code} do Windows Update.",
+        }) + (reboot && code is 2 or 3 ? " Reinicie o PC para finalizar." : "");
+
+    /// <summary>Download do Windows Update só segue para instalar com
+    /// código 2; parcial/falho/abortado para aqui, sem instalar
+    /// subconjunto em silêncio.</summary>
+    internal static string? WuDownloadFailure(int code) => code switch
+    {
+        2 => null,
+        3 => "O download dos drivers terminou com erros (código 3 do Windows Update); nada foi instalado.",
+        4 => "O download dos drivers falhou (código 4 do Windows Update); nada foi instalado.",
+        5 => "O download dos drivers foi abortado pelo Windows Update (código 5); nada foi instalado.",
+        _ => $"O download dos drivers terminou com código {code} do Windows Update; nada foi instalado.",
+    };
 
     /// <summary>
     /// AMD não tem API de versão: abre a página oficial do modelo (a URL segue um padrão) e procura o link direto do instalador.
@@ -688,11 +715,11 @@ public static class DriverManager
         }
     }, ct);
 
-    public static Task<string> InstallWindowsUpdateAsync(
+    public static Task<WuInstallResult> InstallWindowsUpdateAsync(
         List<WuDriver> items, Action<string, double> progress, CancellationToken ct) => Task.Run(() =>
     {
         ct.ThrowIfCancellationRequested();
-        dynamic? session = null, coll = null, dl = null, inst = null, res = null;
+        dynamic? session = null, coll = null, dl = null, dlRes = null, inst = null, res = null;
         try
         {
             session = NewCom("Microsoft.Update.Session");
@@ -709,7 +736,9 @@ public static class DriverManager
             progress("Baixando drivers do Windows Update…", 0.4);
             dl = session.CreateUpdateDownloader();
             dl.Updates = coll;
-            dl.Download();
+            dlRes = dl.Download();
+            if (WuDownloadFailure((int)dlRes.ResultCode) is { } downloadFailure)
+                return new WuInstallResult(downloadFailure, FullySucceeded: false);
             // Ponto principal: cancelar/fechar durante o download não
             // instala nada depois.
             ct.ThrowIfCancellationRequested();
@@ -719,7 +748,8 @@ public static class DriverManager
             res = inst.Install();
             int code = (int)res.ResultCode; // 2 = sucesso, 3 = sucesso com erros
             bool reboot = (bool)res.RebootRequired;
-            return FormatWuResult(code, reboot);
+            return new WuInstallResult(
+                FormatWuResult(code, reboot), FullySucceeded: code == 2);
         }
         finally
         {
@@ -727,6 +757,7 @@ public static class DriverManager
             // de novo); o resto da conversa COM é liberado já.
             ReleaseCom(res);
             ReleaseCom(inst);
+            ReleaseCom(dlRes);
             ReleaseCom(dl);
             ReleaseCom(coll);
             ReleaseCom(session);
