@@ -659,9 +659,14 @@ public static class DriverManager
     /// <summary>Exporta todos os drivers de terceiros para uma pasta (pnputil). Serve para reinstalar depois de formatar.</summary>
     public static async Task<string> BackupAsync(Action<string> progress, CancellationToken ct)
     {
-        string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
-                                  "ResetExplode-Drivers", DateTime.Now.ToString("yyyyMMdd-HHmm", CultureInfo.InvariantCulture));
-        Directory.CreateDirectory(dir);
+        // Única escrita fora do AppData: junção plantada em
+        // ResetExplode-Drivers (ou na pasta do minuto) faria o pnputil
+        // — elevado, se o app estiver como administrador — gravar a
+        // árvore inteira no alvo do link. Mesma guarda do resto.
+        string dir = AppSettings.EnsureSubfolderIn(
+            Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+            "ResetExplode-Drivers",
+            DateTime.Now.ToString("yyyyMMdd-HHmm", CultureInfo.InvariantCulture));
         int n = 0;
         ExternalProcessResult result = await ExternalProcess.RunAsync(
             "pnputil.exe", $"/export-driver * \"{dir}\"",

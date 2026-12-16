@@ -153,10 +153,15 @@ public static class GameLibrary
                 using var k = root.OpenSubKey(sub);
                 string? name = k?.GetValue("gameName") as string, path = k?.GetValue("path") as string, exe = k?.GetValue("exe") as string;
                 if (name == null || path == null || !Directory.Exists(path)) continue;
+                // Igual à Epic: exe do registro só vale dentro da pasta
+                // do jogo e sendo .exe; fora disso, FindMainExe assume.
+                string? exePath = exe != null
+                    && exe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)
+                    && IsUnderDirectory(path, exe) && File.Exists(exe) ? exe : null;
                 g = new LibGame
                 {
                     Store = "GOG", Id = sub, Name = name, InstallDir = path,
-                    ExePath = exe != null && File.Exists(exe) ? exe : null,
+                    ExePath = exePath,
                     Args = k?.GetValue("launchParam") as string ?? "",
                 };
             }

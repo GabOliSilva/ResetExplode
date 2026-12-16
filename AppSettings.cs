@@ -317,9 +317,9 @@ public sealed class AppSettings
                 tweakBackup.TryAdd(key, value);
         }
         TweakBackup = tweakBackup;
-        // ComDB real é um bitmap de portas (dezenas de bytes); teto folgado
-        // mas finito para não gravar blob arbitrário no HKLM ao restaurar.
-        if (ComDbBackup is { Length: > 512 }) ComDbBackup = null;
+        // ComDB real é um bitmap de portas (dezenas de bytes); faixa
+        // 32–512 para não gravar blob arbitrário nem truncado no HKLM.
+        if (!UsbCleaner.IsValidComDbBackup(ComDbBackup)) ComDbBackup = null;
         if (HowManyFpsKeyProtected is { Length: > 4096 }) HowManyFpsKeyProtected = null;
         StartupRemoved = (StartupRemoved ?? new()).Where(x => x != null).Take(500).ToList();
         foreach (StartupBackup item in StartupRemoved)

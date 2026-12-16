@@ -80,6 +80,7 @@ public partial class MainWindow : Window
     private List<BackgroundApp> _apps = new();
     private readonly List<Tweak> _tweaks = WindowsTweaks.All(); // só as definições; o estado é lido ao abrir a página
     private bool _optInit;
+    private bool _optLoading;
 
     // Stress de GPU (estilo FurMark)
     private readonly GpuBurn _burn = new();
@@ -1230,6 +1231,10 @@ public partial class MainWindow : Window
         if (!_optInit)
         {
             _optInit = true;
+            // A lista já nasce interativa, mas a leitura inicial leva até
+            // 5 s: sem a trava, aplicar um ajuste nesse intervalo era
+            // sobrescrito na tela pelo estado pré-clique ao fim da leitura.
+            _optLoading = true;
             OptTweaks.ItemsSource = _tweaks;
             // Ler o plano de energia chama powercfg (até 5 s): fora da
             // thread da janela, senão abrir a página congela a UI.
@@ -1246,6 +1251,7 @@ public partial class MainWindow : Window
                 }
             }
             catch (Exception ex) { AppLog.Warn("otimizacao", "Falha ao ler os ajustes do Windows.", ex); }
+            finally { _optLoading = false; }
         }
     }
 
@@ -1332,6 +1338,12 @@ public partial class MainWindow : Window
     {
         if (sender is not CheckBox { Tag: Tweak t } box) return;
         bool turnOn = box.IsChecked == true;
+        if (_optLoading)
+        {
+            box.IsChecked = t.IsOn;
+            AnnounceImmediate("Aguarde a leitura dos ajustes terminar.");
+            return;
+        }
         if (_tweakBusy)
         {
             box.IsChecked = t.IsOn;
@@ -1524,6 +1536,7 @@ public partial class MainWindow : Window
 
     private async void BtnRestoreTweaks_Click(object sender, RoutedEventArgs e)
     {
+        if (_optLoading) { AnnounceImmediate("Aguarde a leitura dos ajustes terminar."); return; }
         if (_tweakBusy) { AnnounceImmediate("Aguarde o ajuste anterior terminar."); return; }
         if (_settings.TweakBackup.Count == 0)
         {

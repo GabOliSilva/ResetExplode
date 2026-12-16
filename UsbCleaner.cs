@@ -198,8 +198,17 @@ public static class UsbCleaner
         return old;
     }
 
+    /// <summary>ComDB válido: bitmap de pelo menos 32 bytes (o mínimo
+    /// que BuildComDb produz) e no máximo 512. Backup truncado/plantado
+    /// não pode encolher o bitmap que o Windows espera no HKLM.</summary>
+    internal static bool IsValidComDbBackup(byte[]? backup) =>
+        backup is { Length: >= 32 and <= 512 };
+
     public static void RestoreComDb(byte[] backup)
     {
+        if (!IsValidComDbBackup(backup))
+            throw new InvalidOperationException(
+                "Backup do ComDB inválido (tamanho fora de 32–512 bytes); nada foi gravado.");
         using var k = Registry.LocalMachine.OpenSubKey(ArbiterKey, writable: true)
                       ?? throw new InvalidOperationException("Chave COM Name Arbiter não encontrada.");
         k.SetValue("ComDB", backup, RegistryValueKind.Binary);
