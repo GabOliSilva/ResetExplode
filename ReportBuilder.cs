@@ -326,7 +326,7 @@ public static class ReportBuilder
             foreach (MetricComparison cmp in d.Comparisons)
                 sb.Append(CultureInfo.CurrentCulture, $"<tr><td>{E(cmp.Title)}<br><span class=\"muted\">{E(cmp.Key)} · {cmp.TimestampUtc.ToLocalTime():dd/MM/yyyy}</span></td>" +
                     $"<td class=\"num\">{cmp.Current:N1}</td><td class=\"num\">{cmp.MedianPrevious:N1} ({cmp.PreviousSamples})</td>" +
-                    $"<td class=\"num\">{cmp.DeltaPercent:+0.0;-0.0;0.0}%</td>" +
+                    $"<td class=\"num\">{FiniteText.SignedDelta(cmp.DeltaPercent, 1, "0.0", CultureInfo.CurrentCulture)}%</td>" +
                     $"<td>{(cmp.LowerIsBetter ? "menor é melhor" : "maior é melhor")}</td></tr>");
             sb.Append("</table></div></section>");
         }
@@ -369,8 +369,8 @@ public static class ReportBuilder
             string title = c.Title.Length > 34 ? TextCut.Prefix(c.Title, 34) + "…" : c.Title;
             sb.Append(CultureInfo.CurrentCulture, $"<text x=\"0\" y=\"{y + 12}\" class=\"chart-label\">{E(title)}</text>");
             sb.Append(CultureInfo.CurrentCulture, $"<rect x=\"{labelW}\" y=\"{y}\" width=\"{Num(wPrev)}\" height=\"9\" class=\"bar-prev\"><title>{E(c.Title)}: mediana anterior {c.MedianPrevious:N1}</title></rect>");
-            sb.Append(CultureInfo.CurrentCulture, $"<rect x=\"{labelW}\" y=\"{y + 12}\" width=\"{Num(wNow)}\" height=\"9\" class=\"bar-now\"><title>{E(c.Title)}: atual {c.Current:N1} ({c.DeltaPercent:+0.0;-0.0;0.0}%)</title></rect>");
-            sb.Append(CultureInfo.CurrentCulture, $"<text x=\"{labelW + barMax + 10}\" y=\"{y + 12}\" class=\"chart-value\">{c.Current:N1} · {c.DeltaPercent:+0.0;-0.0;0.0}%</text>");
+            sb.Append(CultureInfo.CurrentCulture, $"<rect x=\"{labelW}\" y=\"{y + 12}\" width=\"{Num(wNow)}\" height=\"9\" class=\"bar-now\"><title>{E(c.Title)}: atual {c.Current:N1} ({FiniteText.SignedDelta(c.DeltaPercent, 1, "0.0", CultureInfo.CurrentCulture)}%)</title></rect>");
+            sb.Append(CultureInfo.CurrentCulture, $"<text x=\"{labelW + barMax + 10}\" y=\"{y + 12}\" class=\"chart-value\">{c.Current:N1} · {FiniteText.SignedDelta(c.DeltaPercent, 1, "0.0", CultureInfo.CurrentCulture)}%</text>");
         }
         sb.Append("</svg></div>");
         return sb.ToString();
