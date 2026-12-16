@@ -785,4 +785,17 @@ public sealed class QualityGuardTests
         Assert.DoesNotContain(
             "Directory.GetFiles(folder, prefix", texto);
     }
+
+    [Fact]
+    public void Minidumps_AuditoriaComTeto()
+    {
+        // Minidumps materializava todos os .dmp da pasta do sistema
+        // sem teto; truncando, contagem/idade viram desconhecidas.
+        string texto = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "CrashEvidenceAudit.cs"));
+        Assert.Contains("MaxMinidumpScan = 1_000", texto);
+        Assert.Contains(
+            "Directory.EnumerateFiles(folder, \"*.dmp\")", texto);
+        Assert.DoesNotContain("EnumerateFiles(\"*.dmp\").ToList()", texto);
+    }
 }

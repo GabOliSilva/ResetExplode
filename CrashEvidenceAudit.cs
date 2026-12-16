@@ -169,18 +169,37 @@ internal static class CrashEvidenceAudit
         }
     }
 
-    private static (int?, double?) Minidumps()
+    /// <summary>Teto de minidespejos examinados (o normal é poucos;
+    /// pasta do sistema com despejos demais não prende a auditoria).</summary>
+    internal const int MaxMinidumpScan = 1_000;
+
+    private static (int?, double?) Minidumps() =>
+        MinidumpsIn(Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.Windows),
+            "Minidump"), DateTime.UtcNow, MaxMinidumpScan);
+
+    internal static (int?, double?) MinidumpsIn(
+        string folder, DateTime nowUtc, int maxScan)
     {
         try
         {
-            string folder = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.Windows),
-                "Minidump");
             if (!Directory.Exists(folder)) return (0, null);
-            var files = new DirectoryInfo(folder).EnumerateFiles("*.dmp").ToList();
+            // Sem teto, materializar todos os .dmp prendia a
+            // auditoria; truncando, contagem e idade viram
+            // desconhecidas (nunca número parcial como se fosse o
+            // total), no mesmo espírito do campo null.
+            var files = AppInstaller.TakeCapped(
+                Directory.EnumerateFiles(folder, "*.dmp"),
+                maxScan, out bool truncated);
+            if (truncated)
+            {
+                AppLog.WarnOnce("evidencia",
+                    "Minidespejos demais para examinar; contagem segue desconhecida.");
+                return (null, null);
+            }
             if (files.Count == 0) return (0, null);
-            double ageDays = (DateTime.UtcNow -
-                files.Max(f => f.LastWriteTimeUtc)).TotalDays;
+            double ageDays = (nowUtc -
+                files.Max(f => File.GetLastWriteTimeUtc(f))).TotalDays;
             return (files.Count, Math.Max(0, ageDays));
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException
