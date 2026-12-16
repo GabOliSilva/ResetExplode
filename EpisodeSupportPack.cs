@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Text;
 
 namespace ResetExplode;
@@ -43,7 +43,7 @@ internal static class EpisodeSupportPack
               median.TotalHours.ToString("0.#", CultureInfo.InvariantCulture) + " h."
             : ".";
         sb.AppendLine(string.Create(CultureInfo.InvariantCulture,
-            $"Padrão temporal: {pattern.EpisodeCount} episódio(s) em {GuidedDiagnosis.DefaultWindowDays} dias, até {pattern.MaxIn24Hours} em 24 h, {pattern.Last7Days} nos últimos 7 dias, {pattern.SoonAfterBoot} logo após ligar, {pattern.SoonAfterWake} logo após acordar{medianText}"));
+            $"Padrão temporal: {PluralText.Count(pattern.EpisodeCount, "episódio", "episódios")} em {GuidedDiagnosis.DefaultWindowDays} dias, até {pattern.MaxIn24Hours} em 24 h, {pattern.Last7Days} nos últimos 7 dias, {pattern.SoonAfterBoot} logo após ligar, {pattern.SoonAfterWake} logo após acordar{medianText}"));
         if (context != null && ShutdownContext.Describe(context) is { Length: > 0 } contextText)
             sb.AppendLine(contextText);
         if (powerAudit != null)
