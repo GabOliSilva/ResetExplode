@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -365,7 +365,8 @@ public partial class MainWindow
                     ?? "(executável descoberto na pasta do jogo)";
             var confirm = MessageBox.Show(this,
                 LauncherPresentation.ElevatedPlayConfirmText(
-                    target, p.Helpers.Select(h => h.Display)),
+                    target, p.Helpers.Select(h => h.Path
+                        + (string.IsNullOrWhiteSpace(h.Args) ? "" : " " + h.Args))),
                 "RESET EXPLODE", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
             if (confirm != MessageBoxResult.Yes) return;
         }
