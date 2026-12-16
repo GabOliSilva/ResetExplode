@@ -443,6 +443,7 @@ public partial class MainWindow
         var cts = _ocCts = new CancellationTokenSource();
         CancellationToken ct = cts.Token;
         _ocRunning = true;
+        bool gpuScenePaused = false;
         _ocMilestone = 0;
         SetActionState(BtnOcCheck, true, "INICIAR VERIFICAÇÃO", "INICIAR VERIFICAÇÃO de estabilidade", "CANCELAR", "CANCELAR verificação de estabilidade");
         AnnounceImmediate("Verificação de estabilidade iniciada. O botão agora cancela a verificação.");
@@ -475,7 +476,8 @@ public partial class MainWindow
                     Duration = TimeSpan.FromSeconds(30.0),
                     AdapterName = OcPresentation.AdapterName(_gpus.Count > 0 ? _gpus[0].Name : null)
                 };
-                _gpuBenchActive = true;
+                BeginSensorPause();
+                gpuScenePaused = true;
                 using (ct.Register(gb.Cancel))
                 {
                     GpuGameResult? gpuGameResult = await Task.Factory.StartNew((Func<GpuGameResult?>)gb.Run, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
@@ -488,7 +490,8 @@ public partial class MainWindow
                         fail = OcPresentation.GpuSceneFailure(gb.Error);
                     }
                 }
-                _gpuBenchActive = false;
+                EndSensorPause();
+                gpuScenePaused = false;
             }
             if (fail == null && !ct.IsCancellationRequested)
             {
@@ -566,7 +569,7 @@ public partial class MainWindow
         }
         finally
         {
-            _gpuBenchActive = false;
+            if (gpuScenePaused) EndSensorPause();
         }
         // Parada aguardada sem travar a janela e ANTES do veredito:
         // ignorar o retorno liberava os controles (e outro teste)
