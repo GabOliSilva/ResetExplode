@@ -129,7 +129,9 @@ public static class RecommendationEngine
                 35,
                 "Passo do checklist em observação",
                 $"O passo '{observation.Step.Title}' está em teste; faltam " +
-                $"{observation.Remaining.TotalHours.ToString("0.#", fmt)} h para a janela " +
+                // Teto na casa exibida: faltando 2,4 min não exibe
+                // "faltam 0 h" com a janela ainda não vencida.
+                $"{(Math.Ceiling(observation.Remaining.TotalHours * 10) / 10).ToString("0.#", fmt)} h para a janela " +
                 "mínima. Use o PC normalmente, sem forçar carga para confirmar, e " +
                 "registre se cortar.",
                 "Abrir checklist de energia",
