@@ -216,6 +216,23 @@ public sealed class BottleneckRulesTests
         Assert.Empty(session.Distribution());
     }
 
+    [Theory]
+    [InlineData(0, 8, 0)]
+    [InlineData(4, 8, 50)]
+    [InlineData(8, 8, 100)]
+    public void VramPercent_LeituraPlausivel(double used, double total, double expected) =>
+        Assert.Equal(expected, BottleneckRules.VramPercent(used, total));
+
+    [Theory]
+    [InlineData(9, 8)]      // usado acima do total: sensor divergente
+    [InlineData(-1, 8)]
+    [InlineData(4, 0)]
+    [InlineData(4, -8)]
+    [InlineData(double.NaN, 8)]
+    [InlineData(4, double.PositiveInfinity)]
+    public void VramPercent_ImplausivelViraSemLeitura(double used, double total) =>
+        Assert.Null(BottleneckRules.VramPercent(used, total));
+
     [Fact]
     public void Sessao_ComAmostrasSuficientes_DaVeredito()
     {
