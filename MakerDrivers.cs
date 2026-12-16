@@ -898,7 +898,7 @@ public static class MakerDrivers
             if (!hash.All(c => char.IsAsciiHexDigit(c) && !char.IsAsciiLetterUpper(c)))
                 return null;
             if (relative.Length == 0 || relative.StartsWith('/')
-                || relative.Contains('\\')
+                || relative.Contains('\\', StringComparison.Ordinal)
                 || relative.Split('/').Any(s => s is "" or "." or "..")
                 || relative.Equals(ManifestName, StringComparison.OrdinalIgnoreCase))
                 return null;
