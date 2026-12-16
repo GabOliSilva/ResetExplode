@@ -146,4 +146,17 @@ public sealed class GameLibraryTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
             () => SteamInfo.ShutdownAsync(cts.Token));
     }
+
+    [Theory]
+    [InlineData(@"C:\Program Files (x86)\Steam", @"C:\Program Files (x86)\Steam")]
+    [InlineData("C:/Program Files (x86)/Steam", @"C:\Program Files (x86)\Steam")]
+    [InlineData(@"\\atacante\share\Steam", null)]
+    [InlineData("//atacante/share/Steam", null)]
+    [InlineData(@"Steam", null)]
+    [InlineData(@"\Steam", null)]
+    [InlineData("", null)]
+    [InlineData(null, null)]
+    public void ConfinedSteamPath_SoPastaLocalAbsoluta(
+        string? raw, string? expected) =>
+        Assert.Equal(expected, SteamInfo.ConfinedSteamPath(raw));
 }

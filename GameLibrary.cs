@@ -276,12 +276,32 @@ public static class SteamInfo
             if (p == null)
                 using (var steamKey = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\WOW6432Node\Valve\Steam"))
                     p = steamKey?.GetValue("InstallPath") as string;
-            if (p != null) p = Path.GetFullPath(p.Replace('/', '\\'));
+            p = ConfinedSteamPath(p);
             if (p != null && Directory.Exists(p)) return p;
         }
         catch (Exception ex) { AppLog.WarnOnce("jogos", "Falha ao ler o caminho da Steam no registro.", ex); }
         string def = @"C:\Program Files (x86)\Steam";
         return Directory.Exists(def) ? def : null;
+    }
+
+    /// <summary>
+    /// SteamPath vem do registro do usuário (gravável sem
+    /// administrador) e vira execução (steam.exe -shutdown) e escrita
+    /// (localconfig.vdf): só pasta local e absoluta vale. UNC ou
+    /// caminho relativo resolvido contra a pasta atual é recusado e
+    /// a pasta padrão assume.
+    /// </summary>
+    internal static string? ConfinedSteamPath(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return null;
+        string p = raw.Trim().Replace('/', '\\');
+        if (p.StartsWith(@"\\", StringComparison.Ordinal)) return null;
+        if (!Path.IsPathFullyQualified(p)) return null;
+        if (p.Contains('"', StringComparison.Ordinal)
+            || p.Any(char.IsControl)) return null;
+        string full = Path.GetFullPath(p);
+        return full.StartsWith(@"\\", StringComparison.Ordinal)
+            ? null : full;
     }
 
     public static List<string> LibraryFolders(string steam)
@@ -405,7 +425,9 @@ public static class SteamInfo
         ct.ThrowIfCancellationRequested();
         string? steam = SteamPath();
         if (steam == null) return false;
-        try { Process.Start(new ProcessStartInfo(Path.Combine(steam, "steam.exe"), "-shutdown") { UseShellExecute = true })?.Dispose(); }
+        string steamExe = Path.Combine(steam, "steam.exe");
+        if (!GameLauncher.IsLaunchableExe(steamExe)) return false;
+        try { Process.Start(new ProcessStartInfo(steamExe, "-shutdown") { UseShellExecute = true })?.Dispose(); }
         catch (Exception ex) { AppLog.Warn("jogos", "Falha ao pedir o fechamento da Steam.", ex); }
         for (int i = 0; i < 50 && IsRunning; i++) await Task.Delay(500, ct);
         return !IsRunning;
