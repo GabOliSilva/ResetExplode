@@ -1,9 +1,20 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.69** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.70** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
 
 **Correções de leitura e comportamento**
+- Comparações a partir de zero sem veredito falso: perda 0% que vira
+  50% aparece como piora (sem percentual inventado) e 0% contra 50%
+  no outro PC não é mais "praticamente igual". Importação de
+  histórico conta só o que o teto de 1.000 retém e avisa o que sai;
+  CSV de sessão com lixo não vira amostra vazia nem perde o
+  marcador; exportação de preferências avisa perfis omitidos.
+- Windows Update: sucesso com erros não é mais "concluída", download
+  com erro não instala subconjunto e a lista fica para tentar de
+  novo. Falha antes da troca da atualização não reverte mais para
+  versão ainda mais antiga. Cancelar a verificação diz a fase real
+  e o plural de contagem 1 foi corrigido nos textos restantes.
 - Diagnóstico de desligamentos: o salto de relógio ao despertar do
   sono não é mais acusado como salto para trás (sinal corrigido);
   durações não voltam a zero na hora cheia nem ficam negativas com

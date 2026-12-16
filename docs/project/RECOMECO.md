@@ -1,7 +1,7 @@
 ﻿# Recomeço — fundação profissional
 
-> **Estado atual (2026-12-16):** entregas até o PR #762 integradas com CI
-> verde (build-test + smoke-publish), versão 0.17.69; sem release
+> **Estado atual (2026-12-16):** entregas até o PR #770 integradas com CI
+> verde (build-test + smoke-publish), versão 0.17.70; sem release
 > publicada (decisão de Gabriel: ele decide a primeira publicação
 > manual; drivers embutidos mantidos por ora com manifesto/hashes/
 > SBOM/avisos e declaração honesta de risco, .NET 8 mantido até depois
@@ -9,6 +9,13 @@
 > Linear com escrita). Validação real no PC: v0.17.4 aprovada (RX 570
 > Polaris 20/GCN 4/8 GB GDDR5 ASUS, rodinha GAB-6 resolvida, DDU
 > guiado, relatório/histórico/CSV limpos).
+> PRs #764–#770: comparação a partir de zero sem veredito falso,
+> importação de histórico contando só o retido pelo teto, CSV de
+> sessão sem amostra vazia/marcador preservado, exportação de
+> preferências sinalizando omitidos, Windows Update sem sucesso
+> falso e com lista mantida em erro, plural de contagem 1,
+> cancelamento da atualização na fase real e falha pré-troca sem
+> downgrade.
 > PRs #757–#762: sinal do salto de relógio (NewTime antes de
 > OldTime), durações com minutos totais/monotônicas, veredito pelo
 > exibido (RT/gargalo/fronteiras), prazo total HTTP/OpenRGB e
