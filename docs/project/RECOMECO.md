@@ -1,7 +1,7 @@
 ﻿# Recomeço — fundação profissional
 
-> **Estado atual (2026-12-16):** entregas até o PR #624 integradas com CI
-> verde (build-test + smoke-publish), versão 0.17.41; sem release
+> **Estado atual (2026-12-16):** entregas até o PR #627 integradas com CI
+> verde (build-test + smoke-publish), versão 0.17.42; sem release
 > publicada (decisão de Gabriel: ele decide a primeira publicação
 > manual; drivers embutidos mantidos por ora com manifesto/hashes/
 > SBOM/avisos e declaração honesta de risco, .NET 8 mantido até depois
@@ -200,9 +200,16 @@
 > com escrita atômica, limpeza Arduino via DeleteTreeNoLinks,
 > restauração de plano de energia ao fechar com jogo aberto e
 > PARAR honesto nas etapas do Windows Update.
-> Pendências de Gabriel (não bloqueiam): revalidar a v0.17.41 no PC
+> PRs #626-#627: staging da Arduino IDE apagado sem seguir link
+> (DeleteTreeNoLinks) e exportações com escrita atômica
+> (AtomicFile: temporário + flush + Replace; falha preserva o
+> arquivo anterior). Candidatos restantes mapeados: manifesto de
+> hash na restauração de driver serial, restauração de plano de
+> energia ao fechar com jogo aberto, PARAR honesto nas etapas do
+> Windows Update.
+> Pendências de Gabriel (não bloqueiam): revalidar a v0.17.42 no PC
 > em lote com o script completo baixar-e-abrir-reset-explode.ps1
-> (conferir v0.17.41 na lateral, leituras normais, página USB/COM e
+> (conferir v0.17.42 na lateral, leituras normais, página USB/COM e
 > Maker sem travar, digitar argumentos extras e fechar/reabrir
 > conferindo o texto salvo, ativar/devolver iluminação sem travar a
 > janela se usar; atualização automática dormente; sem carga pesada
