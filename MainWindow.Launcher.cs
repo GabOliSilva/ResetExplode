@@ -17,6 +17,7 @@ public partial class MainWindow
     private CancellationTokenSource? _launchCts;
     private string? _launchGameName;
     private CancellationTokenSource? _steamCts;
+    private int _steamNowGen;
     private readonly Dictionary<string, string?> _exeGuess = new();
     private DispatcherTimer? _profileSaveTimer;
     private bool _profileSavePending;
@@ -156,15 +157,27 @@ public partial class MainWindow
         LHelpers.ItemsSource = null;
         LHelpers.ItemsSource = p.Helpers;
         LSteamBox.Visibility = g.IsSteam ? Visibility.Visible : Visibility.Collapsed;
-        LSteamNow.Text = g.IsSteam
-            ? LauncherPresentation.SteamNowText(SteamInfo.GetLaunchOptions(g.Id)) : "";
+        LSteamNow.Text = g.IsSteam ? "Opções atuais na Steam: lendo…" : "";
         LGfxNote.Text = LauncherPresentation.GraphicsNote(g.IsSteam, g.LaunchUri != null);
         LStatus.Text = "";
         }
         finally { _lLoading = false; }
         UpdateLauncherPreview();
+        if (g.IsSteam) _ = RefreshSteamNowAsync(g);
         try { await ShowExeAsync(g, p); }
         catch (Exception ex) { AppLog.Warn("jogos", "Falha ao procurar o executável do jogo.", ex); }
+    }
+
+    /// <summary>Lê as opções atuais da Steam fora da UI: o
+    /// localconfig.vdf pode ter até 10 MB e o parse prendia a troca de
+    /// jogo. Geração descarta leitura velha se a seleção mudou.</summary>
+    private async Task RefreshSteamNowAsync(LibGame g)
+    {
+        int gen = ++_steamNowGen;
+        string id = g.Id;
+        string? current = await Task.Run(() => SteamInfo.GetLaunchOptions(id));
+        if (gen != _steamNowGen || _lg != g) return;
+        LSteamNow.Text = LauncherPresentation.SteamNowText(current);
     }
 
     private async Task ShowExeAsync(LibGame g, GameProfile p)
@@ -328,7 +341,7 @@ public partial class MainWindow
             string? err = await Task.Run(() => SteamInfo.SetLaunchOptions(g.Id, opts), cts.Token);
             LStatus.Text = LauncherPresentation.SteamAppliedText(err, opts);
             AnnounceTerminal(LStatus.Text);
-            LSteamNow.Text = LauncherPresentation.SteamNowText(SteamInfo.GetLaunchOptions(g.Id));
+            await RefreshSteamNowAsync(g);
         }
         catch (OperationCanceledException) { LStatus.Text = "Cancelado: nada foi gravado."; }
         catch (Exception ex)
