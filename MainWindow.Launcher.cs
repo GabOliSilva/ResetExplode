@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -18,6 +18,7 @@ public partial class MainWindow
     private string? _launchGameName;
     private CancellationTokenSource? _steamCts;
     private int _steamNowGen;
+    private int _scanGamesGen;
     private readonly Dictionary<string, string?> _exeGuess = new();
     private DispatcherTimer? _profileSaveTimer;
     private bool _profileSavePending;
@@ -48,19 +49,32 @@ public partial class MainWindow
 
     private async Task ScanGamesAsync(bool anunciarInicio = false)
     {
+        // Geração como nos irmãos: varredura velha (snapshot anterior
+        // a um jogo manual recém-adicionado) não sobrescreve a nova.
+        int gen = ++_scanGamesGen;
         DisableKeepingFocus(BtnScanGames);
         LGameCount.Text = "Procurando seus jogos…";
         if (anunciarInicio) AnnounceImmediate(LGameCount.Text);
         try
         {
             var custom = _settings.CustomGames.ToList();
-            _libGames = await Task.Run(() => GameLibrary.Scan(custom));
+            var games = await Task.Run(() => GameLibrary.Scan(custom));
+            if (gen != _scanGamesGen) return;
+            _libGames = games;
             ApplyGameFilter();
             LGameCount.Text = LauncherPresentation.ScanSummary(_libGames.Select(g => g.Store));
             AnnounceTerminal("Busca de jogos concluída. " + LGameCount.Text);
         }
-        catch (Exception ex) { AppLog.Warn("jogos", "Busca de jogos falhou.", ex); LGameCount.Text = "Falhou: " + UserErrorText.From(ex); AnnounceTerminal("Busca de jogos falhou: " + UserErrorText.From(ex)); }
-        finally { EnableRestoringFocus(BtnScanGames); }
+        catch (Exception ex)
+        {
+            AppLog.Warn("jogos", "Busca de jogos falhou.", ex);
+            if (gen == _scanGamesGen)
+            {
+                LGameCount.Text = "Falhou: " + UserErrorText.From(ex);
+                AnnounceTerminal("Busca de jogos falhou: " + UserErrorText.From(ex));
+            }
+        }
+        finally { if (gen == _scanGamesGen) EnableRestoringFocus(BtnScanGames); }
     }
 
     private void ApplyGameFilter()
