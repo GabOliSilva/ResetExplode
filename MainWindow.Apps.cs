@@ -10,7 +10,7 @@ public partial class MainWindow
     private bool _appsBusy, _appsStop, _appsScanning;
     private CancellationTokenSource? _appsCts;
 
-    private async void InitApps()
+    private async Task InitApps()
     {
         if (_appsBusy || _appsScanning) return;
         bool first = _installApps == null;
