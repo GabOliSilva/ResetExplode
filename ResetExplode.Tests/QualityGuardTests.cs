@@ -900,5 +900,20 @@ public sealed class QualityGuardTests
         Assert.Contains("_makerIdeBusy", texto);
         Assert.DoesNotContain("MakerIdeResult.Text = MakerDrivers.ClearIdeCache();", texto);
     }
+
+    [Fact]
+    public void Perfil_DigitarNaoSalvaACadaTecla()
+    {
+        // LExtra_Changed salvava settings.json com fsync a cada
+        // tecla. Agora debounce de 600 ms com flush ao trocar de
+        // jogo e ao fechar.
+        string launcher = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.Launcher.cs"));
+        Assert.Contains("SaveProfileFromControls(debounce: true)", launcher);
+        Assert.Contains("FlushProfileSave", launcher);
+        string janela = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.xaml.cs"));
+        Assert.Contains("salvar perfil pendente", janela);
+    }
 }
 

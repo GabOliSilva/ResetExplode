@@ -215,6 +215,7 @@ public partial class MainWindow : Window
                 try { action(); }
                 catch (Exception ex) { AppLog.Warn("fechamento", $"Falha ao {name} no fechamento.", ex); }
             }
+            Step("salvar perfil pendente", () => { if (_profileSavePending) FlushProfileSave(); });
             Step("parar timers", () =>
             {
                 _timer.Stop(); _overlayTimer?.Stop();
