@@ -17,6 +17,8 @@ public sealed class PageSearchTests
     {
         Assert.Contains(PageSearch.Filter("ping"), e => e.PageTag == "PageNet");
         Assert.Contains(PageSearch.Filter("driver gpu"), e => e.PageTag == "PageDriver");
+        Assert.Contains(PageSearch.Filter("usb"), e => e.PageTag == "PageNotebook");
+        Assert.Contains(PageSearch.Filter("usb-c"), e => e.PageTag == "PageNotebook");
         Assert.Empty(PageSearch.Filter("inexistente"));
     }
 
