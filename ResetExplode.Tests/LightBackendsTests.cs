@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -155,7 +155,11 @@ public sealed class LightBackendsTests
     private static LightDevice Dev(OpenRgbBackend b, string id) =>
         new() { Backend = b, Id = id, LedX = new[] { 0.0 } };
 
-    private static bool WaitFor(Func<bool> condition, int ms = 5000)
+    // Teto folgado de propósito: no CI de push de 2026-12-16 o
+    // Task.Run do Release não ganhou thread em 5 s sob a carga do
+    // runner e o teste caiu sem defeito do produto. Quem prova é a
+    // condição observada, não o relógio.
+    private static bool WaitFor(Func<bool> condition, int ms = 30_000)
     {
         var sw = System.Diagnostics.Stopwatch.StartNew();
         while (sw.ElapsedMilliseconds < ms)
@@ -178,14 +182,14 @@ public sealed class LightBackendsTests
             if (Interlocked.Increment(ref calls) == 1)
             {
                 firstEntered.Set();
-                releaseFirst.Wait(TimeSpan.FromSeconds(10));
+                releaseFirst.Wait(TimeSpan.FromSeconds(60));
             }
             written.Enqueue(payload[6]); // R do primeiro LED
         });
         backend.RegisterDevice("0:Teste", 0);
         var d = Dev(backend, "0:Teste");
         Assert.Equal(0, backend.Send(d, new (byte, byte, byte)[] { (1, 0, 0) }));
-        Assert.True(firstEntered.Wait(TimeSpan.FromSeconds(5)));
+        Assert.True(firstEntered.Wait(TimeSpan.FromSeconds(30)));
         // Escrita travada no worker: Send volta na hora e o quadro do
         // meio é sobrescrito pelo último (coalescência).
         Assert.Equal(0, backend.Send(d, new (byte, byte, byte)[] { (2, 0, 0) }));
@@ -207,14 +211,14 @@ public sealed class LightBackendsTests
             if (Interlocked.Increment(ref calls) == 1)
             {
                 firstEntered.Set();
-                releaseFirst.Wait(TimeSpan.FromSeconds(10));
+                releaseFirst.Wait(TimeSpan.FromSeconds(60));
             }
             types.Enqueue(type);
         });
         backend.RegisterDevice("0:Teste", 0, activeMode: 0, modeBytes: new byte[] { 9 });
         var d = Dev(backend, "0:Teste");
         Assert.Equal(0, backend.Send(d, new (byte, byte, byte)[] { (1, 0, 0) }));
-        Assert.True(firstEntered.Wait(TimeSpan.FromSeconds(5)));
+        Assert.True(firstEntered.Wait(TimeSpan.FromSeconds(30)));
         Assert.Equal(0, backend.Send(d, new (byte, byte, byte)[] { (2, 0, 0) }));
         // Release em outra thread: espera o quadro em voo (gate),
         // restaura o modo e o pendente é descartado pela geração.
@@ -245,7 +249,7 @@ public sealed class LightBackendsTests
         Assert.Equal(0, backend.Send(d, new (byte, byte, byte)[] { (1, 0, 0) }));
         Assert.True(WaitFor(() => backend.SendErrors == 1));
         Assert.Equal(0, backend.Send(d, new (byte, byte, byte)[] { (2, 0, 0) }));
-        Assert.True(secondWritten.Wait(TimeSpan.FromSeconds(5)));
+        Assert.True(secondWritten.Wait(TimeSpan.FromSeconds(30)));
     }
 
     [Fact]
@@ -280,14 +284,14 @@ public sealed class LightBackendsTests
             if (Interlocked.Increment(ref calls) == 1)
             {
                 firstEntered.Set();
-                releaseFirst.Wait(TimeSpan.FromSeconds(10));
+                releaseFirst.Wait(TimeSpan.FromSeconds(60));
             }
             written.Enqueue(colors[0].R);
             return 0;
         });
         var d = CorsairDev(backend);
         Assert.Equal(0, backend.Send(d, new (byte, byte, byte)[] { (1, 0, 0) }));
-        Assert.True(firstEntered.Wait(TimeSpan.FromSeconds(5)));
+        Assert.True(firstEntered.Wait(TimeSpan.FromSeconds(30)));
         // SDK travado no worker: Send volta na hora e o quadro do meio
         // é sobrescrito pelo último (coalescência).
         Assert.Equal(0, backend.Send(d, new (byte, byte, byte)[] { (2, 0, 0) }));
@@ -310,7 +314,7 @@ public sealed class LightBackendsTests
                 if (Interlocked.Increment(ref calls) == 1)
                 {
                     firstEntered.Set();
-                    releaseFirst.Wait(TimeSpan.FromSeconds(10));
+                    releaseFirst.Wait(TimeSpan.FromSeconds(60));
                 }
                 events.Enqueue("cor" + colors[0].R);
                 return 0;
@@ -318,7 +322,7 @@ public sealed class LightBackendsTests
             releaseOverride: dev => { events.Enqueue("release"); return 0; });
         var d = CorsairDev(backend);
         Assert.Equal(0, backend.Send(d, new (byte, byte, byte)[] { (1, 0, 0) }));
-        Assert.True(firstEntered.Wait(TimeSpan.FromSeconds(5)));
+        Assert.True(firstEntered.Wait(TimeSpan.FromSeconds(30)));
         Assert.Equal(0, backend.Send(d, new (byte, byte, byte)[] { (2, 0, 0) }));
         long generation = backend.CurrentGeneration;
         var releasing = Task.Run(() => backend.Release(d));
@@ -348,6 +352,6 @@ public sealed class LightBackendsTests
         Assert.Equal(0, backend.Send(d, new (byte, byte, byte)[] { (1, 0, 0) }));
         Assert.True(WaitFor(() => backend.SendErrors == 1));
         Assert.Equal(0, backend.Send(d, new (byte, byte, byte)[] { (2, 0, 0) }));
-        Assert.True(secondWritten.Wait(TimeSpan.FromSeconds(5)));
+        Assert.True(secondWritten.Wait(TimeSpan.FromSeconds(30)));
     }
 }
