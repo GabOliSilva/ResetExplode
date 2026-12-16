@@ -1239,6 +1239,22 @@ public sealed class QualityGuardTests
     }
 
     [Fact]
+    public void PausaDeSensores_ContadorNaoBool()
+    {
+        string raiz = GuardasContencaoTests.RaizPublica();
+        foreach (string arquivo in Directory.GetFiles(raiz, "MainWindow*.cs"))
+        {
+            string texto = File.ReadAllText(arquivo);
+            Assert.DoesNotContain("_gpuBenchActive = true", texto);
+            Assert.DoesNotContain("_gpuBenchActive = false", texto);
+        }
+        string janela = File.ReadAllText(Path.Combine(raiz, "MainWindow.xaml.cs"));
+        Assert.Contains("_gpuBenchActiveCount", janela);
+        string oc = File.ReadAllText(Path.Combine(raiz, "MainWindow.Oc.cs"));
+        Assert.Contains("if (gpuScenePaused) EndSensorPause();", oc);
+    }
+
+    [Fact]
     public void BackupSerial_ManifestoDeIntegridade()
     {
         // Restaurar aceitava nome/estrutura sem conferir conteúdo:
