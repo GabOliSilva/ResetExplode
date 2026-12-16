@@ -517,6 +517,9 @@ public static class MakerDrivers
         return list;
     }
 
+    private static readonly string[] InfDateFormats =
+        { "M/d/yyyy", "MM/dd/yyyy", "yyyy-MM-dd" };
+
     /// <summary>Data mais recente entre os .inf do pacote, comparada como
     /// data (MM/DD/AAAA do DriverVer), nunca como texto: como texto,
     /// "12/01/2025" venceria "02/11/2026" e a tela mostraria a data velha
@@ -532,8 +535,7 @@ public static class MakerDrivers
             string text = (raw ?? "").Trim();
             if (text.Length == 0) continue;
             if (fallback.Length == 0) fallback = text;
-            if (DateTime.TryParseExact(text,
-                    new[] { "M/d/yyyy", "MM/dd/yyyy", "yyyy-MM-dd" },
+            if (DateTime.TryParseExact(text, InfDateFormats,
                     CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsed)
                 && (best == null || parsed > bestDate))
             {
