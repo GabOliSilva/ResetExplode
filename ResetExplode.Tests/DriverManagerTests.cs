@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -120,6 +120,13 @@ public sealed class DriverManagerTests
     public void AmdSupportPage_Modelos()
     {
         Assert.Contains("amd-radeon-rx-7900-xtx.html", DriverManager.AmdSupportPage("AMD Radeon RX 7900 XTX"));
+        Assert.True(DriverManager.IsPlausibleNvidiaVersion("546.01"));
+        Assert.False(DriverManager.IsPlausibleNvidiaVersion("99999.99"));
+        Assert.False(DriverManager.IsPlausibleNvidiaVersion("546.01\ntexto"));
+        Assert.False(DriverManager.IsPlausibleNvidiaVersion(new string('9', 100_000)));
+        Assert.False(DriverManager.IsPlausibleNvidiaVersion(null));
+        Assert.Equal("650 MB", DriverManager.PlausibleSizeText(" 650 MB "));
+        Assert.Equal("", DriverManager.PlausibleSizeText(new string('9', 100)));
         Assert.Contains("radeon-rx-7000-series", DriverManager.AmdSupportPage("RX 7600"));
         Assert.Contains("amd-radeon-rx-6800-xt.html", DriverManager.AmdSupportPage("rx 6800 xt"));
         Assert.Equal(
