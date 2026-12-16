@@ -162,7 +162,7 @@ internal static class ReportComparison
         return rows.Select(r =>
         {
             string delta = r.DeltaPercent is { } d
-                ? $" · {(d > 0 ? "+" : "")}{d.ToString("N1", c)}% no outro PC"
+                ? $" · {FiniteText.SignedDelta(d, 1, "N1", c)}% no outro PC"
                 : "";
             return new ComparisonRow(
                 string.IsNullOrWhiteSpace(r.Title) ? r.Key : r.Title,
