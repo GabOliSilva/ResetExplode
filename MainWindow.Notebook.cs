@@ -25,6 +25,8 @@ public partial class MainWindow
         if (_notebookBusy) return;
         _notebookBusy = true;
         DisableKeepingFocus(BtnNotebookRefresh);
+        // Durante a leitura, copiar/PNG/lojas não agem sobre dado velho.
+        SetNotebookActionsEnabled(false);
         NotebookStatus.Text = "Lendo o notebook…";
         try
         {
@@ -54,13 +56,20 @@ public partial class MainWindow
         {
             AppLog.Warn("notebook", "Falha ao ler o notebook.", ex);
             if (_closed) return;
-            NotebookStatus.Text = "Falhou: " + UserErrorText.From(ex);
+            NotebookStatus.Text = "Falhou: " + UserErrorText.From(ex) +
+                (_notebook != null
+                    ? " Mostrando a leitura anterior."
+                    : " Toque em ATUALIZAR para tentar de novo.");
             if (anunciar) AnnounceTerminal(NotebookStatus.Text);
         }
         finally
         {
             _notebookBusy = false;
-            if (!_closed) EnableRestoringFocus(BtnNotebookRefresh);
+            if (!_closed)
+            {
+                EnableRestoringFocus(BtnNotebookRefresh);
+                SetNotebookActionsEnabled(_notebook != null);
+            }
         }
     }
 
@@ -138,6 +147,14 @@ public partial class MainWindow
                 ? Visibility.Visible : Visibility.Collapsed;
     }
 
+    private void SetNotebookActionsEnabled(bool enabled)
+    {
+        BtnNotebookCopy.IsEnabled = enabled;
+        BtnNotebookPng.IsEnabled = enabled;
+        foreach (Button b in new[] { BtnStore0, BtnStore1, BtnStore2, BtnStore3 })
+            b.IsEnabled = enabled;
+    }
+
     private void BtnNotebookRefresh_Click(object sender, RoutedEventArgs e) =>
         _ = RefreshNotebookAsync(anunciar: true);
 
@@ -147,7 +164,11 @@ public partial class MainWindow
             !int.TryParse(tag, NumberStyles.Integer,
                 CultureInfo.InvariantCulture, out int index) ||
             index < 0 || index >= _notebookStores.Count)
+        {
+            NotebookStatus.Text = "Aguarde a leitura terminar.";
+            AnnounceTerminal(NotebookStatus.Text);
             return;
+        }
         string url = _notebookStores[index].Url;
         try
         {
