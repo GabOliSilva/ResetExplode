@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -133,4 +133,15 @@ public sealed class BatteryInfoTests : IDisposable
     [InlineData(null, null)]
     public void PositiveOrNull_CapacidadeECiclos(long? value, long? expected) =>
         Assert.Equal(expected, BatteryInfo.PositiveOrNull(value));
+
+    [Theory]
+    [InlineData(50000L, 1000000L, 50000L)]
+    [InlineData(800L, 100000L, 800L)]
+    [InlineData(4294967295L, 1000000L, null)] // sentinela 0xFFFFFFFF
+    [InlineData(4294967295L, 100000L, null)]
+    [InlineData(0L, 100000L, null)]
+    [InlineData(-1L, 100000L, null)]
+    [InlineData(null, 100000L, null)]
+    public void BoundedOrNull_SentinelaNaoViraLeitura(long? value, long max, long? expected) =>
+        Assert.Equal(expected, BatteryInfo.BoundedOrNull(value, max));
 }
