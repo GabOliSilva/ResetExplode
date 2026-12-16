@@ -118,7 +118,10 @@ public partial class MainWindow
         MakerPackages.ItemsSource = pkgs;
         MakerNoPackages.Visibility = ok && pkgs.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         MakerBundled.ItemsSource = MakerDrivers.Bundled(pkgs);
-        SetEnabledKeepingFocus(BtnMakerRestore, MakerDrivers.HasBackups);
+        // HasBackups varre manifesto/.cat (WinVerifyTrust): fora da UI.
+        bool hasBackups = await Task.Run(() => MakerDrivers.HasBackups);
+        if (_closed) return ok;
+        SetEnabledKeepingFocus(BtnMakerRestore, hasBackups);
         return ok;
     }
 
@@ -270,7 +273,23 @@ public partial class MainWindow
     private async void BtnMakerRestore_Click(object sender, RoutedEventArgs e)
     {
         if (_makerBusy || !RequireAdmin(AdminAction.RestoreSerialDrivers)) return;
-        var candidates = MakerDrivers.RestoreCandidates();
+        // Varredura de manifesto/.cat fora da UI, sem clique duplo.
+        MakerBusy(true, "Procurando backups restauráveis…");
+        List<string> candidates;
+        try { candidates = await Task.Run(() => MakerDrivers.RestoreCandidates()); }
+        catch (Exception ex)
+        {
+            AppLog.Warn("maker", "Falha ao procurar backups restauráveis.", ex);
+            if (!_closed)
+            {
+                MakerBusy(false);
+                MakerStatus.Text = $"Falhou: {UserErrorText.From(ex)}";
+                AnnounceTerminal(MakerStatus.Text);
+            }
+            return;
+        }
+        if (_closed) return;
+        MakerBusy(false);
         if (candidates.Count == 0)
         {
             MakerStatus.Text = "Nenhum backup de driver serial reconhecido para restaurar.";
