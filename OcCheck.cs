@@ -25,7 +25,7 @@ public static class OcCheck
         }
         catch (Exception ex)
         {
-            return new HardwareErrors(0, 0, null, ex.Message);
+            return new HardwareErrors(0, 0, null, UserErrorText.From(ex));
         }
     }
 
