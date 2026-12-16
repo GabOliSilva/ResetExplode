@@ -55,5 +55,5 @@ internal static class DiskScanPresentation
 
     /// <summary>Status de falha com a mensagem da causa raiz.</summary>
     internal static string FailureStatus(Exception ex) =>
-        $"Falhou: {((ex as AggregateException)?.InnerException ?? ex).Message}";
+        $"Falhou: {UserErrorText.From((ex as AggregateException)?.InnerException ?? ex)}";
 }
