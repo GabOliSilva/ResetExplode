@@ -39,7 +39,7 @@ public sealed class CrashEvidenceAuditTests
         string text = CrashEvidenceAudit.DescribeText(Snap());
         Assert.Contains("pequeno (minidespejo)", text);
         Assert.Contains("Minidespejos guardados: 2", text);
-        Assert.Contains("40.5 dia(s) atrás", text);
+        Assert.Contains("40.5 dias atrás", text);
         Assert.Contains("deve gravar evidência", text);
         Assert.DoesNotContain(":\\", text);
         Assert.DoesNotContain("Minidump\\", text);
