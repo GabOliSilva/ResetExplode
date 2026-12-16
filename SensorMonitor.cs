@@ -164,8 +164,11 @@ public sealed class SensorMonitor : IDisposable
                               && r.Type == type
                               && (exact ? r.Name == namePart : r.Name.Contains(namePart, StringComparison.Ordinal)))?.RawValue;
 
-    /// <summary>Carga total da CPU em %.</summary>
-    public float? CpuLoad => SelectCpuSensor(Rows, SensorType.Load, "CPU Total", exact: true);
+    /// <summary>Carga total da CPU em % (só leitura fresca: valor
+    /// congelado de hardware que parou de atualizar não é medição).</summary>
+    public float? CpuLoad => SelectCpuSensor(
+        Rows.Where(r => r.IsFresh(Stopwatch.GetTimestamp())),
+        SensorType.Load, "CPU Total", exact: true);
 
     /// <summary>
     /// Consumo do pacote da CPU em W. Sem elevação/PawnIO o sensor devolve 0,
