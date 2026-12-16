@@ -32,6 +32,7 @@ public partial class MainWindow
             var events = History.QuerySafe(take: HistoryStore.MaxEvents);
             NotebookCollector.Result result =
                 await Task.Run(NotebookCollector.Collect);
+            if (_closed) return; // janela fechou durante a leitura WMI
             _notebook = result;
             NotebookEvidence evidence =
                 NotebookProfile.EvidenceFrom(records, events);
@@ -51,13 +52,14 @@ public partial class MainWindow
         catch (Exception ex)
         {
             AppLog.Warn("notebook", "Falha ao ler o notebook.", ex);
+            if (_closed) return;
             NotebookStatus.Text = "Falhou: " + UserErrorText.From(ex);
             if (anunciar) AnnounceTerminal(NotebookStatus.Text);
         }
         finally
         {
             _notebookBusy = false;
-            EnableRestoringFocus(BtnNotebookRefresh);
+            if (!_closed) EnableRestoringFocus(BtnNotebookRefresh);
         }
     }
 

@@ -60,14 +60,17 @@ public partial class MainWindow
                 _makerDevices.Count, bad, readFailed: !devicesOk || !packagesOk);
             AnnounceTerminal(MakerStatus.Text);
         }
-        catch (OperationCanceledException) { MakerStatus.Text = "Cancelado."; }
+        catch (OperationCanceledException) { if (!_closed) MakerStatus.Text = "Cancelado."; }
         catch (Exception ex)
         {
             AppLog.Warn("maker", "Verificação de drivers seriais falhou.", ex);
-            MakerStatus.Text = $"Falhou: {UserErrorText.From(ex)}";
-            AnnounceTerminal(MakerStatus.Text);
+            if (!_closed)
+            {
+                MakerStatus.Text = $"Falhou: {UserErrorText.From(ex)}";
+                AnnounceTerminal(MakerStatus.Text);
+            }
         }
-        finally { cts.Dispose(); if (_makerCts == cts) _makerCts = null; MakerBusy(false); }
+        finally { cts.Dispose(); if (_makerCts == cts) _makerCts = null; if (_closed) _makerBusy = false; else MakerBusy(false); }
     }
 
     private int _makerDevicesGen;
