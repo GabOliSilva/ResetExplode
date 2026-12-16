@@ -171,6 +171,31 @@ public sealed class BottleneckRulesTests
     }
 
     [Fact]
+    public void Session_Empate_DesempataPorSeveridadeNaoPorOrdem()
+    {
+        static BottleneckSession Sessao(bool gpuPrimeiro)
+        {
+            var s = new BottleneckSession();
+            for (int i = 0; i < 5; i++)
+                s.Add(gpuPrimeiro
+                    ? Sample(gpuLoad: 95, fps: 60)
+                    : Sample(cpuTemp: 96, fps: 60));
+            for (int i = 0; i < 5; i++)
+                s.Add(gpuPrimeiro
+                    ? Sample(cpuTemp: 96, fps: 60)
+                    : Sample(gpuLoad: 95, fps: 60));
+            return s;
+        }
+        // 50% GPU x 50% térmico nas duas ordens: principal é o térmico
+        // (prioridade do Classify), não quem apareceu primeiro.
+        Assert.Equal(Limiter.Thermal, Sessao(gpuPrimeiro: true).Main);
+        Assert.Equal(Limiter.Thermal, Sessao(gpuPrimeiro: false).Main);
+        Assert.Equal(
+            Sessao(gpuPrimeiro: true).Distribution().Select(d => d.Limiter),
+            Sessao(gpuPrimeiro: false).Distribution().Select(d => d.Limiter));
+    }
+
+    [Fact]
     public void Session_DesktopNaoDominaVereditoDoJogo()
     {
         var session = new BottleneckSession();

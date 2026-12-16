@@ -143,6 +143,30 @@ public sealed class ReportComparisonTests
     }
 
     [Fact]
+    public void Compare_ImportadoExtremo_NaoGeraInfinito()
+    {
+        var other = ReportComparison.Parse(Relatorio(
+            """{ "chave": "rede:ping", "titulo": "Ping", "atual": 1e308, "menor_e_melhor": true }"""), out _)!;
+        var rows = ReportComparison.Compare(new[] { Local("rede:ping", 10, lower: true) }, other);
+        var row = Assert.Single(rows);
+        Assert.NotNull(row.DeltaPercent);
+        Assert.True(double.IsFinite(row.DeltaPercent!.Value));
+        Assert.DoesNotContain("∞",
+            ReportComparison.Rows(rows)[0].Detail);
+    }
+
+    [Fact]
+    public void Parse_ImportadoNegativo_Descartado()
+    {
+        var report = ReportComparison.Parse(Relatorio("""
+            { "chave": "rede:ping", "titulo": "Ping", "atual": -50, "menor_e_melhor": true },
+            { "chave": "ok", "titulo": "OK", "atual": 10 }
+            """), out _);
+        Assert.NotNull(report);
+        Assert.Equal("ok", Assert.Single(report!.Metrics).Key);
+    }
+
+    [Fact]
     public void Parse_MetadadosLegitimosPreservados()
     {
         var report = ReportComparison.Parse(Relatorio(

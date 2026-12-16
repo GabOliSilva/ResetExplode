@@ -41,14 +41,26 @@ public sealed class GpuDriverStatus
     /// <summary>Compara versões por partes numéricas (546.10 &gt; 546.9; 24.10.1 &gt; 24.9.2). Nulo/ilegível vale 0.</summary>
     public static int CompareVersions(string? a, string? b)
     {
-        static long[] Parts(string? s) => (s ?? "").Split('.')
-            .Select(part => long.TryParse(part.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) && n > 0 ? n : 0)
+        // Só dígitos ASCII iniciais de cada parte, comparados por
+        // comprimento e depois lexicograficamente: long.TryParse
+        // estourava em parte gigante (versão maior perdia) e sufixo
+        // ("10-beta") virava 0, escondendo atualização mais nova.
+        static string[] Parts(string? s) => (s ?? "").Split('.')
+            .Select(part =>
+            {
+                string digits = new(part.Trim()
+                    .TakeWhile(c => c is >= '0' and <= '9').ToArray());
+                return digits.TrimStart('0');
+            })
             .ToArray();
         var pa = Parts(a); var pb = Parts(b);
         for (int i = 0; i < Math.Max(pa.Length, pb.Length); i++)
         {
-            long x = i < pa.Length ? pa[i] : 0, y = i < pb.Length ? pb[i] : 0;
-            if (x != y) return x.CompareTo(y);
+            string x = i < pa.Length ? pa[i] : "", y = i < pb.Length ? pb[i] : "";
+            int byLength = x.Length.CompareTo(y.Length);
+            if (byLength != 0) return byLength;
+            int byDigits = string.CompareOrdinal(x, y);
+            if (byDigits != 0) return byDigits;
         }
         return 0;
     }

@@ -17,6 +17,10 @@ public sealed class DriverManagerTests
     [InlineData(null, null, 0)]
     [InlineData("abc", "1.0", -1)]
     [InlineData("1.0.0", "1.0", 0)]
+    [InlineData("99999999999999999999.0", "1.0", 1)] // overflow não inverte
+    [InlineData("546.10-beta", "546.9", 1)]          // sufixo não vira 0
+    [InlineData("546.-5", "546.0", 0)]               // sinal não é dígito
+    [InlineData("0546.010", "546.10", 0)]            // zeros à esquerda
     public void CompareVersions_PorPartesNumericas(string? a, string? b, int expected) =>
         Assert.Equal(expected, Math.Sign(GpuDriverStatus.CompareVersions(a, b)));
 

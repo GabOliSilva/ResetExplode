@@ -193,6 +193,25 @@ public sealed class GuidedDiagnosisTests
     }
 
     [Fact]
+    public void TelaAzul_DuplicadosIdenticosNaoContamEmDobro()
+    {
+        // Dois Kernel 41 idênticos (mesmo segundo) + dois WER: são dois
+        // episódios, não três — o pareamento é por ocorrência.
+        var events = new[]
+        {
+            new WindowsEventSample(Now.AddDays(-1),
+                "Microsoft-Windows-Kernel-Power", 41, 0x124, 0),
+            new WindowsEventSample(Now.AddDays(-1),
+                "Microsoft-Windows-Kernel-Power", 41, 0x124, 0),
+            new WindowsEventSample(Now.AddDays(-1).AddMinutes(2),
+                "Microsoft-Windows-WER-SystemErrorReporting", 1001),
+            new WindowsEventSample(Now.AddDays(-1).AddMinutes(2),
+                "Microsoft-Windows-WER-SystemErrorReporting", 1001),
+        };
+        Assert.Equal(2, GuidedDiagnosis.BugcheckEpisodes(events).Count);
+    }
+
+    [Fact]
     public void TelaAzul_DoisEpisodiosDistintosContamDois()
     {
         var events = new[]
