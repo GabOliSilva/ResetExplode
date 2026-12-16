@@ -114,4 +114,23 @@ public sealed class BatteryInfoTests : IDisposable
         Assert.Equal(0, BatteryInfo.WearPercent(100, 50000));
         Assert.Equal(50, BatteryInfo.WearPercent(100, 50));
     }
+
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(55, 55)]
+    [InlineData(100, 100)]
+    [InlineData(101, null)]
+    [InlineData(255, null)] // sentinela de driver
+    [InlineData(-1, null)]
+    [InlineData(null, null)]
+    public void ChargePercent_SoFaixaPlausivel(long? pct, long? expected) =>
+        Assert.Equal(expected, BatteryInfo.ChargePercent(pct));
+
+    [Theory]
+    [InlineData(50000, 50000)]
+    [InlineData(0, null)]
+    [InlineData(-1, null)]
+    [InlineData(null, null)]
+    public void PositiveOrNull_CapacidadeECiclos(long? value, long? expected) =>
+        Assert.Equal(expected, BatteryInfo.PositiveOrNull(value));
 }
