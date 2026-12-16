@@ -1,4 +1,4 @@
-﻿using System.Runtime.InteropServices;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows;
 
@@ -140,6 +140,10 @@ public partial class App : Application
             return;
         }
         AppLog.Info("abertura", "Programa aberto (" + identidade + ").");
+        // Fechamento anterior com jogo aberto pode ter deixado plano
+        // de energia/auxiliares para trás: desfaz em segundo plano
+        // (sem diário pendente, não faz nada).
+        GameLauncher.StartRecovery();
         base.OnStartup(e);
         new MainWindow(pending,
             updatedNotice ? (updatedVersion, updatedNonce) : null,

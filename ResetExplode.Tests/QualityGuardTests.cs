@@ -1,4 +1,4 @@
-﻿using System.Text.RegularExpressions;
+using System.Text.RegularExpressions;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -1125,5 +1125,26 @@ public sealed class QualityGuardTests
         Assert.Contains("_lightRunBusy", texto);
         Assert.Contains("_lightShutdown", texto);
         Assert.DoesNotContain("private void BtnLightRun_Click", texto);
+    }
+
+    [Fact]
+    public void Jogo_RestauracaoPendenteComDiario()
+    {
+        // Fechar o app com o jogo aberto matava o processo antes da
+        // restauração assíncrona: plano/auxiliares ficavam para trás.
+        // Diário gravado antes de ativar, limpo só após restaurar e
+        // recuperação disparada na abertura.
+        string launcher = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "GameLauncher.cs"));
+        int diario = launcher.IndexOf("SaveJournal();", StringComparison.Ordinal);
+        int ativar = launcher.IndexOf(
+            "$\"/setactive {HighPerformance}\"", StringComparison.Ordinal);
+        Assert.True(diario >= 0 && ativar > diario,
+            "diário precisa ser gravado antes de ativar o plano");
+        Assert.Contains("journalSaved && planRestored", launcher);
+        Assert.Contains("RecoverPendingRestoreAsync", launcher);
+        string app = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "App.xaml.cs"));
+        Assert.Contains("GameLauncher.StartRecovery()", app);
     }
 }
