@@ -109,6 +109,14 @@ public sealed class NotebookProfileTests
             new[] { "AMD Radeon RX Vega 56" }));
         Assert.False(NotebookProfile.OnlyIntegratedGpu(
             new[] { "Intel(R) Arc(TM) A370M Graphics" }));
+        Assert.True(NotebookProfile.OnlyIntegratedGpu(
+            new[] { "AMD Radeon(TM) 780M Graphics" }));
+        Assert.True(NotebookProfile.OnlyIntegratedGpu(
+            new[] { "AMD Radeon 680M" }));
+        Assert.True(NotebookProfile.OnlyIntegratedGpu(
+            new[] { "Intel(R) Arc(TM) 140V GPU" }));
+        Assert.False(NotebookProfile.OnlyIntegratedGpu(
+            new[] { "AMD Radeon RX 6600M" }));
     }
 
     private static NotebookSpecs Specs(
@@ -200,6 +208,7 @@ public sealed class NotebookProfileTests
     [InlineData("Parsec Virtual Display Adapter", true)]
     [InlineData("Microsoft Remote Display Adapter", true)]
     [InlineData("Citrix Indirect Display Adapter", true)]
+    [InlineData("Microsoft Basic Display Adapter", true)]
     [InlineData("NVIDIA GeForce RTX 4050 Laptop GPU", false)]
     [InlineData("Intel(R) Iris(R) Xe Graphics", false)]
     public void IsVirtualAdapter_AdapterRemotoNaoEPlacaDoNotebook(
@@ -345,4 +354,16 @@ public sealed class NotebookProfileTests
         Assert.Contains("USB Receiver", text);
         Assert.DoesNotContain(@"USB\VID", text);
     }
+
+    [Theory]
+    [InlineData("Samsung SSD 980 1TB", "SCSI", 1000000000000UL, true)]
+    [InlineData("SanDisk Ultra", "USB", 64000000000UL, false)]
+    [InlineData("Msft Virtual Disk", "SCSI", 500000000000UL, false)]
+    [InlineData("Microsoft Storage Spaces", "SCSI", 500000000000UL, false)]
+    [InlineData("Generic SD Card Reader", "SCSI", 0UL, false)]
+    [InlineData("KINGSTON SNV2S500G", "SCSI", 0UL, false)]
+    public void IsInternalStorage_SoDiscoInternoComTamanho(
+        string model, string iface, ulong size, bool expected) =>
+        Assert.Equal(expected,
+            NotebookProfile.IsInternalStorage(model, iface, size));
 }
