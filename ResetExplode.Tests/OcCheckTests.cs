@@ -50,4 +50,15 @@ public sealed class OcCheckTests
         var text = OcCheck.FormatLast(new DateTime(2026, 12, 13, 5, 30, 0), "Display", 4101, description);
         Assert.Equal("13/12 05:30 · Display 4101", text);
     }
+
+    [Fact]
+    public void ProbeStopped_SondaGpuMesmoComCpuAindaParando()
+    {
+        int gpuProbes = 0;
+        bool stopped = OcPresentation.ProbeStopped(
+            () => false, () => { gpuProbes++; return true; });
+        Assert.False(stopped);
+        Assert.Equal(1, gpuProbes);
+        Assert.True(OcPresentation.ProbeStopped(() => true, () => true));
+    }
 }

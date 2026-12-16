@@ -417,10 +417,10 @@ public partial class MainWindow
     {
         for (int i = 0; i < 150; i++)
         {
-            if (stress.Stop() && burn.Stop()) return true;
+            if (OcPresentation.ProbeStopped(stress.Stop, burn.Stop)) return true;
             await Task.Delay(200);
         }
-        return stress.Stop() && burn.Stop();
+        return OcPresentation.ProbeStopped(stress.Stop, burn.Stop);
     }
 
     private async void BtnOcCheck_Click(object sender, RoutedEventArgs e)

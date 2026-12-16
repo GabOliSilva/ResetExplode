@@ -63,6 +63,17 @@ internal static class OcPresentation
             : $"Últimos 7 dias: {HardwareErrors.CountText(errors.Whea, errors.WheaCapped)} erros WHEA · {HardwareErrors.CountText(errors.GpuResets, errors.GpuCapped)} reinícios do driver de vídeo.\n" +
               $"Último: {errors.LastDetail}";
 
+    /// <summary>Sonda as duas cargas sempre: com && o curto-circuito
+    /// nem sinalizava a parada do burn enquanto o stress de CPU/RAM
+    /// ainda encerrava — a GPU seguia em carga total sem supervisão e,
+    /// no teto da espera, o burn ficava órfão sem referência alcançável.</summary>
+    internal static bool ProbeStopped(Func<bool> cpuStop, Func<bool> gpuStop)
+    {
+        bool cpuStopped = cpuStop();
+        bool gpuStopped = gpuStop();
+        return cpuStopped && gpuStopped;
+    }
+
     /// <summary>Alvos da verificação a partir da tag (cpu/gpu/both).</summary>
     internal static (bool Cpu, bool Gpu) TargetSelection(string? tag) =>
         (tag is "cpu" or "both", tag is "gpu" or "both");
