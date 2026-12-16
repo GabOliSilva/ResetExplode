@@ -84,7 +84,6 @@ internal static class HistoryPresentation
                         && double.IsFinite(x.DeltaPercent))
             .Select(x =>
         {
-            string sign = x.DeltaPercent > 0 ? "+" : "";
             string verdict = Math.Abs(x.DeltaPercent) < 1
                 ? "praticamente igual"
                 : (x.DeltaPercent > 0) != x.LowerIsBetter ? "melhorou" : "piorou";
@@ -93,7 +92,7 @@ internal static class HistoryPresentation
                 $"{x.TimestampUtc.ToLocalTime():dd/MM/yyyy} · mediana anterior " +
                 $"{x.MedianPrevious.ToString("N1", c)} ({PluralText.Count(x.PreviousSamples, "amostra", "amostras")}, " +
                 $"última em {x.PreviousTimestampUtc.ToLocalTime():dd/MM/yyyy}) · " +
-                $"{sign}{x.DeltaPercent.ToString("N1", c)}%";
+                $"{FiniteText.SignedDelta(x.DeltaPercent, 1, "N1", c)}%";
             return new ComparisonRow(
                 string.IsNullOrWhiteSpace(x.Title) ? x.Key : x.Title,
                 detail,
