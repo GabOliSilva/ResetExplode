@@ -93,8 +93,8 @@ internal static class OcPresentation
     {
         string Max(float v) => float.IsFinite(v) && v > 0 ? $"{v.ToString("0", culture)} °C" : "—";
         string target = cpu && gpu ? "CPU + RAM + GPU" : cpu ? "CPU + RAM" : "GPU";
-        return $"Stress {target} · {elapsed.ToString(@"mm\:ss", culture)} de " +
-               $"{duration.ToString(@"mm\:ss", culture)} · máx. CPU {Max(maxCpu)} · máx. GPU {Max(maxGpu)}";
+        return $"Stress {target} · {FiniteText.MinutesSeconds(elapsed, padMinutes: true)} de " +
+               $"{FiniteText.MinutesSeconds(duration, padMinutes: true)} · máx. CPU {Max(maxCpu)} · máx. GPU {Max(maxGpu)}";
     }
 
     /// <summary>Progresso da verificação (0–1).</summary>
@@ -103,7 +103,7 @@ internal static class OcPresentation
 
     /// <summary>Status de conclusão da verificação.</summary>
     internal static string CompletedText(TimeSpan elapsed, CultureInfo culture) =>
-        $"Concluído em {elapsed.ToString(@"mm\:ss", culture)}.";
+        $"Concluído em {FiniteText.MinutesSeconds(elapsed, padMinutes: true)}.";
 
     /// <summary>Título do veredito.</summary>
     internal static string VerdictTitle(bool stable) => stable ? "ESTÁVEL" : "INSTÁVEL";
