@@ -314,10 +314,35 @@ public partial class MainWindow
     private void BtnRemoveHelper_Click(object sender, RoutedEventArgs e)
     {
         if (_lp == null || ((FrameworkElement)sender).Tag is not HelperProgram h) return;
+        bool hadFocus = ((FrameworkElement)sender).IsKeyboardFocusWithin;
+        int removedIndex = _lp.Helpers.IndexOf(h);
         _lp.Helpers.Remove(h);
         try { _settings.Save(); } catch (Exception ex) { AppLog.Warn("config", "Falha ao salvar a remoção do programa auxiliar.", ex); }
         LHelpers.ItemsSource = null;
         LHelpers.ItemsSource = _lp.Helpers;
+        AnnounceTerminal($"Programa auxiliar removido: {Path.GetFileName(h.Path)}.");
+        if (!hadFocus) return;
+        // O botão REMOVER focado foi destruído com a lista: foco vai
+        // para o REMOVER que ocupou o lugar, ou para ADICIONAR
+        // PROGRAMA quando era o último ajudante.
+        int focus = AccessibleProgress.TerminalFocusIndex(
+            removedIndex, _lp.Helpers.Count);
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, () =>
+        {
+            if (focus >= 0)
+            {
+                LHelpers.UpdateLayout();
+                if (LHelpers.ItemContainerGenerator.ContainerFromIndex(focus)
+                        is FrameworkElement container
+                    && Descendants(container).OfType<Button>()
+                        .FirstOrDefault(b => b.Tag is HelperProgram) is { } next)
+                {
+                    next.Focus();
+                    return;
+                }
+            }
+            BtnAddHelper.Focus();
+        });
     }
 
     // ---------------- Steam: opções de inicialização ----------------
