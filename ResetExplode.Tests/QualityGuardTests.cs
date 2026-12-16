@@ -721,4 +721,20 @@ public sealed class QualityGuardTests
         Assert.Contains("AppInstaller.TakeCapped(root.GetSubKeyNames()", texto);
     }
 
+    [Fact]
+    public void BuscaOpenRgb_PastasComTeto()
+    {
+        // FindOpenRgb materializava todas as pastas OpenRGB* de
+        // Downloads/Desktop e todas as subpastas de cada uma, sem
+        // teto: pastas plantadas prenderiam o clique.
+        string apresentacao = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "IntegPresentation.cs"));
+        Assert.Contains("MaxOpenRgbScan = 100", apresentacao);
+        string janela = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.Integ.cs"));
+        Assert.Contains("Directory.EnumerateDirectories(baseDir, \"OpenRGB*\")", janela);
+        Assert.Contains("IntegPresentation.MaxOpenRgbScan", janela);
+        Assert.DoesNotContain("Directory.GetDirectories(baseDir", janela);
+        Assert.DoesNotContain("Directory.GetDirectories(sub)", janela);
+    }
 }
