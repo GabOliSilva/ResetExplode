@@ -363,6 +363,15 @@ public sealed class QualityGuardTests
     }
 
     [Fact]
+    public void OpenRgb_AbrirTemTravaContraDuploClique()
+    {
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string integ = File.ReadAllText(Path.Combine(raiz, "MainWindow.Integ.cs"));
+        Assert.Contains("if (_orgbOpening) return;", integ);
+        Assert.Contains("finally { _orgbOpening = false; }", integ);
+    }
+
+    [Fact]
     public void AjusteDeEnergia_NaoCongelaAJanela()
     {
         // powercfg síncrono na thread da UI congelava a janela por até
