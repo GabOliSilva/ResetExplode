@@ -1090,6 +1090,20 @@
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
                                 </StackPanel>
+
+                                <StackPanel x:Name="NotebookUsbPanel" Margin="0,18,0,0">
+                                    <TextBlock Text="USB E USB-C" Style="{StaticResource Label}"/>
+                                    <ItemsControl x:Name="NotebookUsb" AutomationProperties.Name="Conectores USB e USB-C identificados pelo Windows">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock x:Name="NotebookUsbEmpty" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="Collapsed">
+                                        Não foi possível ler as controladoras USB agora, então nenhum conector é afirmado. Toque em ATUALIZAR para tentar de novo.
+                                    </TextBlock>
+                                </StackPanel>
                             </StackPanel>
                         </Border>
 
