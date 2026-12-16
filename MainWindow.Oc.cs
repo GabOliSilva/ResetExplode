@@ -341,6 +341,10 @@ public partial class MainWindow
         }
         else
         {
+            // Controles contidos/desabilitados explicam o porquê já na
+            // abertura: o texto só existia no clique de botão desabilitado,
+            // que nunca dispara — a página parecia quebrada sem explicação.
+            OcGpuResult.Text = OcPresentation.ApplyBlockedText;
             if (Nvml.PowerConstraintsMw(ocGpu) is { } limits
                 && GpuInfo.PowerMwPlausivel(limits.Item1) && GpuInfo.PowerMwPlausivel(limits.Item2)
                 && limits.Item1 <= limits.Item2)
