@@ -1,9 +1,17 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.67** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.68** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
 
-**Correções de leitura**
+**Correções de leitura e comportamento**
+- Veredito pelo número exibido também em rede, Meu notebook, cartão
+  de jogo, experimento de energia e comparação de histórico: nada de
+  "Latência alta (80 ms)" nem selo FRACO com 60 FPS na tela.
+- Falha ao salvar o histórico não diverge mais memória do disco;
+  PARAR vale entre pacotes na restauração serial e na varredura fina
+  de disco; o launcher acompanha o executável exato do jogo sem
+  aprender launcher/anti-cheat como perfil; iluminação não
+  reconecta depois de fechar a janela.
 - Evidência de USB-C não conta mais dispositivo fantasma (dock que
   já foi plugado um dia) e os vereditos de bateria e disco seguem o
   número exibido na tela (50% não vem mais com veredito de faixa
