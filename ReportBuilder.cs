@@ -1,4 +1,4 @@
-﻿using System.Net;
+using System.Net;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using System.Text;
@@ -356,7 +356,7 @@ public static class ReportBuilder
         int height = rows.Count * rowH + 28;
         var sb = new StringBuilder();
         sb.Append(CultureInfo.CurrentCulture, $"<div class=\"card\"><svg class=\"chart\" viewBox=\"0 0 {width} {height}\" role=\"img\" " +
-                  $"aria-label=\"Gráfico de barras comparando o valor atual com a mediana anterior de {rows.Count} métrica(s). Os números estão na tabela Antes / depois.\">");
+                  $"aria-label=\"Gráfico de barras comparando o valor atual com a mediana anterior de {PluralText.Count(rows.Count, "métrica", "métricas")}. Os números estão na tabela Antes / depois.\">");
         sb.Append(CultureInfo.CurrentCulture, $"<text x=\"{labelW}\" y=\"14\" class=\"chart-legend\">■ atual</text>");
         sb.Append(CultureInfo.CurrentCulture, $"<text x=\"{labelW + 90}\" y=\"14\" class=\"chart-legend muted\">■ mediana anterior</text>");
         for (int i = 0; i < rows.Count; i++)
