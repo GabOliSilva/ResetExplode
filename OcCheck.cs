@@ -178,23 +178,17 @@ public static class OcCheck
                 {
                     AppLog.WarnOnce("diagnostico", "Kernel-Power 41 sem campos legíveis.", ex);
                 }
-                // Kernel-General 1: só o delta entre as duas datas
-                // legíveis (antiga/nova), nunca processo/caminho.
-                // Formato inesperado deixa o delta nulo, sem concluir.
+                // Kernel-General 1: só o delta novo−antigo (NewTime
+                // vem antes de OldTime no evento), nunca
+                // processo/caminho. Formato inesperado deixa o
+                // delta nulo, sem concluir.
                 double? clockDelta = null;
                 try
                 {
                     if (rec.ProviderName == "Microsoft-Windows-Kernel-General"
                         && rec.Id == 1 && rec.Properties.Count >= 2)
-                    {
-                        var dates = rec.Properties
-                            .Select(p => p.Value)
-                            .OfType<DateTime>()
-                            .Take(2)
-                            .ToList();
-                        if (dates.Count == 2)
-                            clockDelta = (dates[1] - dates[0]).TotalSeconds;
-                    }
+                        clockDelta = ClockIntegrity.DeltaFromEventProperties(
+                            rec.Properties.Select(p => p.Value));
                 }
                 catch (Exception ex) when (ex is FormatException or InvalidCastException or OverflowException)
                 {
