@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using System.Threading;
 using System.Runtime.InteropServices;
 using Microsoft.Diagnostics.Tracing;
 using Microsoft.Diagnostics.Tracing.Session;
@@ -49,8 +50,13 @@ public sealed class FrameMonitor : IDisposable
                 catch (Exception ex)
                 {
                     AppLog.Warn("overlay", "Sessão ETW de frames parou com erro.", ex);
-                    Error = ex.Message;
-                    if (ReferenceEquals(_session, session)) DisposeSession();
+                    // Erro só da sessão atual: sessão velha morrendo
+                    // depois de um Start novo não apaga o estado novo.
+                    if (ReferenceEquals(Volatile.Read(ref _session), session))
+                    {
+                        Error = UserErrorText.From(ex);
+                        DisposeSession();
+                    }
                 }
             }) { IsBackground = true, Name = "ETW frames" };
             _thread.Start();
@@ -59,15 +65,17 @@ public sealed class FrameMonitor : IDisposable
         catch (Exception ex)
         {
             AppLog.Warn("overlay", "Falha ao iniciar a sessão ETW de frames.", ex);
-            Error = ex.Message;
+            Error = UserErrorText.From(ex);
             DisposeSession();
         }
     }
 
     private void DisposeSession()
     {
-        var session = _session;
-        _session = null;
+        // Troca atômica: a thread do ETW (erro) e o fechamento podem
+        // chamar ao mesmo tempo; só quem pega a sessão descarta, o
+        // outro vê null — sem StopProcessing/Dispose em dobro.
+        var session = Interlocked.Exchange(ref _session, null);
         if (session == null) return;
         // Encerramento ETW: sessão já morta não é falha nova.
         try { session.Source.AllEvents -= OnEvent; session.Source.StopProcessing(); } catch { }

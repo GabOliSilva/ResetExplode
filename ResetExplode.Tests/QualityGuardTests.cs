@@ -282,6 +282,10 @@ public sealed class QualityGuardTests
         Assert.DoesNotContain("_session.Source.Process()", frame);
         Assert.Contains("session.Source.AllEvents -= OnEvent", frame);
         Assert.Contains("_thread?.Join(TimeSpan.FromSeconds(2))", frame);
+        // Descarte atômico: thread do ETW e fechamento disputando a
+        // mesma sessão não descartam em dobro.
+        Assert.Contains("Interlocked.Exchange(ref _session, null)", frame);
+        Assert.DoesNotContain("var session = _session;", frame);
     }
 
     [Fact]
