@@ -50,6 +50,11 @@ public sealed class HistoryPresentationTests
         // Aviso vazio não deixa espaço sobrando no fim.
         Assert.Equal("1 evento(s) no histórico local · mostrando 1 mais recente(s).",
                      HistoryPresentation.Summary(1, 1, null, ""));
+        // Filtro sem resultado: estado vazio explica, não "mostrando 0".
+        Assert.StartsWith("Nenhum evento da categoria rede ainda.",
+                          HistoryPresentation.Summary(12, 0, "rede", null));
+        Assert.Equal("Nenhum evento para mostrar com este filtro.",
+                     HistoryPresentation.Summary(12, 0, null, null));
     }
 
     [Fact]

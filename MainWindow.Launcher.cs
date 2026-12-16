@@ -69,6 +69,8 @@ public partial class MainWindow
             _libGames.Select(g => (g.Key, g.Name)).ToList(), LGameSearch.Text, _lg?.Key);
         var list = indices.Select(i => _libGames[i]).ToList();
         LGameList.ItemsSource = list;
+        LEmpty.Text = LauncherPresentation.EmptyListText(
+            LGameSearch.Text, _libGames.Count, list.Count);
         if (_lg != null)
             LGameList.SelectedItem = selected >= 0 ? list[selected] : null;
     }

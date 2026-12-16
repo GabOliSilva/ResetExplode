@@ -40,6 +40,10 @@ internal static class HistoryPresentation
     {
         string text = total == 0
             ? "Nenhum evento registrado ainda. Benchmarks, relatórios, diagnósticos e verificações passarão a aparecer aqui."
+            : shown == 0 && !string.IsNullOrWhiteSpace(category)
+            ? $"Nenhum evento da categoria {category.Trim()} ainda. Escolha outra categoria para ver os {total} evento(s) do histórico."
+            : shown == 0
+            ? "Nenhum evento para mostrar com este filtro."
             : $"{total} evento(s) no histórico local · mostrando {shown} mais recente(s)" +
               (string.IsNullOrWhiteSpace(category) ? "." : $" da categoria {category.Trim()}.");
         if (warning is { Length: > 0 })

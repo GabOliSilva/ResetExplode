@@ -134,4 +134,19 @@ public sealed class LauncherPresentationTests
         Assert.Equal(1, LauncherPresentation.ManualGameIndex(games, @"C:\jogo.exe"));
         Assert.Equal(-1, LauncherPresentation.ManualGameIndex(games, @"C:\outro.exe"));
     }
+
+    [Fact]
+    public void EmptyListText_BuscaSemResultadoExplica()
+    {
+        Assert.Equal("Escolha um jogo na lista.",
+            LauncherPresentation.EmptyListText("", 10, 10));
+        Assert.Equal("Escolha um jogo na lista.",
+            LauncherPresentation.EmptyListText("counter", 10, 1));
+        Assert.Contains("Nenhum jogo encontrado para \"xyz\"",
+            LauncherPresentation.EmptyListText(" xyz ", 10, 0));
+        Assert.Contains("Apague a busca",
+            LauncherPresentation.EmptyListText("xyz", 10, 0));
+        Assert.Contains("ADICIONAR .EXE",
+            LauncherPresentation.EmptyListText("xyz", 0, 0));
+    }
 }
