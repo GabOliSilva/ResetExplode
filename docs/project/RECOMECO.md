@@ -1,7 +1,7 @@
 ﻿# Recomeço — fundação profissional
 
-> **Estado atual (2026-12-16):** entregas até o PR #720 integradas com CI
-> verde (build-test + smoke-publish), versão 0.17.62; sem release
+> **Estado atual (2026-12-16):** entregas até o PR #730 integradas com CI
+> verde (build-test + smoke-publish), versão 0.17.63; sem release
 > publicada (decisão de Gabriel: ele decide a primeira publicação
 > manual; drivers embutidos mantidos por ora com manifesto/hashes/
 > SBOM/avisos e declaração honesta de risco, .NET 8 mantido até depois
@@ -9,6 +9,10 @@
 > Linear com escrita). Validação real no PC: v0.17.4 aprovada (RX 570
 > Polaris 20/GCN 4/8 GB GDDR5 ASUS, rodinha GAB-6 resolvida, DDU
 > guiado, relatório/histórico/CSV limpos).
+> PRs #726 e #730 (pedido de Gabriel): página Meu notebook —
+> modelo sem serial, limites/capacidades pelos testes do Reset,
+> busca do mesmo modelo nas lojas sem afiliado, resumo/PNG para
+> recomendar; aguardando revalidação visual em notebook real.
 > PRs #718–#720: delta do painel sem seta em zero arredondado e
 > plural pelo valor exibido ("1 dia atrás"); runtime Steam só com
 > fronteira de palavra (jogo "Protonaut" não some da biblioteca) e
