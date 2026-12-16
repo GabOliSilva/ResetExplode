@@ -11,6 +11,15 @@ namespace ResetExplode;
 /// interface nem sensores e só sinaliza a parada das cargas; o
 /// motivo fica guardado para o tick finalizar quando a janela
 /// voltar. Se ela nunca voltar, a carga já parou.
+///
+/// Armar, desarmar e disparar passam pela mesma trava: sem isso, um
+/// disparo da sessão antiga podia cair no meio do rearme e gravar
+/// "disparado"/motivo na sessão nova (que nasceria abortada sem ter
+/// travado) ou sinalizar a carga nova antes da hora. O abort só
+/// sinaliza parada (flag/cancelamento, sem esperar), então rodar
+/// dentro da trava não segura a janela; e se o próprio abort
+/// rearmar/desarmar na mesma thread, a geração muda e o disparo
+/// velho não grava nada na sessão nova.
 /// </summary>
 internal sealed class StressWatchdog : IDisposable
 {
@@ -25,10 +34,11 @@ internal sealed class StressWatchdog : IDisposable
         "ficou sem rodar; a carga foi interrompida por segurança";
 
     private readonly Timer _timer;
+    private readonly object _gate = new();
     private Action? _abort;
     private long _lastHeartbeat;
-    private int _armed;
-    private int _fired;
+    private bool _armed;
+    private bool _fired;
     private int _generation;
     private string? _pendingReason;
 
@@ -48,19 +58,25 @@ internal sealed class StressWatchdog : IDisposable
 
     internal void Arm(Action abort)
     {
-        Interlocked.Increment(ref _generation);
-        Volatile.Write(ref _abort, abort);
-        Volatile.Write(ref _pendingReason, null);
-        Interlocked.Exchange(ref _fired, 0);
-        Heartbeat();
-        Volatile.Write(ref _armed, 1);
+        lock (_gate)
+        {
+            _generation++;
+            _abort = abort;
+            _pendingReason = null;
+            _fired = false;
+            Heartbeat();
+            _armed = true;
+        }
         _timer.Change(TimeSpan.FromMilliseconds(500), TimeSpan.FromMilliseconds(500));
     }
 
     internal void Disarm()
     {
-        Volatile.Write(ref _armed, 0);
-        Interlocked.Increment(ref _generation);
+        lock (_gate)
+        {
+            _armed = false;
+            _generation++;
+        }
         _timer.Change(Timeout.Infinite, Timeout.Infinite);
     }
 
@@ -70,38 +86,56 @@ internal sealed class StressWatchdog : IDisposable
         Interlocked.Exchange(ref _lastHeartbeat, Stopwatch.GetTimestamp());
 
     /// <summary>Motivo do disparo ainda não consumido pela janela.</summary>
-    internal string? TakePendingReason() =>
-        Interlocked.Exchange(ref _pendingReason, null);
+    internal string? TakePendingReason()
+    {
+        lock (_gate)
+        {
+            string? reason = _pendingReason;
+            _pendingReason = null;
+            return reason;
+        }
+    }
 
-    internal bool Fired => Volatile.Read(ref _fired) == 1;
+    internal bool Fired
+    {
+        get { lock (_gate) return _fired; }
+    }
 
     /// <summary>Verificação (timer ou teste com relógio falso).</summary>
     internal void Check(long nowTimestamp)
     {
         try
         {
-            int generation = Volatile.Read(ref _generation);
-            if (!ShouldFire(Volatile.Read(ref _armed) == 1, Fired,
-                            Interlocked.Read(ref _lastHeartbeat),
-                            nowTimestamp, SilenceLimit))
-                return;
-            if (generation != Volatile.Read(ref _generation)) return;
-            if (Interlocked.CompareExchange(ref _fired, 1, 0) != 0) return;
-            try
+            bool firedNow = false;
+            lock (_gate)
             {
-                Volatile.Read(ref _abort)?.Invoke();
+                if (!ShouldFire(_armed, _fired,
+                                Interlocked.Read(ref _lastHeartbeat),
+                                nowTimestamp, SilenceLimit))
+                    return;
+                int generation = _generation;
+                try
+                {
+                    _abort?.Invoke();
+                }
+                catch (Exception ex)
+                {
+                    // Falha ao sinalizar não marca como disparado: o
+                    // próximo callback tenta de novo. Nada é gravado,
+                    // então uma sessão rearmada durante a falha não
+                    // herda estado da antiga.
+                    AppLog.Error("stress",
+                        "Watchdog não conseguiu sinalizar a parada do stress; tentando de novo.", ex);
+                    return;
+                }
+                // O abort rearmou/desarmou (mesma thread): este
+                // disparo era da sessão velha e não grava na nova.
+                if (generation != _generation) return;
+                _fired = true;
+                _pendingReason = AbortReason;
+                firedNow = true;
             }
-            catch (Exception ex)
-            {
-                // Falha ao sinalizar não marca como disparado: o
-                // próximo callback tenta de novo.
-                Interlocked.Exchange(ref _fired, 0);
-                AppLog.Error("stress",
-                    "Watchdog não conseguiu sinalizar a parada do stress; tentando de novo.", ex);
-                return;
-            }
-            Volatile.Write(ref _pendingReason, AbortReason);
-            AppLog.Error("stress", AbortReason + ".");
+            if (firedNow) AppLog.Error("stress", AbortReason + ".");
         }
         catch (Exception ex)
         {
