@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 
 namespace ResetExplode;
 
@@ -116,6 +116,6 @@ internal static class EpisodeTimeline
             return string.Create(CultureInfo.InvariantCulture,
                 $"{span.TotalHours:0.#} h");
         return string.Create(CultureInfo.InvariantCulture,
-            $"{span.TotalDays:0.#} dia(s)");
+            $"{span.TotalDays:0.#} {PluralText.Word(span.TotalDays, "dia", "dias")}");
     }
 }
