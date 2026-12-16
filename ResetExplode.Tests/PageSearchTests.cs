@@ -33,9 +33,9 @@ public sealed class PageSearchTests
     [Fact]
     public void Catalogo_CobrePaginasSemDuplicar()
     {
-        Assert.Equal(22, PageSearch.Catalog.Count);
-        Assert.Equal(22, PageSearch.Catalog.Select(e => e.PageTag).Distinct().Count());
-        Assert.Equal(22, PageSearch.Catalog.Select(e => e.NavName).Distinct().Count());
+        Assert.Equal(23, PageSearch.Catalog.Count);
+        Assert.Equal(23, PageSearch.Catalog.Select(e => e.PageTag).Distinct().Count());
+        Assert.Equal(23, PageSearch.Catalog.Select(e => e.NavName).Distinct().Count());
         Assert.All(PageSearch.Catalog, e =>
         {
             Assert.StartsWith("Page", e.PageTag);
