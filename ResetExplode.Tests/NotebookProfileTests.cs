@@ -284,4 +284,36 @@ public sealed class NotebookProfileTests
         Assert.DoesNotContain("série", text, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("C:\\", text);
     }
+
+    [Fact]
+    public void Verdict_SoStressTermicoGeraLimiteSemDizerSemTestes()
+    {
+        NotebookVerdict v = NotebookProfile.Verdict(
+            Specs(), Evidence(maxCpu: 97, maxGpu: 90), Pt);
+        Assert.DoesNotContain("Ainda sem testes", v.Headline);
+        Assert.Contains(v.Limits, l => l.Contains("95 °C"));
+        Assert.Contains(v.Limits, l => l.Contains("88 °C"));
+        Assert.Empty(v.Capacities);
+    }
+
+    [Fact]
+    public void Verdict_SoDiscoNaoDestravaCapacidadeDeCpuEGpu()
+    {
+        var evidence = new NotebookEvidence(
+            null, null, null, null, null, 5000, null, null, null);
+        NotebookVerdict v = NotebookProfile.Verdict(Specs(), evidence, Pt);
+        Assert.Empty(v.Capacities);
+        Assert.DoesNotContain("bem equipado", v.Headline);
+    }
+
+    [Fact]
+    public void Verdict_PcDeMesaNaoEChamadoDeNotebook()
+    {
+        NotebookVerdict v = NotebookProfile.Verdict(
+            Specs(wear: 80), Evidence(gpuFps: 72, cpuMulti: 9000, maxCpu: 97),
+            Pt, NotebookKind.Desktop);
+        Assert.StartsWith("PC equilibrado", v.Headline);
+        Assert.DoesNotContain(v.Limits, l => l.Contains("Bateria"));
+        Assert.DoesNotContain(v.Limits, l => l.Contains("superfície firme"));
+    }
 }

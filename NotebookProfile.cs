@@ -74,7 +74,12 @@ public sealed record NotebookEvidence(
 {
     internal bool HasAnyTest =>
         CpuMulti != null || CpuSingle != null || GpuFps != null ||
-        SimFps != null || DiskScore != null || MemScore != null;
+        SimFps != null || DiskScore != null || MemScore != null ||
+        MaxCpuTemp != null || MaxGpuTemp != null;
+
+    /// <summary>CPU medida de verdade (render ou simulação).</summary>
+    internal bool HasCpuTest =>
+        CpuMulti != null || CpuSingle != null || SimFps != null;
 }
 
 /// <summary>Veredito em linguagem simples: capacidades, limites e medições.</summary>
@@ -331,7 +336,8 @@ internal static class NotebookProfile
     /// é afirmada.
     /// </summary>
     internal static NotebookVerdict Verdict(
-        NotebookSpecs specs, NotebookEvidence evidence, CultureInfo culture)
+        NotebookSpecs specs, NotebookEvidence evidence, CultureInfo culture,
+        NotebookKind kind = NotebookKind.Notebook)
     {
         var capacities = new List<string>();
         var limits = new List<string>();
@@ -362,22 +368,26 @@ internal static class NotebookProfile
         if (evidence.MaxGpuTemp is double tg)
             measurements.Add($"Temperatura máxima da GPU no stress: {tg.ToString("0", culture)} °C");
 
+        string machine = kind == NotebookKind.Notebook ? "notebook" : "PC";
         if (!evidence.HasAnyTest)
         {
-            AddSpecLimits(specs, ram, integrated, limits);
+            AddSpecLimits(specs, ram, integrated, limits, kind);
             return new NotebookVerdict(
-                "Ainda sem testes neste notebook: rode os benchmarks do Reset " +
+                $"Ainda sem testes neste {machine}: rode os benchmarks do Reset " +
                 "(página Benchmark) para ver aqui o que ele aguenta, com medição de verdade.",
                 capacities, limits, measurements);
         }
 
-        if (ram >= 8 || evidence.CpuMulti != null || evidence.CpuSingle != null)
+        // Capacidade só com a evidência pertinente: benchmark de disco
+        // sozinho não mede CPU nem GPU, e nome de placa dedicada não é
+        // medição. Sem evidência pertinente, nenhuma capacidade entra.
+        if (ram >= 8 && evidence.HasCpuTest)
             capacities.Add("Estudo, escritório, navegação e chamadas de vídeo.");
-        if (ram >= 16)
+        if (ram >= 16 && evidence.HasCpuTest)
             capacities.Add("Programação e multitarefa pesada (várias janelas e ferramentas abertas).");
-        else if (ram >= 8 && (evidence.CpuMulti != null || evidence.SimFps != null))
+        else if (ram >= 8 && evidence.HasCpuTest)
             capacities.Add("Programação leve e multitarefa do dia a dia.");
-        if (ram >= 16 && (!integrated || evidence.GpuFps is >= 45))
+        if (ram >= 16 && evidence.GpuFps is >= 45)
             capacities.Add("Edição leve de foto e vídeo curto.");
         if (evidence.GpuFps is double gameFps)
         {
@@ -388,30 +398,38 @@ internal static class NotebookProfile
                 capacities.Add("Jogos leves com ajustes gráficos reduzidos, " +
                                "pelo FPS medido na cena de jogo do Reset.");
         }
-        if (capacities.Count == 0)
-            capacities.Add("Uso básico do dia a dia, dentro do que os testes mediram.");
 
         if (evidence.GpuFps is double lowFps && lowFps < 30)
             limits.Add($"A cena de jogo mediu {lowFps.ToString("0", culture)} FPS: " +
                        "jogos exigentes vão travar; prefira jogos leves e resolução menor.");
-        AddSpecLimits(specs, ram, integrated, limits);
+        AddSpecLimits(specs, ram, integrated, limits, kind);
         if (evidence.MaxCpuTemp is >= 95)
             limits.Add("A CPU chegou a 95 °C ou mais no stress: confira poeira, " +
-                       "pasta térmica e use o notebook em superfície firme e ventilada.");
+                       "pasta térmica" +
+                       (kind == NotebookKind.Notebook
+                           ? " e use o notebook em superfície firme e ventilada."
+                           : " e a ventilação do gabinete."));
         if (evidence.MaxGpuTemp is >= 88)
             limits.Add("A GPU chegou a 88 °C ou mais no stress: sessões longas de jogo " +
                        "podem perder desempenho pelo calor.");
 
         string headline = evidence.GpuFps is >= 60
-            ? "Notebook equilibrado para o dia a dia e jogos leves, pelo que os testes mediram."
-            : ram >= 16
-                ? "Notebook bem equipado para trabalho e estudo, pelo que os testes mediram."
-                : "Notebook para o dia a dia, dentro dos limites abaixo.";
+            ? $"{Cap(machine)} equilibrado para o dia a dia e jogos leves, pelo que os testes mediram."
+            : ram >= 16 && evidence.HasCpuTest
+                ? $"{Cap(machine)} bem equipado para trabalho e estudo, pelo que os testes mediram."
+                : capacities.Count > 0
+                    ? $"{Cap(machine)} para o dia a dia, dentro dos limites abaixo."
+                    : "Os testes feitos ainda não medem o que ele aguenta: rode os " +
+                      "benchmarks de CPU e GPU (página Benchmark) para ver as capacidades.";
         return new NotebookVerdict(headline, capacities, limits, measurements);
     }
 
+    private static string Cap(string word) =>
+        word == "PC" ? "PC" : "Notebook";
+
     private static void AddSpecLimits(
-        NotebookSpecs specs, double ram, bool integrated, List<string> limits)
+        NotebookSpecs specs, double ram, bool integrated, List<string> limits,
+        NotebookKind kind = NotebookKind.Notebook)
     {
         if (integrated)
             limits.Add("GPU integrada: jogos pesados e edição de vídeo exigente ficam limitados; " +
@@ -427,7 +445,8 @@ internal static class NotebookProfile
             specs.StorageFreePercent is >= 0 and < 10)
             limits.Add("Armazenamento quase cheio (menos de 10% livre): o Windows e os " +
                        "jogos perdem desempenho e atualizações podem falhar.");
-        if (specs.BatteryWearPercent is double rawWear && double.IsFinite(rawWear))
+        if (kind != NotebookKind.Desktop &&
+            specs.BatteryWearPercent is double rawWear && double.IsFinite(rawWear))
         {
             double wear = Math.Clamp(rawWear, 0, 100);
             if (wear >= 50)
@@ -496,7 +515,8 @@ internal static class NotebookProfile
         NotebookVerdict verdict, CultureInfo culture)
     {
         var sb = new StringBuilder();
-        string what = identity.Kind == NotebookKind.Desktop ? "Meu PC" : "Meu notebook";
+        string what = identity.Kind == NotebookKind.Notebook
+            ? "Meu notebook" : "Meu PC";
         sb.AppendLine(identity.DisplayName is { } name
             ? $"{what}: {name}"
             : $"{what} (modelo não identificado pelo Windows)");
