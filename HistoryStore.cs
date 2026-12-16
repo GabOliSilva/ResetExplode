@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
@@ -463,7 +463,11 @@ public sealed class HistoryStore
         foreach ((string key, double value) in metrics)
         {
             if (result.Count >= 20) break;
+            // Métrica de histórico é sempre >= 0 nos produtores; negativa
+            // ou astronômica (arquivo importado/editado) não vira fato na
+            // tela nem na comparação — mesmo teto do DiskHealth.Num.
             if (string.IsNullOrWhiteSpace(key) || !double.IsFinite(value) ||
+                value < 0 || value > 1e12 ||
                 ReportBuilder.HasSensitiveValue(key) || ContainsLocalPath(key))
                 continue;
             string normalized = Truncate(key, 60).ToLowerInvariant();
