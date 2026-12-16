@@ -302,6 +302,7 @@ public sealed class QualityGuardTests
         // Verificador OC espera a parada antes do veredito.
         string oc = File.ReadAllText(Path.Combine(raiz, "MainWindow.Oc.cs"));
         Assert.Contains("await WaitStoppedAsync(stress, burn)", oc);
+        Assert.DoesNotContain("stress.Stop() && burn.Stop()", oc);
         Assert.DoesNotContain("stress.Stop();\n            burn.Stop();", oc);
         string janela = File.ReadAllText(Path.Combine(raiz, "MainWindow.xaml.cs"));
         // "Parado" só depois de confirmar o encerramento: retorno do
