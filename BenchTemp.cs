@@ -34,12 +34,78 @@ internal static class BenchTemp
         return dir;
     }
 
-    /// <summary>Apaga recursivamente só pasta própria e sem ser link.</summary>
+    /// <summary>Teto de itens da exclusão de temporários próprios.</summary>
+    internal const int MaxDeleteEntries = 100_000;
+
+    /// <summary>
+    /// Apaga uma árvore temporária sem seguir link interno: junção ou
+    /// symlink dentro dela é removido como link, nunca atravessado —
+    /// a exclusão recursiva comum apagaria o conteúdo do alvo. Coleta
+    /// tudo antes de apagar (com teto); passou do teto ou a raiz é
+    /// link, não apaga nada e devolve false. Item que falhar (em uso)
+    /// não impede os demais, mas o resultado é false.
+    /// </summary>
+    internal static bool DeleteTreeNoLinks(string dir,
+        int maxEntries = MaxDeleteEntries)
+    {
+        if (maxEntries <= 0 || !Directory.Exists(dir)) return maxEntries > 0;
+        if ((File.GetAttributes(dir) & FileAttributes.ReparsePoint) != 0)
+            return false;
+        var dirs = new List<string>();
+        var files = new List<string>();
+        var links = new List<(string Path, bool IsDirectory)>();
+        var stack = new Stack<string>();
+        stack.Push(dir);
+        int seen = 0;
+        while (stack.Count > 0)
+        {
+            string current = stack.Pop();
+            dirs.Add(current);
+            foreach (string entry in Directory.EnumerateFileSystemEntries(current))
+            {
+                if (++seen > maxEntries) return false;
+                FileAttributes attrs = File.GetAttributes(entry);
+                if ((attrs & FileAttributes.ReparsePoint) != 0)
+                    links.Add((entry,
+                        (attrs & FileAttributes.Directory) != 0));
+                else if ((attrs & FileAttributes.Directory) != 0)
+                    stack.Push(entry);
+                else
+                    files.Add(entry);
+            }
+        }
+        bool ok = true;
+        foreach (string file in files)
+            try
+            {
+                File.SetAttributes(file, FileAttributes.Normal);
+                File.Delete(file);
+            }
+            catch (Exception ex) when (ex is IOException
+                or UnauthorizedAccessException)
+            { ok = false; }
+        foreach (var (path, isDirectory) in links)
+            try
+            {
+                // Apaga o link em si; o alvo não é tocado.
+                if (isDirectory) Directory.Delete(path, recursive: false);
+                else File.Delete(path);
+            }
+            catch (Exception ex) when (ex is IOException
+                or UnauthorizedAccessException)
+            { ok = false; }
+        foreach (string d in dirs.OrderByDescending(x => x.Length))
+            try { Directory.Delete(d, recursive: false); }
+            catch (Exception ex) when (ex is IOException
+                or UnauthorizedAccessException)
+            { ok = false; }
+        return ok;
+    }
+
+    /// <summary>Apaga só pasta própria e sem ser link.</summary>
     internal static void DeleteOwn(string dir)
     {
         if (!IsOwnDirName(Path.GetFileName(dir))) return;
-        if (!Directory.Exists(dir)) return;
-        if ((File.GetAttributes(dir) & FileAttributes.ReparsePoint) != 0) return;
-        Directory.Delete(dir, recursive: true);
+        DeleteTreeNoLinks(dir);
     }
 }
