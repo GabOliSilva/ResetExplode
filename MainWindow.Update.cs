@@ -315,10 +315,16 @@ public partial class MainWindow
                                        or UnauthorizedAccessException)
         {
             AppLog.Error("atualizacao", "Atualização não concluída.", ex);
-            UpdateStatusText.Text = ex.Message;
-            AnnounceTerminal(ex.Message);
+            // InvalidOperation aqui é mensagem própria da atualização
+            // (texto para o usuário, teto maior); IO/permissão viram
+            // frase curta sem caminho do PC.
+            string updateError = ex is InvalidOperationException
+                ? UserErrorText.Sanitize(ex.Message, 400)
+                : UserErrorText.From(ex);
+            UpdateStatusText.Text = updateError;
+            AnnounceTerminal(updateError);
             if (manual)
-                MessageBox.Show(this, ex.Message,
+                MessageBox.Show(this, updateError,
                     "RESET EXPLODE · Atualização",
                     MessageBoxButton.OK, MessageBoxImage.Warning);
         }
