@@ -62,6 +62,26 @@ public static class AppInstaller
 
     public static bool WingetAvailable => File.Exists(WingetPath);
 
+    /// <summary>Teto de subchaves Uninstall examinadas por fonte (o
+    /// normal é centenas; HKCU é gravável sem administrador).</summary>
+    internal const int MaxInstalledScan = 5_000;
+
+    /// <summary>Primeiros <paramref name="max"/> itens da fonte,
+    /// parando de enumerar ao detectar o excedente. Teto
+    /// zero/negativo não examina nada.</summary>
+    internal static List<string> TakeCapped(
+        IEnumerable<string> source, int max, out bool truncated)
+    {
+        truncated = false;
+        var list = new List<string>();
+        foreach (string item in source)
+        {
+            if (list.Count >= max) { truncated = true; break; }
+            list.Add(item);
+        }
+        return list;
+    }
+
     /// <summary>Nomes em "Aplicativos instalados" (máquina 64/32 bits e usuário atual).</summary>
     public static HashSet<string> InstalledNames()
     {
@@ -75,7 +95,12 @@ public static class AppInstaller
                 using var baseKey = RegistryKey.OpenBaseKey(hive, view);
                 using var root = baseKey.OpenSubKey(path);
                 if (root == null) continue;
-                foreach (var sub in root.GetSubKeyNames())
+                var subs = TakeCapped(root.GetSubKeyNames(),
+                    MaxInstalledScan, out bool truncated);
+                if (truncated)
+                    AppLog.WarnOnce("apps",
+                        $"Aplicativos instalados com entradas demais numa fonte: só as primeiras {MaxInstalledScan} foram examinadas.");
+                foreach (var sub in subs)
                 {
                     using var k = root.OpenSubKey(sub);
                     if (k?.GetValue("DisplayName") is string n && !string.IsNullOrWhiteSpace(n)) names.Add(n.Trim());
