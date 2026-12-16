@@ -134,4 +134,24 @@ public sealed class FrameStatisticsTests
         Assert.NotNull(stats);
         Assert.Equal(0, stats!.Low1Fps);
     }
+
+    [Fact]
+    public void EnqueueCapped_JanelaETetoSemCrescerSemFim()
+    {
+        var q = new Queue<double>();
+        for (int i = 0; i < 100; i++)
+            FrameStatistics.EnqueueCapped(q, i * 200, windowMs: 10_000, maxCount: 1_000);
+        Assert.True(q.Count <= 51); // só a janela de 10 s fica
+        Assert.Equal(19_800, q.Last());
+
+        var burst = new Queue<double>();
+        for (int i = 0; i < 5_000; i++)
+            FrameStatistics.EnqueueCapped(burst, i * 0.01, windowMs: 10_000, maxCount: 100);
+        Assert.Equal(100, burst.Count); // rajada descarta o mais antigo
+        Assert.Equal(49.99, burst.Last(), precision: 2);
+
+        FrameStatistics.EnqueueCapped(burst, double.NaN, 10_000, 100);
+        FrameStatistics.EnqueueCapped(burst, double.PositiveInfinity, 10_000, 100);
+        Assert.Equal(100, burst.Count); // não finito não entra
+    }
 }
