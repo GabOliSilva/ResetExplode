@@ -1,6 +1,6 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.36** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.37** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
 
 **Primeira publicação deste fork**
@@ -34,6 +34,11 @@
   nos benchmarks (1% low sem leitura vira "—"), e o 1% low ao vivo
   só aparece com amostra suficiente.
 - VRAM do painel usa a mesma leitura do overlay também em GPU AMD.
+- Extras da GPU NVIDIA (utilização, P-state, PCIe, consumo) com
+  leitura implausível também viram ausência, e a janela não trava
+  mais ao varrer USB/COM, fechar programa que prende porta, limpar
+  o cache da Arduino IDE nem ao digitar argumentos extras do jogo
+  (salvamento agrupado, sem perder o texto ao fechar).
 - Leitura implausível de sensor vira "sem leitura" em vez de medição:
   temperatura sentinela de placa-mãe (255 °C), carga/controle fora de
   0-100%, ventoinha negativa, VRAM usada acima do total, carga de
