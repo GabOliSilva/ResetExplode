@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -2538,7 +2538,7 @@ public partial class MainWindow : Window
         if (TestRunning)
         {
             var elapsed = StressRules.ElapsedSince(_stressStartTimestamp, Stopwatch.GetTimestamp());
-            StElapsed.Text = elapsed.ToString(@"hh\:mm\:ss", CultureInfo.CurrentCulture);
+            StElapsed.Text = StressPresentation.DurationText(elapsed);
             StRam.Text = _stress.MemoryAllocatedBytes > 0
                 ? $"{_stress.MemoryPasses} / {_stress.MemoryErrors}"
                 : "—";
