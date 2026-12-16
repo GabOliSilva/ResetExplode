@@ -121,7 +121,14 @@ public partial class MainWindow
         MessageBoxResult confirm = MessageBox.Show(this,
             $"Mesclar este histórico com o atual?\n\n" +
             $"{PluralText.Count(preview.NewCount, "evento novo", "eventos novos")}, {PluralText.Count(preview.DuplicateCount, "duplicado", "duplicados")} " +
-            $"e {PluralText.Count(preview.RejectedCount, "rejeitado", "rejeitados")}.\n\n" +
+            $"e {PluralText.Count(preview.RejectedCount, "rejeitado", "rejeitados")}." +
+            (preview.NotRetainedCount > 0
+                ? $"\n{PluralText.Count(preview.NotRetainedCount, "evento novo não entra", "eventos novos não entram")} pelo teto de 1.000 (são mais antigos que os locais)."
+                : "") +
+            (preview.EvictedLocalCount > 0
+                ? $"\n{PluralText.Count(preview.EvictedLocalCount, "evento local mais antigo sai", "eventos locais mais antigos saem")} pelo teto de 1.000."
+                : "") +
+            "\n\n" +
             "Eventos locais existentes vencem duplicados. O histórico mantém " +
             "no máximo 1.000 eventos, os mais recentes.",
             "RESET EXPLODE · Importar histórico",
@@ -138,8 +145,12 @@ public partial class MainWindow
         RefreshHistory();
         HistorySummary.Text =
             $"Histórico importado: {PluralText.Count(result.Added, "evento novo", "eventos novos")}, " +
-            $"{PluralText.Count(result.Duplicates, "duplicado", "duplicados")}, {PluralText.Count(result.Rejected, "rejeitado", "rejeitados")}. " +
-            $"Total local: {result.Total}.";
+            $"{PluralText.Count(result.Duplicates, "duplicado", "duplicados")}, {PluralText.Count(result.Rejected, "rejeitado", "rejeitados")}" +
+            (result.NotRetained > 0
+                ? $", {PluralText.Count(result.NotRetained, "novo fora do teto", "novos fora do teto")}" : "") +
+            (result.EvictedLocal > 0
+                ? $", {PluralText.Count(result.EvictedLocal, "local antigo removido pelo teto", "locais antigos removidos pelo teto")}" : "") +
+            $". Total local: {result.Total}.";
         AnnounceTerminal(HistorySummary.Text);
     }
 

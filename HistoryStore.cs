@@ -138,14 +138,21 @@ public sealed class HistoryStore
         }
     }
 
+    // NewCount/Added contam só o que fica retido após o teto de 1.000:
+    // prometer "10 novos" que o corte descarta seria fato falso.
+    // NotRetained = novos que não entram pelo teto; EvictedLocal =
+    // eventos locais que saem pelo teto para os novos entrarem.
     internal sealed record ImportPreview(
         IReadOnlyList<HistoryEvent> Events,
         int NewCount,
         int DuplicateCount,
-        int RejectedCount);
+        int RejectedCount,
+        int NotRetainedCount = 0,
+        int EvictedLocalCount = 0);
 
     internal sealed record ImportResult(
-        int Added, int Duplicates, int Rejected, int Total);
+        int Added, int Duplicates, int Rejected, int Total,
+        int NotRetained = 0, int EvictedLocal = 0);
 
     /// <summary>
     /// Valida uma exportação sem alterar o histórico atual. Evento futuro
@@ -219,8 +226,16 @@ public sealed class HistoryStore
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
             int duplicates = duplicatesInFile +
                 distinct.Count(e => existing.Contains(e.Id));
-            int added = distinct.Count(e => !existing.Contains(e.Id));
-            preview = new ImportPreview(distinct, added, duplicates, rejected);
+            var incoming = distinct.Where(e => !existing.Contains(e.Id)).ToList();
+            var retained = _events.Concat(incoming)
+                .OrderByDescending(e => e.TimestampUtc)
+                .Take(MaxEvents).ToList();
+            var retainedIds = retained.Select(e => e.Id)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            int added = incoming.Count(e => retainedIds.Contains(e.Id));
+            int evicted = _events.Count(e => !retainedIds.Contains(e.Id));
+            preview = new ImportPreview(distinct, added, duplicates, rejected,
+                incoming.Count - added, evicted);
         }
         return true;
     }
@@ -240,13 +255,20 @@ public sealed class HistoryStore
             var incoming = preview.Events
                 .Where(e => !existing.Contains(e.Id))
                 .ToList();
-            int duplicates = preview.DuplicateCount +
-                (preview.NewCount - incoming.Count);
             _events = previous.Concat(incoming)
                 .OrderByDescending(e => e.TimestampUtc)
                 .Take(MaxEvents)
                 .OrderBy(e => e.TimestampUtc)
                 .ToList();
+            var retainedIds = _events.Select(e => e.Id)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            int added = incoming.Count(e => retainedIds.Contains(e.Id));
+            int evicted = previous.Count(e => !retainedIds.Contains(e.Id));
+            // NewCount+NotRetained = novos na prévia; o que sumiu daí
+            // virou duplicado entre a prévia e a aplicação.
+            int duplicates = preview.DuplicateCount +
+                Math.Max(0, preview.NewCount + preview.NotRetainedCount -
+                    incoming.Count);
             try
             {
                 SaveLocked();
@@ -257,7 +279,8 @@ public sealed class HistoryStore
                 throw;
             }
             return new ImportResult(
-                incoming.Count, duplicates, preview.RejectedCount, _events.Count);
+                added, duplicates, preview.RejectedCount, _events.Count,
+                incoming.Count - added, evicted);
         }
     }
 
