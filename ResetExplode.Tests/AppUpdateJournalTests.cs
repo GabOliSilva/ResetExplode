@@ -174,4 +174,14 @@ public sealed class AppUpdateJournalTests
         Assert.False(AppUpdateSwap.ShouldRetryMove(
             new InvalidOperationException(), 0));
     }
+    [Theory]
+    [InlineData(false, false, "AbortAndRelaunch")]
+    [InlineData(true, false, "Revert")]
+    [InlineData(false, true, "LeaveToOtherHelper")]
+    [InlineData(true, true, "LeaveToOtherHelper")]
+    public void FalhaDoAjudante_SoReverteDepoisDaTroca(
+        bool swapStarted, bool lockFailed, string expected) =>
+        Assert.Equal(expected,
+            AppUpdateSwap.DecideHelperFailure(swapStarted, lockFailed).ToString());
+
 }
