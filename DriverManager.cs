@@ -395,7 +395,7 @@ public static class DriverManager
             using var resp = await QueryHttp.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
             resp.EnsureSuccessStatusCode();
             string html = await HttpClients.ReadStringCappedAsync(
-                resp.Content, HttpClients.HtmlMaxBytes, ct, QueryHttp.Timeout);
+                resp.Content, HttpClients.HtmlMaxBytes, QueryHttp.Timeout, ct);
             string? hit = ExtractAmdInstaller(html);
             if (hit != null && !IsAllowedDownloadUrl("AMD", hit)) hit = null;
             if (hit == null) { g.Message = "AMD: o site não devolveu o link do instalador (pode estar protegido). Abra a página oficial do seu modelo."; return; }
