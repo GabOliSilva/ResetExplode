@@ -60,6 +60,50 @@ public sealed class GameLauncherTests
         finally { Directory.Delete(dir, recursive: true); }
     }
 
+    [Theory]
+    [InlineData("CrashBandicoot.exe", false)] // "crash" solto apagava o jogo
+    [InlineData("SpaceForce.exe", false)] // contém "cef" no meio
+    [InlineData("Icefall.exe", false)]
+    [InlineData("Pokemon.exe", false)]
+    [InlineData("unins000.exe", true)]
+    [InlineData("GameSetup.exe", true)]
+    [InlineData("setup.exe", true)]
+    [InlineData("EasyAntiCheat.exe", true)]
+    [InlineData("CefSharp.BrowserSubprocess.exe", true)]
+    [InlineData("GameCrashHandler.exe", true)]
+    [InlineData("crash_handler.exe", true)]
+    [InlineData("vc_redist.x64.exe", true)]
+    [InlineData("notification_helper.exe", true)]
+    public void IsIgnoredExe_PorPalavraInteira(string name, bool expected) =>
+        Assert.Equal(expected, GameLauncher.IsIgnoredExe(name));
+
+    [Fact]
+    public void FindMainExe_AcentoECurtoNaoCasamErrado()
+    {
+        string dir = Directory.CreateDirectory(
+            Path.Combine(Path.GetTempPath(), "reset-explode-test-" + Guid.NewGuid().ToString("N"))).FullName;
+        try
+        {
+            // Acento removido, não apagado: Pokémon casa Pokemon.exe
+            // mesmo havendo .exe maior sem relação.
+            File.WriteAllBytes(Path.Combine(dir, "Pokemon.exe"), new byte[10]);
+            File.WriteAllBytes(Path.Combine(dir, "outro.exe"), new byte[10000]);
+            Assert.Equal(Path.Combine(dir, "Pokemon.exe"),
+                GameLauncher.FindMainExe(dir, "Pokémon"));
+            // Nome curto só casa exato: "F1" não pode escolher o
+            // F1Manager maior; o F1.exe exato vence.
+            File.WriteAllBytes(Path.Combine(dir, "F1.exe"), new byte[10]);
+            File.WriteAllBytes(Path.Combine(dir, "F1Manager.exe"), new byte[20000]);
+            Assert.Equal(Path.Combine(dir, "F1.exe"),
+                GameLauncher.FindMainExe(dir, "F1"));
+            // Jogo com "crash" no nome não é auxiliar.
+            File.WriteAllBytes(Path.Combine(dir, "CrashBandicoot.exe"), new byte[10]);
+            Assert.Equal(Path.Combine(dir, "CrashBandicoot.exe"),
+                GameLauncher.FindMainExe(dir, "Crash Bandicoot"));
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
     [Fact]
     public void FindMainExe_SemParecidoPegaOMaiorEIgorandoAuxiliares()
     {
