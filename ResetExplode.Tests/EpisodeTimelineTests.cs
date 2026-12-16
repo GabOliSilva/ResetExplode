@@ -96,6 +96,13 @@ public sealed class EpisodeTimelineTests
             Array.Empty<WindowsEventSample>(), Array.Empty<PowerExperimentRun>(),
             Array.Empty<SessionMarker>(), Now));
         Assert.Equal("menos de 1 min", EpisodeTimeline.FormatSpan(TimeSpan.FromSeconds(-5)));
+        // Promoção pelo exibido, sem "60 min"/"48 h".
+        Assert.Equal("59 min", EpisodeTimeline.FormatSpan(TimeSpan.FromMinutes(59.4)));
+        Assert.Equal("1 h", EpisodeTimeline.FormatSpan(TimeSpan.FromMinutes(59.6)));
+        Assert.Equal("47.9 h", EpisodeTimeline.FormatSpan(TimeSpan.FromHours(47.94)));
+        Assert.Equal("2 dias", EpisodeTimeline.FormatSpan(TimeSpan.FromHours(47.96)));
+        Assert.Equal("2 h", ShutdownContext.FormatAge(TimeSpan.FromMinutes(119.6)));
+        Assert.Equal("2 dias", ShutdownContext.FormatAge(TimeSpan.FromHours(47.96)));
     }
 
     [Fact]
