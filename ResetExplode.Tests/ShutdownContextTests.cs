@@ -46,7 +46,7 @@ public sealed class ShutdownContextTests
             context.LastBootGap);
         string text = ShutdownContext.Describe(context);
         Assert.Contains("registrado há 26 h", text);
-        Assert.Contains("suspensão(ões) interrompida(s)", text);
+        Assert.Contains("1 suspensão interrompida", text);
         Assert.Contains("não no instante do corte", text);
     }
 
