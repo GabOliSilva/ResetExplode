@@ -1020,6 +1020,19 @@ public sealed class QualityGuardTests
     }
 
     [Fact]
+    public void DiarioECsvSentinela_LinkRecusado()
+    {
+        // Diário como link: append de amostra/marcador gravaria no
+        // alvo; CSV rotacionado idem. Diário degrada para memória
+        // com aviso na tela; CSV avisa no log e a sentinela rearma.
+        string texto = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.History.cs"));
+        Assert.Contains("EnsureNotLinkFile(JournalPath)", texto);
+        Assert.Contains("EnsureNotLinkFile(csvPath)", texto);
+        Assert.Contains("!AppSettings.IsLink(JournalPath)", texto);
+    }
+
+    [Fact]
     public void Iluminacao_AssumirEDevolverForaDaUi()
     {
         // Acquire/Release chamavam SDK nativo e socket na janela:
