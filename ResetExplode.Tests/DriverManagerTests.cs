@@ -35,6 +35,28 @@ public sealed class DriverManagerTests
     }
 
     [Fact]
+    public void HoldForLaunch_BloqueiaEscritaEExclusaoAteSoltar()
+    {
+        string path = Path.Combine(Path.GetTempPath(),
+            "reset-explode-hold-" + Guid.NewGuid().ToString("N") + ".exe");
+        File.WriteAllText(path, "original");
+        try
+        {
+            using (DriverManager.HoldForLaunch(path))
+            {
+                // Leitura compartilhada segue possível (hash/assinatura)…
+                Assert.Equal("original", File.ReadAllText(path));
+                // …mas trocar ou apagar entre conferir e lançar, não.
+                Assert.Throws<IOException>(() => File.WriteAllText(path, "trocado"));
+                Assert.Throws<IOException>(() => File.Delete(path));
+            }
+            File.WriteAllText(path, "depois");
+            Assert.Equal("depois", File.ReadAllText(path));
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
     public void UpdateAvailable_SoNvidiaComVersaoMaior()
     {
         var g = new GpuDriverStatus { Vendor = "NVIDIA", Installed = "546.9", Latest = "546.10", DownloadUrl = "https://x" };
