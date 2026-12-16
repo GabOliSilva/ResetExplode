@@ -96,7 +96,7 @@ public sealed class DashSummaryPresentationTests
         Assert.Equal(5, list.Count);
         Assert.All(list, item => Assert.False(item.Ok));
         Assert.Equal("Falta permissão de administrador.", list[0].Detail);
-        Assert.Equal("2 WHEA · 1 reinícios do driver em 7 dias.", list[1].Detail);
+        Assert.Equal("2 WHEA · 1 reinício do driver em 7 dias.", list[1].Detail);
         Assert.Equal("3 números presos por dispositivos antigos.", list[4].Detail);
 
         // Sem coleta de sensores/ajustes/COM, só o item de erros aparece.
