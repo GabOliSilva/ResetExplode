@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using LibreHardwareMonitor.Hardware;
 using Xunit;
 
@@ -144,14 +144,15 @@ public sealed class IntegPresentationTests
     public void OpenRgb_PastaPadraoNaoPedeConfirmacaoDownloadsPede()
     {
         Assert.True(IntegPresentation.IsStandardOpenRgbPath(
-            @"C:\Program Files\OpenRGB\OpenRGB.exe", @"C:\Program Files", @"C:\Program Files (x86)", @"C:\Users\x\AppData\Local"));
-        Assert.True(IntegPresentation.IsStandardOpenRgbPath(
-            @"C:\Users\x\AppData\Local\Programs\OpenRGB\OpenRGB.exe", @"C:\Program Files", @"C:\Program Files (x86)", @"C:\Users\x\AppData\Local"));
+            @"C:\Program Files\OpenRGB\OpenRGB.exe", @"C:\Program Files", @"C:\Program Files (x86)"));
+        // Programs do usuário é gravável sem administrador: confirma.
         Assert.False(IntegPresentation.IsStandardOpenRgbPath(
-            @"C:\Users\x\Downloads\OpenRGB\OpenRGB.exe", @"C:\Program Files", @"C:\Program Files (x86)", @"C:\Users\x\AppData\Local"));
+            @"C:\Users\x\AppData\Local\Programs\OpenRGB\OpenRGB.exe", @"C:\Program Files", @"C:\Program Files (x86)"));
+        Assert.False(IntegPresentation.IsStandardOpenRgbPath(
+            @"C:\Users\x\Downloads\OpenRGB\OpenRGB.exe", @"C:\Program Files", @"C:\Program Files (x86)"));
         // Prefixo parecido não conta como pasta padrão.
         Assert.False(IntegPresentation.IsStandardOpenRgbPath(
-            @"C:\Program Files\OpenRGB-falso\OpenRGB.exe", @"C:\Program Files", @"C:\Program Files (x86)", @"C:\Users\x\AppData\Local"));
+            @"C:\Program Files\OpenRGB-falso\OpenRGB.exe", @"C:\Program Files", @"C:\Program Files (x86)"));
         Assert.Contains(@"C:\Users\x\Downloads\OpenRGB\OpenRGB.exe",
             IntegPresentation.OpenRgbConfirmPrompt(@"C:\Users\x\Downloads\OpenRGB\OpenRGB.exe"));
     }
