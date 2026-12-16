@@ -1,4 +1,4 @@
-﻿namespace ResetExplode;
+namespace ResetExplode;
 
 /// <summary>
 /// Comparação antes/depois de uma métrica de desempenho do histórico:
@@ -186,7 +186,11 @@ public static class HistoryComparison
             {
                 string metricKey = (key ?? "").Trim();
                 if (!seenInEvent.Add(metricKey)) continue;
-                if (!include(metricKey) || !double.IsFinite(value) || value <= 0) continue;
+                // Zero legítimo (perda 0%, jitter 0 ms) é medição, não
+                // ausência: descartar escondia justamente a melhora.
+                // Nas demais chaves zero segue sendo sem leitura.
+                if (!include(metricKey) || !double.IsFinite(value) ||
+                    value < 0 || (value == 0 && !ZeroLegitimate(metricKey))) continue;
                 if (!byKey.TryGetValue(metricKey, out var list))
                     byKey[metricKey] = list = new List<(HistoryEvent, double)>();
                 list.Add((e, value));
@@ -216,6 +220,16 @@ public static class HistoryComparison
                 k.EndsWith(":latenciaescritaus", StringComparison.Ordinal);
         return k is "jogo:fpsmedio" or "jogo:fpsminimo" or
             "jogo:tempmaxgpuc" or "jogo:tempmaxcpuc";
+    }
+
+    /// <summary>Chaves em que zero é resultado real, não sem leitura.</summary>
+    internal static bool ZeroLegitimate(string? key)
+    {
+        string k = (key ?? "").Trim().ToLowerInvariant();
+        return (k.Contains("perda", StringComparison.Ordinal) &&
+                k.EndsWith("pct", StringComparison.Ordinal)) ||
+               (k.Contains("jitter", StringComparison.Ordinal) &&
+                k.EndsWith("ms", StringComparison.Ordinal));
     }
 
     internal static bool LowerIsBetter(string? key)
