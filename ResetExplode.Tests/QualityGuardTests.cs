@@ -861,5 +861,18 @@ public sealed class QualityGuardTests
         Assert.Contains("k.GetValueNames(), MaxSerialCommScan", texto);
         Assert.DoesNotContain("foreach (var n in k.GetValueNames())", texto);
     }
+
+    [Fact]
+    public void Iluminacao_AquisicaoParcialDevolveDispositivos()
+    {
+        // BtnLightRun_Click sem try: exceção no meio do laço de
+        // aquisição vazava para o handler global e deixava
+        // dispositivo já adquirido sem timer nem liberação.
+        string texto = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.Integ.cs"));
+        Assert.Contains("var acquired = new List<LightDeviceVm>();", texto);
+        Assert.Contains("Falha ao assumir o controle da iluminação.", texto);
+        Assert.Contains("v.Device.Backend.Release(v.Device);", texto);
+    }
 }
 

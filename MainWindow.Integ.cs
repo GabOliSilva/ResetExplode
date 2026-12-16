@@ -380,17 +380,37 @@ public partial class MainWindow
 
         var problems = new List<string>();
         bool exclusive = LightExclusive.IsChecked == true;
-        if (_cue != null && IntegPresentation.CorsairIsConnected(_cue.State) && sel.Any(v => v.Device.Backend == _corsair))
+        // Exceção no meio da aquisição (backend/socket) não pode vazar
+        // para o handler global deixando dispositivo já adquirido sem
+        // timer nem liberação: devolve o que já pegou e avisa.
+        var acquired = new List<LightDeviceVm>();
+        try
         {
-            int pr = _cue.SetLayerPriority(255);
-            Diag($"iCUE · prioridade da camada 255: {(pr == -1 ? "função ausente nesta versão do SDK" : CorsairSdk.ErrorText(pr))} · modo {(exclusive ? "exclusivo" : "compartilhado")}");
+            if (_cue != null && IntegPresentation.CorsairIsConnected(_cue.State) && sel.Any(v => v.Device.Backend == _corsair))
+            {
+                int pr = _cue.SetLayerPriority(255);
+                Diag($"iCUE · prioridade da camada 255: {(pr == -1 ? "função ausente nesta versão do SDK" : CorsairSdk.ErrorText(pr))} · modo {(exclusive ? "exclusivo" : "compartilhado")}");
+            }
+            _lightErrByDevice.Clear();
+            foreach (var v in sel)
+            {
+                int err = v.Device.Backend.Acquire(v.Device, exclusive);
+                Diag($"Pedido de controle de \"{v.Name}\" ({v.Device.Backend.Name}): {v.Device.Backend.ErrorText(err)}");
+                if (err != 0) problems.Add(IntegPresentation.ProblemText(v.Name, v.Device.Backend.ErrorText(err)));
+                else acquired.Add(v);
+            }
         }
-        _lightErrByDevice.Clear();
-        foreach (var v in sel)
+        catch (Exception ex)
         {
-            int err = v.Device.Backend.Acquire(v.Device, exclusive);
-            Diag($"Pedido de controle de \"{v.Name}\" ({v.Device.Backend.Name}): {v.Device.Backend.ErrorText(err)}");
-            if (err != 0) problems.Add(IntegPresentation.ProblemText(v.Name, v.Device.Backend.ErrorText(err)));
+            AppLog.Warn("integracao", "Falha ao assumir o controle da iluminação.", ex);
+            foreach (var v in acquired)
+            {
+                try { v.Device.Backend.Release(v.Device); }
+                catch (Exception releaseEx) { AppLog.WarnOnce("integracao", "Falha ao devolver dispositivo após erro de aquisição.", releaseEx); }
+            }
+            LightRunHint.Text = "Não foi possível assumir o controle da iluminação: " + ex.Message;
+            AnnounceTerminal(LightRunHint.Text);
+            return;
         }
         _lightLast.Clear();
         _smoothValue = float.NaN;
