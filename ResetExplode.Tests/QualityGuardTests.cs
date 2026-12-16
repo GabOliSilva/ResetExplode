@@ -874,5 +874,18 @@ public sealed class QualityGuardTests
         Assert.Contains("Falha ao assumir o controle da iluminação.", texto);
         Assert.Contains("v.Device.Backend.Release(v.Device);", texto);
     }
+
+    [Fact]
+    public void Usb_VarreduraForaDaUiComGeracao()
+    {
+        // ScanUsb enumerava USB/COM na UI, travando a janela ao
+        // abrir a página e a cada troca de filtro.
+        string texto = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.xaml.cs"));
+        Assert.Contains("await Task.Run(UsbCleaner.List)", texto);
+        Assert.Contains("await Task.Run(UsbCleaner.ComStatus)", texto);
+        Assert.Contains("_usbScanGen", texto);
+        Assert.DoesNotContain("_usb = UsbCleaner.List();", texto);
+    }
 }
 
