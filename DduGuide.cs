@@ -288,11 +288,11 @@ internal static class DduGuide
     /// internas viram uma); sem aspas, volta como veio.</summary>
     private static string UnquoteDnValue(string field)
     {
-        int eq = field.IndexOf('=');
+        int eq = field.IndexOf('=', StringComparison.Ordinal);
         if (eq < 0) return field;
         string value = field[(eq + 1)..].Trim();
         if (value.Length >= 2 && value[0] == '"' && value[^1] == '"')
-            value = value[1..^1].Replace("\"\"", "\"");
+            value = value[1..^1].Replace("\"\"", "\"", StringComparison.Ordinal);
         return field[..(eq + 1)] + value;
     }
 
