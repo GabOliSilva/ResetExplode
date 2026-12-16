@@ -347,6 +347,22 @@ public sealed class QualityGuardTests
     }
 
     [Fact]
+    public void Maker_EnumeracaoForaDaUiETravasCruzadas()
+    {
+        // ConnectedDevices (SetupAPI) e IdeVersion/RunningPortHolders
+        // rodavam na UI a cada abertura da aba/plug; holders/cache
+        // podiam rodar no meio da instalação da IDE via winget.
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string maker = File.ReadAllText(Path.Combine(raiz, "MainWindow.Maker.cs"));
+        Assert.DoesNotContain("_makerDevices = MakerDrivers.ConnectedDevices();", maker);
+        Assert.Contains("await Task.Run(MakerDrivers.ConnectedDevices)", maker);
+        Assert.Contains("if (_makerIdeBusy || _makerBusy) return;", maker);
+        Assert.Contains("if (_makerBusy || _makerIdeBusy) return;", maker);
+        Assert.Contains("SetEnabledKeepingFocus(BtnMakerHolders, !busy);", maker);
+        Assert.Contains("SetEnabledKeepingFocus(BtnMakerCache, !busy);", maker);
+    }
+
+    [Fact]
     public void AjusteDeEnergia_NaoCongelaAJanela()
     {
         // powercfg síncrono na thread da UI congelava a janela por até
