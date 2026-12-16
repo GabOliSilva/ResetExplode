@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Diagnostics;
 using System.IO;
 using Microsoft.Win32;
@@ -62,6 +62,15 @@ public static class StartupManager
         return list;
     }
 
+    private static List<string> RegistryValuesCapped(Microsoft.Win32.RegistryKey key, string fonte)
+    {
+        var list = AppInstaller.ValueNamesCapped(key, MaxStartupScan, out bool truncated);
+        if (truncated)
+            AppLog.WarnOnce("inicializacao",
+                $"Fonte de inicialização ({fonte}) com itens demais: só os primeiros {MaxStartupScan} foram examinados.");
+        return list;
+    }
+
     private static List<string> SourceCapped(IEnumerable<string> source, string fonte)
     {
         var list = TakeCapped(source, MaxStartupScan, out bool truncated);
@@ -89,7 +98,7 @@ public static class StartupManager
             using var baseKey = RegistryKey.OpenBaseKey(hive, view);
             using var key = baseKey.OpenSubKey(RunPath);
             if (key == null) return;
-            foreach (var name in SourceCapped(key.GetValueNames(), source))
+            foreach (var name in RegistryValuesCapped(key, source))
             {
                 if (string.IsNullOrEmpty(name)) continue;
                 string cmd = key.GetValue(name)?.ToString() ?? "";
