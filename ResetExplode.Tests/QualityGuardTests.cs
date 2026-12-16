@@ -918,6 +918,10 @@ public sealed class QualityGuardTests
         Assert.Contains("await Task.Run(UsbCleaner.ComStatus)", texto);
         Assert.Contains("_usbScanGen", texto);
         Assert.DoesNotContain("_usb = UsbCleaner.List();", texto);
+        // Foto inicial, diff e volumes também têm geração: leitura
+        // velha não regride presença/unidades nem duplica aviso.
+        Assert.Contains("_usbPresentGen", texto);
+        Assert.Contains("gen != _volumesGen", texto);
     }
 
     [Fact]
