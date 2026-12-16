@@ -1,7 +1,18 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.62** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.63** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Meu notebook**
+- Nova página Meu notebook: modelo detectado pelo Windows (sem
+  número de série), configuração, limites e capacidades a partir
+  dos testes já feitos no Reset e busca do mesmo modelo no
+  Mercado Livre, Amazon Brasil, KaBuM! e Pichau, sem link de
+  afiliado e com aviso de que o mesmo modelo é vendido com
+  configurações diferentes. Dá para copiar um resumo ou salvar
+  o cartão como imagem para recomendar a um amigo. Sem testes
+  feitos, nenhuma capacidade é afirmada; em PC de mesa a página
+  avisa que a visualização é para notebooks.
 
 **Primeira publicação deste fork**
 - Este é o fork de Gabriel do RESET EXPLODE, projeto original de Gustavo
