@@ -1081,6 +1081,22 @@ public sealed class QualityGuardTests
     }
 
     [Fact]
+    public void ExclusaoRecursiva_SoSemSeguirLink()
+    {
+        // Directory.Delete(recursive: true) atravessa junction
+        // interna e apaga o alvo; o único caminho é o helper.
+        foreach (string file in Fontes())
+        {
+            if (Path.GetFileName(file) == "BenchTemp.cs") continue;
+            Assert.DoesNotContain("Delete(staging, true)",
+                File.ReadAllText(file));
+        }
+        string maker = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MakerDrivers.cs"));
+        Assert.Contains("BenchTemp.DeleteTreeNoLinks(staging", maker);
+    }
+
+    [Fact]
     public void Iluminacao_AssumirEDevolverForaDaUi()
     {
         // Acquire/Release chamavam SDK nativo e socket na janela:
