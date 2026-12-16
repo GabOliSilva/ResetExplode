@@ -125,6 +125,9 @@ public sealed class ReportComparisonTests
         var rows = ReportComparison.Compare(new[] { Local("a", 100), Local("b", 0) }, other);
         Assert.Equal("praticamente igual", rows.Single(r => r.Key == "a").Verdict);
         Assert.Null(rows.Single(r => r.Key == "b").DeltaPercent);
+        // Local 0 contra 50 no outro: sem percentual, mas o veredito
+        // sai dos valores — não é "praticamente igual".
+        Assert.Equal("outro PC melhor", rows.Single(r => r.Key == "b").Verdict);
     }
 
     [Fact]
