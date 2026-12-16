@@ -35,7 +35,7 @@ public partial class MainWindow
                 (title, summary) => History.RecordSafe("diagnostico", title, summary, "erro"));
             if (anunciar) AnnounceTerminal(DiskHealthStatus.Text);
         }
-        catch (Exception ex) { AppLog.Warn("discos", "Falha ao ler a saúde dos discos na página.", ex); DiskHealthStatus.Text = "Falhou: " + ex.Message; if (anunciar) AnnounceTerminal(DiskHealthStatus.Text); }
+        catch (Exception ex) { AppLog.Warn("discos", "Falha ao ler a saúde dos discos na página.", ex); DiskHealthStatus.Text = "Falhou: " + UserErrorText.From(ex); if (anunciar) AnnounceTerminal(DiskHealthStatus.Text); }
         finally
         {
             _diskHealthBusy = false;
@@ -198,7 +198,7 @@ public partial class MainWindow
         catch (Exception ex)
         {
             AppLog.Warn("relatorio", "Falha ao gerar o relatório exportado.", ex);
-            MessageBox.Show(this, "Não foi possível gerar o relatório:\n" + ex.Message, "RESET EXPLODE", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, "Não foi possível gerar o relatório:\n" + UserErrorText.From(ex), "RESET EXPLODE", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         finally
         {
