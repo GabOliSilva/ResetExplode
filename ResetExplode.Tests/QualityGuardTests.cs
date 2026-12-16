@@ -915,5 +915,20 @@ public sealed class QualityGuardTests
             GuardasContencaoTests.RaizPublica(), "MainWindow.xaml.cs"));
         Assert.Contains("salvar perfil pendente", janela);
     }
-}
 
+    [Fact]
+    public void Temporarios_ExclusaoNaoSegueLinkInterno()
+    {
+        // Directory.Delete(recursive) atravessava junção interna e
+        // apagava o alvo; temporários próprios usam DeleteTreeNoLinks.
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string bench = File.ReadAllText(Path.Combine(raiz, "BenchTemp.cs"));
+        Assert.Contains("DeleteTreeNoLinks", bench);
+        Assert.DoesNotContain("Directory.Delete(dir, recursive: true)", bench);
+        string corsair = File.ReadAllText(Path.Combine(raiz, "CorsairSdkInstaller.cs"));
+        Assert.Contains("BenchTemp.DeleteTreeNoLinks(tmpDir)", corsair);
+        string maker = File.ReadAllText(Path.Combine(raiz, "MakerDrivers.cs"));
+        Assert.Contains("BenchTemp.DeleteTreeNoLinks(root)", maker);
+        Assert.DoesNotContain("Directory.Delete(dir, true)", maker);
+    }
+}

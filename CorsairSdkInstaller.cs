@@ -128,7 +128,7 @@ public static class CorsairSdkInstaller
         }
         finally
         {
-            try { if (Directory.Exists(tmpDir)) Directory.Delete(tmpDir, true); }
+            try { BenchTemp.DeleteTreeNoLinks(tmpDir); }
             catch (Exception ex) { AppLog.Warn("integracao", "Não foi possível apagar a pasta temporária do SDK Corsair.", ex); }
         }
     }
