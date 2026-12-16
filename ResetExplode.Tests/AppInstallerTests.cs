@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -68,6 +68,9 @@ public sealed class AppInstallerTests
         Assert.False(chrome.Installed);
         Assert.True(chrome.Selected);
         Assert.False(AppInstaller.IsInstalled(new[] { "Steam" }, ""));
+        Assert.Equal(512, AppInstaller.StoredInstalledName(new string('a', 100_000))!.Length);
+        Assert.Equal("Steam", AppInstaller.StoredInstalledName(" Steam "));
+        Assert.Null(AppInstaller.StoredInstalledName("  "));
         Assert.False(AppInstaller.IsInstalled(new[] { "Steam" }, null));
         // Outro programa com o mesmo começo não marca instalado.
         Assert.False(AppInstaller.IsInstalled(new[] { "SteamTools" }, "Steam"));
