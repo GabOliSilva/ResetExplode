@@ -1,6 +1,6 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.40** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.41** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
 
 **Primeira publicação deste fork**
