@@ -1,3 +1,4 @@
+using System.IO;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -131,4 +132,34 @@ public sealed class AppUpdateJournalTests
         Assert.False(AppUpdate.IsAllowedFinalUrl(
             "https://release-assets.githubusercontent.com:8443/arquivo", "latest", "ResetExplode.exe"));
     }
+
+    [Fact]
+    public void SobrasFalhou_LimpezaComTetoENuncaAlheio()
+    {
+        string folder = Path.Combine(Path.GetTempPath(),
+            "reset-explode-sobras-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try
+        {
+            for (int i = 1; i <= 4; i++)
+                File.WriteAllText(Path.Combine(folder,
+                    $"ResetExplode.exe.falhou-{i}"), "x");
+            string alheio = Path.Combine(folder, "outro.txt");
+            File.WriteAllText(alheio, "x");
+            // Teto 2: apaga só o lote examinado, resto fica.
+            Assert.Equal(2, AppUpdateSwap.CleanFailedLeftoversIn(
+                folder, "ResetExplode.exe.falhou-*", maxScan: 2));
+            Assert.Equal(2, Directory.GetFiles(
+                folder, "ResetExplode.exe.falhou-*").Length);
+            Assert.True(File.Exists(alheio));
+            // Sem teto apertado: limpa o restante, alheio intacto.
+            Assert.Equal(2, AppUpdateSwap.CleanFailedLeftoversIn(
+                folder, "ResetExplode.exe.falhou-*", maxScan: 10));
+            Assert.Empty(Directory.GetFiles(
+                folder, "ResetExplode.exe.falhou-*"));
+            Assert.True(File.Exists(alheio));
+        }
+        finally { Directory.Delete(folder, recursive: true); }
+    }
 }
+
