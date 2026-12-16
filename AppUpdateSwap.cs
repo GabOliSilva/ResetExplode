@@ -78,6 +78,10 @@ internal static class AppUpdateSwap
         if (dir.StartsWith(@"\\", StringComparison.Ordinal))
             return "O programa está numa pasta de rede; atualize manualmente " +
                    "pela página de releases.";
+        if (AppSettings.FolderIsLink() || AppSettings.IsLink(UpdateFolder))
+            return "A pasta de dados (ou a subpasta de atualização) é um link " +
+                   "(junction/symlink); por segurança, a atualização automática " +
+                   "não grava nela. Remova o link e tente de novo.";
         Journal? pending = ReadJournal();
         if (pending != null && pending.Phase is "preparado" or "trocando" or "aguardando" &&
             DateTime.UtcNow - pending.CreatedUtc < TimeSpan.FromHours(1))
@@ -137,8 +141,8 @@ internal static class AppUpdateSwap
         string newTemp = Path.Combine(dir, "." + exeName + ".novo-" + suffix);
         string backup = Path.Combine(dir, exeName + ".anterior");
 
-        Directory.CreateDirectory(UpdateFolder);
-        Directory.CreateDirectory(HelperFolder);
+        // Ajudante/journal atrás de link gravariam no alvo.
+        AppSettings.EnsureSubfolder("atualizacao", "ajudante");
 
         // Executável novo ao lado do atual, hash reconferido já no lugar:
         // o que o ajudante move é exatamente o que foi verificado.
@@ -154,9 +158,8 @@ internal static class AppUpdateSwap
 
         // Backup de configurações/histórico: se a versão nova migrar o
         // formato e precisar voltar, a anterior lê o que ela mesma gravou.
-        string dataBackup = Path.Combine(UpdateFolder,
+        string dataBackup = AppSettings.EnsureSubfolder("atualizacao",
             "dados-" + AppUpdateService.CurrentVersion.ToString(3));
-        Directory.CreateDirectory(dataBackup);
         foreach (string file in new[] { "settings.json", "history.json" })
         {
             string source = Path.Combine(AppSettings.Folder, file);
@@ -362,6 +365,11 @@ internal static class AppUpdateSwap
     private static void RestoreDataBackup(string fromVersion)
     {
         string dataBackup = Path.Combine(UpdateFolder, "dados-" + fromVersion);
+        // Backup atrás de link traria arquivo do alvo por cima das
+        // configurações; pasta de dados link idem no destino.
+        if (AppSettings.FolderIsLink() || AppSettings.IsLink(UpdateFolder)
+            || AppSettings.IsLink(dataBackup))
+            return;
         foreach (string file in new[] { "settings.json", "history.json" })
         {
             string source = Path.Combine(dataBackup, file);
@@ -380,7 +388,7 @@ internal static class AppUpdateSwap
     /// </summary>
     internal static void WriteConfirmationMarker(string version, string nonce)
     {
-        Directory.CreateDirectory(UpdateFolder);
+        AppSettings.EnsureSubfolder("atualizacao");
         string temp = MarkerPath + ".tmp-" + Guid.NewGuid().ToString("N")[..8];
         File.WriteAllText(temp,
             $"{nonce}\n{Environment.ProcessId}\n{version}\n");
@@ -610,7 +618,7 @@ internal static class AppUpdateSwap
 
     private static void WriteJournal(Journal journal)
     {
-        Directory.CreateDirectory(UpdateFolder);
+        AppSettings.EnsureSubfolder("atualizacao");
         string temp = JournalPath + ".tmp-" + Guid.NewGuid().ToString("N")[..8];
         File.WriteAllText(temp, JsonSerializer.Serialize(journal));
         using (var fs = new FileStream(temp, FileMode.Open, FileAccess.ReadWrite))
