@@ -138,10 +138,21 @@ float4 PS(PSIn i) : SV_TARGET
 }";
 
 
-    /// <summary>GPU escolhida: primeira cujo nome contém o pedido; senão a de mais VRAM dedicada.</summary>
+    /// <summary>
+    /// GPU escolhida: melhor casamento de nome por palavras inteiras
+    /// (modelo exato vence vizinho/Ti; empate, mais VRAM); sem
+    /// casamento, a de mais VRAM dedicada.
+    /// </summary>
     internal static T? SelectAdapter<T>(IReadOnlyList<T> candidates, string? name, Func<T, string> description, Func<T, ulong> dedicatedVideoMemory)
         where T : class =>
-        (string.IsNullOrEmpty(name) ? null : candidates.FirstOrDefault(a => description(a).Contains(name, StringComparison.OrdinalIgnoreCase)))
+        candidates
+            .Select(a => (Adapter: a,
+                Score: UiTagParsing.AdapterMatchScore(name, description(a))))
+            .Where(x => x.Score >= 0)
+            .OrderByDescending(x => x.Score)
+            .ThenByDescending(x => dedicatedVideoMemory(x.Adapter))
+            .Select(x => x.Adapter)
+            .FirstOrDefault()
         ?? candidates.OrderByDescending(dedicatedVideoMemory).FirstOrDefault();
 
     /// <summary>MSAA efetivo: cai pela metade até o dispositivo aceitar; pedido inválido vira 1 (sem MSAA).</summary>

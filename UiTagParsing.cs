@@ -37,15 +37,47 @@ internal static class UiTagParsing
         double.TryParse(tag, NumberStyles.Float, CultureInfo.InvariantCulture, out double v) && double.IsFinite(v)
             ? v : fallback;
 
-    /// <summary>
-    /// Nome do adaptador casa com o nome do driver (WMI) em qualquer sentido,
-    /// ignorando caixa e espaços das pontas. Nome vazio nunca casa.
-    /// </summary>
-    internal static bool AdapterNameMatches(string? adapter, string? driverName)
+    // Fabricante/linha genérica não distingue modelo: "AMD Radeon
+    // RX 570" (WMI) e "Radeon RX 570 Series" (DXGI) são a mesma placa.
+    private static readonly HashSet<string> AdapterGenericTokens = new(
+        StringComparer.Ordinal)
     {
-        string a = adapter?.Trim() ?? "", b = driverName?.Trim() ?? "";
-        return a.Length > 0 && b.Length > 0
-            && (a.Contains(b, StringComparison.OrdinalIgnoreCase)
-                || b.Contains(a, StringComparison.OrdinalIgnoreCase));
+        "amd", "nvidia", "intel", "geforce", "series", "graphics",
+        "desktop", "gpu", "tm", "r",
+    };
+
+    private static readonly char[] AdapterSeparators =
+        { ' ', '-', '_', '/', '(', ')', '[', ']', '™', '®' };
+
+    /// <summary>Palavras do nome do adaptador sem fabricante/genérico.</summary>
+    private static HashSet<string> AdapterTokens(string? name) =>
+        SearchFilter.WithoutAccents(name).ToLowerInvariant()
+            .Split(AdapterSeparators, StringSplitOptions.RemoveEmptyEntries)
+            .Where(t => !AdapterGenericTokens.Contains(t))
+            .ToHashSet(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Pontos do casamento adaptador × nome pedido (-1 = não casa):
+    /// palavras inteiras contidas em qualquer sentido, sem fabricante
+    /// genérico. Substring solta casava modelo vizinho ("RX 570"
+    /// dentro de "RX 5700", "RTX 407" dentro de "RTX 4070") e o
+    /// bench/driver podia ser o da placa errada. Entre candidatos,
+    /// o de menos palavras sobrando pontua mais (exato vence o Ti).
+    /// </summary>
+    internal static double AdapterMatchScore(string? requested, string? description)
+    {
+        HashSet<string> want = AdapterTokens(requested);
+        HashSet<string> have = AdapterTokens(description);
+        if (want.Count == 0 || have.Count == 0) return -1;
+        if (!want.IsSubsetOf(have) && !have.IsSubsetOf(want)) return -1;
+        return (double)Math.Min(want.Count, have.Count) /
+               Math.Max(want.Count, have.Count);
     }
+
+    /// <summary>
+    /// Nome do adaptador casa com o nome do driver (WMI) por palavras
+    /// inteiras em qualquer sentido. Nome vazio nunca casa.
+    /// </summary>
+    internal static bool AdapterNameMatches(string? adapter, string? driverName) =>
+        AdapterMatchScore(adapter, driverName) >= 0;
 }
