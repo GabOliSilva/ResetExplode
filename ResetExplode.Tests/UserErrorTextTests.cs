@@ -34,4 +34,33 @@ public sealed class UserErrorTextTests
         Assert.Equal("erro desconhecido", UserErrorText.Sanitize("   "));
         Assert.Equal("erro desconhecido", UserErrorText.Sanitize(null));
     }
+
+    [Fact]
+    public void Sanitize_TetoMaiorParaMensagemPropria()
+    {
+        string longa = new string('a', 300);
+        Assert.Equal(longa, UserErrorText.Sanitize(longa, 400));
+        Assert.True(UserErrorText.Sanitize(longa, 10).Length <= 10);
+        Assert.True(UserErrorText.Sanitize(longa, 0).Length <= 2);
+    }
+
+    [Fact]
+    public void Telas_NaoMostramMensagemCruaDaExcecao()
+    {
+        // ex.Message cru na tela vaza caminho do PC; a única exceção é a
+        // comparação interna IsFatalApiError, que não exibe nada.
+        string raiz = GuardasContencaoTests.RaizPublica();
+        foreach (string arquivo in Directory.GetFiles(raiz, "MainWindow*.cs"))
+        {
+            string fonte = File.ReadAllText(arquivo);
+            int crus = fonte.Split("ex.Message").Length - 1;
+            int internos = fonte.Split("IsFatalApiError(ex.Message)").Length - 1
+                + fonte.Split("Sanitize(ex.Message").Length - 1;
+            Assert.True(crus == internos,
+                $"{Path.GetFileName(arquivo)}: {crus} ex.Message, {internos} internos/saneados");
+        }
+        string disco = DiskPresentation.InnerMessage(new AggregateException(
+            new UnauthorizedAccessException(@"C:\Users\Gabriel\x")));
+        Assert.DoesNotContain("Gabriel", disco);
+    }
 }
