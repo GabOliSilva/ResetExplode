@@ -19,6 +19,7 @@ public partial class MainWindow
             _installApps = AppInstaller.Catalog();
             AppsList.ItemsSource = _installApps;
         }
+        var apps = _installApps!;
         bool winget = AppInstaller.WingetAvailable;
         BtnAppsStore.Visibility = winget ? Visibility.Collapsed : Visibility.Visible;
         // Varredura do Uninstall (3 fontes do registro) fora da UI:
@@ -31,9 +32,9 @@ public partial class MainWindow
         {
             await RefreshAppsInstalledAsync();
             if (first)
-                foreach (var a in _installApps) a.Selected = AppsSelectionRules.PreSelected(a.PreSelect, a.Installed);
-            int installed = _installApps.Count(a => a.Installed);
-            AppsStatus.Text = AppsSelectionRules.InitialStatus(winget, installed, _installApps.Count);
+                foreach (var a in apps) a.Selected = AppsSelectionRules.PreSelected(a.PreSelect, a.Installed);
+            int installed = apps.Count(a => a.Installed);
+            AppsStatus.Text = AppsSelectionRules.InitialStatus(winget, installed, apps.Count);
         }
         catch (Exception ex)
         {
