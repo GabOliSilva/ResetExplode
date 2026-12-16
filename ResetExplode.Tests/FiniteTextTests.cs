@@ -111,4 +111,25 @@ public sealed class FiniteTextTests
         Assert.Equal("—", FiniteText.Positive(double.NaN, "0", inv));
         Assert.Equal("60", FiniteText.Positive(60, "0", inv));
     }
+
+    [Fact]
+    public void SignedDelta_SemSinalEmZeroArredondado()
+    {
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        // Zero arredondado não leva sinal, dos dois lados.
+        Assert.Equal("0.0", FiniteText.SignedDelta(0, 1, "0.0", inv));
+        Assert.Equal("0.0", FiniteText.SignedDelta(0.04, 1, "0.0", inv));
+        Assert.Equal("0.0", FiniteText.SignedDelta(-0.04, 1, "0.0", inv));
+        Assert.Equal("0", FiniteText.SignedDelta(-0.04, 1, "0.#", inv));
+        // Fora do zero arredondado, sinal e formato de sempre.
+        Assert.Equal("+0.1", FiniteText.SignedDelta(0.06, 1, "0.0", inv));
+        Assert.Equal("-0.1", FiniteText.SignedDelta(-0.06, 1, "0.0", inv));
+        Assert.Equal("+3.5", FiniteText.SignedDelta(3.5, 1, "0.#", inv));
+        Assert.Equal("-2", FiniteText.SignedDelta(-2, 1, "0.#", inv));
+        Assert.Equal("+1,234.5", FiniteText.SignedDelta(1234.5, 1, "N1", inv));
+        // Não finito nunca vira número.
+        Assert.Equal("—", FiniteText.SignedDelta(double.NaN, 1, "0.0", inv));
+        Assert.Equal("—", FiniteText.SignedDelta(
+            double.PositiveInfinity, 1, "0.0", inv));
+    }
 }
