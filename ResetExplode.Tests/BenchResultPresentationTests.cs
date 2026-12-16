@@ -9,6 +9,18 @@ public sealed class BenchResultPresentationTests
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
     [Fact]
+    public void GpuHistoryKey_SeparaResolucoes()
+    {
+        var hd = new GpuGameResult(100, 80, 6000, 60, 1920, 1080, "GPU");
+        var uhd = new GpuGameResult(40, 30, 2400, 60, 3840, 2160, "GPU");
+        Assert.Equal("gpu:1080", BenchResultPresentation.GpuHistoryKey(hd));
+        Assert.Equal("gpu:2160", BenchResultPresentation.GpuHistoryKey(uhd));
+        string janela = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.xaml.cs"));
+        Assert.Contains("historyTest: BenchResultPresentation.GpuHistoryKey(r)", janela);
+    }
+
+    [Fact]
     public void Subtitulos()
     {
         Assert.Contains("Direct3D 11", BenchResultPresentation.Subtitle("gpu"));

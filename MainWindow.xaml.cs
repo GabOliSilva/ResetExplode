@@ -1874,7 +1874,8 @@ public partial class MainWindow : Window
         GbStatus.Text = $"Concluído · {r.Adapter}";
         AnnounceTerminal("Benchmark de GPU concluído.");
         GbResult.ItemsSource = BenchResultPresentation.GpuRows(r, CultureInfo.CurrentCulture);
-        SaveBenchRecord("gpu", r.Score, BenchResultPresentation.GpuSummary(r, CultureInfo.CurrentCulture));
+        SaveBenchRecord("gpu", r.Score, BenchResultPresentation.GpuSummary(r, CultureInfo.CurrentCulture),
+            historyTest: BenchResultPresentation.GpuHistoryKey(r));
     }
 
     // ----- Simulação de jogo (CPU) -----
