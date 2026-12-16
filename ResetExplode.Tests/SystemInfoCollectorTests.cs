@@ -111,4 +111,16 @@ public sealed class SystemInfoCollectorTests
         Assert.Equal("—", SystemInfoCollector.BoolText(null));
         Assert.Equal("Ryzen 5 3600", SystemInfoCollector.BoolText(" Ryzen 5 3600 "));
     }
+
+    [Fact]
+    public void SafeULongESaturatingAdd_CapacidadeDivergenteNaoDerrubaNemTransborda()
+    {
+        Assert.Equal(16UL << 30, SystemInfoCollector.SafeULong(16UL << 30));
+        Assert.Equal(0UL, SystemInfoCollector.SafeULong(null));
+        Assert.Equal(0UL, SystemInfoCollector.SafeULong("lixo"));
+        Assert.Equal(0UL, SystemInfoCollector.SafeULong(-1L));
+        Assert.Equal(30UL, SystemInfoCollector.SaturatingAdd(10, 20));
+        Assert.Equal(ulong.MaxValue, SystemInfoCollector.SaturatingAdd(ulong.MaxValue - 1, 10));
+        Assert.Equal(ulong.MaxValue, SystemInfoCollector.SaturatingAdd(ulong.MaxValue, ulong.MaxValue));
+    }
 }

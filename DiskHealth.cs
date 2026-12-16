@@ -62,7 +62,8 @@ public static class DiskHealth
             using var s = new ManagementObjectSearcher("SELECT Index, Model, SerialNumber, FirmwareRevision, InterfaceType, Size, PNPDeviceID, MediaType FROM Win32_DiskDrive");
             foreach (ManagementObject d in WmiQuery.Objects(s))
             {
-                int idx = Convert.ToInt32(d["Index"] ?? 0, CultureInfo.InvariantCulture);
+                int idx = IntOr(d["Index"], -1);
+                if (idx < 0) continue; // item divergente não derruba os demais discos
                 string pnp = d["PNPDeviceID"]?.ToString() ?? "";
                 raws[idx] = new Raw
                 {
@@ -71,7 +72,7 @@ public static class DiskHealth
                     Serial = d["SerialNumber"]?.ToString()?.Trim() ?? "",
                     Firmware = d["FirmwareRevision"]?.ToString()?.Trim() ?? "",
                     Bus = pnp.StartsWith("USBSTOR", StringComparison.OrdinalIgnoreCase) ? "USB" : (d["InterfaceType"]?.ToString() ?? ""),
-                    Size = Convert.ToInt64(d["Size"] ?? 0L, CultureInfo.InvariantCulture),
+                    Size = LongOr(d["Size"], 0),
                     Pnp = pnp,
                 };
             }
@@ -90,9 +91,9 @@ public static class DiskHealth
                     string devId = d["DeviceId"]?.ToString() ?? "";
                     if (!int.TryParse(devId, NumberStyles.Integer, CultureInfo.InvariantCulture, out int idx) || !raws.TryGetValue(idx, out var r)) continue;
                     idByDeviceId[devId] = idx;
-                    r.Health = Convert.ToInt32(d["HealthStatus"] ?? 5, CultureInfo.InvariantCulture);
-                    r.Media = Convert.ToInt32(d["MediaType"] ?? 0, CultureInfo.InvariantCulture) switch { 3 => "HDD", 4 => "SSD", 5 => "SCM", _ => "" };
-                    int bus = Convert.ToInt32(d["BusType"] ?? 0, CultureInfo.InvariantCulture);
+                    r.Health = IntOr(d["HealthStatus"], 5);
+                    r.Media = IntOr(d["MediaType"], 0) switch { 3 => "HDD", 4 => "SSD", 5 => "SCM", _ => "" };
+                    int bus = IntOr(d["BusType"], 0);
                     r.Bus = bus switch { 17 => "NVMe", 11 => "SATA", 7 => "USB", 10 => "SAS", 8 => "RAID", _ => r.Bus };
                 }
 
@@ -162,6 +163,40 @@ public static class DiskHealth
     }
 
     internal static double? Num(object? v) => Num(v, 0, 1e12);
+
+    /// <summary>Inteiro do WMI sem lançar: campo divergente (texto, gigante,
+    /// nulo) vira o reserva do campo, nunca derruba a leitura inteira.</summary>
+    internal static int IntOr(object? v, int fallback) => v switch
+    {
+        int i => i,
+        long l when l is >= int.MinValue and <= int.MaxValue => (int)l,
+        uint u when u <= int.MaxValue => (int)u,
+        ulong ul when ul <= int.MaxValue => (int)ul,
+        short sh => sh,
+        byte b => b,
+        double d when double.IsFinite(d) && d is >= int.MinValue and <= int.MaxValue => (int)d,
+        string text when int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int parsed) => parsed,
+        _ => fallback,
+    };
+
+    /// <summary>Longo do WMI sem lançar e sem negativo: tamanho divergente
+    /// vira o reserva, nunca exceção nem tamanho impossível.</summary>
+    internal static long LongOr(object? v, long fallback)
+    {
+        long? n = v switch
+        {
+            long l => l,
+            int i => i,
+            uint u => u,
+            ulong ul when ul <= long.MaxValue => (long)ul,
+            short sh => sh,
+            byte b => b,
+            double d when double.IsFinite(d) && d is >= 0 and <= long.MaxValue => (long)d,
+            string text when long.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out long parsed) => parsed,
+            _ => null,
+        };
+        return n is >= 0 ? n.Value : fallback;
+    }
 
     /// <summary>
     /// Número do driver dentro da faixa do campo: sentinela de contador
