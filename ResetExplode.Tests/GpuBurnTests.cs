@@ -36,6 +36,24 @@ public sealed class GpuBurnTests
     }
 
     [Fact]
+    public void SelectAdapter_ModeloExatoVenceVizinhoETi()
+    {
+        var gpus = new[]
+        {
+            new FakeAdapter("AMD Radeon RX 5700 XT", 8192),
+            new FakeAdapter("Radeon RX 570 Series", 8192),
+            new FakeAdapter("NVIDIA GeForce RTX 4070 Ti", 12288),
+            new FakeAdapter("NVIDIA GeForce RTX 4070", 12288),
+        };
+        // Antes: nome WMI não é substring de nenhuma descrição DXGI
+        // (caía na maior VRAM, a Ti) e "RTX 4070" casava a Ti primeiro.
+        Assert.Equal("Radeon RX 570 Series",
+            GpuBurn.SelectAdapter(gpus, "AMD Radeon RX 570", a => a.Name, a => a.Vram)?.Name);
+        Assert.Equal("NVIDIA GeForce RTX 4070",
+            GpuBurn.SelectAdapter(gpus, "RTX 4070", a => a.Name, a => a.Vram)?.Name);
+    }
+
+    [Fact]
     public void NormalizeMsaa_CaiPelaMetadeAteAceitar()
     {
         Assert.Equal(8, GpuBurn.NormalizeMsaa(8, _ => 1));
