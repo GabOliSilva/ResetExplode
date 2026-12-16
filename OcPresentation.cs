@@ -22,17 +22,23 @@ internal static class OcPresentation
         string.IsNullOrEmpty(shortName) ? "GPU" : $"GPU · {shortName.ToUpperInvariant()}";
 
     /// <summary>Presets de teto de clock a partir do máximo (sem transbordar).</summary>
-    internal static List<(string Label, uint? Cap)> ClockPresets(uint maxMhz) => new()
+    internal static List<(string Label, uint? Cap)> ClockPresets(uint maxMhz)
     {
-        ("Sem teto", null),
-        ($"Leve · {Math.Max(0, (long)maxMhz - 300)} MHz", (uint)Math.Max(0, (long)maxMhz - 300)),
-        ($"Equilibrado · {Math.Max(0, (long)maxMhz - 500)} MHz", (uint)Math.Max(0, (long)maxMhz - 500)),
-        ($"Econômico · {Math.Max(0, (long)maxMhz - 800)} MHz", (uint)Math.Max(0, (long)maxMhz - 800)),
-    };
+        // Máximo implausível da NVML não vira preset: cai no padrão 3000.
+        long max = GpuInfo.ClockPlausivel(maxMhz) ? maxMhz : 3000;
+        return new()
+        {
+            ("Sem teto", null),
+            ($"Leve · {Math.Max(0, max - 300)} MHz", (uint)Math.Max(0, max - 300)),
+            ($"Equilibrado · {Math.Max(0, max - 500)} MHz", (uint)Math.Max(0, max - 500)),
+            ($"Econômico · {Math.Max(0, max - 800)} MHz", (uint)Math.Max(0, max - 800)),
+        };
+    }
 
     /// <summary>Potência em mW formatada em W (— sem leitura).</summary>
     internal static string FormatWattsMw(uint? milliwatts, CultureInfo culture) =>
-        milliwatts is uint mw ? $"{(mw / 1000.0).ToString("0", culture)} W" : "—";
+        milliwatts is uint mw && GpuInfo.PowerMwPlausivel(mw)
+            ? $"{(mw / 1000.0).ToString("0", culture)} W" : "—";
 
     /// <summary>Estado da GPU: limite/padrão de energia, teto e clock atual.</summary>
     internal static string GpuStateText(
@@ -40,9 +46,9 @@ internal static class OcPresentation
         CultureInfo culture) =>
         $"Limite de energia atual {FormatWattsMw(powerLimitMw, culture)} " +
         $"(padrão {FormatWattsMw(powerDefaultMw, culture)}) · teto de clock: " +
-        (clockCap is uint cap ? $"{cap} MHz" : "nenhum") +
+        (clockCap is uint cap && GpuInfo.ClockPlausivel(cap) ? $"{cap} MHz" : "nenhum") +
         " · clock máximo atual: " +
-        (clockMhz is uint clock ? $"{clock} MHz" : "—");
+        (clockMhz is uint clock && GpuInfo.ClockPlausivel(clock) ? $"{clock} MHz" : "—");
 
     /// <summary>Valor do slider de potência.</summary>
     internal static string PowerValueText(double watts, CultureInfo culture) =>
