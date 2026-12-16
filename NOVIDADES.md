@@ -1,9 +1,19 @@
-## Novidades da v0.17
+﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.70** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.71** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
 
 **Correções de leitura e comportamento**
+- Instalador de driver que falha ou é cancelado não deixa mais
+  arquivo grande acumulando na pasta temporária. Ao jogar, o perfil
+  acompanha o processo certo do jogo (não o launcher/anti-cheat) e
+  a prioridade só vai para ele. Timeout de programa externo só diz
+  "encerrado" quando o encerramento foi confirmado.
+- Painel inicial atualiza os números sem derrubar o foco do
+  teclado; seleção de aplicativos trava durante a instalação (a
+  fila não muda no meio); e o foco ganha destino ao terminar
+  restaurar inicialização, checklist de energia e remover
+  programa auxiliar.
 - Comparações a partir de zero sem veredito falso: perda 0% que vira
   50% aparece como piora (sem percentual inventado) e 0% contra 50%
   no outro PC não é mais "praticamente igual". Importação de
