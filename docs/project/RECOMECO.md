@@ -1,7 +1,7 @@
 # Recomeço — fundação profissional
 
-> **Estado atual (2026-12-16):** entregas até o PR #683 integradas com CI
-> verde (build-test + smoke-publish), versão 0.17.53; sem release
+> **Estado atual (2026-12-16):** entregas até o PR #689 integradas com CI
+> verde (build-test + smoke-publish), versão 0.17.54; sem release
 > publicada (decisão de Gabriel: ele decide a primeira publicação
 > manual; drivers embutidos mantidos por ora com manifesto/hashes/
 > SBOM/avisos e declaração honesta de risco, .NET 8 mantido até depois
@@ -21,7 +21,17 @@
 > PRs #681–#683: watchdog com trava única (disparo da sessão antiga
 > não grava na nova); delegate de estado Corsair único e callback
 > contido; zero vira sem leitura no overlay e na página Sistema.
-> Candidatos mapeados esgotados.
+> PRs #685–#689: carga órfã do OC bloqueia outros testes de verdade;
+> discos gêmeos não herdam sensores um do outro; nota da cena de jogo
+> comparável só na mesma resolução; gargalo e CpuLoad só com leitura
+> fresca; rede sem medição (DNS/download/carga/upload) não sai
+> ESTÁVEL. Candidatos mapeados e NÃO feitos: falha de leitura como
+> ausência (Maker/Energia), mediana "0,0 h" do experimento sem base,
+> foco perdido na Inicialização, plural "(s)" restante, diário de
+> restauração do jogo apagado com auxiliar aberto, Process do jogo
+> no cancelamento, COM do Windows Update sem liberação, geração
+> USB/unidades, upload submedido em link lento, zero legítimo
+> descartado na comparação do histórico.
 > PRs #509–#512: sucesso do pnputil conferido (backup com .inf antes
 > da remoção forçada, backup geral parcial honesto, redetecção
 > conferida, 3010/259 como sucesso, logs de falha sem argumentos);
@@ -273,9 +283,12 @@
 > de frames ETW, ex.Message cru na UI, classe de dispositivo em
 > inglês, estados vazios, pluralização, watchdog geração×CAS,
 > Razer sem geração, delegate Corsair único.
-> Pendências de Gabriel (não bloqueiam): revalidar a v0.17.53 no PC
+> Pendências de Gabriel (não bloqueiam): revalidar a v0.17.54 no PC
 > em lote com o script completo baixar-e-abrir-reset-explode.ps1
-> (conferir v0.17.53 na lateral, leituras normais; buscar um jogo que não existe e conferir a explicação; filtrar o histórico numa categoria vazia; abrir a página de drivers e conferir classes em português; abrir discos e sistema/RAM normais, sem "0 B"/"0 MHz"/"0x0"; overlay com jogo normal, sem "0 °C"/"0 MHz" quando faltar leitura; histórico normal; com um benchmark
+> (conferir v0.17.54 na lateral, leituras normais; página de discos
+> normal; rodar a cena de jogo na resolução de sempre e conferir o
+> histórico; teste de rede completo conferindo o veredito; gargalo
+> com jogo normal; buscar um jogo que não existe e conferir a explicação; filtrar o histórico numa categoria vazia; abrir a página de drivers e conferir classes em português; abrir discos e sistema/RAM normais, sem "0 B"/"0 MHz"/"0x0"; overlay com jogo normal, sem "0 °C"/"0 MHz" quando faltar leitura; histórico normal; com um benchmark
 > rodando, clicar em outro teste e conferir que bloqueia sem
 > cancelar o primeiro; fechar o app durante bench com overlay
 > ligado e conferir que sai limpo e reabre; abrir a página Otimiza
