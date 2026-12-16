@@ -471,12 +471,30 @@ internal static class AppUpdateSwap
         }
     }
 
-    private static void CleanFailedLeftovers(string targetExe)
+    /// <summary>Teto de sobras ".falhou-*" examinadas por limpeza
+    /// (pasta do executável; o normal é zero ou uma).</summary>
+    internal const int MaxLeftoverScan = 1_000;
+
+    private static void CleanFailedLeftovers(string targetExe) =>
+        CleanFailedLeftoversIn(Path.GetDirectoryName(targetExe)!,
+            Path.GetFileName(targetExe) + ".falhou-*", MaxLeftoverScan);
+
+    internal static int CleanFailedLeftoversIn(
+        string dir, string pattern, int maxScan)
     {
-        string dir = Path.GetDirectoryName(targetExe)!;
-        string pattern = Path.GetFileName(targetExe) + ".falhou-*";
-        foreach (string file in Directory.GetFiles(dir, pattern))
+        // GetFiles materializava todas as sobras sem teto na
+        // abertura. Aqui apaga só o lote examinado (padrão exato do
+        // próprio executável, seguro) e o resto sai na próxima
+        // abertura; nunca prende enumerando arquivo plantado.
+        var files = AppInstaller.TakeCapped(
+            Directory.EnumerateFiles(dir, pattern),
+            maxScan, out bool truncated);
+        if (truncated)
+            AppLog.WarnOnce("atualizacao",
+                "Sobras de atualização demais; limpeza continua na próxima abertura.");
+        foreach (string file in files)
             AppUpdateService.TryDelete(file);
+        return files.Count;
     }
 
     // ---------- utilidades ----------
