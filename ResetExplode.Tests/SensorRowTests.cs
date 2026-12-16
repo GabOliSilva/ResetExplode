@@ -98,6 +98,36 @@ public sealed class SensorRowTests : IDisposable
         Assert.Equal(expected, SensorRow.CategoryName(type));
     }
 
+    [Theory]
+    [InlineData(SensorType.Temperature, 255f)] // sentinela de placa-mãe
+    [InlineData(SensorType.Temperature, 131f)]
+    [InlineData(SensorType.Load, 101f)]
+    [InlineData(SensorType.Load, -1f)]
+    [InlineData(SensorType.Control, 150f)]
+    [InlineData(SensorType.Fan, -100f)]
+    public void Update_LeituraImplausivelViraSemLeitura(SensorType type, float value)
+    {
+        var row = new SensorRow { Type = type };
+        row.Update(value, value, value);
+        Assert.Equal("—", row.Value);
+        Assert.Null(row.RawValue);
+    }
+
+    [Theory]
+    [InlineData(SensorType.Temperature, 95f)]
+    [InlineData(SensorType.Temperature, 130f)]
+    [InlineData(SensorType.Load, 0f)]
+    [InlineData(SensorType.Load, 100f)]
+    [InlineData(SensorType.Fan, 0f)]
+    [InlineData(SensorType.Clock, 4200f)]
+    public void Update_LeituraPlausivelPermanece(SensorType type, float value)
+    {
+        var row = new SensorRow { Type = type };
+        row.Update(value, value, value);
+        Assert.Equal(value, row.RawValue);
+        Assert.NotEqual("—", row.Value);
+    }
+
     [Fact]
     public void Update_LeituraNaoFinitaViraSemLeitura()
     {
