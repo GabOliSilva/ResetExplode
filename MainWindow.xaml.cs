@@ -1571,7 +1571,7 @@ public partial class MainWindow : Window
     {
         if (_optLoading) { AnnounceImmediate("Aguarde a leitura dos ajustes terminar."); return; }
         if (_tweakBusy) { AnnounceImmediate("Aguarde o ajuste anterior terminar."); return; }
-        if (_settings.TweakBackup.Count == 0)
+        if (_settings.TweakBackupCount == 0)
         {
             MessageBox.Show(this, "Nenhum ajuste foi alterado pelo RESET EXPLODE ainda.", "RESET OTIMIZA",
                             MessageBoxButton.OK, MessageBoxImage.Information);
@@ -1581,7 +1581,7 @@ public partial class MainWindow : Window
         var r = MessageBox.Show(this, "Voltar todos os ajustes do Windows para como estavam antes do RESET EXPLODE alterá-los?",
                                 "RESET OTIMIZA", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
         if (r != MessageBoxResult.Yes) return;
-        bool restart = _tweaks.Any(t => t.NeedsRestart && _settings.TweakBackup.ContainsKey(t.Id));
+        bool restart = _tweaks.Any(t => t.NeedsRestart && _settings.HasTweakBackup(t.Id));
         _tweakBusy = true;
         WindowsTweaks.RestoreResult result;
         try
