@@ -9,7 +9,7 @@ public partial class MainWindow
     private int _diskScanMilestone;
     private async void BtnDiskScan_Click(object sender, RoutedEventArgs e)
     {
-        var scanDecision = BenchGuardRules.Decide(_gameBenchRunning, BenchRunning, TestRunning);
+        var scanDecision = BenchGuardRules.DecideGameBench(GameBenchOwner.DiskScan, _gameBenchOwner, BenchRunning || _ocRunning || _netRunning, TestRunning);
         if (scanDecision == BenchStartDecision.CancelOwn) { _gameBenchCts?.Cancel(); AnnounceImmediate("Cancelando a verificação de superfície do disco…"); return; }
         if (scanDecision == BenchStartDecision.Blocked) { DiskStatus.Text = "Termine o outro teste antes."; AnnounceImmediate(DiskStatus.Text); return; }
 
