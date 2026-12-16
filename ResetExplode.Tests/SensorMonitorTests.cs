@@ -17,6 +17,32 @@ public sealed class SensorMonitorTests
     }
 
     [Fact]
+    public void CargaCongelada_NaoClassificaGargaloNemCpuLoad()
+    {
+        long velho = System.Diagnostics.Stopwatch.GetTimestamp()
+            - System.Diagnostics.Stopwatch.Frequency * 10;
+        using var monitor = new SensorMonitor();
+        var total = new SensorRow
+        { HardwareType = HardwareType.Cpu, Type = SensorType.Load, Name = "CPU Total" };
+        total.Update(99f, null, null, velho);
+        var nucleo = new SensorRow
+        { HardwareType = HardwareType.Cpu, Type = SensorType.Load, Name = "CPU Core #1" };
+        nucleo.Update(99f, null, null, velho);
+        var ram = new SensorRow
+        { HardwareType = HardwareType.Memory, Type = SensorType.Load, Name = "Memory" };
+        ram.Update(99f, null, null, velho);
+        monitor.Rows.Add(total); monitor.Rows.Add(nucleo); monitor.Rows.Add(ram);
+        Assert.Null(monitor.CpuLoad);
+        LoadSample amostra = BottleneckAnalyzer.Sample(monitor, null, null);
+        Assert.Null(amostra.CpuTotal);
+        Assert.Null(amostra.CpuMaxCore);
+        Assert.Null(amostra.RamPct);
+        // Leitura fresca volta a valer.
+        total.Update(42f, null, null);
+        Assert.Equal(42f, monitor.CpuLoad);
+    }
+
+    [Fact]
     public void CpuTemperature_PreferePackageTctlTdie()
     {
         var rows = new[]
