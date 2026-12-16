@@ -1,4 +1,4 @@
-namespace ResetExplode;
+﻿namespace ResetExplode;
 
 /// <summary>
 /// Pluralização simples em português para contagens na tela:
@@ -19,8 +19,11 @@ internal static class PluralText
     internal static string Word(int count, string singular, string plural) =>
         count == 1 ? singular : plural;
 
-    /// <summary>Palavra para quantidade fracionária formatada à parte
-    /// ("1,0 dia" / "2,5 dias"); não finito cai no plural.</summary>
+    /// <summary>Palavra para quantidade fracionária exibida com uma
+    /// casa ("1 dia" / "2,5 dias"): decide pelo valor arredondado que
+    /// a tela mostra, não pelo cru — 0,96 e 1,04 exibem "1" e pedem
+    /// singular ("1 dias" era o defeito); não finito cai no plural.</summary>
     internal static string Word(double count, string singular, string plural) =>
-        count == 1 ? singular : plural;
+        Math.Round(count, 1, MidpointRounding.AwayFromZero) == 1
+            ? singular : plural;
 }

@@ -36,7 +36,13 @@ internal static class DashSummaryPresentation
             if (multi.Count > 1)
             {
                 double d = multi[0].Multi!.Value - multi[1].Multi!.Value;
-                delta = d >= 0 ? $"▲ {d.ToString("N0", culture)}" : $"▼ {(-d).ToString("N0", culture)}";
+                // Nota é fracionária: diferença que arredonda para zero
+                // não ganha seta ("▲ 0" sugeria melhora onde a exibição
+                // diz zero; mesma régua do FiniteText.SignedDelta).
+                delta = Math.Round(d, 0, MidpointRounding.AwayFromZero) == 0
+                    ? "= 0"
+                    : d > 0 ? $"▲ {d.ToString("N0", culture)}"
+                            : $"▼ {(-d).ToString("N0", culture)}";
             }
             else delta = "";
         }

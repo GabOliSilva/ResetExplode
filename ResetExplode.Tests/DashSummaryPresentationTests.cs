@@ -51,6 +51,32 @@ public sealed class DashSummaryPresentationTests
     }
 
     [Fact]
+    public void BuildScores_DeltaQueArredondaParaZeroSemSeta()
+    {
+        // Nota fracionária: diferença menor que meio ponto exibe zero
+        // e não pode ganhar seta de melhora/queda.
+        foreach (double anterior in new[] { 21000.4, 20999.6, 21000.0 })
+        {
+            var runs = new List<BenchRun>
+            {
+                new(Day, 21000, null, false, "CPU"),
+                new(Day.AddDays(-1), anterior, null, false, "CPU"),
+            };
+            Assert.Equal("= 0",
+                DashSummaryPresentation.BuildScores(
+                    runs, new List<BenchRecord>(), Inv).Delta);
+        }
+        var subiu = new List<BenchRun>
+        {
+            new(Day, 21000.6, null, false, "CPU"),
+            new(Day.AddDays(-1), 21000, null, false, "CPU"),
+        };
+        Assert.Equal("▲ 1",
+            DashSummaryPresentation.BuildScores(
+                subiu, new List<BenchRecord>(), Inv).Delta);
+    }
+
+    [Fact]
     public void BuildHealth_TudoCerto()
     {
         var list = DashSummaryPresentation.BuildHealth(

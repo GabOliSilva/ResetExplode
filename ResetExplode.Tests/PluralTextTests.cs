@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -17,6 +17,12 @@ public sealed class PluralTextTests
         Assert.Equal("dia", PluralText.Word(1.0, "dia", "dias"));
         Assert.Equal("dias", PluralText.Word(2.5, "dia", "dias"));
         Assert.Equal("dias", PluralText.Word(double.NaN, "dia", "dias"));
+        // Plural segue o número exibido (uma casa), não o valor cru.
+        Assert.Equal("dia", PluralText.Word(0.96, "dia", "dias"));
+        Assert.Equal("dia", PluralText.Word(1.04, "dia", "dias"));
+        Assert.Equal("dias", PluralText.Word(0.94, "dia", "dias"));
+        Assert.Equal("dias", PluralText.Word(1.06, "dia", "dias"));
+        Assert.Equal("dias", PluralText.Word(0.0, "dia", "dias"));
     }
 
     [Fact]
