@@ -187,7 +187,7 @@ public partial class MainWindow
                 data.Network.AddRange(_lastNet.Select(d => new ReportDisk(d.Title, d.Meta, d.VerdictText, d.Reasons, d.Metrics)));
 
             string text = ReportBuilder.Render(format, data);
-            await File.WriteAllTextAsync(path, text, new UTF8Encoding(true));
+            await Task.Run(() => AtomicFile.WriteText(path, text, new UTF8Encoding(true)));
 
             History.RecordSafe("relatorio", "Relatório exportado",
                 DiskPresentation.ReportHistoryDetail(ext), "sucesso");
