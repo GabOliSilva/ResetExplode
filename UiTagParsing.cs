@@ -46,11 +46,13 @@ internal static class UiTagParsing
         "desktop", "gpu", "tm", "r",
     };
 
+    private static readonly char[] AdapterSeparators =
+        { ' ', '-', '_', '/', '(', ')', '[', ']', '™', '®' };
+
     /// <summary>Palavras do nome do adaptador sem fabricante/genérico.</summary>
     private static HashSet<string> AdapterTokens(string? name) =>
         SearchFilter.WithoutAccents(name).ToLowerInvariant()
-            .Split(new[] { ' ', '-', '_', '/', '(', ')', '[', ']', '™', '®' },
-                StringSplitOptions.RemoveEmptyEntries)
+            .Split(AdapterSeparators, StringSplitOptions.RemoveEmptyEntries)
             .Where(t => !AdapterGenericTokens.Contains(t))
             .ToHashSet(StringComparer.Ordinal);
 
