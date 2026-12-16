@@ -186,10 +186,21 @@ public sealed class DriverManagerTests
 
     [Theory]
     [InlineData(2, false, "Instalação concluída.")]
-    [InlineData(3, true, "Instalação concluída. Reinicie o PC para finalizar.")]
-    [InlineData(4, false, "Instalação terminou com código 4.")]
+    [InlineData(2, true, "Instalação concluída. Reinicie o PC para finalizar.")]
+    [InlineData(3, true, "Instalação concluída com erros: parte dos drivers pode não ter sido instalada. Reinicie o PC para finalizar.")]
+    [InlineData(4, false, "A instalação falhou (código 4 do Windows Update).")]
+    [InlineData(5, false, "A instalação foi abortada pelo Windows Update (código 5).")]
+    [InlineData(0, false, "Instalação terminou com código 0 do Windows Update.")]
     public void FormatWuResult_Codigos(int code, bool reboot, string expected) =>
         Assert.Equal(expected, DriverManager.FormatWuResult(code, reboot));
+
+    [Theory]
+    [InlineData(2, null)]
+    [InlineData(3, "O download dos drivers terminou com erros (código 3 do Windows Update); nada foi instalado.")]
+    [InlineData(4, "O download dos drivers falhou (código 4 do Windows Update); nada foi instalado.")]
+    [InlineData(5, "O download dos drivers foi abortado pelo Windows Update (código 5); nada foi instalado.")]
+    public void WuDownloadFailure_SoCodigo2Segue(int code, string? expected) =>
+        Assert.Equal(expected, DriverManager.WuDownloadFailure(code));
 
     [Fact]
     public async Task WindowsUpdate_CanceladoAntes_NaoTocaNoCom()
