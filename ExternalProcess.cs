@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Diagnostics;
 using System.Text;
 
@@ -188,24 +188,32 @@ internal static class ExternalProcess
 
     private sealed class CappedText
     {
+        // Trava própria: após o teto do dreno, o neto que herdou o
+        // pipe pode seguir escrevendo enquanto RunAsync lê o texto;
+        // StringBuilder sem trava corrompia a leitura.
+        private readonly object _gate = new();
         private readonly int _max;
         private readonly StringBuilder _text = new();
-        internal bool Truncated { get; private set; }
-        internal string Text => _text.ToString();
+        private bool _truncated;
+        internal bool Truncated { get { lock (_gate) return _truncated; } }
+        internal string Text { get { lock (_gate) return _text.ToString(); } }
 
         internal CappedText(int max) => _max = Math.Max(0, max);
 
         internal void Append(char[] buffer, int count)
         {
-            int room = _max - _text.Length;
-            if (room <= 0)
+            lock (_gate)
             {
-                Truncated = true;
-                return;
+                int room = _max - _text.Length;
+                if (room <= 0)
+                {
+                    _truncated = true;
+                    return;
+                }
+                int take = Math.Min(room, count);
+                _text.Append(buffer, 0, take);
+                if (take < count) _truncated = true;
             }
-            int take = Math.Min(room, count);
-            _text.Append(buffer, 0, take);
-            if (take < count) Truncated = true;
         }
     }
 }
