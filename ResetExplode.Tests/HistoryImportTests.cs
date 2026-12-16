@@ -150,6 +150,45 @@ public sealed class HistoryImportTests : IDisposable
         Assert.Equal("Novo", Assert.Single(store.Query()).Title);
     }
 
+    [Fact]
+    public void Importar_TetoDescartaAntigosEContaDizAVerdade()
+    {
+        // Local cheio com 1.000 recentes; importar 10 novos mais
+        // antigos: nenhum fica, e prévia/resultado dizem 0 — antes
+        // prometiam "10 eventos novos".
+        var store = new HistoryStore(FilePath);
+        for (int i = 0; i < HistoryStore.MaxEvents; i++)
+            store.Append("sistema", "Local " + i, "ok",
+                timestampUtc: Now.AddMinutes(-i));
+        string antigos = "{\"Version\":1,\"Events\":[" + string.Join(",", Enumerable.Range(0, 10)
+            .Select(i => "{\"Id\":\"antigo" + i +
+                "\",\"TimestampUtc\":\"2026-01-01T00:00:00+00:00\",\"Category\":\"sistema\"," +
+                "\"Title\":\"Antigo\",\"Summary\":\"\",\"Severity\":\"info\",\"Metrics\":{}}")) + "]}";
+        Assert.True(store.TryPreviewImport(antigos, Now, out var preview, out _));
+        Assert.Equal(0, preview!.NewCount);
+        Assert.Equal(10, preview.NotRetainedCount);
+        var result = store.ApplyImport(preview);
+        Assert.Equal(0, result.Added);
+        Assert.Equal(10, result.NotRetained);
+        Assert.Equal(HistoryStore.MaxEvents, result.Total);
+        Assert.DoesNotContain(store.Query(take: HistoryStore.MaxEvents),
+            e => e.Id.StartsWith("antigo", StringComparison.Ordinal));
+
+        // Importar recentes expulsa locais antigos — e isso entra
+        // na conta em vez de sumir em silêncio.
+        string recentes = "{\"Version\":1,\"Events\":[" + string.Join(",", Enumerable.Range(0, 3)
+            .Select(i => "{\"Id\":\"recente" + i +
+                "\",\"TimestampUtc\":\"2026-12-13T11:59:00+00:00\",\"Category\":\"sistema\"," +
+                "\"Title\":\"Recente\",\"Summary\":\"\",\"Severity\":\"info\",\"Metrics\":{}}")) + "]}";
+        Assert.True(store.TryPreviewImport(recentes, Now, out var preview2, out _));
+        Assert.Equal(3, preview2!.NewCount);
+        Assert.Equal(3, preview2.EvictedLocalCount);
+        var result2 = store.ApplyImport(preview2);
+        Assert.Equal(3, result2.Added);
+        Assert.Equal(3, result2.EvictedLocal);
+        Assert.Equal(HistoryStore.MaxEvents, result2.Total);
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(_folder)) Directory.Delete(_folder, recursive: true);
