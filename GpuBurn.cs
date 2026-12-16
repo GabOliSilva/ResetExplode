@@ -376,7 +376,7 @@ float4 PS(PSIn i) : SV_TARGET
         }
         catch (Exception ex)
         {
-            Error = ex.Message;
+            Error = UserErrorText.From(ex);
         }
         finally
         {

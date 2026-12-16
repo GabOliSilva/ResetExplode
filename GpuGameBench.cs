@@ -597,7 +597,7 @@ float4 PostPS(FsOut i) : SV_TARGET
         }
         catch (Exception ex)
         {
-            Error = ex.Message;
+            Error = UserErrorText.From(ex);
             return null;
         }
         finally
