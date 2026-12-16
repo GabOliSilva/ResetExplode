@@ -10,8 +10,13 @@ namespace ResetExplode;
 /// </summary>
 public static class BatteryInfo
 {
-    private static List<Dictionary<string, object?>> Q(string scope, string cls)
+    private static List<Dictionary<string, object?>> Q(string scope, string cls) =>
+        Q(scope, cls, out _);
+
+    private static List<Dictionary<string, object?>> Q(
+        string scope, string cls, out bool failed)
     {
+        failed = false;
         var list = new List<Dictionary<string, object?>>();
         try
         {
@@ -24,7 +29,7 @@ public static class BatteryInfo
                 o.Dispose();
             }
         }
-        catch (Exception ex) { AppLog.WarnOnce("bateria", "Falha ao ler dados de bateria/energia (WMI).", ex); }
+        catch (Exception ex) { failed = true; AppLog.WarnOnce("bateria", "Falha ao ler dados de bateria/energia (WMI).", ex); }
         return list;
     }
 
@@ -156,11 +161,18 @@ public static class BatteryInfo
             onAc);
     }
 
-    public static List<DiskHealthCard> Read(IEnumerable<SensorRow>? sensors = null)
+    public static List<DiskHealthCard> Read(IEnumerable<SensorRow>? sensors = null) =>
+        Read(sensors, out _);
+
+    public static List<DiskHealthCard> Read(
+        IEnumerable<SensorRow>? sensors, out bool batteryReadFailed)
     {
         var cards = new List<DiskHealthCard>();
-        var win = Q(@"root\cimv2", "Win32_Battery");
-        var stat = Q(@"root\WMI", "BatteryStaticData");
+        var win = Q(@"root\cimv2", "Win32_Battery", out bool winFailed);
+        var stat = Q(@"root\WMI", "BatteryStaticData", out bool statFailed);
+        // Sem bateria só se as duas fontes responderam vazias: WMI
+        // falhando não transforma notebook em PC de mesa.
+        batteryReadFailed = winFailed && statFailed;
         var full = Q(@"root\WMI", "BatteryFullChargedCapacity");
         var cyc = Q(@"root\WMI", "BatteryCycleCount");
         var live = Q(@"root\WMI", "BatteryStatus");
@@ -222,9 +234,11 @@ public static class BatteryInfo
         string? plan = null;
         foreach (var p in Q(@"root\cimv2\power", "Win32_PowerPlan"))
             if (B(p, "IsActive") == true) { plan = S(p, "ElementName"); break; }
+        bool batteryUnknown = count == 0 && batteryReadFailed;
         var em = new List<KeyValuePair<string, string>>
         {
-            new("Fonte de energia", count == 0 ? "Tomada (PC de mesa)" : onAc ? "Tomada" : "Bateria"),
+            new("Fonte de energia", batteryUnknown ? "Não foi possível verificar"
+                : count == 0 ? "Tomada (PC de mesa)" : onAc ? "Tomada" : "Bateria"),
         };
         if (plan != null) em.Add(new("Plano de energia", plan));
         if (sensors != null)
@@ -235,10 +249,15 @@ public static class BatteryInfo
         cards.Add(new DiskHealthCard
         {
             Title = "Energia",
-            Meta = count == 0 ? "Nenhuma bateria detectada" : "Fonte, plano e consumo",
-            Verdict = DiskVerdict.Good, Label = "EM USO",
-            Reasons = (plan != null ? $"Plano de energia ativo: {plan}." : "Plano de energia não identificado.") + advice
-                      + (count == 0 ? " O consumo da fonte (PSU) não é medido pelo Windows; os valores abaixo são dos sensores de CPU e GPU." : ""),
+            Meta = batteryUnknown ? "Bateria não foi possível verificar"
+                : count == 0 ? "Nenhuma bateria detectada" : "Fonte, plano e consumo",
+            Verdict = batteryUnknown ? DiskVerdict.Unknown : DiskVerdict.Good,
+            Label = batteryUnknown ? "SEM LEITURA" : "EM USO",
+            Reasons = (batteryUnknown
+                          ? "A leitura de bateria do Windows falhou, então não dá para dizer se este PC tem bateria. "
+                          : "")
+                      + (plan != null ? $"Plano de energia ativo: {plan}." : "Plano de energia não identificado.") + advice
+                      + (count == 0 && !batteryUnknown ? " O consumo da fonte (PSU) não é medido pelo Windows; os valores abaixo são dos sensores de CPU e GPU." : ""),
             Metrics = em,
         });
         return cards;

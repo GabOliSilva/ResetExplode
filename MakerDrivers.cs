@@ -165,7 +165,7 @@ public static class MakerDrivers
 
     // ------------------------------------------------------------------ pacotes no driver store
 
-    public static async Task<List<SerialDriverPackage>> DriverPackagesAsync(IEnumerable<SerialDeviceRow> connected, CancellationToken ct)
+    public static async Task<(List<SerialDriverPackage> Packages, bool ReadFailed)> DriverPackagesAsync(IEnumerable<SerialDeviceRow> connected, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
         var (code, xml) = await RunAsync("pnputil.exe", "/enum-drivers /format xml", ct);
@@ -175,7 +175,7 @@ public static class MakerDrivers
             // Lista vazia por falha não é driver store vazio: sem o
             // registro, o diagnóstico depois é impossível.
             AppLog.WarnOnce("maker", $"Enumeração de pacotes do pnputil falhou (código {code}); lista de pacotes indisponível.");
-            return list; // Windows sem /format xml (10 antigo): só não lista
+            return (list, true); // falha sinalizada: vazio aqui não é "sem pacotes"
         }
         var used = new HashSet<string>(connected.Select(r => r.Inf ?? ""), StringComparer.OrdinalIgnoreCase);
         foreach (var d in SafeXml.Parse(xml, 2_000_000).Root?.Elements("Driver") ?? Enumerable.Empty<XElement>())
@@ -192,7 +192,7 @@ public static class MakerDrivers
                 Date = dv.Length > 0 ? dv[0] : "", Version = dv.Length > 1 ? dv[1] : "", InUse = used.Contains(name),
             });
         }
-        return list.OrderBy(p => p.Chip.Name).ThenByDescending(p => Version.TryParse(p.Version, out var v) ? v : new Version()).ToList();
+        return (list.OrderBy(p => p.Chip.Name).ThenByDescending(p => Version.TryParse(p.Version, out var v) ? v : new Version()).ToList(), false);
     }
 
     /// <summary>Nome publicado válido do driver store: oem + número + .inf,
