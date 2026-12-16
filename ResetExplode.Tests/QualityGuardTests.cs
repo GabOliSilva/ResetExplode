@@ -888,5 +888,17 @@ public sealed class QualityGuardTests
         Assert.DoesNotContain("_usb = UsbCleaner.List();", texto);
     }
 
+    [Fact]
+    public void Maker_DetentoresECacheForaDaUi()
+    {
+        // Fechar detentor de porta (espera o processo) e limpar o
+        // cache da Arduino IDE rodavam na UI, travando a janela.
+        string texto = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.Maker.cs"));
+        Assert.Contains("await Task.Run(MakerDrivers.RunningPortHolders)", texto);
+        Assert.Contains("await Task.Run(MakerDrivers.ClearIdeCache)", texto);
+        Assert.Contains("_makerIdeBusy", texto);
+        Assert.DoesNotContain("MakerIdeResult.Text = MakerDrivers.ClearIdeCache();", texto);
+    }
 }
 
