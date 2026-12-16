@@ -825,5 +825,17 @@ public sealed class QualityGuardTests
             "Directory.EnumerateFiles(dir, pattern)", texto);
         Assert.DoesNotContain("Directory.GetFiles(dir, pattern)", texto);
     }
+
+    [Fact]
+    public void BackupDrivers_ContagemExportadaComTeto()
+    {
+        // BackupAsync contava as pastas exportadas com GetDirectories
+        // sem teto (pasta em Documentos, gravável).
+        string texto = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "DriverManager.cs"));
+        Assert.Contains("MaxExportedScan = 5_000", texto);
+        Assert.Contains("Directory.EnumerateDirectories(dir)", texto);
+        Assert.DoesNotContain("Directory.GetDirectories(dir)", texto);
+    }
 }
 
