@@ -1,12 +1,15 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Threading;
 
 namespace ResetExplode;
 
 /// <summary>Aba RESET FERRAMENTAS · Inicialização: programas que abrem junto com o Windows.</summary>
 public partial class MainWindow
 {
-    private void ScanStartup(bool anunciar = false)
+    private void ScanStartup(bool anunciar = false,
+        string? focusKey = null, int focusIndex = -1)
     {
         List<StartupEntry> list;
         try { list = StartupManager.List(); }
@@ -20,6 +23,34 @@ public partial class MainWindow
         System.Windows.Automation.AutomationProperties.SetName(BtnStartupRestore,
             StartupPresentation.RestoreAccessibleName(_settings.StartupRemoved.Count));
         if (anunciar) AnnounceTerminal(StartupSummary.Text);
+        // Reconstruir a lista destruía o controle focado e o teclado
+        // voltava para o começo da janela: devolve o foco à mesma
+        // entrada (ou a quem ocupou o lugar da removida).
+        int focus = StartupPresentation.FocusIndex(
+            list.Select(e => StartupPresentation.EntryKey(e.Name, e.Source, e.Command)).ToList(),
+            focusKey, focusIndex);
+        if (focus >= 0)
+            Dispatcher.BeginInvoke(DispatcherPriority.Background,
+                () => FocusStartupCheckBox(focus));
+    }
+
+    private void FocusStartupCheckBox(int index)
+    {
+        StartupList.UpdateLayout();
+        if (StartupList.ItemContainerGenerator.ContainerFromIndex(index)
+                is not FrameworkElement container) return;
+        FindCheckBox(container)?.Focus();
+    }
+
+    private static CheckBox? FindCheckBox(DependencyObject parent)
+    {
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            DependencyObject child = VisualTreeHelper.GetChild(parent, i);
+            if (child is CheckBox box) return box;
+            if (FindCheckBox(child) is { } found) return found;
+        }
+        return null;
     }
 
     private void BtnStartupScan_Click(object sender, RoutedEventArgs e)
@@ -40,13 +71,15 @@ public partial class MainWindow
         }
         catch (Exception ex) { AppLog.Warn("inicializacao", "Falha ao alternar programa de inicialização.", ex); StartupResult.Text = StartupPresentation.ToggleFailed(item.Name, UserErrorText.From(ex)); }
         AnnounceTerminal(StartupResult.Text);
-        ScanStartup();
+        ScanStartup(focusKey: StartupPresentation.EntryKey(item.Name, item.Source, item.Command));
     }
 
     private void StartupRemove_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not FrameworkElement { Tag: StartupEntry item }) return;
         if (StartupPresentation.NeedsAdmin(item.Machine) && !RequireAdmin(AdminAction.RemoveMachineStartup)) return;
+        int removedIndex = (StartupList.ItemsSource as IEnumerable<StartupEntry>)?
+            .ToList().FindIndex(e => ReferenceEquals(e, item)) ?? -1;
         var r = MessageBox.Show(this, StartupPresentation.RemoveConfirm(item.Name, item.Command),
                                 "Inicialização", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
         if (r != MessageBoxResult.Yes) return;
@@ -58,7 +91,7 @@ public partial class MainWindow
         }
         catch (Exception ex) { AppLog.Warn("inicializacao", "Falha ao remover programa de inicialização.", ex); StartupResult.Text = StartupPresentation.RemoveFailed(item.Name, UserErrorText.From(ex)); }
         AnnounceTerminal(StartupResult.Text);
-        ScanStartup();
+        ScanStartup(focusIndex: removedIndex);
     }
 
     private void BtnStartupRestore_Click(object sender, RoutedEventArgs e)
