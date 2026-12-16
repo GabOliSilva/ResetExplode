@@ -383,21 +383,31 @@ public static class MakerDrivers
 
     /// <summary>Fabricantes aceitos no .cat de cada chip (nome legal
     /// inteiro, mesma régua do AuthenticodeSigner) + Microsoft WHQL.</summary>
+    private static readonly string[] WchPublishers =
+        { "Nanjing Qinheng Microelectronics", "WCH" };
+    private static readonly string[] SilabsPublishers =
+        { "Silicon Laboratories", "Silicon Labs" };
+    private static readonly string[] FtdiPublishers =
+        { "Future Technology Devices International", "FTDI" };
+    private static readonly string[] ProlificPublishers =
+        { "Prolific Technology", "Prolific" };
+    private static readonly string[] ArduinoPublishers =
+        { "Arduino", "Arduino AG" };
+    private static readonly string[] MicrosoftPublishers =
+        { "Microsoft Windows Hardware Compatibility Publisher", "Microsoft" };
+
     internal static string[] RestoreSignerPublishers(SerialChip chip)
     {
         string[] vendor = chip.Name switch
         {
-            "CH340/CH341" => new[] { "Nanjing Qinheng Microelectronics", "WCH" },
-            "CP210x" => new[] { "Silicon Laboratories", "Silicon Labs" },
-            "FTDI" => new[] { "Future Technology Devices International", "FTDI" },
-            "Prolific PL2303" => new[] { "Prolific Technology", "Prolific" },
-            "Arduino" => new[] { "Arduino", "Arduino AG" },
+            "CH340/CH341" => WchPublishers,
+            "CP210x" => SilabsPublishers,
+            "FTDI" => FtdiPublishers,
+            "Prolific PL2303" => ProlificPublishers,
+            "Arduino" => ArduinoPublishers,
             _ => Array.Empty<string>(),
         };
-        return vendor.Concat(new[]
-        {
-            "Microsoft Windows Hardware Compatibility Publisher", "Microsoft",
-        }).ToArray();
+        return vendor.Concat(MicrosoftPublishers).ToArray();
     }
 
     /// <summary>Assinante do .cat é o fabricante do chip ou a Microsoft.</summary>
