@@ -128,9 +128,9 @@ internal static class AppUpdateService
             throw new InvalidOperationException(
                 "A release declara arquivos maiores que o esperado; download cancelado.");
 
-        string stagingDir = Path.Combine(
-            AppSettings.Folder, "atualizacao", release.VersionText);
-        Directory.CreateDirectory(stagingDir);
+        // Staging atrás de link baixaria o executável para o alvo.
+        string stagingDir = AppSettings.EnsureSubfolder(
+            "atualizacao", release.VersionText);
         string stagedExe = Path.Combine(stagingDir, exeName);
         string tempExe = Path.Combine(stagingDir,
             exeName + ".baixando-" + Guid.NewGuid().ToString("N")[..8]);
