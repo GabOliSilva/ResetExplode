@@ -89,6 +89,29 @@ internal static class DriverPresentation
     /// <summary>Resumo da busca no Windows Update.</summary>
     internal static string WuFoundText(int count) => $"{Math.Max(0, count)} driver(s) encontrados.";
 
+    /// <summary>PARAR durante etapa do Windows Update: as chamadas COM
+    /// são síncronas e não param no meio; o cancelamento vale entre as
+    /// fases. Dizer só "Cancelando…" prometia parada imediata.</summary>
+    internal static string WuStopText(string? stage) => stage switch
+    {
+        "buscar" => "PARAR registrado: a busca atual do Windows Update " +
+                    "termina antes de cancelar (ela não para no meio).",
+        "instalar" => "PARAR registrado: a fase atual do Windows Update " +
+                      "(baixar ou instalar) termina antes de cancelar; " +
+                      "a fase seguinte não será iniciada.",
+        _ => "Cancelando…",
+    };
+
+    /// <summary>Desfecho do cancelamento no Windows Update, sem
+    /// presumir o que a fase síncrona já fez.</summary>
+    internal static string WuCancelledText(string? stage) => stage switch
+    {
+        "buscar" => "Busca cancelada.",
+        "instalar" => "Cancelado antes de instalar: nada foi instalado " +
+                      "nesta rodada.",
+        _ => "Cancelado.",
+    };
+
     /// <summary>Confirmação de instalação dos drivers do Windows Update.</summary>
     internal static string WuInstallConfirm(int count) =>
         $"Instalar {Math.Max(0, count)} driver(s) do Windows Update? Pode ser preciso reiniciar.";
