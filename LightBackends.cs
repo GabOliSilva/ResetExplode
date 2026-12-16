@@ -487,7 +487,7 @@ public sealed class OpenRgbBackend : ILightBackend
             bool refused = ex is SocketException;
             return (list, refused
                 ? "o OpenRGB não está com o servidor SDK ligado em " + host + ":" + port + "."
-                : "falha na conversa com o OpenRGB: " + ex.Message);
+                : "falha na conversa com o OpenRGB: " + UserErrorText.From(ex));
         }
     }
 
@@ -655,7 +655,7 @@ public sealed class RazerChromaBackend : ILightBackend
         {
             return (list, ConnectFailureText(ex is TaskCanceledException));
         }
-        catch (Exception ex) { return (list, "falha no Razer Chroma: " + ex.Message); }
+        catch (Exception ex) { return (list, "falha no Razer Chroma: " + UserErrorText.From(ex)); }
     }
 
     public int Acquire(LightDevice d, bool exclusive)
