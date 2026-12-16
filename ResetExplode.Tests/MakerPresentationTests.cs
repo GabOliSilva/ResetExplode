@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -10,6 +10,7 @@ public sealed class MakerPresentationTests
     {
         Assert.Equal("Nenhuma placa conectada agora. Os drivers instalados aparecem abaixo.",
             MakerPresentation.ScanStatus(0, 0));
+        Assert.Equal("1 conectado, funcionando.", MakerPresentation.ScanStatus(1, 0));
         Assert.Equal("3 conectados, todos funcionando.", MakerPresentation.ScanStatus(3, 0));
         Assert.Equal("1 de 3 com problema: veja a orientação em cada um.",
             MakerPresentation.ScanStatus(3, 1));

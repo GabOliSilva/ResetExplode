@@ -251,7 +251,7 @@ public partial class MainWindow
         }
 
         MessageBoxResult choice = MessageBox.Show(this,
-            $"Importar tema, alertas, overlay e {parsed.ProfileCount} perfil(is) de jogo?\n\n" +
+            $"Importar tema, alertas, overlay e {PluralText.Count(parsed.ProfileCount, "perfil", "perfis")} de jogo?\n\n" +
             "SIM: mesclar com os perfis atuais.\n" +
             "NÃO: substituir os perfis de lojas atuais pelos do arquivo.\n" +
             "CANCELAR: não importar.\n\n" +
@@ -279,7 +279,7 @@ public partial class MainWindow
 
         RefreshImportedSettings();
         HistorySummary.Text =
-            $"Preferências importadas ({parsed.ProfileCount} perfil(is) de jogo). " +
+            $"Preferências importadas ({PluralText.Count(parsed.ProfileCount, "perfil", "perfis")} de jogo). " +
             "Segredos, backups e campos locais de execução foram preservados.";
         AnnounceTerminal(HistorySummary.Text);
     }

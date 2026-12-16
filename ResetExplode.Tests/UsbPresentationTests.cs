@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -16,6 +16,7 @@ public sealed class UsbPresentationTests
         Assert.Equal("COM3 · Arduino\n— · Teclado", UsbPresentation.ConnectedText(
             new (string?, string)[] { ("COM3", "Arduino"), (null, "Teclado") }));
         Assert.Equal("Nenhum registro antigo encontrado.", UsbPresentation.SummaryText(0, 5));
+        Assert.Equal("1 registro antigo na lista (1 dispositivo ausente no total).", UsbPresentation.SummaryText(1, 1));
         Assert.Equal("3 registros antigos na lista (5 dispositivos ausentes no total).",
             UsbPresentation.SummaryText(3, 5));
     }

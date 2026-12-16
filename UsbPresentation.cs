@@ -1,4 +1,4 @@
-namespace ResetExplode;
+﻿namespace ResetExplode;
 
 /// <summary>
 /// Apresentação pura da limpeza USB/COM: conectados, registros antigos,
@@ -22,7 +22,7 @@ internal static class UsbPresentation
     /// <summary>Resumo dos registros antigos (fantasmas).</summary>
     internal static string SummaryText(int shown, int ghosts) => shown == 0
         ? "Nenhum registro antigo encontrado."
-        : $"{shown} registros antigos na lista ({ghosts} dispositivos ausentes no total).";
+        : $"{PluralText.Count(shown, "registro antigo", "registros antigos")} na lista ({PluralText.Count(ghosts, "dispositivo ausente", "dispositivos ausentes")} no total).";
 
     /// <summary>Lista de números COM ("COM3, COM4") ou "nenhum".</summary>
     internal static string ComList(IEnumerable<int>? numbers)
@@ -33,7 +33,7 @@ internal static class UsbPresentation
 
     /// <summary>Texto do banco de números COM reservados/em uso.</summary>
     internal static string ComDbText(IReadOnlyList<int> reserved, IReadOnlyList<int> inUse) =>
-        $"{reserved.Count} reservados: {ComList(reserved)}\nEm uso agora: {ComList(inUse)}";
+        $"{PluralText.Count(reserved.Count, "reservado", "reservados")}: {ComList(reserved)}\nEm uso agora: {ComList(inUse)}";
 
     /// <summary>
     /// Confirmação de remoção de registros antigos: até 12 nomes e
@@ -45,13 +45,13 @@ internal static class UsbPresentation
         string names = string.Join("\n", selected.Take(12).Select(d =>
                            $"  • {d.Name}{(d.Port != null ? "" : $" ({d.Class})")}"))
                        + (selected.Count > 12 ? $"\n  … e mais {selected.Count - 12}" : "");
-        return $"Remover {selected.Count} registros de dispositivos que não estão conectados?\n\n{names}\n\n" +
+        return $"Remover {PluralText.Count(selected.Count, "registro", "registros")} de dispositivos que não estão conectados?\n\n{names}\n\n" +
                "Se plugar algum deles de novo, o Windows reinstala automaticamente.";
     }
 
     /// <summary>Resultado da remoção (até 5 falhas listadas).</summary>
     internal static string RemoveResult(int removed, IReadOnlyList<string> failed) =>
-        $"{removed} registros removidos." +
+        $"{PluralText.Count(removed, "registro removido", "registros removidos")}." +
         (failed.Count > 0 ? $" Não removidos: {string.Join("; ", failed.Take(5))}" : "") +
         " Para liberar os números COM que eles prendiam, use \"Liberar números COM presos\".";
 
@@ -61,7 +61,7 @@ internal static class UsbPresentation
 
     /// <summary>Confirmação de liberação dos números COM presos.</summary>
     internal static string FreeComConfirm(IReadOnlyList<int> freed, IReadOnlyList<int> inUse) =>
-        $"Liberar {freed.Count} números COM presos por dispositivos que não estão conectados?\n\n" +
+        $"Liberar {PluralText.Count(freed.Count, "número COM preso", "números COM presos")} por dispositivos que não estão conectados?\n\n" +
         $"Liberados: {ComList(freed)}\n" +
         $"Mantidos (em uso): {ComList(inUse)}\n\n" +
         "A próxima placa plugada vai receber um número baixo (COM3, COM4…). " +
