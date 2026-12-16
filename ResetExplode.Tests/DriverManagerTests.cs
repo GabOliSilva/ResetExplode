@@ -238,6 +238,17 @@ public sealed class DriverManagerTests
         Assert.Contains(trecho, DriverManager.FormatBackupResult(code, timedOut, folders, "pasta"));
 
     [Fact]
+    public void FormatBackupResult_UmDriverSingular()
+    {
+        Assert.Contains("1 driver salvo em pasta",
+            DriverManager.FormatBackupResult(0, false, 1, "pasta"));
+        Assert.DoesNotContain("1 drivers",
+            DriverManager.FormatBackupResult(1, false, 1, "pasta"));
+        Assert.Contains("backup parcial com 1 driver em pasta",
+            DriverManager.FormatBackupResult(0, true, 1, "pasta"));
+    }
+
+    [Fact]
     public void FormatBackupResult_FalhaSemPastasNaoPresumeAdministrador() =>
         Assert.DoesNotContain("administrador", DriverManager.FormatBackupResult(5, false, 0, "pasta"));
 
