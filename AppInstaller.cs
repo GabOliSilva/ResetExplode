@@ -18,7 +18,7 @@ public sealed class InstallableApp : INotifyPropertyChanged
     /// <summary>Pré-selecionado ao abrir a página. Padrão: não — quem escolhe é o usuário (MARCAR TODOS continua disponível).</summary>
     public bool PreSelect { get; init; }
 
-    private bool _selected, _installed;
+    private bool _selected, _installed, _selectionLocked;
     private string _status = "";
 
     public bool Selected { get => _selected; set => Set(ref _selected, value); }
@@ -27,7 +27,15 @@ public sealed class InstallableApp : INotifyPropertyChanged
         get => _installed;
         set { Set(ref _installed, value); OnChanged(nameof(CanSelect)); }
     }
-    public bool CanSelect => !Installed;
+    /// <summary>Seleção travada durante varredura/instalação: a fila
+    /// já foi fechada e marcar/desmarcar no meio não valia nada,
+    /// só confundia o que seria instalado.</summary>
+    public bool SelectionLocked
+    {
+        get => _selectionLocked;
+        set { Set(ref _selectionLocked, value); OnChanged(nameof(CanSelect)); }
+    }
+    public bool CanSelect => !Installed && !SelectionLocked;
     public string Status { get => _status; set => Set(ref _status, value); }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -197,7 +205,7 @@ public static class AppInstaller
             WingetPath, WingetArgs(app.WingetId, upgrade),
             TimeSpan.FromMinutes(30), maxOutputChars: 500_000, ct: ct);
         if (result.TimedOut)
-            return (false, "O winget demorou demais e foi encerrado.");
+            return (false, ExternalProcess.TimeoutText("O winget", result.KillConfirmed));
         return InterpretExitCode(result.ExitCode, result.Output + result.Error);
     }
 
