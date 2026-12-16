@@ -171,6 +171,10 @@ public static class AppLog
         {
             lock (Gate)
             {
+                // Pasta de dados (ou logs) atrás de link: o log não
+                // grava no alvo e também não tem onde avisar — só volta.
+                if (AppSettings.FolderIsLink() || AppSettings.IsLink(Folder))
+                    return;
                 Directory.CreateDirectory(Folder);
                 if (File.Exists(FilePath) && new FileInfo(FilePath).Length > MaxBytes)
                 {
