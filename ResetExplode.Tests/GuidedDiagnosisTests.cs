@@ -188,7 +188,7 @@ public sealed class GuidedDiagnosisTests
                 "Microsoft-Windows-WER-SystemErrorReporting", 1001),
         };
         var finding = Assert.Single(GuidedDiagnosis.Analyze(events, Now));
-        Assert.Contains("1 tela(s) azul(is)", finding.Evidence);
+        Assert.Contains("1 tela azul", finding.Evidence);
         Assert.Single(GuidedDiagnosis.BugcheckEpisodes(events));
     }
 
