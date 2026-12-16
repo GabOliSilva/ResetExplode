@@ -1,7 +1,7 @@
 ﻿# Recomeço — fundação profissional
 
-> **Estado atual (2026-12-15):** entregas até o PR #569 integradas com CI
-> verde (build-test + smoke-publish), versão 0.17.27; sem release
+> **Estado atual (2026-12-15):** entregas até o PR #571 integradas com CI
+> verde (build-test + smoke-publish), versão 0.17.28; sem release
 > publicada (decisão de Gabriel: ele decide a primeira publicação
 > manual; drivers embutidos mantidos por ora com manifesto/hashes/
 > SBOM/avisos e declaração honesta de risco, .NET 8 mantido até depois
@@ -124,9 +124,13 @@
 > atingido sem conferir a árvore inteira, a limpeza recusa apagar a
 > staging e explica — antes a soma AllDirectories atravessava a
 > junção e a exclusão recursiva não sabia do link.
-> Pendências de Gabriel (não bloqueiam): revalidar a v0.17.27 no PC
+> PR #571: manifestos da biblioteca de jogos com teto de varredura
+> (10.000 por loja: Steam/Epic em pasta gravável e subchaves
+> GOG/Ubisoft; para de enumerar ao detectar o excedente, com
+> registro ao truncar).
+> Pendências de Gabriel (não bloqueiam): revalidar a v0.17.28 no PC
 > em lote com o script completo baixar-e-abrir-reset-explode.ps1
-> (conferir v0.17.27 na lateral e leituras normais; nada visual
+> (conferir v0.17.28 na lateral e leituras normais; nada visual
 > mudou e a atualização automática segue dormente; sem carga pesada
 > enquanto backup/chave do BitLocker não confirmados). Publicação,
 > renomear
