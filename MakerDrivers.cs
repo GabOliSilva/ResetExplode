@@ -549,7 +549,7 @@ public static class MakerDrivers
             DriverVersionSeparators, StringSplitOptions.RemoveEmptyEntries);
         if (parts.Length == 0) return ("", "");
         if (parts.Length == 1)
-            return parts[0].Contains('/') ? (parts[0], "") : ("", parts[0]);
+            return parts[0].Contains('/', StringComparison.Ordinal) ? (parts[0], "") : ("", parts[0]);
         return (parts[0], parts[1]);
     }
 
