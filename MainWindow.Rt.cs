@@ -85,8 +85,8 @@ public partial class MainWindow
             // Sem contenção, exceção aqui deixava timer rodando, sensores
             // pausados e botão preso em CANCELAR.
             AppLog.Warn("bench", "Benchmark de ray tracing falhou fora do tratamento interno.", ex);
-            RtStatus.Text = "Falhou: " + ex.Message;
-            AnnounceTerminal("Benchmark de ray tracing falhou: " + ex.Message);
+            RtStatus.Text = "Falhou: " + UserErrorText.From(ex);
+            AnnounceTerminal("Benchmark de ray tracing falhou: " + UserErrorText.From(ex));
             return;
         }
         finally
