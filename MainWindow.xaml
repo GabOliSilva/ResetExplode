@@ -1586,7 +1586,7 @@
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
                                     <WrapPanel Margin="0,6,0,0">
-                                        <Button Style="{StaticResource OutlineButton}" Content="+ ADICIONAR PROGRAMA" Padding="14,8" Margin="0,0,14,0" Click="BtnAddHelper_Click"/>
+                                        <Button x:Name="BtnAddHelper" Style="{StaticResource OutlineButton}" Content="+ ADICIONAR PROGRAMA" Padding="14,8" Margin="0,0,14,0" Click="BtnAddHelper_Click"/>
                                         <CheckBox x:Name="LHelperClose" Content="Fechar junto com o jogo" IsChecked="True" VerticalAlignment="Center"/>
                                     </WrapPanel>
                                 </StackPanel>
@@ -2619,7 +2619,7 @@
                                 <TextBlock Text="INICIALIZAÇÃO" Style="{StaticResource H1}"/>
                                 <TextBlock Text="Programas que abrem junto com o Windows · desative ou remova o que não precisa" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
                             </StackPanel>
-                            <Button Style="{StaticResource PrimaryButton}" Content="ATUALIZAR" AutomationProperties.Name="ATUALIZAR programas de inicialização" Padding="20,9"
+                            <Button x:Name="BtnStartupScan" Style="{StaticResource PrimaryButton}" Content="ATUALIZAR" AutomationProperties.Name="ATUALIZAR programas de inicialização" Padding="20,9"
                                     HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnStartupScan_Click"/>
                         </Grid>
 
