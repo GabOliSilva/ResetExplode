@@ -83,6 +83,27 @@ public sealed class HistoryImportTests : IDisposable
             events.Single(e => e.Id == "caminho").Summary);
     }
 
+    [Fact]
+    public void Importar_MetricaNegativaOuGiganteEhOmitida()
+    {
+        var store = StoreWithExisting();
+        string json = """
+            {"Version":1,"Events":[
+              {"Id":"metrica","TimestampUtc":"2026-12-13T10:00:00+00:00","Category":"benchmark",
+               "Title":"Métrica","Summary":"","Severity":"info",
+               "Metrics":{"multi":-50,"gigante":1e308,"ok":123}}
+            ]}
+            """;
+
+        Assert.True(store.TryPreviewImport(json, Now, out var preview, out string error), error);
+        store.ApplyImport(preview!);
+
+        HistoryEvent e = store.Query(take: 10).Single(x => x.Id == "metrica");
+        Assert.False(e.Metrics.ContainsKey("multi"));
+        Assert.False(e.Metrics.ContainsKey("gigante"));
+        Assert.Equal(123, e.Metrics["ok"]);
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("não é json")]
