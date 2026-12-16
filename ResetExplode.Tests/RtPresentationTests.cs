@@ -55,6 +55,19 @@ public sealed class RtPresentationTests
     {
         Assert.StartsWith("✔", RtPresentation.Verdict(Stable, Inv));
         Assert.StartsWith("⚠", RtPresentation.Verdict(Unstable, Inv));
+        // Variação exibida decide: ~3,04% exibe 3,0% e não é confiável,
+        // sem texto contradizendo a tela; passadas insuficientes têm
+        // ramo próprio, sem afirmar variação acima do limite.
+        var borderline = new GpuRtResult(
+            new[] { new RtPass(98.48, 50, 100), new RtPass(100, 50, 100), new RtPass(101.52, 50, 100) },
+            1920, 1080, "alta", "GPU X", 5);
+        Assert.False(borderline.Reliable);
+        Assert.Contains("3.0%", RtPresentation.Verdict(borderline, Inv));
+        Assert.DoesNotContain("acima de 3%", RtPresentation.Verdict(borderline, Inv));
+        var few = new GpuRtResult(
+            new[] { new RtPass(60, 50, 100), new RtPass(60, 50, 100) },
+            1920, 1080, "alta", "GPU X", 5);
+        Assert.Contains("insuficientes", RtPresentation.Verdict(few, Inv));
         var rows = RtPresentation.Rows(Stable, Inv);
         Assert.Equal(9, rows.Count);
         Assert.Equal("Passada 3", rows[8].Key);
