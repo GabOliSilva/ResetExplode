@@ -219,7 +219,7 @@ internal static class NotebookProfile
         n = Regex.Replace(n, @"\s+", " ").Trim();
         if (Has(n, "RTX") || Has(n, "GTX") || Has(n, "QUADRO") ||
             Regex.IsMatch(n, @"\bRX\s?\d") || Regex.IsMatch(n, @"\bARC\s?A\d") ||
-            Has(n, "RADEON PRO") || Has(n, "GEFORCE") ||
+            Has(n, "RADEON PRO") || Has(n, "RX VEGA") || Has(n, "GEFORCE") ||
             Has(n, "RADEON VII"))
             return false;
         return Has(n, "UHD") || Has(n, "IRIS") ||
@@ -227,6 +227,36 @@ internal static class NotebookProfile
                Has(n, "ARC GRAPHICS") || Has(n, "RADEON GRAPHICS") ||
                Has(n, "RADEON VEGA") || Has(n, "VEGA") ||
                Has(n, "ADRENO") || Has(n, "APU");
+    }
+
+    /// <summary>
+    /// Adapter de vídeo virtual (acesso remoto, captura, máquina
+    /// virtual): não é a placa do notebook e poluiria a configuração
+    /// e o resumo compartilhável.
+    /// </summary>
+    internal static bool IsVirtualAdapter(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return true;
+        string n = name.ToUpperInvariant();
+        return Has(n, "VIRTUAL") || Has(n, "REMOTE DISPLAY") ||
+               Has(n, "INDIRECT DISPLAY") || Has(n, "PARSEC") ||
+               Has(n, "CITRIX") || Has(n, "VMWARE") ||
+               Has(n, "VIRTUALBOX") || Has(n, "HYPER-V") ||
+               Has(n, "SPACEDESK") || Has(n, "DUET DISPLAY") ||
+               Has(n, "USB MOBILE MONITOR") || Has(n, "MIRRORING");
+    }
+
+    /// <summary>
+    /// Tela plausível do WMI: resolução e taxa dentro do que existe;
+    /// valor absurdo (overflow, sentinela) vira ausência, não "0x0".
+    /// </summary>
+    internal static string? ScreenText(int width, int height, int hz)
+    {
+        if (width is < 320 or > 15360 || height is < 200 or > 8640)
+            return null;
+        return hz is >= 24 and <= 1000
+            ? $"{width}x{height} @ {hz} Hz"
+            : $"{width}x{height}";
     }
 
     /// <summary>Só medição positiva e finita conta como evidência.</summary>
