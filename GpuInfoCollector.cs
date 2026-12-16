@@ -85,7 +85,7 @@ public static class GpuInfoCollector
             catch (Exception ex)
             {
                 var g = new GpuInfo { Name = vc["Name"]?.ToString() ?? "GPU" };
-                g.Sections.Add(new InfoNode { Header = "ERRO" }.Also(n => n.Add("Falha ao ler", ex.Message)));
+                g.Sections.Add(new InfoNode { Header = "ERRO" }.Also(n => n.Add("Falha ao ler", UserErrorText.From(ex))));
                 result.Add(g);
             }
         }
