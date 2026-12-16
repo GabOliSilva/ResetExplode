@@ -1,7 +1,7 @@
 # Recomeço — fundação profissional
 
-> **Estado atual (2026-12-16):** entregas até o PR #714 integradas com CI
-> verde (build-test + smoke-publish), versão 0.17.59; sem release
+> **Estado atual (2026-12-16):** entregas até o PR #717 integradas com CI
+> verde (build-test + smoke-publish), versão 0.17.60; sem release
 > publicada (decisão de Gabriel: ele decide a primeira publicação
 > manual; drivers embutidos mantidos por ora com manifesto/hashes/
 > SBOM/avisos e declaração honesta de risco, .NET 8 mantido até depois
@@ -9,6 +9,9 @@
 > Linear com escrita). Validação real no PC: v0.17.4 aprovada (RX 570
 > Polaris 20/GCN 4/8 GB GDDR5 ASUS, rodinha GAB-6 resolvida, DDU
 > guiado, relatório/histórico/CSV limpos).
+> PRs #715–#717: corte de texto livre sem partir emoji ao meio
+> (confirmação do Jogar, resumo, diagnóstico, gráfico, log) e
+> variação exibida sem sinal em zero arredondado (sem "-0,0%").
 > PRs #712–#714: data do driver embutido comparada como data (não
 > texto) e versão de driver normalizada (zero à esquerda/componentes),
 > para o JÁ INSTALADO da aba Maker não falhar por formatação.
