@@ -264,6 +264,12 @@
                                     <TextBlock Text="Energia" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </RadioButton>
+                            <RadioButton x:Name="NavNotebook" Style="{StaticResource NavItem}" Tag="PageNotebook" Checked="Nav_Checked" AutomationProperties.Name="Meu notebook">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE7F8;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Meu notebook" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </RadioButton>
                             <RadioButton x:Name="NavNet" Style="{StaticResource NavItem}" Tag="PageNet" Checked="Nav_Checked" AutomationProperties.Name="Rede">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="&#xE839;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
@@ -1007,6 +1013,120 @@
                         <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap">
                             Os dados vêm do Windows (WMI). Alguns notebooks não informam ciclos de carga ou a capacidade de projeto.
                             O consumo mostrado vem dos sensores de CPU e GPU, não da fonte (PSU) do PC.
+                        </TextBlock>
+                    </StackPanel>
+                </ScrollViewer>
+
+
+                <!-- ===== MEU NOTEBOOK (modelo, limites, capacidades e onde comprar) ===== -->
+                <ScrollViewer x:Name="PageNotebook" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="36,30,36,30">
+                        <Grid Margin="0,0,0,20">
+                            <StackPanel Margin="0,0,160,0">
+                                <TextBlock Text="Meu notebook" Style="{StaticResource H1}"/>
+                                <TextBlock Text="Modelo, limites e capacidades pelos testes do Reset, e onde procurar o mesmo modelo" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <Button x:Name="BtnNotebookRefresh" Style="{StaticResource OutlineButton}" Content="ATUALIZAR" AutomationProperties.Name="ATUALIZAR leitura do notebook" Padding="18,9"
+                                    HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnNotebookRefresh_Click"/>
+                        </Grid>
+                        <TextBlock x:Name="NotebookStatus" Text="Abrindo a leitura do notebook…" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,16"
+                                   AutomationProperties.LiveSetting="Polite"/>
+
+                        <Border x:Name="NotebookCard" Style="{StaticResource GlassCard}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBlock Text="MODELO" Style="{StaticResource Label}"/>
+                                <TextBlock x:Name="NotebookModel" FontSize="24" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                                <TextBlock x:Name="NotebookKindText" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,4,0,14"/>
+                                <ItemsControl x:Name="NotebookConfig" AutomationProperties.Name="Configuração do notebook">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <UniformGrid Columns="2"/>
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,8,16,8">
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Key}" Foreground="{DynamicResource Muted}" FontSize="11"/>
+                                                    <TextBlock Text="{Binding Value}" FontFamily="{StaticResource Mono}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <TextBlock Text="LIMITES E CAPACIDADES" Style="{StaticResource Label}" Margin="0,18,0,0"/>
+                                <TextBlock x:Name="NotebookHeadline" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,6,0,0"/>
+
+                                <StackPanel x:Name="NotebookCapacitiesPanel" Margin="0,12,0,0">
+                                    <TextBlock Text="AGUENTA BEM" Style="{StaticResource Label}"/>
+                                    <ItemsControl x:Name="NotebookCapacities" AutomationProperties.Name="O que o notebook aguenta bem">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding StringFormat='• {0}'}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+
+                                <StackPanel x:Name="NotebookLimitsPanel" Margin="0,12,0,0">
+                                    <TextBlock Text="LIMITES" Style="{StaticResource Label}"/>
+                                    <ItemsControl x:Name="NotebookLimits" AutomationProperties.Name="Limites do notebook">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding StringFormat='• {0}'}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+
+                                <StackPanel x:Name="NotebookMeasurementsPanel" Margin="0,12,0,0">
+                                    <TextBlock Text="MEDIDO NOS TESTES DO RESET" Style="{StaticResource Label}"/>
+                                    <ItemsControl x:Name="NotebookMeasurements" AutomationProperties.Name="Medições dos testes">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding StringFormat='• {0}'}" FontFamily="{StaticResource Mono}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource GlassCard}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBlock Text="RECOMENDAR A UM AMIGO" Style="{StaticResource Label}"/>
+                                <TextBlock TextWrapping="Wrap" Margin="0,8,0,12">
+                                    Copie o resumo com modelo, configuração, capacidades e limites, ou salve o cartão como imagem.
+                                    O resumo não leva número de série nem dado pessoal.
+                                </TextBlock>
+                                <StackPanel Orientation="Horizontal">
+                                    <Button x:Name="BtnNotebookCopy" Style="{StaticResource PrimaryButton}" Content="COPIAR RESUMO" AutomationProperties.Name="COPIAR resumo do notebook para recomendar a um amigo" Padding="18,9" Margin="0,0,10,0" Click="BtnNotebookCopy_Click"/>
+                                    <Button x:Name="BtnNotebookPng" Style="{StaticResource OutlineButton}" Content="SALVAR IMAGEM PNG" AutomationProperties.Name="SALVAR cartão do notebook como imagem PNG" Padding="18,9" Click="BtnNotebookPng_Click"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <StackPanel x:Name="NotebookStoresPanel">
+                            <Border Style="{StaticResource GlassCard}" Margin="0,0,0,14">
+                                <StackPanel>
+                                    <TextBlock Text="ONDE PROCURAR O MESMO MODELO" Style="{StaticResource Label}"/>
+                                    <TextBlock TextWrapping="Wrap" Margin="0,8,0,12">
+                                        Busca pelo fabricante e modelo nas lojas, sem link de afiliado e sem afirmar preço ou estoque.
+                                        Atenção: o mesmo modelo é vendido com configurações diferentes. Confira CPU, RAM e armazenamento do anúncio antes de comprar.
+                                    </TextBlock>
+                                    <WrapPanel>
+                                        <Button x:Name="BtnStore0" Style="{StaticResource OutlineButton}" Content="MERCADO LIVRE" AutomationProperties.Name="Buscar este modelo no Mercado Livre (abre o navegador)" Tag="0" Padding="16,9" Margin="0,0,10,10" Click="BtnNotebookStore_Click"/>
+                                        <Button x:Name="BtnStore1" Style="{StaticResource OutlineButton}" Content="AMAZON BRASIL" AutomationProperties.Name="Buscar este modelo na Amazon Brasil (abre o navegador)" Tag="1" Padding="16,9" Margin="0,0,10,10" Click="BtnNotebookStore_Click"/>
+                                        <Button x:Name="BtnStore2" Style="{StaticResource OutlineButton}" Content="KABUM!" AutomationProperties.Name="Buscar este modelo na KaBuM! (abre o navegador)" Tag="2" Padding="16,9" Margin="0,0,10,10" Click="BtnNotebookStore_Click"/>
+                                        <Button x:Name="BtnStore3" Style="{StaticResource OutlineButton}" Content="PICHAU" AutomationProperties.Name="Buscar este modelo na Pichau (abre o navegador)" Tag="3" Padding="16,9" Margin="0,0,10,10" Click="BtnNotebookStore_Click"/>
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                        <TextBlock x:Name="NotebookNoModelText" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Visibility="Collapsed">
+                            Sem o modelo identificado pelo Windows, a busca de compra fica desligada para não indicar o notebook errado.
+                            O nome costuma estar numa etiqueta embaixo do notebook.
                         </TextBlock>
                     </StackPanel>
                 </ScrollViewer>

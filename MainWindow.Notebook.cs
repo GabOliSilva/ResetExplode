@@ -1,0 +1,230 @@
+using System.Globalization;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+
+namespace ResetExplode;
+
+/// <summary>
+/// Página "Meu notebook": modelo detectado, configuração, limites e
+/// capacidades a partir dos testes já feitos no Reset, busca do mesmo
+/// modelo nas lojas (sem afiliado) e resumo para recomendar a um amigo.
+/// Em PC de mesa mostra estado honesto, sem quebrar nada.
+/// </summary>
+public partial class MainWindow
+{
+    private bool _notebookBusy;
+    private NotebookCollector.Result? _notebook;
+    private NotebookVerdict? _notebookVerdict;
+    private IReadOnlyList<StoreSearch> _notebookStores = Array.Empty<StoreSearch>();
+
+    private async Task RefreshNotebookAsync(bool anunciar = false)
+    {
+        if (_notebookBusy) return;
+        _notebookBusy = true;
+        DisableKeepingFocus(BtnNotebookRefresh);
+        NotebookStatus.Text = "Lendo o notebook…";
+        try
+        {
+            var records = _settings.BenchRecords.ToList();
+            var events = History.QuerySafe(take: HistoryStore.MaxEvents);
+            NotebookCollector.Result result =
+                await Task.Run(NotebookCollector.Collect);
+            _notebook = result;
+            NotebookEvidence evidence =
+                NotebookProfile.EvidenceFrom(records, events);
+            _notebookVerdict = NotebookProfile.Verdict(
+                result.Specs, evidence, CultureInfo.CurrentCulture);
+            _notebookStores = NotebookProfile.StoreSearches(result.Identity);
+            ShowNotebook(result, _notebookVerdict);
+            NotebookStatus.Text = result.Identity.Kind switch
+            {
+                NotebookKind.Notebook => "Notebook detectado.",
+                NotebookKind.Desktop =>
+                    "Este PC é de mesa: a visualização é para notebooks.",
+                _ => "Não deu para confirmar se este PC é um notebook.",
+            };
+            if (anunciar) AnnounceTerminal(NotebookStatus.Text);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("notebook", "Falha ao ler o notebook.", ex);
+            NotebookStatus.Text = "Falhou: " + UserErrorText.From(ex);
+            if (anunciar) AnnounceTerminal(NotebookStatus.Text);
+        }
+        finally
+        {
+            _notebookBusy = false;
+            EnableRestoringFocus(BtnNotebookRefresh);
+        }
+    }
+
+    private void ShowNotebook(
+        NotebookCollector.Result result, NotebookVerdict verdict)
+    {
+        NotebookIdentity identity = result.Identity;
+        NotebookSpecs specs = result.Specs;
+        CultureInfo culture = CultureInfo.CurrentCulture;
+
+        NotebookModel.Text = identity.DisplayName
+            ?? "Modelo não identificado pelo Windows";
+        NotebookKindText.Text = identity.Kind switch
+        {
+            NotebookKind.Notebook => "Notebook detectado pelo Windows",
+            NotebookKind.Desktop =>
+                "PC de mesa detectado: esta visualização foi feita para notebooks, " +
+                "mas a configuração e os testes abaixo continuam valendo.",
+            _ => "O Windows não confirmou se é notebook ou PC de mesa.",
+        };
+
+        var config = new List<KeyValuePair<string, string>>();
+        void Add(string key, string? value)
+        {
+            if (!string.IsNullOrWhiteSpace(value))
+                config.Add(new KeyValuePair<string, string>(key, value.Trim()));
+        }
+        Add("Processador", specs.Cpu);
+        Add("Placa de vídeo", specs.Gpus.Count > 0
+            ? string.Join(" · ", specs.Gpus) : null);
+        Add("Memória RAM", specs.RamGb > 0
+            ? $"{specs.RamGb.ToString("0", culture)} GB" : null);
+        Add("Armazenamento", specs.StorageText);
+        Add("Tela", specs.ScreenText);
+        Add("Bateria", identity.Kind == NotebookKind.Desktop
+            ? null
+            : NotebookCollector.BatteryText(specs.BatteryWearPercent, culture));
+        NotebookConfig.ItemsSource = config;
+
+        NotebookHeadline.Text = verdict.Headline;
+        NotebookCapacities.ItemsSource = verdict.Capacities;
+        NotebookCapacitiesPanel.Visibility = verdict.Capacities.Count > 0
+            ? Visibility.Visible : Visibility.Collapsed;
+        NotebookLimits.ItemsSource = verdict.Limits;
+        NotebookLimitsPanel.Visibility = verdict.Limits.Count > 0
+            ? Visibility.Visible : Visibility.Collapsed;
+        NotebookMeasurements.ItemsSource = verdict.Measurements;
+        NotebookMeasurementsPanel.Visibility = verdict.Measurements.Count > 0
+            ? Visibility.Visible : Visibility.Collapsed;
+
+        bool hasStores = _notebookStores.Count > 0 &&
+                         identity.Kind != NotebookKind.Desktop;
+        NotebookStoresPanel.Visibility = hasStores
+            ? Visibility.Visible : Visibility.Collapsed;
+        Button[] buttons = { BtnStore0, BtnStore1, BtnStore2, BtnStore3 };
+        for (int i = 0; i < buttons.Length; i++)
+        {
+            bool show = hasStores && i < _notebookStores.Count;
+            buttons[i].Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+            if (show)
+            {
+                buttons[i].Content = _notebookStores[i].Store.ToUpper(culture);
+                System.Windows.Automation.AutomationProperties.SetName(buttons[i],
+                    $"Buscar este modelo no {_notebookStores[i].Store} (abre o navegador)");
+            }
+        }
+        NotebookNoModelText.Visibility =
+            identity.DisplayName == null && identity.Kind != NotebookKind.Desktop
+                ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void BtnNotebookRefresh_Click(object sender, RoutedEventArgs e) =>
+        _ = RefreshNotebookAsync(anunciar: true);
+
+    private void BtnNotebookStore_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string tag } ||
+            !int.TryParse(tag, NumberStyles.Integer,
+                CultureInfo.InvariantCulture, out int index) ||
+            index < 0 || index >= _notebookStores.Count)
+            return;
+        string url = _notebookStores[index].Url;
+        try
+        {
+            if (!OfficialUrl.Open(url))
+                throw new InvalidOperationException("URL recusada.");
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("notebook", "Falha ao abrir a busca da loja.", ex);
+            NotebookStatus.Text = "Não foi possível abrir o navegador.";
+            AnnounceTerminal(NotebookStatus.Text);
+        }
+    }
+
+    private void BtnNotebookCopy_Click(object sender, RoutedEventArgs e)
+    {
+        if (_notebook == null || _notebookVerdict == null)
+        {
+            NotebookStatus.Text = "Aguarde a leitura do notebook terminar.";
+            return;
+        }
+        string text = NotebookProfile.ShareText(
+            _notebook.Identity, _notebook.Specs, _notebookVerdict,
+            CultureInfo.CurrentCulture);
+        try
+        {
+            Clipboard.SetText(text);
+            NotebookStatus.Text =
+                "Resumo copiado: é só colar na conversa com o seu amigo.";
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("notebook", "Falha ao copiar o resumo do notebook.", ex);
+            NotebookStatus.Text = "Não foi possível copiar o resumo.";
+        }
+        AnnounceTerminal(NotebookStatus.Text);
+    }
+
+    private void BtnNotebookPng_Click(object sender, RoutedEventArgs e)
+    {
+        if (_notebook == null)
+        {
+            NotebookStatus.Text = "Aguarde a leitura do notebook terminar.";
+            return;
+        }
+        var dlg = new Microsoft.Win32.SaveFileDialog
+        {
+            Filter = "Imagem PNG|*.png",
+            FileName = "meu-notebook.png",
+            Title = "Salvar cartão do notebook",
+        };
+        if (dlg.ShowDialog(this) != true) return;
+        try
+        {
+            SaveNotebookPng(dlg.FileName);
+            NotebookStatus.Text = "Cartão salvo como imagem PNG.";
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("notebook", "Falha ao salvar o cartão do notebook.", ex);
+            NotebookStatus.Text = "Não foi possível salvar a imagem.";
+        }
+        AnnounceTerminal(NotebookStatus.Text);
+    }
+
+    /// <summary>Renderiza o cartão da página em PNG (sem serial nem caminho).</summary>
+    private void SaveNotebookPng(string path)
+    {
+        NotebookCard.UpdateLayout();
+        double width = Math.Max(1, NotebookCard.ActualWidth);
+        double height = Math.Max(1, NotebookCard.ActualHeight);
+        const double scale = 2;
+        var bitmap = new RenderTargetBitmap(
+            (int)Math.Ceiling(width * scale),
+            (int)Math.Ceiling(height * scale),
+            96 * scale, 96 * scale, PixelFormats.Pbgra32);
+        var visual = new DrawingVisual();
+        using (DrawingContext context = visual.RenderOpen())
+        {
+            var brush = new VisualBrush(NotebookCard);
+            context.DrawRectangle(brush, null, new Rect(0, 0, width, height));
+        }
+        bitmap.Render(visual);
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(bitmap));
+        using FileStream stream = File.Create(path);
+        encoder.Save(stream);
+    }
+}

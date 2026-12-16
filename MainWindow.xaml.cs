@@ -425,6 +425,7 @@ public partial class MainWindow : Window
                 case PageOpenAction.History: RefreshHistory(); break;
                 case PageOpenAction.DiskHealth: _ = RefreshDiskHealthAsync(); break;
                 case PageOpenAction.Energy: _ = RefreshEnergyAsync(); break;
+                case PageOpenAction.Notebook: _ = RefreshNotebookAsync(); break;
                 case PageOpenAction.OcGpuState: UpdateOcGpuState(); break;
                 case PageOpenAction.RecentErrors: UpdateRecentErrors(); break;
                 case PageOpenAction.Integ: InitInteg(); break;
@@ -442,7 +443,7 @@ public partial class MainWindow : Window
 
     private void ShowPage(string name)
     {
-        foreach (var p in new FrameworkElement[] { PageDash, PageHistory, PageSystem, PageSensors, PageGpu, PageGames, PageBottleneck, PageOverlay, PageBench, PageOptimize, PageOc, PageInteg, PageLauncher, PageDriver, PageStartup, PageApps, PageMakerPorts, PageMakerDrv, PageDisks, PageEnergy, PageNet, PageStress })
+        foreach (var p in new FrameworkElement[] { PageDash, PageHistory, PageSystem, PageSensors, PageGpu, PageGames, PageBottleneck, PageOverlay, PageBench, PageOptimize, PageOc, PageInteg, PageLauncher, PageDriver, PageStartup, PageApps, PageMakerPorts, PageMakerDrv, PageDisks, PageEnergy, PageNotebook, PageNet, PageStress })
             p.Visibility = NavigationRules.IsVisible(p.Name, name)
                 ? Visibility.Visible : Visibility.Collapsed;
         // Se o foco estava na página que fechou, ele cairia na janela e o
