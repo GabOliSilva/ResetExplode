@@ -13,7 +13,7 @@ public static class OverlayMetrics
     {
         new("fps", "FPS", "FPS", true),
         new("frametime", "FPS", "Frametime (ms)", true),
-        new("low1", "FPS", "1% low", true),
+        new("low1", "FPS", "1% low (10 s)", true),
         new("graph", "FPS", "Gráfico de frametime", true),
 
         new("gpu_load", "GPU", "Uso", true),
