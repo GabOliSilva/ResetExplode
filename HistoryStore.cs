@@ -372,7 +372,14 @@ public sealed class HistoryStore
     private void SaveLocked()
     {
         string? folder = Path.GetDirectoryName(_filePath);
-        if (!string.IsNullOrEmpty(folder)) Directory.CreateDirectory(folder);
+        if (!string.IsNullOrEmpty(folder))
+        {
+            // Pasta do histórico atrás de link gravaria fora dela.
+            if (AppSettings.IsLink(folder))
+                throw new IOException(
+                    "A pasta do histórico é um link (junction/symlink); por segurança, nada foi gravado nela.");
+            Directory.CreateDirectory(folder);
+        }
         string json = JsonSerializer.Serialize(
             new HistoryFile(SchemaVersion, _events),
             JsonOptions.Indented);
