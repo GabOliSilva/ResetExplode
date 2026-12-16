@@ -41,14 +41,14 @@ public sealed class HistoryPresentationTests
     {
         Assert.StartsWith("Nenhum evento registrado ainda.",
                           HistoryPresentation.Summary(0, 0, null, null));
-        Assert.Equal("12 evento(s) no histórico local · mostrando 12 mais recente(s).",
+        Assert.Equal("12 eventos no histórico local · mostrando 12 mais recentes.",
                      HistoryPresentation.Summary(12, 12, null, null));
-        Assert.Equal("12 evento(s) no histórico local · mostrando 3 mais recente(s) da categoria jogo.",
+        Assert.Equal("12 eventos no histórico local · mostrando 3 mais recentes da categoria jogo.",
                      HistoryPresentation.Summary(12, 3, "jogo", null));
         Assert.EndsWith(" aviso de leitura",
                         HistoryPresentation.Summary(1, 1, null, "aviso de leitura"));
         // Aviso vazio não deixa espaço sobrando no fim.
-        Assert.Equal("1 evento(s) no histórico local · mostrando 1 mais recente(s).",
+        Assert.Equal("1 evento no histórico local · mostrando 1 mais recente.",
                      HistoryPresentation.Summary(1, 1, null, ""));
         // Filtro sem resultado: estado vazio explica, não "mostrando 0".
         Assert.StartsWith("Nenhum evento da categoria rede ainda.",
