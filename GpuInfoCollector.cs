@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Globalization;
 using System.Management;
 using System.Text.RegularExpressions;
@@ -170,10 +170,9 @@ public static class GpuInfoCollector
 
         // ---------- Memória ----------
         var mem = Section(gpu, "MEMÓRIA");
-        ulong vram = 0;
-        if (h != IntPtr.Zero && Nvml.MemoryInfo(h) is Nvml.Memory nm && GpuInfo.VramTotalPlausivel(nm.Total)) vram = nm.Total;
-        if (vram == 0 && dx != null) vram = dx.DedicatedVideo;
-        if (vram == 0 && reg.TryGetValue("HardwareInformation.qwMemorySize", out var q)) vram = AsULong(q) ?? 0;
+        ulong nvmlVram = h != IntPtr.Zero && Nvml.MemoryInfo(h) is Nvml.Memory nm ? nm.Total : 0;
+        ulong regVram = reg.TryGetValue("HardwareInformation.qwMemorySize", out var q) ? AsULong(q) ?? 0 : 0;
+        ulong vram = EscolherVram(nvmlVram, dx?.DedicatedVideo ?? 0, regVram);
         gpu.VramBytes = vram;
         bool igpu = spec?.MemType?.StartsWith("Memória do sistema", StringComparison.Ordinal) == true;
         if (igpu || vram < 1UL << 30) mem.Add(igpu ? "Reservada (dedicada)" : "Tamanho", Bytes(vram));
@@ -182,7 +181,7 @@ public static class GpuInfoCollector
             // Driver reserva parte da VRAM: 12227 MiB reportados = placa de 12 GB (como mostra o GPU-Z).
             mem.Add("Tamanho", $"{NominalVramGb(vram):0} GB ({vram >> 20:N0} MB utilizáveis)");
         }
-        if (dx != null && dx.SharedSystem > 0) mem.Add("Compartilhada do sistema", Bytes(dx.SharedSystem));
+        if (dx != null && GpuInfo.VramTotalPlausivel(dx.SharedSystem)) mem.Add("Compartilhada do sistema", Bytes(dx.SharedSystem));
         mem.Add("Tipo", spec?.MemType ?? "—");
 
         uint? bus = h != IntPtr.Zero && Nvml.BusWidth(h) is uint nb && GpuInfo.BusWidthPlausivel(nb) ? nb : null;
@@ -388,6 +387,14 @@ public static class GpuInfoCollector
     };
 
     /// <summary>VRAM nominal como o GPU-Z (12227 MiB reportados = placa de 12 GB).</summary>
+    /// <summary>VRAM da primeira fonte plausível (NVML, DXGI,
+    /// registro): a régua vale para as três — lixo de driver no
+    /// registro (ex.: 2^62) não vira tamanho exibido.</summary>
+    internal static ulong EscolherVram(ulong nvml, ulong dxgi, ulong registro) =>
+        GpuInfo.VramTotalPlausivel(nvml) ? nvml
+        : GpuInfo.VramTotalPlausivel(dxgi) ? dxgi
+        : GpuInfo.VramTotalPlausivel(registro) ? registro : 0;
+
     internal static double NominalVramGb(ulong vramBytes) =>
         vramBytes == 0 ? 0 : Math.Ceiling(vramBytes / (double)(1UL << 30) - 0.15);
 

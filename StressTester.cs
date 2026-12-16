@@ -1,4 +1,4 @@
-using System.Management;
+﻿using System.Management;
 using System.Globalization;
 
 namespace ResetExplode;
@@ -189,7 +189,7 @@ public sealed class StressTester : IDisposable
         {
             using var s = new ManagementObjectSearcher("SELECT FreePhysicalMemory FROM Win32_OperatingSystem");
             foreach (ManagementObject mo in WmiQuery.Objects(s))
-                return Convert.ToInt64(mo["FreePhysicalMemory"], CultureInfo.InvariantCulture) * 1024; // vem em KB
+                return KbToBytesPlausivel(Convert.ToInt64(mo["FreePhysicalMemory"], CultureInfo.InvariantCulture));
         }
         catch (Exception ex) { AppLog.WarnOnce("sistema", "Falha ao ler a RAM livre para dimensionar o stress test.", ex); }
         return 1L << 30;
@@ -204,10 +204,17 @@ public sealed class StressTester : IDisposable
         return ram && processorCount > 1 ? processorCount - 1 : processorCount;
     }
 
+    /// <summary>RAM livre do WMI (KB) para bytes com plausibilidade:
+    /// leitura divergente (negativa, overflow do *1024 ou acima de
+    /// 4 TB) cai no fallback de 1 GiB — stress supervisionado nunca
+    /// dimensiona alocação a partir de número falso.</summary>
+    internal static long KbToBytesPlausivel(long kb) =>
+        kb is > 0 and <= (4L << 30) ? kb * 1024 : 1L << 30;
+
     /// <summary>Bytes de RAM a alocar: fração limitada a 0,1–0,9 (NaN usa o padrão 0,6) e teto de 1 GiB em 32 bits.</summary>
     internal static long RamBytes(long freeBytes, double ramFraction, bool is64Bit)
     {
-        if (freeBytes <= 0) return 0;
+        if (freeBytes <= 0 || freeBytes > (4L << 40)) return 0;
         double fraction = double.IsFinite(ramFraction) ? Math.Clamp(ramFraction, 0.1, 0.9) : 0.6;
         long bytes = (long)(freeBytes * fraction);
         return is64Bit ? bytes : Math.Min(bytes, 1L << 30);
