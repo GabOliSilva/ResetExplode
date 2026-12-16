@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -32,6 +32,7 @@ public partial class MainWindow
     private DispatcherTimer? _lightTimer;
     private bool _lightRunning, _lightBusy, _lightInited;
     private bool _lightRunBusy, _lightShutdown;
+    private bool _orgbOpening;
     private CancellationTokenSource? _sdkCts;
     private string _effect = "static";
     private (byte R, byte G, byte B) _lightColor = (255, 255, 255);
@@ -279,6 +280,16 @@ public partial class MainWindow
     }
 
     private async void BtnOrgbOpen_Click(object sender, RoutedEventArgs e)
+    {
+        // Sem trava, duplo clique/Enter repetido durante a espera de
+        // 4 s lançava um segundo servidor OpenRGB disputando a porta.
+        if (_orgbOpening) return;
+        _orgbOpening = true;
+        try { await OpenOrgbAsync(); }
+        finally { _orgbOpening = false; }
+    }
+
+    private async Task OpenOrgbAsync()
     {
         string? exe = FindOpenRgb();
         if (exe == null)
