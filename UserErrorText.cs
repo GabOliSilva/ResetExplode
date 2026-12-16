@@ -32,11 +32,15 @@ public static partial class UserErrorText
     };
 
     /// <summary>Remove caminhos e limita o tamanho de texto externo.</summary>
-    internal static string Sanitize(string? message)
+    internal static string Sanitize(string? message) => Sanitize(message, MaxLength);
+
+    /// <summary>Mesmo saneamento com teto maior, para mensagem própria longa.</summary>
+    internal static string Sanitize(string? message, int maxLength)
     {
         string text = PathPattern().Replace(message ?? "", "[caminho]");
         text = string.Join(" ", text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
         if (text.Length == 0) return "erro desconhecido";
-        return text.Length <= MaxLength ? text : text[..(MaxLength - 1)].TrimEnd() + "…";
+        int cap = Math.Max(2, maxLength);
+        return text.Length <= cap ? text : text[..(cap - 1)].TrimEnd() + "…";
     }
 }
