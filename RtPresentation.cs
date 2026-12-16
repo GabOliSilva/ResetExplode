@@ -61,8 +61,10 @@ internal static class RtPresentation
     /// <summary>Veredito de confiabilidade (variação entre passadas vs 3%).</summary>
     internal static string Verdict(GpuRtResult r, CultureInfo culture) => r.Reliable
         ? $"✔ Resultado confiável: as 3 passadas variaram só {Num(r.VariationPct, "0.0", culture)}%."
-        : $"⚠ Variação de {Num(r.VariationPct, "0.0", culture)}% entre as passadas (acima de 3%). Algo atrapalhou: programa em segundo plano, " +
-          "temperatura ou limite de energia. Feche outros programas e rode de novo antes de comparar.";
+        : r.ValidPassCount < 3 || !(r.MedianFps > 0)
+            ? "⚠ Passadas válidas insuficientes para comparar com confiança. Rode de novo antes de comparar."
+            : $"⚠ Variação de {Num(r.VariationPct, "0.0", culture)}% entre as passadas (limite de 3%). Algo atrapalhou: programa em segundo plano, " +
+              "temperatura ou limite de energia. Feche outros programas e rode de novo antes de comparar.";
 
     /// <summary>Linhas da tabela de resultado, incluindo cada passada.</summary>
     internal static List<KeyValuePair<string, string>> Rows(GpuRtResult r, CultureInfo culture)

@@ -107,10 +107,15 @@ public sealed record LoadSample(
     public Limiter Classify()
     {
         // Leitura não finita (NaN/infinito de sensor) nunca dispara regra.
+        // Limiar pelo valor EXIBIDO nos medidores (inteiro): GPU a
+        // 89,6% mostra "90 %" e o veredito precisa acompanhar a tela,
+        // não dizer "nada no limite" (mesma régua do resto do app).
         static bool AtLeast(double? value, double threshold) =>
-            value is { } v && double.IsFinite(v) && v >= threshold;
+            value is { } v && double.IsFinite(v)
+            && Math.Round(v, MidpointRounding.AwayFromZero) >= threshold;
         static bool AtLeastF(float? value, float threshold) =>
-            value is { } v && float.IsFinite(v) && v >= threshold;
+            value is { } v && float.IsFinite(v)
+            && Math.Round(v, MidpointRounding.AwayFromZero) >= threshold;
         if (AtLeast(VramPct, BottleneckRules.VramFullPct)) return Limiter.Vram;
         if (GpuThermalCap || AtLeastF(CpuTemp, BottleneckRules.CpuThermalTempC)) return Limiter.Thermal;
         if (AtLeastF(GpuLoad, BottleneckRules.GpuSaturatedPct)) return Limiter.Gpu;

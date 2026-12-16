@@ -29,8 +29,14 @@ public sealed record GpuRtResult(IReadOnlyList<RtPass> Passes, int Width, int He
     /// <summary>(maior − menor) ÷ mediana, em %.</summary>
     public double VariationPct => ValidPasses.Length < 2 || !(MedianFps > 0) ? 0
         : (ValidPasses.Max(p => p.AvgFps) - ValidPasses.Min(p => p.AvgFps)) / MedianFps * 100;
-    /// <summary>Confiável: ao menos 3 passadas válidas, FPS positivo e variação menor que 3%.</summary>
-    public bool Reliable => ValidPasses.Length >= 3 && MedianFps > 0 && VariationPct < 3;
+    /// <summary>Passadas válidas (FPS finito e positivo).</summary>
+    internal int ValidPassCount => ValidPasses.Length;
+    /// <summary>Confiável: ao menos 3 passadas válidas, FPS positivo e
+    /// variação EXIBIDA (uma casa) menor que 3% — 3,04% exibe "3,0%"
+    /// e não pode vir com texto de "acima de 3%" contradizendo a tela,
+    /// nem 2,96% exibir "3,0%" como confiável.</summary>
+    public bool Reliable => ValidPasses.Length >= 3 && MedianFps > 0
+        && Math.Round(VariationPct, 1, MidpointRounding.AwayFromZero) < 3;
     /// <summary>Nota = FPS mediano × 10 (mesma escala da cena de jogo).</summary>
     public double Score => double.IsFinite(MedianFps) ? MedianFps * 10 : 0;
 

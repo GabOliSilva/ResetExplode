@@ -18,7 +18,8 @@ public sealed class BottleneckRulesTests
 
     [Theory]
     [InlineData(97.0, Limiter.Vram)]
-    [InlineData(96.9, Limiter.Capped)]
+    [InlineData(96.6, Limiter.Vram)]
+    [InlineData(96.4, Limiter.Capped)]
     public void Classify_LimiarDeVram(double vramPct, Limiter expected)
     {
         Assert.Equal(expected, Sample(vramPct: vramPct).Classify());
@@ -33,7 +34,8 @@ public sealed class BottleneckRulesTests
 
     [Theory]
     [InlineData(95f, false, Limiter.Thermal)]
-    [InlineData(94.9f, false, Limiter.Capped)]
+    [InlineData(94.6f, false, Limiter.Thermal)]
+    [InlineData(94.4f, false, Limiter.Capped)]
     [InlineData(null, true, Limiter.Thermal)]
     public void Classify_LimiteTermico(float? cpuTemp, bool gpuThermalCap, Limiter expected)
     {
@@ -48,7 +50,8 @@ public sealed class BottleneckRulesTests
 
     [Theory]
     [InlineData(90f, Limiter.Gpu)]
-    [InlineData(89.9f, Limiter.Capped)]
+    [InlineData(89.6f, Limiter.Gpu)]
+    [InlineData(89.4f, Limiter.Capped)]
     public void Classify_LimiarDeGpu(float gpuLoad, Limiter expected)
     {
         Assert.Equal(expected, Sample(gpuLoad: gpuLoad).Classify());
@@ -63,7 +66,8 @@ public sealed class BottleneckRulesTests
     [Theory]
     [InlineData(null, 85f, Limiter.Cpu)]
     [InlineData(85f, null, Limiter.Cpu)]
-    [InlineData(84.9f, 84.9f, Limiter.Capped)]
+    [InlineData(84.6f, null, Limiter.Cpu)]
+    [InlineData(84.4f, 84.4f, Limiter.Capped)]
     public void Classify_LimiarDeCpu(float? cpuTotal, float? cpuMaxCore, Limiter expected)
     {
         Assert.Equal(expected, Sample(cpuTotal: cpuTotal, cpuMaxCore: cpuMaxCore).Classify());
@@ -71,7 +75,8 @@ public sealed class BottleneckRulesTests
 
     [Theory]
     [InlineData(92f, Limiter.Ram)]
-    [InlineData(91.9f, Limiter.Capped)]
+    [InlineData(91.6f, Limiter.Ram)]
+    [InlineData(91.4f, Limiter.Capped)]
     public void Classify_LimiarDeRam(float ramPct, Limiter expected)
     {
         Assert.Equal(expected, Sample(ramPct: ramPct).Classify());
