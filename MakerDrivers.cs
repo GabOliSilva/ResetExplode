@@ -226,9 +226,9 @@ public static class MakerDrivers
         ct.ThrowIfCancellationRequested();
         if (!IsPublishedName(p.PublishedName))
             return "Nome de pacote inesperado no registro do Windows; nada foi removido.";
-        string dir = Path.Combine(BackupFolder,
+        // Subpasta atrás de link exportaria o driver para o alvo.
+        string dir = AppSettings.EnsureSubfolder("DriversSeriais",
             $"{DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture)}-{SafeFolderSegment(Path.GetFileNameWithoutExtension(p.OriginalName))}-{SafeFolderSegment(p.Version)}");
-        Directory.CreateDirectory(dir);
         var (ce, oe) = await RunAsync("pnputil.exe", $"/export-driver {p.PublishedName} \"{dir}\"", ct);
         if (ce != 0) return $"Backup falhou, nada foi removido: {LastLine(oe)}";
         // Export com código 0 mas sem nenhum .inf não é backup: remover
@@ -295,6 +295,9 @@ public static class MakerDrivers
     {
         var list = new List<string>();
         if (!Directory.Exists(backupFolder) || maxScan <= 0) return list;
+        // Raiz atrás de link: .inf do alvo viraria candidato a
+        // instalação elevada no driver store. Sem candidatos.
+        if (AppSettings.IsLink(backupFolder)) return list;
         try
         {
             // Estrutura legítima tem no máximo um nível abaixo da

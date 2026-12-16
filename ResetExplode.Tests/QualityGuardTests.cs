@@ -969,6 +969,23 @@ public sealed class QualityGuardTests
     }
 
     [Fact]
+    public void Backups_SubpastaLinkRecusada()
+    {
+        // Startup/DriversSeriais como junção: remover moveria o
+        // atalho/exportaria o driver para o alvo, e restaurar
+        // traria arquivo do alvo (no Maker, .inf para o driver
+        // store elevado).
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string startup = File.ReadAllText(Path.Combine(raiz, "StartupManager.cs"));
+        Assert.Contains("EnsureSubfolder(\"Startup\")", startup);
+        Assert.Contains("AppSettings.IsLink(backupFolder)", startup);
+        Assert.DoesNotContain("Directory.CreateDirectory(BackupFolder)", startup);
+        string maker = File.ReadAllText(Path.Combine(raiz, "MakerDrivers.cs"));
+        Assert.Contains("EnsureSubfolder(\"DriversSeriais\"", maker);
+        Assert.Contains("AppSettings.IsLink(backupFolder)", maker);
+    }
+
+    [Fact]
     public void Iluminacao_AssumirEDevolverForaDaUi()
     {
         // Acquire/Release chamavam SDK nativo e socket na janela:

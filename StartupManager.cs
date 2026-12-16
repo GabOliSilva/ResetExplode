@@ -176,8 +176,9 @@ public static class StartupManager
         StartupBackup b;
         if (e.Kind == "Folder")
         {
-            Directory.CreateDirectory(BackupFolder);
-            string copy = Path.Combine(BackupFolder, $"{DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture)}-{Path.GetFileName(e.FilePath!)}");
+            // Subpasta atrás de link moveria o atalho para o alvo.
+            string backupFolder = AppSettings.EnsureSubfolder("Startup");
+            string copy = Path.Combine(backupFolder, $"{DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture)}-{Path.GetFileName(e.FilePath!)}");
             File.Move(e.FilePath!, copy);
             b = new StartupBackup { Kind = e.Kind, Machine = e.Machine, Name = e.Name, Backup = copy, Original = e.FilePath };
         }
@@ -228,6 +229,10 @@ public static class StartupManager
         string startupFolder = b.Machine ? commonStartupFolder : userStartupFolder;
         if (string.IsNullOrEmpty(backupFolder) ||
             string.IsNullOrEmpty(startupFolder)) return false;
+        // Pasta de backup atrás de link: o arquivo "dentro" dela é do
+        // alvo, não um backup nosso — restaurar moveria arquivo alheio
+        // para a pasta de inicialização.
+        if (AppSettings.IsLink(backupFolder)) return false;
         string backupFull, originalFull;
         try
         {
