@@ -691,4 +691,21 @@ public sealed class QualityGuardTests
         Assert.Contains("MaxInstalledScan = 5_000", texto);
         Assert.Contains("TakeCapped(root.GetSubKeyNames()", texto);
     }
+
+    [Fact]
+    public void BuscaDdu_PastasComTetoSemAutoselecionarTruncado()
+    {
+        // A detecção assistida do DDU varria todas as subpastas de
+        // Downloads/Desktop/Documentos/perfil sem teto: dezenas de
+        // milhares de pastas plantadas prenderiam o clique, e um
+        // único achado com varredura incompleta autoselecionaria
+        // podendo haver outro DDU além do teto.
+        string guia = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "DduGuide.cs"));
+        Assert.Contains("MaxFolderScan = 2_000", guia);
+        string janela = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.Driver.cs"));
+        Assert.Contains("DduGuide.TakeCapped(", janela);
+        Assert.Contains("distinct.Count == 1 && !truncatedAny", janela);
+    }
 }
