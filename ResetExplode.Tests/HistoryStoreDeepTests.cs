@@ -59,6 +59,33 @@ public sealed class HistoryStoreDeepTests : IDisposable
     }
 
     [Fact]
+    public void FalhaAoSalvar_NaoDivergeMemoriaDoDisco()
+    {
+        var store = new HistoryStore(FilePath);
+        store.Append("sistema", "Antigo", "ok");
+
+        // Pasta vira arquivo: salvar passa a falhar de verdade.
+        Directory.Delete(_folder, recursive: true);
+        File.WriteAllText(_folder, "bloqueio");
+        try
+        {
+            Assert.ThrowsAny<Exception>(() =>
+                store.Append("sistema", "Novo", "não grava"));
+            Assert.Equal("Antigo", Assert.Single(store.Query()).Title);
+
+            Assert.ThrowsAny<Exception>(() => store.Clear());
+            Assert.Equal("Antigo", Assert.Single(store.Query()).Title);
+        }
+        finally { File.Delete(_folder); }
+
+        // Salvamento seguinte preserva o antigo: nada foi apagado
+        // pela limpeza que falhou.
+        store.Append("sistema", "Depois", "ok");
+        Assert.Equal(new[] { "Depois", "Antigo" },
+            store.Query().Select(e => e.Title).ToArray());
+    }
+
+    [Fact]
     public void Append_CriaPastaInexistente()
     {
         string nested = Path.Combine(_folder, "a", "b", "history.json");
