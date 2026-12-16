@@ -20,12 +20,31 @@ public enum NotebookKind
 public sealed record NotebookIdentity(
     NotebookKind Kind, string? Maker, string? Model)
 {
-    /// <summary>Nome de exibição "Fabricante Modelo" sem repetir o fabricante.</summary>
-    internal string? DisplayName =>
-        Model == null ? null
-        : Maker == null || Model.StartsWith(Maker, StringComparison.OrdinalIgnoreCase)
-            ? Model
-            : Maker + " " + Model;
+    /// <summary>
+    /// Nome de exibição "Fabricante Modelo" sem repetir o fabricante:
+    /// a BIOS grava razões sociais ("Dell Inc.", "ASUSTeK COMPUTER
+    /// INC.", "Hewlett-Packard") e o modelo já traz a marca comercial
+    /// ("Dell G15", "ASUS TUF", "HP Pavilion") — juntar os dois crus
+    /// duplicaria a marca na tela, na busca e no resumo.
+    /// </summary>
+    internal string? DisplayName
+    {
+        get
+        {
+            if (Model == null) return null;
+            string? maker = NotebookProfile.DisplayMaker(Maker);
+            if (maker == null) return Model;
+            if (Model.Equals(maker, StringComparison.OrdinalIgnoreCase) ||
+                Model.Equals(Maker, StringComparison.OrdinalIgnoreCase))
+                return null; // modelo igual ao fabricante não identifica nada
+            bool modelHasMaker =
+                Model.StartsWith(maker + " ", StringComparison.OrdinalIgnoreCase) ||
+                Model.StartsWith(maker + "-", StringComparison.OrdinalIgnoreCase) ||
+                (Maker != null &&
+                 Model.StartsWith(Maker, StringComparison.OrdinalIgnoreCase));
+            return modelHasMaker ? Model : maker + " " + Model;
+        }
+    }
 }
 
 /// <summary>Configuração detectada do notebook (leitura ausente = null/NaN).</summary>
@@ -77,22 +96,66 @@ internal static class NotebookProfile
 {
     // Placeholders genéricos que os OEMs gravam na BIOS no lugar do
     // modelo real: exibi-los como modelo seria inventar identidade.
-    private static readonly string[] Placeholders =
+    // Trechos que, em qualquer posição, denunciam placeholder.
+    private static readonly string[] PlaceholderParts =
     {
         "to be filled", "default string", "system product name",
-        "system version", "not applicable", "not specified",
-        "unknown", "none", "o.e.m.", "oem", "—", "-",
+        "type1productconfigid", "base board product",
     };
+
+    // Valores genéricos que só são placeholder quando são o texto todo
+    // (um modelo real pode conter "notebook" ou "computer" no nome).
+    private static readonly string[] PlaceholderExact =
+    {
+        "system version", "system manufacturer", "system name",
+        "product name", "not applicable", "not available",
+        "not specified", "unspecified", "unknown", "invalid",
+        "none", "o.e.m.", "oem", "n/a", "na", "notebook", "laptop",
+        "computer", "desktop", "0123456789", "123456789",
+        "00000000", "xxxxxxxx", "—", "-",
+    };
+
+    /// <summary>
+    /// Fabricante como a pessoa conhece: razão social da BIOS vira
+    /// marca comercial ("ASUSTeK COMPUTER INC." → "ASUS",
+    /// "Hewlett-Packard" → "HP", "Dell Inc." → "Dell").
+    /// </summary>
+    internal static string? DisplayMaker(string? maker)
+    {
+        string? clean = Clean(maker);
+        if (clean == null) return null;
+        string upper = clean.ToUpperInvariant();
+        if (upper.StartsWith("ASUSTEK", StringComparison.Ordinal)) return "ASUS";
+        if (upper.StartsWith("HEWLETT", StringComparison.Ordinal)) return "HP";
+        if (upper.StartsWith("MICRO-STAR", StringComparison.Ordinal) ||
+            upper.StartsWith("MICRO STAR", StringComparison.Ordinal)) return "MSI";
+        string[] suffixes =
+        {
+            " COMPUTER INC.", " COMPUTER INC", " ELECTRONICS CO., LTD.",
+            " ELECTRONICS", " TECHNOLOGY", " CORPORATION", " CORP.",
+            " CORP", " INC.", " INC", " CO., LTD.", " CO., LTD",
+            " LTD.", " LTD", " LLC", " GMBH", " S.A.", " S.A",
+            " INCORPORATED",
+        };
+        foreach (string suffix in suffixes)
+            if (upper.EndsWith(suffix, StringComparison.Ordinal))
+            {
+                clean = clean[..^suffix.Length].Trim().TrimEnd(',');
+                break;
+            }
+        return clean.Length >= 2 ? clean : null;
+    }
 
     /// <summary>Texto útil do WMI: aparado, espaços colapsados e sem placeholder.</summary>
     internal static string? Clean(string? value)
     {
         if (string.IsNullOrWhiteSpace(value)) return null;
         string clean = Regex.Replace(value.Trim(), @"\s+", " ");
-        foreach (string placeholder in Placeholders)
-            if (clean.Equals(placeholder, StringComparison.OrdinalIgnoreCase) ||
-                clean.Contains(placeholder, StringComparison.OrdinalIgnoreCase) &&
-                placeholder.Length > 4)
+        foreach (string part in PlaceholderParts)
+            if (clean.Contains(part, StringComparison.OrdinalIgnoreCase))
+                return null;
+        foreach (string exact in PlaceholderExact)
+            if (clean.Equals(exact, StringComparison.OrdinalIgnoreCase))
                 return null;
         return clean.Length >= 2 ? clean : null;
     }
@@ -129,8 +192,9 @@ internal static class NotebookProfile
         var types = (chassisTypes ?? Enumerable.Empty<int>()).ToList();
         if (types.Any(NotebookChassis.Contains)) return NotebookKind.Notebook;
         if (types.Any(DesktopChassis.Contains)) return NotebookKind.Desktop;
-        if (pcSystemType == 2) return NotebookKind.Notebook;
-        if (pcSystemType is 1 or 3) return NotebookKind.Desktop;
+        if (pcSystemType is 2 or 8) return NotebookKind.Notebook; // móvel, slate
+        if (pcSystemType is 1 or 3 or 4 or 5 or 6 or 7)
+            return NotebookKind.Desktop; // mesa, estação e servidores
         return hasBattery ? NotebookKind.Notebook : NotebookKind.Unknown;
     }
 
@@ -148,15 +212,21 @@ internal static class NotebookProfile
 
     private static bool IsIntegratedName(string name)
     {
-        string n = name.ToUpperInvariant();
+        // "AMD Radeon(TM) Graphics" e "Intel(R) Arc(TM) Graphics" só
+        // casam depois de tirar as marcas registradas do nome WMI.
+        string n = Regex.Replace(name.ToUpperInvariant(),
+            @"\((TM|R)\)", " ");
+        n = Regex.Replace(n, @"\s+", " ").Trim();
         if (Has(n, "RTX") || Has(n, "GTX") || Has(n, "QUADRO") ||
             Regex.IsMatch(n, @"\bRX\s?\d") || Regex.IsMatch(n, @"\bARC\s?A\d") ||
-            Has(n, "RADEON PRO") || Has(n, "GEFORCE"))
+            Has(n, "RADEON PRO") || Has(n, "GEFORCE") ||
+            Has(n, "RADEON VII"))
             return false;
         return Has(n, "UHD") || Has(n, "IRIS") ||
-               Has(n, "INTEL HD") || Has(n, "RADEON GRAPHICS") ||
+               Has(n, "INTEL HD") || Has(n, "INTEL GRAPHICS") ||
+               Has(n, "ARC GRAPHICS") || Has(n, "RADEON GRAPHICS") ||
                Has(n, "RADEON VEGA") || Has(n, "VEGA") ||
-               Has(n, "APU");
+               Has(n, "ADRENO") || Has(n, "APU");
     }
 
     /// <summary>Só medição positiva e finita conta como evidência.</summary>
@@ -272,7 +342,7 @@ internal static class NotebookProfile
         }
 
         if (ram >= 8 || evidence.CpuMulti != null || evidence.CpuSingle != null)
-            capacities.Add("Estudo, escritório, navegação e chamadas de vídeo com folga.");
+            capacities.Add("Estudo, escritório, navegação e chamadas de vídeo.");
         if (ram >= 16)
             capacities.Add("Programação e multitarefa pesada (várias janelas e ferramentas abertas).");
         else if (ram >= 8 && (evidence.CpuMulti != null || evidence.SimFps != null))
@@ -305,7 +375,7 @@ internal static class NotebookProfile
         string headline = evidence.GpuFps is >= 60
             ? "Notebook equilibrado para o dia a dia e jogos leves, pelo que os testes mediram."
             : ram >= 16
-                ? "Notebook forte para trabalho e estudo, pelo que os testes mediram."
+                ? "Notebook bem equipado para trabalho e estudo, pelo que os testes mediram."
                 : "Notebook para o dia a dia, dentro dos limites abaixo.";
         return new NotebookVerdict(headline, capacities, limits, measurements);
     }
@@ -320,14 +390,16 @@ internal static class NotebookProfile
             limits.Add($"Pouca memória RAM ({ram.ToString("0", CultureInfo.CurrentCulture)} GB): " +
                        "multitarefa e abas do navegador vão pesar.");
         else if (ram >= 8 && ram < 12)
-            limits.Add("8 GB de RAM seguram o dia a dia, mas multitarefa pesada e jogos " +
-                       "novos pedem fechar o que não estiver em uso.");
+            limits.Add($"{ram.ToString("0", CultureInfo.CurrentCulture)} GB de RAM seguram " +
+                       "o dia a dia, mas multitarefa pesada e jogos novos pedem fechar " +
+                       "o que não estiver em uso.");
         if (double.IsFinite(specs.StorageFreePercent) &&
             specs.StorageFreePercent is >= 0 and < 10)
             limits.Add("Armazenamento quase cheio (menos de 10% livre): o Windows e os " +
                        "jogos perdem desempenho e atualizações podem falhar.");
-        if (specs.BatteryWearPercent is double wear && double.IsFinite(wear))
+        if (specs.BatteryWearPercent is double rawWear && double.IsFinite(rawWear))
         {
+            double wear = Math.Clamp(rawWear, 0, 100);
             if (wear >= 50)
                 limits.Add($"Bateria bem desgastada ({wear.ToString("0", CultureInfo.CurrentCulture)}% " +
                            "da capacidade original perdida): autonomia curta fora da tomada.");
@@ -347,6 +419,10 @@ internal static class NotebookProfile
     /// </summary>
     internal static IReadOnlyList<StoreSearch> StoreSearches(NotebookIdentity identity)
     {
+        // PC de mesa não tem "mesmo modelo" para procurar: a busca é
+        // do notebook, e indicá-la para um gabinete seria enganar.
+        if (identity.Kind == NotebookKind.Desktop)
+            return Array.Empty<StoreSearch>();
         if (SearchTerm(identity) is not { } term)
             return Array.Empty<StoreSearch>();
         string encoded = Uri.EscapeDataString(term);
@@ -390,9 +466,10 @@ internal static class NotebookProfile
         NotebookVerdict verdict, CultureInfo culture)
     {
         var sb = new StringBuilder();
+        string what = identity.Kind == NotebookKind.Desktop ? "Meu PC" : "Meu notebook";
         sb.AppendLine(identity.DisplayName is { } name
-            ? $"Meu notebook: {name}"
-            : "Meu notebook (modelo não identificado pelo Windows)");
+            ? $"{what}: {name}"
+            : $"{what} (modelo não identificado pelo Windows)");
         var config = new List<string>();
         if (!string.IsNullOrWhiteSpace(specs.Cpu)) config.Add(specs.Cpu.Trim());
         config.AddRange(specs.Gpus.Where(g => !string.IsNullOrWhiteSpace(g))
