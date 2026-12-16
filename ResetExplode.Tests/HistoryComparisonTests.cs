@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -310,5 +310,38 @@ public sealed class HistoryComparisonTests
         Assert.Contains(all, c => c.Key == "rede:dnsMs" && c.LowerIsBetter);
         Assert.Contains(all, c => c.Key == "jogo:tempMaxGpuC" && c.LowerIsBetter);
         Assert.DoesNotContain(all, c => c.Key.EndsWith("arquivoMb", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ZeroLegitimo_PerdaEJitterContam_DownloadZeroNao()
+    {
+        // Perda caindo para 0% é a melhora que a comparação existe
+        // para mostrar; antes o zero era descartado como sem leitura.
+        var perda = HistoryComparison.CompareAll(new[]
+        {
+            Bench("rede:perdainternetpct", 10, 6, "Rede", "rede"),
+            Bench("rede:perdainternetpct", 8, 4, "Rede", "rede"),
+            Bench("rede:perdainternetpct", 0, 0, "Rede", "rede"),
+        }, Now);
+        MetricComparison row = Assert.Single(perda);
+        Assert.Equal(0, row.Current);
+        Assert.Equal(-100, row.DeltaPercent, precision: 6);
+        // Zero também entra como amostra anterior e no lado local.
+        Assert.Single(HistoryComparison.LatestByKey(new[]
+        {
+            Bench("rede:jitterinternetms", 0, 0, "Rede", "rede"),
+        }, Now));
+        // Download 0 continua sem leitura: vale a medição anterior.
+        var download = HistoryComparison.LatestByKey(new[]
+        {
+            Bench("rede:downloadmbps", 50, 4, "Rede", "rede"),
+            Bench("rede:downloadmbps", 0, 0, "Rede", "rede"),
+        }, Now);
+        Assert.Equal(50, Assert.Single(download).Current);
+        // Negativo nunca é medição, nem em perda.
+        Assert.Empty(HistoryComparison.LatestByKey(new[]
+        {
+            Bench("rede:perdainternetpct", -1, 0, "Rede", "rede"),
+        }, Now));
     }
 }
