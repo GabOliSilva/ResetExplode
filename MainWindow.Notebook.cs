@@ -146,6 +146,9 @@ public partial class MainWindow
         {
             if (!OfficialUrl.Open(url))
                 throw new InvalidOperationException("URL recusada.");
+            NotebookStatus.Text =
+                $"Abrindo a busca no {_notebookStores[index].Store}…";
+            AnnounceTerminal(NotebookStatus.Text);
         }
         catch (Exception ex)
         {
@@ -159,7 +162,8 @@ public partial class MainWindow
     {
         if (_notebook == null || _notebookVerdict == null)
         {
-            NotebookStatus.Text = "Aguarde a leitura do notebook terminar.";
+            NotebookStatus.Text = "Aguarde a leitura terminar.";
+            AnnounceTerminal(NotebookStatus.Text);
             return;
         }
         string text = NotebookProfile.ShareText(
@@ -183,7 +187,8 @@ public partial class MainWindow
     {
         if (_notebook == null)
         {
-            NotebookStatus.Text = "Aguarde a leitura do notebook terminar.";
+            NotebookStatus.Text = "Aguarde a leitura terminar.";
+            AnnounceTerminal(NotebookStatus.Text);
             return;
         }
         var dlg = new Microsoft.Win32.SaveFileDialog
@@ -212,7 +217,9 @@ public partial class MainWindow
         NotebookCard.UpdateLayout();
         double width = Math.Max(1, NotebookCard.ActualWidth);
         double height = Math.Max(1, NotebookCard.ActualHeight);
-        const double scale = 2;
+        // Cartão muito alto (janela estreita) não estoura o limite de
+        // bitmap: a escala cai para caber em 4000 px por lado.
+        double scale = Math.Min(2, 4000 / Math.Max(width, height));
         var bitmap = new RenderTargetBitmap(
             (int)Math.Ceiling(width * scale),
             (int)Math.Ceiling(height * scale),

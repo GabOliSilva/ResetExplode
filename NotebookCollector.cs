@@ -62,20 +62,23 @@ internal static class NotebookCollector
 
         var gpus = new List<string>();
         string? screen = null;
-        int bestPixels = 0;
+        long bestPixels = 0;
         Query("SELECT Name, CurrentHorizontalResolution, CurrentVerticalResolution, " +
               "CurrentRefreshRate FROM Win32_VideoController", mo =>
         {
-            if (NotebookProfile.Clean(Text(mo, "Name")) is { } name &&
+            string? rawName = Text(mo, "Name");
+            if (!NotebookProfile.IsVirtualAdapter(rawName) &&
+                NotebookProfile.Clean(rawName) is { } name &&
                 !gpus.Contains(name, StringComparer.OrdinalIgnoreCase))
                 gpus.Add(name);
             int w = SystemInfoCollector.SafeInt(mo["CurrentHorizontalResolution"]);
             int h = SystemInfoCollector.SafeInt(mo["CurrentVerticalResolution"]);
             int hz = SystemInfoCollector.SafeInt(mo["CurrentRefreshRate"]);
-            if (w > 0 && h > 0 && w * h > bestPixels)
+            if (NotebookProfile.ScreenText(w, h, hz) is { } candidate &&
+                (long)w * h > bestPixels)
             {
-                bestPixels = w * h;
-                screen = hz > 0 ? $"{w}x{h} @ {hz} Hz" : $"{w}x{h}";
+                bestPixels = (long)w * h;
+                screen = candidate;
             }
         });
 
@@ -87,12 +90,21 @@ internal static class NotebookCollector
             ? Math.Round(ramBytes / 1024.0 / 1024 / 1024) : 0;
 
         var disks = new List<string>();
-        Query("SELECT Model, Size FROM Win32_DiskDrive", mo =>
+        Query("SELECT Model, Size, InterfaceType FROM Win32_DiskDrive", mo =>
         {
             if (disks.Count >= 3) return;
+            // Pendrive e HD externo não são o armazenamento do notebook.
+            string? iface = Text(mo, "InterfaceType");
+            if (iface != null &&
+                iface.Contains("USB", StringComparison.OrdinalIgnoreCase))
+                return;
             string size = SystemInfoCollector.Bytes(mo["Size"]);
             if (NotebookProfile.Clean(Text(mo, "Model")) is { } diskModel)
-                disks.Add(size != "—" ? $"{diskModel} ({size})" : diskModel);
+            {
+                string entry = size != "—" ? $"{diskModel} ({size})" : diskModel;
+                if (!disks.Contains(entry, StringComparer.OrdinalIgnoreCase))
+                    disks.Add(entry);
+            }
         });
 
         double freePercent = double.NaN;
@@ -139,6 +151,6 @@ internal static class NotebookCollector
     /// <summary>Texto da bateria no cartão: desgaste ou ausência honesta.</summary>
     internal static string BatteryText(double? wearPercent, CultureInfo culture) =>
         wearPercent is double wear && double.IsFinite(wear)
-            ? $"desgaste de {wear.ToString("0", culture)}%"
+            ? $"desgaste de {Math.Clamp(wear, 0, 100).ToString("0", culture)}%"
             : "saúde não informada pelo Windows";
 }
