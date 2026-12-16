@@ -121,6 +121,8 @@ public static class CorsairSdkInstaller
                 // troca a DLL depois.
                 ct.ThrowIfCancellationRequested();
                 AppSettings.EnsureFolder();
+                // DLL destino como link: a cópia gravaria no alvo.
+                AppSettings.EnsureNotLinkFile(TargetPath);
                 File.Copy(extracted, TargetPath, true);
                 return $"SDK {tag} instalado em {TargetPath}. {verdict}";
             }
