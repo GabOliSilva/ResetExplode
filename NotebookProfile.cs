@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 namespace ResetExplode;
 
 /// <summary>Tipo de máquina detectado para a visualização "Meu notebook".</summary>
-internal enum NotebookKind
+public enum NotebookKind
 {
     Unknown,
     Notebook,
@@ -17,7 +17,7 @@ internal enum NotebookKind
 /// genéricos de OEM. Modelo ausente é ausência honesta, nunca invenção.
 /// Número de série não entra aqui em nenhuma hipótese.
 /// </summary>
-internal sealed record NotebookIdentity(
+public sealed record NotebookIdentity(
     NotebookKind Kind, string? Maker, string? Model)
 {
     /// <summary>Nome de exibição "Fabricante Modelo" sem repetir o fabricante.</summary>
@@ -29,7 +29,7 @@ internal sealed record NotebookIdentity(
 }
 
 /// <summary>Configuração detectada do notebook (leitura ausente = null/NaN).</summary>
-internal sealed record NotebookSpecs(
+public sealed record NotebookSpecs(
     string? Cpu,
     IReadOnlyList<string> Gpus,
     double RamGb,
@@ -42,7 +42,7 @@ internal sealed record NotebookSpecs(
 /// Evidência dos testes já feitos no Reset (histórico/benchmarks).
 /// Campo null = teste não feito ou leitura zerada: nunca vira número.
 /// </summary>
-internal sealed record NotebookEvidence(
+public sealed record NotebookEvidence(
     double? CpuMulti,
     double? CpuSingle,
     double? GpuFps,
@@ -59,14 +59,14 @@ internal sealed record NotebookEvidence(
 }
 
 /// <summary>Veredito em linguagem simples: capacidades, limites e medições.</summary>
-internal sealed record NotebookVerdict(
+public sealed record NotebookVerdict(
     string Headline,
     IReadOnlyList<string> Capacities,
     IReadOnlyList<string> Limits,
     IReadOnlyList<string> Measurements);
 
 /// <summary>Loja brasileira com busca pelo modelo (sem afiliado).</summary>
-internal sealed record StoreSearch(string Store, string Url);
+public sealed record StoreSearch(string Store, string Url);
 
 /// <summary>
 /// Lógica pura da visualização "Meu notebook": limpeza de modelo,
