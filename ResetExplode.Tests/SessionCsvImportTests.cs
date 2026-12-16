@@ -53,6 +53,27 @@ public sealed class SessionCsvImportTests
     }
 
     [Fact]
+    public void LinhaSoComLixo_NaoViraAmostraEMarcadorSobrevive()
+    {
+        // "abc" na temperatura não é leitura: a linha não vira amostra
+        // vazia, o marcador da mesma linha é preservado e a linha com
+        // leitura válida + marcador gera os dois.
+        string csv = SessionCsvImport.Header + "\n" +
+            "2026-12-14T02:00:00-03:00;abc;;;;;;[travamento] travou\n" +
+            "2026-12-14T02:00:01-03:00;55;65;30;90;40;120;[travamento] de novo\n" +
+            "2026-12-14T02:00:02-03:00;xyz;;;;;;\n";
+        ImportedSession imported = Assert.IsType<ImportedSession>(
+            SessionCsvImport.Parse(csv));
+        Assert.Single(imported.Samples);
+        Assert.Equal(2, imported.Markers.Count);
+        Assert.Equal(1, imported.IgnoredLines);
+        // Só lixo + marcador, sem nenhuma amostra: recusado inteiro,
+        // não "1 amostra" vazia.
+        Assert.Null(SessionCsvImport.Parse(SessionCsvImport.Header + "\n" +
+            "2026-12-14T02:00:00-03:00;abc;;;;;;[travamento] travou\n"));
+    }
+
+    [Fact]
     public void Comparacao_MostraOsDoisLadosERessalva()
     {
         ImportedSession imported = Assert.IsType<ImportedSession>(
