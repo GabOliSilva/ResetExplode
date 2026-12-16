@@ -114,7 +114,7 @@ public sealed class FrameStatisticsTests
         // segundo: FPS vira sem leitura e o 1% low antigo não fica
         // publicado ao lado dele.
         var ts = Every(10, 500).ToList();
-        double burst = ts[^1] + 10;
+        double burst = ts[^1] + 3010; // pausa e rajada só no último segundo
         for (int i = 0; i < 300; i++) ts.Add(burst + i * 0.01);
         var stats = FrameStatistics.Compute(1, "jogo", ts);
         Assert.NotNull(stats);
