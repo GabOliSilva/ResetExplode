@@ -60,7 +60,7 @@ internal static class OcPresentation
             ? $"Não foi possível ler o registro: {errors.Error}"
             : errors.Total == 0
             ? "Nenhum erro de hardware nem reinício do driver de vídeo nos últimos 7 dias."
-            : $"Últimos 7 dias: {HardwareErrors.CountText(errors.Whea, errors.WheaCapped)} erros WHEA · {HardwareErrors.CountText(errors.GpuResets, errors.GpuCapped)} reinícios do driver de vídeo.\n" +
+            : $"Últimos 7 dias: {HardwareErrors.CountText(errors.Whea, errors.WheaCapped)} {PluralText.WordCapped(errors.Whea, errors.WheaCapped, \"erro WHEA\", \"erros WHEA\")} · {HardwareErrors.CountText(errors.GpuResets, errors.GpuCapped)} {PluralText.WordCapped(errors.GpuResets, errors.GpuCapped, \"reinício\", \"reinícios\")} do driver de vídeo.\n" +
               $"Último: {errors.LastDetail}";
 
     /// <summary>Sonda as duas cargas sempre: com && o curto-circuito
