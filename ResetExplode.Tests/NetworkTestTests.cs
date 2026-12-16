@@ -26,7 +26,7 @@ public sealed class NetworkTestTests : IDisposable
 
     private static (DiskVerdict Verdict, string Label, string Reasons) Analyze(
         NetworkTest.PingStat[] pings, double? dnsMs = 20, double? down = 200,
-        double? loadedMs = null, string? netErr = null) =>
+        double? loadedMs = 25, string? netErr = null) =>
         NetworkTest.Analyze(pings, dnsMs, down, loadedMs, netErr);
 
     [Fact]
@@ -133,6 +133,28 @@ public sealed class NetworkTestTests : IDisposable
         var semMedir = Analyze(Pings(Ping(2), Ping(20)), down: null, netErr: "bloqueado");
         Assert.Equal(DiskVerdict.Warning, semMedir.Verdict);
         Assert.Contains("Não foi possível medir a velocidade", semMedir.Reasons);
+    }
+
+    [Fact]
+    public void Analyze_MedicaoFaltandoNaoSaiEstavel()
+    {
+        var semDns = Analyze(Pings(Ping(2), Ping(20)), dnsMs: null);
+        Assert.Equal(DiskVerdict.Warning, semDns.Verdict);
+        Assert.Contains("DNS", semDns.Reasons);
+        Assert.DoesNotContain("sem sinais de bufferbloat", semDns.Reasons);
+
+        var semCarga = Analyze(Pings(Ping(2), Ping(20)), loadedMs: null);
+        Assert.Equal(DiskVerdict.Warning, semCarga.Verdict);
+        Assert.Contains("latência sob carga", semCarga.Reasons);
+
+        var semDownload = Analyze(Pings(Ping(2), Ping(20)), down: null);
+        Assert.Equal(DiskVerdict.Warning, semDownload.Verdict);
+        Assert.Contains("download", semDownload.Reasons);
+
+        var semUpload = NetworkTest.Analyze(Pings(Ping(2), Ping(20)),
+            20, 200, 25, null, up: null, uploadMedido: true);
+        Assert.Equal(DiskVerdict.Warning, semUpload.Verdict);
+        Assert.Contains("upload", semUpload.Reasons);
     }
 
     [Fact]
