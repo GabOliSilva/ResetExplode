@@ -82,7 +82,7 @@ public sealed class HowManyFpsClient
         }
 
         string body = await HttpClients.ReadStringCappedAsync(
-            resp.Content, HttpClients.ApiMaxBytes, ct);
+            resp.Content, HttpClients.ApiMaxBytes, _http.Timeout, ct);
         var data = JsonSerializer.Deserialize<Response>(body)
                    ?? throw new HttpRequestException("resposta vazia");
         if (data.AvgFps is not double avg || !IsPlausible(avg, data.Min1Fps ?? 0))

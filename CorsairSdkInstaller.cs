@@ -76,7 +76,13 @@ public static class CorsairSdkInstaller
                 ct.ThrowIfCancellationRequested();
                 string zipPath = Path.Combine(tmpDir, "sdk.zip");
                 progress($"Baixando {name}…");
-                using (var resp = await Http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct))
+                // Prazo total cabeçalhos+corpo (ResponseHeadersRead
+                // deixa o corpo fora do Timeout do cliente).
+                using var downloadDeadline =
+                    CancellationTokenSource.CreateLinkedTokenSource(ct);
+                downloadDeadline.CancelAfter(Http.Timeout);
+                CancellationToken downloadToken = downloadDeadline.Token;
+                using (var resp = await Http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, downloadToken))
                 {
                     resp.EnsureSuccessStatusCode();
                     if (!IsAllowedFinalUrl(resp.RequestMessage?.RequestUri?.AbsoluteUri))
@@ -85,16 +91,16 @@ public static class CorsairSdkInstaller
                     long total = resp.Content.Headers.ContentLength ?? 0;
                     if (total > MaxDownloadBytes)
                         throw new InvalidOperationException("Pacote do SDK maior que o esperado; download cancelado.");
-                    await using var src = await resp.Content.ReadAsStreamAsync(ct);
+                    await using var src = await resp.Content.ReadAsStreamAsync(downloadToken);
                     await using var dst = File.Create(zipPath);
                     var buf = new byte[81920];
                     long done = 0; int n; long lastReport = 0;
-                    while ((n = await src.ReadAsync(buf, ct)) > 0)
+                    while ((n = await src.ReadAsync(buf, downloadToken)) > 0)
                     {
                         done += n;
                         if (done > MaxDownloadBytes)
                             throw new InvalidOperationException("Pacote do SDK maior que o esperado; download cancelado.");
-                        await dst.WriteAsync(buf.AsMemory(0, n), ct);
+                        await dst.WriteAsync(buf.AsMemory(0, n), downloadToken);
                         if (done - lastReport > 1_000_000)
                         {
                             lastReport = done;
