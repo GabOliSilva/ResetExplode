@@ -23,6 +23,10 @@ public sealed class PluralTextTests
         Assert.Equal("dias", PluralText.Word(0.94, "dia", "dias"));
         Assert.Equal("dias", PluralText.Word(1.06, "dia", "dias"));
         Assert.Equal("dias", PluralText.Word(0.0, "dia", "dias"));
+        Assert.Equal("1 erro", PluralText.Count(1L, "erro", "erros"));
+        Assert.Equal("0 erros", PluralText.Count(-1L, "erro", "erros"));
+        Assert.Equal("erro", PluralText.WordCapped(1, false, "erro", "erros"));
+        Assert.Equal("erros", PluralText.WordCapped(1000, true, "erro", "erros"));
     }
 
     [Fact]
