@@ -170,7 +170,7 @@ internal static class GuidedDiagnosis
         if (whea.Count > 0)
             findings.Add(new DiagnosisFinding(
                 "Erros de hardware (WHEA)",
-                ${PluralText.Count(whea.Count, "erro", "erros")} WHEA de CPU/RAM/PCIe nos últimos {windowDays} dias; o mais recente em {whea[0].When:dd/MM HH:mm}.",
+                $"{PluralText.Count(whea.Count, "erro", "erros")} WHEA de CPU/RAM/PCIe nos últimos {windowDays} dias; o mais recente em {whea[0].When:dd/MM HH:mm}.",
                 "Volte clocks e tensões ao padrão (sem overclock/undervolt) e teste a memória. Se o WHEA some no padrão, o ajuste estava instável; se continua, investigue RAM, encaixe e temperatura.",
                 3));
 
