@@ -344,6 +344,7 @@ public partial class MainWindow
         string downloads = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
         var found = new List<string>();
+        bool truncatedAny = false;
         foreach (string folder in DduGuide.SearchFolders(
                      Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
                      downloads,
@@ -354,7 +355,16 @@ public partial class MainWindow
             {
                 string direct = Path.Combine(folder, DduGuide.ExecutableName);
                 if (File.Exists(direct)) found.Add(direct);
-                foreach (string sub in Directory.EnumerateDirectories(folder))
+                var subs = DduGuide.TakeCapped(
+                    Directory.EnumerateDirectories(folder),
+                    DduGuide.MaxFolderScan, out bool truncated);
+                if (truncated && !truncatedAny)
+                {
+                    truncatedAny = true;
+                    AppLog.WarnOnce("drivers",
+                        $"Busca do DDU com subpastas demais numa pasta comum: só as primeiras {DduGuide.MaxFolderScan} foram examinadas.");
+                }
+                foreach (string sub in subs)
                 {
                     string candidate = Path.Combine(sub, DduGuide.ExecutableName);
                     if (File.Exists(candidate)) found.Add(candidate);
@@ -369,9 +379,13 @@ public partial class MainWindow
             if (found.Count > 4) break;
         }
         var distinct = found.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        if (distinct.Count == 1) return distinct[0];
+        // Truncou: pode haver outro DDU além do teto, então um único
+        // achado não autoseleciona (falha fechada, escolha manual).
+        if (distinct.Count == 1 && !truncatedAny) return distinct[0];
         if (distinct.Count > 1)
             AnnounceImmediate("Encontrei mais de um DDU extraído; escolha manualmente o mais recente baixado da página oficial.");
+        else if (truncatedAny)
+            AnnounceImmediate("Há subpastas demais nas pastas comuns para conferir tudo; escolha manualmente o DDU extraído da página oficial.");
         return null;
     }
 
