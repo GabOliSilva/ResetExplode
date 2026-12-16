@@ -510,11 +510,38 @@ public static class MakerDrivers
             {
                 Chip = c, Installed = installed,
                 Version = versions.Select(v => v.Ver.Version).Distinct().Count() == 1 ? versions[0].Ver.Version : $"{versions.Count} pacotes",
-                Date = versions.Select(v => v.Ver.Date).Max() ?? "",
+                Date = LatestInfDate(versions.Select(v => v.Ver.Date)),
                 Files = string.Join(", ", versions.Select(v => v.Inf)),
             });
         }
         return list;
+    }
+
+    /// <summary>Data mais recente entre os .inf do pacote, comparada como
+    /// data (MM/DD/AAAA do DriverVer), nunca como texto: como texto,
+    /// "12/01/2025" venceria "02/11/2026" e a tela mostraria a data velha
+    /// como se fosse a do pacote. Sem data legível, devolve a primeira
+    /// não vazia; sem nenhuma, vazio.</summary>
+    internal static string LatestInfDate(IEnumerable<string?> dates)
+    {
+        string? best = null;
+        DateTime bestDate = DateTime.MinValue;
+        string fallback = "";
+        foreach (string? raw in dates)
+        {
+            string text = (raw ?? "").Trim();
+            if (text.Length == 0) continue;
+            if (fallback.Length == 0) fallback = text;
+            if (DateTime.TryParseExact(text,
+                    new[] { "M/d/yyyy", "MM/dd/yyyy", "yyyy-MM-dd" },
+                    CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsed)
+                && (best == null || parsed > bestDate))
+            {
+                best = text;
+                bestDate = parsed;
+            }
+        }
+        return best ?? fallback;
     }
 
     /// <summary>Lê "DriverVer = 02/11/2026, 4.0.2026.02" do .inf embutido.</summary>
