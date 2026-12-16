@@ -145,8 +145,100 @@ public static class GameLauncher
     }
 
 
-    private static readonly string[] IgnoredExe =
-        { "unins", "crash", "redist", "vc_", "vcredist", "dxsetup", "dotnet", "easyanticheat", "beservice", "cef", "setup", "uninstall", "launcher_helper", "notification" };
+    /// <summary>
+    /// Auxiliar/instalador conhecido pelo nome, por palavra inteira:
+    /// substring solta apagava o jogo de verdade ("CrashBandicoot"
+    /// contém "crash", "SpaceForce" e "Icefall" contêm "cef").
+    /// Quebra em palavras (separador e camelCase) e só ignora o
+    /// padrão de auxiliar: desinstalador, setup, redistribuível,
+    /// anti-cheat, CEF, crash handler e afins.
+    /// </summary>
+    internal static bool IsIgnoredExe(string? fileName)
+    {
+        string[] tokens = ExeNameTokens(fileName);
+        if (tokens.Length == 0) return false;
+        string joined = string.Concat(tokens);
+        string[] prefixes =
+        {
+            "unins", "uninstall", "easyanticheat", "beservice",
+            "vcredist", "dxsetup", "dotnet", "cefsharp", "libcef",
+            "crashhandler", "crashreporter", "crashpad",
+            "launcherhelper", "redistributable",
+        };
+        if (prefixes.Any(x => joined.StartsWith(x, StringComparison.Ordinal)))
+            return true;
+        string[] wholeWords =
+        {
+            "setup", "uninstall", "unins", "redist", "vcredist",
+            "dxsetup", "dotnet", "easyanticheat", "beservice",
+            "cef", "notification",
+        };
+        if (tokens.Any(t => wholeWords.Contains(t, StringComparer.Ordinal)))
+            return true;
+        // "GameCrashHandler"/"crash_handler": crash só é auxiliar
+        // acompanhado; "CrashBandicoot" é o jogo.
+        for (int i = 0; i + 1 < tokens.Length; i++)
+            if (tokens[i] == "crash" &&
+                tokens[i + 1] is "handler" or "reporter" or "pad")
+                return true;
+        return false;
+    }
+
+    /// <summary>Palavras do nome do .exe: sem acento/caixa, quebrando separador e camelCase.</summary>
+    private static string[] ExeNameTokens(string? fileName)
+    {
+        string name = Path.GetFileNameWithoutExtension(fileName ?? "");
+        string plain = SearchFilter.WithoutAccents(name);
+        var tokens = new List<string>();
+        var current = new System.Text.StringBuilder();
+        char previous = '\0';
+        foreach (char c in plain)
+        {
+            if (!char.IsLetterOrDigit(c))
+            {
+                if (current.Length > 0) { tokens.Add(current.ToString()); current.Clear(); }
+                previous = '\0';
+                continue;
+            }
+            if (current.Length > 0 && char.IsUpper(c) && char.IsLower(previous))
+            {
+                tokens.Add(current.ToString());
+                current.Clear();
+            }
+            current.Append(char.ToLowerInvariant(c));
+            previous = c;
+        }
+        if (current.Length > 0) tokens.Add(current.ToString());
+        return tokens.ToArray();
+    }
+
+    /// <summary>
+    /// Nome comparável do jogo/.exe: sem acento nem caixa, só letras e
+    /// dígitos. Antes o acento era apagado ("Pokémon" virava
+    /// "pokmon") e nunca casava com "Pokemon.exe".
+    /// </summary>
+    internal static string NormalizeExeName(string? name) =>
+        new(SearchFilter.WithoutAccents(name).ToLowerInvariant()
+            .Where(c => c is >= 'a' and <= 'z' or >= '0' and <= '9').ToArray());
+
+    /// <summary>
+    /// Pontos do casamento nome do jogo × nome do .exe (-1 = não casa):
+    /// exato vale mais; contido só com os dois lados de 3+ caracteres
+    /// (nome curto/vazio casava qualquer .exe: Contains("") é sempre
+    /// verdadeiro e "F1" está em "F1Manager"). Entre contidos, o de
+    /// tamanho mais próximo do nome do jogo vence.
+    /// </summary>
+    internal static double ExeNameScore(string gameNorm, string exeNorm)
+    {
+        if (gameNorm.Length == 0 || exeNorm.Length == 0) return -1;
+        if (gameNorm == exeNorm) return 100;
+        if (gameNorm.Length < 3 || exeNorm.Length < 3) return -1;
+        if (!gameNorm.Contains(exeNorm, StringComparison.Ordinal) &&
+            !exeNorm.Contains(gameNorm, StringComparison.Ordinal))
+            return -1;
+        return 50.0 * Math.Min(gameNorm.Length, exeNorm.Length) /
+               Math.Max(gameNorm.Length, exeNorm.Length);
+    }
 
     /// <summary>Teto de .exe varridos na busca do executável principal.</summary>
     internal const int MaxExeScan = 10_000;
@@ -184,13 +276,19 @@ public static class GameLauncher
                         "Pasta do jogo com executáveis demais; busca do .exe principal parou no teto.");
                     break;
                 }
-                if (!IgnoredExe.Any(i => f.Name.Contains(i, StringComparison.OrdinalIgnoreCase)))
+                if (!IsIgnoredExe(f.Name))
                     exes.Add(f);
             }
             if (exes.Count == 0) return null;
-            string norm = Regex.Replace(gameName.ToLowerInvariant(), "[^a-z0-9]", "");
-            var match = exes.Where(f => { string n = Regex.Replace(Path.GetFileNameWithoutExtension(f.Name).ToLowerInvariant(), "[^a-z0-9]", ""); return n.Length >= 3 && (norm.Contains(n, StringComparison.Ordinal) || n.Contains(norm, StringComparison.Ordinal)); })
-                            .OrderByDescending(f => f.Length).FirstOrDefault();
+            string norm = NormalizeExeName(gameName);
+            var match = exes
+                .Select(f => (File: f, Score: ExeNameScore(norm,
+                    NormalizeExeName(Path.GetFileNameWithoutExtension(f.Name)))))
+                .Where(x => x.Score >= 0)
+                .OrderByDescending(x => x.Score)
+                .ThenByDescending(x => x.File.Length)
+                .Select(x => x.File)
+                .FirstOrDefault();
             return (match ?? exes.OrderByDescending(f => f.Length).First()).FullName;
         }
         catch (Exception ex)
