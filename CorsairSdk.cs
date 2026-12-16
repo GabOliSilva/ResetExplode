@@ -49,6 +49,7 @@ public sealed unsafe class CorsairSdk : IDisposable
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate void StateCb(IntPtr context, IntPtr eventData);
 
     private IntPtr _lib;
+    private FileStream? _dllStream; // segura a DLL verificada contra troca
     private ConnectFn? _connect;
     private NoArgFn? _disconnect;
     private GetDevicesFn? _getDevices;
@@ -96,13 +97,46 @@ public sealed unsafe class CorsairSdk : IDisposable
             {
                 string p = Path.GetFullPath(Path.Combine(d, n));
                 if (!File.Exists(p)) continue;
-                string? problem = VerifyDllCandidate(p);
+                // Pasta ou arquivo link: o caminho conhecido apontaria
+                // para fora dele; não carrega código de lá.
+                if (IsReparsePoint(d) || IsReparsePoint(p))
+                {
+                    rejected ??= $"A DLL em {p} está atrás de um link (junction/symlink) e não foi carregada.";
+                    continue;
+                }
+                // Segura o arquivo aberto só para leitura durante
+                // verificar e carregar: sem isso, trocar o arquivo
+                // entre a conferência da assinatura e o TryLoad
+                // carregaria outra DLL (janela verificar→usar). O
+                // stream fica aberto enquanto a DLL estiver carregada,
+                // então ela também não é substituída depois.
+                FileStream stream;
+                try
+                {
+                    stream = new FileStream(p, FileMode.Open,
+                        FileAccess.Read, FileShare.Read);
+                }
+                catch (Exception ex) when (ex is IOException
+                    or UnauthorizedAccessException)
+                {
+                    AppLog.Warn("integracao", "Não foi possível abrir a DLL do SDK Corsair para conferir.", ex);
+                    rejected ??= $"Não foi possível conferir a DLL em {p}; ela não foi carregada.";
+                    continue;
+                }
+                string? problem = VerifyDllCandidate(p, stream);
                 if (problem != null)
                 {
+                    stream.Dispose();
                     rejected ??= problem;
                     continue;
                 }
-                if (NativeLibrary.TryLoad(p, out _lib)) { LoadedFrom = p; goto loaded; }
+                if (NativeLibrary.TryLoad(p, out _lib))
+                {
+                    _dllStream = stream;
+                    LoadedFrom = p;
+                    goto loaded;
+                }
+                stream.Dispose();
                 rejected ??= $"A DLL assinada em {p} não pôde ser carregada.";
             }
         if (rejected != null)
@@ -126,23 +160,30 @@ public sealed unsafe class CorsairSdk : IDisposable
         catch (Exception ex)
         {
             NativeLibrary.Free(_lib); _lib = IntPtr.Zero;
+            _dllStream?.Dispose(); _dllStream = null; LoadedFrom = null;
             return $"A DLL carregou, mas não tem as funções esperadas do iCUE SDK v4 ({ex.Message}). Use a versão 4.x do SDK.";
         }
     }
 
     /// <summary>Recusa candidato fora do tamanho/cabeçalho esperado ou sem assinatura Corsair válida.</summary>
-    private static string? VerifyDllCandidate(string path)
+    private static bool IsReparsePoint(string path) =>
+        Directory.Exists(path) || File.Exists(path)
+            ? (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0
+            : false;
+
+    /// <summary>Recusa candidato fora do tamanho/cabeçalho esperado ou sem assinatura Corsair válida. Lê do stream já segurado pelo chamador.</summary>
+    private static string? VerifyDllCandidate(string path, FileStream stream)
     {
         try
         {
-            var info = new FileInfo(path);
-            if (info.Length < 100_000 || info.Length > CorsairSdkInstaller.MaxDllBytes)
+            long length = stream.Length;
+            if (length < 100_000 || length > CorsairSdkInstaller.MaxDllBytes)
                 return $"A DLL em {path} tem tamanho inesperado e não foi carregada.";
             Span<byte> header = stackalloc byte[2];
-            int lidos;
-            using (var stream = File.OpenRead(path)) lidos = stream.ReadAtLeast(header, header.Length);
-            if (lidos < header.Length || !CorsairSdkInstaller.CheckDllHeader(info.Length, header))
-                return $"O arquivo em {path} não é uma DLL do Windows e não foi carregado.";
+            stream.Seek(0, SeekOrigin.Begin);
+            int lidos = stream.ReadAtLeast(header, header.Length);
+            if (lidos < header.Length || !CorsairSdkInstaller.CheckDllHeader(length, header))
+                return $"O arquivo em {path} não é uma DLL do Windows e não foi carregada.";
             AuthenticodeSigner.Result result = AuthenticodeSigner.Verify(path, "Corsair",
                 ex => AppLog.Warn("integracao", "Falha ao ler o certificado da DLL do SDK Corsair.", ex));
             return result.IsValid
