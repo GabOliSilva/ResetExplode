@@ -935,8 +935,20 @@ public static class MakerDrivers
                 }
             }
         }
-        string result = $"{n} índices apagados e {freed / 1048576.0:0} MB de downloads temporários liberados. A IDE baixa os índices de novo ao abrir.";
-        return (failed == 0 ? result : result + $" {failed} item(ns) não puderam ser apagados (em uso?).") + note;
+        return FormatClearIdeCache(n, failed, freed, note);
+    }
+
+    /// <summary>Texto da limpeza de cache da IDE com plural certo:
+    /// "1 índice apagado", "1 item não pôde ser apagado".</summary>
+    internal static string FormatClearIdeCache(
+        int indices, int failed, long freedBytes, string note)
+    {
+        string result =
+            $"{PluralText.Count(indices, "índice apagado", "índices apagados")} e " +
+            $"{freedBytes / 1048576.0:0} MB de downloads temporários liberados. " +
+            "A IDE baixa os índices de novo ao abrir.";
+        return (failed == 0 ? result
+            : result + $" {PluralText.Count(failed, "item não pôde", "itens não puderam")} ser apagado{(failed == 1 ? "" : "s")} (em uso?).") + note;
     }
 
     // ------------------------------------------------------------------ vereditos do pnputil (puros)
