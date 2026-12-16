@@ -1,4 +1,4 @@
-﻿using Xunit;
+using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -24,9 +24,9 @@ public sealed class PageSearchTests
     public void StatusText_DizContagemESelecionada()
     {
         Assert.Equal("Nenhuma página encontrada.", PageSearch.StatusText(0, null));
-        Assert.Equal("3 página(s) encontrada(s). Selecionada: Rede. Use as setas e Enter.",
+        Assert.Equal("3 páginas encontradas. Selecionada: Rede. Use as setas e Enter.",
             PageSearch.StatusText(3, "Rede"));
-        Assert.Equal("1 página(s) encontrada(s). Use as setas e Enter.",
+        Assert.Equal("1 página encontrada. Use as setas e Enter.",
             PageSearch.StatusText(1, "  "));
     }
 

@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using LibreHardwareMonitor.Hardware;
 using Xunit;
 
@@ -26,12 +26,12 @@ public sealed class IntegPresentationTests
     {
         Assert.Equal(9, IntegPresentation.Swatches.Length);
         Assert.Contains("Nenhum dispositivo", IntegPresentation.DevicesHint(0, 0));
-        Assert.Equal("2 dispositivo(s), 30 LEDs no total. Desmarque o que não quer controlar.",
+        Assert.Equal("2 dispositivos, 30 LEDs no total. Desmarque o que não quer controlar.",
             IntegPresentation.DevicesHint(2, 30));
         Assert.Contains("Enable SDK", IntegPresentation.CorsairConnectFailedText("erro"));
         Assert.Contains("nenhum dispositivo foi listado",
             IntegPresentation.CorsairConnectedText(0, 0));
-        Assert.Equal("Conectado ao iCUE · 2 dispositivo(s), 30 LEDs.",
+        Assert.Equal("Conectado ao iCUE · 2 dispositivos, 30 LEDs.",
             IntegPresentation.CorsairConnectedText(2, 30));
         Assert.True(IntegPresentation.CorsairIsConnected(6));
         Assert.True(IntegPresentation.CorsairIsTerminal(3));
@@ -52,7 +52,7 @@ public sealed class IntegPresentationTests
         Assert.Contains("LED[0]=#5 x=0.50", diag);
         Assert.Contains("sem LEDs lidos", IntegPresentation.CorsairDeviceDiag(
             "Hub", "LINK", "abc", 0, 0, 2, null, null, "nada", Inv));
-        Assert.Equal("Controlando 2 dispositivo(s).",
+        Assert.Equal("Controlando 2 dispositivos.",
             IntegPresentation.RunHint(2, Array.Empty<string>()));
         Assert.Contains("com avisos: A: erro; B: erro",
             IntegPresentation.RunHint(2, new[] { "A: erro", "B: erro" }));

@@ -87,7 +87,8 @@ internal static class DriverPresentation
     }
 
     /// <summary>Resumo da busca no Windows Update.</summary>
-    internal static string WuFoundText(int count) => $"{Math.Max(0, count)} driver(s) encontrados.";
+    internal static string WuFoundText(int count) =>
+        $"{PluralText.Count(count, "driver encontrado", "drivers encontrados")}.";
 
     /// <summary>PARAR durante etapa do Windows Update: as chamadas COM
     /// são síncronas e não param no meio; o cancelamento vale entre as
@@ -114,7 +115,7 @@ internal static class DriverPresentation
 
     /// <summary>Confirmação de instalação dos drivers do Windows Update.</summary>
     internal static string WuInstallConfirm(int count) =>
-        $"Instalar {Math.Max(0, count)} driver(s) do Windows Update? Pode ser preciso reiniciar.";
+        $"Instalar {PluralText.Count(count, "driver", "drivers")} do Windows Update? Pode ser preciso reiniciar.";
 
     /// <summary>Botões da aba de drivers conforme o estado.</summary>
     internal sealed record ButtonStates(bool Scan, bool Backup,

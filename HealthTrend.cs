@@ -54,28 +54,28 @@ internal static class HealthTrend
         else if (previous.Count == 0)
         {
             direction = "sem base anterior";
-            text = $"{recent.Count} aviso(s)/erro(s) de diagnóstico nos últimos 7 dias " +
-                   $"({recentErrors} erro(s)), sem registros na semana anterior para comparar. " +
+            text = $"{PluralText.Count(recent.Count, "aviso/erro", "avisos/erros")} de diagnóstico nos últimos 7 dias " +
+                   $"({PluralText.Count(recentErrors, "erro", "erros")}), sem registros na semana anterior para comparar. " +
                    "A tendência aparece quando houver duas semanas de histórico.";
         }
         else if (recent.Count < previous.Count)
         {
             direction = "melhorando";
             text = $"Problemas de diagnóstico caíram de {previous.Count} para {recent.Count} " +
-                   $"na comparação entre as duas últimas semanas ({recentErrors} erro(s) recentes).";
+                   $"na comparação entre as duas últimas semanas ({PluralText.Count(recentErrors, "erro recente", "erros recentes")}).";
         }
         else if (recent.Count > previous.Count)
         {
             direction = "piorando";
             text = $"Problemas de diagnóstico subiram de {previous.Count} para {recent.Count} " +
-                   $"na comparação entre as duas últimas semanas ({recentErrors} erro(s) recentes). " +
+                   $"na comparação entre as duas últimas semanas ({PluralText.Count(recentErrors, "erro recente", "erros recentes")}). " +
                    "Veja os eventos recentes e as recomendações abaixo.";
         }
         else
         {
             direction = "estável";
             text = $"Problemas de diagnóstico estáveis: {recent.Count} nas duas últimas semanas " +
-                   $"({recentErrors} erro(s) recentes).";
+                   $"({PluralText.Count(recentErrors, "erro recente", "erros recentes")}).";
         }
 
         return new HealthTrendResult(
