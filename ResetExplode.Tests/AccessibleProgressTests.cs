@@ -6,6 +6,18 @@ namespace ResetExplode.Tests;
 public sealed class AccessibleProgressTests
 {
     [Theory]
+    [InlineData(0, 2, 0)]   // removido o primeiro: foco no que ocupou o lugar
+    [InlineData(1, 2, 1)]
+    [InlineData(2, 2, 1)]   // removido o último: foco no novo último
+    [InlineData(0, 0, -1)]  // sem restantes: ação vizinha
+    [InlineData(-1, 3, 0)]  // índice inválido não quebra
+    [InlineData(5, 0, -1)]
+    public void TerminalFocusIndex_DestinoAposRemover(
+        int removed, int remaining, int expected) =>
+        Assert.Equal(expected,
+            AccessibleProgress.TerminalFocusIndex(removed, remaining));
+
+    [Theory]
     [InlineData(0, 0)]
     [InlineData(0.25, 25)]
     [InlineData(0.5, 50)]
