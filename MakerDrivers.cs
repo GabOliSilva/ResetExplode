@@ -564,6 +564,82 @@ public static class MakerDrivers
 
     private static string Arduino15 => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Arduino15");
 
+    /// <summary>Teto de itens examinados ao medir a pasta staging.</summary>
+    internal const int MaxStagingScan = 100_000;
+
+    /// <summary>
+    /// Mede a árvore da staging sem seguir junção/link. A soma antiga
+    /// (AllDirectories) atravessava junção interna: contava bytes de
+    /// fora da pasta, podia prender a limpeza numa árvore enorme ou em
+    /// laço para a pasta-mãe, e a exclusão recursiva seguinte não
+    /// tinha como saber do link. Link interno (ou teto atingido, sem
+    /// conferir a árvore inteira) é reportado para a limpeza recusar
+    /// apagar — falha fechada, como já acontece com a raiz.
+    /// </summary>
+    internal static (long Size, bool HasLink, bool Capped) MeasureStagingTree(
+        string root, int maxScan)
+    {
+        if (maxScan <= 0 || !Directory.Exists(root)) return (0, false, false);
+        try
+        {
+            if ((File.GetAttributes(root) & FileAttributes.ReparsePoint) != 0)
+                return (0, true, false);
+        }
+        catch (Exception ex)
+        {
+            AppLog.WarnOnce("maker", "Falha ao inspecionar a pasta temporária da Arduino IDE.", ex);
+            return (0, false, false);
+        }
+        long size = 0;
+        bool hasLink = false;
+        int scanned = 0;
+        var pending = new Stack<string>();
+        pending.Push(root);
+        while (pending.Count > 0)
+        {
+            string dir = pending.Pop();
+            try
+            {
+                foreach (string entry in Directory.EnumerateFileSystemEntries(dir))
+                {
+                    if (++scanned > maxScan) return (size, hasLink, true);
+                    FileAttributes attrs;
+                    try { attrs = File.GetAttributes(entry); }
+                    catch (Exception ex)
+                    {
+                        AppLog.WarnOnce("maker", "Item ilegível ao medir a pasta temporária da Arduino IDE.", ex);
+                        continue;
+                    }
+                    if ((attrs & FileAttributes.ReparsePoint) != 0)
+                    {
+                        hasLink = true;
+                        continue;
+                    }
+                    if ((attrs & FileAttributes.Directory) != 0)
+                    {
+                        pending.Push(entry);
+                        continue;
+                    }
+                    try
+                    {
+                        long length = new FileInfo(entry).Length;
+                        size = length > long.MaxValue - size
+                            ? long.MaxValue : size + length;
+                    }
+                    catch (Exception ex)
+                    {
+                        AppLog.WarnOnce("maker", "Arquivo ilegível ao medir a pasta temporária da Arduino IDE.", ex);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                AppLog.WarnOnce("maker", "Falha ao medir a pasta temporária da Arduino IDE.", ex);
+            }
+        }
+        return (size, hasLink, false);
+    }
+
     /// <summary>
     /// Apaga os índices baixados (package_index/library_index) e a pasta staging do Arduino15. Resolve a IDE travada em
     /// "Downloading index" ou erro ao instalar placas/bibliotecas. As placas e bibliotecas instaladas ficam.
@@ -581,6 +657,7 @@ public static class MakerDrivers
             catch (Exception ex) { failed++; AppLog.Warn("maker", "Falha ao apagar um índice do cache da Arduino IDE.", ex); }
         string staging = Path.Combine(Arduino15, "staging");
         long freed = 0;
+        string note = "";
         if (Directory.Exists(staging)
             && (File.GetAttributes(staging) & FileAttributes.ReparsePoint) != 0)
         {
@@ -589,14 +666,28 @@ public static class MakerDrivers
         }
         else if (Directory.Exists(staging))
         {
-            long size = 0;
-            try { size = new DirectoryInfo(staging).EnumerateFiles("*", SearchOption.AllDirectories).Sum(f => f.Length); }
-            catch (Exception ex) { AppLog.Warn("maker", "Falha ao medir a pasta temporária da Arduino IDE.", ex); }
-            try { Directory.Delete(staging, true); freed = size; }
-            catch (Exception ex) { failed++; AppLog.Warn("maker", "Falha ao apagar a pasta temporária da Arduino IDE.", ex); }
+            var (size, hasLink, capped) =
+                MeasureStagingTree(staging, MaxStagingScan);
+            if (hasLink)
+            {
+                failed++;
+                AppLog.Warn("maker", "Pasta staging da Arduino IDE contém link interno; limpeza dela recusada.");
+                note = " A pasta temporária contém um link (junction/symlink) dentro dela; por segurança, ela não foi apagada — remova o link manualmente e tente de novo.";
+            }
+            else if (capped)
+            {
+                failed++;
+                AppLog.Warn("maker", "Pasta staging da Arduino IDE passou do teto de varredura; limpeza dela recusada.");
+                note = " A pasta temporária é grande demais para conferir com segurança (teto de varredura); por segurança, ela não foi apagada.";
+            }
+            else
+            {
+                try { Directory.Delete(staging, true); freed = size; }
+                catch (Exception ex) { failed++; AppLog.Warn("maker", "Falha ao apagar a pasta temporária da Arduino IDE.", ex); }
+            }
         }
         string result = $"{n} índices apagados e {freed / 1048576.0:0} MB de downloads temporários liberados. A IDE baixa os índices de novo ao abrir.";
-        return failed == 0 ? result : result + $" {failed} item(ns) não puderam ser apagados (em uso?).";
+        return (failed == 0 ? result : result + $" {failed} item(ns) não puderam ser apagados (em uso?).") + note;
     }
 
     // ------------------------------------------------------------------ vereditos do pnputil (puros)

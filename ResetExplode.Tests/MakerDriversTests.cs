@@ -256,4 +256,71 @@ public sealed class MakerDriversTests
         }
         finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
     }
+
+    [Fact]
+    public void MeasureStagingTree_SomaAninhadaTetoEBordas()
+    {
+        string dir = Path.Combine(Path.GetTempPath(), "re-test-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            string sub = Path.Combine(dir, "pacote", "ferramenta");
+            Directory.CreateDirectory(sub);
+            File.WriteAllBytes(Path.Combine(dir, "a.zip"), new byte[100]);
+            File.WriteAllBytes(Path.Combine(sub, "b.zip"), new byte[250]);
+            var (size, hasLink, capped) =
+                MakerDrivers.MeasureStagingTree(dir, 100);
+            Assert.Equal(350, size);
+            Assert.False(hasLink);
+            Assert.False(capped);
+            // Teto atingido: para e avisa, sem afirmar a árvore inteira.
+            var parcial = MakerDrivers.MeasureStagingTree(dir, 1);
+            Assert.True(parcial.Capped);
+            Assert.True(parcial.Size <= 350);
+            // Bordas: teto zero/negativo e pasta ausente não varrem.
+            Assert.Equal((0L, false, false),
+                MakerDrivers.MeasureStagingTree(dir, 0));
+            Assert.Equal((0L, false, false),
+                MakerDrivers.MeasureStagingTree(dir, -1));
+            Assert.Equal((0L, false, false),
+                MakerDrivers.MeasureStagingTree(
+                    Path.Combine(dir, "ausente"), 100));
+        }
+        finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
+    }
+
+    [Fact]
+    public void MeasureStagingTree_LinkInternoNaoSegueNemConta()
+    {
+        string dir = Path.Combine(Path.GetTempPath(), "re-test-" + Guid.NewGuid().ToString("N"));
+        string fora = Path.Combine(Path.GetTempPath(), "re-test-" + Guid.NewGuid().ToString("N"));
+        string link = Path.Combine(dir, "atalho");
+        bool linkCriado = false;
+        try
+        {
+            Directory.CreateDirectory(dir);
+            Directory.CreateDirectory(fora);
+            File.WriteAllBytes(Path.Combine(dir, "a.zip"), new byte[10]);
+            File.WriteAllBytes(Path.Combine(fora, "grande.zip"), new byte[999]);
+            try { Directory.CreateSymbolicLink(link, fora); linkCriado = true; }
+            catch (Exception ex) when (ex is UnauthorizedAccessException
+                or IOException or PlatformNotSupportedException)
+            {
+                // Sem privilégio para criar link neste ambiente: a
+                // guarda de código cobre o caminho (QualityGuardTests).
+                return;
+            }
+            var (size, hasLink, capped) =
+                MakerDrivers.MeasureStagingTree(dir, 100);
+            Assert.True(hasLink);
+            Assert.False(capped);
+            Assert.Equal(10, size); // bytes de fora nunca entram
+        }
+        finally
+        {
+            // Remove o link antes da exclusão recursiva, por segurança.
+            if (linkCriado) Directory.Delete(link, false);
+            if (Directory.Exists(dir)) Directory.Delete(dir, true);
+            if (Directory.Exists(fora)) Directory.Delete(fora, true);
+        }
+    }
 }
