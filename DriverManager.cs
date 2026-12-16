@@ -375,7 +375,7 @@ public static class DriverManager
 
     /// <summary>Resultado da instalação pelo Windows Update: só o
     /// código 2 é sucesso total e autoriza descartar a lista.</summary>
-    internal sealed record WuInstallResult(string Text, bool FullySucceeded);
+    public sealed record WuInstallResult(string Text, bool FullySucceeded);
 
     /// <summary>
     /// Texto do resultado do Windows Update (OperationResultCode):
