@@ -160,9 +160,19 @@ public static class AppInstaller
         }
     }
 
+    /// <summary>
+    /// Instalado pelo prefixo do nome com fronteira de palavra: o
+    /// caractere seguinte não pode ser letra/dígito, senão outro
+    /// programa marca este como instalado ("SteamTools" marcava o
+    /// Steam e ele nem podia ser selecionado). Versão/variante após
+    /// espaço ou pontuação continua contando ("7-Zip 24.09").
+    /// </summary>
     internal static bool IsInstalled(IEnumerable<string> installedNames, string? displayPrefix) =>
         !string.IsNullOrEmpty(displayPrefix)
-        && installedNames.Any(n => n != null && n.StartsWith(displayPrefix, StringComparison.OrdinalIgnoreCase));
+        && installedNames.Any(n => n != null
+            && n.StartsWith(displayPrefix, StringComparison.OrdinalIgnoreCase)
+            && (n.Length == displayPrefix.Length
+                || !char.IsLetterOrDigit(n[displayPrefix.Length])));
 
     /// <summary>Instala um app em silêncio. Retorna (ok, mensagem curta).</summary>
     public static async Task<(bool Ok, string Message)> InstallAsync(InstallableApp app, CancellationToken ct, bool upgrade = false)
