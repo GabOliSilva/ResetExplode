@@ -29,7 +29,7 @@ internal static class LauncherPresentation
         if (list.Count == 0)
             return "Nenhum jogo encontrado. Use + ADICIONAR .EXE para incluir um à mão.";
         var byStore = list.GroupBy(s => s).Select(x => $"{x.Key} {x.Count()}");
-        return $"{list.Count} jogos · {string.Join(" · ", byStore)}";
+        return $"{PluralText.Count(list.Count, "jogo", "jogos")} · {string.Join(" · ", byStore)}";
     }
 
     /// <summary>Jogo manual já cadastrado (caminho sem diferenciar caixa)?</summary>
@@ -179,7 +179,7 @@ internal static class LauncherPresentation
         if (shown > 0 || q.Length == 0) return "Escolha um jogo na lista.";
         return total == 0
             ? "Nenhum jogo encontrado ainda. Use + ADICIONAR .EXE para incluir um à mão."
-            : $"Nenhum jogo encontrado para \"{q}\". Apague a busca para ver todos os {total} jogos.";
+            : $"Nenhum jogo encontrado para \"{q}\". Apague a busca para ver {PluralText.Count(total, "jogo", "jogos")}.";
     }
 
     /// <summary>Índice do jogo manual recém-adicionado (loja Manual, Id = exe).</summary>
