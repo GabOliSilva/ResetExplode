@@ -293,8 +293,7 @@ public partial class MainWindow
         }
         if (!IntegPresentation.IsStandardOpenRgbPath(exe,
                 Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
-                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)))
+                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86)))
         {
             var confirm = MessageBox.Show(this, IntegPresentation.OpenRgbConfirmPrompt(exe),
                 "RESET EXPLODE · OpenRGB", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
@@ -308,7 +307,7 @@ public partial class MainWindow
         if (Privilege.IsElevated)
         {
             var confirmElevated = MessageBox.Show(this,
-                "O RESET EXPLODE está aberto como administrador e o OpenRGB herdaria esse privilégio sem precisar.\n\nAbrir mesmo assim? O recomendado é fechar e abrir sem administrador.",
+                "O RESET EXPLODE está aberto como administrador e este programa herdaria esse privilégio sem precisar:\n\n" + exe + "\n\nAbrir mesmo assim? O recomendado é fechar e abrir sem administrador.",
                 "RESET EXPLODE · OpenRGB", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
             if (confirmElevated != MessageBoxResult.Yes)
             {
