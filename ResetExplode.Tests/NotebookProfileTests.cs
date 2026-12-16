@@ -366,4 +366,35 @@ public sealed class NotebookProfileTests
         string model, string iface, ulong size, bool expected) =>
         Assert.Equal(expected,
             NotebookProfile.IsInternalStorage(model, iface, size));
+
+    [Fact]
+    public void Pagina_NasceSemBotaoMortoNemPainelVazio()
+    {
+        string xaml = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.xaml"));
+        foreach (string panel in new[]
+                 {
+                     "NotebookCapacitiesPanel", "NotebookLimitsPanel",
+                     "NotebookMeasurementsPanel", "NotebookStoresPanel",
+                 })
+            Assert.Contains(
+                $"x:Name=\"{panel}\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("x:Name=\"BtnNotebookCopy\" IsEnabled=\"False\"",
+            xaml, StringComparison.Ordinal);
+        Assert.Contains("x:Name=\"BtnNotebookPng\" IsEnabled=\"False\"",
+            xaml, StringComparison.Ordinal);
+        // Painéis da página nascem colapsados (sem título vazio).
+        foreach (string panel in new[]
+                 {
+                     "NotebookCapacitiesPanel", "NotebookLimitsPanel",
+                     "NotebookMeasurementsPanel", "NotebookStoresPanel",
+                 })
+        {
+            int at = xaml.IndexOf($"x:Name=\"{panel}\"",
+                StringComparison.Ordinal);
+            int end = xaml.IndexOf('>', at);
+            Assert.Contains("Visibility=\"Collapsed\"",
+                xaml[at..end], StringComparison.Ordinal);
+        }
+    }
 }
