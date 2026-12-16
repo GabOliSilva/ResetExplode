@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -18,7 +18,16 @@ public partial class MainWindow
         StartupList.ItemsSource = list;
         int on = list.Count(e => e.Enabled);
         StartupSummary.Text = StartupPresentation.Summary(list.Count, on);
+        bool restoreHadFocus = BtnStartupRestore.IsKeyboardFocusWithin;
         SetEnabledKeepingFocus(BtnStartupRestore, _settings.StartupRemoved.Count > 0);
+        if (restoreHadFocus && !BtnStartupRestore.IsEnabled)
+        {
+            // Restaurar o último removido desabilita o botão focado
+            // para sempre: sem destino, o teclado voltava ao começo
+            // da janela. O destino é ATUALIZAR, vizinho sempre ativo.
+            _focusToRestore.Remove(BtnStartupRestore);
+            BtnStartupScan.Focus();
+        }
         BtnStartupRestore.Content = StartupPresentation.RestoreLabel(_settings.StartupRemoved.Count);
         System.Windows.Automation.AutomationProperties.SetName(BtnStartupRestore,
             StartupPresentation.RestoreAccessibleName(_settings.StartupRemoved.Count));
