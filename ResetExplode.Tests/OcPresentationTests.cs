@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -46,7 +46,9 @@ public sealed class OcPresentationTests
             new HardwareErrors(1000, 1000, "ontem", null, WheaCapped: true));
         Assert.Contains("1000+ erros WHEA", capped);
         Assert.Contains("1000 reinícios", capped);
-        Assert.Contains("2 erros WHEA · 1 reinícios", text);
+        Assert.Contains("2 erros WHEA · 1 reinício do driver", text);
+        Assert.Contains("1 erro WHEA · 1 reinício",
+            OcPresentation.RecentErrorsText(new HardwareErrors(1, 1, "ontem", null)));
         Assert.Contains("Último: ontem", text);
         Assert.Equal((true, false), OcPresentation.TargetSelection("cpu"));
         Assert.Equal((false, true), OcPresentation.TargetSelection("gpu"));
