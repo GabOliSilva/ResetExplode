@@ -94,6 +94,19 @@ public sealed class DriverManagerTests
         Assert.Equal(expected, DriverManager.ShouldInclude(name, cls, maker));
 
     [Theory]
+    [InlineData("DISPLAY", "Vídeo")]
+    [InlineData("net", "Rede")]
+    [InlineData("MEDIA", "Áudio e mídia")]
+    [InlineData("HDC", "Armazenamento")]
+    [InlineData("SCSIAdapter", "Armazenamento")]
+    [InlineData("SYSTEM", "Sistema")]
+    [InlineData("PRINTER", "Outros")]
+    [InlineData("", "Outros")]
+    [InlineData(null, "Outros")]
+    public void ClassName_TraduzClasseDoWmi(string? cls, string expected) =>
+        Assert.Equal(expected, DriverManager.ClassName(cls));
+
+    [Theory]
     [InlineData("NVIDIA GeForce RTX 4070", "NVIDIA")]
     [InlineData("AMD Radeon RX 7800 XT", "AMD")]
     [InlineData("Advanced Micro Devices", "AMD")]
