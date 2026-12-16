@@ -390,4 +390,16 @@ public sealed class LightBackendsTests
         Assert.Equal(0, backend.Send(d, new (byte, byte, byte)[] { (2, 0, 0) }));
         Assert.True(secondWritten.Wait(TimeSpan.FromSeconds(30)));
     }
+
+    [Fact]
+    public void OpenRgb_PrazoTotalDaConversa()
+    {
+        long now = System.Diagnostics.Stopwatch.GetTimestamp();
+        long freq = System.Diagnostics.Stopwatch.Frequency;
+        Assert.Equal(3000, OpenRgbBackend.RemainingMs(0, now));
+        Assert.Equal(3000, OpenRgbBackend.RemainingMs(now + 15 * freq, now));
+        int almost = OpenRgbBackend.RemainingMs(now + freq / 2, now);
+        Assert.InRange(almost, 1, 500);
+        Assert.Equal(0, OpenRgbBackend.RemainingMs(now - freq, now));
+    }
 }
