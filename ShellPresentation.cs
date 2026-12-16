@@ -34,11 +34,11 @@ internal static class ShellPresentation
 
     /// <summary>Status de sensores atualizados.</summary>
     internal static string SensorsStatus(int count, DateTime when, CultureInfo culture) =>
-        $"{count} sensores · atualizado {when.ToString("HH:mm:ss", culture)}";
+        $"{PluralText.Count(count, "sensor", "sensores")} · atualizado {when.ToString("HH:mm:ss", culture)}";
 
     /// <summary>Resumo das unidades (tamanhos já formatados).</summary>
     internal static string DrivesSummary(int count, string freeFormatted, string totalFormatted) =>
-        $"{count} unidades · {freeFormatted} livres de {totalFormatted}";
+        $"{PluralText.Count(count, "unidade", "unidades")} · {freeFormatted} livres de {totalFormatted}";
 
     /// <summary>Toast de unidade conectada.</summary>
     internal static (string Title, string Text) VolumeArrived(
