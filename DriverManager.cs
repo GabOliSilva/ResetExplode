@@ -394,7 +394,8 @@ public static class DriverManager
             req.Headers.Referrer = new Uri("https://www.amd.com/");
             using var resp = await QueryHttp.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
             resp.EnsureSuccessStatusCode();
-            string html = await HttpClients.ReadStringCappedAsync(resp.Content, HttpClients.HtmlMaxBytes, ct);
+            string html = await HttpClients.ReadStringCappedAsync(
+                resp.Content, HttpClients.HtmlMaxBytes, ct, QueryHttp.Timeout);
             string? hit = ExtractAmdInstaller(html);
             if (hit != null && !IsAllowedDownloadUrl("AMD", hit)) hit = null;
             if (hit == null) { g.Message = "AMD: o site não devolveu o link do instalador (pode estar protegido). Abra a página oficial do seu modelo."; return; }
@@ -482,7 +483,13 @@ public static class DriverManager
         using var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         using var dreq = new HttpRequestMessage(HttpMethod.Get, g.DownloadUrl);
         if (g.Vendor == "AMD") dreq.Headers.Referrer = new Uri("https://www.amd.com/");
-        using (var resp = await DownloadHttp.SendAsync(dreq, HttpCompletionOption.ResponseHeadersRead, ct))
+        // Prazo total do download: ResponseHeadersRead deixa o corpo
+        // fora do Timeout do cliente (gotejamento prenderia sem prazo).
+        using var downloadDeadline =
+            CancellationTokenSource.CreateLinkedTokenSource(ct);
+        downloadDeadline.CancelAfter(DownloadHttp.Timeout);
+        CancellationToken downloadToken = downloadDeadline.Token;
+        using (var resp = await DownloadHttp.SendAsync(dreq, HttpCompletionOption.ResponseHeadersRead, downloadToken))
         {
             resp.EnsureSuccessStatusCode();
             // Redirect não pode tirar o instalador do host oficial do fabricante.
@@ -492,17 +499,17 @@ public static class DriverManager
             long total = resp.Content.Headers.ContentLength ?? 0;
             if (total > MaxDownloadBytes)
                 throw new InvalidOperationException("Instalador maior que o esperado; download cancelado.");
-            await using var src = await resp.Content.ReadAsStreamAsync(ct);
+            await using var src = await resp.Content.ReadAsStreamAsync(downloadToken);
             await using var dst = File.Create(file);
             var buf = new byte[1 << 20]; long done = 0; int r;
             var sw = Stopwatch.StartNew();
-            while ((r = await src.ReadAsync(buf, ct)) > 0)
+            while ((r = await src.ReadAsync(buf, downloadToken)) > 0)
             {
                 done += r;
                 if (done > MaxDownloadBytes)
                     throw new InvalidOperationException("Instalador maior que o esperado; download cancelado.");
                 sha.AppendData(buf, 0, r);
-                await dst.WriteAsync(buf.AsMemory(0, r), ct);
+                await dst.WriteAsync(buf.AsMemory(0, r), downloadToken);
                 double mb = done / 1048576.0, speed = mb / Math.Max(0.1, sw.Elapsed.TotalSeconds);
                 progress($"Baixando… {mb:F0} de {(total > 0 ? (total / 1048576.0).ToString("F0", CultureInfo.CurrentCulture) : "?")} MB · {speed:F1} MB/s",
                          total > 0 ? (double)done / total : 0);
