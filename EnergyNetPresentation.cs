@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 
 namespace ResetExplode;
 
@@ -12,8 +12,11 @@ internal static class EnergyNetPresentation
     internal static bool HasBattery(int cardCount) => cardCount > 1;
 
     /// <summary>Status da leitura de energia com o horário.</summary>
-    internal static string EnergyStatus(int cardCount, DateTime when, CultureInfo culture) =>
-        (HasBattery(cardCount) ? "Bateria detectada" : "Nenhuma bateria (PC de mesa)") +
+    internal static string EnergyStatus(
+        int cardCount, DateTime when, CultureInfo culture, bool batteryReadFailed = false) =>
+        (batteryReadFailed && !HasBattery(cardCount)
+            ? "Não foi possível verificar a bateria"
+            : HasBattery(cardCount) ? "Bateria detectada" : "Nenhuma bateria (PC de mesa)") +
         $" · lido às {when.ToString("HH:mm:ss", culture)}";
 
     /// <summary>Fração de progresso limitada a 0–1 (NaN vira 0).</summary>
