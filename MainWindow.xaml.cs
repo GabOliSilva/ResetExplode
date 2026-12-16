@@ -1226,7 +1226,7 @@ public partial class MainWindow : Window
     {
         // Chamado com _ = : falha na leitura não pode sumir.
         try { await RefreshAppsAsync(); }
-        catch (Exception ex) { AppLog.Warn("otimizacao", "Falha ao listar programas abertos.", ex); }
+        catch (Exception ex) { AppLog.Warn("otimizacao", "Falha ao listar aplicativos instalados.", ex); }
         try { UpdateRamStatus(); }
         catch (Exception ex) { AppLog.Warn("otimizacao", "Falha ao atualizar o estado da RAM.", ex); }
         if (!_optInit)
