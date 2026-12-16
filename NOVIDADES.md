@@ -1,9 +1,14 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.65** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.66** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
 
 **Meu notebook**
+- Polimento da página: capacidade só com teste pertinente feito
+  (disco sozinho não afirma multitarefa/edição), superaquecimento do
+  stress vira limite mesmo sem benchmark, marca sem duplicação
+  (Positivo/LG/Gigabyte), iGPU moderna reconhecida, tela e disco só
+  do hardware físico e estados inicial/de erro sem botão morto.
 - A página ganhou a seção USB e USB-C: barramentos detectados pela
   geração declarada das controladoras, evidência de porta USB-C pelo
   gerenciador do firmware (UCSI) quando ele existe, hubs e aparelhos
