@@ -501,7 +501,7 @@ public static class DriverManager
         Directory.CreateDirectory(folder);
         try
         {
-            return await DownloadAndLaunchCoreAsync(g, progress, ct, folder);
+            return await DownloadAndLaunchCoreAsync(g, progress, folder, ct);
         }
         catch
         {
@@ -516,7 +516,7 @@ public static class DriverManager
 
     private static async Task<string> DownloadAndLaunchCoreAsync(
         GpuDriverStatus g, Action<string, double> progress,
-        CancellationToken ct, string folder)
+        string folder, CancellationToken ct)
     {
         string name = Path.GetFileName(new Uri(g.DownloadUrl).AbsolutePath);
         if (!name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) name = "driver.exe";
