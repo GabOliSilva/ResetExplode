@@ -175,13 +175,13 @@ public sealed class AppUpdateJournalTests
             new InvalidOperationException(), 0));
     }
     [Theory]
-    [InlineData(false, false, AppUpdateSwap.HelperFailure.AbortAndRelaunch)]
-    [InlineData(true, false, AppUpdateSwap.HelperFailure.Revert)]
-    [InlineData(false, true, AppUpdateSwap.HelperFailure.LeaveToOtherHelper)]
-    [InlineData(true, true, AppUpdateSwap.HelperFailure.LeaveToOtherHelper)]
+    [InlineData(false, false, "AbortAndRelaunch")]
+    [InlineData(true, false, "Revert")]
+    [InlineData(false, true, "LeaveToOtherHelper")]
+    [InlineData(true, true, "LeaveToOtherHelper")]
     public void FalhaDoAjudante_SoReverteDepoisDaTroca(
-        bool swapStarted, bool lockFailed, AppUpdateSwap.HelperFailure expected) =>
+        bool swapStarted, bool lockFailed, string expected) =>
         Assert.Equal(expected,
-            AppUpdateSwap.DecideHelperFailure(swapStarted, lockFailed));
+            AppUpdateSwap.DecideHelperFailure(swapStarted, lockFailed).ToString());
 
 }
