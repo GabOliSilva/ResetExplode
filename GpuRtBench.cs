@@ -99,7 +99,7 @@ public sealed class GpuRtBench
             return device.Options5.RaytracingTier >= RaytracingTier.Tier1_1 ? null
                  : "Esta placa não tem ray tracing por hardware (DXR 1.1). Precisa de RTX 20 ou mais nova, Radeon RX 6000 ou mais nova, ou Intel Arc.";
         }
-        catch (Exception ex) { return $"Direct3D 12 indisponível: {ex.Message}"; }
+        catch (Exception ex) { return $"Direct3D 12 indisponível: {UserErrorText.From(ex)}"; }
     }
 
     private static IDXGIAdapter1 PickAdapter(IDXGIFactory4 factory, string name, out string desc)
@@ -768,7 +768,7 @@ void Main(uint3 id : SV_DispatchThreadID)
         }
         catch (Exception ex)
         {
-            Error = ex.Message;
+            Error = UserErrorText.From(ex);
             return null;
         }
         finally
