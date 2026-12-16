@@ -204,6 +204,21 @@ internal static class AppUpdateSwap
             "ajudante lançado e o programa vai fechar para trocar.");
     }
 
+    /// <summary>O que fazer quando o ajudante falha: reverter só faz
+    /// sentido depois que a troca começou (backup antigo apagado e
+    /// executável movido). Falha antes disso — trava, journal
+    /// "trocando" — com .anterior de atualização já confirmada ainda
+    /// no lugar, reverter restaurava uma versão ainda mais antiga
+    /// (downgrade de duas versões). Trava ocupada é de outro ajudante:
+    /// não tocar em nada nem reabrir por cima.</summary>
+    internal enum HelperFailure { Revert, AbortAndRelaunch, LeaveToOtherHelper }
+
+    internal static HelperFailure DecideHelperFailure(
+        bool swapStarted, bool lockFailed) =>
+        lockFailed ? HelperFailure.LeaveToOtherHelper
+        : swapStarted ? HelperFailure.Revert
+        : HelperFailure.AbortAndRelaunch;
+
     // ---------- ajudante (cópia do executável anterior) ----------
 
     /// <summary>
@@ -223,6 +238,8 @@ internal static class AppUpdateSwap
         Journal? journal = ReadJournal();
         if (journal == null || journal.Phase != "preparado")
             return 3;
+        bool swapStarted = false;
+        bool lockFailed = false;
         try
         {
             // Espera o app fechar de vez: mutex livre e nenhuma gravação
@@ -239,11 +256,21 @@ internal static class AppUpdateSwap
             // Trava ao lado do executável: outra sessão/usuário atualizando
             // o mesmo arquivo ao mesmo tempo é recusada aqui.
             string lockPath = journal.TargetExe + ".atualizando";
-            using FileStream lockFile = new(lockPath, FileMode.OpenOrCreate,
-                FileAccess.Write, FileShare.None);
+            FileStream lockFile;
             try
             {
-                return SwapAndConfirm(journal);
+                lockFile = new FileStream(lockPath, FileMode.OpenOrCreate,
+                    FileAccess.Write, FileShare.None);
+            }
+            catch (IOException)
+            {
+                lockFailed = true;
+                throw;
+            }
+            using (lockFile)
+            try
+            {
+                return SwapAndConfirm(journal, () => swapStarted = true);
             }
             finally
             {
@@ -253,18 +280,48 @@ internal static class AppUpdateSwap
         }
         catch (Exception ex)
         {
-            AppLog.Error("atualizacao", "O atualizador falhou antes da troca.", ex);
-            return Revert(journal, launched: null);
+            switch (DecideHelperFailure(swapStarted, lockFailed))
+            {
+                case HelperFailure.LeaveToOtherHelper:
+                    AppLog.Warn("atualizacao",
+                        "Outra atualização já está em andamento; este ajudante não tocou em nada.", ex);
+                    return 3;
+                case HelperFailure.Revert:
+                    AppLog.Error("atualizacao", "O atualizador falhou durante a troca.", ex);
+                    return Revert(journal, launched: null);
+                default:
+                    // Nada foi trocado: limpa a preparação e reabre a
+                    // versão atual, sem tocar no .anterior confirmado.
+                    AppLog.Error("atualizacao",
+                        "O atualizador falhou antes da troca; versão atual mantida.", ex);
+                    AppUpdateService.TryDelete(journal.NewExeTemp);
+                    AppUpdateService.TryDelete(JournalPath);
+                    try
+                    {
+                        Process.Start(new ProcessStartInfo(journal.TargetExe)
+                        {
+                            UseShellExecute = false,
+                            WorkingDirectory = Path.GetDirectoryName(journal.TargetExe)!,
+                        })?.Dispose();
+                    }
+                    catch (Exception launchEx)
+                    {
+                        AppLog.Error("atualizacao",
+                            "Não foi possível reabrir a versão atual.", launchEx);
+                    }
+                    return 3;
+            }
         }
     }
 
-    private static int SwapAndConfirm(Journal journal)
+    private static int SwapAndConfirm(Journal journal, Action onSwapStarted)
     {
         journal.Phase = "trocando";
         WriteJournal(journal);
 
-        // Backup anterior de atualização já confirmada sai agora; o novo
-        // backup é o executável que está rodando hoje.
+        // Ponto de não retorno: a partir daqui o backup antigo sai e o
+        // executável atual vira o backup — falha daqui em diante reverte.
+        onSwapStarted();
         AppUpdateService.TryDelete(journal.BackupExe);
         MoveWithRetry(journal.TargetExe, journal.BackupExe);
         try
