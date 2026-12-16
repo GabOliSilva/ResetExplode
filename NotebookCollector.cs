@@ -66,11 +66,16 @@ internal static class NotebookCollector
         string? screen = null;
         long bestPixels = 0;
         Query("SELECT Name, CurrentHorizontalResolution, CurrentVerticalResolution, " +
-              "CurrentRefreshRate FROM Win32_VideoController", mo =>
+              "CurrentRefreshRate, ConfigManagerErrorCode FROM Win32_VideoController", mo =>
         {
             string? rawName = Text(mo, "Name");
-            if (!NotebookProfile.IsVirtualAdapter(rawName) &&
-                NotebookProfile.Clean(rawName) is { } name &&
+            // Adapter virtual/remoto e placa desabilitada ou com erro
+            // (ConfigManagerErrorCode != 0) não são a placa nem a tela
+            // do notebook: resolução de Parsec 4K não vence a tela real.
+            if (NotebookProfile.IsVirtualAdapter(rawName)) return;
+            if (SystemInfoCollector.SafeInt(mo["ConfigManagerErrorCode"]) != 0)
+                return;
+            if (NotebookProfile.Clean(rawName) is { } name &&
                 !gpus.Contains(name, StringComparer.OrdinalIgnoreCase))
                 gpus.Add(name);
             int w = SystemInfoCollector.SafeInt(mo["CurrentHorizontalResolution"]);
@@ -91,23 +96,31 @@ internal static class NotebookCollector
         double ramGb = ramBytes > 0
             ? Math.Round(ramBytes / 1024.0 / 1024 / 1024) : 0;
 
-        var disks = new List<string>();
+        var diskCounts = new List<KeyValuePair<string, int>>();
         Query("SELECT Model, Size, InterfaceType FROM Win32_DiskDrive", mo =>
         {
-            if (disks.Count >= 3) return;
-            // Pendrive e HD externo não são o armazenamento do notebook.
-            string? iface = Text(mo, "InterfaceType");
-            if (iface != null &&
-                iface.Contains("USB", StringComparison.OrdinalIgnoreCase))
+            string? rawModel = Text(mo, "Model");
+            if (!NotebookProfile.IsInternalStorage(
+                    rawModel, Text(mo, "InterfaceType"),
+                    SystemInfoCollector.SafeULong(mo["Size"])))
                 return;
             string size = SystemInfoCollector.Bytes(mo["Size"]);
-            if (NotebookProfile.Clean(Text(mo, "Model")) is { } diskModel)
+            if (NotebookProfile.Clean(rawModel) is { } diskModel)
             {
                 string entry = size != "—" ? $"{diskModel} ({size})" : diskModel;
-                if (!disks.Contains(entry, StringComparer.OrdinalIgnoreCase))
-                    disks.Add(entry);
+                int at = diskCounts.FindIndex(d =>
+                    d.Key.Equals(entry, StringComparison.OrdinalIgnoreCase));
+                if (at >= 0)
+                    diskCounts[at] = new KeyValuePair<string, int>(
+                        diskCounts[at].Key, diskCounts[at].Value + 1);
+                else if (diskCounts.Count < 3)
+                    diskCounts.Add(new KeyValuePair<string, int>(entry, 1));
             }
         });
+        // Dois SSDs idênticos são dois discos, não um: "2× modelo".
+        var disks = diskCounts
+            .Select(d => d.Value > 1 ? $"{d.Value}× {d.Key}" : d.Key)
+            .ToList();
 
         double freePercent = double.NaN;
         try

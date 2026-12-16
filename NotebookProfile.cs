@@ -254,7 +254,13 @@ internal static class NotebookProfile
                Has(n, "INTEL HD") || Has(n, "INTEL GRAPHICS") ||
                Has(n, "ARC GRAPHICS") || Has(n, "RADEON GRAPHICS") ||
                Has(n, "RADEON VEGA") || Has(n, "VEGA") ||
-               Has(n, "ADRENO") || Has(n, "APU");
+               Has(n, "ADRENO") || Has(n, "APU") ||
+               // Integradas modernas sem "Graphics" genérico no nome:
+               // Radeon 610M/660M/680M/780M/880M/890M (RX 6600M é
+               // dedicada e já saiu no filtro acima) e Arc 130V/140V/
+               // 130T/140T (Arc A370M dedicada idem).
+               Regex.IsMatch(n, @"\bRADEON\s+\d{3}M\b") ||
+               Regex.IsMatch(n, @"\bARC\s+\d{3}[VT]\b");
     }
 
     /// <summary>
@@ -267,11 +273,31 @@ internal static class NotebookProfile
         if (string.IsNullOrWhiteSpace(name)) return true;
         string n = name.ToUpperInvariant();
         return Has(n, "VIRTUAL") || Has(n, "REMOTE DISPLAY") ||
+               Has(n, "BASIC DISPLAY") || Has(n, "BASIC RENDER") ||
                Has(n, "INDIRECT DISPLAY") || Has(n, "PARSEC") ||
                Has(n, "CITRIX") || Has(n, "VMWARE") ||
                Has(n, "VIRTUALBOX") || Has(n, "HYPER-V") ||
                Has(n, "SPACEDESK") || Has(n, "DUET DISPLAY") ||
                Has(n, "USB MOBILE MONITOR") || Has(n, "MIRRORING");
+    }
+
+    /// <summary>
+    /// Armazenamento interno do notebook: pendrive/HD externo (USB),
+    /// disco virtual (VHD/Storage Spaces), leitor de cartão sem mídia
+    /// (tamanho zero) não são o disco da máquina e poluiriam o cartão
+    /// e o resumo compartilhável.
+    /// </summary>
+    internal static bool IsInternalStorage(
+        string? model, string? interfaceType, ulong sizeBytes)
+    {
+        if (sizeBytes == 0) return false;
+        if (interfaceType != null &&
+            interfaceType.Contains("USB", StringComparison.OrdinalIgnoreCase))
+            return false;
+        string n = (model ?? "").ToUpperInvariant();
+        return !Has(n, "VIRTUAL") && !Has(n, "MSFT") &&
+               !Has(n, "STORAGE SPACES") && !Has(n, "CARD READER") &&
+               !Has(n, "SD CARD");
     }
 
     /// <summary>
