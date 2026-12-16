@@ -348,6 +348,15 @@ public static class DiskHealth
         return (isUsb && !anyData ? DiskVerdict.Unknown : v, string.Join(" ", reasons));
     }
 
+    /// <summary>Horas ligado com dias pelo valor exibido: 24–35 h
+    /// exibem "1" e pedem singular ("1 dias" era o defeito).</summary>
+    internal static string PowerOnText(long hours)
+    {
+        long h = Math.Max(0, hours);
+        long days = (long)Math.Round(h / 24.0, MidpointRounding.AwayFromZero);
+        return $"{h:N0} h ({days:N0} {PluralText.Word(days == 1 ? 1 : 2, "dia", "dias")})";
+    }
+
     private static DiskHealthCard ToCard(Raw r)
     {
         bool isSsd = r.Media == "SSD" || r.Bus == "NVMe";
@@ -364,7 +373,7 @@ public static class DiskHealth
         void M(string k, string? val) { if (val != null) metrics.Add(new(k, val)); }
         M("Temperatura", r.Temp is double tt ? $"{tt:0} °C" + (r.TempMax is double tm && tm > 0 ? $" (máx. registrado {tm:0})" : "") : null);
         if (r.Wear is double wr) { M("Desgaste", $"{wr:0}%"); M("Vida útil restante", $"{Math.Max(0, 100 - wr):0}%"); }
-        M("Horas ligado", r.PowerOnHours is long h ? $"{h:N0} h ({h / 24.0:N0} dias)" : null);
+        M("Horas ligado", r.PowerOnHours is long h ? PowerOnText(h) : null);
         M("Ciclos liga/desliga", r.StartStop is long ss ? $"{ss:N0}" : null);
         M("Erros de leitura", r.ReadErr is long re ? $"{re:N0}" + (r.ReadErrUncorrected is long ru && ru > 0 ? $" ({ru:N0} não corrigidos)" : "") : null);
         M("Erros de escrita", r.WriteErr is long we ? $"{we:N0}" + (r.WriteErrUncorrected is long wu && wu > 0 ? $" ({wu:N0} não corrigidos)" : "") : null);
