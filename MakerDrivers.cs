@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Diagnostics;
 using System.IO;
 using System.Text;
@@ -238,6 +238,15 @@ public static class MakerDrivers
             AppLog.Warn("maker", "Backup do pacote exportou sem nenhum .inf; remoção cancelada.");
             return "Backup vazio (nenhum .inf exportado), nada foi removido.";
         }
+        // Manifesto de integridade do backup: sem ele, restaurar depois
+        // aceitaria arquivo corrompido/adulterado só pelo nome. Falha
+        // ao gravar = backup incompleto, remoção cancelada.
+        try { WriteBackupManifest(dir); }
+        catch (Exception ex)
+        {
+            AppLog.Warn("maker", "Falha ao gravar o manifesto de integridade do backup; remoção cancelada.", ex);
+            return "Backup sem manifesto de integridade, nada foi removido.";
+        }
         // Cancelar entre o backup e a remoção é limpo: nada foi tirado.
         // A remoção em si não é morta no meio (driver store parcial);
         // ela e a redetecção terminam, o cancelamento vale depois.
@@ -331,7 +340,39 @@ public static class MakerDrivers
         {
             AppLog.WarnOnce("maker", "Falha ao listar backups de drivers seriais.", ex);
         }
+        // Manifesto presente precisa conferir inteiro (conjunto de
+        // arquivos e hashes): backup corrompido/adulterado não entra
+        // na restauração elevada. Backup antigo sem manifesto segue
+        // restaurável (é a única cópia), registrado no log.
+        var manifestByFolder = new Dictionary<string, bool?>(
+            StringComparer.OrdinalIgnoreCase);
+        list.RemoveAll(path =>
+        {
+            string folder = BackupFolderOf(backupFolder, path);
+            if (!manifestByFolder.TryGetValue(folder, out bool? state))
+            {
+                state = VerifyBackupManifest(folder);
+                manifestByFolder[folder] = state;
+                if (state == null)
+                    AppLog.WarnOnce("maker",
+                        "Backup de driver serial sem manifesto de integridade (anterior a esta versão); restauração aceita pelo nome/estrutura.");
+                else if (state == false)
+                    AppLog.Warn("maker",
+                        "Backup de driver serial com manifesto que não confere; ele não será restaurado.");
+            }
+            return state == false;
+        });
         return list.OrderBy(p => p, StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    /// <summary>Pasta com carimbo dona do candidato.</summary>
+    internal static string BackupFolderOf(string backupFolder, string path)
+    {
+        string relative = Path.GetRelativePath(backupFolder, path);
+        string first = relative.Split(
+            new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar },
+            StringSplitOptions.RemoveEmptyEntries)[0];
+        return Path.Combine(backupFolder, first);
     }
 
     public static bool HasBackups => RestoreCandidates().Count > 0;
@@ -348,6 +389,14 @@ public static class MakerDrivers
         string lastFailure = "";
         foreach (string path in candidates)
         {
+            // Reconferência na hora de instalar: arquivo trocado entre
+            // listar e restaurar não entra no driver store.
+            if (VerifyBackupManifest(BackupFolderOf(BackupFolder, path)) == false)
+            {
+                lastFailure = "backup com manifesto de integridade que não confere";
+                AppLog.Warn("maker", "Restauração recusada: manifesto do backup não confere na hora de instalar.");
+                continue;
+            }
             var (c, o) = await RunAsync(
                 "pnputil.exe", $"/add-driver \"{path}\" /install", CancellationToken.None);
             if (c is 0 or 259 or 3010) restored++;
@@ -768,6 +817,132 @@ public static class MakerDrivers
         259 => "Drivers devolvidos ao Windows: serão usados quando a placa for conectada.",
         _ => $"Falhou: {lastLine}",
     };
+
+    // ------------------------------------------------------------------ manifesto de integridade do backup
+
+    internal const string ManifestName = "reset-explode-manifesto.txt";
+    internal const int MaxManifestFiles = 1_000;
+    private const int MaxManifestBytes = 256_000;
+
+    /// <summary>Arquivos do backup (relativos, com "/"), sem seguir
+    /// link e com teto; link interno ou profundidade além da estrutura
+    /// do export são sinalizados para recusar.</summary>
+    internal static List<string> BackupFiles(
+        string dir, int maxFiles, out bool hasLink, out bool capped)
+    {
+        var files = new List<string>();
+        hasLink = false;
+        capped = false;
+        if (maxFiles <= 0 || !Directory.Exists(dir)) return files;
+        var pending = new Stack<(string Dir, int Depth)>();
+        pending.Push((dir, 0));
+        while (pending.Count > 0)
+        {
+            var (current, depth) = pending.Pop();
+            foreach (string entry in Directory.EnumerateFileSystemEntries(current))
+            {
+                FileAttributes attrs = File.GetAttributes(entry);
+                if ((attrs & FileAttributes.ReparsePoint) != 0)
+                {
+                    hasLink = true;
+                    continue;
+                }
+                if ((attrs & FileAttributes.Directory) != 0)
+                {
+                    if (depth >= 2) capped = true;
+                    else pending.Push((entry, depth + 1));
+                    continue;
+                }
+                string relative = Path.GetRelativePath(dir, entry)
+                    .Replace('\\', '/');
+                if (relative.Equals(ManifestName, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                if (files.Count >= maxFiles) { capped = true; continue; }
+                files.Add(relative);
+            }
+        }
+        files.Sort(StringComparer.OrdinalIgnoreCase);
+        return files;
+    }
+
+    /// <summary>Grava "&lt;sha256&gt;  &lt;caminho relativo&gt;" de cada
+    /// arquivo exportado. Lança em link/teto/falha de leitura.</summary>
+    internal static void WriteBackupManifest(string dir)
+    {
+        List<string> files = BackupFiles(
+            dir, MaxManifestFiles, out bool hasLink, out bool capped);
+        if (hasLink || capped || files.Count == 0)
+            throw new IOException(
+                "Backup com link, arquivos demais ou vazio; manifesto não gravado.");
+        var lines = files.Select(relative =>
+            $"{AppUpdateService.Sha256OfFile(Path.Combine(dir, relative.Replace('/', Path.DirectorySeparatorChar)))}  {relative}");
+        AtomicFile.WriteText(Path.Combine(dir, ManifestName),
+            string.Join("\n", lines) + "\n");
+    }
+
+    /// <summary>Manifesto estrito: hash hex de 64, caminho relativo sem
+    /// escape, sem duplicado. Fora disso, null.</summary>
+    internal static Dictionary<string, string>? ParseBackupManifest(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text) || text.Length > MaxManifestBytes)
+            return null;
+        var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (string raw in text.Split('\n'))
+        {
+            string line = raw.TrimEnd('\r');
+            if (line.Length == 0) continue;
+            if (line.Length < 67 || line[64] != ' ' || line[65] != ' ')
+                return null;
+            string hash = line[..64];
+            string relative = line[66..];
+            if (!hash.All(c => char.IsAsciiHexDigit(c) && !char.IsAsciiLetterUpper(c)))
+                return null;
+            if (relative.Length == 0 || relative.StartsWith('/')
+                || relative.Contains('\\')
+                || relative.Split('/').Any(s => s is "" or "." or "..")
+                || relative.Equals(ManifestName, StringComparison.OrdinalIgnoreCase))
+                return null;
+            if (!map.TryAdd(relative, hash)) return null;
+            if (map.Count > MaxManifestFiles) return null;
+        }
+        return map.Count == 0 ? null : map;
+    }
+
+    /// <summary>true = manifesto confere inteiro; false = presente mas
+    /// não confere (arquivo faltando, sobrando, hash diverso, link);
+    /// null = sem manifesto (backup antigo).</summary>
+    internal static bool? VerifyBackupManifest(string dir)
+    {
+        string manifestPath = Path.Combine(dir, ManifestName);
+        try
+        {
+            if (!File.Exists(manifestPath)) return null;
+            if (AppSettings.IsLink(manifestPath)) return false;
+            Dictionary<string, string>? expected = ParseBackupManifest(
+                LocalFiles.ReadTextCapped(manifestPath, MaxManifestBytes));
+            if (expected == null) return false;
+            List<string> actual = BackupFiles(
+                dir, MaxManifestFiles, out bool hasLink, out bool capped);
+            if (hasLink || capped || actual.Count != expected.Count)
+                return false;
+            foreach (string relative in actual)
+            {
+                if (!expected.TryGetValue(relative, out string? hash))
+                    return false;
+                string full = Path.Combine(dir,
+                    relative.Replace('/', Path.DirectorySeparatorChar));
+                if (!string.Equals(AppUpdateService.Sha256OfFile(full), hash,
+                        StringComparison.Ordinal))
+                    return false;
+            }
+            return true;
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("maker", "Falha ao conferir o manifesto do backup de driver serial.", ex);
+            return false;
+        }
+    }
 
     /// <summary>Backup exportado de verdade tem ao menos um .inf
     /// perto da raiz (estrutura do export do pnputil: na pasta ou um
