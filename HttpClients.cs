@@ -40,8 +40,8 @@ internal static class HttpClients
     /// Content-Length: resposta gigante/hostil é recusada sem alocar tudo.
     /// </summary>
     internal static async Task<string> ReadStringCappedAsync(
-        HttpContent content, int maxBytes, CancellationToken ct = default,
-        TimeSpan? timeout = null)
+        HttpContent content, int maxBytes, TimeSpan? timeout = null,
+        CancellationToken ct = default)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
         if (content.Headers.ContentLength is long declared && declared > maxBytes)
@@ -85,7 +85,7 @@ internal static class HttpClients
         using HttpResponseMessage resp = await client.GetAsync(
             url, HttpCompletionOption.ResponseHeadersRead, token);
         resp.EnsureSuccessStatusCode();
-        return await ReadStringCappedAsync(resp.Content, maxBytes, token);
+        return await ReadStringCappedAsync(resp.Content, maxBytes, ct: token);
     }
 
     private static HttpClient WithHeaders(
