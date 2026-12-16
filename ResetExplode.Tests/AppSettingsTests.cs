@@ -223,4 +223,41 @@ public sealed class AppSettingsTests
         Assert.Single(settings.BenchRecords);
         Assert.Equal(20, settings.BenchRecords[0].Score);
     }
+
+    [Fact]
+    public void IsLink_PastaComumNaoEAusenteNaoE()
+    {
+        string dir = Path.Combine(Path.GetTempPath(),
+            "re-test-" + Guid.NewGuid().ToString("N"));
+        Assert.False(AppSettings.IsLink(dir)); // ausente
+        Directory.CreateDirectory(dir);
+        try { Assert.False(AppSettings.IsLink(dir)); }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    [Fact]
+    public void IsLink_LinkDePastaEReconhecido()
+    {
+        string alvo = Path.Combine(Path.GetTempPath(),
+            "re-test-" + Guid.NewGuid().ToString("N"));
+        string link = Path.Combine(Path.GetTempPath(),
+            "re-test-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(alvo);
+        bool criado = false;
+        try
+        {
+            try { Directory.CreateSymbolicLink(link, alvo); criado = true; }
+            catch (Exception ex) when (ex is UnauthorizedAccessException
+                or IOException or PlatformNotSupportedException)
+            {
+                return; // sem privilégio de link aqui; guarda cobre
+            }
+            Assert.True(AppSettings.IsLink(link));
+        }
+        finally
+        {
+            if (criado) Directory.Delete(link, false);
+            if (Directory.Exists(alvo)) Directory.Delete(alvo, true);
+        }
+    }
 }
