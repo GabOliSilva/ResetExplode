@@ -8,8 +8,13 @@ namespace ResetExplode;
 internal static class MakerPresentation
 {
     /// <summary>Resumo da varredura de placas/conversores conectados.</summary>
-    internal static string ScanStatus(int total, int bad)
+    internal static string ScanStatus(int total, int bad, bool readFailed = false)
     {
+        // Falha de leitura não é ausência: lista vazia por erro não
+        // pode virar "nenhuma placa conectada".
+        if (readFailed)
+            return "Não foi possível verificar tudo agora: parte da leitura falhou, " +
+                   "então as listas podem estar incompletas. Tente verificar de novo.";
         if (total <= 0) return "Nenhuma placa conectada agora. Os drivers instalados aparecem abaixo.";
         int problems = Math.Clamp(bad, 0, total);
         return problems == 0
