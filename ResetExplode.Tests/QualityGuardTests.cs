@@ -620,7 +620,10 @@ public sealed class QualityGuardTests
             GuardasContencaoTests.RaizPublica(), "MakerDrivers.cs"));
         Assert.Contains("MaxInfScan = 10_000", texto);
         Assert.Contains("RecursiveNoLink(3)", texto);
-        Assert.Contains("RecursiveNoLink(int.MaxValue)", texto);
+        // HasExportedInf também tem teto de profundidade: export do
+        // pnputil põe o .inf na raiz ou um nível abaixo; varrer
+        // fundo sem limite prendia a conferência em árvore plantada.
+        Assert.DoesNotContain("RecursiveNoLink(int.MaxValue)", texto);
         Assert.Contains("FileAttributes.ReparsePoint", texto);
         Assert.DoesNotContain(
             "BackupFolder, \"*.inf\", SearchOption.AllDirectories", texto);

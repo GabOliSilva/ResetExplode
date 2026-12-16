@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Diagnostics;
 using System.IO;
 using System.Text;
@@ -758,14 +758,19 @@ public static class MakerDrivers
     };
 
     /// <summary>Backup exportado de verdade tem ao menos um .inf
-    /// (em qualquer subpasta); pasta ausente/ilegível conta como vazio.</summary>
+    /// perto da raiz (estrutura do export do pnputil: na pasta ou um
+    /// nível abaixo); pasta ausente/ilegível conta como vazio.
+    /// Profundidade com teto: sem .inf perto da raiz, árvore profunda
+    /// plantada na pasta de backup não prende a conferência — e
+    /// .inf só fundo demais não conta como backup (falha fechada,
+    /// a remoção é cancelada).</summary>
     internal static bool HasExportedInf(string dir)
     {
         try
         {
             return Directory.Exists(dir)
                    && Directory.EnumerateFiles(dir, "*.inf",
-                          RecursiveNoLink(int.MaxValue)).Any();
+                          RecursiveNoLink(3)).Any();
         }
         catch (Exception ex)
         {

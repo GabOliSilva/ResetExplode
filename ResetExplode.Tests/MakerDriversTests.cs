@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -211,6 +211,11 @@ public sealed class MakerDriversTests
             Assert.False(MakerDrivers.HasExportedInf(dir));
             File.WriteAllText(Path.Combine(dir, "sub", "driver.inf"), "[Version]");
             Assert.True(MakerDrivers.HasExportedInf(dir));
+            File.Delete(Path.Combine(dir, "sub", "driver.inf"));
+            string fundo = Path.Combine(dir, "a", "b", "c", "d");
+            Directory.CreateDirectory(fundo);
+            File.WriteAllText(Path.Combine(fundo, "driver.inf"), "[Version]");
+            Assert.False(MakerDrivers.HasExportedInf(dir));
         }
         finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
     }
