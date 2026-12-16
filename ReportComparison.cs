@@ -81,7 +81,11 @@ internal static class ReportComparison
                         continue;
                     if (!item.TryGetProperty("atual", out JsonElement current)
                         || current.ValueKind != JsonValueKind.Number
-                        || !current.TryGetDouble(out double value) || !double.IsFinite(value))
+                        || !current.TryGetDouble(out double value) || !double.IsFinite(value)
+                        // Métrica negativa não existe nas comparações que o
+                        // programa produz; importada negativa virava
+                        // veredito invertido (ping -50 = "outro PC melhor").
+                        || value < 0)
                         continue;
                     bool lower = item.TryGetProperty("menor_e_melhor", out JsonElement flag)
                         && flag.ValueKind == JsonValueKind.True;
@@ -127,8 +131,13 @@ internal static class ReportComparison
                 continue;
             }
             matched.Add(metric.Key);
+            // Teto igual ao do HistoryComparison: importado extremo
+            // (1e308) contra local pequeno gerava Infinity e a tela
+            // mostrava "+∞% no outro PC".
             double? delta = here.Current != 0
-                ? (metric.Value - here.Current) / Math.Abs(here.Current) * 100.0
+                ? Math.Clamp(
+                    (metric.Value - here.Current) / Math.Abs(here.Current) * 100.0,
+                    -1_000_000, 1_000_000)
                 : null;
             bool lower = metric.LowerIsBetter || here.LowerIsBetter;
             string verdict = delta is null || Math.Abs(delta.Value) < 0.05
