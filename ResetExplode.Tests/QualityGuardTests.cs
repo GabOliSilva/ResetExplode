@@ -1363,6 +1363,23 @@ public sealed class QualityGuardTests
     }
 
     [Fact]
+    public void EvidenciaUsbC_SemDispositivoFantasma()
+    {
+        // A consulta de plataforma (UCSI/Thunderbolt/Type-C) não
+        // filtrava o código 45: dock fantasma virava evidência de
+        // USB-C. A coleta de aparelhos já filtrava; a de plataforma
+        // precisa do mesmo filtro e de teto.
+        string texto = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "NotebookCollector.cs"));
+        int plataforma = texto.IndexOf("var platform", StringComparison.Ordinal);
+        Assert.True(plataforma >= 0);
+        string trecho = texto[plataforma..];
+        Assert.Contains("ConfigManagerErrorCode", trecho);
+        Assert.Contains("== 45", trecho);
+        Assert.Contains("platform.Count >= 64", trecho);
+    }
+
+    [Fact]
     public void WatchdogDoStress_ArmadoAntesDasCargas()
     {
         // Watchdog armado depois das cargas: falha na partida deixava
