@@ -280,26 +280,53 @@ public partial class MainWindow
         finally { cts.Dispose(); if (_makerCts == cts) _makerCts = null; MakerBusy(false); }
     }
 
-    private void BtnMakerHolders_Click(object sender, RoutedEventArgs e)
+    private bool _makerIdeBusy;
+
+    // Detentores de porta e limpeza de cache fora da UI: listar
+    // processos, fechar programa (espera) e varrer/apagar índices
+    // travavam a janela inteira.
+    private async void BtnMakerHolders_Click(object sender, RoutedEventArgs e)
     {
-        var procs = MakerDrivers.RunningPortHolders();
-        if (procs.Count == 0) { MakerIdeResult.Text = "Nenhum programa conhecido prendendo portas COM."; AnnounceTerminal(MakerIdeResult.Text); RefreshMakerIde(); return; }
-        var r = MessageBox.Show(this, MakerPresentation.HoldersConfirm(procs.Select(p => p.Name)),
-                                "RESET MAKER", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
-        if (r != MessageBoxResult.Yes) return;
-        int closed = 0;
-        foreach (var p in procs)
-            if (MakerDrivers.ClosePortHolder(p)) closed++;
-        MakerIdeResult.Text = MakerPresentation.ClosedText(closed);
-        AnnounceTerminal(MakerIdeResult.Text);
-        RefreshMakerIde();
+        if (_makerIdeBusy) return;
+        _makerIdeBusy = true;
+        try
+        {
+            var procs = await Task.Run(MakerDrivers.RunningPortHolders);
+            if (procs.Count == 0) { MakerIdeResult.Text = "Nenhum programa conhecido prendendo portas COM."; AnnounceTerminal(MakerIdeResult.Text); RefreshMakerIde(); return; }
+            var r = MessageBox.Show(this, MakerPresentation.HoldersConfirm(procs.Select(p => p.Name)),
+                                    "RESET MAKER", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
+            if (r != MessageBoxResult.Yes) return;
+            int closed = await Task.Run(() =>
+            {
+                int n = 0;
+                foreach (var p in procs)
+                    if (MakerDrivers.ClosePortHolder(p)) n++;
+                return n;
+            });
+            MakerIdeResult.Text = MakerPresentation.ClosedText(closed);
+            AnnounceTerminal(MakerIdeResult.Text);
+            RefreshMakerIde();
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("maker", "Falha ao fechar programas que prendem portas COM.", ex);
+            MakerIdeResult.Text = $"Falhou: {ex.Message}";
+            AnnounceTerminal(MakerIdeResult.Text);
+        }
+        finally { _makerIdeBusy = false; }
     }
 
-    private void BtnMakerCache_Click(object sender, RoutedEventArgs e)
+    private async void BtnMakerCache_Click(object sender, RoutedEventArgs e)
     {
-        if (MakerDrivers.IdeRunning) { MakerIdeResult.Text = "Feche a Arduino IDE antes de limpar o cache."; AnnounceImmediate(MakerIdeResult.Text); return; }
-        try { MakerIdeResult.Text = MakerDrivers.ClearIdeCache(); }
-        catch (Exception ex) { AppLog.Warn("maker", "Falha ao limpar o cache da Arduino IDE.", ex); MakerIdeResult.Text = $"Falhou: {ex.Message}"; }
-        AnnounceTerminal(MakerIdeResult.Text);
+        if (_makerIdeBusy) return;
+        _makerIdeBusy = true;
+        try
+        {
+            if (await Task.Run(() => MakerDrivers.IdeRunning)) { MakerIdeResult.Text = "Feche a Arduino IDE antes de limpar o cache."; AnnounceImmediate(MakerIdeResult.Text); return; }
+            try { MakerIdeResult.Text = await Task.Run(MakerDrivers.ClearIdeCache); }
+            catch (Exception ex) { AppLog.Warn("maker", "Falha ao limpar o cache da Arduino IDE.", ex); MakerIdeResult.Text = $"Falhou: {ex.Message}"; }
+            AnnounceTerminal(MakerIdeResult.Text);
+        }
+        finally { _makerIdeBusy = false; }
     }
 }
