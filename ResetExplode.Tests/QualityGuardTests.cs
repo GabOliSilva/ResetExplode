@@ -737,4 +737,17 @@ public sealed class QualityGuardTests
         Assert.DoesNotContain("Directory.GetDirectories(baseDir", janela);
         Assert.DoesNotContain("Directory.GetDirectories(sub)", janela);
     }
+
+    [Fact]
+    public void SteamUserdata_ContasComTeto()
+    {
+        // LocalConfig materializava todas as subpastas da userdata
+        // da Steam (gravável pelo usuário) e fazia stat em cada uma,
+        // sem teto: pastas plantadas prenderiam a página de jogos.
+        string texto = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "GameLibrary.cs"));
+        Assert.Contains("MaxUserdataScan = 1_000", texto);
+        Assert.Contains("Directory.EnumerateDirectories(ud)", texto);
+        Assert.DoesNotContain("Directory.GetDirectories(ud)", texto);
+    }
 }
