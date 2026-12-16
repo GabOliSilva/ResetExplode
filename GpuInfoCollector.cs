@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Globalization;
 using System.Management;
 using System.Text.RegularExpressions;
@@ -299,6 +299,10 @@ public static class GpuInfoCollector
         return dict;
     }
 
+    /// <summary>Teto de valores examinados na chave de classe do
+    /// driver de vídeo (o normal é dezenas).</summary>
+    internal const int MaxDriverValueScan = 1_000;
+
     /// <summary>Valores "HardwareInformation.*" da chave de classe do driver de vídeo.</summary>
     private static Dictionary<string, object> DriverRegistry(string? driverKey)
     {
@@ -308,7 +312,14 @@ public static class GpuInfoCollector
         {
             using var key = Registry.LocalMachine.OpenSubKey($@"SYSTEM\CurrentControlSet\Control\Class\{driverKey}");
             if (key == null) return dict;
-            foreach (var n in key.GetValueNames())
+            // GetValueNames materializa todos os nomes: chave de classe
+            // adulterada com milhões de valores prenderia a leitura.
+            var names = AppInstaller.TakeCapped(
+                key.GetValueNames(), MaxDriverValueScan, out bool truncated);
+            if (truncated)
+                AppLog.WarnOnce("gpu",
+                    $"Registro da GPU com valores demais: só os primeiros {MaxDriverValueScan} foram examinados.");
+            foreach (var n in names)
                 if (n.StartsWith("HardwareInformation.", StringComparison.Ordinal) && key.GetValue(n) is object v) dict[n] = v;
         }
         catch (Exception ex) { AppLog.WarnOnce("gpu", "Falha ao ler o registro da GPU.", ex); }
