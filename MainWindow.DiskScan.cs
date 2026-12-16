@@ -39,7 +39,7 @@ public partial class MainWindow
 
         try
         {
-            _gpuBenchActive = true; // pausa a leitura dos sensores de disco durante a varredura
+            BeginSensorPause(); // pausa a leitura dos sensores de disco durante a varredura
             var r = await Task.Run(() => DiskSurfaceScan.Run(root, full, (t, f) => progress = (t, f), ct), ct);
 
             string verdict = DiskScanPresentation.Verdict(r.BadSectors, r.SlowReads);
@@ -57,7 +57,7 @@ public partial class MainWindow
         }
         finally
         {
-            _gpuBenchActive = false;
+            EndSensorPause();
             timer.Stop();
             DiskProgress.Value = AccessibleProgress.Percent(0);
             EnableRestoringFocus(BtnDiskBench);
