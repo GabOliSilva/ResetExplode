@@ -47,7 +47,7 @@ public sealed class HistoryProducersTests
             new List<string> { "Programa Pessoal" }, new List<string> { "Outro" });
         string summary = OptimizePresentation.HistorySummary(mem, close, Inv);
         Assert.Contains("512 MB", summary);
-        Assert.Contains("1 programa(s) fechado(s)", summary);
+        Assert.Contains("1 programa fechado", summary);
         Assert.DoesNotContain("Programa Pessoal", summary);
         Assert.DoesNotContain("Outro", summary);
     }
