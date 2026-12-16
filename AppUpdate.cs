@@ -28,6 +28,38 @@ namespace ResetExplode;
 /// </summary>
 internal static class AppUpdate
 {
+    /// <summary>Fase da atualização em andamento: o botão de cancelar
+    /// e o texto do cancelamento dizem a fase real — cancelar na
+    /// verificação não é "download cancelado".</summary>
+    internal enum Phase { Checking, Downloading }
+
+    internal static string CancelLabel(Phase phase) => phase switch
+    {
+        Phase.Downloading => "CANCELAR DOWNLOAD",
+        _ => "CANCELAR VERIFICAÇÃO",
+    };
+
+    internal static string CancelAccessibleName(Phase phase) => phase switch
+    {
+        Phase.Downloading => "CANCELAR DOWNLOAD da atualização",
+        _ => "CANCELAR VERIFICAÇÃO de atualização",
+    };
+
+    internal static string CancelledText(Phase phase, bool byUser) =>
+        (phase, byUser) switch
+        {
+            (Phase.Downloading, true) =>
+                "Download da atualização cancelado; nada foi alterado.",
+            (Phase.Downloading, false) =>
+                "O download da atualização demorou demais e foi " +
+                "interrompido; nada foi alterado. Tente de novo.",
+            (_, true) =>
+                "Verificação de atualização cancelada; nada foi alterado.",
+            _ =>
+                "A verificação de atualização demorou demais e foi " +
+                "interrompida; nada foi alterado. Tente de novo.",
+        };
+
     internal const string Repo = "GabOliSilva/ResetExplode";
     internal const string LatestReleaseUrl =
         "https://api.github.com/repos/GabOliSilva/ResetExplode/releases/latest";
