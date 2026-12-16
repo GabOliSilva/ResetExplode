@@ -107,7 +107,7 @@ public partial class MainWindow
         try
         {
             // Os sensores consultam o driver do disco: pausa durante o teste para não atrapalhar a medição.
-            _gpuBenchActive = true;
+            BeginSensorPause();
             var r = await Task.Run(() => DiskBench.Run(root, fileMb, (phase, f) => progress = (phase, f), ct), ct);
             ct.ThrowIfCancellationRequested();
 
@@ -129,7 +129,7 @@ public partial class MainWindow
         }
         finally
         {
-            _gpuBenchActive = false;
+            EndSensorPause();
             timer.Stop();
             DiskProgress.Value = AccessibleProgress.Percent(0);
             SetEnabledKeepingFocus(DiskDrivePanel, true); SetEnabledKeepingFocus(DiskSizePanel, true);
