@@ -22,6 +22,23 @@ internal static class ClockIntegrity
     internal static bool IsClockChange(WindowsEventSample e) =>
         e.Provider == "Microsoft-Windows-Kernel-General" && e.Id == 1;
 
+    /// <summary>
+    /// Delta (novo − antigo) das propriedades do Kernel-General 1.
+    /// No esquema do evento a ordem é NewTime, OldTime (depois Reason,
+    /// processo etc.): a primeira data é a NOVA. Inverter o sinal
+    /// transformava a sincronização normal ao despertar (salto para
+    /// frente) em salto para trás inexplicado, e escondia o salto
+    /// para trás de verdade. Sem duas datas legíveis, sem delta.
+    /// </summary>
+    internal static double? DeltaFromEventProperties(
+        IEnumerable<object?> propertyValues)
+    {
+        var dates = propertyValues.OfType<DateTime>().Take(2).ToList();
+        return dates.Count == 2
+            ? (dates[0] - dates[1]).TotalSeconds
+            : null;
+    }
+
     internal static ClockIntegrityResult Analyze(
         IReadOnlyList<WindowsEventSample> events, DateTimeOffset now)
     {
