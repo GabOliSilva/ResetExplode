@@ -768,4 +768,21 @@ public sealed class QualityGuardTests
         Assert.DoesNotContain(
             "Directory.GetFiles(Arduino15", texto);
     }
+
+    [Fact]
+    public void CopiasCorrompidas_LimpezaComTeto()
+    {
+        // PruneCorruptedCopies materializava e ordenava todas as
+        // cópias .corrompido-* da pasta do programa (gravável pelo
+        // usuário) sem teto: arquivos plantados prenderiam a
+        // abertura. Truncando, não apaga nenhuma (sem enxergar
+        // todas não dá para saber as mais recentes).
+        string texto = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "HistoryStore.cs"));
+        Assert.Contains("MaxCorruptedScan = 1_000", texto);
+        Assert.Contains(
+            "Directory.EnumerateFiles(folder, prefix", texto);
+        Assert.DoesNotContain(
+            "Directory.GetFiles(folder, prefix", texto);
+    }
 }
