@@ -80,19 +80,26 @@ internal static class HistoryPresentation
     {
         CultureInfo c = culture ?? CultureInfo.CurrentCulture;
         return comparisons
-            .Where(x => double.IsFinite(x.Current) && double.IsFinite(x.MedianPrevious)
-                        && double.IsFinite(x.DeltaPercent))
+            .Where(x => double.IsFinite(x.Current) && double.IsFinite(x.MedianPrevious))
             .Select(x =>
         {
-            string verdict = Math.Abs(Math.Round(x.DeltaPercent, 1, MidpointRounding.AwayFromZero)) < 1
-                ? "praticamente igual"
-                : (x.DeltaPercent > 0) != x.LowerIsBetter ? "melhorou" : "piorou";
+            // Sem base percentual (mediana zero), o veredito sai dos
+            // valores: 0 -> 50 em perda é "piorou", nunca "igual".
+            string verdict = x.DeltaPercentOrNull is { } delta
+                ? Math.Abs(Math.Round(delta, 1, MidpointRounding.AwayFromZero)) < 1
+                    ? "praticamente igual"
+                    : (delta > 0) != x.LowerIsBetter ? "melhorou" : "piorou"
+                : x.Current == x.MedianPrevious ? "praticamente igual"
+                : (x.Current > x.MedianPrevious) != x.LowerIsBetter
+                    ? "melhorou" : "piorou";
             string detail =
                 $"{x.Key} · atual {x.Current.ToString("N1", c)} em " +
                 $"{x.TimestampUtc.ToLocalTime():dd/MM/yyyy} · mediana anterior " +
                 $"{x.MedianPrevious.ToString("N1", c)} ({PluralText.Count(x.PreviousSamples, "amostra", "amostras")}, " +
-                $"última em {x.PreviousTimestampUtc.ToLocalTime():dd/MM/yyyy}) · " +
-                $"{FiniteText.SignedDelta(x.DeltaPercent, 1, "N1", c)}%";
+                $"última em {x.PreviousTimestampUtc.ToLocalTime():dd/MM/yyyy})" +
+                (x.DeltaPercentOrNull is { } d
+                    ? $" · {FiniteText.SignedDelta(d, 1, "N1", c)}%"
+                    : " · sem base percentual (mediana zero)");
             return new ComparisonRow(
                 string.IsNullOrWhiteSpace(x.Title) ? x.Key : x.Title,
                 detail,
