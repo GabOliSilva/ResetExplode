@@ -1147,4 +1147,18 @@ public sealed class QualityGuardTests
             GuardasContencaoTests.RaizPublica(), "App.xaml.cs"));
         Assert.Contains("GameLauncher.StartRecovery()", app);
     }
+
+    [Fact]
+    public void BackupSerial_ManifestoDeIntegridade()
+    {
+        // Restaurar aceitava nome/estrutura sem conferir conteúdo:
+        // manifesto gravado no backup, conferido ao listar e de novo
+        // na hora de instalar.
+        string texto = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MakerDrivers.cs"));
+        Assert.Contains("WriteBackupManifest(dir)", texto);
+        Assert.Contains("VerifyBackupManifest(folder)", texto);
+        Assert.Contains(
+            "VerifyBackupManifest(BackupFolderOf(BackupFolder, path))", texto);
+    }
 }
