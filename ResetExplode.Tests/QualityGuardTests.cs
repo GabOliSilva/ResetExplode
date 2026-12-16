@@ -625,4 +625,19 @@ public sealed class QualityGuardTests
         Assert.DoesNotContain(
             "BackupFolder, \"*.inf\", SearchOption.AllDirectories", texto);
     }
+    [Fact]
+    public void StagingArduino_MedicaoSemJuncaoComTeto()
+    {
+        // A medição da staging somava AllDirectories seguindo junção
+        // interna, sem teto, e a exclusão recursiva não sabia do link:
+        // bytes de fora contados como liberados e limpeza podendo
+        // atravessar o link. Agora mede sem seguir, com teto, e recusa
+        // apagar com link interno ou árvore não conferida inteira.
+        string texto = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MakerDrivers.cs"));
+        Assert.Contains("MaxStagingScan = 100_000", texto);
+        Assert.Contains("MeasureStagingTree(staging, MaxStagingScan)", texto);
+        Assert.DoesNotContain(
+            "EnumerateFiles(\"*\", SearchOption.AllDirectories)", texto);
+    }
 }
