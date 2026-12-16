@@ -13,6 +13,16 @@ public static class BottleneckRules
     /// <summary>VRAM a partir daqui (%) é tratada como cheia.</summary>
     public const double VramFullPct = 97;
 
+    /// <summary>Percentual de VRAM só com leitura plausível: usado
+    /// negativo ou acima do total é sensor divergente, não "VRAM
+    /// cheia" — sem isto o gargalo classificava limitador por um
+    /// percentual acima de 100% (mesma regra do RamLoadPct).</summary>
+    public static double? VramPercent(double used, double total) =>
+        double.IsFinite(used) && double.IsFinite(total)
+        && total > 0 && used >= 0 && used <= total
+            ? 100.0 * used / total
+            : null;
+
     /// <summary>Temperatura da CPU a partir daqui (°C) é tratada como limite térmico.</summary>
     public const float CpuThermalTempC = 95;
 
