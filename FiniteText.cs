@@ -25,6 +25,23 @@ internal static class FiniteText
     internal static string Score(double? value, string format, CultureInfo culture) =>
         IsScore(value) ? value!.Value.ToString(format, culture) : "—";
 
+    /// <summary>
+    /// Variação com sinal ("+3,5", "-2,0") sem sinal em zero
+    /// arredondado: variação de -0,04% exibida com uma casa virava
+    /// "-0,0%" (e +0,04% virava "+0,0%"), sugerindo movimento onde a
+    /// própria exibição diz zero. Arredondando para zero nas casas
+    /// exibidas, o sinal some; fora isso, formato e sinal são os de
+    /// sempre. Valor não finito vira "—".
+    /// </summary>
+    internal static string SignedDelta(double value, int decimals,
+        string format, CultureInfo culture)
+    {
+        if (!double.IsFinite(value)) return "—";
+        if (Math.Round(value, decimals, MidpointRounding.AwayFromZero) == 0)
+            return 0.0.ToString(format, culture);
+        return (value > 0 ? "+" : "") + value.ToString(format, culture);
+    }
+
     /// <summary>Progresso saneado 0–1 (não finito vira 0).</summary>
     internal static double Progress(double progress) =>
         double.IsFinite(progress) ? Math.Clamp(progress, 0, 1) : 0;
