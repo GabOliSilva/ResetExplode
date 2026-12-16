@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -89,5 +89,23 @@ public sealed class CorsairSdkTests
         Assert.Equal(1, CorsairSdk.PackColors(new uint[] { 1, 2 },
                                               new (byte, byte, byte)[] { (9, 9, 9), (9, 9, 9) },
                                               new byte[8])); // limitado ao destino
+    }
+
+    [Fact]
+    public void Fonte_DelegateDeEstadoUnicoECallbackContido()
+    {
+        // O SDK guarda o ponteiro nativo do delegate: recriar a cada
+        // Connect soltaria o anterior para o GC com o SDK ainda
+        // chamando por ele. Uma atribuição só (no construtor), e o
+        // callback contém exceção antes da fronteira nativa.
+        string sdk = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "CorsairSdk.cs"));
+        Assert.Equal(1, sdk.Split("_cb =").Length - 1);
+        Assert.Contains("private readonly StateCb _cb;", sdk);
+        Assert.Contains("public CorsairSdk() => _cb = OnState;", sdk);
+        int onState = sdk.IndexOf("private void OnState", StringComparison.Ordinal);
+        int connect = sdk.IndexOf("public int Connect()", StringComparison.Ordinal);
+        Assert.True(onState >= 0 && connect > onState);
+        Assert.Contains("catch (Exception ex)", sdk[onState..connect]);
     }
 }
