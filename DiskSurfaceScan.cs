@@ -84,6 +84,34 @@ public static class DiskSurfaceScan
         else if (bad.Count < 500) bad.Add((pos, length));
     }
 
+    /// <summary>
+    /// Varredura fina de um bloco com erro, setor a setor, com
+    /// cancelamento conferido a cada setor. Leitor devolve falso (ou
+    /// lança IOException) no setor defeituoso.
+    /// </summary>
+    internal static (long Scanned, long BadSectors, List<long> BadOffsets, bool Cancelled)
+        ScanSectors(int want, Func<int, bool> readSector, CancellationToken ct)
+    {
+        long scanned = 0, badSectors = 0;
+        var badOffsets = new List<long>();
+        for (int s = 0; s < want; s += Sector)
+        {
+            if (ct.IsCancellationRequested)
+                return (scanned, badSectors, badOffsets, true);
+            try
+            {
+                if (!readSector(s)) throw new IOException("Leitura curta do setor.");
+                scanned += Sector;
+            }
+            catch (IOException)
+            {
+                badSectors++;
+                badOffsets.Add(s);
+            }
+        }
+        return (scanned, badSectors, badOffsets, false);
+    }
+
     /// <summary>Unidades fixas e removíveis prontas para a verificação.</summary>
     public static List<(string Root, string Text)> Drives() => DiskBench.Drives();
 
@@ -123,22 +151,21 @@ public static class DiskSurfaceScan
                     }
                     catch (IOException)
                     {
-                        // bloco com erro: lê setor a setor para achar exatamente onde está o defeito
-                        for (int s = 0; s < want; s += Sector)
-                        {
-                            try
-                            {
-                                if (ReadFully(h, buf.Slice(0, Sector), off + s) < Sector)
-                                    throw new IOException("Leitura curta do setor.");
-                                scanned += Sector;
-                            }
-                            catch (IOException)
-                            {
-                                badSectors++;
-                                AddBadRange(bad, off + s, Sector);
-                            }
-                        }
+                        // Bloco com erro: lê setor a setor para achar
+                        // onde está o defeito. Cancelar vale também
+                        // aqui: num disco falhando cada leitura pode
+                        // demorar, e 1.024 setores sem checar prendiam
+                        // o PARAR justamente no pior caso.
+                        var fine = ScanSectors(want,
+                            s => ReadFully(h, buf.Slice(0, Sector), off + s) >= Sector,
+                            ct);
+                        scanned += fine.Scanned;
+                        badSectors += fine.BadSectors;
+                        foreach (long badAt in fine.BadOffsets)
+                            AddBadRange(bad, off + badAt, Sector);
+                        if (fine.Cancelled) cancelled = true;
                     }
+                    if (cancelled) break;
                     if (IsSlow(sw.Elapsed.TotalMilliseconds)) slow++;
                     double done = ProgressFraction(scanned, total, full);
                     double mbs = MegabytesPerSecond(scanned, clock.Elapsed.TotalSeconds);
