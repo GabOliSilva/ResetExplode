@@ -1,7 +1,7 @@
 ﻿# Recomeço — fundação profissional
 
-> **Estado atual (2026-12-16):** entregas até o PR #749 integradas com CI
-> verde (build-test + smoke-publish), versão 0.17.67; sem release
+> **Estado atual (2026-12-16):** entregas até o PR #755 integradas com CI
+> verde (build-test + smoke-publish), versão 0.17.68; sem release
 > publicada (decisão de Gabriel: ele decide a primeira publicação
 > manual; drivers embutidos mantidos por ora com manifesto/hashes/
 > SBOM/avisos e declaração honesta de risco, .NET 8 mantido até depois
@@ -9,6 +9,11 @@
 > Linear com escrita). Validação real no PC: v0.17.4 aprovada (RX 570
 > Polaris 20/GCN 4/8 GB GDDR5 ASUS, rodinha GAB-6 resolvida, DDU
 > guiado, relatório/histórico/CSV limpos).
+> PRs #751–#755: veredito pelo valor exibido (rede/notebook/jogos/
+> experimento/histórico), histórico sem divergência memória/disco,
+> PARAR entre pacotes seriais e na varredura fina de disco, launcher
+> no executável exato sem aprender processo fraco e iluminação sem
+> reconectar após fechar a janela.
 > PRs #738 e #740 (pedido de Gabriel): seção USB e USB-C na página
 > Meu notebook — geração pelo nome declarado da controladora,
 > USB-C só com evidência UCSI/controladora Type-C, hubs e
