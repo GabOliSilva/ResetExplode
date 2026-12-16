@@ -68,7 +68,7 @@ public partial class MainWindow
         if (dlg.ShowDialog(this) != true) return;
         try
         {
-            File.WriteAllText(dlg.FileName, json);
+            AtomicFile.WriteText(dlg.FileName, json);
             HistorySummary.Text = "Histórico exportado para o arquivo escolhido.";
             AnnounceTerminal(HistorySummary.Text);
         }
@@ -200,7 +200,7 @@ public partial class MainWindow
         if (dlg.ShowDialog(this) != true) return;
         try
         {
-            File.WriteAllText(dlg.FileName, SettingsTransfer.Export(_settings));
+            AtomicFile.WriteText(dlg.FileName, SettingsTransfer.Export(_settings));
             HistorySummary.Text =
                 "Preferências exportadas sem chave da API, backups, caminhos ou comandos.";
             AnnounceTerminal(HistorySummary.Text);
@@ -498,7 +498,7 @@ public partial class MainWindow
             string name = SentinelRules.RotatedFileName(DateTimeOffset.Now);
             string csvPath = Path.Combine(AppSettings.Folder, name);
             AppSettings.EnsureNotLinkFile(csvPath);
-            File.WriteAllText(csvPath, _session.ToCsv());
+            AtomicFile.WriteText(csvPath, _session.ToCsv());
             var pruneList = SentinelRules.FilesToPruneCapped(
                 Directory.EnumerateFiles(AppSettings.Folder)
                     .Select(Path.GetFileName).OfType<string>(),
@@ -538,7 +538,7 @@ public partial class MainWindow
         if (dlg.ShowDialog(this) != true) return;
         try
         {
-            File.WriteAllText(dlg.FileName, _session.ToCsv());
+            AtomicFile.WriteText(dlg.FileName, _session.ToCsv());
             SessionStatus.Text = "Sessão exportada para o arquivo escolhido.";
             AnnounceTerminal(SessionStatus.Text);
         }
