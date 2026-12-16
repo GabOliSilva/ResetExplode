@@ -434,4 +434,5 @@ public sealed class MakerDriversTests
         Assert.Equal("01/01/2024",
             MakerDrivers.LatestInfDate(new[] { "sem data", "01/01/2024" }));
     }
+
 }
