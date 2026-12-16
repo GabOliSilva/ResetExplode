@@ -50,6 +50,12 @@ public static class UsbCleaner
         ["2E8A"] = "Raspberry Pi Pico", ["067B"] = "Prolific PL2303", ["0483"] = "STMicro", ["1366"] = "SEGGER",
     };
 
+    /// <summary>Teto de dispositivos examinados na enumeração
+    /// SetupAPI (PC com dezenas de milhares de fantasmas é justamente
+    /// o público da limpeza; sem teto a varredura não tinha fim
+    /// prático). Truncar é dito no log, nunca silencioso.</summary>
+    internal const int MaxDeviceScan = 100_000;
+
     public static List<UsbDevice> List()
     {
         var list = new List<UsbDevice>();
@@ -60,6 +66,12 @@ public static class UsbCleaner
             var data = new SP_DEVINFO_DATA { cbSize = (uint)Marshal.SizeOf<SP_DEVINFO_DATA>() };
             for (uint i = 0; SetupDiEnumDeviceInfo(set, i, ref data); i++)
             {
+                if (i >= MaxDeviceScan)
+                {
+                    AppLog.WarnOnce("usb",
+                        $"Dispositivos registrados demais: só os primeiros {MaxDeviceScan} foram examinados.");
+                    break;
+                }
                 string cls = RegString(set, ref data, SPDRP_CLASS) ?? "";
                 string id = InstanceId(set, ref data);
                 var vid = System.Text.RegularExpressions.Regex.Match(id, @"VID_([0-9A-F]{4})", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
@@ -94,6 +106,7 @@ public static class UsbCleaner
     public static (int Removed, List<string> Failed) Remove(IEnumerable<string> instanceIds)
     {
         var wanted = new HashSet<string>(instanceIds, StringComparer.OrdinalIgnoreCase);
+        var found = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         int removed = 0;
         var failed = new List<string>();
         IntPtr set = SetupDiGetClassDevsW(IntPtr.Zero, null, IntPtr.Zero, DIGCF_ALLCLASSES);
@@ -103,14 +116,26 @@ public static class UsbCleaner
             var data = new SP_DEVINFO_DATA { cbSize = (uint)Marshal.SizeOf<SP_DEVINFO_DATA>() };
             for (uint i = 0; SetupDiEnumDeviceInfo(set, i, ref data); i++)
             {
+                if (i >= MaxDeviceScan)
+                {
+                    AppLog.WarnOnce("usb",
+                        $"Dispositivos registrados demais: remoção examinou só os primeiros {MaxDeviceScan}.");
+                    break;
+                }
                 string id = InstanceId(set, ref data);
                 if (!wanted.Contains(id)) continue;
+                found.Add(id);
                 if (CM_Get_DevNode_Status(out _, out _, data.DevInst, 0) == 0) { failed.Add($"{id} (está conectado)"); continue; }
                 if (SetupDiCallClassInstaller(DIF_REMOVE, set, ref data)) removed++;
                 else failed.Add($"{id} ({new Win32Exception(Marshal.GetLastWin32Error()).Message})");
             }
         }
         finally { SetupDiDestroyDeviceInfoList(set); }
+        // Não encontrado (inclusive por truncamento no teto) é dito,
+        // nunca remoção silenciosamente incompleta.
+        foreach (string id in wanted)
+            if (!found.Contains(id))
+                failed.Add($"{id} (não encontrado no registro)");
         return (removed, failed);
     }
 
