@@ -1,7 +1,7 @@
 # Recomeço — fundação profissional
 
-> **Estado atual (2026-12-16):** entregas até o PR #689 integradas com CI
-> verde (build-test + smoke-publish), versão 0.17.54; sem release
+> **Estado atual (2026-12-16):** entregas até o PR #695 integradas com CI
+> verde (build-test + smoke-publish), versão 0.17.55; sem release
 > publicada (decisão de Gabriel: ele decide a primeira publicação
 > manual; drivers embutidos mantidos por ora com manifesto/hashes/
 > SBOM/avisos e declaração honesta de risco, .NET 8 mantido até depois
@@ -25,9 +25,15 @@
 > discos gêmeos não herdam sensores um do outro; nota da cena de jogo
 > comparável só na mesma resolução; gargalo e CpuLoad só com leitura
 > fresca; rede sem medição (DNS/download/carga/upload) não sai
-> ESTÁVEL. Candidatos mapeados e NÃO feitos: falha de leitura como
-> ausência (Maker/Energia), mediana "0,0 h" do experimento sem base,
-> foco perdido na Inicialização, plural "(s)" restante, diário de
+> ESTÁVEL.
+> PRs #691–#695: experimento sem base não inventa mediana de 0,0 h;
+> perda 0% e jitter 0 contam na comparação do histórico (zero
+> legítimo); plural certo sem "(s)" nas apresentações; upload conta
+> bytes enviados, não só POST completo (link lento não submede);
+> foco do teclado volta à lista de inicialização após
+> ativar/desativar/remover. Candidatos mapeados e NÃO feitos: falha de leitura como
+> ausência (Maker/Energia), plural "(s)" nos textos de diagnóstico
+> de desligamento, diário de
 > restauração do jogo apagado com auxiliar aberto, Process do jogo
 > no cancelamento, COM do Windows Update sem liberação, geração
 > USB/unidades, upload submedido em link lento, zero legítimo
@@ -283,9 +289,11 @@
 > de frames ETW, ex.Message cru na UI, classe de dispositivo em
 > inglês, estados vazios, pluralização, watchdog geração×CAS,
 > Razer sem geração, delegate Corsair único.
-> Pendências de Gabriel (não bloqueiam): revalidar a v0.17.54 no PC
+> Pendências de Gabriel (não bloqueiam): revalidar a v0.17.55 no PC
 > em lote com o script completo baixar-e-abrir-reset-explode.ps1
-> (conferir v0.17.54 na lateral, leituras normais; página de discos
+> (conferir v0.17.55 na lateral, leituras normais; página de
+> inicialização alternando um programa pelo teclado e conferindo o
+> foco; teste de rede completo; página de discos
 > normal; rodar a cena de jogo na resolução de sempre e conferir o
 > histórico; teste de rede completo conferindo o veredito; gargalo
 > com jogo normal; buscar um jogo que não existe e conferir a explicação; filtrar o histórico numa categoria vazia; abrir a página de drivers e conferir classes em português; abrir discos e sistema/RAM normais, sem "0 B"/"0 MHz"/"0x0"; overlay com jogo normal, sem "0 °C"/"0 MHz" quando faltar leitura; histórico normal; com um benchmark
