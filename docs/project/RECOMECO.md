@@ -1,7 +1,7 @@
 ﻿# Recomeço — fundação profissional
 
-> **Estado atual (2026-12-15):** entregas até o PR #565 integradas com CI
-> verde (build-test + smoke-publish), versão 0.17.25; sem release
+> **Estado atual (2026-12-15):** entregas até o PR #567 integradas com CI
+> verde (build-test + smoke-publish), versão 0.17.26; sem release
 > publicada (decisão de Gabriel: ele decide a primeira publicação
 > manual; drivers embutidos mantidos por ora com manifesto/hashes/
 > SBOM/avisos e declaração honesta de risco, .NET 8 mantido até depois
@@ -114,9 +114,14 @@
 > (10.000 executáveis examinados) e sem seguir junção/link — pasta
 > de instalação enorme ou junção para a pasta-mãe enumerava sem
 > limite e materializava todos os .exe antes de escolher.
-> Pendências de Gabriel (não bloqueiam): revalidar a v0.17.25 no PC
+> PR #567: backups de drivers seriais do Maker com varredura com
+> teto (10.000 .inf, profundidade 3) e sem seguir junção/link, e
+> conferência do backup exportado sem junção — pasta de backups
+> gravável com árvore plantada ou junção para a pasta-mãe prendia
+> a página Maker/restauração.
+> Pendências de Gabriel (não bloqueiam): revalidar a v0.17.26 no PC
 > em lote com o script completo baixar-e-abrir-reset-explode.ps1
-> (conferir v0.17.25 na lateral e leituras normais; nada visual
+> (conferir v0.17.26 na lateral e leituras normais; nada visual
 > mudou e a atualização automática segue dormente; sem carga pesada
 > enquanto backup/chave do BitLocker não confirmados). Publicação,
 > renomear
