@@ -241,13 +241,21 @@ public partial class MainWindow
         var cts = _drvCts = new CancellationTokenSource();
         try
         {
-            string r = await DriverManager.InstallWindowsUpdateAsync(_drvWu,
+            DriverManager.WuInstallResult r = await DriverManager.InstallWindowsUpdateAsync(_drvWu,
                 (t, f) => Dispatcher.BeginInvoke(new Action(() => DrvSet(t, f))), cts.Token);
-            DrvSet(r, 1);
-            DriverManager.ReleaseWuDrivers(_drvWu); // instalados: COM liberado
-            _drvWu = new();
-            DrvWuList.Text = r;
-            AnnounceTerminal(r);
+            // Só sucesso total descarta a lista: com erros/falha ela
+            // fica para tentar de novo sem buscar tudo outra vez.
+            string text = r.FullySucceeded
+                ? r.Text
+                : r.Text + " A lista foi mantida: você pode tentar instalar de novo.";
+            DrvSet(text, r.FullySucceeded ? 1 : 0);
+            if (r.FullySucceeded)
+            {
+                DriverManager.ReleaseWuDrivers(_drvWu); // instalados: COM liberado
+                _drvWu = new();
+                DrvWuList.Text = text;
+            }
+            AnnounceTerminal(text);
         }
         catch (OperationCanceledException)
         {
