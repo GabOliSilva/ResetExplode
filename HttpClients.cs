@@ -40,16 +40,25 @@ internal static class HttpClients
     /// Content-Length: resposta gigante/hostil é recusada sem alocar tudo.
     /// </summary>
     internal static async Task<string> ReadStringCappedAsync(
-        HttpContent content, int maxBytes, CancellationToken ct = default)
+        HttpContent content, int maxBytes, CancellationToken ct = default,
+        TimeSpan? timeout = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
         if (content.Headers.ContentLength is long declared && declared > maxBytes)
             throw new InvalidOperationException("A resposta do serviço é grande demais.");
-        await using Stream stream = await content.ReadAsStreamAsync(ct);
+        // Com ResponseHeadersRead o Timeout do HttpClient cobre só os
+        // cabeçalhos: corpo gotejando prenderia a operação sem prazo
+        // (botão/flag preso). Prazo total próprio quando informado.
+        using var deadline = timeout is { } limit && limit > TimeSpan.Zero
+            && limit != Timeout.InfiniteTimeSpan
+            ? CancellationTokenSource.CreateLinkedTokenSource(ct) : null;
+        deadline?.CancelAfter(timeout!.Value);
+        CancellationToken token = deadline?.Token ?? ct;
+        await using Stream stream = await content.ReadAsStreamAsync(token);
         using var buffer = new MemoryStream(Math.Min(maxBytes, 64 * 1024));
         var chunk = new byte[81920];
         int read;
-        while ((read = await stream.ReadAsync(chunk, ct)) > 0)
+        while ((read = await stream.ReadAsync(chunk, token)) > 0)
         {
             if (buffer.Length + read > maxBytes)
                 throw new InvalidOperationException("A resposta do serviço é grande demais.");
@@ -68,10 +77,15 @@ internal static class HttpClients
     internal static async Task<string> GetStringCappedAsync(
         HttpClient client, string url, int maxBytes, CancellationToken ct = default)
     {
+        // Prazo total cabeçalhos+corpo pelo Timeout do cliente.
+        using var deadline = client.Timeout != Timeout.InfiniteTimeSpan
+            ? CancellationTokenSource.CreateLinkedTokenSource(ct) : null;
+        deadline?.CancelAfter(client.Timeout);
+        CancellationToken token = deadline?.Token ?? ct;
         using HttpResponseMessage resp = await client.GetAsync(
-            url, HttpCompletionOption.ResponseHeadersRead, ct);
+            url, HttpCompletionOption.ResponseHeadersRead, token);
         resp.EnsureSuccessStatusCode();
-        return await ReadStringCappedAsync(resp.Content, maxBytes, ct);
+        return await ReadStringCappedAsync(resp.Content, maxBytes, token);
     }
 
     private static HttpClient WithHeaders(
