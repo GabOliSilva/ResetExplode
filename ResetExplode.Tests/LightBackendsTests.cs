@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -266,6 +266,36 @@ public sealed class LightBackendsTests
         comCostura.RegisterDevice("0:Teste", 0);
         Assert.Equal(0, comCostura.Send(Dev(comCostura, "0:Teste"),
             ReadOnlySpan<(byte, byte, byte)>.Empty));
+    }
+
+    [Fact]
+    public void OpenRgb_ShutdownLimpaRegistroEDesconhecidoNaoLanca()
+    {
+        var backend = new OpenRgbBackend((dev, type, payload) => { });
+        backend.RegisterDevice("0:Teste", 0, activeMode: 0,
+            modeBytes: new byte[] { 9 });
+        var d = Dev(backend, "0:Teste");
+        Assert.Equal(0, backend.Send(d, new (byte, byte, byte)[] { (1, 0, 0) }));
+        backend.Shutdown();
+        // Id da sessão anterior não envia nem libera depois do shutdown.
+        Assert.Equal(1, backend.Send(d, new (byte, byte, byte)[] { (1, 0, 0) }));
+        Assert.Equal(1, backend.Acquire(d, exclusive: false));
+        backend.Release(d); // sem lançar
+        backend.Shutdown(); // idempotente
+    }
+
+    [Fact]
+    public void OpenRgb_RegistroEnvioEshutdownConcorrentesSemExcecao()
+    {
+        var backend = new OpenRgbBackend((dev, type, payload) => { });
+        var d = Dev(backend, "0:Teste");
+        Parallel.For(0, 200, i =>
+        {
+            backend.RegisterDevice("0:Teste", 0);
+            backend.Send(d, new (byte, byte, byte)[] { (1, 0, 0) });
+            backend.Acquire(d, exclusive: false);
+            if (i % 10 == 0) backend.Shutdown();
+        });
     }
 
     private static LightDevice CorsairDev(CorsairBackend b) =>
