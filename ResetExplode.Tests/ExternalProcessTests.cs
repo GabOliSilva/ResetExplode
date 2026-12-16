@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 using System.Runtime.InteropServices;
 using Xunit;
 
@@ -37,6 +37,18 @@ public sealed class ExternalProcessTests
             "-NoProfile -NonInteractive -Command \"Start-Sleep -Seconds 30\"",
             TimeSpan.FromMilliseconds(300));
         Assert.True(result.TimedOut);
+        // Morte da árvore confirmada: só assim "encerrado" é verdade.
+        Assert.True(result.KillConfirmed);
+    }
+
+    [Fact]
+    public void TimeoutText_SoAfirmaEncerradoComProva()
+    {
+        Assert.Equal("O winget demorou demais e foi encerrado.",
+            ExternalProcess.TimeoutText("O winget", killConfirmed: true));
+        string semProva = ExternalProcess.TimeoutText("O winget", killConfirmed: false);
+        Assert.Contains("não foi confirmado", semProva);
+        Assert.DoesNotContain("foi encerrado.", semProva);
     }
 
     [Theory]
