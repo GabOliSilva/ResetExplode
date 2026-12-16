@@ -338,6 +338,28 @@ public sealed class HistoryComparisonTests
             Bench("rede:downloadmbps", 0, 0, "Rede", "rede"),
         }, Now);
         Assert.Equal(50, Assert.Single(download).Current);
+        // Piora a partir de zero (0% -> 50%) aparece na comparação,
+        // sem percentual inventado: DeltaPercentOrNull é nulo e a
+        // tela diz "piorou" sem "0%".
+        var piora = HistoryComparison.CompareAll(new[]
+        {
+            Bench("rede:perdainternetpct", 0, 6, "Rede", "rede"),
+            Bench("rede:perdainternetpct", 0, 4, "Rede", "rede"),
+            Bench("rede:perdainternetpct", 50, 0, "Rede", "rede"),
+        }, Now);
+        MetricComparison pioraRow = Assert.Single(piora);
+        Assert.Equal(50, pioraRow.Current);
+        Assert.Null(pioraRow.DeltaPercentOrNull);
+        var pioraTela = Assert.Single(HistoryPresentation.ComparisonRows(piora));
+        Assert.Contains("piorou", pioraTela.Direction);
+        Assert.Contains("sem base percentual", pioraTela.Detail);
+        Assert.DoesNotContain("0%", pioraTela.Detail);
+        // Zero contra zero continua fora: nada mudou.
+        Assert.Empty(HistoryComparison.CompareAll(new[]
+        {
+            Bench("rede:perdainternetpct", 0, 6, "Rede", "rede"),
+            Bench("rede:perdainternetpct", 0, 0, "Rede", "rede"),
+        }, Now));
         // Negativo nunca é medição, nem em perda.
         Assert.Empty(HistoryComparison.LatestByKey(new[]
         {
