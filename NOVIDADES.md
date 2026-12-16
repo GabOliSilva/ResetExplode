@@ -1,9 +1,17 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.68** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.69** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
 
 **Correções de leitura e comportamento**
+- Diagnóstico de desligamentos: o salto de relógio ao despertar do
+  sono não é mais acusado como salto para trás (sinal corrigido);
+  durações não voltam a zero na hora cheia nem ficam negativas com
+  ajuste de relógio; veredito pelo número exibido também no RT, no
+  gargalo e nas fronteiras de tempo/desgaste de bateria.
+- Serviços locais/remotos gotejando resposta não prendem mais a
+  operação sem prazo (HTTP, OpenRGB); varreduras Maker/USB com teto
+  e fora da janela, sem engasgar a interface.
 - Veredito pelo número exibido também em rede, Meu notebook, cartão
   de jogo, experimento de energia e comparação de histórico: nada de
   "Latência alta (80 ms)" nem selo FRACO com 60 FPS na tela.
