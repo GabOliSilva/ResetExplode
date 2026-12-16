@@ -152,6 +152,27 @@ public sealed class DiskHealthTests : IDisposable
             DiskHealth.ModelOrFallback(" Kingston A400 ", 2));
     }
 
+    [Fact]
+    public void Lhm_DiscosGemeosNaoHerdamSensoresUmDoOutro()
+    {
+        // Um disco, um grupo: complemento vale.
+        Assert.True(DiskHealth.LhmMatchUnambiguous("Kingston A400",
+            new[] { "Kingston A400", "Samsung 970" },
+            new[] { "Kingston A400", "Kingston A400", "Samsung 970" }));
+        // Dois discos do mesmo modelo: ambíguo, mesmo com um grupo só.
+        Assert.False(DiskHealth.LhmMatchUnambiguous("Kingston A400",
+            new[] { "Kingston A400", "Kingston A400" },
+            new[] { "Kingston A400" }));
+        Assert.False(DiskHealth.LhmMatchUnambiguous("Kingston A400",
+            new[] { "Kingston A400", "Kingston A400" },
+            new[] { "Kingston A400", "Kingston A400" }));
+        // Sem grupo ou modelo vazio: sem complemento.
+        Assert.False(DiskHealth.LhmMatchUnambiguous("Kingston A400",
+            new[] { "Kingston A400" }, new[] { "Samsung 970" }));
+        Assert.False(DiskHealth.LhmMatchUnambiguous("",
+            new[] { "" }, new[] { "Kingston A400" }));
+    }
+
     [Theory]
     [InlineData(@"\\.\PHYSICALDRIVE0", true, 0)]
     [InlineData(@"\\.\physicaldrive12", true, 12)]
