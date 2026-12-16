@@ -158,6 +158,12 @@ public sealed class BottleneckPresentationTests
                 TimeSpan.FromSeconds(30), TimeSpan.FromMinutes(1), 12, "jogo.exe", inv));
         Assert.Contains("abra o jogo agora", BottleneckPresentation.SessionStatus(
             TimeSpan.Zero, TimeSpan.FromMinutes(1), 0, null, inv));
+        Assert.Contains("Coletando… 65:00 de 90:00",
+            BottleneckPresentation.SessionStatus(
+                TimeSpan.FromMinutes(65), TimeSpan.FromMinutes(90), 1, null, inv));
+        Assert.Contains("Coletando… 0:00 de 1:00",
+            BottleneckPresentation.SessionStatus(
+                TimeSpan.FromMinutes(-59), TimeSpan.FromMinutes(1), 1, null, inv));
         Assert.Equal("Análise concluída às 08:05 (12 amostras).",
             BottleneckPresentation.SessionDoneText(new DateTime(2026, 12, 13, 8, 5, 0), 12, inv));
         Assert.StartsWith("Resultado: ", BottleneckPresentation.ResultTitle(Limiter.Cpu));
