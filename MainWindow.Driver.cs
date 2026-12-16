@@ -211,7 +211,9 @@ public partial class MainWindow
         var cts = _drvCts = new CancellationTokenSource();
         try
         {
-            _drvWu = await DriverManager.SearchWindowsUpdateAsync(cts.Token);
+            var found = await DriverManager.SearchWindowsUpdateAsync(cts.Token);
+            DriverManager.ReleaseWuDrivers(_drvWu); // lista antiga descartada
+            _drvWu = found;
             DrvWuList.Text = DriverPresentation.WuListText(
                 _drvWu.Select(w => (w.Title, w.SizeBytes)),
                 System.Globalization.CultureInfo.CurrentCulture);
@@ -242,6 +244,7 @@ public partial class MainWindow
             string r = await DriverManager.InstallWindowsUpdateAsync(_drvWu,
                 (t, f) => Dispatcher.BeginInvoke(new Action(() => DrvSet(t, f))), cts.Token);
             DrvSet(r, 1);
+            DriverManager.ReleaseWuDrivers(_drvWu); // instalados: COM liberado
             _drvWu = new();
             DrvWuList.Text = r;
             AnnounceTerminal(r);

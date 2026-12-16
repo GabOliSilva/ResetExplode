@@ -1,8 +1,9 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.IO;
 using System.Globalization;
 using System.Management;
 using System.Net.Http;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -606,6 +607,28 @@ public static class DriverManager
     private static dynamic NewCom(string progId)
         => Activator.CreateInstance(Type.GetTypeFromProgID(progId) ?? throw new InvalidOperationException("Serviço do Windows Update indisponível."))!;
 
+    /// <summary>Libera o RCW COM na hora (sessão/buscador/coleções do
+    /// Windows Update não ficam para o GC/finalizador). Objeto que
+    /// não é COM ou já liberado não lança.</summary>
+    internal static void ReleaseCom(object? com)
+    {
+        if (com == null || !Marshal.IsComObject(com)) return;
+        try { Marshal.FinalReleaseComObject(com); }
+        catch (Exception ex)
+        {
+            AppLog.WarnOnce("drivers", "Falha ao liberar objeto COM do Windows Update.", ex);
+        }
+    }
+
+    /// <summary>Libera os objetos COM dos drivers listados quando a
+    /// lista é descartada (nova busca ou instalação concluída).
+    /// Cancelar/falhar mantém a lista para tentar de novo.</summary>
+    public static void ReleaseWuDrivers(IEnumerable<WuDriver>? drivers)
+    {
+        if (drivers == null) return;
+        foreach (WuDriver d in drivers) ReleaseCom(d.Update);
+    }
+
     // As chamadas COM do Windows Update são síncronas e não param no
     // meio: o cancelamento vale entre as etapas (antes de buscar,
     // entre baixar e instalar), que é onde fechar a janela não pode
@@ -614,44 +637,79 @@ public static class DriverManager
     {
         ct.ThrowIfCancellationRequested();
         var list = new List<WuDriver>();
-        dynamic session = NewCom("Microsoft.Update.Session");
-        dynamic searcher = session.CreateUpdateSearcher();
-        dynamic result = searcher.Search("IsInstalled=0 and Type='Driver' and IsHidden=0");
-        ct.ThrowIfCancellationRequested();
-        foreach (dynamic u in result.Updates)
-            list.Add(new WuDriver { Title = (string)u.Title, SizeBytes = (long)Convert.ToInt64(u.MaxDownloadSize, CultureInfo.InvariantCulture), Update = u });
-        return list;
+        dynamic? session = null, searcher = null, result = null, updates = null;
+        try
+        {
+            session = NewCom("Microsoft.Update.Session");
+            searcher = session.CreateUpdateSearcher();
+            result = searcher.Search("IsInstalled=0 and Type='Driver' and IsHidden=0");
+            ct.ThrowIfCancellationRequested();
+            updates = result.Updates;
+            foreach (dynamic u in updates)
+                list.Add(new WuDriver { Title = (string)u.Title, SizeBytes = (long)Convert.ToInt64(u.MaxDownloadSize, CultureInfo.InvariantCulture), Update = u });
+            return list;
+        }
+        catch
+        {
+            // Busca cancelada/falha: os Update já coletados não têm
+            // dono (a lista não chega à tela) e são liberados aqui.
+            ReleaseWuDrivers(list);
+            throw;
+        }
+        finally
+        {
+            // Os Update da lista seguem vivos para instalar; sessão,
+            // buscador, resultado e coleção são liberados já.
+            ReleaseCom(updates);
+            ReleaseCom(result);
+            ReleaseCom(searcher);
+            ReleaseCom(session);
+        }
     }, ct);
 
     public static Task<string> InstallWindowsUpdateAsync(
         List<WuDriver> items, Action<string, double> progress, CancellationToken ct) => Task.Run(() =>
     {
         ct.ThrowIfCancellationRequested();
-        dynamic session = NewCom("Microsoft.Update.Session");
-        dynamic coll = NewCom("Microsoft.Update.UpdateColl");
-        foreach (var d in items)
+        dynamic? session = null, coll = null, dl = null, inst = null, res = null;
+        try
         {
+            session = NewCom("Microsoft.Update.Session");
+            coll = NewCom("Microsoft.Update.UpdateColl");
+            foreach (var d in items)
+            {
+                ct.ThrowIfCancellationRequested();
+                dynamic u = d.Update!;
+                try { u.AcceptEula(); }
+                catch (Exception ex) { AppLog.Warn("drivers", "Falha ao aceitar a licença de um driver do Windows Update.", ex); }
+                coll.Add(u);
+            }
             ct.ThrowIfCancellationRequested();
-            dynamic u = d.Update!;
-            try { u.AcceptEula(); }
-            catch (Exception ex) { AppLog.Warn("drivers", "Falha ao aceitar a licença de um driver do Windows Update.", ex); }
-            coll.Add(u);
+            progress("Baixando drivers do Windows Update…", 0.4);
+            dl = session.CreateUpdateDownloader();
+            dl.Updates = coll;
+            dl.Download();
+            // Ponto principal: cancelar/fechar durante o download não
+            // instala nada depois.
+            ct.ThrowIfCancellationRequested();
+            progress("Instalando drivers do Windows Update…", 0.8);
+            inst = session.CreateUpdateInstaller();
+            inst.Updates = coll;
+            res = inst.Install();
+            int code = (int)res.ResultCode; // 2 = sucesso, 3 = sucesso com erros
+            bool reboot = (bool)res.RebootRequired;
+            return FormatWuResult(code, reboot);
         }
-        ct.ThrowIfCancellationRequested();
-        progress("Baixando drivers do Windows Update…", 0.4);
-        dynamic dl = session.CreateUpdateDownloader();
-        dl.Updates = coll;
-        dl.Download();
-        // Ponto principal: cancelar/fechar durante o download não
-        // instala nada depois.
-        ct.ThrowIfCancellationRequested();
-        progress("Instalando drivers do Windows Update…", 0.8);
-        dynamic inst = session.CreateUpdateInstaller();
-        inst.Updates = coll;
-        dynamic res = inst.Install();
-        int code = (int)res.ResultCode; // 2 = sucesso, 3 = sucesso com erros
-        bool reboot = (bool)res.RebootRequired;
-        return FormatWuResult(code, reboot);
+        finally
+        {
+            // Os Update continuam da lista (cancelar permite tentar
+            // de novo); o resto da conversa COM é liberado já.
+            ReleaseCom(res);
+            ReleaseCom(inst);
+            ReleaseCom(dl);
+            ReleaseCom(coll);
+            ReleaseCom(session);
+        }
     }, ct);
 
     /// <summary>Veredito do backup geral: código de saída manda.
@@ -724,7 +782,7 @@ public static class DriverManager
             AppLog.WarnOnce("drivers",
                 $"Backup geral de drivers com pastas demais: contagem parou no teto de {MaxExportedScan}.");
         if (result.ExitCode is not (0 or 3010) && !result.TimedOut)
-            AppLog.Warn("drivers", $"Backup geral de drivers: pnputil falhou (código {result.ExitCode}) com {folders} pasta(s) exportada(s).");
+            AppLog.Warn("drivers", $"Backup geral de drivers: pnputil falhou (código {result.ExitCode}) com {PluralText.Count(folders, "pasta exportada", "pastas exportadas")}.");
         return FormatBackupResult(result.ExitCode, result.TimedOut, folders, truncated, dir);
     }
 }
