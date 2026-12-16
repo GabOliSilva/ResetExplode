@@ -57,11 +57,13 @@ public sealed class BatteryInfoTests : IDisposable
     [Theory]
     [InlineData(null, DiskVerdict.Unknown, "SEM DADOS")]
     [InlineData(0.0, DiskVerdict.Good, "SAUDÁVEL")]
-    [InlineData(14.9, DiskVerdict.Good, "SAUDÁVEL")]
+    [InlineData(14.4, DiskVerdict.Good, "SAUDÁVEL")]
     [InlineData(15.0, DiskVerdict.Good, "SAUDÁVEL")]
-    [InlineData(29.9, DiskVerdict.Good, "SAUDÁVEL")]
+    [InlineData(29.4, DiskVerdict.Good, "SAUDÁVEL")]
+    [InlineData(29.6, DiskVerdict.Warning, "ATENÇÃO")] // exibe 30%
     [InlineData(30.0, DiskVerdict.Warning, "ATENÇÃO")]
-    [InlineData(49.9, DiskVerdict.Warning, "ATENÇÃO")]
+    [InlineData(49.4, DiskVerdict.Warning, "ATENÇÃO")]
+    [InlineData(49.6, DiskVerdict.Critical, "DESGASTADA")] // exibe 50%
     [InlineData(50.0, DiskVerdict.Critical, "DESGASTADA")]
     [InlineData(90.0, DiskVerdict.Critical, "DESGASTADA")]
     public void ClassifyWear_Limiares(double? wear, DiskVerdict verdict, string label)

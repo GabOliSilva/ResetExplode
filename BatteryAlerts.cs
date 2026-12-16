@@ -50,7 +50,7 @@ internal sealed class BatteryAlertTracker
     {
         double wear = double.IsFinite(wearPercent)
             ? Math.Clamp(wearPercent, 0, 100) : 0;
-        return wear >= 90
+        return Math.Round(wear, MidpointRounding.AwayFromZero) >= 90
             ? $"A bateria perdeu {wear:0}% da capacidade original: quase não segura carga. Vale trocar a bateria."
             : $"A bateria perdeu {wear:0}% da capacidade original: a autonomia é metade do que era. Vale trocar a bateria.";
     }

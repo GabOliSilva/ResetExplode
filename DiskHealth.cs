@@ -321,16 +321,20 @@ public static class DiskHealth
         if (health == 2) crit.Add("O Windows classifica o disco como NÃO saudável.");
         else if (health == 1) warn.Add("O Windows classifica a saúde do disco como \"atenção\".");
 
+        // Limiar pelo valor exibido (inteiro): 94,6% aparece como
+        // 95% e 69,6 °C como 70 °C; o veredito acompanha a tela.
         if (wear is double w)
         {
-            if (w >= 95) crit.Add($"Desgaste de {w:0}%: o SSD está no fim da vida útil. Troque e faça backup.");
-            else if (w >= 80) warn.Add($"Desgaste de {w:0}%: o SSD já gastou boa parte da vida útil. Planeje a troca.");
+            double shownWear = Math.Round(w, MidpointRounding.AwayFromZero);
+            if (shownWear >= 95) crit.Add($"Desgaste de {w:0}%: o SSD está no fim da vida útil. Troque e faça backup.");
+            else if (shownWear >= 80) warn.Add($"Desgaste de {w:0}%: o SSD já gastou boa parte da vida útil. Planeje a troca.");
         }
         if (temp is double t)
         {
             double okMax = isSsd ? 70 : 55, critMax = isSsd ? 85 : 65;
-            if (t >= critMax) crit.Add($"Temperatura de {t:0} °C é muito alta para este disco.");
-            else if (t >= okMax) warn.Add($"Temperatura de {t:0} °C está alta. Melhore a ventilação.");
+            double shownTemp = Math.Round(t, MidpointRounding.AwayFromZero);
+            if (shownTemp >= critMax) crit.Add($"Temperatura de {t:0} °C é muito alta para este disco.");
+            else if (shownTemp >= okMax) warn.Add($"Temperatura de {t:0} °C está alta. Melhore a ventilação.");
         }
         if (readErrUncorrected > 0 || writeErrUncorrected > 0)
             warn.Add($"Erros não corrigidos: {readErrUncorrected ?? 0} de leitura e {writeErrUncorrected ?? 0} de escrita.");

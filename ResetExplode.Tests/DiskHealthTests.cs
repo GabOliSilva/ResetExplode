@@ -54,14 +54,17 @@ public sealed class DiskHealthTests : IDisposable
 
     [Theory]
     [InlineData(79.0, DiskVerdict.Good)]
+    [InlineData(79.6, DiskVerdict.Warning)] // exibe 80%
     [InlineData(80.0, DiskVerdict.Warning)]
     [InlineData(94.0, DiskVerdict.Warning)]
+    [InlineData(94.6, DiskVerdict.Critical)] // exibe 95%
     [InlineData(95.0, DiskVerdict.Critical)]
     public void Classify_DesgasteDoSsd(double wear, DiskVerdict expected) =>
         Assert.Equal(expected, Classify(wear: wear).Verdict);
 
     [Theory]
     [InlineData(true, 69.0, DiskVerdict.Good)]
+    [InlineData(true, 69.6, DiskVerdict.Warning)] // exibe 70 °C
     [InlineData(true, 70.0, DiskVerdict.Warning)]
     [InlineData(true, 85.0, DiskVerdict.Critical)]
     [InlineData(false, 54.0, DiskVerdict.Good)]
