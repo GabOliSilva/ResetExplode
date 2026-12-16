@@ -8,7 +8,7 @@ namespace ResetExplode;
 /// Verificação Authenticode única para todo arquivo baixado ou carregado
 /// que pode virar execução (instalador de driver e DLL do SDK Corsair):
 /// o Windows confere a assinatura (WinVerifyTrust) e o fabricante precisa
-/// aparecer como palavra inteira em CN ou O do certificado. Antes havia
+/// ser o nome legal inteiro em CN ou O do certificado. Antes havia
 /// duas cópias dessa lógica e o certificado lido nunca era descartado.
 /// </summary>
 internal static class AuthenticodeSigner
@@ -43,26 +43,61 @@ internal static class AuthenticodeSigner
     }
 
     /// <summary>
-    /// Assinante esperado só nos campos CN ou O do subject (palavra
-    /// inteira): o nome do fabricante em outro campo (ex.: OU, L) não
-    /// vale como prova.
+    /// Assinante esperado só nos campos CN ou O do subject e como nome
+    /// legal inteiro: o fabricante como palavra solta no meio de outro
+    /// nome ("NVIDIA Fans LLC", "Not NVIDIA Ltd") não prova nada — só
+    /// o nome do fabricante, ele com sufixo societário conhecido ou a
+    /// razão social conhecida dele (ex.: Corsair Memory, Inc.).
     /// </summary>
     internal static bool SignerMatches(string? signer, string publisher)
     {
         if (string.IsNullOrWhiteSpace(signer) ||
             string.IsNullOrWhiteSpace(publisher)) return false;
+        string expected = Normalize(publisher);
         foreach (Match m in Regex.Matches(
                      signer, @"(?:^|,)\s*(?:CN|O)\s*=\s*(""[^""]*""|[^,]*)",
                      RegexOptions.IgnoreCase))
         {
-            string value = m.Groups[1].Value.Trim().Trim('"');
-            if (Regex.IsMatch(value,
-                    @"(?<![A-Za-z])" + Regex.Escape(publisher) + @"(?![A-Za-z])",
-                    RegexOptions.IgnoreCase))
+            string value = Normalize(m.Groups[1].Value);
+            if (value.Equals(expected, StringComparison.OrdinalIgnoreCase))
+                return true;
+            if (value.StartsWith(expected, StringComparison.OrdinalIgnoreCase)
+                && CorporateSuffixes.Contains(
+                    value[expected.Length..].Trim().TrimStart(',').Trim()))
+                return true;
+            if (KnownLegalNames.TryGetValue(expected, out string[]? names)
+                && names.Contains(value, StringComparer.OrdinalIgnoreCase))
                 return true;
         }
         return false;
     }
+
+    // Sufixos societários que podem seguir o nome do fabricante no
+    // CN/O sem mudar quem assina. Qualquer outra palavra depois do
+    // nome é outra empresa.
+    private static readonly HashSet<string> CorporateSuffixes = new(
+        StringComparer.OrdinalIgnoreCase)
+    {
+        "Corporation", "Corp", "Inc", "LLC", "Ltd", "Limited",
+        "Company", "Co", "GmbH", "S.A", "S.A. de C.V",
+    };
+
+    // Razões sociais conhecidas que não são o nome do fabricante mais
+    // sufixo. A forma cortada na vírgula entra porque subject sem
+    // aspas ("CN=Corsair Memory, Inc.") é lido até a vírgula.
+    private static readonly Dictionary<string, string[]> KnownLegalNames =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Corsair"] = new[]
+            {
+                "Corsair Memory", "Corsair Memory, Inc", "Corsair Memory Inc",
+            },
+        };
+
+    /// <summary>Aspas, espaços repetidos e ponto final não mudam o nome.</summary>
+    private static string Normalize(string value) =>
+        Regex.Replace(value.Trim().Trim('"').Trim(), @"\s+", " ")
+            .TrimEnd('.').Trim();
 
     private static string? ReadSigner(string path, Action<Exception>? onError)
     {
