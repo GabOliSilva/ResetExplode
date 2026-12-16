@@ -477,8 +477,8 @@ public static class MakerDrivers
             else lastFailure = LastLine(o);
         }
         return restored == candidates.Count
-            ? $"Drivers restaurados ({restored} pacote(s))."
-            : $"Restaurados {restored} de {candidates.Count} pacote(s). Falha: {lastFailure}";
+            ? $"Drivers restaurados ({PluralText.Count(restored, "pacote", "pacotes")})."
+            : $"Restaurados {restored} de {PluralText.Count(candidates.Count, "pacote", "pacotes")}. Falha: {lastFailure}";
     }
 
     // ------------------------------------------------------------------ drivers oficiais embutidos no .exe
