@@ -143,17 +143,20 @@ internal static class NotebookProfile
         return names.All(IsIntegratedName);
     }
 
+    private static bool Has(string text, string token) =>
+        text.Contains(token, StringComparison.Ordinal);
+
     private static bool IsIntegratedName(string name)
     {
         string n = name.ToUpperInvariant();
-        if (n.Contains("RTX") || n.Contains("GTX") || n.Contains("QUADRO") ||
+        if (Has(n, "RTX") || Has(n, "GTX") || Has(n, "QUADRO") ||
             Regex.IsMatch(n, @"\bRX\s?\d") || Regex.IsMatch(n, @"\bARC\s?A\d") ||
-            n.Contains("RADEON PRO") || n.Contains("GEFORCE"))
+            Has(n, "RADEON PRO") || Has(n, "GEFORCE"))
             return false;
-        return n.Contains("UHD") || n.Contains("IRIS") ||
-               n.Contains("INTEL HD") || n.Contains("RADEON GRAPHICS") ||
-               n.Contains("RADEON VEGA") || n.Contains("VEGA") ||
-               n.Contains("APU");
+        return Has(n, "UHD") || Has(n, "IRIS") ||
+               Has(n, "INTEL HD") || Has(n, "RADEON GRAPHICS") ||
+               Has(n, "RADEON VEGA") || Has(n, "VEGA") ||
+               Has(n, "APU");
     }
 
     /// <summary>Só medição positiva e finita conta como evidência.</summary>
@@ -214,8 +217,8 @@ internal static class NotebookProfile
     private static bool TryNumber(string text, out double value)
     {
         // Resumo gravado na cultura do usuário: "1.234" ou "1,234".
-        string normalized = text.Contains(',')
-            ? text.Replace(".", "").Replace(',', '.')
+        string normalized = text.Contains(',', StringComparison.Ordinal)
+            ? text.Replace(".", "", StringComparison.Ordinal).Replace(',', '.')
             : text;
         return double.TryParse(normalized, NumberStyles.Float,
             CultureInfo.InvariantCulture, out value);
@@ -412,7 +415,7 @@ internal static class NotebookProfile
         IReadOnlyList<StoreSearch> stores = StoreSearches(identity);
         if (stores.Count > 0)
         {
-            sb.AppendLine($"Onde procurar o mesmo modelo ({stores[0].Store}): {stores[0].Url}");
+            sb.AppendLine("Onde procurar o mesmo modelo (" + stores[0].Store + "): " + stores[0].Url);
             sb.AppendLine("Atenção: o mesmo modelo é vendido com configurações " +
                           "diferentes. Confira CPU, RAM e armazenamento do anúncio " +
                           "antes de comprar.");
