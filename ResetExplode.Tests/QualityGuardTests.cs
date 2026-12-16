@@ -1149,6 +1149,42 @@ public sealed class QualityGuardTests
     }
 
     [Fact]
+    public void OverlayEBenchRt_NaoRessuscitamAposFechar()
+    {
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string janela = File.ReadAllText(Path.Combine(raiz, "MainWindow.xaml.cs"));
+        int overlay = janela.IndexOf("private void ChkOverlay_Changed",
+            StringComparison.Ordinal);
+        Assert.True(overlay >= 0);
+        Assert.Contains("if (_closed) return;",
+            janela[overlay..(overlay + 400)]);
+        Assert.Contains("if (overlayWasOn && !_closed)", janela);
+        string rt = File.ReadAllText(Path.Combine(raiz, "MainWindow.Rt.cs"));
+        Assert.Contains("if (overlayWasOn && !_closed)", rt);
+        int suporte = rt.IndexOf("CheckSupport", StringComparison.Ordinal);
+        int guarda = rt.IndexOf("if (_closed) { SetGameBenchRunning(BtnRtBench, false); return; }",
+            StringComparison.Ordinal);
+        int cena = rt.IndexOf("new GpuRtBench", StringComparison.Ordinal);
+        Assert.True(suporte >= 0 && guarda > suporte && cena > guarda,
+            "guarda de fechamento precisa ficar entre a verificação e a cena");
+    }
+
+    [Fact]
+    public void Iluminacao_NaoReconectaAposFecharNemPorCimaDoControle()
+    {
+        string texto = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.Integ.cs"));
+        Assert.Contains("if (_lightBusy || _lightShutdown) return;", texto);
+        // Toda reconexão (Conectar, OpenRGB, SDK) para o controle antes:
+        // reconectar por cima resetava sessão/modo com a tela dizendo
+        // que o controle seguia ativo.
+        int paradas = texto.Split(
+            "if (_lightRunning) await StopLightingAsync(anunciar: false);")
+            .Length - 1;
+        Assert.True(paradas >= 3, $"esperava 3 paradas antes de reconectar, achei {paradas}");
+    }
+
+    [Fact]
     public void BackupSerial_ManifestoDeIntegridade()
     {
         // Restaurar aceitava nome/estrutura sem conferir conteúdo:
