@@ -98,6 +98,20 @@ public sealed class DiskHealthTests : IDisposable
         Assert.Equal(100, DiskHealth.Num(100, 0, 100));
     }
 
+    [Fact]
+    public void IntOrELongOr_CampoDivergenteViraReservaSemLancar()
+    {
+        Assert.Equal(3, DiskHealth.IntOr(3, 5));
+        Assert.Equal(5, DiskHealth.IntOr(null, 5));
+        Assert.Equal(5, DiskHealth.IntOr("lixo", 5));
+        Assert.Equal(5, DiskHealth.IntOr(9_999_999_999L, 5)); // overflow
+        Assert.Equal(-1, DiskHealth.IntOr(-1, 5));
+        Assert.Equal(500_000_000_000L, DiskHealth.LongOr(500_000_000_000L, 0));
+        Assert.Equal(0, DiskHealth.LongOr(null, 0));
+        Assert.Equal(0, DiskHealth.LongOr("lixo", 0));
+        Assert.Equal(0, DiskHealth.LongOr(-10L, 0)); // tamanho negativo não existe
+    }
+
     [Theory]
     [InlineData(0L, "")]
     [InlineData(500L, "500 B")]
