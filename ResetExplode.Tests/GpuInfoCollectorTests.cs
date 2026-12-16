@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Text;
 using Xunit;
 
@@ -79,6 +79,34 @@ public sealed class GpuInfoCollectorTests
         Assert.Equal(28.002, GpuInfoCollector.EffectiveGbps(14001), precision: 3);
         Assert.Equal(672.048, GpuInfoCollector.MemoryBandwidthGBs(14001, 192), precision: 3);
         Assert.Equal(0, GpuInfoCollector.MemoryBandwidthGBs(0, 192));
+        // Sem estouro de uint: clock absurdo não enrola para valor pequeno.
+        Assert.Equal(8589934.592, GpuInfoCollector.EffectiveGbps(uint.MaxValue), precision: 3);
+    }
+
+    [Fact]
+    public void PlausibilidadeNvml_Bordas()
+    {
+        Assert.True(GpuInfo.ClockPlausivel(1));
+        Assert.True(GpuInfo.ClockPlausivel(100_000));
+        Assert.False(GpuInfo.ClockPlausivel(0));
+        Assert.False(GpuInfo.ClockPlausivel(100_001));
+        Assert.False(GpuInfo.ClockPlausivel(uint.MaxValue));
+        Assert.True(GpuInfo.PowerMwPlausivel(2_000_000));
+        Assert.False(GpuInfo.PowerMwPlausivel(0));
+        Assert.False(GpuInfo.PowerMwPlausivel(2_000_001));
+        Assert.True(GpuInfo.CoresPlausivel(18432));
+        Assert.False(GpuInfo.CoresPlausivel(0));
+        Assert.False(GpuInfo.CoresPlausivel(uint.MaxValue));
+        Assert.True(GpuInfo.BusWidthPlausivel(192));
+        Assert.True(GpuInfo.BusWidthPlausivel(512));
+        Assert.False(GpuInfo.BusWidthPlausivel(0));
+        Assert.False(GpuInfo.BusWidthPlausivel(100));
+        Assert.False(GpuInfo.BusWidthPlausivel(16_416));
+        Assert.True(GpuInfo.VramTotalPlausivel(16UL << 30));
+        Assert.True(GpuInfo.VramTotalPlausivel(1UL << 40));
+        Assert.False(GpuInfo.VramTotalPlausivel(0));
+        Assert.False(GpuInfo.VramTotalPlausivel((1UL << 40) + 1));
+        Assert.False(GpuInfo.VramTotalPlausivel(ulong.MaxValue));
     }
 
     [Theory]
