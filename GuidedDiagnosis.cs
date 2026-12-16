@@ -1,4 +1,4 @@
-﻿namespace ResetExplode;
+namespace ResetExplode;
 
 /// <summary>
 /// Um evento do registro do Windows já reduzido ao que o diagnóstico usa.
@@ -118,16 +118,16 @@ internal static class GuidedDiagnosis
         if (pattern.MaxIn24Hours >= 3 || pattern.Accelerating)
         {
             string evidence =
-                $"{pattern.EpisodeCount} episódio(s) de desligamento abrupto em {windowDays} dias, " +
+                $"{PluralText.Count(pattern.EpisodeCount, "episódio", "episódios")} de desligamento abrupto em {windowDays} dias, " +
                 $"com até {pattern.MaxIn24Hours} em 24 horas" +
                 (pattern.MedianInterval is { } median
                     ? $"; intervalo mediano entre cortes de {median.TotalHours:0.#} h" : "") +
                 (pattern.Accelerating
                     ? $"; acelerando ({pattern.Last7Days} nos últimos 7 dias contra {pattern.Previous23Days} nos 23 anteriores)" : "") +
                 (pattern.SoonAfterBoot > 0
-                    ? $"; {pattern.SoonAfterBoot} corte(s) registrado(s) logo após ligar" : "") +
+                    ? $"; {PluralText.Count(pattern.SoonAfterBoot, "corte registrado", "cortes registrados")} logo após ligar" : "") +
                 (pattern.SoonAfterWake > 0
-                    ? $"; {pattern.SoonAfterWake} corte(s) registrado(s) logo após acordar de suspensão" : "") +
+                    ? $"; {PluralText.Count(pattern.SoonAfterWake, "corte registrado", "cortes registrados")} logo após acordar de suspensão" : "") +
                 ". Rajada e aceleração apontam para defeito presente agora, não evento isolado.";
             findings.Add(new DiagnosisFinding(
                 "Rajada de desligamentos abruptos",
@@ -142,7 +142,7 @@ internal static class GuidedDiagnosis
             bool repeated = abrupt.Count >= 3;
             findings.Add(new DiagnosisFinding(
                 "Desligamentos abruptos sem tela azul",
-                $"{abrupt.Count} corte(s) de energia sem código de erro nos últimos {windowDays} dias; o mais recente em {abrupt[0].When:dd/MM HH:mm}. Sem tela azul nem despejo, o Windows não teve chance de registrar um defeito de software.",
+                $"{PluralText.Count(abrupt.Count, "corte", "cortes")} de energia sem código de erro nos últimos {windowDays} dias; o mais recente em {abrupt[0].When:dd/MM HH:mm}. Sem tela azul nem despejo, o Windows não teve chance de registrar um defeito de software.",
                 repeated
                     ? "Indício forte de entrega de energia ou proteção térmica. Antes de trocar peça: faça backup, confira cabos e conectores (24 pinos, CPU e PCIe da placa de vídeo, sem reutilizar conector suspeito), teste em outra tomada sem filtro/régua e observe se corta só sob carga de GPU/CPU. Não atualize BIOS nem troque bateria CMOS com a energia instável."
                     : "Confira cabos e conectores de energia e observe se repete sob carga. Se repetir, trate como entrega de energia/proteção térmica e faça backup antes de qualquer troca.",
@@ -157,7 +157,7 @@ internal static class GuidedDiagnosis
             string? step = BugcheckCatalog.DominantNextStep(codes);
             findings.Add(new DiagnosisFinding(
                 "Telas azuis registradas",
-                $"{bugchecks.Count} tela(s) azul(is) nos últimos {windowDays} dias; a mais recente em {bugchecks[0].When:dd/MM HH:mm}." +
+                $"{PluralText.Count(bugchecks.Count, "tela azul", "telas azuis")} nos últimos {windowDays} dias; a mais recente em {bugchecks[0].When:dd/MM HH:mm}." +
                     (bugchecks.Any(e => (e.SleepInProgress ?? 0) > 0)
                         ? " Pelo menos uma foi registrada durante suspensão/retomada." : "") +
                     (described.Length > 0 ? " " + char.ToUpperInvariant(described[0]) + described[1..] : ""),
@@ -170,7 +170,7 @@ internal static class GuidedDiagnosis
         if (whea.Count > 0)
             findings.Add(new DiagnosisFinding(
                 "Erros de hardware (WHEA)",
-                $"{whea.Count} erro(s) WHEA de CPU/RAM/PCIe nos últimos {windowDays} dias; o mais recente em {whea[0].When:dd/MM HH:mm}.",
+                ${PluralText.Count(whea.Count, "erro", "erros")} WHEA de CPU/RAM/PCIe nos últimos {windowDays} dias; o mais recente em {whea[0].When:dd/MM HH:mm}.",
                 "Volte clocks e tensões ao padrão (sem overclock/undervolt) e teste a memória. Se o WHEA some no padrão, o ajuste estava instável; se continua, investigue RAM, encaixe e temperatura.",
                 3));
 
@@ -178,7 +178,7 @@ internal static class GuidedDiagnosis
         if (display.Count > 0)
             findings.Add(new DiagnosisFinding(
                 "Reinícios do driver de vídeo",
-                $"{display.Count} reinício(s) do driver de vídeo nos últimos {windowDays} dias; o mais recente em {display[0].When:dd/MM HH:mm}.",
+                $"{PluralText.Count(display.Count, "reinício", "reinícios")} do driver de vídeo nos últimos {windowDays} dias; o mais recente em {display[0].When:dd/MM HH:mm}.",
                 "Confira temperatura da GPU sob carga e o conector PCIe de alimentação. Depois, reinstale o driver oficial da placa (limpo) antes de suspeitar da placa em si.",
                 4));
 
@@ -186,7 +186,7 @@ internal static class GuidedDiagnosis
         if (unexpected.Count > 0 && abrupt.Count == 0 && bugchecks.Count == 0)
             findings.Add(new DiagnosisFinding(
                 "Desligamentos inesperados sem detalhe",
-                $"{unexpected.Count} registro(s) de desligamento inesperado (EventLog 6008) nos últimos {windowDays} dias, sem Kernel-Power 41 correspondente na janela.",
+                $"{PluralText.Count(unexpected.Count, "registro", "registros")} de desligamento inesperado (EventLog 6008) nos últimos {windowDays} dias, sem Kernel-Power 41 correspondente na janela.",
                 "Pode ser corte de energia, botão segurado ou falha ao suspender/retomar. Observe o padrão (sob carga? ao acordar?) e confira as opções de energia e a Inicialização Rápida.",
                 5));
 
@@ -197,7 +197,7 @@ internal static class GuidedDiagnosis
             || (interruptedSleeps.Count == 1 && findings.Count == 0))
             findings.Add(new DiagnosisFinding(
                 "Suspensões interrompidas",
-                $"{interruptedSleeps.Count} registro(s) de falha ao suspender/retomar " +
+                $"{PluralText.Count(interruptedSleeps.Count, "registro", "registros")} de falha ao suspender/retomar " +
                 $"(Kernel-Power 41 durante suspensão) nos últimos {windowDays} dias; " +
                 $"o mais recente em {interruptedSleeps[0].When:dd/MM HH:mm}. " +
                 "Não contam como corte abrupto: o PC falhou no caminho de dormir ou acordar.",
@@ -212,13 +212,13 @@ internal static class GuidedDiagnosis
             findings.Add(new DiagnosisFinding(
                 "Relógio do sistema saltou",
                 (ClockIntegrity.ShouldWarn(clock)
-                    ? $"{clock.UnexplainedJumps} salto(s) de relógio sem explicação " +
+                    ? $"{PluralText.Count(clock.UnexplainedJumps, "salto", "saltos")} de relógio sem explicação " +
                       $"de despertar/boot nos últimos {windowDays} dias" +
                       (clock.LargestUnexplainedJump is { } jump
                           ? $", maior de {jump.TotalMinutes:0} min" : "") + ". "
                     : "") +
                 (futureDated > 0
-                    ? $"{futureDated} registro(s) datado(s) no futuro — o relógio " +
+                    ? $"{PluralText.Count(futureDated, "registro datado", "registros datados")} no futuro — o relógio " +
                       "pode ter estado errado; eles não entraram nas contas. "
                     : "") +
                 "Idades e intervalos deste diagnóstico podem estar distorcidos.",
@@ -250,8 +250,8 @@ internal static class GuidedDiagnosis
     internal static string HistorySummary(
         IReadOnlyList<DiagnosisFinding> findings, ShutdownPatternResult pattern) =>
         findings.Count == 0
-            ? $"Sem indícios em {DefaultWindowDays} dias; {pattern.EpisodeCount} episódio(s) de desligamento abrupto."
-            : $"{findings[0].Title}. {pattern.EpisodeCount} episódio(s) em {DefaultWindowDays} dias, " +
+            ? $"Sem indícios em {DefaultWindowDays} dias; {PluralText.Count(pattern.EpisodeCount, "episódio", "episódios")} de desligamento abrupto."
+            : $"{findings[0].Title}. {PluralText.Count(pattern.EpisodeCount, "episódio", "episódios")} em {DefaultWindowDays} dias, " +
               $"até {pattern.MaxIn24Hours} em 24 h, {pattern.Last7Days} nos últimos 7 dias. " +
               "Indício não é causa afirmada; próximo passo no checklist experimental de energia.";
 
