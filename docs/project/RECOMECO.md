@@ -1,7 +1,7 @@
 ﻿# Recomeço — fundação profissional
 
-> **Estado atual (2026-12-15):** entregas até o PR #583 integradas com CI
-> verde (build-test + smoke-publish), versão 0.17.32; sem release
+> **Estado atual (2026-12-15):** entregas até o PR #586 integradas com CI
+> verde (build-test + smoke-publish), versão 0.17.33; sem release
 > publicada (decisão de Gabriel: ele decide a primeira publicação
 > manual; drivers embutidos mantidos por ora com manifesto/hashes/
 > SBOM/avisos e declaração honesta de risco, .NET 8 mantido até depois
@@ -145,9 +145,13 @@
 > com teto de contas (1.000) ao procurar o localconfig mais
 > recente. PR #583: limpeza do cache da Arduino IDE com teto de
 > índices (1.000); truncando, não afirma limpeza completa.
-> Pendências de Gabriel (não bloqueiam): revalidar a v0.17.32 no PC
+> PR #585: conferência do backup exportado com teto de profundidade
+> (3; .inf só fundo demais não conta como backup). PR #586: limpeza
+> de cópias corrompidas do histórico com teto (1.000); truncando,
+> não apaga nenhuma.
+> Pendências de Gabriel (não bloqueiam): revalidar a v0.17.33 no PC
 > em lote com o script completo baixar-e-abrir-reset-explode.ps1
-> (conferir v0.17.32 na lateral e leituras normais; nada visual
+> (conferir v0.17.33 na lateral e leituras normais; nada visual
 > mudou e a atualização automática segue dormente; sem carga pesada
 > enquanto backup/chave do BitLocker não confirmados). Publicação,
 > renomear
