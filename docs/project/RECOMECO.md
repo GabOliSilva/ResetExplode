@@ -1,7 +1,7 @@
 ﻿# Recomeço — fundação profissional
 
-> **Estado atual (2026-12-16):** entregas até o PR #770 integradas com CI
-> verde (build-test + smoke-publish), versão 0.17.70; sem release
+> **Estado atual (2026-12-16):** entregas até o PR #777 integradas com CI
+> verde (build-test + smoke-publish), versão 0.17.71; sem release
 > publicada (decisão de Gabriel: ele decide a primeira publicação
 > manual; drivers embutidos mantidos por ora com manifesto/hashes/
 > SBOM/avisos e declaração honesta de risco, .NET 8 mantido até depois
@@ -9,6 +9,12 @@
 > Linear com escrita). Validação real no PC: v0.17.4 aprovada (RX 570
 > Polaris 20/GCN 4/8 GB GDDR5 ASUS, rodinha GAB-6 resolvida, DDU
 > guiado, relatório/histórico/CSV limpos).
+> PRs #772–#777: instalador de driver limpa a pasta temporária em
+> falha/cancelamento, acompanhamento de jogo troca do processo fraco
+> para o exato com prioridade só no certo, timeout externo só afirma
+> encerrado com morte confirmada, painel atualiza sem destruir foco,
+> seleção de apps travada durante instalação e foco terminal com
+> destino (inicialização/energia/ajudantes).
 > PRs #764–#770: comparação a partir de zero sem veredito falso,
 > importação de histórico contando só o retido pelo teto, CSV de
 > sessão sem amostra vazia/marcador preservado, exportação de
