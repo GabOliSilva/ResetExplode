@@ -38,7 +38,10 @@ internal sealed class BatteryAlertTracker
     internal static bool ShouldRecordWear(
         IReadOnlyList<HistoryEvent> events, BatterySnapshot snapshot, DateTimeOffset nowUtc) =>
         snapshot.WearPercent is double wear && double.IsFinite(wear)
-        && wear >= CriticalWearPercent && wear <= 100
+        // Pelo exibido, como a página: 49,6% mostra 50%/DESGASTADA
+        // e precisa entrar no histórico na mesma régua.
+        && Math.Round(wear, MidpointRounding.AwayFromZero) >= CriticalWearPercent
+        && wear <= 100
         && !events.Any(e =>
             string.Equals(e.Title, WearTitle, StringComparison.OrdinalIgnoreCase)
             && e.TimestampUtc >= nowUtc.AddDays(-7)

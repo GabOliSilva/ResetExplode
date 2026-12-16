@@ -51,6 +51,11 @@ public sealed class BatteryAlertTests
         Assert.True(BatteryAlertTracker.ShouldRecordWear(old, snapshot, now));
         Assert.False(BatteryAlertTracker.ShouldRecordWear(
             Array.Empty<HistoryEvent>(), Snap(80, onAc: true, wear: 49), now));
+        // 49,6% exibe 50%/DESGASTADA na página: registra na mesma régua.
+        Assert.True(BatteryAlertTracker.ShouldRecordWear(
+            Array.Empty<HistoryEvent>(), Snap(80, onAc: true, wear: 49.6), now));
+        Assert.False(BatteryAlertTracker.ShouldRecordWear(
+            Array.Empty<HistoryEvent>(), Snap(80, onAc: true, wear: 49.4), now));
         Assert.False(BatteryAlertTracker.ShouldRecordWear(
             Array.Empty<HistoryEvent>(), Snap(80, onAc: true, wear: null), now));
     }

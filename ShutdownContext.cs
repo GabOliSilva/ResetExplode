@@ -173,9 +173,11 @@ internal static class ShutdownContext
     internal static string FormatAge(TimeSpan span)
     {
         if (span < TimeSpan.FromMinutes(2)) return "menos de 2 min";
-        if (span < TimeSpan.FromHours(2))
+        // Promove pelo exibido: 119,6 min não vira "120 min" e
+        // 47,96 h não vira "48 h" (2 dias vira "2 dias").
+        if (Math.Round(span.TotalMinutes, MidpointRounding.AwayFromZero) < 120)
             return span.TotalMinutes.ToString("0", CultureInfo.InvariantCulture) + " min";
-        if (span < TimeSpan.FromDays(2))
+        if (Math.Round(span.TotalHours, 1, MidpointRounding.AwayFromZero) < 48)
             return span.TotalHours.ToString("0.#", CultureInfo.InvariantCulture) + " h";
         return span.TotalDays.ToString("0.#", CultureInfo.InvariantCulture) + " " +
             PluralText.Word(span.TotalDays, "dia", "dias");
