@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -156,6 +156,10 @@ public sealed class DduGuideTests
         Assert.Equal("", DduGuide.SignerDisplay("L=Cidade"));
         Assert.DoesNotContain("\u202E",
             DduGuide.SignerDisplay("CN=Teste\u202Eevil"), StringComparison.Ordinal);
+        // Vírgula dentro de valor entre aspas não parte o campo nem
+        // deixa aspas pendurada na exibição.
+        Assert.Equal("CN=Exemplo, Inc., O=Exemplo",
+            DduGuide.SignerDisplay("CN=\"Exemplo, Inc.\", O=Exemplo, L=Cidade"));
     }
 
     [Fact]
