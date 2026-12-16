@@ -31,6 +31,7 @@ public partial class MainWindow
     private List<LightDeviceVm> _lightVms = new();
     private DispatcherTimer? _lightTimer;
     private bool _lightRunning, _lightBusy, _lightInited;
+    private bool _lightRunBusy, _lightShutdown;
     private CancellationTokenSource? _sdkCts;
     private string _effect = "static";
     private (byte R, byte G, byte B) _lightColor = (255, 255, 255);
@@ -219,7 +220,12 @@ public partial class MainWindow
 
     private async void BtnLightConnect_Click(object sender, RoutedEventArgs e)
     {
-        if (_lightRunning) StopLighting(true);
+        if (_lightRunBusy)
+        {
+            AnnounceImmediate("Aguarde a iluminação terminar de assumir ou devolver o controle.");
+            return;
+        }
+        if (_lightRunning) await StopLightingAsync(anunciar: false);
         AnnounceImmediate("Conectando aos programas de iluminação…");
         await ConnectAllAsync(anunciar: true);
     }
@@ -371,34 +377,88 @@ public partial class MainWindow
 
     // ---------------- Controle ----------------
 
-    private void BtnLightRun_Click(object sender, RoutedEventArgs e)
+    // Assumir/devolver controle chama SDK nativo (Corsair, sob gate) e
+    // socket (OpenRGB, escrita com timeout de 3 s por dispositivo):
+    // na janela, iCUE ou servidor travado congelava a interface a
+    // cada clique. Agora roda fora da UI, com trava contra clique
+    // duplo/conectar no meio e sem iniciar o timer se a janela fechou
+    // durante a aquisição. Fechamento/desconexão seguem síncronos
+    // (StopLighting), porque precisam terminar antes de liberar o SDK.
+    private async void BtnLightRun_Click(object sender, RoutedEventArgs e)
     {
-        if (_lightRunning) { StopLighting(true, anunciar: true); return; }
+        if (_lightRunBusy) return;
+        if (_lightBusy)
+        {
+            AnnounceImmediate("Aguarde a conexão com os programas de iluminação terminar.");
+            return;
+        }
+        if (_lightRunning) { await StopLightingAsync(anunciar: true); return; }
         var sel = _lightVms.Where(v => v.Selected && v.Device.LedCount > 0).ToList();
         if (sel.Count == 0) { LightRunHint.Text = IntegPresentation.NoSelectionText; AnnounceImmediate(LightRunHint.Text); return; }
-        LightRunHint.Text = "";
-
-        var problems = new List<string>();
+        LightRunHint.Text = "Assumindo o controle da iluminação…";
         bool exclusive = LightExclusive.IsChecked == true;
-        // Exceção no meio da aquisição (backend/socket) não pode vazar
-        // para o handler global deixando dispositivo já adquirido sem
-        // timer nem liberação: devolve o que já pegou e avisa.
+        _lightRunBusy = true;
+        DisableKeepingFocus(BtnLightRun);
+        try
+        {
+            var (problems, diag, error) =
+                await Task.Run(() => AcquireLighting(sel, exclusive));
+            foreach (string line in diag) Diag(line);
+            if (error != null)
+            {
+                LightRunHint.Text = "Não foi possível assumir o controle da iluminação: " + error;
+                AnnounceTerminal(LightRunHint.Text);
+                return;
+            }
+            if (_lightShutdown)
+            {
+                // Janela fechou adquirindo: devolve e não liga o timer.
+                await Task.Run(() => ReleaseLighting(sel));
+                return;
+            }
+            _lightLast.Clear();
+            _smoothValue = float.NaN;
+            _lightRunning = true;
+            BtnLightRun.Content = "DEVOLVER AO ORIGINAL";
+            LightRunHint.Text = IntegPresentation.RunHint(sel.Count, problems);
+            AnnounceTerminal(LightRunHint.Text);
+            _lightTimer!.Start();
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("integracao", "Falha ao assumir o controle da iluminação.", ex);
+            LightRunHint.Text = "Não foi possível assumir o controle da iluminação: " + ex.Message;
+            AnnounceTerminal(LightRunHint.Text);
+        }
+        finally { _lightRunBusy = false; EnableRestoringFocus(BtnLightRun); }
+    }
+
+    /// <summary>Fora da UI: prioridade do iCUE + aquisição de cada dispositivo.</summary>
+    private (List<string> Problems, List<string> Diag, string? Error)
+        AcquireLighting(List<LightDeviceVm> sel, bool exclusive)
+    {
+        var problems = new List<string>();
+        var diag = new List<string>();
+        // Exceção no meio da aquisição (backend/socket) não pode deixar
+        // dispositivo já adquirido sem timer nem liberação: devolve o
+        // que já pegou e avisa.
         var acquired = new List<LightDeviceVm>();
         try
         {
             if (_cue != null && IntegPresentation.CorsairIsConnected(_cue.State) && sel.Any(v => v.Device.Backend == _corsair))
             {
                 int pr = _cue.SetLayerPriority(255);
-                Diag($"iCUE · prioridade da camada 255: {(pr == -1 ? "função ausente nesta versão do SDK" : CorsairSdk.ErrorText(pr))} · modo {(exclusive ? "exclusivo" : "compartilhado")}");
+                diag.Add($"iCUE · prioridade da camada 255: {(pr == -1 ? "função ausente nesta versão do SDK" : CorsairSdk.ErrorText(pr))} · modo {(exclusive ? "exclusivo" : "compartilhado")}");
             }
             _lightErrByDevice.Clear();
             foreach (var v in sel)
             {
                 int err = v.Device.Backend.Acquire(v.Device, exclusive);
-                Diag($"Pedido de controle de \"{v.Name}\" ({v.Device.Backend.Name}): {v.Device.Backend.ErrorText(err)}");
+                diag.Add($"Pedido de controle de \"{v.Name}\" ({v.Device.Backend.Name}): {v.Device.Backend.ErrorText(err)}");
                 if (err != 0) problems.Add(IntegPresentation.ProblemText(v.Name, v.Device.Backend.ErrorText(err)));
                 else acquired.Add(v);
             }
+            return (problems, diag, null);
         }
         catch (Exception ex)
         {
@@ -408,28 +468,15 @@ public partial class MainWindow
                 try { v.Device.Backend.Release(v.Device); }
                 catch (Exception releaseEx) { AppLog.WarnOnce("integracao", "Falha ao devolver dispositivo após erro de aquisição.", releaseEx); }
             }
-            LightRunHint.Text = "Não foi possível assumir o controle da iluminação: " + ex.Message;
-            AnnounceTerminal(LightRunHint.Text);
-            return;
+            return (problems, diag, ex.Message);
         }
-        _lightLast.Clear();
-        _smoothValue = float.NaN;
-        _lightRunning = true;
-        BtnLightRun.Content = "DEVOLVER AO ORIGINAL";
-        LightRunHint.Text = IntegPresentation.RunHint(sel.Count, problems);
-        AnnounceTerminal(LightRunHint.Text);
-        _lightTimer!.Start();
     }
 
-    private void StopLighting(bool release, bool anunciar = false)
+    /// <summary>Libera dispositivos e encerra as sessões (contido por dispositivo).</summary>
+    private static void ReleaseLighting(List<LightDeviceVm> selected)
     {
-        _lightTimer?.Stop();
-        _lightRunning = false;
-        BtnLightRun.Content = "ATIVAR CONTROLE";
-        LightLive.Text = "";
-        if (!release) return;
         var backends = new HashSet<ILightBackend>();
-        foreach (var v in _lightVms.Where(v => v.Selected))
+        foreach (var v in selected)
         {
             try { v.Device.Backend.Release(v.Device); backends.Add(v.Device.Backend); }
             catch (Exception ex) { AppLog.WarnOnce("integracao", "Falha ao liberar um dispositivo de iluminação.", ex); }
@@ -439,12 +486,44 @@ public partial class MainWindow
             try { b.EndSession(); }
             catch (Exception ex) { AppLog.WarnOnce("integracao", "Falha ao encerrar a sessão de iluminação.", ex); }
         }
+    }
+
+    /// <summary>Devolver pelo clique, fora da UI (socket/SDK podem demorar).</summary>
+    private async Task StopLightingAsync(bool anunciar)
+    {
+        if (_lightRunBusy) return;
+        _lightRunBusy = true;
+        var selected = _lightVms.Where(v => v.Selected).ToList();
+        _lightTimer?.Stop();
+        _lightRunning = false;
+        BtnLightRun.Content = "ATIVAR CONTROLE";
+        LightLive.Text = "";
+        DisableKeepingFocus(BtnLightRun);
+        try { await Task.Run(() => ReleaseLighting(selected)); }
+        catch (Exception ex)
+        {
+            AppLog.Warn("integracao", "Falha ao devolver o controle da iluminação.", ex);
+        }
+        finally { _lightRunBusy = false; EnableRestoringFocus(BtnLightRun); }
+        LightRunHint.Text = IntegPresentation.ReleasedText;
+        if (anunciar) AnnounceTerminal(LightRunHint.Text);
+    }
+
+    private void StopLighting(bool release, bool anunciar = false)
+    {
+        _lightTimer?.Stop();
+        _lightRunning = false;
+        BtnLightRun.Content = "ATIVAR CONTROLE";
+        LightLive.Text = "";
+        if (!release) return;
+        ReleaseLighting(_lightVms.Where(v => v.Selected).ToList());
         LightRunHint.Text = IntegPresentation.ReleasedText;
         if (anunciar) AnnounceTerminal(LightRunHint.Text);
     }
 
     private void ShutdownInteg()
     {
+        _lightShutdown = true;
         _sdkCts?.Cancel();
         try { StopLighting(true); }
         catch (Exception ex) { AppLog.WarnOnce("integracao", "Falha ao parar a iluminação no fechamento.", ex); }

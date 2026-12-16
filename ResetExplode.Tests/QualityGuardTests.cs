@@ -967,4 +967,18 @@ public sealed class QualityGuardTests
         string historico = File.ReadAllText(Path.Combine(raiz, "HistoryStore.cs"));
         Assert.Contains("AppSettings.IsLink(folder)", historico);
     }
+
+    [Fact]
+    public void Iluminacao_AssumirEDevolverForaDaUi()
+    {
+        // Acquire/Release chamavam SDK nativo e socket na janela:
+        // iCUE ou OpenRGB travado congelava a interface no clique.
+        string texto = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.Integ.cs"));
+        Assert.Contains("await Task.Run(() => AcquireLighting(sel, exclusive))", texto);
+        Assert.Contains("await Task.Run(() => ReleaseLighting(selected))", texto);
+        Assert.Contains("_lightRunBusy", texto);
+        Assert.Contains("_lightShutdown", texto);
+        Assert.DoesNotContain("private void BtnLightRun_Click", texto);
+    }
 }
