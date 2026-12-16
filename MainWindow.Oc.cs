@@ -308,6 +308,7 @@ public partial class MainWindow
     }
 
     private bool _ocRunning;
+    private bool _ocLoadOrphan;
     private int _ocMilestone;
 
     private nint OcGpu
@@ -429,6 +430,12 @@ public partial class MainWindow
 
     private async void BtnOcCheck_Click(object sender, RoutedEventArgs e)
     {
+        if (_ocLoadOrphan)
+        {
+            OcStatus.Text = "A carga da verificação anterior não encerrou; feche e reabra o programa antes de outro teste.";
+            AnnounceImmediate(OcStatus.Text);
+            return;
+        }
         var ocDecision = BenchGuardRules.Decide(_ocRunning, AnyBenchRunning || _netRunning, TestRunning);
         if (ocDecision == BenchStartDecision.CancelOwn)
         {
@@ -588,10 +595,11 @@ public partial class MainWindow
         }
         bool ocCancelled = ct.IsCancellationRequested;
         cts.Dispose(); if (_ocCts == cts) _ocCts = null;
-        _ocRunning = false;
+        _ocLoadOrphan = BenchGuardRules.OcStillRunningAfterStop(ocStopped);
+        _ocRunning = _ocLoadOrphan;
         SetActionState(BtnOcCheck, false, "INICIAR VERIFICAÇÃO", "INICIAR VERIFICAÇÃO de estabilidade", "CANCELAR", "CANCELAR verificação de estabilidade");
         BtnOcCheck.Style = (Style)FindResource("PrimaryButton");
-        SetEnabledKeepingFocus(OcTargetPanel, true); SetEnabledKeepingFocus(OcDurPanel, true);
+        SetEnabledKeepingFocus(OcTargetPanel, !_ocLoadOrphan); SetEnabledKeepingFocus(OcDurPanel, !_ocLoadOrphan);
         OcProgress.Value = AccessibleProgress.Percent(0.0);
         if (ocCancelled && fail == null)
         {

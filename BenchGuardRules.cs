@@ -59,6 +59,14 @@ internal static class BenchGuardRules
         bool anyBenchRunning, bool ocRunning, bool netRunning) =>
         anyBenchRunning || ocRunning || netRunning;
 
+    /// <summary>
+    /// Carga da verificação de estabilidade que não encerrou no prazo
+    /// continua contando como OC rodando: liberar as guardas deixava
+    /// outro teste começar por cima de carga órfã sem supervisão, e a
+    /// proibição era só textual. Só reabrir o programa limpa o estado.
+    /// </summary>
+    internal static bool OcStillRunningAfterStop(bool ocStopped) => !ocStopped;
+
     /// <summary>Há algum teste pesado rodando que impeça começar outro?</summary>
     internal static bool IsBlocked(bool anyBenchRunning, bool stressRunning) =>
         anyBenchRunning || stressRunning;

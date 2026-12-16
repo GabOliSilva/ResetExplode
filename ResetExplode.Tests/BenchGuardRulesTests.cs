@@ -72,6 +72,17 @@ public sealed class BenchGuardRulesTests
     }
 
     [Fact]
+    public void Oc_CargaOrfaContinuaBloqueando()
+    {
+        Assert.False(BenchGuardRules.OcStillRunningAfterStop(true));
+        Assert.True(BenchGuardRules.OcStillRunningAfterStop(false));
+        string oc = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.Oc.cs"));
+        Assert.Contains("_ocRunning = _ocLoadOrphan;", oc);
+        Assert.Contains("if (_ocLoadOrphan)", oc);
+    }
+
+    [Fact]
     public void IsBlocked_SoComTesteRodando()
     {
         Assert.False(BenchGuardRules.IsBlocked(false, false));
