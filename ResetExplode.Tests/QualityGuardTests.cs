@@ -944,4 +944,27 @@ public sealed class QualityGuardTests
         Assert.Contains("IsReparsePoint(p)", texto);
         Assert.DoesNotContain("VerifyDllCandidate(p)", texto);
     }
+
+    [Fact]
+    public void PastaDeDados_LinkRecusadoAntesDeGravar()
+    {
+        // %AppData%\ResetExplode como junção fazia configurações,
+        // histórico, diário, CSV, cache e DLL gravarem no alvo.
+        string raiz = GuardasContencaoTests.RaizPublica();
+        foreach (string arquivo in new[]
+        {
+            "AppSettings.cs", "CorsairSdkInstaller.cs",
+            "HowManyFpsClient.cs", "MainWindow.History.cs",
+        })
+        {
+            string texto = File.ReadAllText(Path.Combine(raiz, arquivo));
+            Assert.DoesNotContain("Directory.CreateDirectory(AppSettings.Folder)", texto);
+        }
+        string settings = File.ReadAllText(Path.Combine(raiz, "AppSettings.cs"));
+        Assert.Contains("EnsureFolder", settings);
+        string log = File.ReadAllText(Path.Combine(raiz, "AppLog.cs"));
+        Assert.Contains("FolderIsLink()", log);
+        string historico = File.ReadAllText(Path.Combine(raiz, "HistoryStore.cs"));
+        Assert.Contains("AppSettings.IsLink(folder)", historico);
+    }
 }

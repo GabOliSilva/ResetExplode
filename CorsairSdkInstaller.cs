@@ -120,7 +120,7 @@ public static class CorsairSdkInstaller
                 // Última checagem antes de gravar: cancelar/fechar não
                 // troca a DLL depois.
                 ct.ThrowIfCancellationRequested();
-                Directory.CreateDirectory(AppSettings.Folder);
+                AppSettings.EnsureFolder();
                 File.Copy(extracted, TargetPath, true);
                 return $"SDK {tag} instalado em {TargetPath}. {verdict}";
             }

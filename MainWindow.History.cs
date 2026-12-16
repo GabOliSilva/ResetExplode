@@ -384,7 +384,7 @@ public partial class MainWindow
         string id = Guid.NewGuid().ToString("N");
         EnqueueJournal(() =>
         {
-            Directory.CreateDirectory(AppSettings.Folder);
+            AppSettings.EnsureFolder();
             File.WriteAllText(JournalPath, SessionJournal.StartLine(id, now) + "\n");
             // Armar automático nunca apaga evidência recuperada; início
             // manual é decisão da pessoa e limpa a recuperada antiga.
@@ -494,7 +494,7 @@ public partial class MainWindow
     {
         try
         {
-            Directory.CreateDirectory(AppSettings.Folder);
+            AppSettings.EnsureFolder();
             string name = SentinelRules.RotatedFileName(DateTimeOffset.Now);
             File.WriteAllText(Path.Combine(AppSettings.Folder, name), _session.ToCsv());
             var pruneList = SentinelRules.FilesToPruneCapped(
