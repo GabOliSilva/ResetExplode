@@ -1386,9 +1386,9 @@ public partial class MainWindow : Window
             bool isOn = await Task.Run(() =>
             {
                 t.Write(turnOn, _settings);
-                _settings.Save();
                 return t.ReadState();
             });
+            _settings.Save();
             t.IsOn = isOn;
             t.Status = OptimizePresentation.TweakStatus(t.IsOn, turnOn, t.NeedsRestart);
             History.RecordSafe("otimizacao",
@@ -1572,7 +1572,9 @@ public partial class MainWindow : Window
         try
         {
             // Restaurar inclui powercfg: fora da thread da janela.
-            result = await Task.Run(() => WindowsTweaks.RestoreAll(_tweaks, _settings));
+            result = await Task.Run(() => WindowsTweaks.RestoreAll(
+                _tweaks, _settings, save: _ => { }));
+            _settings.Save();
         }
         catch (Exception ex)
         {
