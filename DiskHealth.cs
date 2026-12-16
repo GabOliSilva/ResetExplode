@@ -140,6 +140,14 @@ public static class DiskHealth
             var list = sensors.Where(x => x.HardwareType == HardwareType.Storage).ToList();
             foreach (var r in raws.Values)
             {
+                // Dois discos do mesmo modelo casam os mesmos sensores
+                // pelo nome: aplicar o primeiro grupo aos dois mostrava
+                // desgaste/temperatura/TBW de um no cartão do outro
+                // (disco gasto saudável, novo em alerta). Sem identidade
+                // única, fica só o dado do WMI, que é por disco.
+                if (!LhmMatchUnambiguous(r.Model,
+                        raws.Values.Select(x => x.Model),
+                        list.Select(x => x.Hardware))) continue;
                 var mine = list.Where(x => ModelMatches(r.Model, x.Hardware)).ToList();
                 if (mine.Count == 0) continue;
                 if (r.Temp == null)
@@ -226,6 +234,23 @@ public static class DiskHealth
     /// (Contains("") é sempre verdadeiro e o disco herdaria o sensor de
     /// qualquer outro armazenamento).
     /// </summary>
+    /// <summary>
+    /// O complemento do LHM só vale com casamento um-para-um: exatamente
+    /// um grupo de sensores casa o modelo e exatamente um disco casa
+    /// esse grupo. Gêmeos de modelo (ou grupos repetidos) tornam o
+    /// casamento ambíguo e o complemento é recusado.
+    /// </summary>
+    internal static bool LhmMatchUnambiguous(string? model,
+        IEnumerable<string?> diskModels, IEnumerable<string?> sensorHardware)
+    {
+        string[] groups = sensorHardware
+            .Where(h => ModelMatches(model, h))
+            .Select(h => h!.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        if (groups.Length != 1) return false;
+        return diskModels.Count(m => ModelMatches(m, groups[0])) == 1;
+    }
+
     internal static bool ModelMatches(string? model, string? hardware)
     {
         string m = (model ?? "").Trim();
