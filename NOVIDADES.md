@@ -1,6 +1,6 @@
-﻿## Novidades da v0.17
+## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.47** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.48** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
 
 **Primeira publicação deste fork**
@@ -50,6 +50,16 @@
   não pode ser trocada antes de carregar, a pasta de dados atrás de
   link é recusada em vez de gravar fora dela, e assumir/devolver o
   controle da iluminação não congela mais a janela.
+- Mais leituras implausíveis viram "sem leitura": temperatura
+  negativa, dados/taxa negativos, clock/consumo/ventoinha gigantes,
+  métrica de histórico negativa ou astronômica e sentinela de
+  bateria (milhões de Wh/ciclos) não aparecem nem decidem. A aba
+  Maker não congela mais ao abrir/plugar placa, fechar programa que
+  prende porta e limpar cache não rodam no meio da instalação da
+  Arduino IDE, abrir o OpenRGB com duplo clique não abre dois
+  servidores, atalho auxiliar do jogo só abre com alvo .exe local
+  sem argumentos embutidos e varredura do registro com entradas
+  demais é recusada antes de prender a janela.
 - Leitura implausível de sensor vira "sem leitura" em vez de medição:
   temperatura sentinela de placa-mãe (255 °C), carga/controle fora de
   0-100%, ventoinha negativa, VRAM usada acima do total, carga de
