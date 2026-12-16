@@ -1,0 +1,422 @@
+using System.Globalization;
+using System.Text;
+using System.Text.RegularExpressions;
+
+namespace ResetExplode;
+
+/// <summary>Tipo de máquina detectado para a visualização "Meu notebook".</summary>
+internal enum NotebookKind
+{
+    Unknown,
+    Notebook,
+    Desktop,
+}
+
+/// <summary>
+/// Identidade do notebook: fabricante e modelo limpos dos placeholders
+/// genéricos de OEM. Modelo ausente é ausência honesta, nunca invenção.
+/// Número de série não entra aqui em nenhuma hipótese.
+/// </summary>
+internal sealed record NotebookIdentity(
+    NotebookKind Kind, string? Maker, string? Model)
+{
+    /// <summary>Nome de exibição "Fabricante Modelo" sem repetir o fabricante.</summary>
+    internal string? DisplayName =>
+        Model == null ? null
+        : Maker == null || Model.StartsWith(Maker, StringComparison.OrdinalIgnoreCase)
+            ? Model
+            : Maker + " " + Model;
+}
+
+/// <summary>Configuração detectada do notebook (leitura ausente = null/NaN).</summary>
+internal sealed record NotebookSpecs(
+    string? Cpu,
+    IReadOnlyList<string> Gpus,
+    double RamGb,
+    string? StorageText,
+    double StorageFreePercent,
+    string? ScreenText,
+    double? BatteryWearPercent);
+
+/// <summary>
+/// Evidência dos testes já feitos no Reset (histórico/benchmarks).
+/// Campo null = teste não feito ou leitura zerada: nunca vira número.
+/// </summary>
+internal sealed record NotebookEvidence(
+    double? CpuMulti,
+    double? CpuSingle,
+    double? GpuFps,
+    double? GpuHeight,
+    double? SimFps,
+    double? DiskScore,
+    double? MemScore,
+    double? MaxCpuTemp,
+    double? MaxGpuTemp)
+{
+    internal bool HasAnyTest =>
+        CpuMulti != null || CpuSingle != null || GpuFps != null ||
+        SimFps != null || DiskScore != null || MemScore != null;
+}
+
+/// <summary>Veredito em linguagem simples: capacidades, limites e medições.</summary>
+internal sealed record NotebookVerdict(
+    string Headline,
+    IReadOnlyList<string> Capacities,
+    IReadOnlyList<string> Limits,
+    IReadOnlyList<string> Measurements);
+
+/// <summary>Loja brasileira com busca pelo modelo (sem afiliado).</summary>
+internal sealed record StoreSearch(string Store, string Url);
+
+/// <summary>
+/// Lógica pura da visualização "Meu notebook": limpeza de modelo,
+/// detecção de chassis, veredito a partir dos testes, URLs de busca
+/// nas lojas e texto para recomendar a um amigo. Sem UI e sem WMI.
+/// </summary>
+internal static class NotebookProfile
+{
+    // Placeholders genéricos que os OEMs gravam na BIOS no lugar do
+    // modelo real: exibi-los como modelo seria inventar identidade.
+    private static readonly string[] Placeholders =
+    {
+        "to be filled", "default string", "system product name",
+        "system version", "not applicable", "not specified",
+        "unknown", "none", "o.e.m.", "oem", "—", "-",
+    };
+
+    /// <summary>Texto útil do WMI: aparado, espaços colapsados e sem placeholder.</summary>
+    internal static string? Clean(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        string clean = Regex.Replace(value.Trim(), @"\s+", " ");
+        foreach (string placeholder in Placeholders)
+            if (clean.Equals(placeholder, StringComparison.OrdinalIgnoreCase) ||
+                clean.Contains(placeholder, StringComparison.OrdinalIgnoreCase) &&
+                placeholder.Length > 4)
+                return null;
+        return clean.Length >= 2 ? clean : null;
+    }
+
+    /// <summary>Primeiro candidato útil (modelo, nome do produto, família).</summary>
+    internal static string? PickModel(params string?[] candidates)
+    {
+        foreach (string? candidate in candidates)
+            if (Clean(candidate) is { } clean)
+                return clean;
+        return null;
+    }
+
+    // ChassisTypes do SMBIOS (Win32_SystemEnclosure): portáteis.
+    private static readonly HashSet<int> NotebookChassis = new()
+        { 8, 9, 10, 11, 14, 30, 31, 32 };
+
+    // Chassis de mesa/servidor conhecidos: 3 Desktop, 4 Low Profile,
+    // 5 Pizza Box, 6 Mini Tower, 7 Tower, 13 All in One, 15 Space
+    // Saving, 16 Lunch Box, 17 Main Server, 23 Rack Mount, 24
+    // Sealed-case PC, 28 Blade, 29 Blade Enclosure.
+    private static readonly HashSet<int> DesktopChassis = new()
+        { 3, 4, 5, 6, 7, 13, 15, 16, 17, 23, 24, 28, 29 };
+
+    /// <summary>
+    /// Notebook, mesa ou desconhecido: chassis manda; sem chassis,
+    /// PCSystemType (2 = móvel, 1/3 = mesa/estação); sem os dois,
+    /// bateria presente indica notebook. Nada disso: desconhecido,
+    /// nunca um chute.
+    /// </summary>
+    internal static NotebookKind DetectKind(
+        IEnumerable<int>? chassisTypes, int pcSystemType, bool hasBattery)
+    {
+        var types = (chassisTypes ?? Enumerable.Empty<int>()).ToList();
+        if (types.Any(NotebookChassis.Contains)) return NotebookKind.Notebook;
+        if (types.Any(DesktopChassis.Contains)) return NotebookKind.Desktop;
+        if (pcSystemType == 2) return NotebookKind.Notebook;
+        if (pcSystemType is 1 or 3) return NotebookKind.Desktop;
+        return hasBattery ? NotebookKind.Notebook : NotebookKind.Unknown;
+    }
+
+    /// <summary>GPU integrada pelo nome (sem placa dedicada na lista).</summary>
+    internal static bool OnlyIntegratedGpu(IReadOnlyList<string>? gpus)
+    {
+        var names = (gpus ?? Array.Empty<string>())
+            .Where(g => !string.IsNullOrWhiteSpace(g)).ToList();
+        if (names.Count == 0) return false;
+        return names.All(IsIntegratedName);
+    }
+
+    private static bool IsIntegratedName(string name)
+    {
+        string n = name.ToUpperInvariant();
+        if (n.Contains("RTX") || n.Contains("GTX") || n.Contains("QUADRO") ||
+            Regex.IsMatch(n, @"\bRX\s?\d") || Regex.IsMatch(n, @"\bARC\s?A\d") ||
+            n.Contains("RADEON PRO") || n.Contains("GEFORCE"))
+            return false;
+        return n.Contains("UHD") || n.Contains("IRIS") ||
+               n.Contains("INTEL HD") || n.Contains("RADEON GRAPHICS") ||
+               n.Contains("RADEON VEGA") || n.Contains("VEGA") ||
+               n.Contains("APU");
+    }
+
+    /// <summary>Só medição positiva e finita conta como evidência.</summary>
+    private static double? Positive(double? value) =>
+        value is double v && double.IsFinite(v) && v > 0 ? v : null;
+
+    /// <summary>
+    /// Evidência a partir dos benchmarks salvos e dos eventos do
+    /// histórico: melhor nota de cada teste, FPS da cena de jogo
+    /// (resumo "X pts · Y FPS · 1080p"), multi/single do render de
+    /// CPU e temperaturas máximas do stress. Zero vira ausência.
+    /// </summary>
+    internal static NotebookEvidence EvidenceFrom(
+        IEnumerable<BenchRecord>? records, IEnumerable<HistoryEvent>? events)
+    {
+        var list = (records ?? Enumerable.Empty<BenchRecord>()).ToList();
+        double? Best(string test) => Positive(list
+            .Where(r => r.Test.Equals(test, StringComparison.OrdinalIgnoreCase))
+            .Select(r => (double?)r.Score).DefaultIfEmpty(null).Max());
+
+        double? gpuFps = null, gpuHeight = null;
+        foreach (BenchRecord r in list.Where(r =>
+                     r.Test.Equals("gpu", StringComparison.OrdinalIgnoreCase)))
+        {
+            Match m = Regex.Match(r.Summary ?? "",
+                @"([\d.,]+)\s*FPS\s*·\s*(\d+)p", RegexOptions.IgnoreCase);
+            if (!m.Success) continue;
+            if (TryNumber(m.Groups[1].Value, out double fps) &&
+                Positive(fps) != null && (gpuFps == null || fps > gpuFps))
+            {
+                gpuFps = fps;
+                gpuHeight = TryNumber(m.Groups[2].Value, out double h)
+                    ? Positive(h) : null;
+            }
+        }
+
+        double? cpuMulti = null, cpuSingle = null, maxCpu = null, maxGpu = null;
+        foreach (HistoryEvent e in events ?? Enumerable.Empty<HistoryEvent>())
+        {
+            cpuMulti = Max(cpuMulti, Metric(e, "multi"));
+            cpuSingle = Max(cpuSingle, Metric(e, "single"));
+            maxCpu = Max(maxCpu, Metric(e, "tempMaxCpu"));
+            maxGpu = Max(maxGpu, Metric(e, "tempMaxGpu"));
+        }
+
+        return new NotebookEvidence(
+            cpuMulti, cpuSingle, gpuFps, gpuHeight,
+            Best("sim"), Best("disk"), Best("mem"), maxCpu, maxGpu);
+    }
+
+    private static double? Metric(HistoryEvent e, string key) =>
+        e.Metrics != null && e.Metrics.TryGetValue(key, out double v)
+            ? Positive(v) : null;
+
+    private static double? Max(double? a, double? b) =>
+        a == null ? b : b == null ? a : Math.Max(a.Value, b.Value);
+
+    private static bool TryNumber(string text, out double value)
+    {
+        // Resumo gravado na cultura do usuário: "1.234" ou "1,234".
+        string normalized = text.Contains(',')
+            ? text.Replace(".", "").Replace(',', '.')
+            : text;
+        return double.TryParse(normalized, NumberStyles.Float,
+            CultureInfo.InvariantCulture, out value);
+    }
+
+    /// <summary>
+    /// Veredito honesto: capacidade só com teste feito; limite pode
+    /// vir do hardware detectado (RAM, GPU integrada, disco cheio,
+    /// bateria, temperatura medida). Sem teste, nenhuma capacidade
+    /// é afirmada.
+    /// </summary>
+    internal static NotebookVerdict Verdict(
+        NotebookSpecs specs, NotebookEvidence evidence, CultureInfo culture)
+    {
+        var capacities = new List<string>();
+        var limits = new List<string>();
+        var measurements = new List<string>();
+
+        double ram = double.IsFinite(specs.RamGb) && specs.RamGb > 0
+            ? specs.RamGb : 0;
+        bool integrated = OnlyIntegratedGpu(specs.Gpus);
+
+        if (evidence.CpuMulti is double multi)
+            measurements.Add($"Render de CPU: {multi.ToString("N0", culture)} pts (multi)" +
+                (evidence.CpuSingle is double single
+                    ? $" · {single.ToString("N0", culture)} pts (single)" : ""));
+        else if (evidence.CpuSingle is double singleOnly)
+            measurements.Add($"Render de CPU: {singleOnly.ToString("N0", culture)} pts (single)");
+        if (evidence.GpuFps is double fps)
+            measurements.Add($"Cena de jogo: {fps.ToString("0", culture)} FPS" +
+                (evidence.GpuHeight is double h
+                    ? $" em {h.ToString("0", culture)}p" : ""));
+        if (evidence.SimFps is double sim)
+            measurements.Add($"Simulação de jogo (CPU): {sim.ToString("0", culture)} FPS");
+        if (evidence.DiskScore is double disk)
+            measurements.Add($"Benchmark de disco: {disk.ToString("N0", culture)} pts");
+        if (evidence.MemScore is double mem)
+            measurements.Add($"Benchmark de memória: {mem.ToString("N0", culture)} pts");
+        if (evidence.MaxCpuTemp is double tc)
+            measurements.Add($"Temperatura máxima da CPU no stress: {tc.ToString("0", culture)} °C");
+        if (evidence.MaxGpuTemp is double tg)
+            measurements.Add($"Temperatura máxima da GPU no stress: {tg.ToString("0", culture)} °C");
+
+        if (!evidence.HasAnyTest)
+        {
+            AddSpecLimits(specs, ram, integrated, limits);
+            return new NotebookVerdict(
+                "Ainda sem testes neste notebook: rode os benchmarks do Reset " +
+                "(página Benchmark) para ver aqui o que ele aguenta, com medição de verdade.",
+                capacities, limits, measurements);
+        }
+
+        if (ram >= 8 || evidence.CpuMulti != null || evidence.CpuSingle != null)
+            capacities.Add("Estudo, escritório, navegação e chamadas de vídeo com folga.");
+        if (ram >= 16)
+            capacities.Add("Programação e multitarefa pesada (várias janelas e ferramentas abertas).");
+        else if (ram >= 8 && (evidence.CpuMulti != null || evidence.SimFps != null))
+            capacities.Add("Programação leve e multitarefa do dia a dia.");
+        if (ram >= 16 && (!integrated || evidence.GpuFps is >= 45))
+            capacities.Add("Edição leve de foto e vídeo curto.");
+        if (evidence.GpuFps is double gameFps)
+        {
+            if (gameFps >= 60)
+                capacities.Add("Jogos leves e competitivos na resolução testada, " +
+                               "pelo FPS medido na cena de jogo do Reset.");
+            else if (gameFps >= 30)
+                capacities.Add("Jogos leves com ajustes gráficos reduzidos, " +
+                               "pelo FPS medido na cena de jogo do Reset.");
+        }
+        if (capacities.Count == 0)
+            capacities.Add("Uso básico do dia a dia, dentro do que os testes mediram.");
+
+        if (evidence.GpuFps is double lowFps && lowFps < 30)
+            limits.Add($"A cena de jogo mediu {lowFps.ToString("0", culture)} FPS: " +
+                       "jogos exigentes vão travar; prefira jogos leves e resolução menor.");
+        AddSpecLimits(specs, ram, integrated, limits);
+        if (evidence.MaxCpuTemp is >= 95)
+            limits.Add("A CPU chegou a 95 °C ou mais no stress: confira poeira, " +
+                       "pasta térmica e use o notebook em superfície firme e ventilada.");
+        if (evidence.MaxGpuTemp is >= 88)
+            limits.Add("A GPU chegou a 88 °C ou mais no stress: sessões longas de jogo " +
+                       "podem perder desempenho pelo calor.");
+
+        string headline = evidence.GpuFps is >= 60
+            ? "Notebook equilibrado para o dia a dia e jogos leves, pelo que os testes mediram."
+            : ram >= 16
+                ? "Notebook forte para trabalho e estudo, pelo que os testes mediram."
+                : "Notebook para o dia a dia, dentro dos limites abaixo.";
+        return new NotebookVerdict(headline, capacities, limits, measurements);
+    }
+
+    private static void AddSpecLimits(
+        NotebookSpecs specs, double ram, bool integrated, List<string> limits)
+    {
+        if (integrated)
+            limits.Add("GPU integrada: jogos pesados e edição de vídeo exigente ficam limitados; " +
+                       "a memória de vídeo é compartilhada com a RAM.");
+        if (ram > 0 && ram < 8)
+            limits.Add($"Pouca memória RAM ({ram.ToString("0", CultureInfo.CurrentCulture)} GB): " +
+                       "multitarefa e abas do navegador vão pesar.");
+        else if (ram >= 8 && ram < 12)
+            limits.Add("8 GB de RAM seguram o dia a dia, mas multitarefa pesada e jogos " +
+                       "novos pedem fechar o que não estiver em uso.");
+        if (double.IsFinite(specs.StorageFreePercent) &&
+            specs.StorageFreePercent is >= 0 and < 10)
+            limits.Add("Armazenamento quase cheio (menos de 10% livre): o Windows e os " +
+                       "jogos perdem desempenho e atualizações podem falhar.");
+        if (specs.BatteryWearPercent is double wear && double.IsFinite(wear))
+        {
+            if (wear >= 50)
+                limits.Add($"Bateria bem desgastada ({wear.ToString("0", CultureInfo.CurrentCulture)}% " +
+                           "da capacidade original perdida): autonomia curta fora da tomada.");
+            else if (wear >= 30)
+                limits.Add($"Bateria desgastada ({wear.ToString("0", CultureInfo.CurrentCulture)}% " +
+                           "da capacidade original perdida): autonomia já caiu bastante.");
+        }
+    }
+
+    /// <summary>Termo de busca nas lojas: fabricante + modelo, sem serial.</summary>
+    internal static string? SearchTerm(NotebookIdentity identity) =>
+        identity.DisplayName is { Length: > 0 } name ? "notebook " + name : null;
+
+    /// <summary>
+    /// Buscas do modelo nas lojas brasileiras, sem afiliado e sem
+    /// afirmar preço ou estoque. Modelo desconhecido: nenhuma busca.
+    /// </summary>
+    internal static IReadOnlyList<StoreSearch> StoreSearches(NotebookIdentity identity)
+    {
+        if (SearchTerm(identity) is not { } term)
+            return Array.Empty<StoreSearch>();
+        string encoded = Uri.EscapeDataString(term);
+        string slug = Slug(term);
+        return new[]
+        {
+            new StoreSearch("Mercado Livre",
+                "https://lista.mercadolivre.com.br/" + slug),
+            new StoreSearch("Amazon Brasil",
+                "https://www.amazon.com.br/s?k=" + encoded),
+            new StoreSearch("KaBuM!",
+                "https://www.kabum.com.br/busca/" + slug),
+            new StoreSearch("Pichau",
+                "https://www.pichau.com.br/search?q=" + encoded),
+        };
+    }
+
+    /// <summary>Slug de busca: minúsculas, sem acento, hífen no lugar do resto.</summary>
+    internal static string Slug(string term)
+    {
+        string decomposed = term.ToLowerInvariant()
+            .Normalize(NormalizationForm.FormD);
+        var sb = new StringBuilder(decomposed.Length);
+        foreach (char c in decomposed)
+        {
+            if (CharUnicodeInfo.GetUnicodeCategory(c) ==
+                UnicodeCategory.NonSpacingMark)
+                continue;
+            sb.Append(char.IsLetterOrDigit(c) ? c : '-');
+        }
+        return Regex.Replace(sb.ToString(), "-+", "-").Trim('-');
+    }
+
+    /// <summary>
+    /// Resumo pronto para colar e recomendar a um amigo: modelo,
+    /// configuração, capacidades, limites e busca do modelo. Sem
+    /// dado pessoal, sem serial e sem caminho do PC.
+    /// </summary>
+    internal static string ShareText(
+        NotebookIdentity identity, NotebookSpecs specs,
+        NotebookVerdict verdict, CultureInfo culture)
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine(identity.DisplayName is { } name
+            ? $"Meu notebook: {name}"
+            : "Meu notebook (modelo não identificado pelo Windows)");
+        var config = new List<string>();
+        if (!string.IsNullOrWhiteSpace(specs.Cpu)) config.Add(specs.Cpu.Trim());
+        config.AddRange(specs.Gpus.Where(g => !string.IsNullOrWhiteSpace(g))
+            .Select(g => g.Trim()));
+        if (double.IsFinite(specs.RamGb) && specs.RamGb > 0)
+            config.Add($"{specs.RamGb.ToString("0", culture)} GB de RAM");
+        if (!string.IsNullOrWhiteSpace(specs.StorageText))
+            config.Add(specs.StorageText.Trim());
+        if (!string.IsNullOrWhiteSpace(specs.ScreenText))
+            config.Add("tela " + specs.ScreenText.Trim());
+        if (config.Count > 0)
+            sb.AppendLine("Configuração: " + string.Join(" · ", config));
+        if (verdict.Measurements.Count > 0)
+            sb.AppendLine("Testes no RESET EXPLODE: " +
+                          string.Join("; ", verdict.Measurements));
+        if (verdict.Capacities.Count > 0)
+            sb.AppendLine("Aguenta bem: " + string.Join(" ", verdict.Capacities));
+        if (verdict.Limits.Count > 0)
+            sb.AppendLine("Limites: " + string.Join(" ", verdict.Limits));
+        IReadOnlyList<StoreSearch> stores = StoreSearches(identity);
+        if (stores.Count > 0)
+        {
+            sb.AppendLine($"Onde procurar o mesmo modelo ({stores[0].Store}): {stores[0].Url}");
+            sb.AppendLine("Atenção: o mesmo modelo é vendido com configurações " +
+                          "diferentes. Confira CPU, RAM e armazenamento do anúncio " +
+                          "antes de comprar.");
+        }
+        return sb.ToString().TrimEnd();
+    }
+}
