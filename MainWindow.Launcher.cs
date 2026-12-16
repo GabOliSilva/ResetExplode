@@ -2,6 +2,7 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Threading;
 using Microsoft.Win32;
 
 namespace ResetExplode;
@@ -17,6 +18,8 @@ public partial class MainWindow
     private string? _launchGameName;
     private CancellationTokenSource? _steamCts;
     private readonly Dictionary<string, string?> _exeGuess = new();
+    private DispatcherTimer? _profileSaveTimer;
+    private bool _profileSavePending;
 
     private void InitLauncher()
     {
@@ -119,6 +122,7 @@ public partial class MainWindow
 
     private async void LGameList_Changed(object sender, SelectionChangedEventArgs e)
     {
+        if (_profileSavePending) FlushProfileSave();
         _lg = LGameList.SelectedItem as LibGame;
         if (_lg == null) { LDetail.Visibility = Visibility.Collapsed; LEmpty.Visibility = Visibility.Visible; _lp = null; return; }
         LDetail.Visibility = Visibility.Visible;
@@ -181,7 +185,7 @@ public partial class MainWindow
         else LExeText.Text = LauncherPresentation.ExeText(exe, detected: false);
     }
 
-    private void SaveProfileFromControls()
+    private void SaveProfileFromControls(bool debounce = false)
     {
         if (_lLoading || _lp == null || LPreview == null) return;
         LauncherPresentation.ApplyControls(_lp,
@@ -189,17 +193,44 @@ public partial class MainWindow
             LChkGpu.IsChecked == true, LChkFso.IsChecked == true,
             CheckedTag(LModePanel), CheckedTag(LResPanel), CheckedTag(LHzPanel),
             CheckedTag(LStylePanel), LExtra.Text);
+        // Digitar nos argumentos extras salvava settings.json com
+        // fsync a cada tecla, travando a UI. O perfil e a prévia
+        // atualizam na hora; o disco espera 600 ms sem tecla, com
+        // flush ao trocar de jogo e ao fechar a janela.
+        if (debounce)
+        {
+            _profileSavePending = true;
+            _profileSaveTimer ??= new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(600) };
+            _profileSaveTimer.Tick -= ProfileSaveTimer_Tick;
+            _profileSaveTimer.Tick += ProfileSaveTimer_Tick;
+            _profileSaveTimer.Stop();
+            _profileSaveTimer.Start();
+        }
+        else FlushProfileSave();
+        UpdateLauncherPreview();
+    }
+
+    private void ProfileSaveTimer_Tick(object? sender, EventArgs e)
+    {
+        _profileSaveTimer?.Stop();
+        FlushProfileSave();
+    }
+
+    internal void FlushProfileSave()
+    {
+        _profileSaveTimer?.Stop();
+        if (!_profileSavePending && _lp == null) return;
+        _profileSavePending = false;
         try
         {
             _settings.Save();
             AppLog.ClearWarnOnce("config", "Falha ao salvar o perfil do jogo.");
         }
         catch (Exception ex) { AppLog.WarnOnce("config", "Falha ao salvar o perfil do jogo.", ex); }
-        UpdateLauncherPreview();
     }
 
     private void LProfile_Changed(object sender, RoutedEventArgs e) => SaveProfileFromControls();
-    private void LExtra_Changed(object sender, TextChangedEventArgs e) => SaveProfileFromControls();
+    private void LExtra_Changed(object sender, TextChangedEventArgs e) => SaveProfileFromControls(debounce: true);
 
     private void UpdateLauncherPreview()
     {
