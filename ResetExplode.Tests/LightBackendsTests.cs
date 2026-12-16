@@ -148,6 +148,12 @@ public sealed class LightBackendsTests
         Assert.Equal("http://127.0.0.1:54236/razer/chromasdk/1",
             RazerChromaBackend.ParseSessionUri("{\"uri\":\"http://127.0.0.1:54236/razer/chromasdk/1/\"}"));
         Assert.False(RazerChromaBackend.HeartbeatDue(8000, 0));
+        // Geração: encerrar invalida cor/heartbeat da sessão velha.
+        var razer = new RazerChromaBackend();
+        long antes = razer.CurrentGeneration;
+        razer.EndSession();
+        Assert.True(razer.CurrentGeneration > antes);
+        Assert.Contains("frame.Generation != generation", fonte);
         Assert.True(RazerChromaBackend.HeartbeatDue(8001, 0));
         Assert.False(RazerChromaBackend.HeartbeatDue(0, 1000));
     }
