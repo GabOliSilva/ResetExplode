@@ -236,6 +236,68 @@ public sealed class AppSettingsTests
     }
 
     [Fact]
+    public void EnsureSubfolder_CriaNiveisERecusaSegmentoInvalido()
+    {
+        string raiz = Path.Combine(Path.GetTempPath(),
+            "re-test-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            string criada = AppSettings.EnsureSubfolderIn(
+                raiz, "atualizacao", "0.17.39");
+            Assert.Equal(Path.Combine(raiz, "atualizacao", "0.17.39"), criada);
+            Assert.True(Directory.Exists(criada));
+            // Idempotente: pasta comum já existente não é recusada.
+            Assert.Equal(criada, AppSettings.EnsureSubfolderIn(
+                raiz, "atualizacao", "0.17.39"));
+            foreach (string[] invalido in new[]
+            {
+                Array.Empty<string>(), new[] { "" }, new[] { " " },
+                new[] { "." }, new[] { ".." }, new[] { "a/b" },
+                new[] { "a\\b" }, new[] { "fim." }, new[] { "fim " },
+            })
+                Assert.Throws<ArgumentException>(() =>
+                    AppSettings.EnsureSubfolderIn(raiz, invalido));
+        }
+        finally
+        {
+            if (Directory.Exists(raiz)) Directory.Delete(raiz, true);
+        }
+    }
+
+    [Fact]
+    public void EnsureSubfolder_SubpastaLinkRecusadaSemGravarNoAlvo()
+    {
+        string raiz = Path.Combine(Path.GetTempPath(),
+            "re-test-" + Guid.NewGuid().ToString("N"));
+        string alvo = Path.Combine(Path.GetTempPath(),
+            "re-test-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(raiz);
+        Directory.CreateDirectory(alvo);
+        string link = Path.Combine(raiz, "Startup");
+        bool criado = false;
+        try
+        {
+            try { Directory.CreateSymbolicLink(link, alvo); criado = true; }
+            catch (Exception ex) when (ex is UnauthorizedAccessException
+                or IOException or PlatformNotSupportedException)
+            {
+                return; // sem privilégio de link aqui; guarda cobre
+            }
+            Assert.Throws<IOException>(() =>
+                AppSettings.EnsureSubfolderIn(raiz, "Startup"));
+            Assert.Throws<IOException>(() =>
+                AppSettings.EnsureSubfolderIn(raiz, "Startup", "dentro"));
+            Assert.Empty(Directory.EnumerateFileSystemEntries(alvo));
+        }
+        finally
+        {
+            if (criado) Directory.Delete(link, false);
+            if (Directory.Exists(raiz)) Directory.Delete(raiz, true);
+            if (Directory.Exists(alvo)) Directory.Delete(alvo, true);
+        }
+    }
+
+    [Fact]
     public void IsLink_LinkDePastaEReconhecido()
     {
         string alvo = Path.Combine(Path.GetTempPath(),
