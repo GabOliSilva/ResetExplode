@@ -340,24 +340,46 @@ public static class GameLauncher
 
     // ---------------- Iniciar ----------------
 
-    private static Process? FindGameProcess(string dir, string? exe)
+    /// <summary>
+    /// Escolha pura entre candidatos (caminho, índice): executável
+    /// exato ganha de qualquer processo da pasta; sem exato, o
+    /// primeiro da pasta serve para acompanhar, mas é correspondência
+    /// fraca (launcher/anti-cheat podem vir antes do jogo).
+    /// </summary>
+    internal static (int Index, bool Exact) PickGameProcess(
+        IReadOnlyList<string?> paths, string dir, string? exe)
     {
-        Process? found = null;
-        foreach (var pr in Process.GetProcesses())
+        string prefix = dir.TrimEnd('\\') + "\\";
+        int weak = -1;
+        for (int i = 0; i < paths.Count; i++)
         {
-            bool keep = false;
+            string? path = paths[i];
+            if (path == null) continue;
+            if (exe != null && path.Equals(exe, StringComparison.OrdinalIgnoreCase))
+                return (i, true);
+            if (weak < 0 && path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                weak = i;
+        }
+        return (weak, false);
+    }
+
+    private static (Process? Proc, bool Exact) FindGameProcess(string dir, string? exe)
+    {
+        var procs = Process.GetProcesses();
+        var paths = new string?[procs.Length];
+        for (int i = 0; i < procs.Length; i++)
+        {
             try
             {
-                using ProcessModule? module = pr.MainModule;
-                string? path = module?.FileName;
-                if (found == null && path != null &&
-                    ((exe != null && path.Equals(exe, StringComparison.OrdinalIgnoreCase)) || path.StartsWith(dir.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase)))
-                { found = pr; keep = true; }
+                using ProcessModule? module = procs[i].MainModule;
+                paths[i] = module?.FileName;
             }
             catch { } // sonda por processo: acesso negado é esperado na maioria
-            if (!keep) pr.Dispose();
         }
-        return found;
+        var (index, exact) = PickGameProcess(paths, dir, exe);
+        for (int i = 0; i < procs.Length; i++)
+            if (i != index) procs[i].Dispose();
+        return index >= 0 ? (procs[index], exact) : (null, false);
     }
 
     /// <summary>
@@ -532,10 +554,11 @@ public static class GameLauncher
             else throw new InvalidOperationException("Não achei o executável deste jogo. Escolha o .exe na seção Desempenho.");
 
             // Espera o processo do jogo aparecer (até 3 min) e acompanha até fechar
+            bool gameExact = false;
             for (int i = 0; i < 120 && game == null; i++)
             {
                 await Task.Delay(1500, ct);
-                game = FindGameProcess(g.InstallDir, p.ExePath ?? g.ExePath);
+                (game, gameExact) = FindGameProcess(g.InstallDir, p.ExePath ?? g.ExePath);
             }
             if (game == null) { status("Não detectei o processo do jogo (ele pode ter demorado a abrir). Os ajustes temporários foram desfeitos."); return; }
 
@@ -545,7 +568,12 @@ public static class GameLauncher
                 {
                     using ProcessModule? module = game.MainModule;
                     string? real = module?.FileName;
-                    if (real != null) { learnedExe(real); }
+                    // Só aprende o .exe de correspondência exata (ou
+                    // quando nenhum era conhecido): processo fraco da
+                    // pasta pode ser launcher/anti-cheat e gravar ele
+                    // no perfil quebrava os próximos acompanhamentos.
+                    if (real != null && (gameExact || (p.ExePath ?? g.ExePath) == null))
+                        learnedExe(real);
                     game.PriorityClass = p.Priority switch { "high" => ProcessPriorityClass.High, "above" => ProcessPriorityClass.AboveNormal, _ => ProcessPriorityClass.Normal };
                 }
                 catch (Exception ex) { AppLog.Warn("jogos", "Falha ao identificar o processo do jogo ou aplicar a prioridade do perfil.", ex); }
@@ -559,7 +587,7 @@ public static class GameLauncher
                 for (int i = 0; i < 6 && game == null; i++)
                 {
                     await Task.Delay(1000, ct);
-                    game = FindGameProcess(g.InstallDir, p.ExePath ?? g.ExePath);
+                    (game, gameExact) = FindGameProcess(g.InstallDir, p.ExePath ?? g.ExePath);
                 }
             }
             status($"{g.Name} encerrado. Ajustes temporários desfeitos.");

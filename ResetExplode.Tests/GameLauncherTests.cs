@@ -8,6 +8,23 @@ namespace ResetExplode.Tests;
 /// </summary>
 public sealed class GameLauncherTests
 {
+    [Fact]
+    public void PickGameProcess_ExatoGanhaDoLauncherDaPasta()
+    {
+        var paths = new string?[]
+        {
+            @"C:\Jogos\X\launcher.exe", @"C:\Jogos\X\jogo.exe", null,
+        };
+        Assert.Equal((1, true),
+            GameLauncher.PickGameProcess(paths, @"C:\Jogos\X", @"C:\Jogos\X\jogo.exe"));
+        // Sem o exato aberto, o da pasta é fraco (não ensina perfil).
+        Assert.Equal((0, false),
+            GameLauncher.PickGameProcess(paths, @"C:\Jogos\X", @"C:\Jogos\X\outro.exe"));
+        Assert.Equal((-1, false),
+            GameLauncher.PickGameProcess(
+                new string?[] { @"C:\Outro\jogo.exe" }, @"C:\Jogos\X", null));
+    }
+
     [Theory]
     [InlineData("unity", "full", "1920x1080", 0, "-screen-fullscreen 1 -screen-width 1920 -screen-height 1080")]
     [InlineData("unity", "window", "default", 0, "-screen-fullscreen 0")]
