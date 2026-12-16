@@ -10,12 +10,17 @@ internal static class ByteSize
     private static readonly string[] Units = { "B", "KB", "MB", "GB", "TB", "PB" };
 
     /// <summary>Escala binária: 1024 B = 1 KB. Zero e negativo viram "0 B"/valor em B.</summary>
-    internal static string Binary(long bytes) => Format(bytes, 1024);
+    internal static string Binary(long bytes,
+        System.Globalization.CultureInfo? culture = null) =>
+        Format(bytes, 1024, culture);
 
     /// <summary>Escala decimal: 1000 B = 1 KB. Sem tamanho (≤ 0) vira texto vazio.</summary>
-    internal static string Decimal(long bytes) => bytes > 0 ? Format(bytes, 1000) : "";
+    internal static string Decimal(long bytes,
+        System.Globalization.CultureInfo? culture = null) =>
+        bytes > 0 ? Format(bytes, 1000, culture) : "";
 
-    private static string Format(long bytes, double step)
+    private static string Format(long bytes, double step,
+        System.Globalization.CultureInfo? culture)
     {
         double value = bytes;
         int unit = 0;
@@ -26,6 +31,7 @@ internal static class ByteSize
             value /= step;
             unit++;
         }
-        return $"{value:0.#} {Units[unit]}";
+        return string.Create(culture ?? System.Globalization.CultureInfo.CurrentCulture,
+            $"{value:0.#} {Units[unit]}");
     }
 }

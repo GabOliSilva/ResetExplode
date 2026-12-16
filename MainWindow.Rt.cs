@@ -72,7 +72,7 @@ public partial class MainWindow
         timer.Start();
 
         // Igual à cena de jogo: sensores e overlay pausados (consultas ao driver geram engasgos no frametime).
-        _gpuBenchActive = true;
+        BeginSensorPause();
         bool overlayWasOn = ChkOverlay.IsChecked == true;
         if (overlayWasOn) ChkOverlay.IsChecked = false;
         GpuRtResult? r = null;
@@ -92,7 +92,7 @@ public partial class MainWindow
         finally
         {
             timer.Stop();
-            _gpuBenchActive = false;
+            EndSensorPause();
             if (overlayWasOn && !_closed) ChkOverlay.IsChecked = true;
             SetGameBenchRunning(BtnRtBench, false);
             RtProgress.Value = AccessibleProgress.Percent(0);

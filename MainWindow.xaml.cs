@@ -1592,7 +1592,13 @@ public partial class MainWindow : Window
     private bool _gameBenchRunning;
     private GameBenchOwner _gameBenchOwner;
     private GpuGameBench? _gpuBench;
-    private bool _gpuBenchActive;
+    // Contador, não bool: quem termina primeiro não religa a leitura
+    // de sensores no meio da cena do outro.
+    private int _gpuBenchActiveCount;
+    private bool _gpuBenchActive => _gpuBenchActiveCount > 0;
+    private void BeginSensorPause() => _gpuBenchActiveCount++;
+    private void EndSensorPause() =>
+        _gpuBenchActiveCount = Math.Max(0, _gpuBenchActiveCount - 1);
     private CancellationTokenSource? _gameBenchCts;
     private System.Windows.Media.Imaging.WriteableBitmap? _simBitmap;
     private int[] _simPixels = Array.Empty<int>();
@@ -1810,7 +1816,7 @@ public partial class MainWindow : Window
                 size.Width, size.Height, bench.Progress, CultureInfo.CurrentCulture);
         }, Dispatcher);
         timer.Start();
-        _gpuBenchActive = true;
+        BeginSensorPause();
         GbGpuNow.Text = "sensores pausados";
         bool overlayWasOn = ChkOverlay.IsChecked == true;
         if (overlayWasOn) ChkOverlay.IsChecked = false; // o overlay também consulta a GPU
@@ -1831,7 +1837,7 @@ public partial class MainWindow : Window
         finally
         {
             timer.Stop();
-            _gpuBenchActive = false;
+            EndSensorPause();
             if (overlayWasOn && !_closed) ChkOverlay.IsChecked = true;
             GbGpuNow.Text = "—";
             SetGameBenchRunning(BtnGpuBench, false);

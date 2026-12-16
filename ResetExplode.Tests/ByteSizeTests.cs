@@ -16,7 +16,8 @@ public sealed class ByteSizeTests
     [InlineData(1048575, "1 MB")] // promove após arredondar
     [InlineData(1125899906842624, "1 PB")]
     public void Binaria_Escala1024(long bytes, string expected) =>
-        Assert.Equal(expected, ByteSize.Binary(bytes));
+        Assert.Equal(expected, ByteSize.Binary(bytes,
+            System.Globalization.CultureInfo.InvariantCulture));
 
     [Theory]
     [InlineData(0, "")]
@@ -29,5 +30,17 @@ public sealed class ByteSizeTests
     [InlineData(999999, "1 MB")]
     [InlineData(1000000000000000, "1 PB")]
     public void Decimal_Escala1000SemTamanhoVazio(long bytes, string expected) =>
-        Assert.Equal(expected, ByteSize.Decimal(bytes));
+        Assert.Equal(expected, ByteSize.Decimal(bytes,
+            System.Globalization.CultureInfo.InvariantCulture));
+
+    [Fact]
+    public void Cultura_ExplicitaNaoDependeDaMaquina()
+    {
+        // Sem cultura explícita o teste era verde no CI (invariante) e
+        // vermelho no PC em pt-BR, sem indicar o porquê.
+        Assert.Equal("1,5 KB", ByteSize.Binary(1536,
+            System.Globalization.CultureInfo.GetCultureInfo("pt-BR")));
+        Assert.Equal("1.5 KB", ByteSize.Binary(1536,
+            System.Globalization.CultureInfo.InvariantCulture));
+    }
 }
