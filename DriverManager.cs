@@ -499,6 +499,25 @@ public static class DriverManager
         string folder = Path.Combine(Path.GetTempPath(),
             "ResetExplode-driver-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
+        try
+        {
+            return await DownloadAndLaunchCoreAsync(g, progress, folder, ct);
+        }
+        catch
+        {
+            // Falha ou cancelamento antes do lançamento não deixa
+            // instalador parcial/completo (centenas de MB) acumulando
+            // no Temp a cada tentativa. Sucesso mantém a pasta: o
+            // instalador lançado ainda pode estar lendo dela.
+            CleanupDownloadFolder(folder);
+            throw;
+        }
+    }
+
+    private static async Task<string> DownloadAndLaunchCoreAsync(
+        GpuDriverStatus g, Action<string, double> progress,
+        string folder, CancellationToken ct)
+    {
         string name = Path.GetFileName(new Uri(g.DownloadUrl).AbsolutePath);
         if (!name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) name = "driver.exe";
         string file = Path.Combine(folder, name);
@@ -575,6 +594,30 @@ public static class DriverManager
                 "O instalador mudou depois do download e não será aberto. " +
                 DiscardRejected(file));
         return $"Instalador {g.Latest} aberto (assinatura {g.Vendor} válida). {restore} Siga o instalador; a tela pode piscar durante a instalação.";
+    }
+
+    /// <summary>Nome de pasta temporária gerado aqui: prefixo + Guid "N".</summary>
+    internal static bool IsOwnDriverFolderName(string? name)
+    {
+        const string prefix = "ResetExplode-driver-";
+        if (name == null || !name.StartsWith(prefix, StringComparison.Ordinal))
+            return false;
+        string suffix = name[prefix.Length..];
+        return suffix.Length == 32 && Guid.TryParseExact(suffix, "N", out _);
+    }
+
+    /// <summary>Apaga a pasta do download recusado/falho sem seguir
+    /// link interno; pasta fora do padrão gerado aqui nunca é tocada.</summary>
+    internal static bool CleanupDownloadFolder(string folder)
+    {
+        if (!IsOwnDriverFolderName(Path.GetFileName(folder))) return false;
+        try { return BenchTemp.DeleteTreeNoLinks(folder); }
+        catch (Exception ex)
+        {
+            AppLog.Warn("drivers",
+                "Não foi possível apagar a pasta temporária do instalador de driver.", ex);
+            return false;
+        }
     }
 
     /// <summary>Segura o executável em leitura compartilhada (sem escrita

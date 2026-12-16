@@ -57,6 +57,34 @@ public sealed class DriverManagerTests
     }
 
     [Fact]
+    public void CleanupDownloadFolder_ApagaSoPastaPropria()
+    {
+        string own = Path.Combine(Path.GetTempPath(),
+            "ResetExplode-driver-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Path.Combine(own, "sub"));
+        File.WriteAllText(Path.Combine(own, "driver.exe"), "parcial");
+        File.WriteAllText(Path.Combine(own, "sub", "x"), "y");
+        Assert.True(DriverManager.CleanupDownloadFolder(own));
+        Assert.False(Directory.Exists(own));
+        // Já apagada: sucesso idempotente, sem erro.
+        Assert.True(DriverManager.CleanupDownloadFolder(own));
+
+        string alheia = Path.Combine(Path.GetTempPath(),
+            "outra-pasta-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(alheia);
+        try
+        {
+            Assert.False(DriverManager.CleanupDownloadFolder(alheia));
+            Assert.True(Directory.Exists(alheia));
+            Assert.False(DriverManager.IsOwnDriverFolderName(null));
+            Assert.False(DriverManager.IsOwnDriverFolderName("ResetExplode-driver-curto"));
+            Assert.False(DriverManager.IsOwnDriverFolderName(
+                "ResetExplode-driver-" + new string('z', 32)));
+        }
+        finally { Directory.Delete(alheia, recursive: true); }
+    }
+
+    [Fact]
     public void UpdateAvailable_SoNvidiaComVersaoMaior()
     {
         var g = new GpuDriverStatus { Vendor = "NVIDIA", Installed = "546.9", Latest = "546.10", DownloadUrl = "https://x" };
