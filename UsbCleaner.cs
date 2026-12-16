@@ -128,14 +128,27 @@ public static class UsbCleaner
         return (reserved, PortsInUse());
     }
 
+    /// <summary>Teto de valores examinados em SERIALCOMM (o normal
+    /// é um por porta serial ativa).</summary>
+    internal const int MaxSerialCommScan = 1_000;
+
     /// <summary>Portas COM ativas: as que o Windows publicou em SERIALCOMM + as de dispositivos conectados.</summary>
     private static List<int> PortsInUse()
     {
         var ports = new HashSet<int>();
         using (var k = Registry.LocalMachine.OpenSubKey(@"HARDWARE\DEVICEMAP\SERIALCOMM"))
             if (k != null)
-                foreach (var n in k.GetValueNames())
+            {
+                // GetValueNames materializa todos os nomes: chave
+                // adulterada com milhões de valores prenderia a leitura.
+                var names = AppInstaller.TakeCapped(
+                    k.GetValueNames(), MaxSerialCommScan, out bool truncated);
+                if (truncated)
+                    AppLog.WarnOnce("usb",
+                        $"SERIALCOMM com valores demais: só os primeiros {MaxSerialCommScan} foram examinados.");
+                foreach (var n in names)
                     if (ParseCom(k.GetValue(n) as string) is int p) ports.Add(p);
+            }
         foreach (var d in List().Where(d => d.Present))
             if (ParseCom(d.Port) is int p) ports.Add(p);
         return ports.OrderBy(p => p).ToList();
