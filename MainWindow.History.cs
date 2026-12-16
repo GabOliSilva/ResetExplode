@@ -496,7 +496,9 @@ public partial class MainWindow
         {
             AppSettings.EnsureFolder();
             string name = SentinelRules.RotatedFileName(DateTimeOffset.Now);
-            File.WriteAllText(Path.Combine(AppSettings.Folder, name), _session.ToCsv());
+            string csvPath = Path.Combine(AppSettings.Folder, name);
+            AppSettings.EnsureNotLinkFile(csvPath);
+            File.WriteAllText(csvPath, _session.ToCsv());
             var pruneList = SentinelRules.FilesToPruneCapped(
                 Directory.EnumerateFiles(AppSettings.Folder)
                     .Select(Path.GetFileName).OfType<string>(),
@@ -661,7 +663,9 @@ public partial class MainWindow
     {
         _journalQueue = _journalQueue.ContinueWith(_ =>
         {
-            try { write(); }
+            // Diário como link: append gravaria no alvo. A falha
+            // degrada para memória e avisa na tela, como as outras.
+            try { AppSettings.EnsureNotLinkFile(JournalPath); write(); }
             catch (Exception ex)
             {
                 AppLog.WarnOnce("sessao",
@@ -702,7 +706,8 @@ public partial class MainWindow
                     "a sessão pode aparecer como interrompida.");
                 return;
             }
-            if (recording && File.Exists(JournalPath))
+            if (recording && File.Exists(JournalPath)
+                && !AppSettings.IsLink(JournalPath))
                 File.AppendAllText(JournalPath,
                     SessionJournal.StopLine(DateTimeOffset.Now) + "\n");
         }
