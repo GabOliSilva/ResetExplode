@@ -18,6 +18,7 @@ public partial class MainWindow
     private CancellationTokenSource? _updateCts;
     private DispatcherTimer? _updateDelayTimer;
     private bool _updateBusy;
+    private AppUpdate.Phase _updatePhase;
 
     /// <summary>
     /// Abertura: reconcilia resíduo de atualização, confirma a versão
@@ -116,6 +117,9 @@ public partial class MainWindow
     {
         if (_updateBusy)
         {
+            AnnounceImmediate(_updatePhase == AppUpdate.Phase.Downloading
+                ? "Cancelando o download da atualização…"
+                : "Cancelando a verificação de atualização…");
             _updateCts?.Cancel();
             return;
         }
@@ -140,7 +144,13 @@ public partial class MainWindow
             return;
         }
         _updateBusy = true;
+        _updatePhase = AppUpdate.Phase.Checking;
         _updateCts = new CancellationTokenSource();
+        SetActionState(BtnCheckUpdate, true,
+            "VERIFICAR ATUALIZAÇÃO",
+            "Verificar atualização do RESET EXPLODE agora",
+            AppUpdate.CancelLabel(_updatePhase),
+            AppUpdate.CancelAccessibleName(_updatePhase));
         try
         {
             if (manual)
@@ -239,10 +249,12 @@ public partial class MainWindow
                 return;
             }
 
+            _updatePhase = AppUpdate.Phase.Downloading;
             SetActionState(BtnCheckUpdate, true,
                 "VERIFICAR ATUALIZAÇÃO",
                 "Verificar atualização do RESET EXPLODE agora",
-                "CANCELAR DOWNLOAD", "CANCELAR DOWNLOAD da atualização");
+                AppUpdate.CancelLabel(_updatePhase),
+                AppUpdate.CancelAccessibleName(_updatePhase));
             AppUpdateService.StagedUpdate staged =
                 await AppUpdateService.DownloadAndStageAsync(release,
                     text =>
@@ -292,10 +304,8 @@ public partial class MainWindow
         {
             // Cancelamento do usuário e timeout do download chegam pelo
             // mesmo tipo: só o primeiro é "cancelado" por escolha.
-            UpdateStatusText.Text = _updateCts?.IsCancellationRequested == true
-                ? "Download da atualização cancelado; nada foi alterado."
-                : "O download da atualização demorou demais e foi " +
-                  "interrompido; nada foi alterado. Tente de novo.";
+            UpdateStatusText.Text = AppUpdate.CancelledText(
+                _updatePhase, _updateCts?.IsCancellationRequested == true);
             AnnounceTerminal(UpdateStatusText.Text);
         }
         catch (System.Net.Http.HttpRequestException ex)
@@ -336,7 +346,8 @@ public partial class MainWindow
             SetActionState(BtnCheckUpdate, false,
                 "VERIFICAR ATUALIZAÇÃO",
                 "Verificar atualização do RESET EXPLODE agora",
-                "CANCELAR DOWNLOAD", "CANCELAR DOWNLOAD da atualização");
+                AppUpdate.CancelLabel(AppUpdate.Phase.Checking),
+                AppUpdate.CancelAccessibleName(AppUpdate.Phase.Checking));
         }
     }
 }
