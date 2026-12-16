@@ -1,4 +1,4 @@
-﻿using System.Text.RegularExpressions;
+using System.Text.RegularExpressions;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -608,5 +608,21 @@ public sealed class QualityGuardTests
         Assert.Contains("MaxExeScan = 10_000", texto);
         Assert.Contains("FileAttributes.ReparsePoint", texto);
         Assert.Contains("++scanned > maxScan", texto);
+    }
+    [Fact]
+    public void BackupsMaker_VarreduraComTetoSemJuncao()
+    {
+        // RestoreCandidates enumerava a pasta de backups em
+        // AllDirectories sem teto e seguindo junção/link, e
+        // HasExportedInf idem: árvore plantada enorme ou junção
+        // para a pasta-mãe prendia a página Maker/restauração.
+        string texto = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MakerDrivers.cs"));
+        Assert.Contains("MaxInfScan = 10_000", texto);
+        Assert.Contains("RecursiveNoLink(3)", texto);
+        Assert.Contains("RecursiveNoLink(int.MaxValue)", texto);
+        Assert.Contains("FileAttributes.ReparsePoint", texto);
+        Assert.DoesNotContain(
+            "BackupFolder, \"*.inf\", SearchOption.AllDirectories", texto);
     }
 }
