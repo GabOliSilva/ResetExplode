@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -1381,16 +1381,28 @@ public partial class MainWindow : Window
     // ----- USB e portas COM -----
 
     private List<UsbDevice> _usb = new();
+    private int _usbScanGen;
 
-    private void ScanUsb()
+    // Enumeração USB/COM fora da UI: List/ComStatus varrem registro e
+    // SetupAPI e travavam a janela ao abrir a página e a cada filtro.
+    // Geração descarta resultado velho se outra varredura começou.
+    private async void ScanUsb()
     {
-        try
+        int gen = ++_usbScanGen;
+        bool showAll = UsbShowAll.IsChecked == true;
+        List<UsbDevice> list;
+        try { list = await Task.Run(UsbCleaner.List); }
+        catch (Exception ex)
         {
-            _usb = UsbCleaner.List();
+            if (gen != _usbScanGen) return;
+            AppLog.Warn("usb", "Falha ao listar dispositivos USB.", ex);
+            UsbResult.Text = $"Não foi possível listar os dispositivos: {ex.Message}";
+            return;
         }
-        catch (Exception ex) { AppLog.Warn("usb", "Falha ao listar dispositivos USB.", ex); UsbResult.Text = $"Não foi possível listar os dispositivos: {ex.Message}"; return; }
+        if (gen != _usbScanGen) return;
+        _usb = list;
 
-        var selection = UsbScanRules.Select(_usb, UsbShowAll.IsChecked == true);
+        var selection = UsbScanRules.Select(_usb, showAll);
         UsbConnected.Text = UsbPresentation.ConnectedText(
             selection.Connected.Select(d => (d.Port, d.Name)));
         UsbList.ItemsSource = selection.Shown;
@@ -1398,10 +1410,15 @@ public partial class MainWindow : Window
 
         try
         {
-            var (reserved, inUse) = UsbCleaner.ComStatus();
+            var (reserved, inUse) = await Task.Run(UsbCleaner.ComStatus);
+            if (gen != _usbScanGen) return;
             UsbComDb.Text = UsbPresentation.ComDbText(reserved, inUse);
         }
-        catch (Exception ex) { AppLog.Warn("usb", "Falha ao ler o estado das portas COM.", ex); UsbComDb.Text = ex.Message; }
+        catch (Exception ex)
+        {
+            if (gen != _usbScanGen) return;
+            AppLog.Warn("usb", "Falha ao ler o estado das portas COM.", ex); UsbComDb.Text = ex.Message;
+        }
         SetEnabledKeepingFocus(BtnComDbRestore, _settings.ComDbBackup != null);
     }
 
