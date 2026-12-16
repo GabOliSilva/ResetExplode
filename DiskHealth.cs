@@ -77,7 +77,7 @@ public static class DiskHealth
                 };
             }
         }
-        catch (Exception ex) { AppLog.Warn("discos", "Falha geral ao ler a saúde dos discos.", ex); return new List<DiskHealthCard> { ErrorCard(ex.Message) }; }
+        catch (Exception ex) { AppLog.Warn("discos", "Falha geral ao ler a saúde dos discos.", ex); return new List<DiskHealthCard> { ErrorCard(UserErrorText.From(ex)) }; }
 
         // 2) API de armazenamento: tipo de mídia, saúde geral e contadores de confiabilidade (temperatura, desgaste, horas...)
         try

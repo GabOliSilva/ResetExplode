@@ -274,7 +274,7 @@ public static class DriverManager
             g.Message = g.UpdateAvailable ? $"Há um driver mais novo: {g.Latest} (instalado: {g.Installed})." : $"Você já está com o mais recente ({g.Installed}).";
         }
         catch (OperationCanceledException) { throw; }
-        catch (Exception ex) { AppLog.Warn("drivers", "Falha ao consultar o driver mais recente na NVIDIA.", ex); g.Message = "Não foi possível consultar a NVIDIA: " + ex.Message; }
+        catch (Exception ex) { AppLog.Warn("drivers", "Falha ao consultar o driver mais recente na NVIDIA.", ex); g.Message = "Não foi possível consultar a NVIDIA: " + UserErrorText.From(ex); }
     }
 
 
@@ -389,7 +389,7 @@ public static class DriverManager
             g.Message = $"AMD Software Adrenalin {g.Latest} disponível para o seu modelo. Compare com a versão mostrada no AMD Software (o Windows mostra {g.Installed}).";
         }
         catch (OperationCanceledException) { throw; }
-        catch (Exception ex) { AppLog.Warn("drivers", "Falha ao consultar o driver mais recente na AMD.", ex); g.Message = "Não foi possível consultar a AMD: " + ex.Message; }
+        catch (Exception ex) { AppLog.Warn("drivers", "Falha ao consultar o driver mais recente na AMD.", ex); g.Message = "Não foi possível consultar a AMD: " + UserErrorText.From(ex); }
     }
 
     private static void Find(JsonElement e, ref string? ver, ref string? dl, ref string? size)
