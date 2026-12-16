@@ -1,8 +1,25 @@
+using System.Globalization;
 using Xunit;
 
 namespace ResetExplode.Tests;
 
 /// <summary>Apresentação do histórico: filtro, resumo, linhas e navegação.</summary>
+public sealed class HistoryComparisonShownTests
+{
+    [Fact]
+    public void ComparisonRows_DeltaExibidoDecideVeredito()
+    {
+        var when = new DateTimeOffset(2026, 12, 16, 12, 0, 0, TimeSpan.Zero);
+        var rows = HistoryPresentation.ComparisonRows(new[]
+        {
+            new MetricComparison("a", "A", 100.96, 100, 100, 3, when),
+            new MetricComparison("b", "B", 100.94, 100, 100, 3, when),
+        }, CultureInfo.InvariantCulture);
+        Assert.Contains("melhorou", rows[0].Direction);
+        Assert.Contains("praticamente igual", rows[1].Direction);
+    }
+}
+
 public sealed class HistoryPresentationTests
 {
     private static HistoryEvent Ev(string category, string title = "t", string severity = "info") =>
