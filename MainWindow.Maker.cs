@@ -255,9 +255,13 @@ public partial class MainWindow
             AnnounceTerminal(MakerStatus.Text);
             // Desfecho já anunciado: atualizar a lista não pode
             // transformar sucesso em "Cancelado" se o PARAR vier agora.
-            await Task.Delay(1000);
-            await RefreshMakerDevicesAsync();
-            await RefreshMakerPackagesAsync(CancellationToken.None);
+            try
+            {
+                await Task.Delay(1000, cts.Token);
+                await RefreshMakerDevicesAsync();
+                await RefreshMakerPackagesAsync(cts.Token);
+            }
+            catch (OperationCanceledException) { }
         }
         catch (OperationCanceledException) { MakerStatus.Text = "Cancelado."; }
         finally { cts.Dispose(); if (_makerCts == cts) _makerCts = null; MakerBusy(false); }
@@ -289,8 +293,12 @@ public partial class MainWindow
             catch (OperationCanceledException) { throw; }
             catch (Exception ex) { AppLog.Warn("maker", "Falha ao restaurar drivers seriais.", ex); MakerStatus.Text = $"Falhou: {UserErrorText.From(ex)}"; }
             AnnounceTerminal(MakerStatus.Text);
-            await RefreshMakerDevicesAsync();
-            await RefreshMakerPackagesAsync(CancellationToken.None);
+            try
+            {
+                await RefreshMakerDevicesAsync();
+                await RefreshMakerPackagesAsync(cts.Token);
+            }
+            catch (OperationCanceledException) { }
         }
         catch (OperationCanceledException) { MakerStatus.Text = "Cancelado."; }
         finally { cts.Dispose(); if (_makerCts == cts) _makerCts = null; MakerBusy(false); }
