@@ -81,7 +81,7 @@ public partial class App : Application
                 or NotSupportedException)
             {
                 Console.Error.WriteLine(
-                    "Não foi possível gravar o resumo do histórico: " + ex.Message);
+                    "Não foi possível gravar o resumo do histórico: " + UserErrorText.From(ex));
                 Shutdown(2);
             }
             return;
