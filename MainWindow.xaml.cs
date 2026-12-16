@@ -1044,7 +1044,7 @@ public partial class MainWindow : Window
         if (dlg.ShowDialog(this) != true) return;
         try
         {
-            File.WriteAllText(dlg.FileName, SessionExport.Csv(_lastBnSession));
+            AtomicFile.WriteText(dlg.FileName, SessionExport.Csv(_lastBnSession));
             BnSessionStatus.Text =
                 "Sessão exportada em CSV, sem nome de processo ou jogo.";
             AnnounceTerminal(BnSessionStatus.Text);

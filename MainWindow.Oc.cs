@@ -289,7 +289,7 @@ public partial class MainWindow
                     PowerAudit.Read(),
                     CrashEvidenceAudit.Read());
             });
-            await System.IO.File.WriteAllTextAsync(dlg.FileName, pack);
+            await Task.Run(() => AtomicFile.WriteText(dlg.FileName, pack));
             History.RecordSafe("relatorio", "Resumo do episódio exportado",
                 "Pacote de suporte anonimizado do episódio de desligamento exportado.",
                 "info");

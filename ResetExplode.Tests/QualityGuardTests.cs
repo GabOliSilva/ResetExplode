@@ -1097,6 +1097,23 @@ public sealed class QualityGuardTests
     }
 
     [Fact]
+    public void Exportacoes_EscritaAtomica()
+    {
+        // Exportar por cima truncava o arquivo bom antes de concluir;
+        // falha no meio deixava parcial com aparência de resultado.
+        foreach (string nome in new[]
+            { "MainWindow.History.cs", "MainWindow.Disks.cs",
+              "MainWindow.Oc.cs", "MainWindow.xaml.cs" })
+        {
+            string texto = File.ReadAllText(Path.Combine(
+                GuardasContencaoTests.RaizPublica(), nome));
+            Assert.DoesNotContain("WriteAllText(dlg.FileName", texto);
+            Assert.DoesNotContain("WriteAllTextAsync", texto);
+            Assert.Contains("AtomicFile.WriteText", texto);
+        }
+    }
+
+    [Fact]
     public void Iluminacao_AssumirEDevolverForaDaUi()
     {
         // Acquire/Release chamavam SDK nativo e socket na janela:
