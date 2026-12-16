@@ -64,11 +64,18 @@ public static class SystemInfoCollector
 
     /// <summary>Capacidade do WMI sem lançar: divergente/negativa vira 0
     /// (sem leitura), nunca derruba a página nem soma lixo.</summary>
-    internal static ulong SafeULong(object? v)
+    internal static ulong SafeULong(object? v) => v switch
     {
-        try { return v == null || v is DBNull ? 0 : Convert.ToUInt64(v, CultureInfo.InvariantCulture); }
-        catch { return 0; }
-    }
+        ulong ul => ul,
+        long l when l >= 0 => (ulong)l,
+        uint u => u,
+        int i when i >= 0 => (ulong)i,
+        short sh when sh >= 0 => (ulong)sh,
+        byte b => b,
+        double d when double.IsFinite(d) && d is >= 0 and <= ulong.MaxValue => (ulong)d,
+        string text when ulong.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out ulong parsed) => parsed,
+        _ => 0,
+    };
 
     /// <summary>Soma de capacidades saturada: transbordar ulong viraria
     /// total pequeno e mentiroso; satura no teto em vez de dar a volta.</summary>
