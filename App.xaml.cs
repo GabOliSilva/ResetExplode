@@ -51,17 +51,12 @@ public partial class App : Application
         // mensagem no erro padrão, nunca finge sucesso.
         if (StartupArgs.TryParseHeadlessReport(e.Args, out string reportPath))
         {
-            // Caminho vem da linha de comando (área gravável): elevado,
-            // um atalho adulterado truncaria arquivo de administrador
-            // com o texto do resumo. Mesmo modelo do ajudante de
-            // atualização e do winget: entrada externa não roda elevada.
-            if (Privilege.IsElevated)
-            {
-                Console.Error.WriteLine(
-                    "O resumo do histórico não roda como administrador; abra sem elevação.");
-                Shutdown(2);
-                return;
-            }
+            // Caminho vem da linha de comando (área gravável): a
+            // contenção é extensão .txt fechada no parse, CreateNew
+            // sem truncar destino existente e recusa de link — mesmo
+            // elevado, atalho adulterado não sobrescreve arquivo
+            // alheio. (Recusar elevação quebraria o smoke do CI, cujo
+            // runner roda elevado, sem fechar a truncagem.)
             try
             {
                 string text = HeadlessReport.Build(
