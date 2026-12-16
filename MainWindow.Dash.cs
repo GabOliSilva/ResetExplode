@@ -22,6 +22,7 @@ public partial class MainWindow
     private readonly List<DashEvent> _events = new();
     private List<DashCheck> _health = new();
     private DateTime _healthAt = DateTime.MinValue;
+    private int _healthGen;
 
     // ---------------- coleta (a cada segundo, mesmo com a página fechada) ----------------
 
@@ -83,7 +84,8 @@ public partial class MainWindow
             UpdateDashScores();
             ShowEvents();
         }
-        if (DashOverlayRules.HealthDue(full, _healthAt, DateTime.Now)) UpdateDashHealth();
+        if (DashOverlayRules.HealthDue(full, _healthAt, DateTime.Now))
+            _ = UpdateDashHealthContidoAsync();
     }
 
     private static string F(float? v, string fmt, string unit) =>
@@ -293,9 +295,16 @@ public partial class MainWindow
 
     // ---------------- saúde do PC ----------------
 
-    private void UpdateDashHealth()
+    private async Task UpdateDashHealthContidoAsync()
+    {
+        try { await UpdateDashHealthAsync(); }
+        catch (Exception ex) { AppLog.Warn("interface", "Falha ao atualizar a saúde do painel.", ex); }
+    }
+
+    private async Task UpdateDashHealthAsync()
     {
         _healthAt = DateTime.Now;
+        int gen = ++_healthGen;
 
         // Enquanto detecta o hardware, ainda não dá para saber dos sensores.
         SensorMonitor.CpuSensorProblem? sensorProblem = null;
@@ -315,10 +324,14 @@ public partial class MainWindow
         int? stuckCom = null;
         try
         {
-            var (reserved, inUse) = UsbCleaner.ComStatus();
+            // ComStatus varre SetupAPI/registro: fora da UI (a cada
+            // minuto no painel, travava a janela em PC com muitos
+            // registros fantasmas).
+            var (reserved, inUse) = await Task.Run(UsbCleaner.ComStatus);
             stuckCom = UsbPresentation.FreedNumbers(reserved, inUse).Count;
         }
         catch (Exception ex) { AppLog.WarnOnce("usb", "Falha ao contar números COM presos no painel.", ex); }
+        if (_closed || gen != _healthGen) return;
 
         _health = DashSummaryPresentation.BuildHealth(
             sensorProblem, sensorExplanation, errs, gm?.IsOn, dvr?.IsOn, stuckCom);
