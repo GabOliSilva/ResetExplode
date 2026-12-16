@@ -1,4 +1,5 @@
 ﻿using System.Globalization;
+using System.IO.Compression;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -137,5 +138,40 @@ public sealed class CorsairSdkInstallerTests
         using var src3 = new MemoryStream(Array.Empty<byte>());
         using var dst3 = new MemoryStream();
         Assert.Equal(0, CorsairSdkInstaller.CopyCapped(src3, dst3, 0));
+    }
+
+    [Fact]
+    public void ExtractDll_ZipComEntradasDemaisRecusaSemExtrair()
+    {
+        string dir = Path.Combine(Path.GetTempPath(),
+            "reset-explode-test-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            string zipPath = Path.Combine(dir, "sdk.zip");
+            using (var zip = ZipFile.Open(zipPath, ZipArchiveMode.Create))
+            {
+                for (int i = 0; i <= CorsairSdkInstaller.MaxZipEntries; i++)
+                    zip.CreateEntry($"arquivo-{i}.txt");
+                zip.CreateEntry("redist/x64/iCUESDK.x64_2019.dll");
+            }
+            Assert.Throws<InvalidDataException>(
+                () => CorsairSdkInstaller.ExtractDll(zipPath, dir));
+            Assert.False(File.Exists(
+                Path.Combine(dir, "iCUESDK.x64_2019.dll")));
+
+            // No teto exato, a DLL é extraída normalmente.
+            string zipOk = Path.Combine(dir, "ok.zip");
+            using (var zip = ZipFile.Open(zipOk, ZipArchiveMode.Create))
+            {
+                var entry = zip.CreateEntry("redist/x64/iCUESDK.x64_2019.dll");
+                using var w = new StreamWriter(entry.Open());
+                w.Write("dll");
+            }
+            string? extracted = CorsairSdkInstaller.ExtractDll(zipOk, dir);
+            Assert.NotNull(extracted);
+            Assert.True(File.Exists(extracted));
+        }
+        finally { Directory.Delete(dir, true); }
     }
 }
