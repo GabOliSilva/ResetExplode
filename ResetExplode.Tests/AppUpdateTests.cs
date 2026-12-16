@@ -260,4 +260,21 @@ public sealed class AppUpdateTests
         Assert.Contains("v0.17.0", AppUpdate.UpToDateText(new Version(0, 17, 0)));
         Assert.Contains("Ainda não há publicação oficial", AppUpdate.NoReleaseText);
     }
+    [Fact]
+    public void Cancelamento_DizAFaseReal()
+    {
+        Assert.Equal("CANCELAR VERIFICAÇÃO",
+            AppUpdate.CancelLabel(AppUpdate.Phase.Checking));
+        Assert.Equal("CANCELAR DOWNLOAD",
+            AppUpdate.CancelLabel(AppUpdate.Phase.Downloading));
+        Assert.Contains("Verificação de atualização cancelada",
+            AppUpdate.CancelledText(AppUpdate.Phase.Checking, byUser: true));
+        Assert.Contains("Download da atualização cancelado",
+            AppUpdate.CancelledText(AppUpdate.Phase.Downloading, byUser: true));
+        Assert.Contains("verificação de atualização demorou demais",
+            AppUpdate.CancelledText(AppUpdate.Phase.Checking, byUser: false));
+        Assert.Contains("download da atualização demorou demais",
+            AppUpdate.CancelledText(AppUpdate.Phase.Downloading, byUser: false));
+    }
+
 }

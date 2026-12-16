@@ -777,17 +777,24 @@ public static class DriverManager
     internal static string FormatBackupResult(
         int exitCode, bool timedOut, int folders, bool truncated, string dir)
     {
-        string count = truncated ? $"mais de {folders}" : folders.ToString(CultureInfo.InvariantCulture);
+        // "1 driver salvo", nunca "1 drivers salvos"; truncado é piso
+        // ("mais de N") e pede plural sempre.
+        string saved = truncated
+            ? $"mais de {folders} drivers salvos"
+            : PluralText.Count(folders, "driver salvo", "drivers salvos");
+        string counted = truncated
+            ? $"mais de {folders} drivers"
+            : PluralText.Count(folders, "driver", "drivers");
         if (timedOut)
             return folders > 0
-                ? $"A exportação demorou demais e foi encerrada: backup parcial com {count} drivers em {dir}"
+                ? $"A exportação demorou demais e foi encerrada: backup parcial com {counted} em {dir}"
                 : "A exportação de drivers demorou demais e foi encerrada.";
         if (exitCode is 0 or 3010)
             return folders > 0
-                ? $"{count} drivers salvos em {dir}" + (exitCode == 3010 ? " Reinicie o PC para finalizar." : "")
+                ? $"{saved} em {dir}" + (exitCode == 3010 ? " Reinicie o PC para finalizar." : "")
                 : "Nada foi exportado (execute o programa como administrador).";
         return folders > 0
-            ? $"Backup parcial: {count} drivers salvos em {dir}, mas o pnputil falhou (código {exitCode})."
+            ? $"Backup parcial: {saved} em {dir}, mas o pnputil falhou (código {exitCode})."
             : $"Nada foi exportado: o pnputil falhou (código {exitCode}).";
     }
 
