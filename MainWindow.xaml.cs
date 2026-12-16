@@ -2326,11 +2326,11 @@ public partial class MainWindow : Window
         // meio, a carga que já subiu não fica sem quem sinalize a parada
         // quando o tick travar.
         _stressWatchdog.Arm(() => { _stress.SignalStop(); _burn.SignalStop(); });
+        string gpuDesc = "não";
         try
         {
         if (cpu || ram) _stress.Start(cpu, ram, fraction);
 
-        string gpuDesc = "não";
         if (gpu)
         {
             string res = CheckedTag(GpuResPanel) ?? "1920x1080";
