@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Net.NetworkInformation;
 using Xunit;
 
@@ -192,5 +192,27 @@ public sealed class NetworkTestTests : IDisposable
         Assert.Contains("null, null, ct)", fonte);
         Assert.Contains("bloqueio de ICMP", fonte);
         Assert.DoesNotContain("catch (PingException) { }", fonte);
+    }
+
+    [Fact]
+    public async Task Upload_ContaBytesEmPedacosSemEsperarPostCompleto()
+    {
+        // Link lento: o POST de 1 MB não completa na janela; os bytes
+        // já escritos precisam contar, senão o upload some/submede.
+        long counted = 0;
+        var payload = new byte[200_000];
+        using var content = new NetworkTest.CountingContent(
+            payload, n => counted += n);
+        using var stream = new MemoryStream();
+        await content.CopyToAsync(stream);
+        Assert.Equal(payload.Length, counted);
+        Assert.Equal(payload.Length, stream.Length);
+        Assert.Equal(payload.Length, content.Headers.ContentLength);
+        // Payload vazio não conta nada nem quebra.
+        long zero = 0;
+        using var empty = new NetworkTest.CountingContent(
+            Array.Empty<byte>(), n => zero += n);
+        await empty.CopyToAsync(new MemoryStream());
+        Assert.Equal(0, zero);
     }
 }
