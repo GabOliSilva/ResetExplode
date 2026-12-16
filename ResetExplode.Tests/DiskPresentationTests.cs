@@ -15,9 +15,9 @@ public sealed class DiskPresentationTests
     public void HealthStatus_TresCasos()
     {
         Assert.Equal("Nenhum disco encontrado.", DiskPresentation.HealthStatus(0, 0, When, Inv));
-        Assert.Equal("2 disco(s) · nenhum problema encontrado · lido às 08:05:09",
+        Assert.Equal("2 discos · nenhum problema encontrado · lido às 08:05:09",
             DiskPresentation.HealthStatus(2, 0, When, Inv));
-        Assert.Equal("2 disco(s) · 1 precisa(m) de atenção · lido às 08:05:09",
+        Assert.Equal("2 discos · 1 precisa de atenção · lido às 08:05:09",
             DiskPresentation.HealthStatus(2, 1, When, Inv));
     }
 

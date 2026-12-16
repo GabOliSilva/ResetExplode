@@ -41,10 +41,10 @@ internal static class HistoryPresentation
         string text = total == 0
             ? "Nenhum evento registrado ainda. Benchmarks, relatórios, diagnósticos e verificações passarão a aparecer aqui."
             : shown == 0 && !string.IsNullOrWhiteSpace(category)
-            ? $"Nenhum evento da categoria {category.Trim()} ainda. Escolha outra categoria para ver os {total} evento(s) do histórico."
+            ? $"Nenhum evento da categoria {category.Trim()} ainda. Escolha outra categoria para ver {PluralText.Count(total, "evento", "eventos")} do histórico."
             : shown == 0
             ? "Nenhum evento para mostrar com este filtro."
-            : $"{total} evento(s) no histórico local · mostrando {shown} mais recente(s)" +
+            : $"{PluralText.Count(total, "evento", "eventos")} no histórico local · mostrando {shown} {PluralText.Word(shown, "mais recente", "mais recentes")}" +
               (string.IsNullOrWhiteSpace(category) ? "." : $" da categoria {category.Trim()}.");
         if (warning is { Length: > 0 })
             text += " " + warning;
@@ -91,7 +91,7 @@ internal static class HistoryPresentation
             string detail =
                 $"{x.Key} · atual {x.Current.ToString("N1", c)} em " +
                 $"{x.TimestampUtc.ToLocalTime():dd/MM/yyyy} · mediana anterior " +
-                $"{x.MedianPrevious.ToString("N1", c)} ({x.PreviousSamples} amostra(s), " +
+                $"{x.MedianPrevious.ToString("N1", c)} ({PluralText.Count(x.PreviousSamples, "amostra", "amostras")}, " +
                 $"última em {x.PreviousTimestampUtc.ToLocalTime():dd/MM/yyyy}) · " +
                 $"{sign}{x.DeltaPercent.ToString("N1", c)}%";
             return new ComparisonRow(

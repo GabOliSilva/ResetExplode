@@ -15,8 +15,8 @@ internal static class DiskPresentation
         int problems = Math.Clamp(bad, 0, count);
         string time = when.ToString("HH:mm:ss", culture);
         return problems == 0
-            ? $"{count} disco(s) · nenhum problema encontrado · lido às {time}"
-            : $"{count} disco(s) · {problems} precisa(m) de atenção · lido às {time}";
+            ? $"{PluralText.Count(count, "disco", "discos")} · nenhum problema encontrado · lido às {time}"
+            : $"{PluralText.Count(count, "disco", "discos")} · {PluralText.Count(problems, "precisa", "precisam")} de atenção · lido às {time}";
     }
 
     /// <summary>

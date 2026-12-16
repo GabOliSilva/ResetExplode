@@ -1,0 +1,33 @@
+using Xunit;
+
+namespace ResetExplode.Tests;
+
+/// <summary>Contagem na tela com singular/plural certos, sem "(s)".</summary>
+public sealed class PluralTextTests
+{
+    [Fact]
+    public void Count_SingularPluralEZero()
+    {
+        Assert.Equal("1 evento", PluralText.Count(1, "evento", "eventos"));
+        Assert.Equal("12 eventos", PluralText.Count(12, "evento", "eventos"));
+        Assert.Equal("0 eventos", PluralText.Count(0, "evento", "eventos"));
+        Assert.Equal("0 eventos", PluralText.Count(-3, "evento", "eventos"));
+        Assert.Equal("mais recente", PluralText.Word(1, "mais recente", "mais recentes"));
+        Assert.Equal("mais recentes", PluralText.Word(2, "mais recente", "mais recentes"));
+    }
+
+    [Fact]
+    public void Telas_ComUmUsamSingular()
+    {
+        Assert.Equal("1 jogo · Steam 1",
+            LauncherPresentation.ScanSummary(new[] { "Steam" }));
+        Assert.StartsWith("1 sensor ·",
+            ShellPresentation.SensorsStatus(1, new System.DateTime(2026, 12, 16, 8, 5, 9),
+                System.Globalization.CultureInfo.InvariantCulture));
+        Assert.StartsWith("1 unidade ·",
+            ShellPresentation.DrivesSummary(1, "10 GB", "32 GB"));
+        Assert.StartsWith("1 disco · nenhum problema",
+            DiskPresentation.HealthStatus(1, 0, new System.DateTime(2026, 12, 16, 8, 5, 9),
+                System.Globalization.CultureInfo.InvariantCulture));
+    }
+}
