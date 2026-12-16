@@ -813,4 +813,17 @@ public sealed class QualityGuardTests
         Assert.Contains("SentinelRules.FilesToPruneCapped(", janela);
         Assert.DoesNotContain("SentinelRules.FilesToPrune(\n", janela);
     }
+    [Fact]
+    public void SobrasAtualizacao_LimpezaComTeto()
+    {
+        // CleanFailedLeftovers materializava todas as ".falhou-*"
+        // da pasta do executável com GetFiles sem teto na abertura.
+        string texto = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "AppUpdateSwap.cs"));
+        Assert.Contains("MaxLeftoverScan = 1_000", texto);
+        Assert.Contains(
+            "Directory.EnumerateFiles(dir, pattern)", texto);
+        Assert.DoesNotContain("Directory.GetFiles(dir, pattern)", texto);
+    }
 }
+
