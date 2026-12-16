@@ -49,16 +49,24 @@ internal static class GuidedDiagnosis
         var bugchecks = events.Where(IsBugcheck)
             .OrderByDescending(e => e.When).ToList();
         var kernel = bugchecks.Where(e => e.Id == 41).ToList();
-        var usedKernel = new HashSet<WindowsEventSample>();
+        // Uso por índice, não por igualdade do record: dois Kernel 41
+        // idênticos (mesmo segundo do log) constavam os dois como
+        // usados após o primeiro pareamento e o segundo WER entrava
+        // como episódio próprio, inflando a contagem.
+        var usedKernel = new HashSet<int>();
         var result = new List<WindowsEventSample>();
         foreach (WindowsEventSample e in bugchecks)
         {
             if (e.Id == 1001)
             {
-                WindowsEventSample? pair = kernel.FirstOrDefault(k =>
-                    !usedKernel.Contains(k)
-                    && (k.When - e.When).Duration() <= BugcheckPairWindow);
-                if (pair != null) { usedKernel.Add(pair); continue; }
+                int pair = -1;
+                for (int i = 0; i < kernel.Count; i++)
+                {
+                    if (!usedKernel.Contains(i)
+                        && (kernel[i].When - e.When).Duration() <= BugcheckPairWindow)
+                    { pair = i; break; }
+                }
+                if (pair >= 0) { usedKernel.Add(pair); continue; }
             }
             result.Add(e);
         }
