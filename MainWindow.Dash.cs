@@ -12,8 +12,13 @@ namespace ResetExplode;
 /// </summary>
 public partial class MainWindow
 {
-    public sealed record DashComponent(string Icon, string Name, string Model, string Temp, string Load, string Clock, string Power, string Target);
     public sealed record DashRingItem(Brush Swatch, string Label, string Value);
+
+    // Coleção estável: ItemsSource é ligado uma vez e os valores
+    // mudam no lugar (DashComponent notifica), sem destruir o foco
+    // do botão de detalhes a cada segundo.
+    private readonly System.Collections.ObjectModel.ObservableCollection<DashComponent>
+        _dashComponents = new();
 
     private readonly record struct DashSample(float? CpuT, float? GpuT, float? CpuL, float? GpuL, float? CpuW, float? GpuW);
 
@@ -119,7 +124,18 @@ public partial class MainWindow
         if (_drives.FirstOrDefault(d => (d.Letter.StartsWith('C') || d.Letter.StartsWith('c'))) is { } c0)
             rows.Add(new("", $"Disco {c0.Letter}", DashOverlayRules.DiskModel(c0.Disk, c0.Kind), "—", c0.UsedPercent, "—",
                          $"{DriveCard.Fmt(c0.Free)} livres", "PageDisks"));
-        DashComponents.ItemsSource = rows;
+        if (!ReferenceEquals(DashComponents.ItemsSource, _dashComponents))
+            DashComponents.ItemsSource = _dashComponents;
+        if (DashComponent.SameStructure(_dashComponents, rows))
+        {
+            for (int i = 0; i < rows.Count; i++)
+                _dashComponents[i].UpdateFrom(rows[i]);
+        }
+        else
+        {
+            _dashComponents.Clear();
+            foreach (DashComponent row in rows) _dashComponents.Add(row);
+        }
     }
 
     private void UpdateDashScores()
