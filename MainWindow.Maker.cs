@@ -49,13 +49,15 @@ public partial class MainWindow
         var cts = _makerCts = new CancellationTokenSource();
         try
         {
-            await RefreshMakerDevicesAsync();
+            bool devicesOk = await RefreshMakerDevicesAsync();
             cts.Token.ThrowIfCancellationRequested();
-            await RefreshMakerPackagesAsync(cts.Token);
+            bool packagesOk = await RefreshMakerPackagesAsync(cts.Token);
             cts.Token.ThrowIfCancellationRequested();
             await RefreshMakerIdeAsync();
             int bad = _makerDevices.Count(d => !d.Ok);
-            MakerStatus.Text = MakerPresentation.ScanStatus(_makerDevices.Count, bad);
+            // Falha parcial não é sobrescrita pelo resumo de ausência.
+            MakerStatus.Text = MakerPresentation.ScanStatus(
+                _makerDevices.Count, bad, readFailed: !devicesOk || !packagesOk);
             AnnounceTerminal(MakerStatus.Text);
         }
         catch (OperationCanceledException) { MakerStatus.Text = "Cancelado."; }
@@ -74,22 +76,25 @@ public partial class MainWindow
     // ConnectedDevices varre todos os dispositivos e travava a janela
     // a cada abertura da aba, clique e plug/unplug. Geração descarta
     // resultado velho se outra varredura começou.
-    private async Task RefreshMakerDevicesAsync()
+    private async Task<bool> RefreshMakerDevicesAsync()
     {
         int gen = ++_makerDevicesGen;
         List<SerialDeviceRow> devices;
+        bool ok = true;
         try { devices = await Task.Run(MakerDrivers.ConnectedDevices); }
         catch (Exception ex)
         {
-            if (gen != _makerDevicesGen) return;
+            if (gen != _makerDevicesGen) return true; // leitura velha: a nova decide
             AppLog.Warn("maker", "Falha ao listar dispositivos seriais.", ex);
             MakerStatus.Text = $"Não foi possível listar os dispositivos: {UserErrorText.From(ex)}";
             devices = new();
+            ok = false;
         }
-        if (gen != _makerDevicesGen) return;
+        if (gen != _makerDevicesGen) return true;
         _makerDevices = devices;
         MakerDevices.ItemsSource = _makerDevices;
-        MakerNoDevices.Visibility = _makerDevices.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        MakerNoDevices.Visibility = ok && _makerDevices.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        return ok;
     }
 
     private void RefreshMakerDevices() => _ = RefreshMakerDevicesContidoAsync();
@@ -100,16 +105,18 @@ public partial class MainWindow
         catch (Exception ex) { AppLog.Warn("maker", "Falha inesperada ao listar dispositivos seriais.", ex); }
     }
 
-    private async Task RefreshMakerPackagesAsync(CancellationToken ct)
+    private async Task<bool> RefreshMakerPackagesAsync(CancellationToken ct)
     {
         List<SerialDriverPackage> pkgs;
-        try { pkgs = await MakerDrivers.DriverPackagesAsync(_makerDevices, ct); }
+        bool ok = true;
+        try { (pkgs, bool readFailed) = await MakerDrivers.DriverPackagesAsync(_makerDevices, ct); ok = !readFailed; }
         catch (OperationCanceledException) { throw; }
-        catch (Exception ex) { AppLog.Warn("maker", "Falha ao ler pacotes de drivers seriais.", ex); MakerStatus.Text = $"Não foi possível ler os drivers: {UserErrorText.From(ex)}"; pkgs = new(); }
+        catch (Exception ex) { AppLog.Warn("maker", "Falha ao ler pacotes de drivers seriais.", ex); MakerStatus.Text = $"Não foi possível ler os drivers: {UserErrorText.From(ex)}"; pkgs = new(); ok = false; }
         MakerPackages.ItemsSource = pkgs;
-        MakerNoPackages.Visibility = pkgs.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        MakerNoPackages.Visibility = ok && pkgs.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         MakerBundled.ItemsSource = MakerDrivers.Bundled(pkgs);
         SetEnabledKeepingFocus(BtnMakerRestore, MakerDrivers.HasBackups);
+        return ok;
     }
 
     // Varredura do registro Uninstall + processos fora da UI, pelo
