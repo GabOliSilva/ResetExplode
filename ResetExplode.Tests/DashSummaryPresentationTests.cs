@@ -98,6 +98,10 @@ public sealed class DashSummaryPresentationTests
         Assert.Equal("Falta permissão de administrador.", list[0].Detail);
         Assert.Equal("2 WHEA · 1 reinício do driver em 7 dias.", list[1].Detail);
         Assert.Equal("3 números presos por dispositivos antigos.", list[4].Detail);
+        var umPreso = DashSummaryPresentation.BuildHealth(
+            null, null, new HardwareErrors(0, 0, null, null), null, null, 1);
+        Assert.Contains(umPreso,
+            i => i.Detail == "1 número preso por dispositivos antigos.");
 
         // Sem coleta de sensores/ajustes/COM, só o item de erros aparece.
         var partial = DashSummaryPresentation.BuildHealth(
