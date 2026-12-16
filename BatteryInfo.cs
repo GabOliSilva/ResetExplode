@@ -1,4 +1,4 @@
-﻿using System.Management;
+using System.Management;
 using System.Globalization;
 using LibreHardwareMonitor.Hardware;
 
@@ -126,6 +126,12 @@ public static class BatteryInfo
     internal static long? PositiveOrNull(long? value) =>
         value is > 0 ? value : null;
 
+    /// <summary>Positivo com teto generoso: sentinela de driver
+    /// (0xFFFFFFFF) não vira milhões de Wh/V/W nem bilhões de ciclos
+    /// com aviso de fim de vida. Tetos folgados para bateria real.</summary>
+    internal static long? BoundedOrNull(long? value, long max) =>
+        value is > 0 && value <= max ? value : null;
+
     /// <summary>Plano de energia já é de alto desempenho (pt-BR ou inglês)?</summary>
     internal static bool IsHighPerformancePlan(string? plan) =>
         plan != null && (plan.Contains("alto", StringComparison.OrdinalIgnoreCase)
@@ -164,10 +170,10 @@ public static class BatteryInfo
         for (int i = 0; i < count; i++)
         {
             var w = At(win, i); var st = At(stat, i); var fu = At(full, i); var cy = At(cyc, i); var lv = At(live, i);
-            long? design = PositiveOrNull(L(st, "DesignedCapacity"));
-            long? fullCap = PositiveOrNull(L(fu, "FullChargedCapacity"));
+            long? design = BoundedOrNull(L(st, "DesignedCapacity"), 1_000_000);
+            long? fullCap = BoundedOrNull(L(fu, "FullChargedCapacity"), 1_000_000);
             // 0 = muitos fabricantes não informam; negativo é sentinela.
-            long? cycles = PositiveOrNull(L(cy, "CycleCount"));
+            long? cycles = BoundedOrNull(L(cy, "CycleCount"), 100_000);
             long? pct = ChargePercent(L(w, "EstimatedChargeRemaining"));
             long? bstat = L(w, "BatteryStatus");
             bool? ac = B(lv, "PowerOnline");
@@ -192,11 +198,12 @@ public static class BatteryInfo
             Add("Capacidade máxima atual", fullCap != null ? $"{fullCap / 1000.0:0.0} Wh" : null);
             Add("Desgaste", wear != null ? $"{wear:0.0}%" : null);
             Add("Ciclos de carga", cycles?.ToString(CultureInfo.CurrentCulture));
-            long? volt = L(lv, "Voltage");
-            if (volt is > 0) Add("Tensão", $"{volt / 1000.0:0.00} V");
-            long? cr = L(lv, "ChargeRate"), dr = L(lv, "DischargeRate");
-            if (charging && cr is > 0) Add("Potência de carga", $"{cr / 1000.0:0.0} W");
-            if (discharging && dr is > 0) Add("Consumo atual", $"{dr / 1000.0:0.0} W");
+            long? volt = BoundedOrNull(L(lv, "Voltage"), 100_000);
+            if (volt != null) Add("Tensão", $"{volt / 1000.0:0.00} V");
+            long? cr = BoundedOrNull(L(lv, "ChargeRate"), 1_000_000);
+            long? dr = BoundedOrNull(L(lv, "DischargeRate"), 1_000_000);
+            if (charging && cr != null) Add("Potência de carga", $"{cr / 1000.0:0.0} W");
+            if (discharging && dr != null) Add("Consumo atual", $"{dr / 1000.0:0.0} W");
             Add("Fabricante", S(st, "ManufactureName"));
             Add("Modelo", S(st, "DeviceName") ?? S(w, "Name"));
             Add("Química", ChemistryName(L(w, "Chemistry")) is var ch && ch != "—" ? ch : null);
