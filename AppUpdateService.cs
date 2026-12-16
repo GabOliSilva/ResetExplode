@@ -81,7 +81,7 @@ internal static class AppUpdateService
                 return new CheckResult(CheckOutcome.Failed, null,
                     $"A verificação respondeu {(int)resp.StatusCode}; tente de novo mais tarde.");
             string json = await HttpClients.ReadStringCappedAsync(
-                resp.Content, HttpClients.ApiMaxBytes, timeout.Token);
+                resp.Content, HttpClients.ApiMaxBytes, ct: timeout.Token);
             AppUpdate.Release? release = AppUpdate.ParseRelease(json, out string error);
             if (release == null)
                 return new CheckResult(CheckOutcome.Failed, null, error);
