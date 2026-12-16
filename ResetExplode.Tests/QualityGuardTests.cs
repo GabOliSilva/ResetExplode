@@ -1185,6 +1185,60 @@ public sealed class QualityGuardTests
     }
 
     [Fact]
+    public void Otimiza_LeituraInicialNaoSobrescreveAjusteAplicado()
+    {
+        string texto = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.xaml.cs"));
+        Assert.Contains("_optLoading = true;", texto);
+        Assert.Contains("finally { _optLoading = false; }", texto);
+        int clique = texto.IndexOf("private async void Tweak_Click",
+            StringComparison.Ordinal);
+        Assert.True(clique >= 0);
+        Assert.Contains("if (_optLoading)",
+            texto[clique..(clique + 600)]);
+        int restaurar = texto.IndexOf("BtnRestoreTweaks_Click",
+            StringComparison.Ordinal);
+        Assert.Contains("if (_optLoading)",
+            texto[restaurar..(restaurar + 400)]);
+    }
+
+    [Fact]
+    public void BackupDriversENaoSegueJuncaoEmDocumentos()
+    {
+        string texto = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "DriverManager.cs"));
+        Assert.Contains("AppSettings.EnsureSubfolderIn(", texto);
+        Assert.Contains("\"ResetExplode-Drivers\"", texto);
+    }
+
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(31, false)]
+    [InlineData(32, true)]
+    [InlineData(512, true)]
+    [InlineData(513, false)]
+    public void ComDbBackup_FaixaValida(int tamanho, bool esperado) =>
+        Assert.Equal(esperado,
+            UsbCleaner.IsValidComDbBackup(new byte[tamanho]));
+
+    [Fact]
+    public void ComDbBackup_NuloInvalido() =>
+        Assert.False(UsbCleaner.IsValidComDbBackup(null));
+
+    [Fact]
+    public void Gog_ExeContidoNaPastaDoJogo()
+    {
+        string texto = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "GameLibrary.cs"));
+        int gog = texto.IndexOf("private static IEnumerable<LibGame> Gog()",
+            StringComparison.Ordinal);
+        Assert.True(gog >= 0);
+        string trecho = texto[gog..(gog + 1200)];
+        Assert.Contains("IsUnderDirectory(path, exe)", trecho);
+        Assert.Contains("\".exe\"", trecho);
+    }
+
+    [Fact]
     public void BackupSerial_ManifestoDeIntegridade()
     {
         // Restaurar aceitava nome/estrutura sem conferir conteúdo:
