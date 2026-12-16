@@ -16,6 +16,11 @@ public sealed class MakerPresentationTests
         // Contagem inconsistente não vaza para a tela.
         Assert.Equal("3 de 3 com problema: veja a orientação em cada um.",
             MakerPresentation.ScanStatus(3, 9));
+        // Falha de leitura não vira ausência, nem com lista vazia.
+        Assert.Contains("Não foi possível verificar tudo",
+            MakerPresentation.ScanStatus(0, 0, readFailed: true));
+        Assert.Contains("incompletas",
+            MakerPresentation.ScanStatus(2, 0, readFailed: true));
     }
 
     [Fact]
