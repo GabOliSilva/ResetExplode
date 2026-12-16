@@ -157,7 +157,7 @@ public static class DiskSurfaceScan
                         // demorar, e 1.024 setores sem checar prendiam
                         // o PARAR justamente no pior caso.
                         var fine = ScanSectors(want,
-                            s => ReadFully(h, buf.Slice(0, Sector), off + s) >= Sector,
+                            s => ReadFully(h, new Span<byte>(mem, Sector), off + s) >= Sector,
                             ct);
                         scanned += fine.Scanned;
                         badSectors += fine.BadSectors;
