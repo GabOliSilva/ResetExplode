@@ -1,7 +1,7 @@
 ﻿# Recomeço — fundação profissional
 
-> **Estado atual (2026-12-16):** entregas até o PR #600 integradas com CI
-> verde (build-test + smoke-publish), versão 0.17.36; sem release
+> **Estado atual (2026-12-16):** entregas até o PR #606 integradas com CI
+> verde (build-test + smoke-publish), versão 0.17.37; sem release
 > publicada (decisão de Gabriel: ele decide a primeira publicação
 > manual; drivers embutidos mantidos por ora com manifesto/hashes/
 > SBOM/avisos e declaração honesta de risco, .NET 8 mantido até depois
@@ -163,13 +163,21 @@
 > acima de 130, percentual fora de 0-100, ventoinha negativa) vira
 > sem leitura também no RawValue, e aquisição de iluminação contida
 > devolvendo dispositivos em falha parcial.
-> Pendências de Gabriel (não bloqueiam): revalidar a v0.17.36 no PC
+> PRs #603-#606: extras NVML plausíveis (utilização/P-state/PCIe/
+> consumo implausíveis viram ausência); varredura USB/COM fora da UI
+> com geração anti-resultado-velho; detentores de porta e limpeza de
+> cache do Maker fora da UI com trava contra clique duplo; digitar
+> argumentos extras do jogo com debounce de 600 ms e flush ao trocar
+> de jogo/fechar (antes fsync a cada tecla). Gabriel revalidou a
+> v0.17.36 no PC.
+> Pendências de Gabriel (não bloqueiam): revalidar a v0.17.37 no PC
 > em lote com o script completo baixar-e-abrir-reset-explode.ps1
-> (conferir v0.17.36 na lateral e leituras normais; nada visual
-> mudou e a atualização automática segue dormente; sem carga pesada
-> enquanto backup/chave do BitLocker não confirmados). Publicação,
-> renomear
-> e vender continuam fora de pauta até a versão top.
+> (conferir v0.17.37 na lateral, leituras normais, página USB/COM e
+> Maker sem travar, digitar argumentos extras e fechar/reabrir
+> conferindo o texto salvo; atualização automática dormente; sem
+> carga pesada enquanto backup/chave do BitLocker não confirmados).
+> Publicação, renomear e vender continuam fora de pauta até a
+> versão top.
 > PRs #453–#461 (este checkpoint): comparador de histórico casando com
 > as chaves reais de rede/disco/jogo (antes nunca apareciam);
 > confirmação Sim/Não com padrão Não e diálogo com dono; data futura
