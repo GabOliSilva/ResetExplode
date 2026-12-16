@@ -116,6 +116,15 @@ public sealed class SensorRowTests : IDisposable
     [InlineData(SensorType.Clock, -100f)]
     [InlineData(SensorType.Power, 99_999f)]
     [InlineData(SensorType.Fan, 999_999f)]
+    [InlineData(SensorType.Data, 2_000_000f)]
+    [InlineData(SensorType.SmallData, 20_000_000f)]
+    [InlineData(SensorType.Throughput, 2_000_000_000_000f)]
+    [InlineData(SensorType.Frequency, 2_000_000_000f)]
+    [InlineData(SensorType.Flow, 99_999f)]
+    [InlineData(SensorType.Energy, 2_000_000_000f)]
+    [InlineData(SensorType.Voltage, 999f)]
+    [InlineData(SensorType.Voltage, -999f)]
+    [InlineData(SensorType.Current, 99_999f)]
     public void Update_LeituraImplausivelViraSemLeitura(SensorType type, float value)
     {
         var row = new SensorRow { Type = type };
@@ -135,7 +144,14 @@ public sealed class SensorRowTests : IDisposable
     [InlineData(SensorType.Power, 2000f)]
     [InlineData(SensorType.Fan, 30_000f)]
     [InlineData(SensorType.Data, 0f)]
+    [InlineData(SensorType.Data, 1_000_000f)]
+    [InlineData(SensorType.SmallData, 10_000_000f)]
+    [InlineData(SensorType.Throughput, 1_000_000_000_000f)]
+    [InlineData(SensorType.Frequency, 1_000_000_000f)]
+    [InlineData(SensorType.Flow, 10_000f)]
+    [InlineData(SensorType.Energy, 1_000_000_000f)]
     [InlineData(SensorType.Voltage, -12f)]
+    [InlineData(SensorType.Current, -50f)]
     public void Update_LeituraPlausivelPermanece(SensorType type, float value)
     {
         var row = new SensorRow { Type = type };

@@ -57,7 +57,8 @@ public sealed class SensorRow : INotifyPropertyChanged
             // é sentinela/divergência, não medição — inclusive negativo
             // de temperatura/dados/taxa e gigante de clock/ventoinha,
             // que antes passavam e contaminavam gargalo e médias.
-            // Tensão/corrente ficam livres: trilho negativo é legítimo.
+            // Tensão/corrente aceitam trilho negativo legítimo, mas com
+            // teto generoso: sentinela gigante não é medição.
             return Type switch
             {
                 SensorType.Temperature => f is > 0 and <= 130 ? f : null,
@@ -67,9 +68,17 @@ public sealed class SensorRow : INotifyPropertyChanged
                 SensorType.Clock => f is > 0 and <= 100_000 ? f : null,
                 SensorType.Power => f is > 0 and <= 2_000 ? f : null,
                 SensorType.Fan => f is >= 0 and <= 30_000 ? f : null,
-                SensorType.Data or SensorType.SmallData or SensorType.Throughput
-                    or SensorType.Frequency or SensorType.Flow or SensorType.Energy =>
-                    f >= 0 ? f : null,
+                // Dados em GB / MB: tetos muito acima de qualquer PC
+                // doméstico (1 PB / ~10 TB em MB) só cortam sentinela.
+                SensorType.Data => f is >= 0 and <= 1_000_000 ? f : null,
+                SensorType.SmallData => f is >= 0 and <= 10_000_000 ? f : null,
+                // Taxa em B/s: 1 TB/s está ordens acima de disco/rede reais.
+                SensorType.Throughput => f is >= 0 and <= 1_000_000_000_000f ? f : null,
+                SensorType.Frequency => f is >= 0 and <= 1_000_000_000 ? f : null,
+                SensorType.Flow => f is >= 0 and <= 10_000 ? f : null,
+                SensorType.Energy => f is >= 0 and <= 1_000_000_000 ? f : null,
+                SensorType.Voltage => f is >= -100 and <= 100 ? f : null,
+                SensorType.Current => f is >= -1_000 and <= 1_000 ? f : null,
                 _ => f,
             };
         }
