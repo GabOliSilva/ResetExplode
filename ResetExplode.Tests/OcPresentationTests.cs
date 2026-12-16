@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -22,6 +22,11 @@ public sealed class OcPresentationTests
         Assert.Equal((uint)0, OcPresentation.ClockPresets(500)[3].Cap);
         Assert.Equal("250 W", OcPresentation.FormatWattsMw(250000, Inv));
         Assert.Equal("—", OcPresentation.FormatWattsMw(null, Inv));
+        Assert.Equal("—", OcPresentation.FormatWattsMw(0, Inv));
+        Assert.Equal("—", OcPresentation.FormatWattsMw(uint.MaxValue, Inv));
+        // Máximo implausível cai no padrão, sem preset absurdo.
+        Assert.Equal((uint)2700, OcPresentation.ClockPresets(uint.MaxValue)[1].Cap);
+        Assert.Equal((uint)2700, OcPresentation.ClockPresets(0)[1].Cap);
         string state = OcPresentation.GpuStateText(250000, 220000, null, 2800, Inv);
         Assert.Contains("atual 250 W (padrão 220 W)", state);
         Assert.Contains("teto de clock: nenhum", state);

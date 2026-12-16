@@ -341,13 +341,15 @@ public partial class MainWindow
         }
         else
         {
-            if (Nvml.PowerConstraintsMw(ocGpu) is { } limits)
+            if (Nvml.PowerConstraintsMw(ocGpu) is { } limits
+                && GpuInfo.PowerMwPlausivel(limits.Item1) && GpuInfo.PowerMwPlausivel(limits.Item2)
+                && limits.Item1 <= limits.Item2)
             {
                 OcPower.Minimum = limits.Item1 / 1000.0;
                 OcPower.Maximum = limits.Item2 / 1000.0;
             }
-            if (Nvml.PowerLimitMw(ocGpu) is { } powerLimit)
-                OcPower.Value = powerLimit / 1000.0;
+            if (Nvml.PowerLimitMw(ocGpu) is { } powerLimit && GpuInfo.PowerMwPlausivel(powerLimit))
+                OcPower.Value = Math.Clamp(powerLimit / 1000.0, OcPower.Minimum, OcPower.Maximum);
             uint maxClock = Nvml.MaxClock(ocGpu, 0).GetValueOrDefault(3000u);
             foreach (var (label, cap) in OcPresentation.ClockPresets(maxClock))
                 Chip(label, on: cap == null);

@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -93,6 +93,14 @@ public sealed class DashOverlayRulesTests
         Assert.Equal("—", DashOverlayRules.FormatValue(float.NaN, "0", " °C", culture));
         Assert.Equal("—", DashOverlayRules.PercentText(double.NaN, culture));
         Assert.Null(DashOverlayRules.ClockFallback(null, float.PositiveInfinity));
+        // NVML implausível não bloqueia o LHM nem aparece no overlay.
+        Assert.Equal((uint)2000, DashOverlayRules.ClockFallback(0, 2000));
+        Assert.Equal((uint)2000, DashOverlayRules.ClockFallback(uint.MaxValue, 2000));
+        Assert.Null(DashOverlayRules.ClockFallback(uint.MaxValue, null));
+        Assert.Equal((16.0, 16.0), DashOverlayRules.VramFromNvml(20UL << 30, 16UL << 30));
+        Assert.Null(DashOverlayRules.VramFromNvml(0, ulong.MaxValue));
+        Assert.Equal((16.0, 16.0), DashOverlayRules.VramFromLhm(20480, 16384));
+        Assert.Null(DashOverlayRules.VramFromLhm(0, float.MaxValue));
         Assert.Null(DashOverlayRules.VramFromLhm(float.NaN, 16384));
         Assert.Null(DashOverlayRules.RamUsedGb(32 * Gb, 40 * Gb));
         var rows = new[] { ("RTX", "Fan", "GPU Fan", (float?)float.NaN) };
