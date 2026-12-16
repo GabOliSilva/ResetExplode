@@ -408,4 +408,30 @@ public sealed class MakerDriversTests
             if (Directory.Exists(fora)) Directory.Delete(fora, true);
         }
     }
+
+    [Fact]
+    public void LatestInfDate_ComparaComoDataNaoComoTexto()
+    {
+        // Como texto, dezembro de 2025 venceria fevereiro de 2026.
+        Assert.Equal("02/11/2026",
+            MakerDrivers.LatestInfDate(new[] { "12/01/2025", "02/11/2026" }));
+        Assert.Equal("12/01/2025",
+            MakerDrivers.LatestInfDate(new[] { "02/11/2025", "12/01/2025" }));
+        Assert.Equal("2/3/2026",
+            MakerDrivers.LatestInfDate(new[] { "12/31/2025", "2/3/2026" }));
+        Assert.Equal("2026-02-11",
+            MakerDrivers.LatestInfDate(new[] { "12/01/2025", "2026-02-11" }));
+    }
+
+    [Fact]
+    public void LatestInfDate_SemDataLegivelNaoInventa()
+    {
+        Assert.Equal("", MakerDrivers.LatestInfDate(Array.Empty<string?>()));
+        Assert.Equal("", MakerDrivers.LatestInfDate(new string?[] { null, "  " }));
+        Assert.Equal("sem data",
+            MakerDrivers.LatestInfDate(new string?[] { null, "sem data", "outra" }));
+        // Data legível vence texto ilegível, mesmo vindo depois.
+        Assert.Equal("01/01/2024",
+            MakerDrivers.LatestInfDate(new[] { "sem data", "01/01/2024" }));
+    }
 }
