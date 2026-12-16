@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -666,11 +666,18 @@ public partial class MainWindow : Window
         _toast.Notify(title, text, icon);
     }
 
+    // Geração compartilhada foto inicial × diff: leitura velha que
+    // termina depois não regride o mapa de presença nem duplica aviso.
+    private int _usbPresentGen;
+    private int _volumesGen;
+
     private async Task SnapshotUsbAsync()
     {
+        int gen = ++_usbPresentGen;
         try
         {
             var list = await Task.Run(UsbCleaner.List);
+            if (gen != _usbPresentGen) return;
             _usbPresent = UsbChangeDiff.PresentMap(list);
         }
         catch (Exception ex) { AppLog.WarnOnce("usb", "Falha ao listar dispositivos USB.", ex); }
@@ -706,11 +713,16 @@ public partial class MainWindow : Window
 
     private async Task OnVolumesAsync(List<string> letters, bool arrived)
     {
+      int gen = ++_volumesGen;
+      // Invalida coleta de unidades em voo: ela leria o estado
+      // anterior ao plug/unplug e venceria esta, mais nova.
+      ++_drivesGeneration;
       try
       {
         if (arrived) await Task.Delay(800); // o sistema de arquivos leva um instante para montar
         var before = _drives;
         var now = await Task.Run(DriveMap.Read);
+        if (gen != _volumesGen) return; // evento mais novo decide
         foreach (var l in letters)
         {
             if (arrived && now.FirstOrDefault(d => d.Letter.Equals(l, StringComparison.OrdinalIgnoreCase)) is { } d)
@@ -742,10 +754,12 @@ public partial class MainWindow : Window
     private async Task DiffUsbAsync()
     {
         // Chamado com _ = : corpo inteiro contido, como os irmãos.
+        int gen = ++_usbPresentGen;
         try
         {
             List<UsbDevice> list;
             try { list = await Task.Run(UsbCleaner.List); } catch (Exception ex) { AppLog.WarnOnce("usb", "Falha ao listar dispositivos USB para o aviso de mudança.", ex); return; }
+            if (gen != _usbPresentGen) return; // diff velho não avisa nem regride o mapa
             var diff = UsbChangeDiff.Diff(_usbPresent, list, DateTime.Now, _lastVolumeEvent);
             _usbPresent = diff.Present;
             if (PageMakerPorts.IsVisible) ScanUsb();
@@ -1283,7 +1297,7 @@ public partial class MainWindow : Window
         try
         {
             await RefreshAppsAsync();
-            AnnounceTerminal($"Lista de programas atualizada: {_apps.Count} programa(s).");
+            AnnounceTerminal($"Lista de programas atualizada: {PluralText.Count(_apps.Count, "programa", "programas")}.");
         }
         catch (Exception ex)
         {
