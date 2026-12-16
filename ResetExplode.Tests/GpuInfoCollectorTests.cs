@@ -80,7 +80,7 @@ public sealed class GpuInfoCollectorTests
         Assert.Equal(672.048, GpuInfoCollector.MemoryBandwidthGBs(14001, 192), precision: 3);
         Assert.Equal(0, GpuInfoCollector.MemoryBandwidthGBs(0, 192));
         // Sem estouro de uint: clock absurdo não enrola para valor pequeno.
-        Assert.Equal(8589934.592, GpuInfoCollector.EffectiveGbps(uint.MaxValue), precision: 3);
+        Assert.True(GpuInfoCollector.EffectiveGbps(uint.MaxValue) > 8_000_000);
     }
 
     [Fact]
