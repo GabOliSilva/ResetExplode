@@ -116,20 +116,20 @@ public sealed class BatteryInfoTests : IDisposable
     }
 
     [Theory]
-    [InlineData(0, 0)]
-    [InlineData(55, 55)]
-    [InlineData(100, 100)]
-    [InlineData(101, null)]
-    [InlineData(255, null)] // sentinela de driver
-    [InlineData(-1, null)]
+    [InlineData(0L, 0L)]
+    [InlineData(55L, 55L)]
+    [InlineData(100L, 100L)]
+    [InlineData(101L, null)]
+    [InlineData(255L, null)] // sentinela de driver
+    [InlineData(-1L, null)]
     [InlineData(null, null)]
     public void ChargePercent_SoFaixaPlausivel(long? pct, long? expected) =>
         Assert.Equal(expected, BatteryInfo.ChargePercent(pct));
 
     [Theory]
-    [InlineData(50000, 50000)]
-    [InlineData(0, null)]
-    [InlineData(-1, null)]
+    [InlineData(50000L, 50000L)]
+    [InlineData(0L, null)]
+    [InlineData(-1L, null)]
     [InlineData(null, null)]
     public void PositiveOrNull_CapacidadeECiclos(long? value, long? expected) =>
         Assert.Equal(expected, BatteryInfo.PositiveOrNull(value));
