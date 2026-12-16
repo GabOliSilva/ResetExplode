@@ -1071,6 +1071,16 @@ public sealed class QualityGuardTests
     }
 
     [Fact]
+    public void Wmi_ConsultaComTimeout()
+    {
+        // Sem timeout, provedor WMI travado prendia a página em
+        // "lendo..." até reiniciar o app.
+        string texto = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "WmiQuery.cs"));
+        Assert.Contains("searcher.Options.Timeout", texto);
+    }
+
+    [Fact]
     public void Iluminacao_AssumirEDevolverForaDaUi()
     {
         // Acquire/Release chamavam SDK nativo e socket na janela:
