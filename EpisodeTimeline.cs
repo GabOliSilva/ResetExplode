@@ -109,10 +109,12 @@ internal static class EpisodeTimeline
     {
         if (span < TimeSpan.Zero) span = TimeSpan.Zero;
         if (span.TotalMinutes < 1) return "menos de 1 min";
-        if (span.TotalMinutes < 60)
+        // Promove de unidade pelo valor exibido: 59,6 min não vira
+        // "60 min" (60,0 vira "1 h") e 47,96 h não vira "48 h".
+        if (Math.Round(span.TotalMinutes, MidpointRounding.AwayFromZero) < 60)
             return string.Create(CultureInfo.InvariantCulture,
                 $"{span.TotalMinutes:0} min");
-        if (span.TotalHours < 48)
+        if (Math.Round(span.TotalHours, 1, MidpointRounding.AwayFromZero) < 48)
             return string.Create(CultureInfo.InvariantCulture,
                 $"{span.TotalHours:0.#} h");
         return string.Create(CultureInfo.InvariantCulture,
