@@ -68,6 +68,22 @@ public static class FrameStatistics
         return new FrameStats(processId, processName ?? "", fps, fps > 0 ? 1000 / fps : 0, low1, recent);
     }
 
+    /// <summary>Teto de instantes guardados por processo: 2.000 FPS
+    /// sustentados na janela de 10 s. Rajada acima disso descarta o mais
+    /// antigo; a estatística segue da parte recente, sem fila sem fim.</summary>
+    public const int MaxPresentsPerPid = 20_000;
+
+    /// <summary>Enfileira um instante mantendo janela e teto: poda o que
+    /// saiu da janela e, persistindo excesso, o mais antigo. Instante não
+    /// finito não entra.</summary>
+    internal static void EnqueueCapped(Queue<double> queue, double t, double windowMs, int maxCount)
+    {
+        if (!double.IsFinite(t) || maxCount <= 0) return;
+        queue.Enqueue(t);
+        while (queue.Count > 0 && queue.Peek() < t - windowMs) queue.Dequeue();
+        while (queue.Count > maxCount) queue.Dequeue();
+    }
+
     /// <summary>PIDs sem evento há mais que o limite: a coleta poda essas
     /// filas para sessão longa de overlay não acumular processo morto
     /// (nem misturar janela antiga em reuso de PID).</summary>
