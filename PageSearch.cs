@@ -24,7 +24,7 @@ internal static class PageSearch
         new PageSearchEntry("Placa de vídeo", "PageGpu", "NavGpu", "gpu video vram driver"),
         new PageSearchEntry("Discos", "PageDisks", "NavDisks", "ssd hdd nvme smart saude armazenamento"),
         new PageSearchEntry("Energia", "PageEnergy", "NavEnergy", "bateria plano consumo"),
-        new PageSearchEntry("Meu notebook", "PageNotebook", "NavNotebook", "notebook modelo limites capacidades comprar recomendar bateria laptop"),
+        new PageSearchEntry("Meu notebook", "PageNotebook", "NavNotebook", "notebook modelo limites capacidades comprar recomendar bateria laptop usb usb-c conectores portas thunderbolt type-c"),
         new PageSearchEntry("Rede", "PageNet", "NavNet", "internet ping dns download upload latencia"),
         new PageSearchEntry("Histórico", "PageHistory", "NavHistory", "eventos recomendacoes antes depois importar exportar preferencias"),
         new PageSearchEntry("Biblioteca", "PageLauncher", "NavLauncher", "jogos steam epic gog ubisoft perfis"),
