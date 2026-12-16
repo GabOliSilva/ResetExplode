@@ -38,33 +38,40 @@ internal static class ExperimentOutcomeEvaluator
 
         if (episodesAfter > 0)
             return new OutcomeVerdict("nao-resolveu", episodesAfter, window,
-                $"{episodesAfter} episódio(s) de desligamento depois do passo " +
+                $"{PluralText.Count(episodesAfter, "episódio", "episódios")} de desligamento depois do passo " +
                 $"({window.TotalHours:0.#} h de observação): a mudança não resolveu, " +
                 "ou não era só isso. Registre o desfecho e siga para o próximo passo " +
                 "sem repetir carga para confirmar.");
 
         TimeSpan required = RequiredObservation(patternBefore.MedianInterval);
         if (window < required)
+        {
+            // Sem mediana anterior (0 ou 1 episódio) não existe ritmo:
+            // dizer "a cada 0,0 h (mediana)" inventava um número.
+            string ritmo = patternBefore.MedianInterval is { } mediana
+                ? $"antes os cortes vinham a cada {mediana.TotalHours:0.#} h (mediana) e "
+                : $"antes havia só {PluralText.Count(patternBefore.EpisodeCount, "episódio registrado", "episódios registrados")}, sem ritmo anterior para comparar, e ";
             return new OutcomeVerdict("cedo", 0, window,
-                $"Nenhum corte em {window.TotalHours:0.#} h, mas ainda é cedo: antes os " +
-                $"cortes vinham a cada {(patternBefore.MedianInterval?.TotalHours ?? 0):0.#} h " +
-                $"(mediana) e o mínimo de observação é {required.TotalHours:0.#} h. " +
+                $"Nenhum corte em {window.TotalHours:0.#} h, mas ainda é cedo: {ritmo}" +
+                $"o mínimo de observação é {required.TotalHours:0.#} h. " +
                 "Não conclua que resolveu.");
+        }
 
         // Sem base anterior (0 ou 1 episódio) não há ritmo para
         // comparar: período limpo é inconclusivo, nunca "melhora".
         if (patternBefore.EpisodeCount < 2)
             return new OutcomeVerdict("sem-base", 0, window,
                 $"Nenhum corte em {window.TotalHours:0.#} h de observação, mas " +
-                $"antes havia só {patternBefore.EpisodeCount} episódio(s) " +
-                "registrado(s): sem base anterior não dá para afirmar " +
+                $"antes havia só {PluralText.Count(patternBefore.EpisodeCount, "episódio registrado", "episódios registrados")}: " +
+                "sem base anterior não dá para afirmar " +
                 "melhora. Continue observando e registre se cortar.");
 
+        string medianaTexto = patternBefore.MedianInterval is { } medianaFinal
+            ? $", mediana de {medianaFinal.TotalHours:0.#} h" : "";
         return new OutcomeVerdict("melhora", 0, window,
             $"Nenhum corte em {window.TotalHours:0.#} h de observação, acima do mínimo " +
             $"de {required.TotalHours:0.#} h e do ritmo anterior " +
-            $"({patternBefore.EpisodeCount} episódio(s) antes, mediana de " +
-            $"{(patternBefore.MedianInterval?.TotalHours ?? 0):0.#} h). Indício de " +
+            $"({PluralText.Count(patternBefore.EpisodeCount, "episódio", "episódios")} antes{medianaTexto}). Indício de " +
             "melhora, não prova de causa: continue observando.");
     }
 }

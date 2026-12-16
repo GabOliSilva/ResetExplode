@@ -1,4 +1,4 @@
-﻿using Xunit;
+using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -101,5 +101,27 @@ public sealed class ExperimentOutcomeEvaluatorTests
             ExperimentOutcomeEvaluator.RequiredObservation(TimeSpan.FromHours(6)));
         Assert.Equal(TimeSpan.FromDays(7),
             ExperimentOutcomeEvaluator.RequiredObservation(TimeSpan.FromDays(7)));
+    }
+
+    [Fact]
+    public void CedoSemBase_NaoInventaMedianaZero()
+    {
+        // 0 ou 1 episódio antes: não há ritmo; o texto não pode dizer
+        // que os cortes vinham "a cada 0,0 h (mediana)".
+        OutcomeVerdict zero = ExperimentOutcomeEvaluator.Evaluate(
+            Run(), new List<WindowsEventSample>(), Start.AddHours(3));
+        Assert.Equal("cedo", zero.Direction);
+        Assert.DoesNotContain("mediana", zero.Text);
+        Assert.Contains("0 episódios registrados", zero.Text);
+        OutcomeVerdict one = ExperimentOutcomeEvaluator.Evaluate(
+            Run(), new List<WindowsEventSample> { Cut(Start.AddHours(-10)) },
+            Start.AddHours(3));
+        Assert.Equal("cedo", one.Direction);
+        Assert.DoesNotContain("mediana", one.Text);
+        Assert.Contains("1 episódio registrado", one.Text);
+        // Com ritmo real, a mediana continua aparecendo.
+        OutcomeVerdict comRitmo = ExperimentOutcomeEvaluator.Evaluate(
+            Run(), Before(), Start.AddHours(3));
+        Assert.Contains("mediana", comRitmo.Text);
     }
 }
