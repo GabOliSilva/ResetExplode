@@ -95,20 +95,24 @@ internal static class DashOverlayRules
         return null;
     }
 
-    /// <summary>Clock da GPU: NVML primeiro; senão LHM positivo truncado.</summary>
+    /// <summary>Clock da GPU: NVML plausível primeiro; senão LHM positivo truncado.</summary>
     internal static uint? ClockFallback(uint? nvmlClock, float? lhmClock) =>
-        nvmlClock ?? (lhmClock is float v && float.IsFinite(v) && v > 0 && v <= 100_000
-            ? (uint)v : null);
+        nvmlClock is uint n && GpuInfo.ClockPlausivel(n) ? n
+        : lhmClock is float v && float.IsFinite(v) && v > 0 && v <= 100_000
+            ? (uint)v : null;
 
-    /// <summary>VRAM pela NVML (bytes → GB), só com total positivo.</summary>
+    /// <summary>VRAM pela NVML (bytes → GB): total plausível; uso acima
+    /// do total (compartilhada) é contido no total, nunca inventado.</summary>
     internal static (double Used, double Total)? VramFromNvml(ulong usedBytes, ulong totalBytes) =>
-        totalBytes > 0 ? (usedBytes / 1073741824.0, totalBytes / 1073741824.0) : null;
+        GpuInfo.VramTotalPlausivel(totalBytes)
+            ? (Math.Min(usedBytes, totalBytes) / 1073741824.0, totalBytes / 1073741824.0) : null;
 
-    /// <summary>VRAM pelo LHM (MB → GB), só com total positivo.</summary>
+    /// <summary>VRAM pelo LHM (MB → GB): total plausível (até 1 TiB);
+    /// uso acima do total é contido no total.</summary>
     internal static (double Used, double Total)? VramFromLhm(float? usedMb, float? totalMb) =>
         usedMb is float u && float.IsFinite(u) && u >= 0 &&
-        totalMb is float t && float.IsFinite(t) && t > 0
-            ? (u / 1024.0, t / 1024.0) : null;
+        totalMb is float t && float.IsFinite(t) && t > 0 && t <= 1_048_576
+            ? (Math.Min(u, t) / 1024.0, t / 1024.0) : null;
 
     /// <summary>Fração de VRAM em uso a partir de usada/total (mesma
     /// seleção NVML→LHM do overlay): null sem leitura válida.</summary>
