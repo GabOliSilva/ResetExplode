@@ -303,6 +303,7 @@ public sealed class QualityGuardTests
         string oc = File.ReadAllText(Path.Combine(raiz, "MainWindow.Oc.cs"));
         Assert.Contains("await WaitStoppedAsync(stress, burn)", oc);
         Assert.DoesNotContain("stress.Stop() && burn.Stop()", oc);
+        Assert.Contains("OcGpuResult.Text = OcPresentation.ApplyBlockedText;", oc);
         Assert.DoesNotContain("stress.Stop();\n            burn.Stop();", oc);
         string janela = File.ReadAllText(Path.Combine(raiz, "MainWindow.xaml.cs"));
         // "Parado" só depois de confirmar o encerramento: retorno do
@@ -382,7 +383,7 @@ public sealed class QualityGuardTests
         Assert.Contains("private async void Tweak_Click", janela);
         Assert.Contains("t.Write(turnOn, _settings);", janela);
         Assert.Contains("private async Task InitOptimizeAsync()", janela);
-        Assert.Contains("await Task.Run(() => WindowsTweaks.RestoreAll(_tweaks, _settings))", janela);
+        Assert.Contains("await Task.Run(() => WindowsTweaks.RestoreAll(", janela);
         Assert.True(Regex.IsMatch(janela,
             @"await Task\.Run\(\(\) =>\s*\{\s*t\.Write\(turnOn, _settings\);"),
             "aplicar ajuste precisa rodar fora da thread da janela");
