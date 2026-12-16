@@ -1,4 +1,4 @@
-using System.Text.RegularExpressions;
+﻿using System.Text.RegularExpressions;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -639,5 +639,19 @@ public sealed class QualityGuardTests
         Assert.Contains("MeasureStagingTree(staging, MaxStagingScan)", texto);
         Assert.DoesNotContain(
             "EnumerateFiles(\"*\", SearchOption.AllDirectories)", texto);
+    }
+    [Fact]
+    public void BibliotecaJogos_ManifestosComTeto()
+    {
+        // A varredura de jogos lia todos os manifestos Steam/Epic e
+        // abria todas as subchaves GOG/Ubisoft sem teto de quantidade:
+        // pastas graváveis pelo usuário com dezenas de milhares de
+        // manifestos plantados prenderiam a página lendo um a um.
+        string texto = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "GameLibrary.cs"));
+        Assert.Contains("MaxManifestScan = 10_000", texto);
+        Assert.Contains("ManifestsCapped(Directory.EnumerateFiles(apps", texto);
+        Assert.Contains("ManifestsCapped(Directory.EnumerateFiles(dir", texto);
+        Assert.Contains("ManifestsCapped(root.GetSubKeyNames()", texto);
     }
 }
