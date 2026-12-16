@@ -59,7 +59,7 @@ public partial class MainWindow
             LGameCount.Text = LauncherPresentation.ScanSummary(_libGames.Select(g => g.Store));
             AnnounceTerminal("Busca de jogos concluída. " + LGameCount.Text);
         }
-        catch (Exception ex) { AppLog.Warn("jogos", "Busca de jogos falhou.", ex); LGameCount.Text = "Falhou: " + ex.Message; AnnounceTerminal("Busca de jogos falhou: " + ex.Message); }
+        catch (Exception ex) { AppLog.Warn("jogos", "Busca de jogos falhou.", ex); LGameCount.Text = "Falhou: " + UserErrorText.From(ex); AnnounceTerminal("Busca de jogos falhou: " + UserErrorText.From(ex)); }
         finally { EnableRestoringFocus(BtnScanGames); }
     }
 
@@ -97,7 +97,7 @@ public partial class MainWindow
         catch (Exception ex)
         {
             AppLog.Warn("jogos", "Falha ao adicionar jogo manual.", ex);
-            LStatus.Text = "Falhou ao adicionar o jogo: " + ex.Message;
+            LStatus.Text = "Falhou ao adicionar o jogo: " + UserErrorText.From(ex);
             AnnounceTerminal(LStatus.Text);
             return;
         }
@@ -347,7 +347,7 @@ public partial class MainWindow
         catch (Exception ex)
         {
             AppLog.Warn("jogos", "Falha ao aplicar opções de inicialização da Steam.", ex);
-            LStatus.Text = "Falhou: " + ex.Message;
+            LStatus.Text = "Falhou: " + UserErrorText.From(ex);
             AnnounceTerminal(LStatus.Text);
         }
         finally { cts.Dispose(); if (_steamCts == cts) _steamCts = null; EnableRestoringFocus(BtnSteamApply); }
@@ -413,7 +413,7 @@ public partial class MainWindow
         catch (Exception ex)
         {
             AppLog.Warn("jogos", "Falha ao iniciar/acompanhar o jogo.", ex);
-            LStatus.Text = "Falhou: " + ex.Message;
+            LStatus.Text = "Falhou: " + UserErrorText.From(ex);
             AnnounceTerminal(LStatus.Text);
         }
         finally

@@ -62,7 +62,7 @@ public partial class MainWindow
         catch (Exception ex)
         {
             AppLog.Warn("maker", "Verificação de drivers seriais falhou.", ex);
-            MakerStatus.Text = $"Falhou: {ex.Message}";
+            MakerStatus.Text = $"Falhou: {UserErrorText.From(ex)}";
             AnnounceTerminal(MakerStatus.Text);
         }
         finally { cts.Dispose(); if (_makerCts == cts) _makerCts = null; MakerBusy(false); }
@@ -83,7 +83,7 @@ public partial class MainWindow
         {
             if (gen != _makerDevicesGen) return;
             AppLog.Warn("maker", "Falha ao listar dispositivos seriais.", ex);
-            MakerStatus.Text = $"Não foi possível listar os dispositivos: {ex.Message}";
+            MakerStatus.Text = $"Não foi possível listar os dispositivos: {UserErrorText.From(ex)}";
             devices = new();
         }
         if (gen != _makerDevicesGen) return;
@@ -105,7 +105,7 @@ public partial class MainWindow
         List<SerialDriverPackage> pkgs;
         try { pkgs = await MakerDrivers.DriverPackagesAsync(_makerDevices, ct); }
         catch (OperationCanceledException) { throw; }
-        catch (Exception ex) { AppLog.Warn("maker", "Falha ao ler pacotes de drivers seriais.", ex); MakerStatus.Text = $"Não foi possível ler os drivers: {ex.Message}"; pkgs = new(); }
+        catch (Exception ex) { AppLog.Warn("maker", "Falha ao ler pacotes de drivers seriais.", ex); MakerStatus.Text = $"Não foi possível ler os drivers: {UserErrorText.From(ex)}"; pkgs = new(); }
         MakerPackages.ItemsSource = pkgs;
         MakerNoPackages.Visibility = pkgs.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         MakerBundled.ItemsSource = MakerDrivers.Bundled(pkgs);
@@ -143,7 +143,7 @@ public partial class MainWindow
         {
             try { MakerStatus.Text = await MakerDrivers.ReinstallAsync(row.Device, cts.Token); }
             catch (OperationCanceledException) { throw; }
-            catch (Exception ex) { AppLog.Warn("maker", "Falha ao reinstalar driver serial.", ex); MakerStatus.Text = $"Falhou: {ex.Message}"; }
+            catch (Exception ex) { AppLog.Warn("maker", "Falha ao reinstalar driver serial.", ex); MakerStatus.Text = $"Falhou: {UserErrorText.From(ex)}"; }
             AnnounceTerminal(MakerStatus.Text);
             await Task.Delay(1500, cts.Token); // dá tempo do Windows terminar a instalação antes de reler
             await RefreshMakerDevicesAsync();
@@ -162,7 +162,7 @@ public partial class MainWindow
             return;
         }
         try { if (!OfficialUrl.Open(chip.OfficialUrl)) throw new InvalidOperationException("URL recusada."); }
-        catch (Exception ex) { AppLog.Warn("maker", "Falha ao abrir a página oficial do driver serial.", ex); MakerStatus.Text = $"Não foi possível abrir o navegador: {ex.Message}"; AnnounceTerminal(MakerStatus.Text); }
+        catch (Exception ex) { AppLog.Warn("maker", "Falha ao abrir a página oficial do driver serial.", ex); MakerStatus.Text = $"Não foi possível abrir o navegador: {UserErrorText.From(ex)}"; AnnounceTerminal(MakerStatus.Text); }
     }
 
     private async void MakerInstallBundled_Click(object sender, RoutedEventArgs e)
@@ -194,7 +194,7 @@ public partial class MainWindow
                 AnnounceImmediate(MakerStatus.Text);
                 try { results.Add(await MakerDrivers.InstallBundledAsync(c, cts.Token)); }
                 catch (OperationCanceledException) { throw; }
-                catch (Exception ex) { AppLog.Warn("maker", $"Falha ao instalar o driver embutido do {c.Name}.", ex); results.Add($"{c.Name}: falhou ({ex.Message})"); }
+                catch (Exception ex) { AppLog.Warn("maker", $"Falha ao instalar o driver embutido do {c.Name}.", ex); results.Add($"{c.Name}: falhou ({UserErrorText.From(ex)})"); }
             }
             await Task.Delay(1000, cts.Token);
             await RefreshMakerDevicesAsync();
@@ -221,7 +221,7 @@ public partial class MainWindow
             AppLog.Warn("maker", "Falha ao concluir a instalação dos drivers embutidos.", ex);
             string feito = MakerPresentation.BundledSummary(results);
             MakerStatus.Text = (feito.Length > 0 ? feito + " " : "")
-                + $"Falhou ao concluir/atualizar a lista: {ex.Message}";
+                + $"Falhou ao concluir/atualizar a lista: {UserErrorText.From(ex)}";
             AnnounceTerminal(MakerStatus.Text);
         }
         finally { cts.Dispose(); if (_makerCts == cts) _makerCts = null; MakerBusy(false); }
@@ -241,7 +241,7 @@ public partial class MainWindow
         {
             try { MakerStatus.Text = await MakerDrivers.RemovePackageAsync(p, cts.Token); }
             catch (OperationCanceledException) { throw; }
-            catch (Exception ex) { AppLog.Warn("maker", "Falha ao remover pacote de driver serial.", ex); MakerStatus.Text = $"Falhou: {ex.Message}"; }
+            catch (Exception ex) { AppLog.Warn("maker", "Falha ao remover pacote de driver serial.", ex); MakerStatus.Text = $"Falhou: {UserErrorText.From(ex)}"; }
             AnnounceTerminal(MakerStatus.Text);
             await Task.Delay(1000, cts.Token);
             await RefreshMakerDevicesAsync();
@@ -275,7 +275,7 @@ public partial class MainWindow
         {
             try { MakerStatus.Text = await MakerDrivers.RestoreBackupsAsync(cts.Token); }
             catch (OperationCanceledException) { throw; }
-            catch (Exception ex) { AppLog.Warn("maker", "Falha ao restaurar drivers seriais.", ex); MakerStatus.Text = $"Falhou: {ex.Message}"; }
+            catch (Exception ex) { AppLog.Warn("maker", "Falha ao restaurar drivers seriais.", ex); MakerStatus.Text = $"Falhou: {UserErrorText.From(ex)}"; }
             AnnounceTerminal(MakerStatus.Text);
             await RefreshMakerDevicesAsync();
             await RefreshMakerPackagesAsync(cts.Token);
@@ -309,7 +309,7 @@ public partial class MainWindow
                 MakerIdeResult.Text = MakerPresentation.IdeInstallResult(installed, ok, msg);
             }
             catch (OperationCanceledException) { throw; }
-            catch (Exception ex) { AppLog.Warn("maker", "Falha ao instalar/atualizar a Arduino IDE.", ex); MakerIdeResult.Text = $"Falhou: {ex.Message}"; }
+            catch (Exception ex) { AppLog.Warn("maker", "Falha ao instalar/atualizar a Arduino IDE.", ex); MakerIdeResult.Text = $"Falhou: {UserErrorText.From(ex)}"; }
             AnnounceTerminal(MakerIdeResult.Text);
             await RefreshMakerIdeAsync();
         }
@@ -349,7 +349,7 @@ public partial class MainWindow
         catch (Exception ex)
         {
             AppLog.Warn("maker", "Falha ao fechar programas que prendem portas COM.", ex);
-            MakerIdeResult.Text = $"Falhou: {ex.Message}";
+            MakerIdeResult.Text = $"Falhou: {UserErrorText.From(ex)}";
             AnnounceTerminal(MakerIdeResult.Text);
         }
         finally { _makerIdeBusy = false; }
@@ -363,7 +363,7 @@ public partial class MainWindow
         {
             if (await Task.Run(() => MakerDrivers.IdeRunning)) { MakerIdeResult.Text = "Feche a Arduino IDE antes de limpar o cache."; AnnounceImmediate(MakerIdeResult.Text); return; }
             try { MakerIdeResult.Text = await Task.Run(MakerDrivers.ClearIdeCache); }
-            catch (Exception ex) { AppLog.Warn("maker", "Falha ao limpar o cache da Arduino IDE.", ex); MakerIdeResult.Text = $"Falhou: {ex.Message}"; }
+            catch (Exception ex) { AppLog.Warn("maker", "Falha ao limpar o cache da Arduino IDE.", ex); MakerIdeResult.Text = $"Falhou: {UserErrorText.From(ex)}"; }
             AnnounceTerminal(MakerIdeResult.Text);
         }
         finally { _makerIdeBusy = false; }

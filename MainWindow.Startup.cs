@@ -10,7 +10,7 @@ public partial class MainWindow
     {
         List<StartupEntry> list;
         try { list = StartupManager.List(); }
-        catch (Exception ex) { AppLog.Warn("inicializacao", "Falha ao listar programas de inicialização.", ex); StartupResult.Text = $"Não foi possível listar: {ex.Message}"; if (anunciar) AnnounceTerminal(StartupResult.Text); return; }
+        catch (Exception ex) { AppLog.Warn("inicializacao", "Falha ao listar programas de inicialização.", ex); StartupResult.Text = $"Não foi possível listar: {UserErrorText.From(ex)}"; if (anunciar) AnnounceTerminal(StartupResult.Text); return; }
 
         StartupList.ItemsSource = list;
         int on = list.Count(e => e.Enabled);
@@ -38,7 +38,7 @@ public partial class MainWindow
             StartupManager.SetEnabled(item, turnOn);
             StartupResult.Text = StartupPresentation.ToggleResult(item.Name, turnOn);
         }
-        catch (Exception ex) { AppLog.Warn("inicializacao", "Falha ao alternar programa de inicialização.", ex); StartupResult.Text = StartupPresentation.ToggleFailed(item.Name, ex.Message); }
+        catch (Exception ex) { AppLog.Warn("inicializacao", "Falha ao alternar programa de inicialização.", ex); StartupResult.Text = StartupPresentation.ToggleFailed(item.Name, UserErrorText.From(ex)); }
         AnnounceTerminal(StartupResult.Text);
         ScanStartup();
     }
@@ -56,7 +56,7 @@ public partial class MainWindow
             _settings.Save();
             StartupResult.Text = StartupPresentation.RemoveResult(item.Name);
         }
-        catch (Exception ex) { AppLog.Warn("inicializacao", "Falha ao remover programa de inicialização.", ex); StartupResult.Text = StartupPresentation.RemoveFailed(item.Name, ex.Message); }
+        catch (Exception ex) { AppLog.Warn("inicializacao", "Falha ao remover programa de inicialização.", ex); StartupResult.Text = StartupPresentation.RemoveFailed(item.Name, UserErrorText.From(ex)); }
         AnnounceTerminal(StartupResult.Text);
         ScanStartup();
     }
@@ -76,7 +76,7 @@ public partial class MainWindow
         foreach (var b in batch)
         {
             try { StartupManager.Restore(b); removed.Remove(b); }
-            catch (Exception ex) { AppLog.Warn("inicializacao", "Falha ao restaurar programa de inicialização.", ex); failed.Add($"{b.Name} ({ex.Message})"); }
+            catch (Exception ex) { AppLog.Warn("inicializacao", "Falha ao restaurar programa de inicialização.", ex); failed.Add($"{b.Name} ({UserErrorText.From(ex)})"); }
         }
         _settings.Save();
         StartupResult.Text = StartupPresentation.RestoreResult(failed);

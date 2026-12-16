@@ -272,13 +272,13 @@ public partial class MainWindow : Window
                 InfoCategories.SelectedIndex = 0;
                 SystemSub.Text = $"{Environment.MachineName} · {info.Count} categorias";
             }
-            catch (Exception ex) { AppLog.Warn("sistema", "Falha ao ler as informações do sistema.", ex); SystemSub.Text = $"Não foi possível ler as informações do sistema: {ex.Message}"; }
+            catch (Exception ex) { AppLog.Warn("sistema", "Falha ao ler as informações do sistema.", ex); SystemSub.Text = $"Não foi possível ler as informações do sistema: {UserErrorText.From(ex)}"; }
         }
 
         async Task LoadSensors()
         {
             try { await _monitor.OpenAsync(); }
-            catch (Exception ex) { AppLog.Warn("sensores", "Falha ao abrir os sensores.", ex); StatusText.Text = $"Sensores indisponíveis: {ex.Message}"; return; }
+            catch (Exception ex) { AppLog.Warn("sensores", "Falha ao abrir os sensores.", ex); StatusText.Text = $"Sensores indisponíveis: {UserErrorText.From(ex)}"; return; }
             _monitor.Refresh();
             UpdateCpuSensorWarning();
             AddChip("Todos", null, isChecked: true);
@@ -384,7 +384,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             AppLog.Warn("sensores", "Falha ao abrir o instalador do PawnIO pelo winget.", ex);
-            MessageBox.Show(this, "Não foi possível abrir o instalador do PawnIO: " + ex.Message +
+            MessageBox.Show(this, "Não foi possível abrir o instalador do PawnIO: " + UserErrorText.From(ex) +
                             "\n\nInstale o PawnIO (autor: namazso) manualmente e abra o RESET EXPLODE de novo.",
                             "RESET EXPLODE", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
@@ -893,10 +893,10 @@ public partial class MainWindow : Window
             catch (OperationCanceledException) { return; }
             catch (Exception ex)
             {
-                row.Set(row.Fps, 0, "ESTIMATIVA", $"API: {ex.Message}");
+                row.Set(row.Fps, 0, "ESTIMATIVA", $"API: {UserErrorText.Sanitize(UserErrorText.From(ex))}");
                 if (GamePresentation.IsFatalApiError(ex.Message))
                 {
-                    GameSourceText.Text = GamePresentation.ApiRefusedText(ex.Message);
+                    GameSourceText.Text = GamePresentation.ApiRefusedText(UserErrorText.Sanitize(UserErrorText.From(ex)));
                     return; // não adianta insistir nos outros jogos
                 }
             }
@@ -1054,7 +1054,7 @@ public partial class MainWindow : Window
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             AppLog.Warn("jogos", "Não foi possível exportar a sessão de gargalo.", ex);
-            BnSessionStatus.Text = "Não foi possível gravar o CSV da sessão: " + ex.Message;
+            BnSessionStatus.Text = "Não foi possível gravar o CSV da sessão: " + UserErrorText.From(ex);
             AnnounceTerminal(BnSessionStatus.Text);
         }
     }
@@ -1127,8 +1127,8 @@ public partial class MainWindow : Window
             // porque o catch não relança).
             failed = true;
             AppLog.Warn("bench", "Benchmark de CPU falhou.", ex);
-            BenchHint.Text = "Falhou: " + ex.Message;
-            AnnounceTerminal("Benchmark de CPU falhou: " + ex.Message);
+            BenchHint.Text = "Falhou: " + UserErrorText.From(ex);
+            AnnounceTerminal("Benchmark de CPU falhou: " + UserErrorText.From(ex));
         }
 
         _benchTimer.Stop();
@@ -1243,7 +1243,7 @@ public partial class MainWindow : Window
             {
                 var estados = await Task.Run(() => _tweaks
                     .Select(t => { try { return (On: t.ReadState(), Erro: (string?)null); }
-                                   catch (Exception ex) { return (On: false, Erro: (string?)ex.Message); } })
+                                   catch (Exception ex) { return (On: false, Erro: (string?)UserErrorText.From(ex)); } })
                     .ToList());
                 for (int i = 0; i < _tweaks.Count; i++)
                 {
@@ -1323,8 +1323,8 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             AppLog.Warn("otimizacao", "Otimização falhou.", ex);
-            OptResult.Text = "Falhou: " + ex.Message;
-            AnnounceTerminal("Otimização falhou: " + ex.Message);
+            OptResult.Text = "Falhou: " + UserErrorText.From(ex);
+            AnnounceTerminal("Otimização falhou: " + UserErrorText.From(ex));
             return;
         }
         finally
@@ -1401,9 +1401,9 @@ public partial class MainWindow : Window
             AppLog.Warn("otimizacao", "Falha ao aplicar ajuste do Windows.", ex);
             try { t.IsOn = await Task.Run(t.ReadState); }
             catch (Exception readEx) { AppLog.Warn("otimizacao", "Falha ao reler ajuste após erro.", readEx); }
-            t.Status = $"Falhou: {ex.Message}";
+            t.Status = $"Falhou: {UserErrorText.From(ex)}";
             History.RecordSafe("otimizacao", "Ajuste não aplicado",
-                $"{t.Title}: {ex.Message}", "aviso");
+                $"{t.Title}: {UserErrorText.From(ex)}", "aviso");
         }
         finally
         {
@@ -1440,7 +1440,7 @@ public partial class MainWindow : Window
         {
             if (gen != _usbScanGen) return;
             AppLog.Warn("usb", "Falha ao listar dispositivos USB.", ex);
-            UsbResult.Text = $"Não foi possível listar os dispositivos: {ex.Message}";
+            UsbResult.Text = $"Não foi possível listar os dispositivos: {UserErrorText.From(ex)}";
             return;
         }
         if (gen != _usbScanGen) return;
@@ -1461,7 +1461,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             if (gen != _usbScanGen) return;
-            AppLog.Warn("usb", "Falha ao ler o estado das portas COM.", ex); UsbComDb.Text = ex.Message;
+            AppLog.Warn("usb", "Falha ao ler o estado das portas COM.", ex); UsbComDb.Text = UserErrorText.From(ex);
         }
         SetEnabledKeepingFocus(BtnComDbRestore, _settings.ComDbBackup != null);
     }
@@ -1510,7 +1510,7 @@ public partial class MainWindow : Window
             var (removed, failed) = await Task.Run(() => UsbCleaner.Remove(sel.Select(d => d.InstanceId)));
             UsbResult.Text = UsbPresentation.RemoveResult(removed, failed);
         }
-        catch (Exception ex) { AppLog.Warn("usb", "Falha ao remover registros USB.", ex); UsbResult.Text = $"Falhou: {ex.Message}"; }
+        catch (Exception ex) { AppLog.Warn("usb", "Falha ao remover registros USB.", ex); UsbResult.Text = $"Falhou: {UserErrorText.From(ex)}"; }
         EnableRestoringFocus(BtnUsbRemove);
         AnnounceTerminal(UsbResult.Text);
         ScanUsb();
@@ -1532,7 +1532,7 @@ public partial class MainWindow : Window
             _settings.Save();
             UsbResult.Text = UsbPresentation.FreedText(freed);
         }
-        catch (Exception ex) { AppLog.Warn("usb", "Falha ao liberar números COM.", ex); UsbResult.Text = $"Falhou: {ex.Message}"; }
+        catch (Exception ex) { AppLog.Warn("usb", "Falha ao liberar números COM.", ex); UsbResult.Text = $"Falhou: {UserErrorText.From(ex)}"; }
         AnnounceTerminal(UsbResult.Text);
         ScanUsb();
     }
@@ -1547,7 +1547,7 @@ public partial class MainWindow : Window
             _settings.Save();
             UsbResult.Text = "Reservas de números COM restauradas para como estavam.";
         }
-        catch (Exception ex) { AppLog.Warn("usb", "Falha ao restaurar reservas de números COM.", ex); UsbResult.Text = $"Falhou: {ex.Message}"; }
+        catch (Exception ex) { AppLog.Warn("usb", "Falha ao restaurar reservas de números COM.", ex); UsbResult.Text = $"Falhou: {UserErrorText.From(ex)}"; }
         AnnounceTerminal(UsbResult.Text);
         ScanUsb();
     }
@@ -1579,7 +1579,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             AppLog.Warn("otimizacao", "Falha ao restaurar ajustes do Windows.", ex);
-            MessageBox.Show(this, $"Falhou: {ex.Message}", "RESET OTIMIZA",
+            MessageBox.Show(this, $"Falhou: {UserErrorText.From(ex)}", "RESET OTIMIZA",
                             MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
@@ -1850,8 +1850,8 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             AppLog.Warn("bench", "Benchmark de GPU falhou fora do tratamento interno.", ex);
-            GbStatus.Text = "Falhou: " + ex.Message;
-            AnnounceTerminal("Benchmark de GPU falhou: " + ex.Message);
+            GbStatus.Text = "Falhou: " + UserErrorText.From(ex);
+            AnnounceTerminal("Benchmark de GPU falhou: " + UserErrorText.From(ex));
             return;
         }
         finally
@@ -1932,8 +1932,8 @@ public partial class MainWindow : Window
                 return;
             }
             AppLog.Warn("bench", "Simulação de jogo falhou.", ex);
-            SimStatus.Text = "Falhou: " + ex.Message;
-            AnnounceTerminal("Simulação de jogo falhou: " + ex.Message);
+            SimStatus.Text = "Falhou: " + UserErrorText.From(ex);
+            AnnounceTerminal("Simulação de jogo falhou: " + UserErrorText.From(ex));
             return;
         }
         finally
@@ -2017,7 +2017,7 @@ public partial class MainWindow : Window
                             BenchResultPresentation.MemSummary(lat, bw.Read, load.MapLoadSeconds, CultureInfo.CurrentCulture));
         }
         catch (OperationCanceledException) { MemStatus.Text = "Cancelado (arquivos de teste apagados)"; AnnounceTerminal("Benchmark de memória cancelado."); }
-        catch (Exception ex) { MemStatus.Text = $"Falhou: {ex.Message}"; AnnounceTerminal("Benchmark de memória falhou: " + ex.Message); }
+        catch (Exception ex) { MemStatus.Text = $"Falhou: {UserErrorText.From(ex)}"; AnnounceTerminal("Benchmark de memória falhou: " + UserErrorText.From(ex)); }
         finally
         {
             timer.Stop();

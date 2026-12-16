@@ -571,7 +571,7 @@ public partial class MainWindow
             // Sem catch genérico, a exceção escapava do manipulador e a
             // frente ficava presa (botão em CANCELAR, painéis travados).
             AppLog.Warn("oc", "Verificação de estabilidade falhou.", ex);
-            fail ??= ex.Message;
+            fail ??= UserErrorText.From(ex);
         }
         finally
         {
@@ -604,7 +604,7 @@ public partial class MainWindow
         catch (Exception ex)
         {
             AppLog.Warn("oc", "Falha ao ler erros de hardware após a verificação.", ex);
-            hardwareErrors2 = new HardwareErrors(0, 0, null, ex.Message);
+            hardwareErrors2 = new HardwareErrors(0, 0, null, UserErrorText.From(ex));
         }
         if (fail == null)
             fail = OcStabilityRules.HardwareFailure(hardwareErrors2);

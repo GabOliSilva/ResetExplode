@@ -96,7 +96,7 @@ internal static class DiskPresentation
 
     /// <summary>Mensagem da causa raiz de um nível de AggregateException.</summary>
     internal static string InnerMessage(Exception ex) =>
-        ((ex as AggregateException)?.InnerException ?? ex).Message;
+        UserErrorText.From((ex as AggregateException)?.InnerException ?? ex);
 
     /// <summary>Nome sugerido do arquivo de relatório exportado.</summary>
     // Nome de arquivo sempre gregoriano/invariante: cultura com outro
