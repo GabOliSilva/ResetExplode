@@ -15,11 +15,12 @@ public sealed class StartupEntry
     public bool Enabled { get; set; }
     public string Detail { get; init; } = "";          // descrição · fabricante
     public bool FileMissing { get; init; }
+    internal bool Unreadable { get; init; }          // valor Run não textual: não remover (backup não reproduz)
 
     internal string Kind { get; init; } = "";          // Run | Run32 | Folder
     internal string? FilePath { get; init; }           // só para Folder
 
-    public string State => FileMissing ? "ARQUIVO NÃO EXISTE" : Enabled ? "ATIVADO" : "DESATIVADO";
+    public string State => Unreadable ? "ILEGÍVEL" : FileMissing ? "ARQUIVO NÃO EXISTE" : Enabled ? "ATIVADO" : "DESATIVADO";
 }
 
 /// <summary>Item removido, guardado para "Restaurar removidos".</summary>
@@ -91,6 +92,12 @@ public static class StartupManager
         return list.OrderBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
+    /// <summary>Comando da chave Run só quando é texto: REG_MULTI_SZ/
+    /// BINARY/DWORD virava "System.String[]" via ToString, era exibido
+    /// como comando e, ao remover/restaurar, o valor original se perdia
+    /// e o backup gravava esse lixo. Não textual = ilegível (nulo).</summary>
+    internal static string? CommandText(object? value) => value as string;
+
     private static void ReadRun(List<StartupEntry> list, RegistryHive hive, RegistryView view, string kind, bool machine, string source)
     {
         try
@@ -101,13 +108,17 @@ public static class StartupManager
             foreach (var name in RegistryValuesCapped(key, source))
             {
                 if (string.IsNullOrEmpty(name)) continue;
-                string cmd = key.GetValue(name)?.ToString() ?? "";
+                string? cmd = CommandText(key.GetValue(name));
                 string? exe = ExeFromCommand(cmd);
                 list.Add(new StartupEntry
                 {
-                    Name = name, Command = cmd, Source = source, Machine = machine, Kind = kind,
+                    Name = name, Command = cmd ?? "", Source = source, Machine = machine, Kind = kind,
                     Enabled = IsApproved(machine, kind, name),
-                    Detail = Describe(exe), FileMissing = exe != null && !File.Exists(exe),
+                    Detail = cmd == null
+                        ? "valor ilegível no registro (tipo não textual) — não removido pelo app"
+                        : Describe(exe),
+                    FileMissing = exe != null && !File.Exists(exe),
+                    Unreadable = cmd == null,
                 });
             }
         }
@@ -182,6 +193,9 @@ public static class StartupManager
 
     public static StartupBackup Remove(StartupEntry e)
     {
+        if (e.Unreadable)
+            throw new InvalidOperationException(
+                "Entrada com valor ilegível no registro não é removida pelo app, para o valor original não se perder.");
         StartupBackup b;
         if (e.Kind == "Folder")
         {
