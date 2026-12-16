@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.CompilerServices;
@@ -82,6 +82,41 @@ public static class AppInstaller
         return list;
     }
 
+    /// <summary>Acima disto a fonte do registro nem é materializada:
+    /// GetSubKeyNames/GetValueNames alocam o array inteiro antes de
+    /// qualquer teto, então milhões de entradas plantadas (HKCU é
+    /// gravável) prendiam memória/tempo apesar do TakeCapped.</summary>
+    internal const int MaxRegistryMaterialize = 50_000;
+
+    /// <summary>Regra pura: contagem absurda recusa a fonte sem enumerar.</summary>
+    internal static bool RefuseRegistryScan(int count) =>
+        count < 0 || count > MaxRegistryMaterialize;
+
+    /// <summary>Subchaves com teto real: confere SubKeyCount antes de
+    /// materializar; fonte absurda volta vazia e truncada (honesto).</summary>
+    internal static List<string> SubKeyNamesCapped(
+        RegistryKey key, int max, out bool truncated)
+    {
+        if (RefuseRegistryScan(key.SubKeyCount))
+        {
+            truncated = true;
+            return new List<string>();
+        }
+        return TakeCapped(key.GetSubKeyNames(), max, out truncated);
+    }
+
+    /// <summary>Valores com teto real, mesmo desenho das subchaves.</summary>
+    internal static List<string> ValueNamesCapped(
+        RegistryKey key, int max, out bool truncated)
+    {
+        if (RefuseRegistryScan(key.ValueCount))
+        {
+            truncated = true;
+            return new List<string>();
+        }
+        return TakeCapped(key.GetValueNames(), max, out truncated);
+    }
+
     /// <summary>Nomes em "Aplicativos instalados" (máquina 64/32 bits e usuário atual).</summary>
     public static HashSet<string> InstalledNames()
     {
@@ -95,7 +130,7 @@ public static class AppInstaller
                 using var baseKey = RegistryKey.OpenBaseKey(hive, view);
                 using var root = baseKey.OpenSubKey(path);
                 if (root == null) continue;
-                var subs = TakeCapped(root.GetSubKeyNames(),
+                var subs = SubKeyNamesCapped(root,
                     MaxInstalledScan, out bool truncated);
                 if (truncated)
                     AppLog.WarnOnce("apps",

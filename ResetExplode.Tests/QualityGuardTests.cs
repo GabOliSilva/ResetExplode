@@ -680,7 +680,7 @@ public sealed class QualityGuardTests
         Assert.Contains("MaxManifestScan = 10_000", texto);
         Assert.Contains("ManifestsCapped(Directory.EnumerateFiles(apps", texto);
         Assert.Contains("ManifestsCapped(Directory.EnumerateFiles(dir", texto);
-        Assert.Contains("ManifestsCapped(root.GetSubKeyNames()", texto);
+        Assert.Contains("RegistrySubKeysCapped(root,", texto);
     }
 
     [Fact]
@@ -704,7 +704,7 @@ public sealed class QualityGuardTests
         string texto = File.ReadAllText(Path.Combine(
             GuardasContencaoTests.RaizPublica(), "StartupManager.cs"));
         Assert.Contains("MaxStartupScan = 1_000", texto);
-        Assert.Contains("SourceCapped(key.GetValueNames()", texto);
+        Assert.Contains("RegistryValuesCapped(key,", texto);
         Assert.Contains("SourceCapped(Directory.EnumerateFiles(folder)", texto);
     }
 
@@ -717,7 +717,7 @@ public sealed class QualityGuardTests
         string texto = File.ReadAllText(Path.Combine(
             GuardasContencaoTests.RaizPublica(), "AppInstaller.cs"));
         Assert.Contains("MaxInstalledScan = 5_000", texto);
-        Assert.Contains("TakeCapped(root.GetSubKeyNames()", texto);
+        Assert.Contains("SubKeyNamesCapped(root,", texto);
     }
 
     [Fact]
@@ -746,7 +746,7 @@ public sealed class QualityGuardTests
         string texto = File.ReadAllText(Path.Combine(
             GuardasContencaoTests.RaizPublica(), "MakerDrivers.cs"));
         Assert.Contains("MaxIdeScan = 5_000", texto);
-        Assert.Contains("AppInstaller.TakeCapped(root.GetSubKeyNames()", texto);
+        Assert.Contains("AppInstaller.SubKeyNamesCapped(root,", texto);
     }
 
     [Fact]
@@ -871,7 +871,8 @@ public sealed class QualityGuardTests
         string texto = File.ReadAllText(Path.Combine(
             GuardasContencaoTests.RaizPublica(), "GpuInfoCollector.cs"));
         Assert.Contains("MaxDriverValueScan = 1_000", texto);
-        Assert.Contains("key.GetValueNames(), MaxDriverValueScan", texto);
+        Assert.Contains("ValueNamesCapped(", texto);
+        Assert.Contains("key, MaxDriverValueScan", texto);
         Assert.DoesNotContain("foreach (var n in key.GetValueNames())", texto);
     }
 
@@ -883,7 +884,7 @@ public sealed class QualityGuardTests
         string texto = File.ReadAllText(Path.Combine(
             GuardasContencaoTests.RaizPublica(), "UsbCleaner.cs"));
         Assert.Contains("MaxSerialCommScan = 1_000", texto);
-        Assert.Contains("k.GetValueNames(), MaxSerialCommScan", texto);
+        Assert.Contains("k, MaxSerialCommScan", texto);
         Assert.DoesNotContain("foreach (var n in k.GetValueNames())", texto);
     }
 

@@ -609,7 +609,7 @@ public static class MakerDrivers
                 using var baseKey = RegistryKey.OpenBaseKey(hive, view);
                 using var root = baseKey.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall");
                 if (root == null) continue;
-                var subs = AppInstaller.TakeCapped(root.GetSubKeyNames(),
+                var subs = AppInstaller.SubKeyNamesCapped(root,
                     MaxIdeScan, out bool truncated);
                 if (truncated)
                     AppLog.WarnOnce("maker",
