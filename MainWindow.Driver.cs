@@ -509,7 +509,25 @@ public partial class MainWindow
             return;
         }
         string? launchError = null;
-        string? error = DduGuide.RecheckThenLaunch(
+        // Mesma trava do instalador de driver: entre reconferir hash/
+        // assinatura e lançar, ninguém troca o arquivo (TOCTOU).
+        FileStream hold;
+        try { hold = DriverManager.HoldForLaunch(_dduPath); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            AppLog.Warn("drivers", "Falha ao travar o DDU para abertura.", ex);
+            _dduPath = "";
+            _dduHash = "";
+            _dduSigner = "";
+            DduRefresh();
+            DduStatus.Text = "Não foi possível conferir esse arquivo. Localize o DDU de novo.";
+            AnnounceTerminal(DduStatus.Text);
+            return;
+        }
+        string? error;
+        using (hold)
+        {
+            error = DduGuide.RecheckThenLaunch(
             () =>
             {
                 string? e = ValidateDduFile(_dduPath, out string hash, out _);
@@ -534,6 +552,7 @@ public partial class MainWindow
                     launchError = "Não foi possível abrir o DDU localizado.";
                 }
             });
+        }
         if (error != null)
         {
             _dduPath = "";
