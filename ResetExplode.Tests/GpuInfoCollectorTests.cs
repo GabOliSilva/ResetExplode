@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text;
 using Xunit;
 
@@ -107,6 +107,9 @@ public sealed class GpuInfoCollectorTests
         Assert.False(GpuInfo.VramTotalPlausivel(0));
         Assert.False(GpuInfo.VramTotalPlausivel((1UL << 40) + 1));
         Assert.False(GpuInfo.VramTotalPlausivel(ulong.MaxValue));
+        Assert.Equal(0UL, GpuInfoCollector.EscolherVram(0, 0, 1UL << 62));
+        Assert.Equal(8UL << 30, GpuInfoCollector.EscolherVram(0, ulong.MaxValue, 8UL << 30));
+        Assert.Equal(16UL << 30, GpuInfoCollector.EscolherVram(16UL << 30, 8UL << 30, 4UL << 30));
     }
 
     [Theory]
