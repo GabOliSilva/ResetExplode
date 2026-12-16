@@ -43,4 +43,56 @@ public sealed class BenchTempTests
         }
         finally { Directory.Delete(dir, recursive: true); }
     }
+
+    [Fact]
+    public void DeleteTreeNoLinks_ApagaAninhadoERespeitaTeto()
+    {
+        string dir = Path.Combine(Path.GetTempPath(),
+            "re-test-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Path.Combine(dir, "sub", "fundo"));
+        File.WriteAllText(Path.Combine(dir, "a.tmp"), "x");
+        File.WriteAllText(Path.Combine(dir, "sub", "fundo", "b.tmp"), "y");
+        // Teto menor que a árvore: nada é apagado.
+        Assert.False(BenchTemp.DeleteTreeNoLinks(dir, maxEntries: 2));
+        Assert.True(File.Exists(Path.Combine(dir, "a.tmp")));
+        Assert.False(BenchTemp.DeleteTreeNoLinks(dir, maxEntries: 0));
+        Assert.True(BenchTemp.DeleteTreeNoLinks(dir));
+        Assert.False(Directory.Exists(dir));
+        // Pasta ausente é sucesso (nada a apagar).
+        Assert.True(BenchTemp.DeleteTreeNoLinks(dir));
+    }
+
+    [Fact]
+    public void DeleteTreeNoLinks_LinkInternoNaoApagaAlvo()
+    {
+        string dir = Path.Combine(Path.GetTempPath(),
+            "re-test-" + Guid.NewGuid().ToString("N"));
+        string fora = Path.Combine(Path.GetTempPath(),
+            "re-test-" + Guid.NewGuid().ToString("N"));
+        string link = Path.Combine(dir, "atalho");
+        bool linkCriado = false;
+        try
+        {
+            Directory.CreateDirectory(dir);
+            Directory.CreateDirectory(fora);
+            File.WriteAllText(Path.Combine(fora, "importante.txt"), "fica");
+            File.WriteAllText(Path.Combine(dir, "a.tmp"), "x");
+            try { Directory.CreateSymbolicLink(link, fora); linkCriado = true; }
+            catch (Exception ex) when (ex is UnauthorizedAccessException
+                or IOException or PlatformNotSupportedException)
+            {
+                return; // sem privilégio de link aqui; guarda cobre
+            }
+            Assert.True(BenchTemp.DeleteTreeNoLinks(dir));
+            Assert.False(Directory.Exists(dir));
+            Assert.True(File.Exists(Path.Combine(fora, "importante.txt")));
+        }
+        finally
+        {
+            if (linkCriado && Directory.Exists(link))
+                Directory.Delete(link, false);
+            if (Directory.Exists(dir)) Directory.Delete(dir, true);
+            if (Directory.Exists(fora)) Directory.Delete(fora, true);
+        }
+    }
 }
