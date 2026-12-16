@@ -140,9 +140,15 @@ internal static class ReportComparison
                     -1_000_000, 1_000_000)
                 : null;
             bool lower = metric.LowerIsBetter || here.LowerIsBetter;
-            string verdict = delta is null || Math.Abs(delta.Value) < 0.05
-                ? "praticamente igual"
-                : (delta.Value > 0) != lower ? "outro PC melhor" : "este PC melhor";
+            // Sem percentual (local zero), o veredito sai dos valores:
+            // 0% aqui contra 50% no outro não é "praticamente igual".
+            string verdict = delta is { } d
+                ? Math.Abs(Math.Round(d, 1, MidpointRounding.AwayFromZero)) < 0.05
+                    ? "praticamente igual"
+                    : (d > 0) != lower ? "outro PC melhor" : "este PC melhor"
+                : metric.Value == here.Current ? "praticamente igual"
+                : (metric.Value > here.Current) != lower
+                    ? "outro PC melhor" : "este PC melhor";
             rows.Add(new ReportCompareRow(metric.Key, here.Title, here.Current, metric.Value, delta, verdict));
         }
         foreach (MetricComparison m in local)
