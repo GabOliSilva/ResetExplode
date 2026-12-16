@@ -227,7 +227,14 @@ internal static class AppUpdateSwap
         {
             // Espera o app fechar de vez: mutex livre e nenhuma gravação
             // concorrente de configurações/histórico.
-            WaitForExit(journal.MainPid, TimeSpan.FromSeconds(30));
+            if (!WaitForExit(journal.MainPid, TimeSpan.FromSeconds(30)))
+            {
+                // Trocar com a instância antiga viva só gera reversão por
+                // cima de processo rodando: aborta com o journal intacto.
+                AppLog.Warn("atualizacao",
+                    "O programa não fechou a tempo; atualização adiada, nada foi alterado.", null);
+                return 3;
+            }
 
             // Trava ao lado do executável: outra sessão/usuário atualizando
             // o mesmo arquivo ao mesmo tempo é recusada aqui.
@@ -647,24 +654,30 @@ internal static class AppUpdateSwap
         for (int attempt = 0; ; attempt++)
         {
             try { File.Move(source, destination); return; }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException
-                                           && attempt < 10)
+            catch (Exception ex) when (ShouldRetryMove(ex, attempt))
             {
                 Thread.Sleep(500);
             }
         }
     }
 
-    private static void WaitForExit(int pid, TimeSpan timeout)
+    // Teto vale para os dois tipos: sem parênteses, "IOException or
+    // UnauthorizedAccessException && attempt < 10" ligava o teto só ao
+    // segundo e IOException repetia para sempre.
+    internal static bool ShouldRetryMove(Exception ex, int attempt) =>
+        attempt < 10 && ex is IOException or UnauthorizedAccessException;
+
+    private static bool WaitForExit(int pid, TimeSpan timeout)
     {
         try
         {
             using Process process = Process.GetProcessById(pid);
-            process.WaitForExit((int)timeout.TotalMilliseconds);
+            return process.WaitForExit((int)timeout.TotalMilliseconds);
         }
         catch (ArgumentException)
         {
             // Já saiu: é o estado esperado.
+            return true;
         }
     }
 }
