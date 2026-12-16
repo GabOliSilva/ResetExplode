@@ -37,7 +37,8 @@ public partial class MainWindow
             NotebookEvidence evidence =
                 NotebookProfile.EvidenceFrom(records, events);
             _notebookVerdict = NotebookProfile.Verdict(
-                result.Specs, evidence, CultureInfo.CurrentCulture);
+                result.Specs, evidence, CultureInfo.CurrentCulture,
+                result.Identity.Kind);
             _notebookStores = NotebookProfile.StoreSearches(result.Identity);
             ShowNotebook(result, _notebookVerdict);
             NotebookStatus.Text = result.Identity.Kind switch
