@@ -1415,6 +1415,11 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             AppLog.Warn("otimizacao", "Falha ao aplicar ajuste do Windows.", ex);
+            // Write pode ter gravado o backup (e parte do ajuste) antes
+            // de falhar: sem salvar aqui, fechar o app perdia o valor
+            // original e "Restaurar originais" não desfazia nada.
+            try { _settings.Save(); }
+            catch (Exception saveEx) { AppLog.Warn("config", "Falha ao salvar backup do ajuste após erro.", saveEx); }
             if (_closed) return;
             try { t.IsOn = await Task.Run(t.ReadState); }
             catch (Exception readEx) { AppLog.Warn("otimizacao", "Falha ao reler ajuste após erro.", readEx); }
