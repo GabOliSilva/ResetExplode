@@ -108,6 +108,21 @@ public sealed class FrameStatisticsTests
     }
 
     [Fact]
+    public void Compute_SemFpsNoUltimoSegundo_Low1TambemSemLeitura()
+    {
+        // Janela normal (500 frames a 10 ms) seguida de rajada no último
+        // segundo: FPS vira sem leitura e o 1% low antigo não fica
+        // publicado ao lado dele.
+        var ts = Every(10, 500).ToList();
+        double burst = ts[^1] + 10;
+        for (int i = 0; i < 300; i++) ts.Add(burst + i * 0.01);
+        var stats = FrameStatistics.Compute(1, "jogo", ts);
+        Assert.NotNull(stats);
+        Assert.Equal(0, stats!.Fps);
+        Assert.Equal(0, stats.Low1Fps);
+    }
+
+    [Fact]
     public void Compute_Low1SoComCemFrametimesValidos()
     {
         // 50 frames com uma travada de carregamento: 1% low ainda é
