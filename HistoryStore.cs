@@ -433,10 +433,14 @@ public sealed class HistoryStore
 
     private static readonly Regex LocalPath = new(
         @"(?:[A-Za-z]:[/\\]|\\\\[^\\\s]+[/\\]|/home/|/Users/|%[A-Za-z_][A-Za-z0-9_]*%[/\\]|~[/\\])",
-        RegexOptions.Compiled);
+        RegexOptions.Compiled, TimeSpan.FromMilliseconds(100));
 
-    internal static bool ContainsLocalPath(string? value) =>
-        !string.IsNullOrEmpty(value) && LocalPath.IsMatch(value);
+    internal static bool ContainsLocalPath(string? value)
+    {
+        if (string.IsNullOrEmpty(value)) return false;
+        try { return LocalPath.IsMatch(value); }
+        catch (RegexMatchTimeoutException) { return true; }
+    }
 
     private static string Normalize(string? value, HashSet<string> allowed, string fallback) =>
         value != null && allowed.Contains(value.Trim()) ? value.Trim().ToLowerInvariant() : fallback;
