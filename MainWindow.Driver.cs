@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.IO;
 using System.Security.Cryptography;
 using System.Windows;
@@ -13,6 +13,7 @@ public partial class MainWindow
     private BoardInfo _drvBoardInfo = new();
     private List<WuDriver> _drvWu = new();
     private CancellationTokenSource? _drvCts;
+    private string? _drvWuStage;
     private int _drvMilestone;
     private string _drvTask = "Drivers";
     private string _dduPath = "";
@@ -85,8 +86,11 @@ public partial class MainWindow
         if (_drvCts == null) return;
         _drvCts.Cancel();
         DisableKeepingFocus(BtnDrvStop);
-        DrvSet("Cancelando…");
-        AnnounceImmediate("Cancelando a tarefa de drivers…");
+        // Etapa do Windows Update não para no meio (COM síncrono):
+        // o texto diz isso em vez de prometer parada imediata.
+        string stopText = DriverPresentation.WuStopText(_drvWuStage);
+        DrvSet(stopText);
+        AnnounceImmediate(stopText);
     }
 
     private async void BtnDrvScan_Click(object sender, RoutedEventArgs e)
@@ -201,6 +205,7 @@ public partial class MainWindow
         if (_drvBusy) return;
         DrvBusy(true);
         DrvProgressName("drivers-wu-buscar");
+        _drvWuStage = "buscar";
         DrvSet("Procurando drivers no Windows Update (pode levar 1 minuto)…", 0.3);
         AnnounceImmediate(DrvStatus.Text);
         var cts = _drvCts = new CancellationTokenSource();
@@ -213,9 +218,13 @@ public partial class MainWindow
             DrvSet(DriverPresentation.WuFoundText(_drvWu.Count), 1);
             AnnounceTerminal(DrvStatus.Text);
         }
-        catch (OperationCanceledException) { DrvSet("Cancelado.", 0); }
+        catch (OperationCanceledException)
+        {
+            DrvSet(DriverPresentation.WuCancelledText(_drvWuStage), 0);
+            AnnounceTerminal(DrvStatus.Text);
+        }
         catch (Exception ex) { AppLog.Warn("drivers", "Falha ao buscar drivers no Windows Update.", ex); DrvWuList.Text = "Falhou: " + ex.Message; DrvSet("Falhou: " + ex.Message, 0); AnnounceTerminal("Busca no Windows Update falhou: " + ex.Message); }
-        finally { cts.Dispose(); if (_drvCts == cts) _drvCts = null; DrvBusy(false); }
+        finally { cts.Dispose(); if (_drvCts == cts) _drvCts = null; _drvWuStage = null; DrvBusy(false); }
     }
 
     private async void BtnDrvWuInstall_Click(object sender, RoutedEventArgs e)
@@ -225,6 +234,7 @@ public partial class MainWindow
                 MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         DrvBusy(true);
         DrvProgressName("drivers-wu-instalar");
+        _drvWuStage = "instalar";
         AnnounceImmediate("Instalação pelo Windows Update iniciada.");
         var cts = _drvCts = new CancellationTokenSource();
         try
@@ -236,9 +246,13 @@ public partial class MainWindow
             DrvWuList.Text = r;
             AnnounceTerminal(r);
         }
-        catch (OperationCanceledException) { DrvSet("Cancelado.", 0); }
+        catch (OperationCanceledException)
+        {
+            DrvSet(DriverPresentation.WuCancelledText(_drvWuStage), 0);
+            AnnounceTerminal(DrvStatus.Text);
+        }
         catch (Exception ex) { AppLog.Warn("drivers", "Falha ao instalar drivers pelo Windows Update.", ex); DrvSet("Falhou: " + ex.Message, 0); AnnounceTerminal("Instalação pelo Windows Update falhou: " + ex.Message); }
-        finally { cts.Dispose(); if (_drvCts == cts) _drvCts = null; DrvBusy(false); }
+        finally { cts.Dispose(); if (_drvCts == cts) _drvCts = null; _drvWuStage = null; DrvBusy(false); }
     }
 
     private async void BtnDrvBackup_Click(object sender, RoutedEventArgs e)
