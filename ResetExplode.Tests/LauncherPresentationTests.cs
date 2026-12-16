@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -89,6 +89,34 @@ public sealed class LauncherPresentationTests
         Assert.Equal(new[] { 2 }, kept.Indices);
         Assert.Equal(0, kept.SelectedIndex);
         Assert.Equal(-1, LauncherPresentation.FilterGames(games, null, null).SelectedIndex);
+    }
+
+    [Fact]
+    public void ElevatedPlayConfirmText_ListaJogoEAuxiliares()
+    {
+        string text = LauncherPresentation.ElevatedPlayConfirmText(
+            @"C:\Jogos\MeuJogo.exe",
+            new[] { @"C:\Ferramentas\monitor.exe --minimizado", "  " });
+        Assert.Contains(@"Jogo: C:\Jogos\MeuJogo.exe", text);
+        Assert.Contains(@"Auxiliar: C:\Ferramentas\monitor.exe --minimizado", text);
+        Assert.Contains("sem administrador", text);
+
+        string semAuxiliar = LauncherPresentation.ElevatedPlayConfirmText(
+            "steam://rungameid/730", null);
+        Assert.Contains("Jogo: steam://rungameid/730", semAuxiliar);
+        Assert.DoesNotContain("Auxiliar:", semAuxiliar);
+
+        var muitos = Enumerable.Range(0, 25)
+            .Select(i => $@"C:\Ferramentas\aux{i}.exe").ToList();
+        string teto = LauncherPresentation.ElevatedPlayConfirmText(
+            @"C:\Jogos\MeuJogo.exe", muitos);
+        Assert.Contains("mais 5 auxiliares", teto);
+        Assert.DoesNotContain("aux24.exe", teto);
+
+        string longa = LauncherPresentation.ElevatedPlayConfirmText(
+            @"C:\Jogos\" + new string('a', 400) + ".exe", null);
+        Assert.Contains("...", longa);
+        Assert.DoesNotContain(new string('a', 400), longa);
     }
 
     [Fact]
