@@ -183,7 +183,7 @@ public sealed unsafe class CorsairSdk : IDisposable
         {
             NativeLibrary.Free(_lib); _lib = IntPtr.Zero;
             _dllStream?.Dispose(); _dllStream = null; LoadedFrom = null;
-            return $"A DLL carregou, mas não tem as funções esperadas do iCUE SDK v4 ({ex.Message}). Use a versão 4.x do SDK.";
+            return $"A DLL carregou, mas não tem as funções esperadas do iCUE SDK v4 ({UserErrorText.From(ex)}). Use a versão 4.x do SDK.";
         }
     }
 
