@@ -115,13 +115,30 @@ internal static class SettingsTransfer
     }
 
     /// <summary>JSON exportável com somente os campos da allowlist.</summary>
-    internal static string Export(AppSettings settings)
+    internal static string Export(AppSettings settings) =>
+        Export(settings, out _);
+
+    /// <summary>
+    /// Exportação com a conta de perfis omitidos pelo teto: settings
+    /// admite até 1.000 perfis e o arquivo até <see cref="MaxProfiles"/>;
+    /// truncar em silêncio fazia exportar/reimportar perder perfil sem
+    /// sinal. A escolha é determinística (ordem de chave), não a ordem
+    /// de enumeração do dicionário.
+    /// </summary>
+    internal static string Export(AppSettings settings, out int omittedProfiles)
     {
         AppSettings safe = settings.Sanitize();
         var profiles = new SortedDictionary<string, object>(StringComparer.Ordinal);
-        foreach ((string key, GameProfile profile) in safe.GameProfiles)
+        omittedProfiles = 0;
+        foreach ((string key, GameProfile profile) in safe.GameProfiles
+                     .OrderBy(kv => kv.Key, StringComparer.Ordinal))
         {
             if (!IsSafeProfileKey(key)) continue;
+            if (profiles.Count >= MaxProfiles)
+            {
+                omittedProfiles++;
+                continue;
+            }
             profiles[key] = new
             {
                 prioridade = profile.Priority,
@@ -133,7 +150,6 @@ internal static class SettingsTransfer
                 hz = profile.Hz,
                 estilo = profile.Style,
             };
-            if (profiles.Count >= MaxProfiles) break;
         }
 
         return JsonSerializer.Serialize(new

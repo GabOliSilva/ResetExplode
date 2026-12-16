@@ -241,4 +241,20 @@ public sealed class SettingsTransferTests
     [InlineData(null, false)]
     public void ChaveDePerfil_SoLojaComIdentificadorPortatil(string? key, bool expected) =>
         Assert.Equal(expected, SettingsTransfer.IsSafeProfileKey(key));
+    [Fact]
+    public void Exportar_AcimaDoTeto_SinalizaOmitidosSemTruncarCalado()
+    {
+        var settings = new AppSettings();
+        for (int i = 1; i <= SettingsTransfer.MaxProfiles + 1; i++)
+            settings.GameProfiles["Steam:" + i] = new GameProfile();
+        string json = SettingsTransfer.Export(settings, out int omitted);
+        Assert.Equal(1, omitted);
+        using var doc = System.Text.Json.JsonDocument.Parse(json);
+        Assert.Equal(SettingsTransfer.MaxProfiles,
+            doc.RootElement.GetProperty("perfisDeJogo").EnumerateObject().Count());
+        // Dentro do teto, nada omitido.
+        SettingsTransfer.Export(Sample(), out int omittedSample);
+        Assert.Equal(0, omittedSample);
+    }
+
 }
