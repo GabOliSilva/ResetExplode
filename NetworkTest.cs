@@ -216,21 +216,25 @@ public static class NetworkTest
         var warn = new List<string>();
         bool bad = false;
 
-        bool lanBad = gwS.Answered && (gwS.LossPct > 2 || gwS.Avg > 30 || gwS.Jitter > 15);
+        // Limiar sobre o valor exibido: aviso nunca mostra o próprio
+        // limiar como problema (80,4 ms exibindo "80 ms" de latência alta).
+        static double Shown(double v, int casas = 0) =>
+            Math.Round(v, casas, MidpointRounding.AwayFromZero);
+        bool lanBad = gwS.Answered && (Shown(gwS.LossPct, 1) > 2 || Shown(gwS.Avg) > 30 || Shown(gwS.Jitter) > 15);
         if (lanBad) warn.Add($"A rede local está instável (roteador: {gwS.Avg:0} ms, perda {gwS.LossPct:0.#}%, jitter {gwS.Jitter:0} ms). Se for Wi-Fi, aproxime-se do roteador ou use cabo.");
         if (!gwS.Answered) warn.Add("O roteador não responde a ping (alguns modelos bloqueiam). Isso por si só não é problema.");
         if (net.Count == 0) { bad = true; warn.Add("Nenhum dos servidores da internet respondeu: sem acesso à internet ou ping bloqueado pela rede."); }
         else
         {
-            if (netLoss > 5 || netAvg > 150) bad = true;
-            if (netLoss > 1) warn.Add($"Há perda de pacotes até a internet ({netLoss:0.#}%). {(lanBad ? "Provavelmente vem da rede local." : "Como o roteador está bem, o problema deve estar na linha ou no provedor.")}");
-            if (netAvg > 80) warn.Add($"Latência alta até a internet ({netAvg:0} ms).{(lanBad ? "" : " O roteador responde bem, então o atraso vem do provedor.")}");
-            if (netJit > 20) warn.Add($"O jitter está alto ({netJit:0} ms): a latência oscila, o que causa engasgos em jogos online.");
+            if (Shown(netLoss, 1) > 5 || Shown(netAvg) > 150) bad = true;
+            if (Shown(netLoss, 1) > 1) warn.Add($"Há perda de pacotes até a internet ({netLoss:0.#}%). {(lanBad ? "Provavelmente vem da rede local." : "Como o roteador está bem, o problema deve estar na linha ou no provedor.")}");
+            if (Shown(netAvg) > 80) warn.Add($"Latência alta até a internet ({netAvg:0} ms).{(lanBad ? "" : " O roteador responde bem, então o atraso vem do provedor.")}");
+            if (Shown(netJit) > 20) warn.Add($"O jitter está alto ({netJit:0} ms): a latência oscila, o que causa engasgos em jogos online.");
         }
         if (loadedMs != null && net.Count > 0 && loadedMs - net.Min(p => Finite(p.Avg) ?? 0) > 100)
             warn.Add($"A latência sobe para {loadedMs:0} ms quando a conexão está cheia (bufferbloat). Ative SQM/QoS no roteador ou limite a velocidade a ~90%.");
-        if (dnsMs > 150) warn.Add($"O DNS demorou {dnsMs:0} ms. Trocar para 1.1.1.1 ou 8.8.8.8 pode acelerar o carregamento de sites.");
-        if (down is < 10) warn.Add($"Download baixo ({down:0.#} Mbps) para jogos, streaming e atualizações.");
+        if (dnsMs is { } dnsShown && Shown(dnsShown) > 150) warn.Add($"O DNS demorou {dnsMs:0} ms. Trocar para 1.1.1.1 ou 8.8.8.8 pode acelerar o carregamento de sites.");
+        if (down is { } downShown && Shown(downShown, 1) < 10) warn.Add($"Download baixo ({down:0.#} Mbps) para jogos, streaming e atualizações.");
         if (netErr != null && down == null) warn.Add("Não foi possível medir a velocidade (speed.cloudflare.com inacessível ou bloqueado).");
         // Medição que faltou não é medição boa: sem DNS/download/carga/
         // upload medidos, o diagnóstico é incompleto e não sai ESTÁVEL
