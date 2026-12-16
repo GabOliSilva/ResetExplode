@@ -24,6 +24,37 @@ public sealed class LibGame
 /// <summary>Procura jogos instalados: Steam, Epic Games, GOG, Ubisoft Connect e os adicionados manualmente. Só lê arquivos e registro.</summary>
 public static class GameLibrary
 {
+    /// <summary>Teto de manifestos/subchaves examinados por loja numa
+    /// varredura: as pastas de manifestos são graváveis pelo usuário e
+    /// dezenas de milhares de arquivos plantados prenderiam a página
+    /// lendo um a um (cada leitura já tem teto de tamanho).</summary>
+    internal const int MaxManifestScan = 10_000;
+
+    /// <summary>Primeiros <paramref name="max"/> itens da fonte, parando
+    /// de enumerar ao detectar o excedente (nunca materializa a fonte
+    /// inteira). Teto zero/negativo não examina nada.</summary>
+    internal static List<string> TakeCapped(
+        IEnumerable<string> source, int max, out bool truncated)
+    {
+        truncated = false;
+        var list = new List<string>();
+        foreach (string item in source)
+        {
+            if (list.Count >= max) { truncated = true; break; }
+            list.Add(item);
+        }
+        return list;
+    }
+
+    private static List<string> ManifestsCapped(IEnumerable<string> source, string store)
+    {
+        var list = TakeCapped(source, MaxManifestScan, out bool truncated);
+        if (truncated)
+            AppLog.WarnOnce("jogos",
+                $"Biblioteca {store} com manifestos demais: só os primeiros {MaxManifestScan} foram examinados.");
+        return list;
+    }
+
     public static List<LibGame> Scan(IEnumerable<CustomGame> custom)
     {
         var all = new List<LibGame>();
@@ -53,7 +84,7 @@ public static class GameLibrary
         {
             string apps = Path.Combine(lib, "steamapps");
             if (!Directory.Exists(apps)) continue;
-            foreach (var acf in Directory.EnumerateFiles(apps, "appmanifest_*.acf"))
+            foreach (var acf in ManifestsCapped(Directory.EnumerateFiles(apps, "appmanifest_*.acf"), "Steam"))
             {
                 LibGame? g = null;
                 try
@@ -83,7 +114,7 @@ public static class GameLibrary
     {
         string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Epic", "EpicGamesLauncher", "Data", "Manifests");
         if (!Directory.Exists(dir)) yield break;
-        foreach (var f in Directory.EnumerateFiles(dir, "*.item"))
+        foreach (var f in ManifestsCapped(Directory.EnumerateFiles(dir, "*.item"), "Epic Games"))
         {
             LibGame? g = null;
             try
@@ -113,7 +144,7 @@ public static class GameLibrary
     {
         using var root = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\WOW6432Node\GOG.com\Games");
         if (root == null) yield break;
-        foreach (var sub in root.GetSubKeyNames())
+        foreach (var sub in ManifestsCapped(root.GetSubKeyNames(), "registro"))
         {
             LibGame? g = null;
             try
@@ -139,7 +170,7 @@ public static class GameLibrary
     {
         using var root = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\WOW6432Node\Ubisoft\Launcher\Installs");
         if (root == null) yield break;
-        foreach (var sub in root.GetSubKeyNames())
+        foreach (var sub in ManifestsCapped(root.GetSubKeyNames(), "registro"))
         {
             LibGame? g = null;
             try
