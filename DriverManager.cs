@@ -493,14 +493,29 @@ public static class DriverManager
         // ponto de restauração pode levar até 60 s, e arquivo trocado
         // nesse intervalo (mesmo assinado pelo fabricante) não passa —
         // o hash tem de ser o dos bytes baixados e conferidos.
-        VerifyPublisher(file, publisher);
-        if (!HashMatches(downloadedHash, AppUpdateService.Sha256OfFile(file)))
+        // Trava de leitura entre conferir e lançar: sem ela, processo do
+        // mesmo usuário trocava o arquivo na janela entre o hash e o
+        // Process.Start (TOCTOU). Com FileShare.Read ninguém escreve nem
+        // apaga até o instalador já estar lançado e mapeado pelo Windows.
+        bool changed;
+        using (HoldForLaunch(file))
+        {
+            VerifyPublisher(file, publisher);
+            changed = !HashMatches(downloadedHash, AppUpdateService.Sha256OfFile(file));
+            if (!changed)
+                Process.Start(new ProcessStartInfo(file) { UseShellExecute = true, WorkingDirectory = folder })?.Dispose();
+        }
+        if (changed)
             throw new InvalidOperationException(
                 "O instalador mudou depois do download e não será aberto. " +
                 DiscardRejected(file));
-        Process.Start(new ProcessStartInfo(file) { UseShellExecute = true, WorkingDirectory = folder })?.Dispose();
         return $"Instalador {g.Latest} aberto (assinatura {g.Vendor} válida). {restore} Siga o instalador; a tela pode piscar durante a instalação.";
     }
+
+    /// <summary>Segura o executável em leitura compartilhada (sem escrita
+    /// nem exclusão por terceiros) entre a conferência e o lançamento.</summary>
+    internal static FileStream HoldForLaunch(string path) =>
+        new(path, FileMode.Open, FileAccess.Read, FileShare.Read);
 
     /// <summary>Hash esperado confere com o atual; vazio nunca confere.</summary>
     internal static bool HashMatches(string? expected, string? actual) =>
