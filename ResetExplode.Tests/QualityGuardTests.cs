@@ -1047,6 +1047,18 @@ public sealed class QualityGuardTests
     }
 
     [Fact]
+    public void ResumoHistorico_SemSobrescrever()
+    {
+        // Caminho do resumo vem da linha de comando: por cima de
+        // arquivo existente, truncaria arquivo alheio.
+        string texto = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "App.xaml.cs"));
+        Assert.Contains("FileMode.CreateNew", texto);
+        Assert.Contains("EnsureNotLinkFile(reportPath)", texto);
+        Assert.DoesNotContain("File.WriteAllText(reportPath", texto);
+    }
+
+    [Fact]
     public void Iluminacao_AssumirEDevolverForaDaUi()
     {
         // Acquire/Release chamavam SDK nativo e socket na janela:

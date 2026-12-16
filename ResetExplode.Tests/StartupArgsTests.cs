@@ -32,6 +32,18 @@ public sealed class StartupArgsTests
             new[] { "--resumo-historico", "--versao" }, out _));
         Assert.False(StartupArgs.TryParseHeadlessReport(
             new[] { "--RESUMO-HISTORICO", "a.txt" }, out _));
+        // Extensão fechada: resumo nunca aponta para executável,
+        // configuração ou arquivo sem extensão.
+        Assert.True(StartupArgs.TryParseHeadlessReport(
+            new[] { "--resumo-historico", @"C:\temp\RESUMO.TXT" }, out _));
+        Assert.False(StartupArgs.TryParseHeadlessReport(
+            new[] { "--resumo-historico", @"C:\temp\programa.exe" }, out _));
+        Assert.False(StartupArgs.TryParseHeadlessReport(
+            new[] { "--resumo-historico", @"C:\temp\config.json" }, out _));
+        Assert.False(StartupArgs.TryParseHeadlessReport(
+            new[] { "--resumo-historico", @"C:\temp\resumo" }, out _));
+        Assert.False(StartupArgs.TryParseHeadlessReport(
+            new[] { "--resumo-historico", ".txt" }, out _));
     }
 
     [Fact]

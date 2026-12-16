@@ -51,6 +51,12 @@ public partial class App : Application
         // mensagem no erro padrão, nunca finge sucesso.
         if (StartupArgs.TryParseHeadlessReport(e.Args, out string reportPath))
         {
+            // Caminho vem da linha de comando (área gravável): a
+            // contenção é extensão .txt fechada no parse, CreateNew
+            // sem truncar destino existente e recusa de link — mesmo
+            // elevado, atalho adulterado não sobrescreve arquivo
+            // alheio. (Recusar elevação quebraria o smoke do CI, cujo
+            // runner roda elevado, sem fechar a truncagem.)
             try
             {
                 string text = HeadlessReport.Build(
@@ -59,7 +65,14 @@ public partial class App : Application
                     System.IO.Path.GetFullPath(reportPath));
                 if (!string.IsNullOrEmpty(folder))
                     System.IO.Directory.CreateDirectory(folder);
-                System.IO.File.WriteAllText(reportPath, text);
+                // CreateNew: destino existente nunca é truncado; link
+                // no destino também é recusado antes de gravar.
+                AppSettings.EnsureNotLinkFile(reportPath);
+                using (var stream = new System.IO.FileStream(reportPath,
+                    System.IO.FileMode.CreateNew, System.IO.FileAccess.Write,
+                    System.IO.FileShare.None))
+                using (var writer = new System.IO.StreamWriter(stream))
+                    writer.Write(text);
                 Console.WriteLine("Resumo do histórico gravado em " + reportPath);
                 Shutdown(0);
             }
