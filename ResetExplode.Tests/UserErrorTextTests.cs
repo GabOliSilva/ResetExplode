@@ -47,11 +47,16 @@ public sealed class UserErrorTextTests
     [Fact]
     public void Telas_NaoMostramMensagemCruaDaExcecao()
     {
-        // ex.Message cru na tela vaza caminho do PC; a única exceção é a
-        // comparação interna IsFatalApiError, que não exibe nada.
+        // ex.Message cru na tela vaza caminho do PC; exceções: comparação
+        // interna IsFatalApiError (não exibe), Sanitize (saneado), o log
+        // local AppLog (detalhe completo só no arquivo do usuário) e o
+        // próprio UserErrorText. Vale para todo .cs da raiz, não só telas:
+        // mensagem montada fora da página também chega à tela/histórico.
         string raiz = GuardasContencaoTests.RaizPublica();
-        foreach (string arquivo in Directory.GetFiles(raiz, "MainWindow*.cs"))
+        foreach (string arquivo in Directory.GetFiles(raiz, "*.cs"))
         {
+            string nome = Path.GetFileName(arquivo);
+            if (nome is "AppLog.cs" or "UserErrorText.cs") continue;
             string fonte = File.ReadAllText(arquivo);
             int crus = fonte.Split("ex.Message").Length - 1;
             int internos = fonte.Split("IsFatalApiError(ex.Message)").Length - 1

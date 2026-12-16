@@ -312,7 +312,7 @@ public static class NetworkTest
         double? down = null; string? netErr = null;
         try { down = await Download(8, ct); }
         catch (OperationCanceledException) { loadStop.Cancel(); throw; }
-        catch (Exception ex) { netErr = ex.Message; }
+        catch (Exception ex) { netErr = UserErrorText.From(ex); }
         loadStop.Cancel();
         var (lrtts, lsent) = await loadedPing;
         double? loadedMs = lrtts.Count >= 5 ? lrtts.Average() : null;
@@ -322,7 +322,7 @@ public static class NetworkTest
         double? up = null;
         try { up = await Upload(6, ct); }
         catch (OperationCanceledException) { throw; }
-        catch (Exception ex) { netErr ??= ex.Message; }
+        catch (Exception ex) { netErr ??= UserErrorText.From(ex); }
 
         progress("Analisando…", 0.95);
 
