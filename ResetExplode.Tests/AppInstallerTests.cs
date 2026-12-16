@@ -99,4 +99,14 @@ public sealed class AppInstallerTests
             AppInstaller.TakeCapped(ExplodeAlem(), 2, out bool truncado));
         Assert.True(truncado);
     }
+
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(5000, false)]
+    [InlineData(50000, false)]
+    [InlineData(50001, true)]
+    [InlineData(int.MaxValue, true)]
+    [InlineData(-1, true)]
+    public void RefuseRegistryScan_ContagemAbsurdaNaoMaterializa(int count, bool expected) =>
+        Assert.Equal(expected, AppInstaller.RefuseRegistryScan(count));
 }
