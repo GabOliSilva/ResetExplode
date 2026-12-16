@@ -20,8 +20,10 @@ internal static class StartupArgs
         string.Equals(args[0], VersionArgument, StringComparison.Ordinal);
 
     /// <summary>
-    /// Só exatamente "--resumo-historico &lt;caminho&gt;" com caminho não
-    /// vazio e sem curinga vira pedido headless; o resto abre a janela.
+    /// Só exatamente "--resumo-historico &lt;caminho&gt;.txt" com caminho
+    /// não vazio e sem curinga vira pedido headless; o resto abre a
+    /// janela. Extensão fechada: atalho/script adulterado não aponta o
+    /// resumo para cima de executável, configuração ou documento alheio.
     /// </summary>
     internal static bool TryParseHeadlessReport(
         IReadOnlyList<string> args, out string path)
@@ -34,7 +36,9 @@ internal static class StartupArgs
         if (candidate.Length == 0 || candidate.Length > 1024 ||
             candidate.Contains('*', StringComparison.Ordinal) ||
             candidate.Contains('?', StringComparison.Ordinal) ||
-            candidate.StartsWith("--", StringComparison.Ordinal))
+            candidate.StartsWith("--", StringComparison.Ordinal) ||
+            !candidate.EndsWith(".txt", StringComparison.OrdinalIgnoreCase) ||
+            System.IO.Path.GetFileNameWithoutExtension(candidate).Length == 0)
             return false;
         path = candidate;
         return true;
