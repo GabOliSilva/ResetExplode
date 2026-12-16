@@ -270,6 +270,7 @@ public static class GameLauncher
     {
         string? oldPlan = null;
         var helpers = new List<(Process Proc, bool Close)>();
+        Process? game = null;
         // Diário da restauração pendente: fechar o app (ou queda de
         // energia) com o jogo aberto não pode deixar plano/auxiliares
         // para trás sem registro — a abertura seguinte desfaz.
@@ -387,7 +388,30 @@ public static class GameLauncher
                 try { SaveJournal(); }
                 catch (Exception ex)
                 {
-                    AppLog.Warn("jogos", "Falha ao gravar os auxiliares no diário de restauração do jogo.", ex);
+                    // Auxiliar sem diário viraria órfão se o app fechar
+                    // com o jogo aberto: fecha agora (falha fechada,
+                    // como o plano de energia sem diário não ativa).
+                    AppLog.Warn("jogos", "Falha ao gravar os auxiliares no diário de restauração do jogo; auxiliares fechados.", ex);
+                    foreach (var (proc, close) in helpers)
+                    {
+                        if (!close) continue;
+                        try
+                        {
+                            if (!proc.HasExited)
+                            {
+                                proc.CloseMainWindow();
+                                Task exited = proc.WaitForExitAsync(CancellationToken.None);
+                                if (await Task.WhenAny(exited,
+                                        Task.Delay(1500, CancellationToken.None)) != exited)
+                                    proc.Kill(entireProcessTree: true);
+                            }
+                        }
+                        catch (Exception closeEx)
+                        {
+                            AppLog.Warn("jogos", "Falha ao fechar auxiliar sem diário de restauração.", closeEx);
+                        }
+                    }
+                    status("Não consegui registrar os programas auxiliares; eles foram fechados e o jogo segue sem eles.");
                 }
             }
             if (helpers.Count > 0) await Task.Delay(1500, ct);
@@ -410,7 +434,6 @@ public static class GameLauncher
             else throw new InvalidOperationException("Não achei o executável deste jogo. Escolha o .exe na seção Desempenho.");
 
             // Espera o processo do jogo aparecer (até 3 min) e acompanha até fechar
-            Process? game = null;
             for (int i = 0; i < 120 && game == null; i++)
             {
                 await Task.Delay(1500, ct);
@@ -444,7 +467,11 @@ public static class GameLauncher
             status($"{g.Name} encerrado. Ajustes temporários desfeitos.");
         }
         catch (OperationCanceledException) { status("Acompanhamento cancelado."); }
-        catch (Exception ex) { status("Falhou: " + ex.Message); }
+        catch (Exception ex)
+        {
+            AppLog.Warn("jogos", "Falha ao iniciar/acompanhar o jogo do perfil.", ex);
+            status("Falhou: " + UserErrorText.From(ex));
+        }
         finally
         {
             // Restaurar roda mesmo após cancelamento (token nenhum) e
@@ -459,6 +486,7 @@ public static class GameLauncher
                 }
                 catch (Exception ex) { AppLog.Warn("jogos", "Falha ao restaurar o plano de energia original após o jogo.", ex); }
             }
+            bool helpersClosed = true;
             foreach (var (proc, close) in helpers)
             {
                 try
@@ -472,13 +500,22 @@ public static class GameLauncher
                         if (await Task.WhenAny(exited, Task.Delay(1500, CancellationToken.None)) != exited)
                             proc.Kill(entireProcessTree: true);
                     }
+                    if (close && !proc.HasExited) helpersClosed = false;
                 }
-                catch (Exception ex) { AppLog.Warn("jogos", "Falha ao fechar um programa auxiliar do perfil.", ex); }
+                catch (Exception ex)
+                {
+                    if (close) helpersClosed = false;
+                    AppLog.Warn("jogos", "Falha ao fechar um programa auxiliar do perfil.", ex);
+                }
                 finally { proc.Dispose(); }
             }
-            // Diário só some com tudo desfeito: restauração que falhou
-            // fica registrada para a abertura seguinte tentar de novo.
-            if (journalSaved && planRestored)
+            // Cancelar durante WaitForExitAsync não descartava o
+            // Process do jogo (handle vazado a cada cancelamento).
+            game?.Dispose();
+            // Diário só some com tudo desfeito: plano restaurado E
+            // auxiliares fechados. Auxiliar que resistiu fica
+            // registrado para a abertura seguinte tentar de novo.
+            if (journalSaved && planRestored && helpersClosed)
                 GameRestoreJournal.Clear(GameRestoreJournal.DefaultPath);
         }
     }

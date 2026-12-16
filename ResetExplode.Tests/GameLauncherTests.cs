@@ -165,4 +165,17 @@ public sealed class GameLauncherTests
         Assert.Contains("PowerCfgAsync", fonte);
         Assert.Contains("Task.Run(() => FindMainExe", fonte);
     }
+
+    [Fact]
+    public void RunAsync_DiarioSoSomeComAuxiliaresFechados()
+    {
+        string fonte = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "GameLauncher.cs"));
+        // Diário apagado com auxiliar aberto = órfão sem registro.
+        Assert.Contains("journalSaved && planRestored && helpersClosed", fonte);
+        Assert.Contains("auxiliares fechados", fonte);
+        // Cancelamento descarta o Process do jogo; erro sem caminho.
+        Assert.Contains("game?.Dispose()", fonte);
+        Assert.DoesNotContain("status(\"Falhou: \" + ex.Message)", fonte);
+    }
 }
