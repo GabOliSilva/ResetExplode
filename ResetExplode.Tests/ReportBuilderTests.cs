@@ -315,9 +315,10 @@ public sealed class ReportBuilderTests
     [Fact]
     public void HasSensitiveValue_TextoGiganteNaoTravaEFalhaFechado()
     {
-        // Sequência longa sem @ fazia a alternativa de e-mail/MAC
-        // retroceder quadraticamente sem timeout.
-        string gigante = new string('a', 200_000);
+        // "a-a-a-..." tem fronteira de palavra a cada letra e a classe
+        // do e-mail inclui o hífen: sem timeout, cada início varria o
+        // resto do texto (quadrático) e travava a abertura/importação.
+        string gigante = string.Concat(Enumerable.Repeat("a-", 100_000));
         Assert.True(ReportBuilder.HasSensitiveValue(gigante));
         Assert.True(ReportBuilder.HasSensitiveValue("contato: pessoa@exemplo.com"));
         Assert.False(ReportBuilder.HasSensitiveValue("temperatura da cpu"));
