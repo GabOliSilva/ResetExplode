@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Net.NetworkInformation;
@@ -152,6 +153,10 @@ public static class NetworkTest
             _payload = payload ?? Array.Empty<byte>();
             _onBytes = onBytes ?? (_ => { });
         }
+
+        protected override Task SerializeToStreamAsync(
+            Stream stream, TransportContext? context) =>
+            SerializeToStreamAsync(stream, context, CancellationToken.None);
 
         protected override async Task SerializeToStreamAsync(
             Stream stream, TransportContext? context, CancellationToken ct)
