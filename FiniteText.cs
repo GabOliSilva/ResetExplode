@@ -42,6 +42,21 @@ internal static class FiniteText
         return (value > 0 ? "+" : "") + value.ToString(format, culture);
     }
 
+    /// <summary>
+    /// Duração "minutos:segundos" com minutos TOTAIS e sem negativo:
+    /// o formato mm:ss do TimeSpan usa o componente 0–59, então
+    /// 65 min exibiam "05:00" (volta a zero na hora cheia) e duração
+    /// negativa de relógio ajustado exibiam "-59:xx".
+    /// </summary>
+    internal static string MinutesSeconds(TimeSpan duration, bool padMinutes = false)
+    {
+        if (duration < TimeSpan.Zero) duration = TimeSpan.Zero;
+        long minutes = (long)duration.TotalMinutes;
+        return padMinutes
+            ? $"{minutes:00}:{duration.Seconds:00}"
+            : $"{minutes}:{duration.Seconds:00}";
+    }
+
     /// <summary>Progresso saneado 0–1 (não finito vira 0).</summary>
     internal static double Progress(double progress) =>
         double.IsFinite(progress) ? Math.Clamp(progress, 0, 1) : 0;

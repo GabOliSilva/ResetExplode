@@ -463,7 +463,8 @@ public partial class MainWindow
         BtnOcCheck.Style = (Style)FindResource("OutlineButton");
         OcVerdictCard.Visibility = Visibility.Collapsed;
         SetEnabledKeepingFocus(OcTargetPanel, false); SetEnabledKeepingFocus(OcDurPanel, false);
-        DateTime start = DateTime.Now;
+        DateTime start = DateTime.Now; // janela dos erros de hardware
+        long startTimestamp = System.Diagnostics.Stopwatch.GetTimestamp();
         double? cpuScore = null;
         double? gpuScore = null;
         var stats = new OcRunStats();
@@ -618,7 +619,8 @@ public partial class MainWindow
             fail = OcStabilityRules.HardwareFailure(hardwareErrors2);
         bool flag4 = fail == null;
         var culture = System.Globalization.CultureInfo.CurrentCulture;
-        OcStatus.Text = OcPresentation.CompletedText(DateTime.Now - start, culture);
+        OcStatus.Text = OcPresentation.CompletedText(
+            System.Diagnostics.Stopwatch.GetElapsedTime(startTimestamp), culture);
         OcVerdict.Text = OcPresentation.VerdictTitle(flag4);
         OcVerdictWhy.Text = OcPresentation.VerdictWhy(flag4, duration, fail, culture);
         // Aprovado: vidro do estilo (limpa o fundo local); reprovado:

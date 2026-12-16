@@ -138,7 +138,11 @@ public sealed class BottleneckSession
     /// <summary>Cópia somente-leitura das amostras para histórico/CSV.</summary>
     public IReadOnlyList<(LoadSample Sample, Limiter Limiter)> Samples => _samples.ToList();
     // Relógio monotônico: mudança de hora/fuso não encerra nem prorroga a sessão.
-    public bool Done => System.Diagnostics.Stopwatch.GetElapsedTime(_startTimestamp) >= Duration;
+    public bool Done => Elapsed >= Duration;
+    /// <summary>Decorrido monotônico: ajuste de relógio/fuso não
+    /// exibe duração negativa nem prorroga/encerra a sessão.</summary>
+    public TimeSpan Elapsed =>
+        System.Diagnostics.Stopwatch.GetElapsedTime(_startTimestamp);
 
     public void Add(LoadSample? s)
     {

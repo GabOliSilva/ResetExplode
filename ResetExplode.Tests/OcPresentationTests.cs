@@ -73,6 +73,11 @@ public sealed class OcPresentationTests
         Assert.Equal(0, OcPresentation.ProgressRatio(TimeSpan.Zero, TimeSpan.Zero));
         Assert.Equal("Concluído em 15:00.",
             OcPresentation.CompletedText(TimeSpan.FromMinutes(15), Inv));
+        // Minutos totais: 65 min não volta a "05:00"; negativo não exibe.
+        Assert.Equal("Concluído em 65:00.",
+            OcPresentation.CompletedText(TimeSpan.FromMinutes(65), Inv));
+        Assert.Equal("Concluído em 00:00.",
+            OcPresentation.CompletedText(TimeSpan.FromMinutes(-59), Inv));
         Assert.Equal("ESTÁVEL", OcPresentation.VerdictTitle(true));
         Assert.Equal("INSTÁVEL", OcPresentation.VerdictTitle(false));
         Assert.Contains("Nenhum erro em 15 min",
