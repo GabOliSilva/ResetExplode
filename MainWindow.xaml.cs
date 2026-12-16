@@ -1403,7 +1403,8 @@ public partial class MainWindow : Window
                 t.Write(turnOn, _settings);
                 return t.ReadState();
             });
-            _settings.Save();
+            _settings.Save(); // mesmo fechada: persiste o backup do ajuste
+            if (_closed) return;
             t.IsOn = isOn;
             t.Status = OptimizePresentation.TweakStatus(t.IsOn, turnOn, t.NeedsRestart);
             History.RecordSafe("otimizacao",
@@ -1414,6 +1415,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             AppLog.Warn("otimizacao", "Falha ao aplicar ajuste do Windows.", ex);
+            if (_closed) return;
             try { t.IsOn = await Task.Run(t.ReadState); }
             catch (Exception readEx) { AppLog.Warn("otimizacao", "Falha ao reler ajuste após erro.", readEx); }
             t.Status = $"Falhou: {UserErrorText.From(ex)}";
@@ -1423,7 +1425,7 @@ public partial class MainWindow : Window
         finally
         {
             _tweakBusy = false;
-            EnableRestoringFocus(box);
+            if (!_closed) EnableRestoringFocus(box);
         }
         box.IsChecked = t.IsOn; // o binding é só leitura: volta ao estado real
         AnnounceTerminal($"{t.Title}: {t.Status}");
@@ -1453,12 +1455,12 @@ public partial class MainWindow : Window
         try { list = await Task.Run(UsbCleaner.List); }
         catch (Exception ex)
         {
-            if (gen != _usbScanGen) return;
+            if (gen != _usbScanGen || _closed) return;
             AppLog.Warn("usb", "Falha ao listar dispositivos USB.", ex);
             UsbResult.Text = $"Não foi possível listar os dispositivos: {UserErrorText.From(ex)}";
             return;
         }
-        if (gen != _usbScanGen) return;
+        if (gen != _usbScanGen || _closed) return;
         _usb = list;
 
         var selection = UsbScanRules.Select(_usb, showAll);
@@ -1470,12 +1472,12 @@ public partial class MainWindow : Window
         try
         {
             var (reserved, inUse) = await Task.Run(UsbCleaner.ComStatus);
-            if (gen != _usbScanGen) return;
+            if (gen != _usbScanGen || _closed) return;
             UsbComDb.Text = UsbPresentation.ComDbText(reserved, inUse);
         }
         catch (Exception ex)
         {
-            if (gen != _usbScanGen) return;
+            if (gen != _usbScanGen || _closed) return;
             AppLog.Warn("usb", "Falha ao ler o estado das portas COM.", ex); UsbComDb.Text = UserErrorText.From(ex);
         }
         SetEnabledKeepingFocus(BtnComDbRestore, _settings.ComDbBackup != null);
@@ -1523,9 +1525,10 @@ public partial class MainWindow : Window
         try
         {
             var (removed, failed) = await Task.Run(() => UsbCleaner.Remove(sel.Select(d => d.InstanceId)));
+            if (_closed) return; // sem UI nem nova varredura após fechar
             UsbResult.Text = UsbPresentation.RemoveResult(removed, failed);
         }
-        catch (Exception ex) { AppLog.Warn("usb", "Falha ao remover registros USB.", ex); UsbResult.Text = $"Falhou: {UserErrorText.From(ex)}"; }
+        catch (Exception ex) { AppLog.Warn("usb", "Falha ao remover registros USB.", ex); if (_closed) return; UsbResult.Text = $"Falhou: {UserErrorText.From(ex)}"; }
         EnableRestoringFocus(BtnUsbRemove);
         AnnounceTerminal(UsbResult.Text);
         ScanUsb();
@@ -1589,11 +1592,13 @@ public partial class MainWindow : Window
             // Restaurar inclui powercfg: fora da thread da janela.
             result = await Task.Run(() => WindowsTweaks.RestoreAll(
                 _tweaks, _settings, save: _ => { }));
-            _settings.Save();
+            _settings.Save(); // mesmo fechada: backup limpo/preservado persiste
+            if (_closed) return; // sem MessageBox/histórico após fechar
         }
         catch (Exception ex)
         {
             AppLog.Warn("otimizacao", "Falha ao restaurar ajustes do Windows.", ex);
+            if (_closed) return;
             MessageBox.Show(this, $"Falhou: {UserErrorText.From(ex)}", "RESET OTIMIZA",
                             MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
@@ -1609,6 +1614,7 @@ public partial class MainWindow : Window
             });
         var estados = await Task.Run(() => _tweaks
             .Select(t => { try { return t.ReadState(); } catch (Exception ex) { AppLog.WarnOnce("otimizacao", "Falha ao reler ajuste restaurado.", ex); return t.IsOn; } }).ToList());
+        if (_closed) return;
         for (int i = 0; i < _tweaks.Count; i++)
         {
             _tweaks[i].IsOn = estados[i];
