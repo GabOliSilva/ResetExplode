@@ -166,22 +166,36 @@ public static class DiskHealth
 
     /// <summary>Inteiro do WMI sem lançar: campo divergente (texto, gigante,
     /// nulo) vira o reserva do campo, nunca derruba a leitura inteira.</summary>
-    internal static int IntOr(object? v, int fallback)
+    internal static int IntOr(object? v, int fallback) => v switch
     {
-        try { return v == null || v is DBNull ? fallback : Convert.ToInt32(v, CultureInfo.InvariantCulture); }
-        catch { return fallback; }
-    }
+        int i => i,
+        long l when l is >= int.MinValue and <= int.MaxValue => (int)l,
+        uint u when u <= int.MaxValue => (int)u,
+        ulong ul when ul <= int.MaxValue => (int)ul,
+        short sh => sh,
+        byte b => b,
+        double d when double.IsFinite(d) && d is >= int.MinValue and <= int.MaxValue => (int)d,
+        string text when int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int parsed) => parsed,
+        _ => fallback,
+    };
 
     /// <summary>Longo do WMI sem lançar e sem negativo: tamanho divergente
     /// vira o reserva, nunca exceção nem tamanho impossível.</summary>
     internal static long LongOr(object? v, long fallback)
     {
-        try
+        long? n = v switch
         {
-            long n = v == null || v is DBNull ? fallback : Convert.ToInt64(v, CultureInfo.InvariantCulture);
-            return n >= 0 ? n : fallback;
-        }
-        catch { return fallback; }
+            long l => l,
+            int i => i,
+            uint u => u,
+            ulong ul when ul <= long.MaxValue => (long)ul,
+            short sh => sh,
+            byte b => b,
+            double d when double.IsFinite(d) && d is >= 0 and <= long.MaxValue => (long)d,
+            string text when long.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out long parsed) => parsed,
+            _ => null,
+        };
+        return n is >= 0 ? n.Value : fallback;
     }
 
     /// <summary>
