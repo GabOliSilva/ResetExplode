@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -32,6 +32,11 @@ public sealed class StressTesterTests
     {
         Assert.Equal(6L << 30, StressTester.RamBytes(10L << 30, double.NaN, true));
         Assert.Equal(6L << 30, StressTester.RamBytes(10L << 30, double.PositiveInfinity, true));
+        Assert.Equal(0, StressTester.RamBytes(5L << 40, 0.6, true));
+        Assert.Equal(1L << 30, StressTester.KbToBytesPlausivel(4_000_000_000_000_000));
+        Assert.Equal(1L << 30, StressTester.KbToBytesPlausivel(-1));
+        Assert.Equal(1L << 30, StressTester.KbToBytesPlausivel(0));
+        Assert.Equal(8L << 30, StressTester.KbToBytesPlausivel(8L << 20));
     }
 
     [Theory]
