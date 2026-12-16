@@ -849,5 +849,17 @@ public sealed class QualityGuardTests
         Assert.Contains("key.GetValueNames(), MaxDriverValueScan", texto);
         Assert.DoesNotContain("foreach (var n in key.GetValueNames())", texto);
     }
+
+    [Fact]
+    public void PortasCom_SerialCommComTeto()
+    {
+        // PortsInUse varria todos os GetValueNames do SERIALCOMM
+        // sem teto.
+        string texto = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "UsbCleaner.cs"));
+        Assert.Contains("MaxSerialCommScan = 1_000", texto);
+        Assert.Contains("k.GetValueNames(), MaxSerialCommScan", texto);
+        Assert.DoesNotContain("foreach (var n in k.GetValueNames())", texto);
+    }
 }
 
