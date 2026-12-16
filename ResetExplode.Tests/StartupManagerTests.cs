@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -78,5 +78,34 @@ public sealed class StartupManagerTests
     {
         var entry = new StartupEntry { Enabled = enabled, FileMissing = missing };
         Assert.Equal(expected, entry.State);
+    }
+
+    [Fact]
+    public void TakeCapped_TetoBordasESemEnumerarAlem()
+    {
+        Assert.Equal(new[] { "a", "b" },
+            StartupManager.TakeCapped(new[] { "a", "b" }, 2, out bool exato));
+        Assert.False(exato);
+        Assert.Equal(new[] { "a", "b" },
+            StartupManager.TakeCapped(new[] { "a", "b", "c" }, 2, out bool acima));
+        Assert.True(acima);
+        Assert.Empty(StartupManager.TakeCapped(new[] { "a" }, 0, out bool zero));
+        Assert.True(zero);
+        Assert.Empty(StartupManager.TakeCapped(new[] { "a" }, -1, out bool negativo));
+        Assert.True(negativo);
+        Assert.Empty(StartupManager.TakeCapped(
+            Array.Empty<string>(), 5, out bool vazio));
+        Assert.False(vazio);
+
+        static IEnumerable<string> ExplodeAlem()
+        {
+            yield return "a";
+            yield return "b";
+            yield return "c"; // excedente: detectado sem enumerar além
+            throw new InvalidOperationException("enumerou além do teto");
+        }
+        Assert.Equal(new[] { "a", "b" },
+            StartupManager.TakeCapped(ExplodeAlem(), 2, out bool truncado));
+        Assert.True(truncado);
     }
 }
