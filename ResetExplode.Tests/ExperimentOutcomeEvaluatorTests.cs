@@ -40,6 +40,16 @@ public sealed class ExperimentOutcomeEvaluatorTests
     }
 
     [Fact]
+    public void Quase48Horas_TextoNaoMostraJanelaIgualAoMinimo()
+    {
+        OutcomeVerdict v = ExperimentOutcomeEvaluator.Evaluate(
+            Run(), Before(), Start.AddHours(47.96));
+        Assert.Equal("cedo", v.Direction);
+        Assert.DoesNotContain("em 48 h, mas ainda é cedo", v.Text);
+        Assert.Contains("mínimo de observação é 48 h", v.Text);
+    }
+
+    [Fact]
     public void DoisDiasLimpoComRitmoDeSeisHoras_IndicioDeMelhora()
     {
         OutcomeVerdict v = ExperimentOutcomeEvaluator.Evaluate(
