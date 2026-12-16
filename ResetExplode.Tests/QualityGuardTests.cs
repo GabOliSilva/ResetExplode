@@ -679,4 +679,16 @@ public sealed class QualityGuardTests
         Assert.Contains("SourceCapped(key.GetValueNames()", texto);
         Assert.Contains("SourceCapped(Directory.EnumerateFiles(folder)", texto);
     }
+
+    [Fact]
+    public void AppsInstalados_SubchavesComTeto()
+    {
+        // InstalledNames abria todas as subchaves Uninstall das três
+        // fontes (HKCU gravável sem administrador): dezenas de
+        // milhares de entradas plantadas prenderiam a página de apps.
+        string texto = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "AppInstaller.cs"));
+        Assert.Contains("MaxInstalledScan = 5_000", texto);
+        Assert.Contains("TakeCapped(root.GetSubKeyNames()", texto);
+    }
 }
