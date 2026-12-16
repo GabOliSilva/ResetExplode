@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -169,4 +169,32 @@ public sealed class DriverManagerTests
     [Fact]
     public void FormatBackupResult_FalhaSemPastasNaoPresumeAdministrador() =>
         Assert.DoesNotContain("administrador", DriverManager.FormatBackupResult(5, false, 0, "pasta"));
+
+    [Fact]
+    public void BackupExportado_ContagemComTetoHonesto()
+    {
+        string dir = Path.Combine(Path.GetTempPath(),
+            "reset-explode-backup-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            for (int i = 0; i < 5; i++)
+                Directory.CreateDirectory(Path.Combine(dir, "drv" + i));
+            File.WriteAllText(Path.Combine(dir, "solto.inf"), "x");
+            Assert.Equal(5, DriverManager.CountExportedFolders(dir, 10, out bool inteiro));
+            Assert.False(inteiro);
+            Assert.Equal(3, DriverManager.CountExportedFolders(dir, 3, out bool truncado));
+            Assert.True(truncado);
+            Assert.Equal(0, DriverManager.CountExportedFolders(dir, 0, out _));
+            Assert.Equal(0, DriverManager.CountExportedFolders(
+                Path.Combine(dir, "nao-existe"), 10, out bool semPasta));
+            Assert.False(semPasta);
+            // Truncado é piso no texto, nunca total exato.
+            Assert.Contains("mais de 3 drivers salvos",
+                DriverManager.FormatBackupResult(0, false, 3, truncated: true, "pasta"));
+            Assert.Contains("3 drivers salvos",
+                DriverManager.FormatBackupResult(0, false, 3, truncated: false, "pasta"));
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
 }

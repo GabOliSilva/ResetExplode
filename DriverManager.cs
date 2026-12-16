@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.IO;
 using System.Globalization;
 using System.Management;
@@ -615,19 +615,43 @@ public static class DriverManager
     /// Pastas criadas com falha no meio são backup parcial, nunca
     /// sucesso total; sem pastas, o erro é o código, sem presumir
     /// falta de administrador.</summary>
-    internal static string FormatBackupResult(int exitCode, bool timedOut, int folders, string dir)
+    internal static string FormatBackupResult(int exitCode, bool timedOut, int folders, string dir) =>
+        FormatBackupResult(exitCode, timedOut, folders, truncated: false, dir);
+
+    /// <summary>Mesmo veredito com contagem truncada pelo teto de
+    /// varredura: o número exibido é piso ("mais de N"), nunca total
+    /// parcial apresentado como exato.</summary>
+    internal static string FormatBackupResult(
+        int exitCode, bool timedOut, int folders, bool truncated, string dir)
     {
+        string count = truncated ? $"mais de {folders}" : folders.ToString(CultureInfo.InvariantCulture);
         if (timedOut)
             return folders > 0
-                ? $"A exportação demorou demais e foi encerrada: backup parcial com {folders} drivers em {dir}"
+                ? $"A exportação demorou demais e foi encerrada: backup parcial com {count} drivers em {dir}"
                 : "A exportação de drivers demorou demais e foi encerrada.";
         if (exitCode is 0 or 3010)
             return folders > 0
-                ? $"{folders} drivers salvos em {dir}" + (exitCode == 3010 ? " Reinicie o PC para finalizar." : "")
+                ? $"{count} drivers salvos em {dir}" + (exitCode == 3010 ? " Reinicie o PC para finalizar." : "")
                 : "Nada foi exportado (execute o programa como administrador).";
         return folders > 0
-            ? $"Backup parcial: {folders} drivers salvos em {dir}, mas o pnputil falhou (código {exitCode})."
+            ? $"Backup parcial: {count} drivers salvos em {dir}, mas o pnputil falhou (código {exitCode})."
             : $"Nada foi exportado: o pnputil falhou (código {exitCode}).";
+    }
+
+    /// <summary>Teto de pastas exportadas contadas (o normal é
+    /// dezenas/centenas; a pasta fica em Documentos, gravável).</summary>
+    internal const int MaxExportedScan = 5_000;
+
+    /// <summary>Conta as pastas exportadas sem materializar todas:
+    /// GetDirectories prendia a contagem numa pasta plantada com
+    /// milhões de subpastas. Truncando, a contagem é piso.</summary>
+    internal static int CountExportedFolders(string dir, int max, out bool truncated)
+    {
+        truncated = false;
+        if (max <= 0 || !Directory.Exists(dir)) return 0;
+        var capped = AppInstaller.TakeCapped(
+            Directory.EnumerateDirectories(dir), max, out truncated);
+        return capped.Count;
     }
 
     // ------------------------------------------------------------------ Backup
@@ -647,10 +671,13 @@ public static class DriverManager
                 if (line.Contains(".inf", StringComparison.OrdinalIgnoreCase))
                     progress($"Exportando drivers… {++n}");
             });
-        int folders = Directory.GetDirectories(dir).Length;
+        int folders = CountExportedFolders(dir, MaxExportedScan, out bool truncated);
+        if (truncated)
+            AppLog.WarnOnce("drivers",
+                $"Backup geral de drivers com pastas demais: contagem parou no teto de {MaxExportedScan}.");
         if (result.ExitCode is not (0 or 3010) && !result.TimedOut)
             AppLog.Warn("drivers", $"Backup geral de drivers: pnputil falhou (código {result.ExitCode}) com {folders} pasta(s) exportada(s).");
-        return FormatBackupResult(result.ExitCode, result.TimedOut, folders, dir);
+        return FormatBackupResult(result.ExitCode, result.TimedOut, folders, truncated, dir);
     }
 }
 
