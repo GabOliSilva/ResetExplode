@@ -69,7 +69,7 @@ public sealed class ClockIntegrityTests
         Assert.Equal(1, r.FutureDatedEvents);
         Assert.Equal(0, ShutdownPattern.Analyze(events, Now).EpisodeCount);
         var finding = Assert.Single(GuidedDiagnosis.Analyze(events, Now));
-        Assert.Contains("datado(s) no futuro", finding.Evidence);
+        Assert.Contains("1 registro datado no futuro", finding.Evidence);
         Assert.Contains("EventID=1",
             OcCheck.ClockQuery(Now.UtcDateTime.AddDays(-30)));
     }
