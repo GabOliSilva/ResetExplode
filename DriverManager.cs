@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.IO;
 using System.Globalization;
 using System.Management;
@@ -243,6 +243,20 @@ public static class DriverManager
         return list;
     }
 
+    /// <summary>Versão da NVIDIA em formato real (ex.: 546.01):
+    /// resposta adulterada com texto gigante/quebra de linha não
+    /// entra na tela nem anuncia atualização inexistente.</summary>
+    internal static bool IsPlausibleNvidiaVersion(string? version) =>
+        version != null && Regex.IsMatch(version.Trim(),
+            @"^\d{1,4}(\.\d{1,4}){1,3}$");
+
+    /// <summary>Tamanho do download exibido: curto e sem controle.</summary>
+    internal static string PlausibleSizeText(string? size)
+    {
+        string s = (size ?? "").Trim();
+        return s.Length <= 32 && !s.Any(char.IsControl) ? s : "";
+    }
+
     /// <summary>Consulta a versão mais recente na NVIDIA (mesmo serviço da página oficial de drivers).</summary>
     public static async Task CheckNvidiaAsync(GpuDriverStatus g, bool studio, CancellationToken ct)
     {
@@ -257,7 +271,7 @@ public static class DriverManager
             using var doc = JsonDocument.Parse(json);
             string? ver = null, dl = null, size = null;
             Find(doc.RootElement, ref ver, ref dl, ref size);
-            if (string.IsNullOrEmpty(ver) || string.IsNullOrEmpty(dl))
+            if (!IsPlausibleNvidiaVersion(ver) || string.IsNullOrEmpty(dl))
             {
                 g.Message = "A NVIDIA não devolveu um driver para esta placa. Use a página oficial.";
                 return;
@@ -270,7 +284,7 @@ public static class DriverManager
             }
             g.Latest = ver!.Trim();
             g.DownloadUrl = candidate;
-            g.SizeText = size ?? "";
+            g.SizeText = PlausibleSizeText(size);
             g.Message = g.UpdateAvailable ? $"Há um driver mais novo: {g.Latest} (instalado: {g.Installed})." : $"Você já está com o mais recente ({g.Installed}).";
         }
         catch (OperationCanceledException) { throw; }
