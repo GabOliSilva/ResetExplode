@@ -1,7 +1,7 @@
 # Recomeço — fundação profissional
 
-> **Estado atual (2026-12-16):** entregas até o PR #695 integradas com CI
-> verde (build-test + smoke-publish), versão 0.17.55; sem release
+> **Estado atual (2026-12-16):** entregas até o PR #701 integradas com CI
+> verde (build-test + smoke-publish), versão 0.17.56; sem release
 > publicada (decisão de Gabriel: ele decide a primeira publicação
 > manual; drivers embutidos mantidos por ora com manifesto/hashes/
 > SBOM/avisos e declaração honesta de risco, .NET 8 mantido até depois
@@ -31,13 +31,16 @@
 > legítimo); plural certo sem "(s)" nas apresentações; upload conta
 > bytes enviados, não só POST completo (link lento não submede);
 > foco do teclado volta à lista de inicialização após
-> ativar/desativar/remover. Candidatos mapeados e NÃO feitos: falha de leitura como
-> ausência (Maker/Energia), plural "(s)" nos textos de diagnóstico
-> de desligamento, diário de
-> restauração do jogo apagado com auxiliar aberto, Process do jogo
-> no cancelamento, COM do Windows Update sem liberação, geração
-> USB/unidades, upload submedido em link lento, zero legítimo
-> descartado na comparação do histórico.
+> ativar/desativar/remover.
+> PRs #697–#701: falha de leitura não vira ausência (Maker/Energia);
+> plural certo sem "(s)" no diagnóstico de desligamentos e textos
+> restantes; diário do jogo só some com auxiliares fechados e
+> auxiliar sem diário fecha na hora; COM do Windows Update liberado
+> na hora; geração USB/unidades contra leitura velha. Candidatos
+> mapeados e NÃO feitos: ex.Message cru restante fora das páginas
+> (discos, NVIDIA/AMD, biblioteca, benches GPU/RT, GPU info,
+> OpenRGB/Razer, rede, OC, otimizador, tweaks, Corsair) — conferir
+> quais chegam à tela e passar pelo UserErrorText.
 > PRs #509–#512: sucesso do pnputil conferido (backup com .inf antes
 > da remoção forçada, backup geral parcial honesto, redetecção
 > conferida, 3010/259 como sucesso, logs de falha sem argumentos);
@@ -289,9 +292,9 @@
 > de frames ETW, ex.Message cru na UI, classe de dispositivo em
 > inglês, estados vazios, pluralização, watchdog geração×CAS,
 > Razer sem geração, delegate Corsair único.
-> Pendências de Gabriel (não bloqueiam): revalidar a v0.17.55 no PC
+> Pendências de Gabriel (não bloqueiam): revalidar a v0.17.56 no PC
 > em lote com o script completo baixar-e-abrir-reset-explode.ps1
-> (conferir v0.17.55 na lateral, leituras normais; página de
+> (conferir v0.17.56 na lateral, leituras normais; aba Maker e página Energia normais; Jogar num jogo do perfil com auxiliar; buscar drivers no Windows Update; plugar/remover pendrive; página de
 > inicialização alternando um programa pelo teclado e conferindo o
 > foco; teste de rede completo; página de discos
 > normal; rodar a cena de jogo na resolução de sempre e conferir o
