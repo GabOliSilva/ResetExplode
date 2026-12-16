@@ -116,7 +116,7 @@ internal static class CrashEvidenceAudit
                         ? ", o mais recente de " +
                           age.ToString("0.#",
                               System.Globalization.CultureInfo.InvariantCulture) +
-                          " dia(s) atrás"
+                          " " + PluralText.Word(age, "dia", "dias") + " atrás"
                         : "")
                     : "não identificado") + ".",
         };
