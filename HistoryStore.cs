@@ -256,14 +256,35 @@ public sealed class HistoryStore
     /// Mantém só as cópias .corrompido-* mais recentes: preservar para
     /// diagnóstico não pode virar acúmulo sem fim na pasta do usuário.
     /// </summary>
-    internal static void PruneCorruptedCopies(string filePath, int keep = 3)
+    /// <summary>Teto de cópias corrompidas examinadas na limpeza.</summary>
+    internal const int MaxCorruptedScan = 1_000;
+
+    internal static void PruneCorruptedCopies(string filePath, int keep = 3) =>
+        PruneCorruptedCopies(filePath, keep, MaxCorruptedScan);
+
+    internal static void PruneCorruptedCopies(
+        string filePath, int keep, int maxScan)
     {
         try
         {
             string? folder = Path.GetDirectoryName(filePath);
             if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder)) return;
             string prefix = Path.GetFileName(filePath) + ".corrompido-";
-            foreach (string old in Directory.GetFiles(folder, prefix + "*")
+            // Pasta gravável pelo usuário: materializar e ordenar
+            // todas as cópias sem teto prendia a abertura com
+            // arquivos plantados. Truncando, não apaga nada: sem
+            // enxergar todas, não dá para saber quais são as mais
+            // recentes (falha fechada, aviso uma vez).
+            var copies = AppInstaller.TakeCapped(
+                Directory.EnumerateFiles(folder, prefix + "*"),
+                maxScan, out bool truncated);
+            if (truncated)
+            {
+                AppLog.WarnOnce("historico",
+                    "Cópias de histórico corrompido demais; limpeza adiada sem apagar nenhuma.");
+                return;
+            }
+            foreach (string old in copies
                          .OrderByDescending(f => f, StringComparer.Ordinal)
                          .Skip(Math.Max(0, keep)))
             {

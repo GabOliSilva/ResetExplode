@@ -103,6 +103,16 @@ public sealed class HistoryStoreTests : IDisposable
         Assert.DoesNotContain(restam, f => f.EndsWith("20260101-000000", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public void CopiasCorrompidas_AcimaDoTetoNaoApagaNenhuma()
+    {
+        Directory.CreateDirectory(_folder);
+        for (int i = 1; i <= 5; i++)
+            File.WriteAllText(FilePath + $".corrompido-2026010{i}-000000", "x");
+        HistoryStore.PruneCorruptedCopies(FilePath, keep: 3, maxScan: 3);
+        Assert.Equal(5, Directory.GetFiles(_folder, "*.corrompido-*").Length);
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(_folder)) Directory.Delete(_folder, recursive: true);
