@@ -72,6 +72,47 @@ public sealed class AppSettings
                 "A pasta de dados do RESET EXPLODE é um link (junction/symlink); por segurança, nada foi gravado nela. Remova o link e abra o programa de novo.");
         Directory.CreateDirectory(Folder);
     }
+
+    /// <summary>
+    /// Cria subpasta da pasta de dados recusando link em cada nível:
+    /// a pasta de dados limpa não basta se "Startup", "DriversSeriais"
+    /// ou "atualizacao" for junção/symlink — backup, exportação de
+    /// driver e executável de atualização iriam parar no alvo.
+    /// Segmento inválido (separador, "."/"..", caractere proibido,
+    /// ponto/espaço no fim, que o Windows apara) falha fechado.
+    /// Devolve o caminho criado.
+    /// </summary>
+    internal static string EnsureSubfolder(params string[] parts) =>
+        EnsureSubfolderIn(Folder, parts);
+
+    internal static string EnsureSubfolderIn(string root, params string[] parts)
+    {
+        if (parts.Length == 0)
+            throw new ArgumentException("Subpasta sem nome.", nameof(parts));
+        foreach (string part in parts)
+        {
+            if (string.IsNullOrWhiteSpace(part)
+                || part is "." or ".."
+                || part.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0
+                || part.EndsWith('.') || part.EndsWith(' '))
+                throw new ArgumentException(
+                    $"Nome de subpasta inválido: '{part}'.", nameof(parts));
+        }
+        if (IsLink(root))
+            throw new IOException(
+                "A pasta de dados do RESET EXPLODE é um link (junction/symlink); por segurança, nada foi gravado nela. Remova o link e abra o programa de novo.");
+        Directory.CreateDirectory(root);
+        string current = root;
+        foreach (string part in parts)
+        {
+            current = Path.Combine(current, part);
+            if (IsLink(current))
+                throw new IOException(
+                    $"A subpasta '{part}' da pasta de dados do RESET EXPLODE é um link (junction/symlink); por segurança, nada foi gravado nela. Remova o link e abra o programa de novo.");
+            Directory.CreateDirectory(current);
+        }
+        return current;
+    }
     private static string FilePath => Path.Combine(Folder, "settings.json");
 
     /// <summary>Versão do formato do settings.json que esta versão grava.</summary>
