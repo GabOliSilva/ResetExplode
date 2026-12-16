@@ -156,9 +156,16 @@
 > do backup de drivers com teto (5.000; truncando, "mais de N").
 > PR #593: valores do registro da GPU com teto (1.000). PR #594:
 > portas COM do SERIALCOMM com teto (1.000).
-> Pendências de Gabriel (não bloqueiam): revalidar a v0.17.35 no PC
+> PRs #596-#600: plausibilidade de leitura — VRAM percentual só com
+> usado <= total, cartão de bateria só com carga 0-100 e capacidade/
+> ciclos positivos, FPS ao vivo com teto de 10.000 (rajada de
+> carregamento vira sem leitura), sensor implausível (temperatura
+> acima de 130, percentual fora de 0-100, ventoinha negativa) vira
+> sem leitura também no RawValue, e aquisição de iluminação contida
+> devolvendo dispositivos em falha parcial.
+> Pendências de Gabriel (não bloqueiam): revalidar a v0.17.36 no PC
 > em lote com o script completo baixar-e-abrir-reset-explode.ps1
-> (conferir v0.17.35 na lateral e leituras normais; nada visual
+> (conferir v0.17.36 na lateral e leituras normais; nada visual
 > mudou e a atualização automática segue dormente; sem carga pesada
 > enquanto backup/chave do BitLocker não confirmados). Publicação,
 > renomear
