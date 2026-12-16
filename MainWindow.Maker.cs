@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.IO;
 using System.Windows;
 
@@ -24,6 +24,8 @@ public partial class MainWindow
         SetEnabledKeepingFocus(BtnMakerScan, !busy);
         SetEnabledKeepingFocus(BtnMakerBundleAll, !busy);
         SetEnabledKeepingFocus(BtnMakerIde, !busy);
+        SetEnabledKeepingFocus(BtnMakerHolders, !busy);
+        SetEnabledKeepingFocus(BtnMakerCache, !busy);
         if (busy) BtnMakerStop.Visibility = Visibility.Visible;
         else HideKeepingFocus(BtnMakerStop, BtnMakerScan);
         if (busy) EnableRestoringFocus(BtnMakerStop);
@@ -47,11 +49,11 @@ public partial class MainWindow
         var cts = _makerCts = new CancellationTokenSource();
         try
         {
-            RefreshMakerDevices();
+            await RefreshMakerDevicesAsync();
             cts.Token.ThrowIfCancellationRequested();
             await RefreshMakerPackagesAsync(cts.Token);
             cts.Token.ThrowIfCancellationRequested();
-            RefreshMakerIde();
+            await RefreshMakerIdeAsync();
             int bad = _makerDevices.Count(d => !d.Ok);
             MakerStatus.Text = MakerPresentation.ScanStatus(_makerDevices.Count, bad);
             AnnounceTerminal(MakerStatus.Text);
@@ -66,12 +68,36 @@ public partial class MainWindow
         finally { cts.Dispose(); if (_makerCts == cts) _makerCts = null; MakerBusy(false); }
     }
 
-    private void RefreshMakerDevices()
+    private int _makerDevicesGen;
+
+    // Enumeração SetupAPI fora da UI (mesmo molde do ScanUsbAsync):
+    // ConnectedDevices varre todos os dispositivos e travava a janela
+    // a cada abertura da aba, clique e plug/unplug. Geração descarta
+    // resultado velho se outra varredura começou.
+    private async Task RefreshMakerDevicesAsync()
     {
-        try { _makerDevices = MakerDrivers.ConnectedDevices(); }
-        catch (Exception ex) { AppLog.Warn("maker", "Falha ao listar dispositivos seriais.", ex); MakerStatus.Text = $"Não foi possível listar os dispositivos: {ex.Message}"; _makerDevices = new(); }
+        int gen = ++_makerDevicesGen;
+        List<SerialDeviceRow> devices;
+        try { devices = await Task.Run(MakerDrivers.ConnectedDevices); }
+        catch (Exception ex)
+        {
+            if (gen != _makerDevicesGen) return;
+            AppLog.Warn("maker", "Falha ao listar dispositivos seriais.", ex);
+            MakerStatus.Text = $"Não foi possível listar os dispositivos: {ex.Message}";
+            devices = new();
+        }
+        if (gen != _makerDevicesGen) return;
+        _makerDevices = devices;
         MakerDevices.ItemsSource = _makerDevices;
         MakerNoDevices.Visibility = _makerDevices.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void RefreshMakerDevices() => _ = RefreshMakerDevicesContidoAsync();
+
+    private async Task RefreshMakerDevicesContidoAsync()
+    {
+        try { await RefreshMakerDevicesAsync(); }
+        catch (Exception ex) { AppLog.Warn("maker", "Falha inesperada ao listar dispositivos seriais.", ex); }
     }
 
     private async Task RefreshMakerPackagesAsync(CancellationToken ct)
@@ -86,13 +112,24 @@ public partial class MainWindow
         SetEnabledKeepingFocus(BtnMakerRestore, MakerDrivers.HasBackups);
     }
 
-    private void RefreshMakerIde()
+    // Varredura do registro Uninstall + processos fora da UI, pelo
+    // mesmo motivo da enumeração de dispositivos acima.
+    private async Task RefreshMakerIdeAsync()
     {
-        string? v = MakerDrivers.IdeVersion();
-        MakerIde.Text = MakerPresentation.IdeLine(v, MakerDrivers.IdeRunning);
+        var (v, running, holders) = await Task.Run(() => (
+            MakerDrivers.IdeVersion(), MakerDrivers.IdeRunning,
+            MakerDrivers.RunningPortHolders().Select(p => p.Name).ToList()));
+        MakerIde.Text = MakerPresentation.IdeLine(v, running);
         BtnMakerIde.Content = MakerPresentation.IdeButton(v);
-        MakerHolders.Text = MakerPresentation.HoldersLine(
-            MakerDrivers.RunningPortHolders().Select(p => p.Name));
+        MakerHolders.Text = MakerPresentation.HoldersLine(holders);
+    }
+
+    private void RefreshMakerIde() => _ = RefreshMakerIdeContidoAsync();
+
+    private async Task RefreshMakerIdeContidoAsync()
+    {
+        try { await RefreshMakerIdeAsync(); }
+        catch (Exception ex) { AppLog.Warn("maker", "Falha inesperada ao ler a Arduino IDE.", ex); }
     }
 
     private async void MakerReinstall_Click(object sender, RoutedEventArgs e)
@@ -109,7 +146,7 @@ public partial class MainWindow
             catch (Exception ex) { AppLog.Warn("maker", "Falha ao reinstalar driver serial.", ex); MakerStatus.Text = $"Falhou: {ex.Message}"; }
             AnnounceTerminal(MakerStatus.Text);
             await Task.Delay(1500, cts.Token); // dá tempo do Windows terminar a instalação antes de reler
-            RefreshMakerDevices();
+            await RefreshMakerDevicesAsync();
         }
         catch (OperationCanceledException) { MakerStatus.Text = "Cancelado."; }
         finally { cts.Dispose(); if (_makerCts == cts) _makerCts = null; MakerBusy(false); }
@@ -160,7 +197,7 @@ public partial class MainWindow
                 catch (Exception ex) { AppLog.Warn("maker", $"Falha ao instalar o driver embutido do {c.Name}.", ex); results.Add($"{c.Name}: falhou ({ex.Message})"); }
             }
             await Task.Delay(1000, cts.Token);
-            RefreshMakerDevices();
+            await RefreshMakerDevicesAsync();
             await RefreshMakerPackagesAsync(cts.Token);
             string resumo = MakerPresentation.BundledSummary(results);
             // Resumo vazio (tudo "não incluído" ou nenhum chip) também é
@@ -207,7 +244,7 @@ public partial class MainWindow
             catch (Exception ex) { AppLog.Warn("maker", "Falha ao remover pacote de driver serial.", ex); MakerStatus.Text = $"Falhou: {ex.Message}"; }
             AnnounceTerminal(MakerStatus.Text);
             await Task.Delay(1000, cts.Token);
-            RefreshMakerDevices();
+            await RefreshMakerDevicesAsync();
             await RefreshMakerPackagesAsync(cts.Token);
         }
         catch (OperationCanceledException) { MakerStatus.Text = "Cancelado."; }
@@ -240,7 +277,7 @@ public partial class MainWindow
             catch (OperationCanceledException) { throw; }
             catch (Exception ex) { AppLog.Warn("maker", "Falha ao restaurar drivers seriais.", ex); MakerStatus.Text = $"Falhou: {ex.Message}"; }
             AnnounceTerminal(MakerStatus.Text);
-            RefreshMakerDevices();
+            await RefreshMakerDevicesAsync();
             await RefreshMakerPackagesAsync(cts.Token);
         }
         catch (OperationCanceledException) { MakerStatus.Text = "Cancelado."; }
@@ -249,7 +286,7 @@ public partial class MainWindow
 
     private async void BtnMakerIde_Click(object sender, RoutedEventArgs e)
     {
-        if (_makerBusy) return;
+        if (_makerBusy || _makerIdeBusy) return;
         bool installed = MakerDrivers.IdeVersion() != null;
         var gate = MakerPresentation.Gate(
             AppInstaller.WingetAvailable, MakerDrivers.IdeRunning, installed);
@@ -274,7 +311,7 @@ public partial class MainWindow
             catch (OperationCanceledException) { throw; }
             catch (Exception ex) { AppLog.Warn("maker", "Falha ao instalar/atualizar a Arduino IDE.", ex); MakerIdeResult.Text = $"Falhou: {ex.Message}"; }
             AnnounceTerminal(MakerIdeResult.Text);
-            RefreshMakerIde();
+            await RefreshMakerIdeAsync();
         }
         catch (OperationCanceledException) { MakerIdeResult.Text = "Cancelado."; }
         finally { cts.Dispose(); if (_makerCts == cts) _makerCts = null; MakerBusy(false); }
@@ -287,7 +324,9 @@ public partial class MainWindow
     // travavam a janela inteira.
     private async void BtnMakerHolders_Click(object sender, RoutedEventArgs e)
     {
-        if (_makerIdeBusy) return;
+        // Trava cruzada: fechar detentores (a própria IDE) ou limpar
+        // cache no meio da instalação via winget corrompe a operação.
+        if (_makerIdeBusy || _makerBusy) return;
         _makerIdeBusy = true;
         try
         {
@@ -305,7 +344,7 @@ public partial class MainWindow
             });
             MakerIdeResult.Text = MakerPresentation.ClosedText(closed);
             AnnounceTerminal(MakerIdeResult.Text);
-            RefreshMakerIde();
+            await RefreshMakerIdeAsync();
         }
         catch (Exception ex)
         {
@@ -318,7 +357,7 @@ public partial class MainWindow
 
     private async void BtnMakerCache_Click(object sender, RoutedEventArgs e)
     {
-        if (_makerIdeBusy) return;
+        if (_makerIdeBusy || _makerBusy) return;
         _makerIdeBusy = true;
         try
         {
