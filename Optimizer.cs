@@ -250,7 +250,7 @@ public static class Optimizer
             purged = status == 0;
             if (!purged) error = $"o Windows recusou (0x{status:X8}); é preciso rodar como administrador";
         }
-        catch (Exception ex) { error = ex.Message; }
+        catch (Exception ex) { error = UserErrorText.From(ex); }
 
         Thread.Sleep(300);
         return new CleanupResult(Math.Max(0, AvailableBytes() - before), trimmed, purged, error);
