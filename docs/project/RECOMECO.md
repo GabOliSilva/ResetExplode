@@ -1,7 +1,7 @@
 ﻿# Recomeço — fundação profissional
 
-> **Estado atual (2026-12-15):** entregas até o PR #577 integradas com CI
-> verde (build-test + smoke-publish), versão 0.17.30; sem release
+> **Estado atual (2026-12-15):** entregas até o PR #580 integradas com CI
+> verde (build-test + smoke-publish), versão 0.17.31; sem release
 > publicada (decisão de Gabriel: ele decide a primeira publicação
 > manual; drivers embutidos mantidos por ora com manifesto/hashes/
 > SBOM/avisos e declaração honesta de risco, .NET 8 mantido até depois
@@ -138,9 +138,13 @@
 > busca assistida do DDU com teto de subpastas (2.000 por pasta
 > comum); truncando, um único achado não autoseleciona e cai para a
 > escolha manual.
-> Pendências de Gabriel (não bloqueiam): revalidar a v0.17.30 no PC
+> PR #579: procura da Arduino IDE com teto de subchaves Uninstall
+> (5.000 por fonte, reaproveitando TakeCapped). PR #580: busca do
+> OpenRGB com teto de pastas (100 candidatas OpenRGB* por pasta
+> comum e 100 subpastas de cada uma).
+> Pendências de Gabriel (não bloqueiam): revalidar a v0.17.31 no PC
 > em lote com o script completo baixar-e-abrir-reset-explode.ps1
-> (conferir v0.17.30 na lateral e leituras normais; nada visual
+> (conferir v0.17.31 na lateral e leituras normais; nada visual
 > mudou e a atualização automática segue dormente; sem carga pesada
 > enquanto backup/chave do BitLocker não confirmados). Publicação,
 > renomear
