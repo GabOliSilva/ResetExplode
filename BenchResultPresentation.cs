@@ -54,6 +54,10 @@ internal static class BenchResultPresentation
     };
 
     /// <summary>Resumo da cena de GPU para o histórico.</summary>
+    /// <summary>Chave do histórico da cena de jogo: comparável só na
+    /// mesma resolução (4K depois de 1080p não é regressão).</summary>
+    internal static string GpuHistoryKey(GpuGameResult r) => $"gpu:{r.Height}";
+
     internal static string GpuSummary(GpuGameResult r, CultureInfo culture) =>
         $"{Pos(r.Score, "N0", culture)} pts · {Pos(r.AvgFps, "0", culture)} FPS · {r.Height}p";
 
