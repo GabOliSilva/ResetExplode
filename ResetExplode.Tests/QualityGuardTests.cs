@@ -1059,6 +1059,18 @@ public sealed class QualityGuardTests
     }
 
     [Fact]
+    public void Toast_AposFecharNaoCriaJanela()
+    {
+        // Toast criado depois do fechamento (continuação USB/alerta)
+        // ficava oculto, mantinha o processo vivo no
+        // OnLastWindowClose e o mutex bloqueava reabrir.
+        string texto = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.xaml.cs"));
+        Assert.Contains("_closed = true;", texto);
+        Assert.Contains("if (_closed) return;", texto);
+    }
+
+    [Fact]
     public void Iluminacao_AssumirEDevolverForaDaUi()
     {
         // Acquire/Release chamavam SDK nativo e socket na janela:

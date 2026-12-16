@@ -206,6 +206,7 @@ public partial class MainWindow : Window
         };
         Closed += (_, _) =>
         {
+            _closed = true;
             // Fechar cancela tudo: continuação de tarefa longa não pode
             // escrever na janela fechada nem gravar histórico depois.
             // Cada passo contido: um que lança não pula os seguintes
@@ -470,6 +471,7 @@ public partial class MainWindow : Window
     private DateTime _lastVolumeEvent = DateTime.MinValue;
     private DispatcherTimer? _usbDebounce;
     private ToastWindow? _toast;
+    private bool _closed;
     private readonly ThermalAlertTracker _thermalAlerts = new();
     private readonly FanAlertTracker _fanAlerts = new();
     private readonly BoardFanAlertTracker _boardFanAlerts = new();
@@ -653,6 +655,9 @@ public partial class MainWindow : Window
 
     private void Toast(string title, string text, string icon)
     {
+        // Continuação tardia (USB/alerta) após fechar criava toast
+        // oculto que mantinha o processo vivo e bloqueava reabrir.
+        if (_closed) return;
         AddEvent(icon, title, ShellPresentation.FirstLine(text), "");
         AnnounceTerminal(ToastRules.Announcement(title, text));
         _toast ??= new ToastWindow();
