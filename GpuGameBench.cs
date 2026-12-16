@@ -370,8 +370,9 @@ float4 PostPS(FsOut i) : SV_TARGET
                 K(a);
                 if ((a.Description1.Flags & AdapterFlags.Software) == 0) adapters.Add(a);
             }
-            var adapter = adapters.FirstOrDefault(a => AdapterName.Length > 0 && a.Description1.Description.Contains(AdapterName, StringComparison.OrdinalIgnoreCase))
-                          ?? adapters.OrderByDescending(a => a.Description1.DedicatedVideoMemory).First();
+            var adapter = GpuBurn.SelectAdapter(adapters, AdapterName,
+                              a => a.Description1.Description,
+                              a => a.Description1.DedicatedVideoMemory)!;
             string adapterName = adapter.Description1.Description;
             D3D11.D3D11CreateDevice(adapter, DriverType.Unknown, DeviceCreationFlags.BgraSupport,
                                     new[] { FeatureLevel.Level_11_1, FeatureLevel.Level_11_0 }, out ID3D11Device device, out ID3D11DeviceContext ctx).CheckError();
