@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Net;
 using System.Net.Http;
 using System.Net.NetworkInformation;
@@ -117,11 +117,13 @@ public static class NetworkTest
             {
                 while (!cts.IsCancellationRequested)
                 {
+                    // Conta os bytes conforme saem, não só POST completo:
+                    // em link lento nenhum envio de 1 MB terminava nos
+                    // 6 s e o upload saía sem medição ou submedido.
                     using var req = new HttpRequestMessage(HttpMethod.Post, "https://speed.cloudflare.com/__up")
-                    { Content = new ByteArrayContent(payload) };
+                    { Content = new CountingContent(payload, n => Interlocked.Add(ref total, n)) };
                     using var resp = await Http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, cts.Token);
                     resp.EnsureSuccessStatusCode();
-                    Interlocked.Add(ref total, payload.Length);
                 }
             }
             catch (OperationCanceledException) { }
@@ -131,6 +133,43 @@ public static class NetworkTest
         ct.ThrowIfCancellationRequested();
         double secs = sw.Elapsed.TotalSeconds;
         return total > 0 && secs > 0 ? total * 8 / 1e6 / secs : null;
+    }
+
+    /// <summary>
+    /// Conteúdo do upload que conta os bytes escritos em pedaços: a
+    /// escrita bloqueia conforme o buffer da rede enche, então o total
+    /// acompanha o que realmente saiu mesmo se o POST não completar
+    /// dentro da janela (link lento). Sem isso, só POST inteiro de
+    /// 1 MB contava e o upload era submedido ou sumia.
+    /// </summary>
+    internal sealed class CountingContent : HttpContent
+    {
+        private readonly byte[] _payload;
+        private readonly Action<long> _onBytes;
+
+        internal CountingContent(byte[] payload, Action<long> onBytes)
+        {
+            _payload = payload ?? Array.Empty<byte>();
+            _onBytes = onBytes ?? (_ => { });
+        }
+
+        protected override async Task SerializeToStreamAsync(
+            Stream stream, TransportContext? context, CancellationToken ct)
+        {
+            const int chunk = 65536;
+            for (int offset = 0; offset < _payload.Length; offset += chunk)
+            {
+                int count = Math.Min(chunk, _payload.Length - offset);
+                await stream.WriteAsync(_payload.AsMemory(offset, count), ct);
+                _onBytes(count);
+            }
+        }
+
+        protected override bool TryComputeLength(out long length)
+        {
+            length = _payload.Length;
+            return true;
+        }
     }
 
     internal static string AdapterType(NetworkInterfaceType t) => t switch
