@@ -931,4 +931,17 @@ public sealed class QualityGuardTests
         Assert.Contains("BenchTemp.DeleteTreeNoLinks(root)", maker);
         Assert.DoesNotContain("Directory.Delete(dir, true)", maker);
     }
+
+    [Fact]
+    public void Corsair_DllSeguradaEntreVerificarECarregar()
+    {
+        // Verificar a assinatura e depois carregar pelo caminho
+        // deixava janela para trocar o arquivo entre os dois passos.
+        string texto = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "CorsairSdk.cs"));
+        Assert.Contains("FileShare.Read", texto);
+        Assert.Contains("_dllStream = stream;", texto);
+        Assert.Contains("IsReparsePoint(p)", texto);
+        Assert.DoesNotContain("VerifyDllCandidate(p)", texto);
+    }
 }
