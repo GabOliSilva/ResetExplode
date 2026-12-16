@@ -57,7 +57,10 @@ public static class FrameStatistics
         // o "1% low" seria só a pior travada de carregamento. Zero aqui
         // é o marcador de sem leitura que a apresentação já traduz.
         int validFrameTimes = frameTimes.Count(t => double.IsFinite(t) && t > 0);
-        double low1 = validFrameTimes >= 100
+        // Sem FPS no último segundo (rajada implausível, pausa), o 1% low
+        // da janela antiga também é sem leitura: overlay não mostra
+        // "FPS —" ao lado de um 1% low velho como se fosse atual.
+        double low1 = fps > 0 && validFrameTimes >= 100
             ? GpuBenchStatistics.Low1Fps(frameTimes) : 0;
         if (!double.IsFinite(low1) || low1 > MaxPlausibleFps) low1 = 0;
 
