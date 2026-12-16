@@ -21,15 +21,22 @@ public sealed record MetricComparison(
     /// transbordar para Infinity e derrubar JSON/alerta: o resultado é
     /// sempre finito, com teto de ±1.000.000%.
     /// </summary>
-    public double DeltaPercent
+    public double DeltaPercent => DeltaPercentOrNull ?? 0;
+
+    /// <summary>
+    /// Variação percentual, ou nulo quando ela não existe: mediana
+    /// anterior zero (perda 0% que vira 50%) não tem percentual — exibir
+    /// "0%" ali seria fato falso. Quem mostra número usa esta forma.
+    /// </summary>
+    public double? DeltaPercentOrNull
     {
         get
         {
             if (!double.IsFinite(Current) || !double.IsFinite(MedianPrevious) ||
                 MedianPrevious <= 0)
-                return 0;
+                return null;
             double delta = (Current - MedianPrevious) / MedianPrevious * 100.0;
-            if (double.IsNaN(delta)) return 0;
+            if (double.IsNaN(delta)) return null;
             return Math.Clamp(delta, -1_000_000, 1_000_000);
         }
     }
@@ -129,14 +136,17 @@ public static class HistoryComparison
                 .ToList();
             if (previous.Count == 0) continue;
             double median = Median(previous.Select(s => s.Value).ToList());
-            if (median <= 0) continue;
+            // Mediana zero com atual positivo é a piora mais clara
+            // (perda 0% -> 50%): a linha aparece, sem percentual.
+            if (median < 0 || (median == 0 && current <= 0)) continue;
             result.Add(new MetricComparison(
                 key, latest.Title ?? "", current, previous[0].Value, median,
                 previous.Count, latest.TimestampUtc,
                 LowerIsBetter(key), previous[0].Event.TimestampUtc));
         }
         return result
-            .OrderByDescending(c => Math.Abs(c.DeltaPercent))
+            .OrderByDescending(c => c.DeltaPercentOrNull is { } d
+                ? Math.Abs(d) : double.MaxValue)
             .ThenByDescending(c => c.TimestampUtc)
             .Take(take)
             .ToList();
