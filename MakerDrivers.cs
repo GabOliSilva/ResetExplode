@@ -712,8 +712,16 @@ public static class MakerDrivers
             }
             else
             {
-                try { Directory.Delete(staging, true); freed = size; }
-                catch (Exception ex) { failed++; AppLog.Warn("maker", "Falha ao apagar a pasta temporária da Arduino IDE.", ex); }
+                // Apagar sem seguir link: conferir antes e apagar
+                // recursivo depois deixava corrida (subpasta trocada
+                // por junction entre medir e apagar).
+                if (BenchTemp.DeleteTreeNoLinks(staging, MaxStagingScan))
+                    freed = size;
+                else
+                {
+                    failed++;
+                    AppLog.Warn("maker", "Falha ao apagar a pasta temporária da Arduino IDE.");
+                }
             }
         }
         string result = $"{n} índices apagados e {freed / 1048576.0:0} MB de downloads temporários liberados. A IDE baixa os índices de novo ao abrir.";
