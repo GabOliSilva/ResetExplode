@@ -1,7 +1,7 @@
 # Recomeço — fundação profissional
 
-> **Estado atual (2026-12-16):** entregas até o PR #631 integradas com CI
-> verde (build-test + smoke-publish), versão 0.17.43; sem release
+> **Estado atual (2026-12-16):** entregas até o PR #638 integradas com CI
+> verde (build-test + smoke-publish), versão 0.17.44; sem release
 > publicada (decisão de Gabriel: ele decide a primeira publicação
 > manual; drivers embutidos mantidos por ora com manifesto/hashes/
 > SBOM/avisos e declaração honesta de risco, .NET 8 mantido até depois
@@ -209,9 +209,18 @@
 > deixa plano de energia/auxiliares para trás; abertura seguinte
 > desfaz), manifesto SHA-256 do backup de driver serial conferido
 > na restauração e PARAR honesto nas etapas do Windows Update.
-> Pendências de Gabriel (não bloqueiam): revalidar a v0.17.43 no PC
+> PRs #634-#637: dono explícito do canal de benchmarks (clicar em
+> outro teste não cancela mais o alheio; OC e rede se enxergam);
+> overlay/RT/iluminação não ressuscitam após fechar a janela;
+> leitura inicial da página Otimiza com trava; backup de drivers
+> sem seguir junção em Documentos, GOG confinado à pasta do jogo,
+> ComDB só na faixa 32-512; bordas das regras puras (relatório
+> importado sem negativo/Infinity, empate de gargalo por
+> severidade, tela azul duplicada sem contagem dupla, versão de
+> driver sem overflow/sufixo).
+> Pendências de Gabriel (não bloqueiam): revalidar a v0.17.44 no PC
 > em lote com o script completo baixar-e-abrir-reset-explode.ps1
-> (conferir v0.17.43 na lateral, leituras normais, página USB/COM e
+> (conferir v0.17.44 na lateral, leituras normais, página USB/COM e
 > Maker sem travar, digitar argumentos extras e fechar/reabrir
 > conferindo o texto salvo, ativar/devolver iluminação sem travar a
 > janela se usar; atualização automática dormente; sem carga pesada
