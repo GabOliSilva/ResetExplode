@@ -114,8 +114,8 @@ public partial class MainWindow
         catch (Exception ex)
         {
             AppLog.Warn("integracao", "Falha geral ao conectar a iluminação.", ex);
-            Diag("Falha geral: " + ex.Message);
-            if (anunciar) AnnounceTerminal("Falha ao conectar a iluminação: " + ex.Message);
+            Diag("Falha geral: " + UserErrorText.From(ex));
+            if (anunciar) AnnounceTerminal("Falha ao conectar a iluminação: " + UserErrorText.From(ex));
         }
         finally { _lightBusy = false; EnableRestoringFocus(BtnLightConnect); }
     }
@@ -189,7 +189,7 @@ public partial class MainWindow
             LightStatus.Text = IntegPresentation.CorsairConnectedText(
                 devs.Count, devs.Sum(d => d.LedCount));
         }
-        catch (Exception ex) { AppLog.Warn("integracao", "Falha na ação de iluminação.", ex); LightStatus.Text = "Falhou: " + ex.Message; }
+        catch (Exception ex) { AppLog.Warn("integracao", "Falha na ação de iluminação.", ex); LightStatus.Text = "Falhou: " + UserErrorText.From(ex); }
     }
 
     private async Task ConnectOrgbAsync()
@@ -204,7 +204,7 @@ public partial class MainWindow
             Diag("OpenRGB · " + status);
             foreach (var d in devs) Diag($"  {d.Name} · {d.Detail}");
         }
-        catch (Exception ex) { AppLog.Warn("integracao", "Falha na ação do OpenRGB.", ex); OrgbStatus.Text = "OpenRGB: falhou: " + ex.Message; }
+        catch (Exception ex) { AppLog.Warn("integracao", "Falha na ação do OpenRGB.", ex); OrgbStatus.Text = "OpenRGB: falhou: " + UserErrorText.From(ex); }
     }
 
     private async Task ConnectRazerAsync()
@@ -219,7 +219,7 @@ public partial class MainWindow
             RazerStatus.Text = "Razer Chroma: " + status;
             Diag("Razer Chroma · " + status);
         }
-        catch (Exception ex) { AppLog.Warn("integracao", "Falha na ação do Razer Chroma.", ex); RazerStatus.Text = "Razer Chroma: falhou: " + ex.Message; }
+        catch (Exception ex) { AppLog.Warn("integracao", "Falha na ação do Razer Chroma.", ex); RazerStatus.Text = "Razer Chroma: falhou: " + UserErrorText.From(ex); }
     }
 
     private async void BtnLightConnect_Click(object sender, RoutedEventArgs e)
@@ -341,7 +341,7 @@ public partial class MainWindow
             if (_lightRunning) await StopLightingAsync(anunciar: false);
             await ConnectAllAsync(anunciar: true);
         }
-        catch (Exception ex) { AppLog.Warn("integracao", "Falha ao abrir o OpenRGB.", ex); OrgbStatus.Text = "OpenRGB: não consegui abrir: " + ex.Message; AnnounceTerminal(OrgbStatus.Text); }
+        catch (Exception ex) { AppLog.Warn("integracao", "Falha ao abrir o OpenRGB.", ex); OrgbStatus.Text = "OpenRGB: não consegui abrir: " + UserErrorText.From(ex); AnnounceTerminal(OrgbStatus.Text); }
     }
 
     private async void BtnLightSdk_Click(object sender, RoutedEventArgs e)
@@ -366,7 +366,7 @@ public partial class MainWindow
             BtnLightSdk.Visibility = Visibility.Collapsed;
         }
         catch (OperationCanceledException) { LightStatus.Text = "Instalação do SDK cancelada."; return; }
-        catch (Exception ex) { AppLog.Warn("integracao", "Falha ao baixar/instalar o SDK Corsair.", ex); LightStatus.Text = "Não foi possível instalar o SDK: " + ex.Message; AnnounceTerminal(LightStatus.Text); return; }
+        catch (Exception ex) { AppLog.Warn("integracao", "Falha ao baixar/instalar o SDK Corsair.", ex); LightStatus.Text = "Não foi possível instalar o SDK: " + UserErrorText.From(ex); AnnounceTerminal(LightStatus.Text); return; }
         finally
         {
             cts.Dispose(); if (_sdkCts == cts) _sdkCts = null;
@@ -452,7 +452,7 @@ public partial class MainWindow
         catch (Exception ex)
         {
             AppLog.Warn("integracao", "Falha ao assumir o controle da iluminação.", ex);
-            LightRunHint.Text = "Não foi possível assumir o controle da iluminação: " + ex.Message;
+            LightRunHint.Text = "Não foi possível assumir o controle da iluminação: " + UserErrorText.From(ex);
             AnnounceTerminal(LightRunHint.Text);
         }
         finally { _lightRunBusy = false; EnableRestoringFocus(BtnLightRun); }
@@ -493,7 +493,7 @@ public partial class MainWindow
                 try { v.Device.Backend.Release(v.Device); }
                 catch (Exception releaseEx) { AppLog.WarnOnce("integracao", "Falha ao devolver dispositivo após erro de aquisição.", releaseEx); }
             }
-            return (problems, diag, ex.Message);
+            return (problems, diag, UserErrorText.From(ex));
         }
     }
 
