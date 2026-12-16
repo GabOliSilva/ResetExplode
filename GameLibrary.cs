@@ -425,7 +425,7 @@ public static class SteamInfo
             }
             return null;
         }
-        catch (Exception ex) { return "Não consegui gravar: " + ex.Message; }
+        catch (Exception ex) { return "Não consegui gravar: " + UserErrorText.From(ex); }
     }
 
     /// <summary>Pede à Steam para fechar (steam.exe -shutdown) e espera até 25 s.</summary>
