@@ -452,13 +452,15 @@ internal static class NotebookProfile
             limits.Add($"A cena de jogo mediu {lowFps.ToString("0", culture)} FPS: " +
                        "jogos exigentes vão travar; prefira jogos leves e resolução menor.");
         AddSpecLimits(specs, ram, integrated, limits, kind);
-        if (evidence.MaxCpuTemp is >= 95)
+        if (evidence.MaxCpuTemp is { } cpuTemp &&
+            Math.Round(cpuTemp, MidpointRounding.AwayFromZero) >= 95)
             limits.Add("A CPU chegou a 95 °C ou mais no stress: confira poeira, " +
                        "pasta térmica" +
                        (kind == NotebookKind.Notebook
                            ? " e use o notebook em superfície firme e ventilada."
                            : " e a ventilação do gabinete."));
-        if (evidence.MaxGpuTemp is >= 88)
+        if (evidence.MaxGpuTemp is { } gpuTemp &&
+            Math.Round(gpuTemp, MidpointRounding.AwayFromZero) >= 88)
             limits.Add("A GPU chegou a 88 °C ou mais no stress: sessões longas de jogo " +
                        "podem perder desempenho pelo calor.");
 
@@ -498,10 +500,13 @@ internal static class NotebookProfile
             specs.BatteryWearPercent is double rawWear && double.IsFinite(rawWear))
         {
             double wear = Math.Clamp(rawWear, 0, 100);
-            if (wear >= 50)
+            // Mesma régua exibida da página de bateria: 49,6% mostra
+            // "50%" e entra na faixa dos 50, sem divergir entre páginas.
+            double shownWear = Math.Round(wear, MidpointRounding.AwayFromZero);
+            if (shownWear >= 50)
                 limits.Add($"Bateria bem desgastada ({wear.ToString("0", CultureInfo.CurrentCulture)}% " +
                            "da capacidade original perdida): autonomia curta fora da tomada.");
-            else if (wear >= 30)
+            else if (shownWear >= 30)
                 limits.Add($"Bateria desgastada ({wear.ToString("0", CultureInfo.CurrentCulture)}% " +
                            "da capacidade original perdida): autonomia já caiu bastante.");
         }
