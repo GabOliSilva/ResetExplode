@@ -170,6 +170,7 @@ public partial class MainWindow
                     await Task.WhenAny(tcs.Task, Task.Delay(6000));
                 }
                 finally { _cue.StateChanged -= OnState; }
+                if (_lightShutdown) { _corsair.Shutdown(); return; }
                 if (!IntegPresentation.CorsairIsConnected(_cue.State))
                 {
                     LightStatus.Text = IntegPresentation.CorsairConnectFailedText(
@@ -178,8 +179,10 @@ public partial class MainWindow
                 }
             }
 
+            if (_lightShutdown) { _corsair.Shutdown(); return; }
             string? prob = null;
             var devs = await Task.Run(() => _cue.ReadDevices(out prob));
+            if (_lightShutdown) { _corsair.Shutdown(); return; }
             if (prob != null) { LightStatus.Text = prob; return; }
             _devsByBackend[_corsair.Name] = _corsair.Wrap(devs);
 
@@ -203,6 +206,7 @@ public partial class MainWindow
             _orgb ??= new OpenRgbBackend();
             _devsByBackend.Remove(_orgb.Name);
             var (devs, status) = await Task.Run(() => _orgb.Connect("127.0.0.1", 6742));
+            if (_lightShutdown) { _orgb.Shutdown(); return; }
             if (devs.Count > 0) _devsByBackend[_orgb.Name] = devs;
             OrgbStatus.Text = IntegPresentation.OpenRgbStatusText(status, devs.Count > 0);
             Diag("OpenRGB · " + status);
@@ -219,6 +223,7 @@ public partial class MainWindow
             _razer.EndSession();
             _devsByBackend.Remove(_razer.Name);
             var (devs, status) = await _razer.ConnectAsync();
+            if (_lightShutdown) { _razer.Shutdown(); return; }
             if (devs.Count > 0) _devsByBackend[_razer.Name] = devs;
             RazerStatus.Text = "Razer Chroma: " + status;
             Diag("Razer Chroma · " + status);
