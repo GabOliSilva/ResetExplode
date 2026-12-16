@@ -69,6 +69,12 @@ public sealed class AppInstallerTests
         Assert.True(chrome.Selected);
         Assert.False(AppInstaller.IsInstalled(new[] { "Steam" }, ""));
         Assert.False(AppInstaller.IsInstalled(new[] { "Steam" }, null));
+        // Outro programa com o mesmo começo não marca instalado.
+        Assert.False(AppInstaller.IsInstalled(new[] { "SteamTools" }, "Steam"));
+        Assert.False(AppInstaller.IsInstalled(new[] { "Discordia" }, "Discord"));
+        // Versão/variante depois do nome continua contando.
+        Assert.True(AppInstaller.IsInstalled(new[] { "7-Zip 24.09 (x64)" }, "7-Zip"));
+        Assert.True(AppInstaller.IsInstalled(new[] { "Google Chrome Beta" }, "Google Chrome"));
     }
 
     [Fact]
