@@ -1,3 +1,4 @@
+using System.IO;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -49,5 +50,38 @@ public sealed class CrashEvidenceAuditTests
             new CrashEvidenceSnapshot(null, null, null, null, null, null, null));
         Assert.Contains("não identificado", unknown);
         Assert.Contains("nenhuma conclusão", unknown);
+    }
+
+    [Fact]
+    public void Minidumps_ContagemIdadeETetoHonesto()
+    {
+        string folder = Path.Combine(Path.GetTempPath(),
+            "reset-explode-minidump-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try
+        {
+            DateTime now = new(2026, 12, 15, 12, 0, 0, DateTimeKind.Utc);
+            (int? vazio, double? idadeVazia) =
+                CrashEvidenceAudit.MinidumpsIn(folder, now, 10);
+            Assert.Equal(0, vazio);
+            Assert.Null(idadeVazia);
+            for (int i = 1; i <= 3; i++)
+            {
+                string path = Path.Combine(folder, $"d{i}.dmp");
+                File.WriteAllText(path, "x");
+                File.SetLastWriteTimeUtc(path, now.AddDays(-i));
+            }
+            File.WriteAllText(Path.Combine(folder, "ignorado.txt"), "x");
+            (int? count, double? age) =
+                CrashEvidenceAudit.MinidumpsIn(folder, now, 10);
+            Assert.Equal(3, count);
+            Assert.Equal(1.0, age!.Value, precision: 6);
+            // Acima do teto: desconhecido, nunca total parcial.
+            (int? acima, double? idadeAcima) =
+                CrashEvidenceAudit.MinidumpsIn(folder, now, 2);
+            Assert.Null(acima);
+            Assert.Null(idadeAcima);
+        }
+        finally { Directory.Delete(folder, recursive: true); }
     }
 }
