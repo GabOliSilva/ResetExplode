@@ -147,7 +147,8 @@ public static class NetworkTest
     /// o veredito. Não faz rede: só interpreta os números coletados.
     /// </summary>
     internal static (DiskVerdict Verdict, string Label, string Reasons) Analyze(
-        IReadOnlyList<PingStat> pings, double? dnsMs, double? down, double? loadedMs, string? netErr)
+        IReadOnlyList<PingStat> pings, double? dnsMs, double? down, double? loadedMs, string? netErr,
+        double? up = null, bool uploadMedido = false)
     {
         // Veredito a partir das medições já coletadas (sem rede): testável isolado.
         // Entrada degenerada (sem medições, só roteador, NaN) não lança nem
@@ -157,6 +158,7 @@ public static class NetworkTest
         dnsMs = Finite(dnsMs);
         down = Finite(down);
         loadedMs = Finite(loadedMs);
+        up = Finite(up);
         pings = (pings ?? Array.Empty<PingStat>()).Where(p => p != null).ToList();
         if (pings.Count == 0)
             return (DiskVerdict.Critical, "RUIM",
@@ -186,6 +188,16 @@ public static class NetworkTest
         if (dnsMs > 150) warn.Add($"O DNS demorou {dnsMs:0} ms. Trocar para 1.1.1.1 ou 8.8.8.8 pode acelerar o carregamento de sites.");
         if (down is < 10) warn.Add($"Download baixo ({down:0.#} Mbps) para jogos, streaming e atualizações.");
         if (netErr != null && down == null) warn.Add("Não foi possível medir a velocidade (speed.cloudflare.com inacessível ou bloqueado).");
+        // Medição que faltou não é medição boa: sem DNS/download/carga/
+        // upload medidos, o diagnóstico é incompleto e não sai ESTÁVEL
+        // nem afirma ausência de bufferbloat.
+        var faltando = new List<string>();
+        if (dnsMs == null) faltando.Add("DNS");
+        if (down == null && netErr == null) faltando.Add("download");
+        if (loadedMs == null) faltando.Add("latência sob carga");
+        if (uploadMedido && up == null) faltando.Add("upload");
+        if (faltando.Count > 0)
+            warn.Add($"Não foi possível medir: {string.Join(", ", faltando)}. O diagnóstico ficou incompleto.");
 
         var verdict = bad ? DiskVerdict.Critical : warn.Any(w => !w.StartsWith("O roteador não responde", StringComparison.Ordinal)) ? DiskVerdict.Warning : DiskVerdict.Good;
         string label = verdict switch { DiskVerdict.Critical => "RUIM", DiskVerdict.Warning => "ATENÇÃO", _ => "ESTÁVEL" };
@@ -270,7 +282,7 @@ public static class NetworkTest
 
         progress("Analisando…", 0.95);
 
-        var (verdict, label, reasons) = Analyze(pings, dnsMs, down, loadedMs, netErr);
+        var (verdict, label, reasons) = Analyze(pings, dnsMs, down, loadedMs, netErr, up, uploadMedido: true);
 
         var m = new List<KeyValuePair<string, string>>();
         foreach (var p in pings) m.Add(new($"{p.Name} ({p.Address})", p.Text));
