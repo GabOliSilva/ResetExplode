@@ -414,6 +414,10 @@ public static class MakerDrivers
     internal static bool CatSignerAllowed(SerialChip chip, string? signer) =>
         RestoreSignerPublishers(chip).Any(p => AuthenticodeSigner.SignerMatches(signer, p));
 
+    /// <summary>Teto de .cat examinados por pasta de backup (o
+    /// legítimo tem um ou poucos).</summary>
+    internal const int MaxCatScan = 16;
+
     /// <summary>.cat ao lado do .inf, sem link, com assinatura válida
     /// do fabricante do chip (WinVerifyTrust via AuthenticodeSigner).</summary>
     internal static bool CatVerified(string infPath)
@@ -423,8 +427,18 @@ public static class MakerDrivers
         if (chip == null || string.IsNullOrEmpty(folder)) return false;
         try
         {
+            // Teto de .cat examinados: pasta gravável com muitos .cat
+            // plantados multiplicava WinVerifyTrust sem limite.
+            // Truncar falha fechado (não restaura), com log.
+            int examined = 0;
             foreach (string cat in Directory.EnumerateFiles(folder, "*.cat"))
             {
+                if (++examined > MaxCatScan)
+                {
+                    AppLog.WarnOnce("maker",
+                        "Backup de driver serial com .cat demais; conferência parou no teto e a restauração foi recusada.");
+                    return false;
+                }
                 if (AppSettings.IsLink(cat)) continue;
                 foreach (string publisher in RestoreSignerPublishers(chip))
                     if (AuthenticodeSigner.Verify(cat, publisher).IsValid)

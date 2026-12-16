@@ -78,4 +78,11 @@ public sealed class UsbCleanerTests
         Assert.Equal("COM5 · Arduino · Ports", device.Detail);
         Assert.Equal("", new UsbDevice().Detail);
     }
+
+    [Fact]
+    public void TetosDeVarreduraExistem()
+    {
+        Assert.Equal(100_000, UsbCleaner.MaxDeviceScan);
+        Assert.Equal(16, MakerDrivers.MaxCatScan);
+    }
 }
