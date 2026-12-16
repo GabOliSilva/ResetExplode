@@ -200,6 +200,9 @@ public sealed class OpenRgbBackend : ILightBackend
     private NetworkStream? _ns;
     private int _proto = 3;
     private readonly Dictionary<string, (int Index, int ActiveMode, byte[]? ModeBytes)> _info = new();
+    // _info é lido no tick/envio e trocado no Connect (outra thread):
+    // Dictionary sem trava corrompe ou lança em leitura+escrita juntas.
+    private readonly object _infoGate = new();
 
     // Envio fora da janela, como o Razer: o tick de 33 ms só enfileira a
     // última cor de cada dispositivo (coalescência) e um worker único
@@ -228,8 +231,16 @@ public sealed class OpenRgbBackend : ILightBackend
     internal long CurrentGeneration => Volatile.Read(ref _generation);
 
     /// <summary>Registra dispositivo sem servidor (costura de teste).</summary>
-    internal void RegisterDevice(string id, int index, int activeMode = 0, byte[]? modeBytes = null) =>
-        _info[id] = (index, activeMode, modeBytes);
+    internal void RegisterDevice(string id, int index, int activeMode = 0, byte[]? modeBytes = null)
+    {
+        lock (_infoGate) _info[id] = (index, activeMode, modeBytes);
+    }
+
+    private bool TryGetInfo(string id,
+        out (int Index, int ActiveMode, byte[]? ModeBytes) info)
+    {
+        lock (_infoGate) return _info.TryGetValue(id, out info);
+    }
 
     private void InvalidatePending()
     {
@@ -311,10 +322,15 @@ public sealed class OpenRgbBackend : ILightBackend
         lock (_writeGate)
         {
             if (_writeOverride != null) { _writeOverride(dev, type, payload); return; }
+            // Captura local: Shutdown concorrente anula o campo e
+            // descarta o stream; reler _ns no meio virava
+            // NullReferenceException em vez de falha de conexão.
+            NetworkStream ns = _ns
+                ?? throw new IOException("sem conexão com o OpenRGB");
             var h = BuildHeader(dev, type, payload.Length);
-            _ns!.Write(h, 0, 16);
-            if (payload.Length > 0) _ns.Write(payload, 0, payload.Length);
-            _ns.Flush();
+            ns.Write(h, 0, 16);
+            if (payload.Length > 0) ns.Write(payload, 0, payload.Length);
+            ns.Flush();
         }
     }
 
@@ -439,14 +455,14 @@ public sealed class OpenRgbBackend : ILightBackend
             if (!TryReadUInt32(ReadType(ReqControllerCount), out uint countRaw) || countRaw > 1024)
                 throw new IOException("contagem de controladores inválida");
             int count = (int)countRaw;
-            _info.Clear();
+            var found = new Dictionary<string, (int, int, byte[]?)>();
             for (int i = 0; i < count; i++)
             {
                 Write((uint)i, ReqControllerData, BitConverter.GetBytes((uint)_proto));
                 var (name, vendor, leds, active, modeBytes) = Parse(ReadType(ReqControllerData));
                 if (leds <= 0) continue;
                 string id = $"{i}:{name}";
-                _info[id] = (i, active, modeBytes);
+                found[id] = (i, active, modeBytes);
                 var x = LedPositions(leds);
                 list.Add(new LightDevice
                 {
@@ -454,6 +470,14 @@ public sealed class OpenRgbBackend : ILightBackend
                     Detail = $"OpenRGB · {(string.IsNullOrWhiteSpace(vendor) ? "—" : vendor)} · {leds} LEDs",
                     LedX = x,
                 });
+            }
+            // Troca atômica no fim: envio durante a conversa usa o
+            // registro anterior (limpo pelo Shutdown inicial), nunca
+            // índice velho no servidor novo nem dicionário pela metade.
+            lock (_infoGate)
+            {
+                _info.Clear();
+                foreach (var kv in found) _info[kv.Key] = kv.Value;
             }
             return (list, $"conectado (protocolo {_proto}) · {list.Count} dispositivo(s) com LEDs de {count}.");
         }
@@ -469,7 +493,8 @@ public sealed class OpenRgbBackend : ILightBackend
 
     public int Acquire(LightDevice d, bool exclusive)
     {
-        try { Write((uint)_info[d.Id].Index, SetCustomMode, Array.Empty<byte>()); return 0; }
+        if (!TryGetInfo(d.Id, out var info)) return 1;
+        try { Write((uint)info.Index, SetCustomMode, Array.Empty<byte>()); return 0; }
         catch (Exception ex) { AppLog.WarnOnce("integracao", "Falha ao assumir dispositivo no OpenRGB.", ex); return 1; }
     }
 
@@ -481,7 +506,7 @@ public sealed class OpenRgbBackend : ILightBackend
     public int Send(LightDevice d, ReadOnlySpan<(byte R, byte G, byte B)> colors)
     {
         if (_ns == null && _writeOverride == null) return 1;
-        if (!_info.TryGetValue(d.Id, out var info)) return 1;
+        if (!TryGetInfo(d.Id, out var info)) return 1;
         _pending[d.Id] = ((uint)info.Index, Volatile.Read(ref _generation),
                           BuildLedPayload(colors, d.LedCount));
         if (Interlocked.Exchange(ref _workerRunning, 1) == 0)
@@ -535,9 +560,10 @@ public sealed class OpenRgbBackend : ILightBackend
         // Pendentes de todos os dispositivos caem: o único chamador para
         // o controle inteiro antes de liberar (StopLighting).
         InvalidatePending();
+        if (!TryGetInfo(d.Id, out var info)) return;
         try
         {
-            var (idx, active, mode) = _info[d.Id];
+            var (idx, active, mode) = info;
             if (mode == null) return;
             Write((uint)idx, UpdateMode, BuildModePayload(active, mode));
         }
@@ -550,9 +576,13 @@ public sealed class OpenRgbBackend : ILightBackend
     public void Shutdown()
     {
         InvalidatePending();
-        try { _ns?.Dispose(); } catch { }
-        try { _tcp?.Dispose(); } catch { }
-        _ns = null; _tcp = null;
+        // Registro limpo: id da sessão anterior não envia para a
+        // próxima conexão (índice pode ser de outro dispositivo).
+        lock (_infoGate) _info.Clear();
+        NetworkStream? ns = Interlocked.Exchange(ref _ns, null);
+        TcpClient? tcp = Interlocked.Exchange(ref _tcp, null);
+        try { ns?.Dispose(); } catch { }
+        try { tcp?.Dispose(); } catch { }
     }
 }
 
