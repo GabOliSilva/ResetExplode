@@ -666,4 +666,17 @@ public sealed class QualityGuardTests
         Assert.Contains("MaxZipEntries = 10_000", texto);
         Assert.Contains("zip.Entries.Count > MaxZipEntries", texto);
     }
+
+    [Fact]
+    public void Inicializacao_FontesComTeto()
+    {
+        // Pasta Inicializar (gravável pelo usuário) e chaves Run eram
+        // lidas sem teto: milhares de atalhos/valores plantados
+        // prenderiam a página resolvendo um a um.
+        string texto = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "StartupManager.cs"));
+        Assert.Contains("MaxStartupScan = 1_000", texto);
+        Assert.Contains("SourceCapped(key.GetValueNames()", texto);
+        Assert.Contains("SourceCapped(Directory.EnumerateFiles(folder)", texto);
+    }
 }
