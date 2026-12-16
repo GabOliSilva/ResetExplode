@@ -43,8 +43,25 @@ public sealed class SensorRow : INotifyPropertyChanged
     public void Update(float? value, float? min, float? max, long nowTimestamp)
     {
         LastSeenTimestamp = nowTimestamp;
-        // Leitura não finita de sensor vira "sem leitura", nunca "NaN °C".
-        static float? Clean(float? v) => v is { } f && float.IsFinite(f) ? f : null;
+        // Leitura não finita ou implausível vira "sem leitura", nunca
+        // "NaN °C" nem sentinela de placa-mãe (255 °C) exibida/decidida
+        // como medição: temperatura acima de 130 (mesmo teto dos
+        // alertas térmicos e do disco), percentual fora de 0-100 e
+        // ventoinha negativa são sensor divergente. Limpar aqui, e não
+        // só no Format, protege também RawValue (gargalo, histórico).
+        float? Clean(float? v)
+        {
+            if (v is not { } f || !float.IsFinite(f)) return null;
+            return Type switch
+            {
+                SensorType.Temperature => f <= 130 ? f : null,
+                SensorType.Load or SensorType.Control
+                    or SensorType.Level or SensorType.Humidity =>
+                    f is >= 0 and <= 100 ? f : null,
+                SensorType.Fan => f >= 0 ? f : null,
+                _ => f,
+            };
+        }
         _value = Clean(value); _min = Clean(min); _max = Clean(max);
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Value)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Min)));
