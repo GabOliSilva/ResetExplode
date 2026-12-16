@@ -82,7 +82,7 @@ public static class GameLauncher
         if (string.IsNullOrWhiteSpace(path) || path != path.Trim()) return false;
         // Ponto/espaço final e fluxo alternativo (ADS) são truques de
         // extensão: "jogo.exe." e "jogo.exe:oculto" não são o .exe.
-        if (path.EndsWith('.') || path.Contains('"')) return false;
+        if (path.EndsWith('.') || path.Contains('"', StringComparison.Ordinal)) return false;
         if (path.Any(char.IsControl)) return false;
         if (path.Length > 2 && path.IndexOf(':', 2) >= 0) return false;
         // UNC é caminho de rede: programa de outro computador não
