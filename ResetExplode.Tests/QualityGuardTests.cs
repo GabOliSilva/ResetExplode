@@ -887,5 +887,6 @@ public sealed class QualityGuardTests
         Assert.Contains("_usbScanGen", texto);
         Assert.DoesNotContain("_usb = UsbCleaner.List();", texto);
     }
+
 }
 
