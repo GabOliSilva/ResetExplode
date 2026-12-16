@@ -80,8 +80,10 @@ public sealed class DriverPresentationTests
             DriverPresentation.WuListText(null, Inv));
         Assert.Equal("• Chipset (10 MB)\n• Rede",
             DriverPresentation.WuListText(new[] { ("Chipset", 10L * 1048576), ("Rede", 0L) }, Inv));
-        Assert.Equal("2 driver(s) encontrados.", DriverPresentation.WuFoundText(2));
-        Assert.Contains("Instalar 2 driver(s)", DriverPresentation.WuInstallConfirm(2));
+        Assert.Equal("2 drivers encontrados.", DriverPresentation.WuFoundText(2));
+        Assert.Equal("1 driver encontrado.", DriverPresentation.WuFoundText(1));
+        Assert.Contains("Instalar 2 drivers", DriverPresentation.WuInstallConfirm(2));
+        Assert.Contains("Instalar 1 driver do", DriverPresentation.WuInstallConfirm(1));
     }
 
     [Fact]
