@@ -1,6 +1,6 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.39** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.40** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
 
 **Primeira publicação deste fork**
@@ -39,6 +39,9 @@
   mais ao varrer USB/COM, fechar programa que prende porta, limpar
   o cache da Arduino IDE nem ao digitar argumentos extras do jogo
   (salvamento agrupado, sem perder o texto ao fechar).
+- Arquivo de dados como link (configurações, histórico, cache, log,
+  diário da sessão, CSV da sentinela, DLL do Corsair) também não
+  recebe gravação: nada para no alvo do link.
 - As subpastas de dados (backup de inicialização, drivers seriais e
   atualização) atrás de link também são recusadas: nada grava no
   alvo, e restaurar não traz arquivo de lá.
