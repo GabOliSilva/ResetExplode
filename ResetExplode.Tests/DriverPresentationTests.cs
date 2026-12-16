@@ -85,6 +85,22 @@ public sealed class DriverPresentationTests
     }
 
     [Fact]
+    public void WindowsUpdate_PararHonestoPorEtapa()
+    {
+        // COM síncrono não para no meio: PARAR promete só o que cumpre.
+        Assert.Contains("não para no meio",
+            DriverPresentation.WuStopText("buscar"));
+        Assert.Contains("fase seguinte não será iniciada",
+            DriverPresentation.WuStopText("instalar"));
+        Assert.Equal("Cancelando…", DriverPresentation.WuStopText(null));
+        Assert.Equal("Busca cancelada.",
+            DriverPresentation.WuCancelledText("buscar"));
+        Assert.Contains("nada foi instalado",
+            DriverPresentation.WuCancelledText("instalar"));
+        Assert.Equal("Cancelado.", DriverPresentation.WuCancelledText(null));
+    }
+
+    [Fact]
     public void BotoesPorEstado()
     {
         var busy = DriverPresentation.Buttons(true, true, 3);
