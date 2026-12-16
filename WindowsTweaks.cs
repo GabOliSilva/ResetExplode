@@ -188,7 +188,7 @@ public static class WindowsTweaks
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
-                failed.Add($"{tweak.Title}: {ex.Message}");
+                failed.Add($"{tweak.Title}: {UserErrorText.From(ex)}");
             }
         }
         if (failed.Count == 0)
