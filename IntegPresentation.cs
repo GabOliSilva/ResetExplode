@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.IO;
 using LibreHardwareMonitor.Hardware;
 
@@ -50,7 +50,7 @@ internal static class IntegPresentation
     /// <summary>Dica da lista de dispositivos de iluminação.</summary>
     internal static string DevicesHint(int count, int totalLeds) => count == 0
         ? "Nenhum dispositivo encontrado ainda. Conecte pelo menos uma integração acima."
-        : $"{count} dispositivo(s), {totalLeds} LEDs no total. Desmarque o que não quer controlar.";
+        : $"{PluralText.Count(count, "dispositivo", "dispositivos")}, {totalLeds} LEDs no total. Desmarque o que não quer controlar.";
 
     internal const string CorsairDllMissingText =
         "O SDK da Corsair (iCUESDK.x64_2019.dll) ainda não está instalado. Clique em BAIXAR O SDK DA CORSAIR: " +
@@ -64,7 +64,7 @@ internal static class IntegPresentation
     /// <summary>Status conectado ao iCUE.</summary>
     internal static string CorsairConnectedText(int count, int totalLeds) => count == 0
         ? "Conectado ao iCUE, mas nenhum dispositivo foi listado. Confira se o iCUE LINK System Hub aparece no iCUE."
-        : $"Conectado ao iCUE · {count} dispositivo(s), {totalLeds} LEDs.";
+        : $"Conectado ao iCUE · {PluralText.Count(count, "dispositivo", "dispositivos")}, {totalLeds} LEDs.";
 
     /// <summary>Desconexão do iCUE durante o controle.</summary>
     internal static string CorsairDisconnectedText(string state) =>
@@ -114,7 +114,7 @@ internal static class IntegPresentation
     /// <summary>Dica ao ativar o controle (com avisos, se houver).</summary>
     internal static string RunHint(int count, IReadOnlyList<string> problems) =>
         problems.Count == 0
-            ? $"Controlando {count} dispositivo(s)."
+            ? $"Controlando {PluralText.Count(count, "dispositivo", "dispositivos")}."
             : "Controle ativo, mas com avisos: " + string.Join("; ", problems);
 
     /// <summary>Problema de um dispositivo ao pedir controle/enviar cores.</summary>
