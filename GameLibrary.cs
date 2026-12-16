@@ -30,11 +30,6 @@ public static class GameLibrary
     /// lendo um a um (cada leitura já tem teto de tamanho).</summary>
     internal const int MaxManifestScan = 10_000;
 
-    /// <summary>Teto de contas examinadas na userdata da Steam ao
-    /// procurar o localconfig mais recente: a pasta é gravável pelo
-    /// usuário e dezenas de milhares de subpastas plantadas
-    /// prenderiam a leitura, uma stat por conta.</summary>
-    internal const int MaxUserdataScan = 1_000;
 
     /// <summary>Primeiros <paramref name="max"/> itens da fonte, parando
     /// de enumerar ao detectar o excedente (nunca materializa a fonte
@@ -260,6 +255,12 @@ public static class GameLibrary
 /// <summary>Informações da instalação da Steam e edição das "Opções de inicialização" (localconfig.vdf).</summary>
 public static class SteamInfo
 {
+
+    /// <summary>Teto de contas examinadas na userdata da Steam ao
+    /// procurar o localconfig mais recente: a pasta é gravável pelo
+    /// usuário e dezenas de milhares de subpastas plantadas
+    /// prenderiam a leitura, uma stat por conta.</summary>
+    internal const int MaxUserdataScan = 1_000;
     public static string? SteamPath()
     {
         try
@@ -318,7 +319,7 @@ public static class SteamInfo
         if (steam == null) return null;
         string ud = Path.Combine(steam, "userdata");
         if (!Directory.Exists(ud)) return null;
-        var accounts = TakeCapped(
+        var accounts = GameLibrary.TakeCapped(
             Directory.EnumerateDirectories(ud), MaxUserdataScan,
             out bool truncated);
         if (truncated)
