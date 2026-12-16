@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Threading;
 
 namespace ResetExplode;
@@ -19,10 +19,17 @@ public partial class MainWindow
         try
         {
             var sensors = _monitor.Rows.ToList();
-            var cards = await Task.Run(() => BatteryInfo.Read(sensors));
+            bool batteryReadFailed = false;
+            var cards = await Task.Run(() =>
+            {
+                var read = BatteryInfo.Read(sensors, out bool failed);
+                batteryReadFailed = failed;
+                return read;
+            });
             EnergyCards.ItemsSource = cards;
             EnergyStatus.Text = EnergyNetPresentation.EnergyStatus(
-                cards.Count, DateTime.Now, System.Globalization.CultureInfo.CurrentCulture);
+                cards.Count, DateTime.Now, System.Globalization.CultureInfo.CurrentCulture,
+                batteryReadFailed);
             if (anunciar) AnnounceTerminal(EnergyStatus.Text);
         }
         catch (Exception ex) { AppLog.Warn("energia", "Falha ao atualizar os cartões de energia.", ex); EnergyStatus.Text = "Falhou: " + UserErrorText.From(ex); if (anunciar) AnnounceTerminal(EnergyStatus.Text); }
