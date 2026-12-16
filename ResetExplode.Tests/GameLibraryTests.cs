@@ -26,6 +26,12 @@ public sealed class GameLibraryTests
     [InlineData("123", "proton 9.0", true)]
     [InlineData("123", "Steam Linux Runtime 3.0", true)]
     [InlineData("123", "Hades II", false)]
+    [InlineData("123", "Protonaut", false)]
+    [InlineData("123", "Protons", false)]
+    [InlineData("123", "Proton", true)]
+    [InlineData("123", "Proton Experimental", true)]
+    [InlineData("123", "Steam Linux Runtime", true)]
+    [InlineData("123", "Steamworks Commons", false)]
     [InlineData(null, null, false)]
     [InlineData("123", null, false)]
     public void IsSteamTool_FiltraRuntimes(string? id, string? name, bool expected) =>

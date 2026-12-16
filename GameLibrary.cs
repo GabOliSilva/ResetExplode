@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Text.Json;
@@ -239,12 +239,22 @@ public static class GameLibrary
     internal static string? SteamLaunchUri(string? id) =>
         IsSteamAppId(id) ? $"steam://rungameid/{id}" : null;
 
-    /// <summary>Ferramentas/runtimes da Steam que não são jogos.</summary>
+    /// <summary>Ferramentas/runtimes da Steam que não são jogos.
+    /// Prefixo só conta com fronteira (fim ou caractere que não é
+    /// letra/dígito): os runtimes reais são "Proton 9.0", "Steam
+    /// Linux Runtime 3.0" etc., e jogo chamado "Protonaut" não pode
+    /// sumir da biblioteca por começar com "Proton".</summary>
     internal static bool IsSteamTool(string? id, string? name) =>
         id == "228980"
-        || (name?.StartsWith("Steamworks Common", StringComparison.OrdinalIgnoreCase) ?? false)
-        || (name?.StartsWith("Proton", StringComparison.OrdinalIgnoreCase) ?? false)
-        || (name?.StartsWith("Steam Linux Runtime", StringComparison.OrdinalIgnoreCase) ?? false);
+        || StartsWithWord(name, "Steamworks Common")
+        || StartsWithWord(name, "Proton")
+        || StartsWithWord(name, "Steam Linux Runtime");
+
+    private static bool StartsWithWord(string? name, string prefix) =>
+        name != null
+        && name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+        && (name.Length == prefix.Length
+            || !char.IsLetterOrDigit(name[prefix.Length]));
 
     /// <summary>URI de lançamento da Epic; sem namespace/catálogo/app não há URI.</summary>
     internal static string? EpicLaunchUri(string? ns, string? catalogItemId, string? app) =>

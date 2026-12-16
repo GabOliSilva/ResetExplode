@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 
 namespace ResetExplode;
 
@@ -233,12 +233,12 @@ internal static class DduGuide
     {
         string s = signer ?? "";
         var parts = new List<string>();
-        foreach (string field in s.Split(','))
+        foreach (string field in SplitDnFields(s))
         {
             string f = field.Trim();
             if (f.StartsWith("CN=", StringComparison.OrdinalIgnoreCase) ||
                 f.StartsWith("O=", StringComparison.OrdinalIgnoreCase))
-                parts.Add(f);
+                parts.Add(UnquoteDnValue(f));
         }
         string joined = string.Join(", ", parts);
         var clean = new System.Text.StringBuilder();
@@ -251,6 +251,49 @@ internal static class DduGuide
             if (clean.Length >= 120) break;
         }
         return clean.ToString().Trim();
+    }
+
+    /// <summary>Campos do DN separados por vírgula fora de aspas:
+    /// valor entre aspas pode conter vírgula (CN="Exemplo, Inc.") e
+    /// partir na vírgula crua mutilava o nome exibido justamente na
+    /// mensagem de recusa de assinatura. Barra escapa o próximo
+    /// caractere, como no formato X.500.</summary>
+    private static List<string> SplitDnFields(string s)
+    {
+        var fields = new List<string>();
+        var current = new System.Text.StringBuilder();
+        bool inQuotes = false;
+        for (int i = 0; i < s.Length; i++)
+        {
+            char c = s[i];
+            if (c == '\\' && i + 1 < s.Length)
+            {
+                current.Append(c).Append(s[++i]);
+                continue;
+            }
+            if (c == '"') inQuotes = !inQuotes;
+            if (c == ',' && !inQuotes)
+            {
+                fields.Add(current.ToString());
+                current.Clear();
+                continue;
+            }
+            current.Append(c);
+        }
+        fields.Add(current.ToString());
+        return fields;
+    }
+
+    /// <summary>Valor entre aspas exibido sem as aspas (aspas dobradas
+    /// internas viram uma); sem aspas, volta como veio.</summary>
+    private static string UnquoteDnValue(string field)
+    {
+        int eq = field.IndexOf('=', StringComparison.Ordinal);
+        if (eq < 0) return field;
+        string value = field[(eq + 1)..].Trim();
+        if (value.Length >= 2 && value[0] == '"' && value[^1] == '"')
+            value = value[1..^1].Replace("\"\"", "\"", StringComparison.Ordinal);
+        return field[..(eq + 1)] + value;
     }
 
     /// <summary>Resumo para o histórico: sem caminho nem dado pessoal.</summary>
