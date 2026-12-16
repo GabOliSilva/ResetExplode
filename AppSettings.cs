@@ -49,6 +49,29 @@ public sealed class AppSettings
 {
     public static string Folder { get; } =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ResetExplode");
+
+    /// <summary>O caminho existe e é junção/symlink (regra pura).</summary>
+    internal static bool IsLink(string path) =>
+        (Directory.Exists(path) || File.Exists(path))
+        && (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0;
+
+    /// <summary>A pasta de dados é um link: escrever nela gravaria fora dela.</summary>
+    internal static bool FolderIsLink() => IsLink(Folder);
+
+    /// <summary>
+    /// Cria a pasta de dados recusando link: se %AppData%\ResetExplode
+    /// for junção/symlink, configurações, histórico, diário, CSV da
+    /// sentinela, cache e DLL do Corsair iriam parar no alvo do link
+    /// (e a rotação da sentinela apagaria arquivos de lá). Falha
+    /// fechado com explicação, igual às outras guardas de link.
+    /// </summary>
+    internal static void EnsureFolder()
+    {
+        if (FolderIsLink())
+            throw new IOException(
+                "A pasta de dados do RESET EXPLODE é um link (junction/symlink); por segurança, nada foi gravado nela. Remova o link e abra o programa de novo.");
+        Directory.CreateDirectory(Folder);
+    }
     private static string FilePath => Path.Combine(Folder, "settings.json");
 
     /// <summary>Versão do formato do settings.json que esta versão grava.</summary>
@@ -333,7 +356,7 @@ public sealed class AppSettings
     public void Save()
     {
         if (SchemaVersion < CurrentSchemaVersion) SchemaVersion = CurrentSchemaVersion;
-        Directory.CreateDirectory(Folder);
+        EnsureFolder();
         string json = JsonSerializer.Serialize(this, JsonOptions.Indented);
         string temp = FilePath + ".tmp-" + Guid.NewGuid().ToString("N");
         try
