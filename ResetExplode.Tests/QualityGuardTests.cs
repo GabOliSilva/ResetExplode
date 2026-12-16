@@ -1303,4 +1303,26 @@ public sealed class QualityGuardTests
         Assert.Contains(
             "VerifyBackupManifest(BackupFolderOf(BackupFolder, path))", texto);
     }
+
+    [Fact]
+    public void CorteDeTextoLivre_SemPartirEmoji()
+    {
+        // Cortes por teto fixo partiam par de surrogates (emoji em
+        // caminho/título/id) e geravam Unicode inválido na tela, no
+        // log e no relatório. Todo corte de texto livre passa pelo
+        // TextCut.Prefix.
+        string raiz = GuardasContencaoTests.RaizPublica();
+        foreach (string arquivo in new[]
+                 {
+                     "AppLog.cs", "HeadlessReport.cs", "IntegPresentation.cs",
+                     "LauncherPresentation.cs", "ReportBuilder.cs",
+                 })
+        {
+            string texto = File.ReadAllText(Path.Combine(raiz, arquivo));
+            Assert.Contains("TextCut.Prefix(", texto);
+        }
+        string log = File.ReadAllText(Path.Combine(raiz, "AppLog.cs"));
+        Assert.DoesNotContain("text[..16384]", log);
+        Assert.DoesNotContain("rest[..120]", log);
+    }
 }

@@ -82,7 +82,7 @@ internal static class IntegPresentation
         int channelCount, int? firstLedId, double? firstLedX, string ledReadInfo,
         CultureInfo culture)
     {
-        string idShort = id.Length > 14 ? id[..14] + "…" : id;
+        string idShort = id.Length > 14 ? TextCut.Prefix(id, 14) + "…" : id;
         string first = ledCount > 0 && firstLedId is int ledId
             ? $"LED[0]=#{ledId} x={(firstLedX ?? 0).ToString("0.00", culture)}"
             : "sem LEDs lidos";

@@ -75,6 +75,6 @@ internal static class HeadlessReport
             .Select(c => c is '\n' or '\r' or '\t' ? ' ' : c)
             .ToArray();
         string clean = new string(chars);
-        return clean.Length <= 500 ? clean : clean[..500].TrimEnd();
+        return clean.Length <= 500 ? clean : TextCut.Prefix(clean, 500).TrimEnd();
     }
 }

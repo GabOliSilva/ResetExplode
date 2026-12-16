@@ -154,7 +154,7 @@ internal static class LauncherPresentation
         string target, IEnumerable<string>? helpers)
     {
         static string Line(string value) =>
-            value.Length <= 300 ? value : value[..297] + "...";
+            value.Length <= 300 ? value : TextCut.Prefix(value, 297) + "...";
         var list = (helpers ?? Enumerable.Empty<string>())
             .Where(h => !string.IsNullOrWhiteSpace(h)).ToList();
         string text =
