@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using LibreHardwareMonitor.Hardware;
 using Xunit;
 
@@ -105,6 +105,17 @@ public sealed class SensorRowTests : IDisposable
     [InlineData(SensorType.Load, -1f)]
     [InlineData(SensorType.Control, 150f)]
     [InlineData(SensorType.Fan, -100f)]
+    [InlineData(SensorType.Temperature, -5f)]
+    [InlineData(SensorType.Temperature, 0f)]
+    [InlineData(SensorType.Data, -1f)]
+    [InlineData(SensorType.SmallData, -1f)]
+    [InlineData(SensorType.Throughput, -1f)]
+    [InlineData(SensorType.Frequency, -60f)]
+    [InlineData(SensorType.Energy, -1f)]
+    [InlineData(SensorType.Clock, 1_000_000_000f)]
+    [InlineData(SensorType.Clock, -100f)]
+    [InlineData(SensorType.Power, 99_999f)]
+    [InlineData(SensorType.Fan, 999_999f)]
     public void Update_LeituraImplausivelViraSemLeitura(SensorType type, float value)
     {
         var row = new SensorRow { Type = type };
@@ -120,6 +131,11 @@ public sealed class SensorRowTests : IDisposable
     [InlineData(SensorType.Load, 100f)]
     [InlineData(SensorType.Fan, 0f)]
     [InlineData(SensorType.Clock, 4200f)]
+    [InlineData(SensorType.Clock, 100_000f)]
+    [InlineData(SensorType.Power, 2000f)]
+    [InlineData(SensorType.Fan, 30_000f)]
+    [InlineData(SensorType.Data, 0f)]
+    [InlineData(SensorType.Voltage, -12f)]
     public void Update_LeituraPlausivelPermanece(SensorType type, float value)
     {
         var row = new SensorRow { Type = type };
