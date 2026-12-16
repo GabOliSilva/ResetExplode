@@ -163,8 +163,10 @@ internal static class AppUpdateSwap
         foreach (string file in new[] { "settings.json", "history.json" })
         {
             string source = Path.Combine(AppSettings.Folder, file);
+            string destination = Path.Combine(dataBackup, file);
+            AppSettings.EnsureNotLinkFile(destination);
             if (File.Exists(source))
-                File.Copy(source, Path.Combine(dataBackup, file), overwrite: true);
+                File.Copy(source, destination, overwrite: true);
         }
 
         // Ajudante = cópia do executável atual (código conhecido), fora da
@@ -373,9 +375,10 @@ internal static class AppUpdateSwap
         foreach (string file in new[] { "settings.json", "history.json" })
         {
             string source = Path.Combine(dataBackup, file);
+            string destination = Path.Combine(AppSettings.Folder, file);
+            if (AppSettings.IsLink(destination)) continue;
             if (File.Exists(source))
-                File.Copy(source, Path.Combine(AppSettings.Folder, file),
-                    overwrite: true);
+                File.Copy(source, destination, overwrite: true);
         }
     }
 
