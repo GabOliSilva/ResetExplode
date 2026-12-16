@@ -63,31 +63,43 @@ internal static class SessionCsvImport
             }
             (SessionMarkerKind kind, string label) = SessionMarkerKinds.Decode(
                 parts[markerIndex].Trim().TrimStart('\''));
-            bool hasReading = parts.Skip(1).Take(markerIndex - 1).Any(p => p.Trim().Length > 0);
+            // Célula com lixo ("abc") não é leitura: amostra só entra
+            // se alguma célula parsear dentro da faixa plausível, e o
+            // marcador da mesma linha entra independentemente — antes
+            // a linha virava amostra vazia e o marcador sumia.
+            var sample = new SensorSample(at,
+                Cell(parts[1], 0, 130), Cell(parts[2], 0, 130),
+                Cell(parts[3], 0, 100), Cell(parts[4], 0, 100),
+                Cell(parts[5], 0, 2000), Cell(parts[6], 0, 2000),
+                v2 ? Cell(parts[7], 0, 10000) : null,
+                v2 ? Cell(parts[8], 0, 10000) : null,
+                v2 ? Cell(parts[9], 0, 30000) : null,
+                v2 ? Cell(parts[10], 0, 100) : null,
+                v2 ? Cell(parts[11], 0, 30000) : null,
+                v2 ? Cell(parts[12], 0, 30000) : null,
+                v2 ? Cell(parts[13], 0, 100) : null,
+                v2 ? Cell(parts[14], 0, 4096) : null);
+            bool hasReading = sample.CpuTemperature != null ||
+                sample.GpuTemperature != null || sample.CpuLoad != null ||
+                sample.GpuLoad != null || sample.CpuPower != null ||
+                sample.GpuPower != null || sample.CpuClockMhz != null ||
+                sample.GpuClockMhz != null || sample.GpuFanRpm != null ||
+                sample.GpuFanCommandPct != null || sample.BoardFan1Rpm != null ||
+                sample.BoardFan2Rpm != null || sample.RamLoadPct != null ||
+                sample.RamUsedGb != null;
+            bool added = false;
             if (hasReading && samples.Count < SensorSessionRecorder.MaxSamples)
             {
-                samples.Add(new SensorSample(at,
-                    Cell(parts[1], 0, 130), Cell(parts[2], 0, 130),
-                    Cell(parts[3], 0, 100), Cell(parts[4], 0, 100),
-                    Cell(parts[5], 0, 2000), Cell(parts[6], 0, 2000),
-                    v2 ? Cell(parts[7], 0, 10000) : null,
-                    v2 ? Cell(parts[8], 0, 10000) : null,
-                    v2 ? Cell(parts[9], 0, 30000) : null,
-                    v2 ? Cell(parts[10], 0, 100) : null,
-                    v2 ? Cell(parts[11], 0, 30000) : null,
-                    v2 ? Cell(parts[12], 0, 30000) : null,
-                    v2 ? Cell(parts[13], 0, 100) : null,
-                    v2 ? Cell(parts[14], 0, 4096) : null));
+                samples.Add(sample);
+                added = true;
             }
-            else if (parts[markerIndex].Trim().Length > 0 &&
-                     markers.Count < SensorSessionRecorder.MaxMarkers)
+            if (parts[markerIndex].Trim().Length > 0 &&
+                markers.Count < SensorSessionRecorder.MaxMarkers)
             {
                 markers.Add(new SessionMarker(at, label, kind));
+                added = true;
             }
-            else
-            {
-                ignored++;
-            }
+            if (!added) ignored++;
         }
         if (samples.Count == 0) return null;
         return new ImportedSession(
