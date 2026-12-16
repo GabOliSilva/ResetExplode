@@ -311,4 +311,16 @@ public sealed class ReportBuilderTests
         });
         Assert.Contains("data:image/png;base64,aGVsbG8=", comLogo);
     }
+
+    [Fact]
+    public void HasSensitiveValue_TextoGiganteNaoTravaEFalhaFechado()
+    {
+        // "a-a-a-..." tem fronteira de palavra a cada letra e a classe
+        // do e-mail inclui o hífen: sem timeout, cada início varria o
+        // resto do texto (quadrático) e travava a abertura/importação.
+        string gigante = string.Concat(Enumerable.Repeat("a-", 100_000));
+        Assert.True(ReportBuilder.HasSensitiveValue(gigante));
+        Assert.True(ReportBuilder.HasSensitiveValue("contato: pessoa@exemplo.com"));
+        Assert.False(ReportBuilder.HasSensitiveValue("temperatura da cpu"));
+    }
 }

@@ -44,20 +44,31 @@ public static class ReportBuilder
         // número de peça só numérico) e e-mail.
         @"|\b(?=[0-9A-Fa-f]*[A-Fa-f])(?=[0-9A-Fa-f]*\d)[0-9A-Fa-f]{12}\b" +
         @"|\b[\w.+-]+@[\w-]+\.[\w.-]+\b",
-        RegexOptions.Compiled);
+        RegexOptions.Compiled, TimeSpan.FromMilliseconds(100));
 
     // Valor rotulado (Serial: ..., hostname=..., usuário: ...) identifica
     // mesmo sem formato próprio; IP público rotulado idem. Versão de
     // driver (32.0.15.6094) sem rótulo continua comum.
     private static readonly Regex LabeledSensitiveValue = new(
         @"\b(?:n[ºo°.]?\s*de\s*s[ée]rie|s[ée]rie|serial(?:\s*number)?|hostname|nome\s+do\s+computador|usu[áa]rio|user(?:name)?|ip(?:\s+(?:local|p[úu]blico|externo))?)\s*[:=]\s*\S+",
-        RegexOptions.Compiled | RegexOptions.IgnoreCase);
+        RegexOptions.Compiled | RegexOptions.IgnoreCase,
+        TimeSpan.FromMilliseconds(100));
 
-    internal static bool HasSensitiveValue(string? value) =>
-        !string.IsNullOrEmpty(value)
-        && (SensitiveValue.IsMatch(value)
-            || LabeledSensitiveValue.IsMatch(value)
-            || HistoryStore.ContainsLocalPath(value));
+    internal static bool HasSensitiveValue(string? value)
+    {
+        if (string.IsNullOrEmpty(value)) return false;
+        try
+        {
+            return SensitiveValue.IsMatch(value)
+                || LabeledSensitiveValue.IsMatch(value)
+                || HistoryStore.ContainsLocalPath(value);
+        }
+        // Texto externo gigante (chave de métrica/nota de arquivo
+        // importado ou plantado) fazia a regex retroceder por tempo
+        // efetivamente infinito e travava abertura/importação. Timeout
+        // = sensível: falha fechado, como o AppLog já fazia.
+        catch (RegexMatchTimeoutException) { return true; }
+    }
 
     private static readonly string[] SensitiveTitles =
         { "série", "serial", "uuid", "guid", "mac", "endereço físico", "ip local", "hostname", "nome do computador", "gateway" };
