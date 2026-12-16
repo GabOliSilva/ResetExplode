@@ -47,6 +47,9 @@ public sealed class UiTagParsingTests
     [InlineData("RTX 4070", "", false)]
     [InlineData(null, "RTX 4070", false)]
     [InlineData("Radeon RX 7800", "RTX 4070", false)]
+    [InlineData("RX 570", "AMD Radeon RX 5700 XT", false)] // modelo vizinho não casa
+    [InlineData("AMD Radeon RX 570", "Radeon RX 570 Series", true)] // WMI × DXGI
+    [InlineData("RTX 407", "NVIDIA GeForce RTX 4070", false)]
     public void AdapterNameMatches_NosDoisSentidos(string? adapter, string? driver, bool expected) =>
         Assert.Equal(expected, UiTagParsing.AdapterNameMatches(adapter, driver));
 }
