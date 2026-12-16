@@ -100,7 +100,7 @@ internal static class DashSummaryPresentation
         if (stuckComPorts is int stuck)
             list.Add(Item(stuck == 0, "Portas COM livres",
                           "Nenhum número COM preso.",
-                          $"{stuck} números presos por dispositivos antigos."));
+                          $"{PluralText.Count(stuck, "número preso", "números presos")} por dispositivos antigos."));
         return list;
     }
 
