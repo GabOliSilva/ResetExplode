@@ -1539,10 +1539,21 @@ public partial class MainWindow : Window
         ScanUsb();
     }
 
-    private void BtnComDb_Click(object sender, RoutedEventArgs e)
+    private async void BtnComDb_Click(object sender, RoutedEventArgs e)
     {
         if (!RequireAdmin(AdminAction.FreeComNumbers)) return;
-        var (reserved, inUse) = UsbCleaner.ComStatus();
+        (List<int> reserved, List<int> inUse) status;
+        try { status = await Task.Run(UsbCleaner.ComStatus); }
+        catch (Exception ex)
+        {
+            AppLog.Warn("usb", "Falha ao ler o estado das portas COM.", ex);
+            if (_closed) return;
+            UsbResult.Text = $"Falhou: {UserErrorText.From(ex)}";
+            AnnounceTerminal(UsbResult.Text);
+            return;
+        }
+        if (_closed) return;
+        var (reserved, inUse) = status;
         var freed = UsbPresentation.FreedNumbers(reserved, inUse);
         if (freed.Count == 0) { UsbResult.Text = "Nenhum número COM preso: todos os reservados estão em uso."; AnnounceTerminal(UsbResult.Text); return; }
         var r = MessageBox.Show(this, UsbPresentation.FreeComConfirm(freed, inUse),
