@@ -1,7 +1,7 @@
 ﻿# Recomeço — fundação profissional
 
-> **Estado atual (2026-12-16):** entregas até o PR #617 integradas com CI
-> verde (build-test + smoke-publish), versão 0.17.39; sem release
+> **Estado atual (2026-12-16):** entregas até o PR #621 integradas com CI
+> verde (build-test + smoke-publish), versão 0.17.40; sem release
 > publicada (decisão de Gabriel: ele decide a primeira publicação
 > manual; drivers embutidos mantidos por ora com manifesto/hashes/
 > SBOM/avisos e declaração honesta de risco, .NET 8 mantido até depois
@@ -186,9 +186,15 @@
 > não traz arquivo de pasta atrás de link e o preflight recusa antes
 > do download. Candidato seguinte: arquivos de dados como link
 > (log/diário/CSV/DLL Corsair gravando no alvo).
-> Pendências de Gabriel (não bloqueiam): revalidar a v0.17.39 no PC
+> PRs #618-#620: EnsureNotLinkFile recusa arquivo de dados link —
+> settings/history/cache/log, diário da sessão (degrada para memória
+> com aviso) e CSV da sentinela, DLL Corsair e backup/reversão da
+> atualização. Varredura de links (pasta, subpasta, arquivo) fechada
+> nos caminhos mapeados; restam defeitos novos e a próxima etapa da
+> base de qualidade/produto para a versão top.
+> Pendências de Gabriel (não bloqueiam): revalidar a v0.17.40 no PC
 > em lote com o script completo baixar-e-abrir-reset-explode.ps1
-> (conferir v0.17.39 na lateral, leituras normais, página USB/COM e
+> (conferir v0.17.40 na lateral, leituras normais, página USB/COM e
 > Maker sem travar, digitar argumentos extras e fechar/reabrir
 > conferindo o texto salvo, ativar/devolver iluminação sem travar a
 > janela se usar; atualização automática dormente; sem carga pesada
