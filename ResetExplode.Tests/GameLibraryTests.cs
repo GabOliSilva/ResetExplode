@@ -112,6 +112,33 @@ public sealed class GameLibraryTests
     }
 
     [Fact]
+    public void TakeCapped_TetoBordasESemEnumerarAlem()
+    {
+        var exact = GameLibrary.TakeCapped(new[] { "a", "b" }, 2, out bool t1);
+        Assert.Equal(new[] { "a", "b" }, exact);
+        Assert.False(t1);
+        var over = GameLibrary.TakeCapped(new[] { "a", "b", "c" }, 2, out bool t2);
+        Assert.Equal(new[] { "a", "b" }, over);
+        Assert.True(t2);
+        Assert.Empty(GameLibrary.TakeCapped(new[] { "a" }, 0, out bool t3));
+        Assert.True(t3);
+        Assert.Empty(GameLibrary.TakeCapped(new[] { "a" }, -1, out bool t4));
+        Assert.True(t4);
+        Assert.Empty(GameLibrary.TakeCapped(Array.Empty<string>(), 5, out bool t5));
+        Assert.False(t5);
+        // Para de enumerar ao detectar o excedente: o item seguinte ao
+        // excedente nunca é pedido à fonte.
+        static IEnumerable<string> ExplodeAfter()
+        {
+            yield return "a"; yield return "b"; yield return "c";
+            throw new InvalidOperationException("enumerou além do teto");
+        }
+        Assert.Equal(new[] { "a", "b" },
+            GameLibrary.TakeCapped(ExplodeAfter(), 2, out bool t6));
+        Assert.True(t6);
+    }
+
+    [Fact]
     public async Task SteamShutdown_CanceladoAntes_NaoPedeFechamento()
     {
         using var cts = new CancellationTokenSource();
