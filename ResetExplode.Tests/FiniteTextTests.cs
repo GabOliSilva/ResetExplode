@@ -77,7 +77,7 @@ public sealed class FiniteTextTests
             new HashSet<string> { "fps", "frametime", "low1" }, null, Inv);
         Assert.Equal("—", view.FpsText);
         Assert.Equal("— ms", view.FrameTimeText);
-        Assert.Equal("1% low —", view.LowText);
+        Assert.Equal("1% low (10 s) —", view.LowText);
 
         Assert.Equal("Simulando · 0 %", SimView.RunningText(double.NaN, Inv));
         Assert.Equal("", SimView.FpsText(double.PositiveInfinity, Inv));

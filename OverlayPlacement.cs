@@ -51,7 +51,7 @@ internal static class OverlayPlacement
         {
             fpsText = FiniteText.Positive(f.Fps, "0", culture);
             frameTimeText = $"{FiniteText.Positive(f.FrameTimeMs, "0.0", culture)} ms";
-            lowText = $"1% low {FiniteText.Positive(f.Low1Fps, "0", culture)}";
+            lowText = $"1% low (10 s) {FiniteText.Positive(f.Low1Fps, "0", culture)}";
         }
         else
         {

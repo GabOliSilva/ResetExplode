@@ -43,7 +43,7 @@ public sealed class OverlayPlacementTests
         Assert.Equal(12, v.FrameTimeMarginLeft);
         Assert.Equal("120", v.FpsText);
         Assert.Equal("8.3 ms", v.FrameTimeText);
-        Assert.Equal("1% low 90", v.LowText);
+        Assert.Equal("1% low (10 s) 90", v.LowText);
         Assert.Equal("jogo.exe  ·  14:05", v.Footer);
         Assert.True(v.FooterVisible && v.RowsVisible);
     }
@@ -74,6 +74,6 @@ public sealed class OverlayPlacementTests
             new HashSet<string> { "fps", "frametime", "low1" }, null, Inv);
         Assert.Equal("—", v.FpsText);
         Assert.Equal("— ms", v.FrameTimeText);
-        Assert.Equal("1% low —", v.LowText);
+        Assert.Equal("1% low (10 s) —", v.LowText);
     }
 }
