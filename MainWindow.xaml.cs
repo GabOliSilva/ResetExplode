@@ -81,6 +81,7 @@ public partial class MainWindow : Window
     private readonly List<Tweak> _tweaks = WindowsTweaks.All(); // só as definições; o estado é lido ao abrir a página
     private bool _optInit;
     private bool _optLoading;
+    private int _optAppsGen;
 
     // Stress de GPU (estilo FurMark)
     private readonly GpuBurn _burn = new();
@@ -430,7 +431,7 @@ public partial class MainWindow : Window
                 case PageOpenAction.Launcher: InitLauncher(); break;
                 case PageOpenAction.Driver: InitDriver(); break;
                 case PageOpenAction.Startup: ScanStartup(); break;
-                case PageOpenAction.Apps: InitApps(); break;
+                case PageOpenAction.Apps: _ = InitApps(); break;
                 case PageOpenAction.UsbScan: ScanUsb(); break;
                 case PageOpenAction.MakerDrivers: InitMakerDrivers(); break;
                 case PageOpenAction.Optimize: _ = InitOptimizeAsync(); break;
@@ -1223,8 +1224,8 @@ public partial class MainWindow : Window
     /// <summary>Carrega a página RESET OTIMIZA quando ela é aberta (os ajustes do Windows só na primeira vez).</summary>
     private async Task InitOptimizeAsync()
     {
-        // Chamado com _ = : RefreshApps fora de try perdia a falha.
-        try { RefreshApps(); }
+        // Chamado com _ = : falha na leitura não pode sumir.
+        try { await RefreshAppsAsync(); }
         catch (Exception ex) { AppLog.Warn("otimizacao", "Falha ao listar aplicativos instalados.", ex); }
         try { UpdateRamStatus(); }
         catch (Exception ex) { AppLog.Warn("otimizacao", "Falha ao atualizar o estado da RAM.", ex); }
@@ -1263,16 +1264,33 @@ public partial class MainWindow : Window
         OptRamBar.ScaleX = ram.Fraction;
     }
 
-    private void RefreshApps()
+    /// <summary>Enumeração de processos (módulo/janela/memória de cada
+    /// um) fora da UI: abrir a página ou atualizar não prende a janela.
+    /// Geração descarta leitura velha se outra começou no meio.</summary>
+    private async Task RefreshAppsAsync()
     {
-        _apps = Optimizer.ListApps();
+        int gen = ++_optAppsGen;
+        var apps = await Task.Run(Optimizer.ListApps);
+        if (gen != _optAppsGen) return;
+        _apps = apps;
         OptApps.ItemsSource = _apps;
     }
 
-    private void BtnRefreshApps_Click(object sender, RoutedEventArgs e)
+    private async void BtnRefreshApps_Click(object sender, RoutedEventArgs e)
     {
-        RefreshApps();
-        AnnounceTerminal($"Lista de programas atualizada: {_apps.Count} programa(s).");
+        var button = sender as System.Windows.Controls.Button;
+        if (button != null) DisableKeepingFocus(button);
+        try
+        {
+            await RefreshAppsAsync();
+            AnnounceTerminal($"Lista de programas atualizada: {_apps.Count} programa(s).");
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("otimizacao", "Falha ao listar programas abertos.", ex);
+            AnnounceTerminal("Não foi possível atualizar a lista de programas.");
+        }
+        finally { if (button != null) EnableRestoringFocus(button); }
     }
 
     private async void BtnOptimize_Click(object sender, RoutedEventArgs e)
@@ -1328,7 +1346,7 @@ public partial class MainWindow : Window
                 ["naoFecharam"] = closeResult.NotClosed.Count,
                 ["memoriaLiberadaMb"] = Math.Round(mem.FreedBytes / 1048576.0),
             });
-        RefreshApps();
+        await RefreshAppsAsync();
         UpdateRamStatus();
     }
 

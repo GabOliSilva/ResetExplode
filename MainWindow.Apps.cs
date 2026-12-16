@@ -7,26 +7,54 @@ namespace ResetExplode;
 public partial class MainWindow
 {
     private List<InstallableApp>? _installApps;
-    private bool _appsBusy, _appsStop;
+    private bool _appsBusy, _appsStop, _appsScanning;
     private CancellationTokenSource? _appsCts;
 
-    private void InitApps()
+    private async Task InitApps()
     {
-        if (_appsBusy) return;
-        if (_installApps == null)
+        if (_appsBusy || _appsScanning) return;
+        bool first = _installApps == null;
+        if (first)
         {
             _installApps = AppInstaller.Catalog();
             AppsList.ItemsSource = _installApps;
-            AppInstaller.RefreshInstalled(_installApps);
-            foreach (var a in _installApps) a.Selected = AppsSelectionRules.PreSelected(a.PreSelect, a.Installed);
         }
-        else AppInstaller.RefreshInstalled(_installApps);
-
+        var apps = _installApps!;
         bool winget = AppInstaller.WingetAvailable;
         BtnAppsStore.Visibility = winget ? Visibility.Collapsed : Visibility.Visible;
-        SetEnabledKeepingFocus(BtnAppsInstall, winget);
-        int installed = _installApps.Count(a => a.Installed);
-        AppsStatus.Text = AppsSelectionRules.InitialStatus(winget, installed, _installApps.Count);
+        // Varredura do Uninstall (3 fontes do registro) fora da UI:
+        // abrir a página não pode prender a janela. Instalar espera a
+        // leitura para não oferecer o que já está instalado.
+        _appsScanning = true;
+        SetEnabledKeepingFocus(BtnAppsInstall, false);
+        AppsStatus.Text = "Verificando aplicativos instalados…";
+        try
+        {
+            await RefreshAppsInstalledAsync();
+            if (first)
+                foreach (var a in apps) a.Selected = AppsSelectionRules.PreSelected(a.PreSelect, a.Installed);
+            int installed = apps.Count(a => a.Installed);
+            AppsStatus.Text = AppsSelectionRules.InitialStatus(winget, installed, apps.Count);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("apps", "Falha ao verificar aplicativos instalados.", ex);
+            AppsStatus.Text = "Não foi possível verificar os aplicativos instalados.";
+        }
+        finally
+        {
+            _appsScanning = false;
+            if (!_appsBusy) SetEnabledKeepingFocus(BtnAppsInstall, winget);
+        }
+    }
+
+    /// <summary>Registro fora da UI; aplicar nas linhas (INPC) na UI.</summary>
+    private async Task RefreshAppsInstalledAsync()
+    {
+        if (_installApps == null) return;
+        var apps = _installApps;
+        var names = await Task.Run(AppInstaller.InstalledNames);
+        AppInstaller.ApplyInstalled(apps, names);
     }
 
     private void BtnAppsAll_Click(object sender, RoutedEventArgs e)
@@ -97,7 +125,7 @@ public partial class MainWindow
 
         string summary = AppsSelectionRules.Summary(ok, sel.Count, failed, _appsStop);
         AnnounceTerminal(summary);
-        AppInstaller.RefreshInstalled(_installApps);
+        await RefreshAppsInstalledAsync();
         AppsStatus.Text = summary;
         }
         finally
