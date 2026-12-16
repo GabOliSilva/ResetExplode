@@ -73,7 +73,7 @@ public sealed class OcStabilityRulesTests
     [Fact]
     public void HardwareFailure_TextoENulo()
     {
-        Assert.Equal("o Windows registrou 2 erros WHEA e 1 reinícios do driver de vídeo",
+        Assert.Equal("o Windows registrou 2 erros WHEA e 1 reinício do driver de vídeo",
                      OcStabilityRules.HardwareFailure(new HardwareErrors(2, 1, null, null)));
         Assert.Null(OcStabilityRules.HardwareFailure(new HardwareErrors(0, 0, null, null)));
     }

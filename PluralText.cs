@@ -15,6 +15,18 @@ internal static class PluralText
         return n == 1 ? $"1 {singular}" : $"{n} {plural}";
     }
 
+    /// <summary>Mesma regra para contagem longa (erros de memória).</summary>
+    internal static string Count(long count, string singular, string plural)
+    {
+        long n = Math.Max(0, count);
+        return n == 1 ? $"1 {singular}" : $"{n} {plural}";
+    }
+
+    /// <summary>Palavra para contagem com teto exibido ("1000+"):
+    /// capada é sempre plural; sem teto, 1 pede singular.</summary>
+    internal static string WordCapped(int count, bool capped, string singular, string plural) =>
+        !capped && count == 1 ? singular : plural;
+
     /// <summary>Só a palavra certa para a contagem, sem o número.</summary>
     internal static string Word(int count, string singular, string plural) =>
         count == 1 ? singular : plural;
