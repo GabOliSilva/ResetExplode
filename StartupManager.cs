@@ -43,6 +43,34 @@ public static class StartupManager
     private const string ApprovedPath = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\";
     public static string BackupFolder => Path.Combine(AppSettings.Folder, "Startup");
 
+    /// <summary>Teto de itens examinados por fonte (o normal é dezenas).</summary>
+    internal const int MaxStartupScan = 1_000;
+
+    /// <summary>Primeiros <paramref name="max"/> itens da fonte, parando
+    /// de enumerar ao detectar o excedente. Teto zero/negativo não
+    /// examina nada.</summary>
+    internal static List<string> TakeCapped(
+        IEnumerable<string> source, int max, out bool truncated)
+    {
+        truncated = false;
+        var list = new List<string>();
+        foreach (string item in source)
+        {
+            if (list.Count >= max) { truncated = true; break; }
+            list.Add(item);
+        }
+        return list;
+    }
+
+    private static List<string> SourceCapped(IEnumerable<string> source, string fonte)
+    {
+        var list = TakeCapped(source, MaxStartupScan, out bool truncated);
+        if (truncated)
+            AppLog.WarnOnce("inicializacao",
+                $"Fonte de inicialização ({fonte}) com itens demais: só os primeiros {MaxStartupScan} foram examinados.");
+        return list;
+    }
+
     public static List<StartupEntry> List()
     {
         var list = new List<StartupEntry>();
@@ -61,7 +89,7 @@ public static class StartupManager
             using var baseKey = RegistryKey.OpenBaseKey(hive, view);
             using var key = baseKey.OpenSubKey(RunPath);
             if (key == null) return;
-            foreach (var name in key.GetValueNames())
+            foreach (var name in SourceCapped(key.GetValueNames(), source))
             {
                 if (string.IsNullOrEmpty(name)) continue;
                 string cmd = key.GetValue(name)?.ToString() ?? "";
@@ -82,7 +110,7 @@ public static class StartupManager
         try
         {
             if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder)) return;
-            foreach (var file in Directory.GetFiles(folder))
+            foreach (var file in SourceCapped(Directory.EnumerateFiles(folder), source))
             {
                 string fn = Path.GetFileName(file);
                 if (fn.Equals("desktop.ini", StringComparison.OrdinalIgnoreCase)) continue;
