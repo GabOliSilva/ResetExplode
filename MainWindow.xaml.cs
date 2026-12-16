@@ -1346,7 +1346,7 @@ public partial class MainWindow : Window
                 ["naoFecharam"] = closeResult.NotClosed.Count,
                 ["memoriaLiberadaMb"] = Math.Round(mem.FreedBytes / 1048576.0),
             });
-        RefreshApps();
+        await RefreshAppsAsync();
         UpdateRamStatus();
     }
 
