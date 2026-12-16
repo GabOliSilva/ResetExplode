@@ -1,4 +1,4 @@
-﻿using Xunit;
+using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -260,6 +260,59 @@ public sealed class MakerDriversTests
             Assert.True(MakerDrivers.RestoreCandidates(dir, 1).Count <= 1);
         }
         finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
+    }
+
+    [Fact]
+    public void ManifestoBackup_ConfereAdulteradoNaoRestaura()
+    {
+        string root = Path.Combine(Path.GetTempPath(), "re-test-" + Guid.NewGuid().ToString("N"));
+        string backup = Path.Combine(root, "20261216-120000-ch341ser-3.5");
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(backup, "amd64"));
+            File.WriteAllText(Path.Combine(backup, "ch341ser.inf"), "[Version]");
+            File.WriteAllBytes(Path.Combine(backup, "amd64", "ch341ser.sys"), new byte[] { 1, 2, 3 });
+            // Sem manifesto: backup antigo, estado null e candidato aceito.
+            Assert.Null(MakerDrivers.VerifyBackupManifest(backup));
+            Assert.Single(MakerDrivers.RestoreCandidates(root, 10));
+            MakerDrivers.WriteBackupManifest(backup);
+            Assert.True(MakerDrivers.VerifyBackupManifest(backup));
+            Assert.Single(MakerDrivers.RestoreCandidates(root, 10));
+            // Arquivo companheiro adulterado: manifesto não confere e
+            // o backup sai dos restauráveis.
+            File.WriteAllBytes(Path.Combine(backup, "amd64", "ch341ser.sys"), new byte[] { 9, 9, 9 });
+            Assert.False(MakerDrivers.VerifyBackupManifest(backup));
+            Assert.Empty(MakerDrivers.RestoreCandidates(root, 10));
+            // Arquivo sobrando também não confere.
+            File.WriteAllBytes(Path.Combine(backup, "amd64", "ch341ser.sys"), new byte[] { 1, 2, 3 });
+            File.WriteAllText(Path.Combine(backup, "extra.sys"), "x");
+            Assert.False(MakerDrivers.VerifyBackupManifest(backup));
+            File.Delete(Path.Combine(backup, "extra.sys"));
+            // Arquivo faltando também não confere.
+            File.Delete(Path.Combine(backup, "amd64", "ch341ser.sys"));
+            Assert.False(MakerDrivers.VerifyBackupManifest(backup));
+        }
+        finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("sem-hash  ch341ser.inf")]
+    [InlineData("zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz  ch341ser.inf")]
+    public void ParseManifesto_Invalido(string? text) =>
+        Assert.Null(MakerDrivers.ParseBackupManifest(text));
+
+    [Fact]
+    public void ParseManifesto_EscapeEDuplicadoRecusados()
+    {
+        string hash = new string('a', 64);
+        Assert.Null(MakerDrivers.ParseBackupManifest($"{hash}  ../fora.inf\n"));
+        Assert.Null(MakerDrivers.ParseBackupManifest($"{hash}  /abs.inf\n"));
+        Assert.Null(MakerDrivers.ParseBackupManifest(
+            $"{hash}  ch341ser.inf\n{hash}  CH341SER.INF\n"));
+        Assert.NotNull(MakerDrivers.ParseBackupManifest(
+            $"{hash}  amd64/ch341ser.sys\n"));
     }
 
     [Fact]
