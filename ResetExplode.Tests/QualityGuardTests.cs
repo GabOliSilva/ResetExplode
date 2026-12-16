@@ -1361,4 +1361,19 @@ public sealed class QualityGuardTests
             Assert.DoesNotContain("+0.0;-0.0;0.0", texto);
         }
     }
+
+    [Fact]
+    public void WatchdogDoStress_ArmadoAntesDasCargas()
+    {
+        // Watchdog armado depois das cargas: falha na partida deixava
+        // CPU/GPU sob carga sem quem sinalizasse a parada se o tick
+        // travasse. A ordem no fonte é a garantia.
+        string texto = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.xaml.cs"));
+        int arm = texto.IndexOf("_stressWatchdog.Arm(", StringComparison.Ordinal);
+        int cpu = texto.IndexOf("_stress.Start(", StringComparison.Ordinal);
+        int gpu = texto.IndexOf("_burn.Start(", StringComparison.Ordinal);
+        Assert.True(arm >= 0 && cpu > arm && gpu > arm,
+            "watchdog precisa armar antes de _stress.Start/_burn.Start");
+    }
 }

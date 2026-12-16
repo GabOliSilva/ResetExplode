@@ -2322,9 +2322,15 @@ public partial class MainWindow : Window
         _tempHistory.Clear();
         _gpuTempHistory.Clear();
 
+        // Watchdog armado ANTES de qualquer carga: se a partida falhar no
+        // meio, a carga que já subiu não fica sem quem sinalize a parada
+        // quando o tick travar.
+        _stressWatchdog.Arm(() => { _stress.SignalStop(); _burn.SignalStop(); });
+        string gpuDesc = "não";
+        try
+        {
         if (cpu || ram) _stress.Start(cpu, ram, fraction);
 
-        string gpuDesc = "não";
         if (gpu)
         {
             string res = CheckedTag(GpuResPanel) ?? "1920x1080";
@@ -2340,13 +2346,22 @@ public partial class MainWindow : Window
             });
             _gpuBurnOn = true;
             gpuDesc = StressPresentation.GpuDescription(full, res, msaa,
-                GpuIntensityPanel.Children.OfType<RadioButton>().First(r => r.IsChecked == true).Content?.ToString(),
+                GpuIntensityPanel.Children.OfType<RadioButton>().FirstOrDefault(r => r.IsChecked == true)?.Content?.ToString(),
                 _gpuTempLimit, CultureInfo.CurrentCulture);
         }
 
-        // Watchdog fora da janela: se o tick travar, a carga para
-        // mesmo sem supervisão térmica rodando.
-        _stressWatchdog.Arm(() => { _stress.SignalStop(); _burn.SignalStop(); });
+        }
+        catch (Exception ex)
+        {
+            _stress.SignalStop();
+            _burn.SignalStop();
+            _gpuBurnOn = false;
+            _stressWatchdog.Disarm();
+            AppLog.Warn("stress", "Não foi possível iniciar o teste de stress.", ex);
+            StressHint.Text = "Não foi possível iniciar o teste. Veja o registro.";
+            AnnounceImmediate(StressHint.Text);
+            return;
+        }
         SetStressControls(running: true);
         SetStatus("Rodando", alert: false);
         UpdateStressHardware();
