@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Text.Json;
@@ -44,6 +44,15 @@ public static class GameLibrary
             if (list.Count >= max) { truncated = true; break; }
             list.Add(item);
         }
+        return list;
+    }
+
+    private static List<string> RegistrySubKeysCapped(Microsoft.Win32.RegistryKey root, string store)
+    {
+        var list = AppInstaller.SubKeyNamesCapped(root, MaxManifestScan, out bool truncated);
+        if (truncated)
+            AppLog.WarnOnce("jogos",
+                $"Biblioteca {store} com entradas demais no registro: só as primeiras {MaxManifestScan} foram examinadas.");
         return list;
     }
 
@@ -145,7 +154,7 @@ public static class GameLibrary
     {
         using var root = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\WOW6432Node\GOG.com\Games");
         if (root == null) yield break;
-        foreach (var sub in ManifestsCapped(root.GetSubKeyNames(), "registro"))
+        foreach (var sub in RegistrySubKeysCapped(root, "registro"))
         {
             LibGame? g = null;
             try
@@ -176,7 +185,7 @@ public static class GameLibrary
     {
         using var root = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\WOW6432Node\Ubisoft\Launcher\Installs");
         if (root == null) yield break;
-        foreach (var sub in ManifestsCapped(root.GetSubKeyNames(), "registro"))
+        foreach (var sub in RegistrySubKeysCapped(root, "registro"))
         {
             LibGame? g = null;
             try
