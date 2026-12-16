@@ -4,9 +4,13 @@ using System.Text;
 
 namespace ResetExplode;
 
-/// <summary>Resultado de processo externo com saída limitada.</summary>
+/// <summary>Resultado de processo externo com saída limitada.
+/// <paramref name="KillConfirmed"/> falso só quando timeout/cancelamento
+/// pediu a morte da árvore e ela não foi confirmada no teto: quem chama
+/// não pode afirmar "encerrado/parado" sem essa prova.</summary>
 internal sealed record ExternalProcessResult(
-    int ExitCode, string Output, string Error, bool TimedOut, bool Truncated);
+    int ExitCode, string Output, string Error, bool TimedOut, bool Truncated,
+    bool KillConfirmed = true);
 
 /// <summary>
 /// Runner único para processos externos com saída redirecionada: drena
@@ -83,6 +87,7 @@ internal static class ExternalProcess
             timeoutCts.CancelAfter(timeout);
 
         bool timedOut = false;
+        bool killConfirmed = true;
         try
         {
             await process.WaitForExitAsync(timeoutCts.Token);
@@ -102,13 +107,17 @@ internal static class ExternalProcess
             {
                 Task exited = process.WaitForExitAsync(CancellationToken.None);
                 if (await Task.WhenAny(exited, Task.Delay(TimeSpan.FromSeconds(5), CancellationToken.None)) != exited)
+                {
+                    killConfirmed = false;
                     AppLog.Warn("processo",
                         $"{fileName} não encerrou em 5 s após o kill; seguindo sem aguardar.");
+                }
                 else
                     await exited;
             }
             catch (Exception ex)
             {
+                killConfirmed = false;
                 AppLog.Warn("processo", $"Falha ao aguardar {fileName} encerrar.", ex);
             }
             await DrainWithCapAsync(drainOut, drainErr, fileName);
@@ -127,8 +136,15 @@ internal static class ExternalProcess
         }
         return new ExternalProcessResult(
             exitCode, output.Text, error.Text, timedOut,
-            output.Truncated || error.Truncated);
+            output.Truncated || error.Truncated, killConfirmed);
     }
+
+    /// <summary>Texto de timeout honesto: só afirma encerramento
+    /// com a morte da árvore confirmada.</summary>
+    internal static string TimeoutText(string name, bool killConfirmed) =>
+        killConfirmed
+            ? $"{name} demorou demais e foi encerrado."
+            : $"{name} demorou demais; pedi o encerramento, mas ele não foi confirmado e o processo pode ainda estar aberto.";
 
     /// <summary>Teto do dreno: neto que herdou o pipe e não fecha
     /// travaria timeout/cancelamento para sempre no WhenAll.</summary>
