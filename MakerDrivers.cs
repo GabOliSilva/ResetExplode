@@ -340,10 +340,11 @@ public static class MakerDrivers
         {
             AppLog.WarnOnce("maker", "Falha ao listar backups de drivers seriais.", ex);
         }
-        // Manifesto presente precisa conferir inteiro (conjunto de
-        // arquivos e hashes): backup corrompido/adulterado não entra
-        // na restauração elevada. Backup antigo sem manifesto segue
-        // restaurável (é a única cópia), registrado no log.
+        // Manifesto obrigatório e conferindo inteiro (conjunto de
+        // arquivos e hashes): pasta de backup é gravável pelo usuário,
+        // e nome/estrutura sozinhos deixavam .inf plantado entrar na
+        // restauração elevada. Backup antigo sem manifesto não restaura
+        // pelo programa (driver embutido cobre o chip); fica no log.
         var manifestByFolder = new Dictionary<string, bool?>(
             StringComparer.OrdinalIgnoreCase);
         list.RemoveAll(path =>
@@ -355,14 +356,86 @@ public static class MakerDrivers
                 manifestByFolder[folder] = state;
                 if (state == null)
                     AppLog.WarnOnce("maker",
-                        "Backup de driver serial sem manifesto de integridade (anterior a esta versão); restauração aceita pelo nome/estrutura.");
+                        "Backup de driver serial sem manifesto de integridade; restauração pelo programa recusada.");
                 else if (state == false)
                     AppLog.Warn("maker",
                         "Backup de driver serial com manifesto que não confere; ele não será restaurado.");
             }
-            return state == false;
+            return state != true;
+        });
+        // Manifesto plantado confere consigo mesmo: a cerca de verdade
+        // é o .cat ao lado do .inf assinado pelo fabricante do chip
+        // (ou Microsoft WHQL), conferido pelo Windows.
+        list.RemoveAll(path =>
+        {
+            if (CatVerified(path)) return false;
+            AppLog.Warn("maker",
+                "Backup de driver serial sem .cat assinado pelo fabricante do chip; ele não será restaurado.");
+            return true;
         });
         return list.OrderBy(p => p, StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    /// <summary>Chip dono de um .inf conhecido (null fora da lista).</summary>
+    internal static SerialChip? ChipForInf(string? fileName) =>
+        string.IsNullOrEmpty(fileName) ? null
+        : Chips.FirstOrDefault(c => c.Infs.Contains(fileName, StringComparer.OrdinalIgnoreCase));
+
+    /// <summary>Fabricantes aceitos no .cat de cada chip (nome legal
+    /// inteiro, mesma régua do AuthenticodeSigner) + Microsoft WHQL.</summary>
+    private static readonly string[] WchPublishers =
+        { "Nanjing Qinheng Microelectronics", "WCH" };
+    private static readonly string[] SilabsPublishers =
+        { "Silicon Laboratories", "Silicon Labs" };
+    private static readonly string[] FtdiPublishers =
+        { "Future Technology Devices International", "FTDI" };
+    private static readonly string[] ProlificPublishers =
+        { "Prolific Technology", "Prolific" };
+    private static readonly string[] ArduinoPublishers =
+        { "Arduino", "Arduino AG" };
+    private static readonly string[] MicrosoftPublishers =
+        { "Microsoft Windows Hardware Compatibility Publisher", "Microsoft" };
+
+    internal static string[] RestoreSignerPublishers(SerialChip chip)
+    {
+        string[] vendor = chip.Name switch
+        {
+            "CH340/CH341" => WchPublishers,
+            "CP210x" => SilabsPublishers,
+            "FTDI" => FtdiPublishers,
+            "Prolific PL2303" => ProlificPublishers,
+            "Arduino" => ArduinoPublishers,
+            _ => Array.Empty<string>(),
+        };
+        return vendor.Concat(MicrosoftPublishers).ToArray();
+    }
+
+    /// <summary>Assinante do .cat é o fabricante do chip ou a Microsoft.</summary>
+    internal static bool CatSignerAllowed(SerialChip chip, string? signer) =>
+        RestoreSignerPublishers(chip).Any(p => AuthenticodeSigner.SignerMatches(signer, p));
+
+    /// <summary>.cat ao lado do .inf, sem link, com assinatura válida
+    /// do fabricante do chip (WinVerifyTrust via AuthenticodeSigner).</summary>
+    internal static bool CatVerified(string infPath)
+    {
+        SerialChip? chip = ChipForInf(Path.GetFileName(infPath));
+        string? folder = Path.GetDirectoryName(infPath);
+        if (chip == null || string.IsNullOrEmpty(folder)) return false;
+        try
+        {
+            foreach (string cat in Directory.EnumerateFiles(folder, "*.cat"))
+            {
+                if (AppSettings.IsLink(cat)) continue;
+                foreach (string publisher in RestoreSignerPublishers(chip))
+                    if (AuthenticodeSigner.Verify(cat, publisher).IsValid)
+                        return true;
+            }
+        }
+        catch (Exception ex)
+        {
+            AppLog.WarnOnce("maker", "Falha ao conferir o .cat do backup serial.", ex);
+        }
+        return false;
     }
 
     /// <summary>Pasta com carimbo dona do candidato.</summary>
@@ -391,10 +464,11 @@ public static class MakerDrivers
         {
             // Reconferência na hora de instalar: arquivo trocado entre
             // listar e restaurar não entra no driver store.
-            if (VerifyBackupManifest(BackupFolderOf(BackupFolder, path)) == false)
+            if (VerifyBackupManifest(BackupFolderOf(BackupFolder, path)) != true
+                || !CatVerified(path))
             {
-                lastFailure = "backup com manifesto de integridade que não confere";
-                AppLog.Warn("maker", "Restauração recusada: manifesto do backup não confere na hora de instalar.");
+                lastFailure = "backup sem manifesto válido ou sem .cat assinado pelo fabricante";
+                AppLog.Warn("maker", "Restauração recusada: manifesto/.cat não conferem na hora de instalar.");
                 continue;
             }
             var (c, o) = await RunAsync(

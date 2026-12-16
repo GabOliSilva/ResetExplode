@@ -250,16 +250,37 @@ public sealed class MakerDriversTests
             File.WriteAllText(Path.Combine(backup, "ch341ser.inf"), "[Version]");
             Assert.Empty(MakerDrivers.RestoreCandidates(dir, 0));
             Assert.Empty(MakerDrivers.RestoreCandidates(dir, -1));
-            Assert.Single(MakerDrivers.RestoreCandidates(dir, 10));
-            // Um nível abaixo da pasta com carimbo continua válido.
+            // Sem manifesto e sem .cat assinado, nome/estrutura não bastam.
+            Assert.Empty(MakerDrivers.RestoreCandidates(dir, 10));
             string sub = Path.Combine(dir, "20261214-120000-ftdibus-2.12", "amd64");
             Directory.CreateDirectory(sub);
             File.WriteAllText(Path.Combine(sub, "ftdibus.inf"), "[Version]");
-            Assert.Equal(2, MakerDrivers.RestoreCandidates(dir, 10).Count);
+            Assert.Empty(MakerDrivers.RestoreCandidates(dir, 10));
             // Teto de varredura para antes de examinar tudo.
             Assert.True(MakerDrivers.RestoreCandidates(dir, 1).Count <= 1);
         }
         finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
+    }
+
+    [Fact]
+    public void CatSignerAllowed_SoFabricanteDoChipOuMicrosoft()
+    {
+        var ch340 = MakerDrivers.ChipForInf("ch341ser.inf")!;
+        Assert.True(MakerDrivers.CatSignerAllowed(ch340,
+            "CN=Nanjing Qinheng Microelectronics Co., O=Nanjing Qinheng Microelectronics Co."));
+        Assert.True(MakerDrivers.CatSignerAllowed(ch340,
+            "CN=Microsoft Windows Hardware Compatibility Publisher, O=Microsoft Corporation"));
+        Assert.False(MakerDrivers.CatSignerAllowed(ch340,
+            "CN=FTDI Ltd, O=FTDI Ltd"));
+        Assert.False(MakerDrivers.CatSignerAllowed(ch340,
+            "CN=Nanjing Qinheng Microelectronics Fans LLC"));
+        Assert.False(MakerDrivers.CatSignerAllowed(ch340, ""));
+        Assert.False(MakerDrivers.CatSignerAllowed(ch340, null));
+        var ftdi = MakerDrivers.ChipForInf("ftdibus.inf")!;
+        Assert.True(MakerDrivers.CatSignerAllowed(ftdi,
+            "CN=Future Technology Devices International Limited"));
+        Assert.Null(MakerDrivers.ChipForInf("desconhecido.inf"));
+        Assert.Null(MakerDrivers.ChipForInf(null));
     }
 
     [Fact]
@@ -272,12 +293,18 @@ public sealed class MakerDriversTests
             Directory.CreateDirectory(Path.Combine(backup, "amd64"));
             File.WriteAllText(Path.Combine(backup, "ch341ser.inf"), "[Version]");
             File.WriteAllBytes(Path.Combine(backup, "amd64", "ch341ser.sys"), new byte[] { 1, 2, 3 });
-            // Sem manifesto: backup antigo, estado null e candidato aceito.
+            // Sem manifesto: estado null e restauração recusada.
             Assert.Null(MakerDrivers.VerifyBackupManifest(backup));
-            Assert.Single(MakerDrivers.RestoreCandidates(root, 10));
+            Assert.Empty(MakerDrivers.RestoreCandidates(root, 10));
             MakerDrivers.WriteBackupManifest(backup);
             Assert.True(MakerDrivers.VerifyBackupManifest(backup));
-            Assert.Single(MakerDrivers.RestoreCandidates(root, 10));
+            // Manifesto sozinho não basta: falta .cat assinado do fabricante.
+            Assert.Empty(MakerDrivers.RestoreCandidates(root, 10));
+            File.WriteAllText(Path.Combine(backup, "ch341ser.cat"), "falso");
+            MakerDrivers.WriteBackupManifest(backup);
+            Assert.Empty(MakerDrivers.RestoreCandidates(root, 10));
+            File.Delete(Path.Combine(backup, "ch341ser.cat"));
+            MakerDrivers.WriteBackupManifest(backup);
             // Arquivo companheiro adulterado: manifesto não confere e
             // o backup sai dos restauráveis.
             File.WriteAllBytes(Path.Combine(backup, "amd64", "ch341ser.sys"), new byte[] { 9, 9, 9 });
