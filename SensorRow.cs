@@ -52,13 +52,24 @@ public sealed class SensorRow : INotifyPropertyChanged
         float? Clean(float? v)
         {
             if (v is not { } f || !float.IsFinite(f)) return null;
+            // Faixas generosas alinhadas às réguas já usadas no app
+            // (clock NVML/LHM até 100 GHz, consumo até 2 kW): fora delas
+            // é sentinela/divergência, não medição — inclusive negativo
+            // de temperatura/dados/taxa e gigante de clock/ventoinha,
+            // que antes passavam e contaminavam gargalo e médias.
+            // Tensão/corrente ficam livres: trilho negativo é legítimo.
             return Type switch
             {
-                SensorType.Temperature => f <= 130 ? f : null,
+                SensorType.Temperature => f is > 0 and <= 130 ? f : null,
                 SensorType.Load or SensorType.Control
                     or SensorType.Level or SensorType.Humidity =>
                     f is >= 0 and <= 100 ? f : null,
-                SensorType.Fan => f >= 0 ? f : null,
+                SensorType.Clock => f is > 0 and <= 100_000 ? f : null,
+                SensorType.Power => f is > 0 and <= 2_000 ? f : null,
+                SensorType.Fan => f is >= 0 and <= 30_000 ? f : null,
+                SensorType.Data or SensorType.SmallData or SensorType.Throughput
+                    or SensorType.Frequency or SensorType.Flow or SensorType.Energy =>
+                    f >= 0 ? f : null,
                 _ => f,
             };
         }
