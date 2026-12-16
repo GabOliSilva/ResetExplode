@@ -1819,7 +1819,7 @@ public partial class MainWindow : Window
         {
             timer.Stop();
             _gpuBenchActive = false;
-            if (overlayWasOn) ChkOverlay.IsChecked = true;
+            if (overlayWasOn && !_closed) ChkOverlay.IsChecked = true;
             GbGpuNow.Text = "—";
             SetGameBenchRunning(BtnGpuBench, false);
             GbProgress.Value = AccessibleProgress.Percent(0);
@@ -2060,6 +2060,9 @@ public partial class MainWindow : Window
 
     private void ChkOverlay_Changed(object sender, RoutedEventArgs e)
     {
+        // Depois do fechamento, restaurar o overlay (finally de bench)
+        // chamava Show() na instância já fechada: exceção e limpeza abortada.
+        if (_closed) return;
         if (ChkOverlay.IsChecked == true)
         {
             _overlay ??= new OverlayWindow();

@@ -43,6 +43,9 @@ public partial class MainWindow
             SetGameBenchRunning(BtnRtBench, false);
             RtStatus.Text = why; AnnounceImmediate(why); return;
         }
+        // Fechar durante a verificação: o Closed cancelou um _rtBench ainda
+        // nulo; sem esta guarda a cena inteira rodava com a janela fechada.
+        if (_closed) { SetGameBenchRunning(BtnRtBench, false); return; }
 
         var size = UiTagParsing.Resolution(CheckedTag(RtResPanel), 2560, 1440);
         var config = RtPresentation.FromTags(CheckedTag(RtPresetPanel), CheckedTag(RtModePanel));
@@ -90,7 +93,7 @@ public partial class MainWindow
         {
             timer.Stop();
             _gpuBenchActive = false;
-            if (overlayWasOn) ChkOverlay.IsChecked = true;
+            if (overlayWasOn && !_closed) ChkOverlay.IsChecked = true;
             SetGameBenchRunning(BtnRtBench, false);
             RtProgress.Value = AccessibleProgress.Percent(0);
             RtFpsNow.Text = "—";
