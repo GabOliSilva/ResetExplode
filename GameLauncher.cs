@@ -399,7 +399,7 @@ public static class GameLauncher
     private static Task? _recovery;
 
     /// <summary>Dispara a recuperação uma vez, na abertura do app.</summary>
-    public static void StartRecovery() => _recovery ??= RecoverPendingRestoreAsync();
+    public static void StartRecovery() => _recovery ??= Task.Run(RecoverPendingRestoreAsync);
 
     public static async Task RecoverPendingRestoreAsync()
     {
@@ -430,7 +430,7 @@ public static class GameLauncher
             }
             foreach (GameHelperIdentity helper in pending.Helpers)
             {
-                if (!CloseHelperByIdentity(helper)) done = false;
+                if (!await CloseHelperByIdentityAsync(helper)) done = false;
             }
             if (done) GameRestoreJournal.Clear(GameRestoreJournal.DefaultPath);
         }
@@ -443,7 +443,7 @@ public static class GameLauncher
     /// <summary>Fecha o auxiliar só se ainda é o mesmo processo
     /// (PID+início+sessão+nome); já fechado ou PID reusado conta como
     /// resolvido, nunca fecha programa alheio.</summary>
-    private static bool CloseHelperByIdentity(GameHelperIdentity helper)
+    private static async Task<bool> CloseHelperByIdentityAsync(GameHelperIdentity helper)
     {
         Process? p = null;
         try
@@ -458,9 +458,13 @@ public static class GameLauncher
                 return true; // não é mais o auxiliar aberto pelo perfil
             if (p.HasExited) return true;
             p.CloseMainWindow();
-            if (p.WaitForExit(1500)) return true;
+            Task exited = p.WaitForExitAsync(CancellationToken.None);
+            if (await Task.WhenAny(exited,
+                    Task.Delay(1500, CancellationToken.None)) == exited)
+                return true;
             p.Kill(entireProcessTree: true);
-            return p.WaitForExit(3000);
+            return await Task.WhenAny(exited,
+                Task.Delay(3000, CancellationToken.None)) == exited;
         }
         catch (ArgumentException)
         {
