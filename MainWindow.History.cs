@@ -497,9 +497,15 @@ public partial class MainWindow
             Directory.CreateDirectory(AppSettings.Folder);
             string name = SentinelRules.RotatedFileName(DateTimeOffset.Now);
             File.WriteAllText(Path.Combine(AppSettings.Folder, name), _session.ToCsv());
-            foreach (string prune in SentinelRules.FilesToPrune(
-                         Directory.EnumerateFiles(AppSettings.Folder)
-                             .Select(Path.GetFileName).OfType<string>()))
+            var pruneList = SentinelRules.FilesToPruneCapped(
+                Directory.EnumerateFiles(AppSettings.Folder)
+                    .Select(Path.GetFileName).OfType<string>(),
+                SentinelRules.KeepRotatedCsv,
+                SentinelRules.MaxFolderScan, out bool truncated);
+            if (truncated)
+                AppLog.WarnOnce("sessao",
+                    "Arquivos demais na pasta do programa; rotação da sentinela adiada sem apagar nenhum.");
+            foreach (string prune in pruneList)
                 File.Delete(Path.Combine(AppSettings.Folder, prune));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
