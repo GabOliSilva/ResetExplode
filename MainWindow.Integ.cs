@@ -96,12 +96,15 @@ public partial class MainWindow
 
     private async Task ConnectAllAsync(bool anunciar = false)
     {
-        if (_lightBusy) return;
+        // Fechar a janela durante a espera do OpenRGB (4 s) ou do SDK
+        // reconectava Corsair/OpenRGB/Razer depois do ShutdownInteg.
+        if (_lightBusy || _lightShutdown) return;
         _lightBusy = true;
         DisableKeepingFocus(BtnLightConnect);
         try
         {
             await Task.WhenAll(ConnectCorsairAsync(), ConnectOrgbAsync(), ConnectRazerAsync());
+            if (_lightShutdown) return;
             RebuildLightList();
             // Só anuncia quando veio do clique: a primeira abertura da aba
             // conecta sozinha e não deve tagarelar na navegação.
@@ -320,6 +323,12 @@ public partial class MainWindow
             OrgbStatus.Text = "OpenRGB: abrindo o servidor…";
             AnnounceImmediate(OrgbStatus.Text);
             await Task.Delay(4000);
+            if (_lightRunBusy)
+            {
+                AnnounceImmediate("Aguarde a iluminação terminar de assumir ou devolver o controle.");
+                return;
+            }
+            if (_lightRunning) await StopLightingAsync(anunciar: false);
             await ConnectAllAsync(anunciar: true);
         }
         catch (Exception ex) { AppLog.Warn("integracao", "Falha ao abrir o OpenRGB.", ex); OrgbStatus.Text = "OpenRGB: não consegui abrir: " + ex.Message; AnnounceTerminal(OrgbStatus.Text); }
@@ -372,6 +381,12 @@ public partial class MainWindow
                 EnableRestoringFocus(BtnLightConnect);
             }
         }
+        if (_lightRunBusy)
+        {
+            AnnounceImmediate("Aguarde a iluminação terminar de assumir ou devolver o controle.");
+            return;
+        }
+        if (_lightRunning) await StopLightingAsync(anunciar: false);
         await ConnectAllAsync(anunciar: true);
     }
 
