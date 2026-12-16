@@ -578,6 +578,12 @@ public static class MakerDrivers
     /// <summary>Teto de itens examinados ao medir a pasta staging.</summary>
     internal const int MaxStagingScan = 100_000;
 
+    /// <summary>Teto de índices examinados ao limpar o cache da
+    /// Arduino IDE: a pasta Arduino15 é gravável pelo usuário e
+    /// dezenas de milhares de arquivos *_index*.json plantados
+    /// prenderiam a limpeza (o normal são poucos índices).</summary>
+    internal const int MaxIdeIndexScan = 1_000;
+
     /// <summary>
     /// Mede a árvore da staging sem seguir junção/link. A soma antiga
     /// (AllDirectories) atravessava junção interna: contava bytes de
@@ -663,7 +669,16 @@ public static class MakerDrivers
         if ((File.GetAttributes(Arduino15) & FileAttributes.ReparsePoint) != 0)
             return "A pasta Arduino15 é um link (junction/symlink); por segurança, nada foi apagado.";
         int n = 0, failed = 0;
-        foreach (var f in Directory.GetFiles(Arduino15, "*_index*.json*"))
+        var indexFiles = AppInstaller.TakeCapped(
+            Directory.EnumerateFiles(Arduino15, "*_index*.json*"),
+            MaxIdeIndexScan, out bool indexTruncated);
+        if (indexTruncated)
+        {
+            failed++;
+            AppLog.WarnOnce("maker",
+                $"Arduino15 com índices demais: só os primeiros {MaxIdeIndexScan} foram examinados na limpeza do cache.");
+        }
+        foreach (var f in indexFiles)
             try { File.Delete(f); n++; }
             catch (Exception ex) { failed++; AppLog.Warn("maker", "Falha ao apagar um índice do cache da Arduino IDE.", ex); }
         string staging = Path.Combine(Arduino15, "staging");

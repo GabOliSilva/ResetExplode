@@ -750,4 +750,19 @@ public sealed class QualityGuardTests
         Assert.Contains("Directory.EnumerateDirectories(ud)", texto);
         Assert.DoesNotContain("Directory.GetDirectories(ud)", texto);
     }
+
+    [Fact]
+    public void CacheIdeArduino_IndicesComTeto()
+    {
+        // ClearIdeCache materializava todos os *_index*.json* da
+        // pasta Arduino15 (gravável pelo usuário) sem teto antes de
+        // apagar: arquivos plantados prenderiam a limpeza.
+        string texto = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MakerDrivers.cs"));
+        Assert.Contains("MaxIdeIndexScan = 1_000", texto);
+        Assert.Contains(
+            "Directory.EnumerateFiles(Arduino15, \"*_index*.json*\")", texto);
+        Assert.DoesNotContain(
+            "Directory.GetFiles(Arduino15", texto);
+    }
 }
