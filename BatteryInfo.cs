@@ -85,22 +85,24 @@ public static class BatteryInfo
             verdict = DiskVerdict.Unknown; label = "SEM DADOS";
             reason = "O Windows não informou a capacidade de projeto ou a atual, então o desgaste não pôde ser calculado.";
         }
-        else if (w >= 90)
+        // Limiar pelo valor exibido (inteiro): 49,6% aparece como
+        // 50% e não pode vir com veredito de faixa abaixo de 50.
+        else if (Math.Round(w, MidpointRounding.AwayFromZero) >= 90)
         {
             verdict = DiskVerdict.Critical; label = "DESGASTADA";
             reason = $"Perdeu {w:0}% da capacidade original: quase não segura carga. Vale trocar a bateria.";
         }
-        else if (w >= 50)
+        else if (Math.Round(w, MidpointRounding.AwayFromZero) >= 50)
         {
             verdict = DiskVerdict.Critical; label = "DESGASTADA";
             reason = $"Perdeu {w:0}% da capacidade original: a autonomia é metade do que era. Vale trocar a bateria.";
         }
-        else if (w >= 30)
+        else if (Math.Round(w, MidpointRounding.AwayFromZero) >= 30)
         {
             verdict = DiskVerdict.Warning; label = "ATENÇÃO";
             reason = $"Perdeu {w:0}% da capacidade original. Ainda funciona, mas a autonomia já caiu bastante.";
         }
-        else if (w >= 15)
+        else if (Math.Round(w, MidpointRounding.AwayFromZero) >= 15)
         {
             verdict = DiskVerdict.Good; label = "SAUDÁVEL";
             reason = $"Desgaste de {w:0}%, normal para uma bateria com uso.";
