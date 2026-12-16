@@ -271,17 +271,46 @@ public static class MakerDrivers
         return Chips.Any(c => c.Infs.Contains(file, StringComparer.OrdinalIgnoreCase));
     }
 
+    /// <summary>Teto de .inf varridos na busca de backups restauráveis.</summary>
+    internal const int MaxInfScan = 10_000;
+
+    // Recursão sem seguir junção/link (Hidden/System preservam o
+    // padrão da enumeração): pasta gravável pelo usuário com junção
+    // para uma árvore enorme prendia a varredura sem limite.
+    private static EnumerationOptions RecursiveNoLink(int maxDepth) => new()
+    {
+        RecurseSubdirectories = true,
+        MaxRecursionDepth = maxDepth,
+        IgnoreInaccessible = true,
+        AttributesToSkip = FileAttributes.Hidden
+            | FileAttributes.System
+            | FileAttributes.ReparsePoint,
+    };
+
     /// <summary>Backups restauráveis de verdade (sem link simbólico).</summary>
-    public static List<string> RestoreCandidates()
+    public static List<string> RestoreCandidates() =>
+        RestoreCandidates(BackupFolder, MaxInfScan);
+
+    internal static List<string> RestoreCandidates(string backupFolder, int maxScan)
     {
         var list = new List<string>();
-        if (!Directory.Exists(BackupFolder)) return list;
+        if (!Directory.Exists(backupFolder) || maxScan <= 0) return list;
         try
         {
+            // Estrutura legítima tem no máximo um nível abaixo da
+            // pasta com carimbo (IsRestoreCandidate); profundidade 3
+            // cobre a estrutura sem varrer árvore plantada inteira.
+            int scanned = 0;
             foreach (string path in Directory.EnumerateFiles(
-                         BackupFolder, "*.inf", SearchOption.AllDirectories))
+                         backupFolder, "*.inf", RecursiveNoLink(3)))
             {
-                if (!IsRestoreCandidate(BackupFolder, path)) continue;
+                if (++scanned > maxScan)
+                {
+                    AppLog.WarnOnce("maker",
+                        "Backups de drivers seriais com .inf demais; busca de restauráveis parou no teto.");
+                    break;
+                }
+                if (!IsRestoreCandidate(backupFolder, path)) continue;
                 try
                 {
                     if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
@@ -618,7 +647,8 @@ public static class MakerDrivers
         try
         {
             return Directory.Exists(dir)
-                   && Directory.EnumerateFiles(dir, "*.inf", SearchOption.AllDirectories).Any();
+                   && Directory.EnumerateFiles(dir, "*.inf",
+                          RecursiveNoLink(int.MaxValue)).Any();
         }
         catch (Exception ex)
         {

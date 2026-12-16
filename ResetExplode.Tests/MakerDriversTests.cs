@@ -233,4 +233,27 @@ public sealed class MakerDriversTests
         Assert.False(MakerDrivers.IsRestoreCandidate(root,
             Path.Combine(root, "20261214-120000-x-1", "a", "b", "ch341ser.inf")));
     }
+
+    [Fact]
+    public void RestoreCandidates_TetoZeroENegativoNaoVarrem()
+    {
+        string dir = Path.Combine(Path.GetTempPath(), "re-test-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            string backup = Path.Combine(dir, "20261214-120000-ch341ser-3.5");
+            Directory.CreateDirectory(backup);
+            File.WriteAllText(Path.Combine(backup, "ch341ser.inf"), "[Version]");
+            Assert.Empty(MakerDrivers.RestoreCandidates(dir, 0));
+            Assert.Empty(MakerDrivers.RestoreCandidates(dir, -1));
+            Assert.Single(MakerDrivers.RestoreCandidates(dir, 10));
+            // Um nível abaixo da pasta com carimbo continua válido.
+            string sub = Path.Combine(dir, "20261214-120000-ftdibus-2.12", "amd64");
+            Directory.CreateDirectory(sub);
+            File.WriteAllText(Path.Combine(sub, "ftdibus.inf"), "[Version]");
+            Assert.Equal(2, MakerDrivers.RestoreCandidates(dir, 10).Count);
+            // Teto de varredura para antes de examinar tudo.
+            Assert.True(MakerDrivers.RestoreCandidates(dir, 1).Count <= 1);
+        }
+        finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
+    }
 }
