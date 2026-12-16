@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Text.RegularExpressions;
@@ -76,6 +76,49 @@ public static class GameLauncher
     internal static bool IsLaunchableHelper(string? path) =>
         IsLocalAbsolutePath(path)
         && Path.GetExtension(path!).ToLowerInvariant() is ".exe" or ".bat" or ".cmd" or ".lnk";
+
+    /// <summary>
+    /// Atalho (.lnk) só abre se o ALVO resolvido for .exe local e
+    /// absoluto e sem argumentos embutidos: o caminho do atalho
+    /// passava na cerca, mas o alvo podia ser UNC, mshta ou
+    /// PowerShell com argumentos — execução arbitrária herdando
+    /// administrador no Jogar elevado. Quem precisa de argumentos
+    /// usa o .exe direto com o campo de argumentos do perfil.
+    /// </summary>
+    internal static bool IsLaunchableHelperTarget(
+        string? helperPath, string? target, string? targetArgs) =>
+        !string.Equals(Path.GetExtension(helperPath ?? ""), ".lnk",
+            StringComparison.OrdinalIgnoreCase)
+        || (IsLaunchableExe(target) && string.IsNullOrWhiteSpace(targetArgs));
+
+    /// <summary>Alvo e argumentos embutidos de um atalho (null se ilegível).</summary>
+    internal static (string? Target, string? Args) ShortcutTarget(string lnk)
+    {
+        try
+        {
+            var type = Type.GetTypeFromProgID("WScript.Shell");
+            if (type == null) return (null, null);
+            dynamic shell = Activator.CreateInstance(type)!;
+            dynamic sc = shell.CreateShortcut(lnk);
+            string target = sc.TargetPath;
+            string args = sc.Arguments;
+            return (string.IsNullOrEmpty(target) ? null : target, args);
+        }
+        catch (Exception ex)
+        {
+            AppLog.WarnOnce("jogos",
+                "Falha ao ler o destino de um atalho auxiliar do perfil.", ex);
+            return (null, null);
+        }
+    }
+
+    private static bool HelperTargetOk(string path)
+    {
+        if (!string.Equals(Path.GetExtension(path), ".lnk",
+                StringComparison.OrdinalIgnoreCase)) return true;
+        var (target, args) = ShortcutTarget(path);
+        return IsLaunchableHelperTarget(path, target, args);
+    }
 
     /// <summary>
     /// A cerca vale também para o executável descoberto varrendo a
@@ -325,10 +368,11 @@ public static class GameLauncher
             }
 
             if (p.Helpers.Any(h => !string.IsNullOrWhiteSpace(h.Path)
-                    && !IsLaunchableHelper(h.Path)))
+                    && (!IsLaunchableHelper(h.Path)
+                        || (File.Exists(h.Path) && !HelperTargetOk(h.Path)))))
                 AppLog.WarnOnce("jogos",
-                    "Programa auxiliar do perfil recusado: só .exe/.bat/.cmd/.lnk locais e absolutos abrem junto com o jogo.");
-            foreach (var h in p.Helpers.Where(h => IsLaunchableHelper(h.Path) && File.Exists(h.Path)))
+                    "Programa auxiliar do perfil recusado: só .exe/.bat/.cmd/.lnk locais e absolutos abrem junto com o jogo, e atalho só com alvo .exe local sem argumentos embutidos.");
+            foreach (var h in p.Helpers.Where(h => IsLaunchableHelper(h.Path) && File.Exists(h.Path) && HelperTargetOk(h.Path)))
             {
                 status($"Abrindo {Path.GetFileName(h.Path)}…");
                 try
