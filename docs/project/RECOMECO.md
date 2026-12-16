@@ -1,7 +1,7 @@
 ﻿# Recomeço — fundação profissional
 
-> **Estado atual (2026-12-16):** entregas até o PR #730 integradas com CI
-> verde (build-test + smoke-publish), versão 0.17.64; sem release
+> **Estado atual (2026-12-16):** entregas até o PR #740 integradas com CI
+> verde (build-test + smoke-publish), versão 0.17.65; sem release
 > publicada (decisão de Gabriel: ele decide a primeira publicação
 > manual; drivers embutidos mantidos por ora com manifesto/hashes/
 > SBOM/avisos e declaração honesta de risco, .NET 8 mantido até depois
@@ -9,6 +9,11 @@
 > Linear com escrita). Validação real no PC: v0.17.4 aprovada (RX 570
 > Polaris 20/GCN 4/8 GB GDDR5 ASUS, rodinha GAB-6 resolvida, DDU
 > guiado, relatório/histórico/CSV limpos).
+> PRs #738 e #740 (pedido de Gabriel): seção USB e USB-C na página
+> Meu notebook — geração pelo nome declarado da controladora,
+> USB-C só com evidência UCSI/controladora Type-C, hubs e
+> aparelhos conectados; Windows não expõe número/formato dos
+> conectores físicos e a tela diz isso sem chutar.
 > PRs #726 e #730 (pedido de Gabriel): página Meu notebook —
 > modelo sem serial, limites/capacidades pelos testes do Reset,
 > busca do mesmo modelo nas lojas sem afiliado, resumo/PNG para
@@ -1005,3 +1010,4 @@ automática.
   revalidação visual, qualidade restante (sucesso pnputil, logs que
   faltam, async void residual) e defeitos novos de validação.
   Sem release automática.
+

@@ -10,7 +10,7 @@
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <AssemblyName>ResetExplode</AssemblyName>
     <Product>RESET EXPLODE</Product>
-    <Version>0.17.64</Version>
+    <Version>0.17.65</Version>
     <AssemblyVersion>$(Version).0</AssemblyVersion>
     <FileVersion>$(Version).0</FileVersion>
     <InformationalVersion>$(Version)</InformationalVersion>
@@ -72,3 +72,4 @@
   </ItemGroup>
 
 </Project>
+
