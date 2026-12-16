@@ -27,6 +27,7 @@ internal static class GameRestoreJournal
     internal const string FileName = "jogo-restauracao-pendente.json";
     internal const int MaxHelpers = 64;
     private const int MaxBytes = 64_000;
+    private static readonly char[] InvalidNameChars = { '\\', '/', '"' };
 
     internal static string DefaultPath => Path.Combine(AppSettings.Folder, FileName);
 
@@ -52,7 +53,7 @@ internal static class GameRestoreJournal
     private static bool IsValidName(string? name) =>
         !string.IsNullOrWhiteSpace(name) && name.Length <= 128
         && !name.Any(char.IsControl)
-        && name.IndexOfAny(new[] { '\\', '/', '"' }) < 0;
+        && name.IndexOfAny(InvalidNameChars) < 0;
 
     /// <summary>Leitura estrita: formato fora do esperado é diário
     /// inválido (null), nunca restauração parcial inventada.</summary>
