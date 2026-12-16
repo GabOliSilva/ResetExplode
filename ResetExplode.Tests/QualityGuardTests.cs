@@ -708,4 +708,17 @@ public sealed class QualityGuardTests
         Assert.Contains("DduGuide.TakeCapped(", janela);
         Assert.Contains("distinct.Count == 1 && !truncatedAny", janela);
     }
+
+    [Fact]
+    public void IdeArduino_SubchavesUninstallComTeto()
+    {
+        // IdeVersion abria todas as subchaves Uninstall das três
+        // fontes (HKCU gravável sem administrador) sem teto, mesmo
+        // padrão corrigido em InstalledNames na Qualidade 82.
+        string texto = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MakerDrivers.cs"));
+        Assert.Contains("MaxIdeScan = 5_000", texto);
+        Assert.Contains("AppInstaller.TakeCapped(root.GetSubKeyNames()", texto);
+    }
+
 }
