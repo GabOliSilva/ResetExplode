@@ -60,7 +60,7 @@ public sealed class AuthenticodeSignerTests
 
         string sdk = File.ReadAllText(Path.Combine(root, "CorsairSdk.cs"));
         Assert.DoesNotContain("NativeLibrary.TryLoad(DllFile", sdk);
-        int verify = sdk.IndexOf("VerifyDllCandidate(p)", StringComparison.Ordinal);
+        int verify = sdk.IndexOf("VerifyDllCandidate(p, stream)", StringComparison.Ordinal);
         int load = sdk.IndexOf("NativeLibrary.TryLoad(p", StringComparison.Ordinal);
         Assert.True(verify >= 0 && load > verify,
             "a DLL precisa ser verificada antes de NativeLibrary.TryLoad");
