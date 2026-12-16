@@ -1,4 +1,4 @@
-﻿using Xunit;
+using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -133,6 +133,18 @@ public sealed class GameLauncherTests
     [InlineData(null, false)]
     public void IsLaunchableHelper_SoExtensoesDoSeletor(string? path, bool expected) =>
         Assert.Equal(expected, GameLauncher.IsLaunchableHelper(path));
+
+    [Theory]
+    [InlineData(@"C:\Ferramentas\atalho.lnk", @"C:\Ferramentas\monitor.exe", "", true)]
+    [InlineData(@"C:\Ferramentas\atalho.lnk", @"\\servidor\share\monitor.exe", "", false)]
+    [InlineData(@"C:\Ferramentas\atalho.lnk", @"C:\Windows\System32\mshta.exe", "http://x", false)]
+    [InlineData(@"C:\Ferramentas\atalho.lnk", @"C:\Ferramentas\monitor.exe", "-oculto", false)]
+    [InlineData(@"C:\Ferramentas\atalho.lnk", null, null, false)]
+    [InlineData(@"C:\Ferramentas\monitor.exe", null, null, true)]
+    public void IsLaunchableHelperTarget_AtalhoSoComAlvoExeLocal(
+        string helper, string? target, string? args, bool expected) =>
+        Assert.Equal(expected,
+            GameLauncher.IsLaunchableHelperTarget(helper, target, args));
 
     [Theory]
     [InlineData(@"C:\Jogos\MeuJogo.exe", @"C:\Jogos\MeuJogo.exe")]
