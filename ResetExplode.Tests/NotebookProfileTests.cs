@@ -166,6 +166,21 @@ public sealed class NotebookProfileTests
     }
 
     [Fact]
+    public void Verdict_DesgasteETemperaturaNaReguaExibida()
+    {
+        // 49,6% exibe "50%": faixa de bem desgastada, igual à página
+        // de bateria; 94,6 °C exibe "95 °C" e gera o limite dos 95.
+        NotebookVerdict v = NotebookProfile.Verdict(
+            Specs(wear: 49.6), Evidence(cpuMulti: 8000, maxCpu: 94.6), Pt);
+        Assert.Contains(v.Limits, l => l.Contains("Bateria bem desgastada (50%"));
+        Assert.Contains(v.Limits, l => l.Contains("95 °C ou mais"));
+
+        NotebookVerdict leve = NotebookProfile.Verdict(
+            Specs(wear: 29.6), Evidence(cpuMulti: 8000), Pt);
+        Assert.Contains(leve.Limits, l => l.Contains("Bateria desgastada (30%"));
+    }
+
+    [Fact]
     public void Verdict_TemperaturaDeStressViraLimite()
     {
         NotebookVerdict v = NotebookProfile.Verdict(
