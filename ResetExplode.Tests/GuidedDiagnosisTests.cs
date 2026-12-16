@@ -20,7 +20,7 @@ public sealed class GuidedDiagnosisTests
             new[] { Abrupt(0), Abrupt(1), Abrupt(2), Abrupt(5) }, Now);
         var first = Assert.Single(findings);
         Assert.Equal(1, first.Priority);
-        Assert.Contains("4 corte(s)", first.Evidence);
+        Assert.Contains("4 cortes", first.Evidence);
         Assert.Contains("backup", first.NextStep);
         Assert.Contains("conector", first.NextStep);
     }
