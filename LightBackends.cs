@@ -1,4 +1,4 @@
-﻿using System.Collections.Concurrent;
+using System.Collections.Concurrent;
 using System.IO;
 using System.Net.Http;
 using System.Net.Sockets;
@@ -479,7 +479,7 @@ public sealed class OpenRgbBackend : ILightBackend
                 _info.Clear();
                 foreach (var kv in found) _info[kv.Key] = kv.Value;
             }
-            return (list, $"conectado (protocolo {_proto}) · {list.Count} dispositivo(s) com LEDs de {count}.");
+            return (list, $"conectado (protocolo {_proto}) · {PluralText.Count(list.Count, "dispositivo", "dispositivos")} com LEDs de {count}.");
         }
         catch (Exception ex)
         {
