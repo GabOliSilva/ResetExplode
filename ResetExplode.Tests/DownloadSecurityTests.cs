@@ -69,6 +69,33 @@ public sealed class DownloadSecurityTests
             "CN=\"Corsair Memory, Inc.\", O=Corsair", "Corsair"));
     }
 
+    [Fact]
+    public void Assinante_NomeLegalInteiroNaoPalavraSolta()
+    {
+        // Fabricante como palavra no meio de outro nome não prova nada.
+        Assert.False(AuthenticodeSigner.SignerMatches(
+            "CN=NVIDIA Fans LLC", "NVIDIA"));
+        Assert.False(AuthenticodeSigner.SignerMatches(
+            "CN=Not NVIDIA Ltd", "NVIDIA"));
+        Assert.False(AuthenticodeSigner.SignerMatches(
+            "CN=Corsair Fans, Inc.", "Corsair"));
+        Assert.False(AuthenticodeSigner.SignerMatches(
+            "CN=Wagnardsoft", "Wagnard"));
+        // Nome legal inteiro e sufixo societário conhecido passam.
+        Assert.True(AuthenticodeSigner.SignerMatches(
+            "CN=NVIDIA", "NVIDIA"));
+        Assert.True(AuthenticodeSigner.SignerMatches(
+            "CN=NVIDIA Corp.", "NVIDIA"));
+        Assert.True(AuthenticodeSigner.SignerMatches(
+            "CN=\"Advanced Micro Devices, Inc.\"", "Advanced Micro Devices"));
+        Assert.True(AuthenticodeSigner.SignerMatches(
+            "CN=Corsair Memory, Inc., O=Outra", "Corsair"));
+        Assert.True(AuthenticodeSigner.SignerMatches(
+            "CN=Ghislain Harvey", "Ghislain Harvey"));
+        Assert.False(AuthenticodeSigner.SignerMatches(
+            "CN=Ghislain Harvey Junior", "Ghislain Harvey"));
+    }
+
     [Theory]
     [InlineData("https://objects.githubusercontent.com/github-production-release-asset/sdk.zip", true)]
     [InlineData("https://release-assets.githubusercontent.com/sdk.zip", true)]
