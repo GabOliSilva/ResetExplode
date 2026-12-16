@@ -20,7 +20,7 @@ internal static class OcStabilityRules
     /// </summary>
     internal static string? HardwareFailure(HardwareErrors errors) =>
         errors.Total > 0
-            ? $"o Windows registrou {errors.Whea} erros WHEA e {errors.GpuResets} reinícios do driver de vídeo"
+            ? $"o Windows registrou {PluralText.Count(errors.Whea, \"erro WHEA\", \"erros WHEA\")} e {PluralText.Count(errors.GpuResets, \"reinício\", \"reinícios\")} do driver de vídeo"
             : errors.Error != null
                 ? "não foi possível ler o registro de erros do Windows; o resultado é inconclusivo, não estável"
                 : null;
@@ -57,7 +57,7 @@ internal static class OcStabilityRules
             return "a RAM pedida não conseguiu alocar nenhum bloco; " +
                    "o resultado é inconclusivo, não estável";
         if (cpu && memoryErrors > 0)
-            return $"{memoryErrors} erros de memória (RAM/EXPO instável)";
+            return $"{PluralText.Count(memoryErrors, \"erro\", \"erros\")} de memória (RAM/EXPO instável)";
         if (gpu && !gpuBurnRunning)
             return gpuBurnError != null
                 ? $"a GPU falhou ({gpuBurnError})"
