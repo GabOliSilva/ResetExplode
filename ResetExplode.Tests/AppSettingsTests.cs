@@ -298,6 +298,22 @@ public sealed class AppSettingsTests
     }
 
     [Fact]
+    public void EnsureNotLinkFile_ArquivoComumEAusentePassam()
+    {
+        string dir = Path.Combine(Path.GetTempPath(),
+            "re-test-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            AppSettings.EnsureNotLinkFile(Path.Combine(dir, "ausente.json"));
+            string comum = Path.Combine(dir, "settings.json");
+            File.WriteAllText(comum, "{}");
+            AppSettings.EnsureNotLinkFile(comum);
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    [Fact]
     public void IsLink_LinkDePastaEReconhecido()
     {
         string alvo = Path.Combine(Path.GetTempPath(),
