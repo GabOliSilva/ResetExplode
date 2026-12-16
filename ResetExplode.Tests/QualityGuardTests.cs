@@ -369,6 +369,18 @@ public sealed class QualityGuardTests
     }
 
     [Fact]
+    public void Integ_ConectarNaoReconectaAposFechar()
+    {
+        // Fechar a janela durante OpenRGB/Razer/Corsair: a continuação
+        // da conexão reabria socket/sessão depois do ShutdownInteg.
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string integ = File.ReadAllText(Path.Combine(raiz, "MainWindow.Integ.cs"));
+        Assert.Contains("if (_lightShutdown) { _orgb.Shutdown(); return; }", integ);
+        Assert.Contains("if (_lightShutdown) { _razer.Shutdown(); return; }", integ);
+        Assert.Contains("if (_lightShutdown) { _corsair.Shutdown(); return; }", integ);
+    }
+
+    [Fact]
     public void OpenRgb_AbrirTemTravaContraDuploClique()
     {
         string raiz = GuardasContencaoTests.RaizPublica();
