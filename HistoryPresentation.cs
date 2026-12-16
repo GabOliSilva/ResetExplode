@@ -84,7 +84,7 @@ internal static class HistoryPresentation
                         && double.IsFinite(x.DeltaPercent))
             .Select(x =>
         {
-            string verdict = Math.Abs(x.DeltaPercent) < 1
+            string verdict = Math.Abs(Math.Round(x.DeltaPercent, 1, MidpointRounding.AwayFromZero)) < 1
                 ? "praticamente igual"
                 : (x.DeltaPercent > 0) != x.LowerIsBetter ? "melhorou" : "piorou";
             string detail =

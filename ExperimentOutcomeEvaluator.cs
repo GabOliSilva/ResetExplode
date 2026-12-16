@@ -51,9 +51,13 @@ internal static class ExperimentOutcomeEvaluator
             string ritmo = patternBefore.MedianInterval is { } mediana
                 ? $"antes os cortes vinham a cada {mediana.TotalHours:0.#} h (mediana) e "
                 : $"antes havia só {PluralText.Count(patternBefore.EpisodeCount, "episódio registrado", "episódios registrados")}, sem ritmo anterior para comparar, e ";
+            // Janela truncada e mínimo para cima: "ainda é cedo" nunca
+            // exibe os dois lados iguais (47,96 h virando "48 h" dos dois).
+            double shownWindow = Math.Floor(window.TotalHours * 10) / 10;
+            double shownRequired = Math.Ceiling(required.TotalHours * 10) / 10;
             return new OutcomeVerdict("cedo", 0, window,
-                $"Nenhum corte em {window.TotalHours:0.#} h, mas ainda é cedo: {ritmo}" +
-                $"o mínimo de observação é {required.TotalHours:0.#} h. " +
+                $"Nenhum corte em {shownWindow:0.#} h, mas ainda é cedo: {ritmo}" +
+                $"o mínimo de observação é {shownRequired:0.#} h. " +
                 "Não conclua que resolveu.");
         }
 

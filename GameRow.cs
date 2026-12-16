@@ -21,7 +21,7 @@ public sealed class GameRow : INotifyPropertyChanged
     public string Detail => _detail;   // gargalo, erro da API...
 
     /// <summary>Faixas comuns em calculadoras de FPS: 144+ excelente, 90+ ótimo, 60+ jogável.</summary>
-    public string Rating => _fps switch
+    public string Rating => Math.Round(_fps, MidpointRounding.AwayFromZero) switch
     {
         <= 0 => "",
         >= 144 => "EXCELENTE",

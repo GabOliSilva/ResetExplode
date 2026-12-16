@@ -59,6 +59,19 @@ public sealed class GameRowTests : IDisposable
         Assert.Equal(1, row.Bar);   // barra satura em 240 FPS
     }
 
+    [Theory]
+    [InlineData(59.6, "60", "JOGÁVEL")]
+    [InlineData(29.6, "30", "FRACO")]
+    [InlineData(143.6, "144", "EXCELENTE")]
+    [InlineData(59.4, "59", "FRACO")]
+    public void Rating_SegueOFpsExibido(double fps, string shown, string rating)
+    {
+        GameRow row = Row();
+        row.Set(fps, 0, "HowManyFPS", "");
+        Assert.Equal(shown, row.FpsText);
+        Assert.Equal(rating, row.Rating);
+    }
+
     [Fact]
     public void Set_ValorNaoFinitoViraSemMedicao()
     {

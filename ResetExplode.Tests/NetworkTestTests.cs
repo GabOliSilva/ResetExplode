@@ -66,6 +66,23 @@ public sealed class NetworkTestTests : IDisposable
         Assert.Equal(expected, NetworkTest.AdapterType(type));
 
     [Fact]
+    public void Analyze_LimiarNoValorExibido_NaoAvisaMostrandoOLimiar()
+    {
+        // 80,4 ms exibe "80 ms": não pode sair "Latência alta (80 ms)".
+        var pings = Pings(Ping(30.4, jitter: 15.4), Ping(80.4, jitter: 20.4));
+        var r = Analyze(pings, dnsMs: 150.4, down: 9.96, loadedMs: 90);
+        Assert.DoesNotContain("Latência alta", r.Reasons);
+        Assert.DoesNotContain("jitter está alto", r.Reasons);
+        Assert.DoesNotContain("DNS demorou", r.Reasons);
+        Assert.DoesNotContain("Download baixo", r.Reasons);
+        Assert.DoesNotContain("rede local está instável", r.Reasons);
+
+        var pior = Analyze(Pings(Ping(5), Ping(80.6)), dnsMs: 20, down: 9.94, loadedMs: 90);
+        Assert.Contains("Latência alta até a internet (81 ms)", pior.Reasons);
+        Assert.Contains("Download baixo (9.9 Mbps)", pior.Reasons);
+    }
+
+    [Fact]
     public void Analyze_RedeSaudavel_Estavel()
     {
         var result = Analyze(Pings(Ping(2), Ping(20)));
