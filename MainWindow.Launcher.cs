@@ -359,8 +359,13 @@ public partial class MainWindow
         {
             // Filho de instância elevada herda administrador sem aviso:
             // jogo e programas auxiliares não precisam disso.
+            string target = g.IsSteam
+                ? GameLibrary.SteamLaunchUri(g.Id) ?? "Steam"
+                : g.LaunchUri ?? p.ExePath ?? g.ExePath
+                    ?? "(executável descoberto na pasta do jogo)";
             var confirm = MessageBox.Show(this,
-                "O RESET EXPLODE está aberto como administrador. O jogo e os programas auxiliares do perfil podem herdar esse privilégio, o que não é necessário para jogar.\n\nAbrir mesmo assim? O recomendado é fechar e abrir sem administrador (os sensores da CPU pedem elevação só quando você quiser).",
+                LauncherPresentation.ElevatedPlayConfirmText(
+                    target, p.Helpers.Select(h => h.Display)),
                 "RESET EXPLODE", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
             if (confirm != MessageBoxResult.Yes) return;
         }

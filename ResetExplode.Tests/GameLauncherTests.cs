@@ -98,6 +98,42 @@ public sealed class GameLauncherTests
         finally { Directory.Delete(dir, recursive: true); }
     }
 
+    [Theory]
+    [InlineData(@"C:\Jogos\MeuJogo.exe", true)]
+    [InlineData(@"D:\Jogos\MEUJOGO.EXE", true)]
+    [InlineData(@"C:\Jogos\atalho.bat", false)]
+    [InlineData(@"C:\Jogos\script.ps1", false)]
+    [InlineData(@"C:\Jogos\atalho.lnk", false)]
+    [InlineData(@"C:\Jogos\pagina.url", false)]
+    [InlineData(@"\\servidor\share\jogo.exe", false)]
+    [InlineData("//servidor/share/jogo.exe", false)]
+    [InlineData(@"Jogos\jogo.exe", false)]
+    [InlineData(@"\jogo.exe", false)]
+    [InlineData(@"C:jogo.exe", false)]
+    [InlineData(@"C:\Jogos\jogo.exe.", false)]
+    [InlineData(@"C:\Jogos\jogo.exe:oculto", false)]
+    [InlineData(@"C:\Jogos\jogo.exe ", false)]
+    [InlineData("a", false)]
+    [InlineData("C:", false)]
+    [InlineData("", false)]
+    [InlineData(null, false)]
+    public void IsLaunchableExe_SoExeLocalAbsoluto(string? path, bool expected) =>
+        Assert.Equal(expected, GameLauncher.IsLaunchableExe(path));
+
+    [Theory]
+    [InlineData(@"C:\Ferramentas\monitor.exe", true)]
+    [InlineData(@"C:\Ferramentas\abrir.bat", true)]
+    [InlineData(@"C:\Ferramentas\abrir.cmd", true)]
+    [InlineData(@"C:\Ferramentas\atalho.lnk", true)]
+    [InlineData(@"C:\Ferramentas\script.ps1", false)]
+    [InlineData(@"C:\Ferramentas\script.vbs", false)]
+    [InlineData(@"C:\Ferramentas\instalador.msi", false)]
+    [InlineData(@"\\servidor\share\monitor.exe", false)]
+    [InlineData(@"monitor.exe", false)]
+    [InlineData(null, false)]
+    public void IsLaunchableHelper_SoExtensoesDoSeletor(string? path, bool expected) =>
+        Assert.Equal(expected, GameLauncher.IsLaunchableHelper(path));
+
     [Fact]
     public void RunAsync_NaoCongelaJanelaComPowerCfgSincrono()
     {

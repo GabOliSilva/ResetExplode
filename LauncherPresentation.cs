@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 
 namespace ResetExplode;
 
@@ -142,6 +142,30 @@ internal static class LauncherPresentation
         for (int i = 0; i < tags.Count; i++)
             if (tags[i] == wanted) return i;
         return tags.Count > 0 ? 0 : -1;
+    }
+
+    /// <summary>
+    /// Confirmação do Jogar com o app elevado: lista exatamente o que
+    /// vai abrir herdando administrador (jogo/URI e auxiliares com
+    /// argumentos), para perfil plantado não passar despercebido.
+    /// Linha longa é cortada; auxiliar além do teto vira contagem.
+    /// </summary>
+    internal static string ElevatedPlayConfirmText(
+        string target, IEnumerable<string>? helpers)
+    {
+        static string Line(string value) =>
+            value.Length <= 300 ? value : value[..297] + "...";
+        var list = (helpers ?? Enumerable.Empty<string>())
+            .Where(h => !string.IsNullOrWhiteSpace(h)).ToList();
+        string text =
+            "O RESET EXPLODE está aberto como administrador. Estes programas podem herdar esse privilégio, o que não é necessário para jogar:\n\n"
+            + "Jogo: " + Line(target);
+        foreach (string helper in list.Take(20))
+            text += "\nAuxiliar: " + Line(helper);
+        if (list.Count > 20)
+            text += $"\n... e mais {list.Count - 20} auxiliares do perfil.";
+        return text
+            + "\n\nAbrir mesmo assim? O recomendado é fechar e abrir sem administrador (os sensores da CPU pedem elevação só quando você quiser).";
     }
 
     /// <summary>Índice do jogo manual recém-adicionado (loja Manual, Id = exe).</summary>

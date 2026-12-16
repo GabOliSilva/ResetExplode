@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Text.RegularExpressions;
@@ -57,6 +57,41 @@ public static class GameLauncher
     }
 
     // ---------------- Executável do jogo ----------------
+
+    /// <summary>
+    /// Caminho vindo do perfil/settings só vira execução se for local,
+    /// absoluto e .exe: settings.json plantado com .bat/.ps1/.lnk/.url,
+    /// caminho relativo ou de rede (UNC) não executa no Jogar — o
+    /// seletor da tela só oferece .exe, então nada legítimo se perde.
+    /// </summary>
+    internal static bool IsLaunchableExe(string? path) =>
+        IsLocalAbsolutePath(path)
+        && Path.GetExtension(path!).Equals(".exe", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Auxiliar do perfil: mesmas cercas, nas extensões que o seletor
+    /// da tela oferece (.exe/.bat/.cmd/.lnk). Script plantado fora
+    /// dessa lista (.ps1/.vbs/.js/.url/.msi) não abre junto com o jogo.
+    /// </summary>
+    internal static bool IsLaunchableHelper(string? path) =>
+        IsLocalAbsolutePath(path)
+        && Path.GetExtension(path!).ToLowerInvariant() is ".exe" or ".bat" or ".cmd" or ".lnk";
+
+    private static bool IsLocalAbsolutePath(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path) || path != path.Trim()) return false;
+        // Ponto/espaço final e fluxo alternativo (ADS) são truques de
+        // extensão: "jogo.exe." e "jogo.exe:oculto" não são o .exe.
+        if (path.EndsWith('.') || path.Contains('"', StringComparison.Ordinal)) return false;
+        if (path.Any(char.IsControl)) return false;
+        if (path.Length > 2 && path.IndexOf(':', 2) >= 0) return false;
+        // UNC é caminho de rede: programa de outro computador não
+        // entra pelo perfil. Unidade mapeada (letra) segue valendo.
+        if (path.StartsWith(@"\\", StringComparison.Ordinal)
+            || path.StartsWith("//", StringComparison.Ordinal)) return false;
+        return Path.IsPathFullyQualified(path);
+    }
+
 
     private static readonly string[] IgnoredExe =
         { "unins", "crash", "redist", "vc_", "vcredist", "dxsetup", "dotnet", "easyanticheat", "beservice", "cef", "setup", "uninstall", "launcher_helper", "notification" };
@@ -259,15 +294,28 @@ public static class GameLauncher
             }
 
             ct.ThrowIfCancellationRequested();
-            string? exe = p.ExePath ?? g.ExePath ??
-                await Task.Run(() => FindMainExe(g.InstallDir, g.Name), ct);
+            // Exe gravado no perfil/biblioteca fora das cercas é
+            // ignorado (busca na pasta assume), nunca executado.
+            if (!string.IsNullOrWhiteSpace(p.ExePath) && !IsLaunchableExe(p.ExePath))
+                AppLog.WarnOnce("jogos",
+                    "Executável gravado no perfil recusado: só .exe local e absoluto é iniciado pelo Jogar.");
+            if (!string.IsNullOrWhiteSpace(g.ExePath) && !IsLaunchableExe(g.ExePath))
+                AppLog.WarnOnce("jogos",
+                    "Executável gravado na biblioteca recusado: só .exe local e absoluto é iniciado pelo Jogar.");
+            string? exe = (IsLaunchableExe(p.ExePath) ? p.ExePath : null)
+                ?? (IsLaunchableExe(g.ExePath) ? g.ExePath : null)
+                ?? await Task.Run(() => FindMainExe(g.InstallDir, g.Name), ct);
             if (exe != null && File.Exists(exe))
             {
                 try { SetGpuPreference(exe, p.GpuHigh); } catch (Exception ex) { AppLog.Warn("jogos", "Falha ao aplicar preferência de GPU do perfil.", ex); }
                 try { SetDisableFso(exe, p.DisableFso); } catch (Exception ex) { AppLog.Warn("jogos", "Falha ao aplicar otimização de tela cheia do perfil.", ex); }
             }
 
-            foreach (var h in p.Helpers.Where(h => File.Exists(h.Path)))
+            if (p.Helpers.Any(h => !string.IsNullOrWhiteSpace(h.Path)
+                    && !IsLaunchableHelper(h.Path)))
+                AppLog.WarnOnce("jogos",
+                    "Programa auxiliar do perfil recusado: só .exe/.bat/.cmd/.lnk locais e absolutos abrem junto com o jogo.");
+            foreach (var h in p.Helpers.Where(h => IsLaunchableHelper(h.Path) && File.Exists(h.Path)))
             {
                 status($"Abrindo {Path.GetFileName(h.Path)}…");
                 try
