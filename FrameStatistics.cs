@@ -14,6 +14,12 @@ public static class FrameStatistics
     /// <summary>Quantos frametimes recentes acompanham o resultado (gráfico do overlay).</summary>
     public const int RecentCount = 120;
 
+    /// <summary>Teto de plausibilidade do FPS ao vivo (mesmo da API de
+    /// FPS estimado): rajada de presents com instantes quase iguais
+    /// (carregamento/menu) não é dezenas de milhares de FPS no overlay
+    /// nem no gargalo; acima do teto é sem leitura (0).</summary>
+    public const double MaxPlausibleFps = 10_000;
+
     /// <summary>
     /// Calcula FPS do último segundo, frametime médio desse FPS e 1% low
     /// (média dos piores 1% de frametimes da janela recebida, que o
@@ -43,6 +49,7 @@ public static class FrameStatistics
         double span = last - presentTimestampsMs[first];
         int frames = presentTimestampsMs.Count - 1 - first;
         double fps = span > 0 ? frames * 1000 / span : 0;
+        if (!double.IsFinite(fps) || fps > MaxPlausibleFps) fps = 0;
 
         // 1% low: definição única do programa (média dos piores 1%);
         // frametime zero de instantes iguais não entra na conta. Ao vivo,
@@ -52,6 +59,7 @@ public static class FrameStatistics
         int validFrameTimes = frameTimes.Count(t => double.IsFinite(t) && t > 0);
         double low1 = validFrameTimes >= 100
             ? GpuBenchStatistics.Low1Fps(frameTimes) : 0;
+        if (!double.IsFinite(low1) || low1 > MaxPlausibleFps) low1 = 0;
 
         var recent = frameTimes.Skip(Math.Max(0, frameTimes.Count - RecentCount)).ToList();
         return new FrameStats(processId, processName ?? "", fps, fps > 0 ? 1000 / fps : 0, low1, recent);
