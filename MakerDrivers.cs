@@ -414,7 +414,8 @@ public static class MakerDrivers
         ct.ThrowIfCancellationRequested();
         var res = BundleResources(c);
         if (res.Count == 0) return $"O driver do {c.Name} não está incluído nesta versão.";
-        string dir = Path.Combine(Path.GetTempPath(), "ResetExplode-drivers-" + Guid.NewGuid().ToString("N"), c.Bundle!);
+        string root = Path.Combine(Path.GetTempPath(), "ResetExplode-drivers-" + Guid.NewGuid().ToString("N"));
+        string dir = Path.Combine(root, c.Bundle!);
         int code; string output;
         try
         {
@@ -437,7 +438,7 @@ public static class MakerDrivers
         {
             // Cancelamento/falha também limpa: antes a pasta temporária
             // com os drivers vazava quando o pnputil lançava.
-            try { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
+            try { BenchTemp.DeleteTreeNoLinks(root); }
             catch (Exception ex) { AppLog.Warn("maker", "Não foi possível apagar os drivers temporários após o pnputil.", ex); }
         }
         return code switch
