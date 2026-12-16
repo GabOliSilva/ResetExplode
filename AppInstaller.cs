@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.CompilerServices;
@@ -138,12 +138,22 @@ public static class AppInstaller
                 foreach (var sub in subs)
                 {
                     using var k = root.OpenSubKey(sub);
-                    if (k?.GetValue("DisplayName") is string n && !string.IsNullOrWhiteSpace(n)) names.Add(n.Trim());
+                    if (k?.GetValue("DisplayName") is string n && StoredInstalledName(n) is { } stored) names.Add(stored);
                 }
             }
             catch (Exception ex) { AppLog.Warn("apps", "Falha ao ler aplicativos instalados de uma fonte do registro.", ex); }
         }
         return names;
+    }
+
+    /// <summary>Nome instalado guardado com teto: a chave do
+    /// usuário é gravável sem administrador e só o prefixo importa
+    /// para casar com o catálogo — nome gigante não aloca à toa.</summary>
+    internal static string? StoredInstalledName(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return null;
+        string trimmed = name.Trim();
+        return trimmed.Length <= 512 ? trimmed : trimmed[..512];
     }
 
     public static void RefreshInstalled(IEnumerable<InstallableApp> apps) =>
