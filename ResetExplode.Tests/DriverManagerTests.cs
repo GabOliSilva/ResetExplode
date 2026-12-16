@@ -1,4 +1,4 @@
-﻿using Xunit;
+using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -194,6 +194,20 @@ public sealed class DriverManagerTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
             () => DriverManager.InstallWindowsUpdateAsync(
                 new List<WuDriver>(), (_, _) => { }, cts.Token));
+    }
+
+    [Fact]
+    public void ReleaseCom_NuloENaoComNaoLancam()
+    {
+        DriverManager.ReleaseCom(null);
+        DriverManager.ReleaseCom(new object());
+        DriverManager.ReleaseCom("texto");
+        DriverManager.ReleaseWuDrivers(null);
+        DriverManager.ReleaseWuDrivers(new[]
+        {
+            new WuDriver { Title = "x" },
+            new WuDriver { Title = "y", Update = new object() },
+        });
     }
 
     [Theory]
