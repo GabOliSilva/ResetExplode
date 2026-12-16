@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Windows;
 
 namespace ResetExplode;
@@ -61,7 +61,7 @@ public partial class MainWindow
     {
         if (_installApps == null || _appsBusy) return;
         foreach (var a in _installApps) a.Selected = AppsSelectionRules.SelectAll(a.Installed);
-        AnnounceImmediate($"{_installApps.Count(a => a.Selected)} aplicativo(s) selecionado(s).");
+        AnnounceImmediate($"{PluralText.Count(_installApps.Count(a => a.Selected), "aplicativo selecionado", "aplicativos selecionados")}.");
     }
 
     private void BtnAppsNone_Click(object sender, RoutedEventArgs e)
@@ -95,7 +95,7 @@ public partial class MainWindow
         _appsBusy = true; _appsStop = false;
         _appsCts?.Dispose(); _appsCts = new CancellationTokenSource();
         SetActionState(BtnAppsInstall, true, "INSTALAR SELECIONADOS", "INSTALAR SELECIONADOS aplicativos", "PARAR", "PARAR instalação de aplicativos");
-        AnnounceImmediate($"Instalação de {sel.Count} aplicativo(s) iniciada. O botão agora para a instalação.");
+        AnnounceImmediate($"Instalação de {PluralText.Count(sel.Count, "aplicativo", "aplicativos")} iniciada. O botão agora para a instalação.");
         foreach (var a in sel) a.Status = AppsSelectionRules.QueuedText;
         int ok = 0, done = 0;
         var failed = new List<string>();
