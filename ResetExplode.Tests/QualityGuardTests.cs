@@ -1004,6 +1004,22 @@ public sealed class QualityGuardTests
     }
 
     [Fact]
+    public void ArquivosDeDados_LinkRecusadoAntesDeGravar()
+    {
+        // settings/history/cache como link: Replace/cópia gravariam
+        // no alvo; log como link: append idem (log só não grava).
+        string raiz = GuardasContencaoTests.RaizPublica();
+        Assert.Contains("EnsureNotLinkFile(FilePath)",
+            File.ReadAllText(Path.Combine(raiz, "AppSettings.cs")));
+        Assert.Contains("EnsureNotLinkFile(_filePath)",
+            File.ReadAllText(Path.Combine(raiz, "HistoryStore.cs")));
+        Assert.Contains("EnsureNotLinkFile(CachePath)",
+            File.ReadAllText(Path.Combine(raiz, "HowManyFpsClient.cs")));
+        Assert.Contains("AppSettings.IsLink(FilePath)",
+            File.ReadAllText(Path.Combine(raiz, "AppLog.cs")));
+    }
+
+    [Fact]
     public void Iluminacao_AssumirEDevolverForaDaUi()
     {
         // Acquire/Release chamavam SDK nativo e socket na janela:
