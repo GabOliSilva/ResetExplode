@@ -75,7 +75,7 @@ public partial class MainWindow
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             AppLog.Warn("historico", "Falha ao exportar o histórico.", ex);
-            HistorySummary.Text = "Não foi possível gravar o arquivo do histórico: " + ex.Message;
+            HistorySummary.Text = "Não foi possível gravar o arquivo do histórico: " + UserErrorText.From(ex);
             AnnounceTerminal(HistorySummary.Text);
         }
     }
@@ -113,7 +113,7 @@ public partial class MainWindow
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             AppLog.Warn("historico", "Não foi possível ler o arquivo de histórico.", ex);
-            HistorySummary.Text = "Não foi possível ler o arquivo de histórico: " + ex.Message;
+            HistorySummary.Text = "Não foi possível ler o arquivo de histórico: " + UserErrorText.From(ex);
             AnnounceTerminal(HistorySummary.Text);
             return;
         }
@@ -183,7 +183,7 @@ public partial class MainWindow
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             AppLog.Warn("historico", "Não foi possível ler o relatório para comparar.", ex);
-            ReportCompareSummary.Text = "Não foi possível ler o arquivo do relatório: " + ex.Message;
+            ReportCompareSummary.Text = "Não foi possível ler o arquivo do relatório: " + UserErrorText.From(ex);
             AnnounceTerminal(ReportCompareSummary.Text);
         }
     }
@@ -208,7 +208,7 @@ public partial class MainWindow
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             AppLog.Warn("config", "Não foi possível exportar as preferências.", ex);
-            HistorySummary.Text = "Não foi possível gravar o arquivo de preferências: " + ex.Message;
+            HistorySummary.Text = "Não foi possível gravar o arquivo de preferências: " + UserErrorText.From(ex);
             AnnounceTerminal(HistorySummary.Text);
         }
     }
@@ -245,7 +245,7 @@ public partial class MainWindow
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             AppLog.Warn("config", "Não foi possível ler o arquivo de preferências.", ex);
-            HistorySummary.Text = "Não foi possível ler o arquivo de preferências: " + ex.Message;
+            HistorySummary.Text = "Não foi possível ler o arquivo de preferências: " + UserErrorText.From(ex);
             AnnounceTerminal(HistorySummary.Text);
             return;
         }
@@ -272,7 +272,7 @@ public partial class MainWindow
             AppLog.Warn("config", "Não foi possível salvar as preferências importadas.", ex);
             RefreshImportedSettings();
             HistorySummary.Text =
-                "Não foi possível salvar as preferências importadas; nada foi alterado: " + ex.Message;
+                "Não foi possível salvar as preferências importadas; nada foi alterado: " + UserErrorText.From(ex);
             AnnounceTerminal(HistorySummary.Text);
             return;
         }
@@ -545,7 +545,7 @@ public partial class MainWindow
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             AppLog.Warn("historico", "Falha ao gravar o CSV da sessão.", ex);
-            SessionStatus.Text = "Não foi possível gravar o CSV da sessão: " + ex.Message;
+            SessionStatus.Text = "Não foi possível gravar o CSV da sessão: " + UserErrorText.From(ex);
             AnnounceTerminal(SessionStatus.Text);
         }
     }
