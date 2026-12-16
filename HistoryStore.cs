@@ -81,10 +81,14 @@ public sealed class HistoryStore
             SanitizeMetrics(metrics));
         lock (_gate)
         {
-            _events.Add(item);
-            _events = _events.OrderByDescending(e => e.TimestampUtc).Take(MaxEvents)
+            // Salvar falhou: memória volta ao estado anterior, senão o
+            // evento "não gravado" reaparecia no próximo salvamento.
+            var previous = _events;
+            _events = previous.Append(item)
+                .OrderByDescending(e => e.TimestampUtc).Take(MaxEvents)
                 .OrderBy(e => e.TimestampUtc).ToList();
-            SaveLocked();
+            try { SaveLocked(); }
+            catch { _events = previous; throw; }
         }
         return item;
     }
@@ -108,8 +112,13 @@ public sealed class HistoryStore
     {
         lock (_gate)
         {
+            // Limpeza que falhou ao salvar não pode esvaziar a memória:
+            // o próximo evento gravado apagaria o histórico antigo
+            // apesar de a tela ter dito que a limpeza falhou.
+            var previous = _events;
             _events = new List<HistoryEvent>();
-            SaveLocked();
+            try { SaveLocked(); }
+            catch { _events = previous; throw; }
             try { if (File.Exists(_filePath + ".bak")) File.Delete(_filePath + ".bak"); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
