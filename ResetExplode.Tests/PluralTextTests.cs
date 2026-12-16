@@ -14,6 +14,9 @@ public sealed class PluralTextTests
         Assert.Equal("0 eventos", PluralText.Count(-3, "evento", "eventos"));
         Assert.Equal("mais recente", PluralText.Word(1, "mais recente", "mais recentes"));
         Assert.Equal("mais recentes", PluralText.Word(2, "mais recente", "mais recentes"));
+        Assert.Equal("dia", PluralText.Word(1.0, "dia", "dias"));
+        Assert.Equal("dias", PluralText.Word(2.5, "dia", "dias"));
+        Assert.Equal("dias", PluralText.Word(double.NaN, "dia", "dias"));
     }
 
     [Fact]
