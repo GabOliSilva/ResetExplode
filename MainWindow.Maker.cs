@@ -253,9 +253,15 @@ public partial class MainWindow
             catch (OperationCanceledException) { throw; }
             catch (Exception ex) { AppLog.Warn("maker", "Falha ao remover pacote de driver serial.", ex); MakerStatus.Text = $"Falhou: {UserErrorText.From(ex)}"; }
             AnnounceTerminal(MakerStatus.Text);
-            await Task.Delay(1000, cts.Token);
-            await RefreshMakerDevicesAsync();
-            await RefreshMakerPackagesAsync(cts.Token);
+            // Desfecho já anunciado: atualizar a lista não pode
+            // transformar sucesso em "Cancelado" se o PARAR vier agora.
+            try
+            {
+                await Task.Delay(1000, cts.Token);
+                await RefreshMakerDevicesAsync();
+                await RefreshMakerPackagesAsync(cts.Token);
+            }
+            catch (OperationCanceledException) { AppLog.Info("maker", "Atualização da lista Maker cancelada após o desfecho; resultado mantido."); }
         }
         catch (OperationCanceledException) { MakerStatus.Text = "Cancelado."; }
         finally { cts.Dispose(); if (_makerCts == cts) _makerCts = null; MakerBusy(false); }
@@ -287,8 +293,12 @@ public partial class MainWindow
             catch (OperationCanceledException) { throw; }
             catch (Exception ex) { AppLog.Warn("maker", "Falha ao restaurar drivers seriais.", ex); MakerStatus.Text = $"Falhou: {UserErrorText.From(ex)}"; }
             AnnounceTerminal(MakerStatus.Text);
-            await RefreshMakerDevicesAsync();
-            await RefreshMakerPackagesAsync(cts.Token);
+            try
+            {
+                await RefreshMakerDevicesAsync();
+                await RefreshMakerPackagesAsync(cts.Token);
+            }
+            catch (OperationCanceledException) { AppLog.Info("maker", "Atualização da lista Maker cancelada após o desfecho; resultado mantido."); }
         }
         catch (OperationCanceledException) { MakerStatus.Text = "Cancelado."; }
         finally { cts.Dispose(); if (_makerCts == cts) _makerCts = null; MakerBusy(false); }

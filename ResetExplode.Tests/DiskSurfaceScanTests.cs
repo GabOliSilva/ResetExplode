@@ -8,6 +8,35 @@ namespace ResetExplode.Tests;
 /// </summary>
 public sealed class DiskSurfaceScanTests
 {
+    [Fact]
+    public void ScanSectors_CancelarParaNaHoraPreservandoContadores()
+    {
+        using var cts = new CancellationTokenSource();
+        int reads = 0;
+        var r = DiskSurfaceScan.ScanSectors(DiskSurfaceScan.Block, s =>
+        {
+            reads++;
+            if (reads == 2) { cts.Cancel(); return false; }
+            return true;
+        }, cts.Token);
+        Assert.True(r.Cancelled);
+        Assert.Equal(2, reads);
+        Assert.Equal(DiskSurfaceScan.Sector, r.Scanned);
+        Assert.Equal(1, r.BadSectors);
+        Assert.Equal(new[] { (long)DiskSurfaceScan.Sector }, r.BadOffsets);
+    }
+
+    [Fact]
+    public void ScanSectors_SemCancelar_VarreTudo()
+    {
+        var r = DiskSurfaceScan.ScanSectors(
+            DiskSurfaceScan.Sector * 3, s => s != DiskSurfaceScan.Sector,
+            CancellationToken.None);
+        Assert.False(r.Cancelled);
+        Assert.Equal(DiskSurfaceScan.Sector * 2L, r.Scanned);
+        Assert.Equal(1, r.BadSectors);
+    }
+
     private const long Segment = DiskSurfaceScan.Segment;
 
     [Fact]

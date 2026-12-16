@@ -462,6 +462,13 @@ public static class MakerDrivers
         string lastFailure = "";
         foreach (string path in candidates)
         {
+            // PARAR vale entre pacotes: o pnputil em curso termina
+            // (matar no meio pode corromper o driver store), mas os
+            // próximos não começam e o parcial é dito com clareza.
+            if (ct.IsCancellationRequested)
+                return $"Restauração cancelada: {restored} de " +
+                       $"{PluralText.Count(candidates.Count, "pacote", "pacotes")} " +
+                       "restaurados antes do cancelamento.";
             // Reconferência na hora de instalar: arquivo trocado entre
             // listar e restaurar não entra no driver store.
             if (VerifyBackupManifest(BackupFolderOf(BackupFolder, path)) != true
