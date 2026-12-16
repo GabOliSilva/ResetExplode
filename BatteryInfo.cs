@@ -115,6 +115,17 @@ public static class BatteryInfo
             ? $"{runMinutes / 60}h {runMinutes % 60:00}min"
             : null;
 
+    /// <summary>Carga só entre 0 e 100: sentinela de driver (ex.: 255)
+    /// não é "255% de carga" no cartão (o alerta já validava a faixa;
+    /// a exibição, não).</summary>
+    internal static long? ChargePercent(long? pct) =>
+        pct is >= 0 and <= 100 ? pct : null;
+
+    /// <summary>Capacidade/ciclos só positivos: valor negativo de driver
+    /// não vira Wh nem ciclo negativo na tela.</summary>
+    internal static long? PositiveOrNull(long? value) =>
+        value is > 0 ? value : null;
+
     /// <summary>Plano de energia já é de alto desempenho (pt-BR ou inglês)?</summary>
     internal static bool IsHighPerformancePlan(string? plan) =>
         plan != null && (plan.Contains("alto", StringComparison.OrdinalIgnoreCase)
@@ -153,11 +164,11 @@ public static class BatteryInfo
         for (int i = 0; i < count; i++)
         {
             var w = At(win, i); var st = At(stat, i); var fu = At(full, i); var cy = At(cyc, i); var lv = At(live, i);
-            long? design = L(st, "DesignedCapacity");
-            long? fullCap = L(fu, "FullChargedCapacity");
-            long? cycles = L(cy, "CycleCount");
-            if (cycles == 0) cycles = null; // muitos fabricantes não informam (vem 0)
-            long? pct = L(w, "EstimatedChargeRemaining");
+            long? design = PositiveOrNull(L(st, "DesignedCapacity"));
+            long? fullCap = PositiveOrNull(L(fu, "FullChargedCapacity"));
+            // 0 = muitos fabricantes não informam; negativo é sentinela.
+            long? cycles = PositiveOrNull(L(cy, "CycleCount"));
+            long? pct = ChargePercent(L(w, "EstimatedChargeRemaining"));
             long? bstat = L(w, "BatteryStatus");
             bool? ac = B(lv, "PowerOnline");
             bool charging = B(lv, "Charging") == true;
