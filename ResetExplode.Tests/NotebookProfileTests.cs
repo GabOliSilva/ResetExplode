@@ -187,6 +187,26 @@ public sealed class NotebookProfileTests
         Assert.True(e.HasAnyTest);
     }
 
+    [Theory]
+    [InlineData("Parsec Virtual Display Adapter", true)]
+    [InlineData("Microsoft Remote Display Adapter", true)]
+    [InlineData("Citrix Indirect Display Adapter", true)]
+    [InlineData("NVIDIA GeForce RTX 4050 Laptop GPU", false)]
+    [InlineData("Intel(R) Iris(R) Xe Graphics", false)]
+    public void IsVirtualAdapter_AdapterRemotoNaoEPlacaDoNotebook(
+        string name, bool expected) =>
+        Assert.Equal(expected, NotebookProfile.IsVirtualAdapter(name));
+
+    [Theory]
+    [InlineData(1920, 1080, 144, "1920x1080 @ 144 Hz")]
+    [InlineData(1920, 1080, 0, "1920x1080")]
+    [InlineData(0, 0, 60, null)]
+    [InlineData(99999, 99999, 60, null)]
+    [InlineData(1920, 1080, 99999, "1920x1080")]
+    public void ScreenText_ResolucaoAbsurdaViraAusencia(
+        int w, int h, int hz, string? expected) =>
+        Assert.Equal(expected, NotebookProfile.ScreenText(w, h, hz));
+
     [Fact]
     public void StoreSearches_ModeloCodificadoSemAfiliado()
     {
