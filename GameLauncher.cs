@@ -183,9 +183,38 @@ public static class GameLauncher
     {
         string? oldPlan = null;
         var helpers = new List<(Process Proc, bool Close)>();
+        // Diário da restauração pendente: fechar o app (ou queda de
+        // energia) com o jogo aberto não pode deixar plano/auxiliares
+        // para trás sem registro — a abertura seguinte desfaz.
+        bool journalSaved = false;
+        void SaveJournal()
+        {
+            var identities = new List<GameHelperIdentity>();
+            foreach (var (proc, close) in helpers)
+            {
+                if (!close) continue;
+                try
+                {
+                    identities.Add(new GameHelperIdentity(
+                        proc.Id, StartTicksUtc(proc), proc.ProcessName));
+                }
+                catch (Exception ex)
+                {
+                    AppLog.Warn("jogos", "Auxiliar do perfil sem identidade para o diário de restauração.", ex);
+                }
+            }
+            AppSettings.EnsureFolder();
+            GameRestoreJournal.Save(GameRestoreJournal.DefaultPath,
+                new GameRestorePending(oldPlan, identities));
+            journalSaved = true;
+        }
         try
         {
             status("Aplicando o perfil…");
+            // Recuperação da abertura termina antes de aplicar de
+            // novo: restaurar o plano antigo por cima do perfil novo
+            // desfaria o jogo que está começando.
+            if (_recovery != null) await _recovery.WaitAsync(ct);
             if (p.HighPerfPlan)
             {
               try
@@ -204,6 +233,11 @@ public static class GameLauncher
                             HighPerformance, StringComparison.OrdinalIgnoreCase))
                         await PowerCfgAsync(
                             $"-duplicatescheme {HighPerformance} {HighPerformance}", ct);
+                    // Diário antes de ativar: sem registro do plano
+                    // anterior, ativar deixaria o PC em Alto desempenho
+                    // se o app fechar com o jogo aberto. Falha ao
+                    // gravar = plano não aplicado (o catch abaixo).
+                    SaveJournal();
                     await PowerCfgAsync($"/setactive {HighPerformance}", ct);
                 }
                 else oldPlan = null; // já estava em Alto desempenho: nada a restaurar
@@ -214,6 +248,11 @@ public static class GameLauncher
                 // Falha do powercfg não impede o jogo, mas também não
                 // vira "ajuste aplicado": registra e segue sem o plano.
                 oldPlan = null;
+                if (journalSaved)
+                {
+                    GameRestoreJournal.Clear(GameRestoreJournal.DefaultPath);
+                    journalSaved = false;
+                }
                 AppLog.Warn("jogos", "Falha ao aplicar o plano de alto desempenho do perfil.", ex);
                 status("Não consegui aplicar o plano de alto desempenho; o jogo segue sem ele.");
               }
@@ -237,6 +276,14 @@ public static class GameLauncher
                     if (proc != null) helpers.Add((proc, h.CloseWithGame));
                 }
                 catch (Exception ex) { AppLog.Warn("jogos", "Falha ao abrir programa auxiliar do perfil.", ex); }
+            }
+            if (helpers.Any(h => h.Close))
+            {
+                try { SaveJournal(); }
+                catch (Exception ex)
+                {
+                    AppLog.Warn("jogos", "Falha ao gravar os auxiliares no diário de restauração do jogo.", ex);
+                }
             }
             if (helpers.Count > 0) await Task.Delay(1500, ct);
 
@@ -264,7 +311,7 @@ public static class GameLauncher
                 await Task.Delay(1500, ct);
                 game = FindGameProcess(g.InstallDir, p.ExePath ?? g.ExePath);
             }
-            if (game == null) { status("Não detectei o processo do jogo (ele pode ter demorado a abrir). Os ajustes continuam aplicados."); return; }
+            if (game == null) { status("Não detectei o processo do jogo (ele pode ter demorado a abrir). Os ajustes temporários foram desfeitos."); return; }
 
             while (game != null)
             {
@@ -297,9 +344,14 @@ public static class GameLauncher
         {
             // Restaurar roda mesmo após cancelamento (token nenhum) e
             // sem congelar a janela: espera assíncrona com teto.
+            bool planRestored = oldPlan == null;
             if (oldPlan != null)
             {
-                try { await PowerCfgAsync($"/setactive {oldPlan}", CancellationToken.None); }
+                try
+                {
+                    await PowerCfgAsync($"/setactive {oldPlan}", CancellationToken.None);
+                    planRestored = true;
+                }
                 catch (Exception ex) { AppLog.Warn("jogos", "Falha ao restaurar o plano de energia original após o jogo.", ex); }
             }
             foreach (var (proc, close) in helpers)
@@ -319,6 +371,106 @@ public static class GameLauncher
                 catch (Exception ex) { AppLog.Warn("jogos", "Falha ao fechar um programa auxiliar do perfil.", ex); }
                 finally { proc.Dispose(); }
             }
+            // Diário só some com tudo desfeito: restauração que falhou
+            // fica registrada para a abertura seguinte tentar de novo.
+            if (journalSaved && planRestored)
+                GameRestoreJournal.Clear(GameRestoreJournal.DefaultPath);
         }
+    }
+
+    private static long StartTicksUtc(Process p)
+    {
+        try { return p.StartTime.ToUniversalTime().Ticks; }
+        catch (Exception ex)
+        {
+            AppLog.WarnOnce("jogos", "Início de processo ilegível ao conferir identidade do auxiliar.", ex);
+            return 0;
+        }
+    }
+
+    /// <summary>
+    /// Abertura do app: desfaz o que um fechamento com o jogo aberto
+    /// (ou queda de energia) deixou para trás — plano de energia de
+    /// volta ao anterior (só se o atual ainda é o Alto desempenho do
+    /// perfil) e auxiliares ainda abertos fechados por identidade.
+    /// Sem diário, não faz nada. Falha mantém o diário para a próxima
+    /// abertura; nada aqui impede o programa de abrir.
+    /// </summary>
+    private static Task? _recovery;
+
+    /// <summary>Dispara a recuperação uma vez, na abertura do app.</summary>
+    public static void StartRecovery() => _recovery ??= RecoverPendingRestoreAsync();
+
+    public static async Task RecoverPendingRestoreAsync()
+    {
+        try
+        {
+            GameRestorePending? pending =
+                GameRestoreJournal.Load(GameRestoreJournal.DefaultPath);
+            if (pending == null) return;
+            AppLog.Info("jogos", "Restauração pendente do perfil de jogo encontrada; desfazendo o que ficou.");
+            bool done = true;
+            if (pending.OldPlan != null)
+            {
+                string? current = await ActiveSchemeAsync(CancellationToken.None);
+                if (GameRestoreJournal.ShouldRestorePlan(
+                        current, pending.OldPlan, HighPerformance))
+                {
+                    await PowerCfgAsync(
+                        $"/setactive {pending.OldPlan}", CancellationToken.None);
+                    AppLog.Info("jogos", "Plano de energia restaurado após fechamento com o jogo aberto.");
+                }
+                else if (current == null)
+                {
+                    // Sem ler o plano atual não dá para saber se ainda
+                    // é o do perfil: mantém o diário e tenta depois.
+                    done = false;
+                    AppLog.Warn("jogos", "Plano de energia atual ilegível na recuperação; diário mantido.");
+                }
+            }
+            foreach (GameHelperIdentity helper in pending.Helpers)
+            {
+                if (!CloseHelperByIdentity(helper)) done = false;
+            }
+            if (done) GameRestoreJournal.Clear(GameRestoreJournal.DefaultPath);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("jogos", "Falha ao desfazer a restauração pendente do perfil de jogo; diário mantido.", ex);
+        }
+    }
+
+    /// <summary>Fecha o auxiliar só se ainda é o mesmo processo
+    /// (PID+início+sessão+nome); já fechado ou PID reusado conta como
+    /// resolvido, nunca fecha programa alheio.</summary>
+    private static bool CloseHelperByIdentity(GameHelperIdentity helper)
+    {
+        Process? p = null;
+        try
+        {
+            p = Process.GetProcessById(helper.Pid);
+            int session;
+            using (Process self = Process.GetCurrentProcess())
+                session = self.SessionId;
+            if (!Optimizer.MatchesIdentity(helper.Pid, helper.StartTicksUtc,
+                    p.Id, StartTicksUtc(p), p.SessionId, session,
+                    p.ProcessName, helper.Name))
+                return true; // não é mais o auxiliar aberto pelo perfil
+            if (p.HasExited) return true;
+            p.CloseMainWindow();
+            if (p.WaitForExit(1500)) return true;
+            p.Kill(entireProcessTree: true);
+            return p.WaitForExit(3000);
+        }
+        catch (ArgumentException)
+        {
+            return true; // processo já não existe
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("jogos", "Falha ao fechar auxiliar do perfil na recuperação.", ex);
+            return false;
+        }
+        finally { p?.Dispose(); }
     }
 }
