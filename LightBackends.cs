@@ -597,7 +597,12 @@ public sealed class RazerChromaBackend : ILightBackend
     private string? _uri;
     private long _lastBeat;
     private int _errors;
-    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, int> _pending = new();
+    // Geração da sessão: cor/heartbeat enfileirados numa sessão não
+    // vazam para a próxima após EndSession + Connect novo (mesmo
+    // padrão Corsair/OpenRGB).
+    private long _generation;
+    internal long CurrentGeneration => Volatile.Read(ref _generation);
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, (int Color, long Generation)> _pending = new();
     private int _workerRunning;
     private int _heartbeatRunning;
 
@@ -636,8 +641,11 @@ public sealed class RazerChromaBackend : ILightBackend
         var list = new List<LightDevice>();
         try
         {
-            _uri = await InitAsync();
-            if (string.IsNullOrEmpty(_uri)) return (list, "o Razer Synapse respondeu, mas não abriu a sessão do Chroma. Ative o Chroma Connect no Synapse.");
+            string? uri = await InitAsync();
+            if (string.IsNullOrEmpty(uri)) return (list, "o Razer Synapse respondeu, mas não abriu a sessão do Chroma. Ative o Chroma Connect no Synapse.");
+            Interlocked.Increment(ref _generation);
+            _pending.Clear();
+            Volatile.Write(ref _uri, uri);
             _lastBeat = Environment.TickCount64;
             foreach (var (key, name) in Kinds)
                 list.Add(new LightDevice { Backend = this, Id = key, Name = name, Detail = "Razer Chroma · cor única (se você tiver este tipo de dispositivo)", LedX = SingleLed });
@@ -707,9 +715,10 @@ public sealed class RazerChromaBackend : ILightBackend
 
     public int Send(LightDevice d, ReadOnlySpan<(byte R, byte G, byte B)> colors)
     {
-        if (_uri == null || colors.Length == 0) return 1;
+        if (Volatile.Read(ref _uri) == null || colors.Length == 0) return 1;
         // Coalescing: última cor de cada categoria vence, um worker só.
-        _pending[d.Id] = ToBgr(colors[0].R, colors[0].G, colors[0].B);
+        _pending[d.Id] = (ToBgr(colors[0].R, colors[0].G, colors[0].B),
+            Volatile.Read(ref _generation));
         if (Interlocked.Exchange(ref _workerRunning, 1) == 0)
             _ = Task.Run(DrainPendingAsync);
         long now = Environment.TickCount64;
@@ -717,11 +726,14 @@ public sealed class RazerChromaBackend : ILightBackend
             && Interlocked.Exchange(ref _heartbeatRunning, 1) == 0)
         {
             _lastBeat = now;
-            string uri = _uri;
+            string? uri = Volatile.Read(ref _uri);
+            long generation = Volatile.Read(ref _generation);
+            if (uri == null) { Interlocked.Exchange(ref _heartbeatRunning, 0); return 0; }
             _ = Task.Run(async () =>
             {
                 try
                 {
+                    if (generation != Volatile.Read(ref _generation)) return;
                     using var req = new HttpRequestMessage(HttpMethod.Put, uri + "/heartbeat")
                     { Content = new StringContent("") };
                     using var r = await Http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead);
@@ -737,11 +749,14 @@ public sealed class RazerChromaBackend : ILightBackend
     {
         try
         {
-            while (_uri is { } uri && !_pending.IsEmpty)
+            while (Volatile.Read(ref _uri) is { } uri && !_pending.IsEmpty)
             {
+                long generation = Volatile.Read(ref _generation);
                 foreach (string kind in _pending.Keys.ToArray())
                 {
-                    if (!_pending.TryRemove(kind, out int color)) continue;
+                    if (!_pending.TryRemove(kind, out var frame)) continue;
+                    if (frame.Generation != generation) continue;
+                    int color = frame.Color;
                     try
                     {
                         using var req = new HttpRequestMessage(HttpMethod.Put, $"{uri}/{kind}")
@@ -763,7 +778,7 @@ public sealed class RazerChromaBackend : ILightBackend
         finally
         {
             Interlocked.Exchange(ref _workerRunning, 0);
-            if (!_pending.IsEmpty && _uri != null
+            if (!_pending.IsEmpty && Volatile.Read(ref _uri) != null
                 && Interlocked.Exchange(ref _workerRunning, 1) == 0)
                 _ = Task.Run(DrainPendingAsync);
         }
@@ -774,8 +789,11 @@ public sealed class RazerChromaBackend : ILightBackend
     /// <summary>Fecha a sessão: o Synapse volta às luzes dele na hora.</summary>
     public void EndSession()
     {
-        var uri = _uri;
-        _uri = null;
+        // Invalida a geração antes de fechar: worker/heartbeat em voo
+        // param de enviar para a sessão que está morrendo.
+        Interlocked.Increment(ref _generation);
+        _pending.Clear();
+        var uri = Interlocked.Exchange(ref _uri, null);
         if (uri == null) return;
         // Sem bloquear a thread que fecha (Wait travava o fechamento):
         // o DELETE vai em segundo plano e falha só deixa log.
