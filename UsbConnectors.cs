@@ -79,7 +79,7 @@ internal static class UsbConnectors
         if (Has(n, "XHCI") || Has(n, "EXTENSIBLE"))
             return ("USB 3.x", null);
         if (Regex.IsMatch(n, @"\b2\.0\b") || Has(n, "EHCI") ||
-            Has(n, "ENHANCED HOST"))
+            (Has(n, "ENHANCED") && Has(n, "HOST")))
             return ("USB 2.0", 0.48);
         if (Regex.IsMatch(n, @"\b1\.1\b") || Has(n, "OHCI") || Has(n, "UHCI"))
             return ("USB 1.1", 0.012);
