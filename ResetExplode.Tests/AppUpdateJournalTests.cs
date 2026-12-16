@@ -161,5 +161,17 @@ public sealed class AppUpdateJournalTests
         }
         finally { Directory.Delete(folder, recursive: true); }
     }
-}
 
+    [Fact]
+    public void RetryDaTroca_TemTetoParaIOExceptionTambem()
+    {
+        Assert.True(AppUpdateSwap.ShouldRetryMove(new IOException(), 0));
+        Assert.True(AppUpdateSwap.ShouldRetryMove(
+            new UnauthorizedAccessException(), 9));
+        Assert.False(AppUpdateSwap.ShouldRetryMove(new IOException(), 10));
+        Assert.False(AppUpdateSwap.ShouldRetryMove(
+            new UnauthorizedAccessException(), 10));
+        Assert.False(AppUpdateSwap.ShouldRetryMove(
+            new InvalidOperationException(), 0));
+    }
+}
