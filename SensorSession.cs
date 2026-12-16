@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Text;
 
 namespace ResetExplode;
@@ -236,8 +236,8 @@ internal sealed class SensorSessionRecorder
     internal static string Describe(SessionSummary summary)
     {
         string minutes = summary.Duration.TotalMinutes.ToString("0.0", CultureInfo.CurrentCulture);
-        string text = $"Sessão de sensores gravada: {summary.SampleCount} amostra(s) em " +
-                      $"{minutes} min, {summary.MarkerCount} marcador(es).";
+        string text = $"Sessão de sensores gravada: {PluralText.Count(summary.SampleCount, "amostra", "amostras")} em " +
+                      $"{minutes} min, {PluralText.Count(summary.MarkerCount, "marcador", "marcadores")}.";
         if (summary.CpuTemperature is { } cpu)
             text += $" CPU até {cpu.Max:0} °C (média {cpu.Average:0} °C).";
         if (summary.GpuTemperature is { } gpu)
