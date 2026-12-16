@@ -349,6 +349,9 @@ public sealed class AppSettings
                 "default", "1280x720", "1920x1080", "2560x1440", "3840x2160");
             profile.Style = OneOf(profile.Style, "source", "source", "unity", "unreal");
             profile.Extra = Text(profile.Extra);
+            // ExePath escapava do saneamento: caminho gigante de
+            // settings plantado era regravado a cada Save para sempre.
+            profile.ExePath = profile.ExePath == null ? null : Text(profile.ExePath);
             profile.Hz = Math.Clamp(profile.Hz, 0, 1000);
             profile.Helpers = (profile.Helpers ?? new()).Where(h => h != null).Take(20).ToList();
             foreach (HelperProgram helper in profile.Helpers)
@@ -405,7 +408,19 @@ public sealed class AppSettings
         };
     }
 
+    private static readonly object SaveGate = new();
+
     public void Save()
+    {
+        // Save vinha da UI e de thread de fundo (ajuste/restaurar) ao
+        // mesmo tempo: dois File.Replace no mesmo destino e serialização
+        // enumerando coleção mutada derrubavam o salvamento ou revertiam
+        // a alteração recém-feita. Gate serializa; chamadores de fundo
+        // salvam na UI após o await.
+        lock (SaveGate) SaveLocked();
+    }
+
+    private void SaveLocked()
     {
         if (SchemaVersion < CurrentSchemaVersion) SchemaVersion = CurrentSchemaVersion;
         EnsureFolder();
