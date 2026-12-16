@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -139,10 +139,8 @@ public static class UsbCleaner
         using (var k = Registry.LocalMachine.OpenSubKey(@"HARDWARE\DEVICEMAP\SERIALCOMM"))
             if (k != null)
             {
-                // GetValueNames materializa todos os nomes: chave
-                // adulterada com milhões de valores prenderia a leitura.
-                var names = AppInstaller.TakeCapped(
-                    k.GetValueNames(), MaxSerialCommScan, out bool truncated);
+                var names = AppInstaller.ValueNamesCapped(
+                    k, MaxSerialCommScan, out bool truncated);
                 if (truncated)
                     AppLog.WarnOnce("usb",
                         $"SERIALCOMM com valores demais: só os primeiros {MaxSerialCommScan} foram examinados.");
