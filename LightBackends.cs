@@ -198,6 +198,18 @@ public sealed class OpenRgbBackend : ILightBackend
 {
     private TcpClient? _tcp;
     private NetworkStream? _ns;
+    // Prazo total da conversa de conexão (timestamp monotônico; 0 =
+    // sem prazo): ReadTimeout é por leitura e renova a cada byte,
+    // então servidor gotejando prenderia o conectar sem fim.
+    private long _connectDeadline;
+    internal const int ConnectDeadlineSeconds = 15;
+    internal static int RemainingMs(long deadline, long now)
+    {
+        if (deadline == 0) return 3000;
+        double ms = System.Diagnostics.Stopwatch.GetElapsedTime(now, deadline)
+            .TotalMilliseconds;
+        return ms <= 0 ? 0 : (int)Math.Min(3000, Math.Ceiling(ms));
+    }
     private int _proto = 3;
     private readonly Dictionary<string, (int Index, int ActiveMode, byte[]? ModeBytes)> _info = new();
     // _info é lido no tick/envio e trocado no Connect (outra thread):
@@ -340,7 +352,12 @@ public sealed class OpenRgbBackend : ILightBackend
         int o = 0;
         while (o < n)
         {
-            int r = _ns!.Read(b, o, n - o);
+            int remaining = RemainingMs(_connectDeadline,
+                System.Diagnostics.Stopwatch.GetTimestamp());
+            if (remaining <= 0)
+                throw new IOException("o OpenRGB demorou demais para responder");
+            _ns!.ReadTimeout = remaining;
+            int r = _ns.Read(b, o, n - o);
             if (r <= 0) throw new IOException("conexão encerrada pelo OpenRGB");
             o += r;
         }
@@ -439,6 +456,9 @@ public sealed class OpenRgbBackend : ILightBackend
             _ns = tcp.GetStream();
             _ns.ReadTimeout = 3000;
             _ns.WriteTimeout = 3000;
+            _connectDeadline = System.Diagnostics.Stopwatch.GetTimestamp()
+                + ConnectDeadlineSeconds
+                    * System.Diagnostics.Stopwatch.Frequency;
 
             Write(0, SetClientName, Encoding.ASCII.GetBytes("RESET EXPLODE\0"));
             Write(0, ReqProtocolVersion, BitConverter.GetBytes(3u));
@@ -479,6 +499,7 @@ public sealed class OpenRgbBackend : ILightBackend
                 _info.Clear();
                 foreach (var kv in found) _info[kv.Key] = kv.Value;
             }
+            _connectDeadline = 0;
             return (list, $"conectado (protocolo {_proto}) · {PluralText.Count(list.Count, "dispositivo", "dispositivos")} com LEDs de {count}.");
         }
         catch (Exception ex)
@@ -633,7 +654,8 @@ public sealed class RazerChromaBackend : ILightBackend
             Content = new StringContent(body, Encoding.UTF8, "application/json"),
         };
         using var resp = await Http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead);
-        return ParseSessionUri(await HttpClients.ReadStringCappedAsync(resp.Content, HttpClients.LocalMaxBytes));
+        return ParseSessionUri(await HttpClients.ReadStringCappedAsync(
+            resp.Content, HttpClients.LocalMaxBytes, timeout: Http.Timeout));
     }
 
     public async Task<(List<LightDevice> Devices, string Status)> ConnectAsync()
