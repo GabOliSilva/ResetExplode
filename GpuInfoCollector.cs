@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Globalization;
 using System.Management;
 using System.Text.RegularExpressions;
@@ -319,10 +319,8 @@ public static class GpuInfoCollector
         {
             using var key = Registry.LocalMachine.OpenSubKey($@"SYSTEM\CurrentControlSet\Control\Class\{driverKey}");
             if (key == null) return dict;
-            // GetValueNames materializa todos os nomes: chave de classe
-            // adulterada com milhões de valores prenderia a leitura.
-            var names = AppInstaller.TakeCapped(
-                key.GetValueNames(), MaxDriverValueScan, out bool truncated);
+            var names = AppInstaller.ValueNamesCapped(
+                key, MaxDriverValueScan, out bool truncated);
             if (truncated)
                 AppLog.WarnOnce("gpu",
                     $"Registro da GPU com valores demais: só os primeiros {MaxDriverValueScan} foram examinados.");
