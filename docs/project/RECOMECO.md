@@ -1,7 +1,7 @@
-# Recomeço — fundação profissional
+﻿# Recomeço — fundação profissional
 
-> **Estado atual (2026-12-16):** entregas até o PR #640 integradas com CI
-> verde (build-test + smoke-publish), versão 0.17.45; sem release
+> **Estado atual (2026-12-16):** entregas até o PR #644 integradas com CI
+> verde (build-test + smoke-publish), versão 0.17.46; sem release
 > publicada (decisão de Gabriel: ele decide a primeira publicação
 > manual; drivers embutidos mantidos por ora com manifesto/hashes/
 > SBOM/avisos e declaração honesta de risco, .NET 8 mantido até depois
@@ -220,19 +220,24 @@
 > driver sem overflow/sufixo).
 > PR #639: pausa de sensores por contador (quem termina primeiro
 > não religa a leitura no meio da cena do outro) e ByteSize com
-> cultura explícita. Candidatos mapeados e não feitos: perfil
-> plantado no settings.json virando execução no Jogar (regra
-> IsLaunchableExe + confirmação listando caminhos), fabricante
-> Authenticode por palavra inteira (allowlist de subjects reais),
-> corrida _info/shutdown do OpenRGB.
-> Pendências de Gabriel (não bloqueiam): revalidar a v0.17.45 no PC
+> cultura explícita.
+> PRs #641-#643: os três candidatos mapeados fechados — perfil
+> plantado no settings.json não vira execução no Jogar (exe só .exe
+> local/absoluto, auxiliar só nas extensões do seletor, confirmação
+> de elevado listando o que vai abrir); assinante Authenticode como
+> nome legal inteiro (palavra solta tipo "NVIDIA Fans LLC" recusa);
+> OpenRGB sem corrida no registro de dispositivos nem no shutdown.
+> Candidatos mapeados anteriores esgotados.
+> Pendências de Gabriel (não bloqueiam): revalidar a v0.17.46 no PC
 > em lote com o script completo baixar-e-abrir-reset-explode.ps1
-> (conferir v0.17.45 na lateral, leituras normais, página USB/COM e
-> Maker sem travar, digitar argumentos extras e fechar/reabrir
-> conferindo o texto salvo, ativar/devolver iluminação sem travar a
-> janela se usar; atualização automática dormente; sem carga pesada
-> enquanto backup/chave do BitLocker não confirmados, stress só
-> curto/mediano e nunca overclock).
+> (conferir v0.17.46 na lateral, leituras normais; com um benchmark
+> rodando, clicar em outro teste e conferir que bloqueia sem
+> cancelar o primeiro; fechar o app durante bench com overlay
+> ligado e conferir que sai limpo e reabre; abrir a página Otimiza
+> e tentar aplicar ajuste de imediato; Jogar num jogo do perfil e
+> conferir que abre normal; atualização automática dormente; sem
+> carga pesada enquanto backup/chave do BitLocker não confirmados,
+> stress só curto/mediano e nunca overclock).
 > Publicação, renomear e vender continuam fora de pauta até a
 > versão top.
 > PRs #453–#461 (este checkpoint): comparador de histórico casando com
