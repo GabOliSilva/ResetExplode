@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Diagnostics;
 using System.IO;
 using System.Text;
@@ -977,28 +977,32 @@ public static class MakerDrivers
         if (maxFiles <= 0 || !Directory.Exists(dir)) return files;
         var pending = new Stack<(string Dir, int Depth)>();
         pending.Push((dir, 0));
-        while (pending.Count > 0)
+        while (pending.Count > 0 && !hasLink && !capped)
         {
             var (current, depth) = pending.Pop();
             foreach (string entry in Directory.EnumerateFileSystemEntries(current))
             {
                 FileAttributes attrs = File.GetAttributes(entry);
+                // Link, profundidade ou teto recusam o backup inteiro
+                // nos chamadores: seguir enumerando uma pasta gravável
+                // com centenas de milhares de entradas só prendia a
+                // janela sem mudar o resultado. Para na hora.
                 if ((attrs & FileAttributes.ReparsePoint) != 0)
                 {
                     hasLink = true;
-                    continue;
+                    break;
                 }
                 if ((attrs & FileAttributes.Directory) != 0)
                 {
-                    if (depth >= 2) capped = true;
-                    else pending.Push((entry, depth + 1));
+                    if (depth >= 2) { capped = true; break; }
+                    pending.Push((entry, depth + 1));
                     continue;
                 }
                 string relative = Path.GetRelativePath(dir, entry)
                     .Replace('\\', '/');
                 if (relative.Equals(ManifestName, StringComparison.OrdinalIgnoreCase))
                     continue;
-                if (files.Count >= maxFiles) { capped = true; continue; }
+                if (files.Count >= maxFiles) { capped = true; break; }
                 files.Add(relative);
             }
         }

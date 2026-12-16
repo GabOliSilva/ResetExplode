@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -162,10 +162,14 @@ public partial class MainWindow
                 var tcs = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
                 void OnState(int s) { if (IntegPresentation.CorsairIsTerminal(s)) tcs.TrySetResult(s); }
                 _cue.StateChanged += OnState;
-                int err = _cue.Connect();
-                if (err != 0 || IntegPresentation.CorsairIsConnected(_cue.State)) tcs.TrySetResult(_cue.State);
-                await Task.WhenAny(tcs.Task, Task.Delay(6000));
-                _cue.StateChanged -= OnState;
+                int err;
+                try
+                {
+                    err = _cue.Connect();
+                    if (err != 0 || IntegPresentation.CorsairIsConnected(_cue.State)) tcs.TrySetResult(_cue.State);
+                    await Task.WhenAny(tcs.Task, Task.Delay(6000));
+                }
+                finally { _cue.StateChanged -= OnState; }
                 if (!IntegPresentation.CorsairIsConnected(_cue.State))
                 {
                     LightStatus.Text = IntegPresentation.CorsairConnectFailedText(

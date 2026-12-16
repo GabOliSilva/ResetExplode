@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -318,6 +318,29 @@ public sealed class MakerDriversTests
             // Arquivo faltando também não confere.
             File.Delete(Path.Combine(backup, "amd64", "ch341ser.sys"));
             Assert.False(MakerDrivers.VerifyBackupManifest(backup));
+        }
+        finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
+    }
+
+    [Fact]
+    public void BackupFiles_ParaNoTetoENaProfundidade()
+    {
+        string root = Path.Combine(Path.GetTempPath(), "re-test-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            Directory.CreateDirectory(root);
+            for (int i = 0; i < 50; i++)
+                File.WriteAllText(Path.Combine(root, $"f{i}.sys"), "x");
+            var files = MakerDrivers.BackupFiles(root, 2, out bool hasLink, out bool capped);
+            Assert.True(capped);
+            Assert.False(hasLink);
+            Assert.Equal(2, files.Count);
+
+            string deep = Path.Combine(root, "a", "b", "c");
+            Directory.CreateDirectory(deep);
+            File.WriteAllText(Path.Combine(deep, "fundo.sys"), "x");
+            MakerDrivers.BackupFiles(root, 1_000, out _, out bool cappedDeep);
+            Assert.True(cappedDeep);
         }
         finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
     }
