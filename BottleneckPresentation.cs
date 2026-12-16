@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Text;
 
 namespace ResetExplode;
@@ -142,7 +142,7 @@ internal static class BottleneckPresentation
                "Inicie a análise com o jogo aberto na tela.")
             : diagnosticCount < BottleneckSession.MinDiagnosticSamples
             ? ("Resultado: amostras de jogo insuficientes",
-               $"Só {diagnosticCount} amostra(s) com jogo e sensor nesta sessão " +
+               $"Só {PluralText.Count(diagnosticCount, "amostra", "amostras")} com jogo e sensor nesta sessão " +
                $"(mínimo {BottleneckSession.MinDiagnosticSamples} para diagnosticar). " +
                "Inicie a análise com o jogo aberto e jogue durante a coleta.")
             : (ResultTitle(main), BottleneckRules.Advice(main));
