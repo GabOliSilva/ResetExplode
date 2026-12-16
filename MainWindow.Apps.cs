@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Windows;
 
 namespace ResetExplode;
@@ -9,6 +9,14 @@ public partial class MainWindow
     private List<InstallableApp>? _installApps;
     private bool _appsBusy, _appsStop, _appsScanning;
     private CancellationTokenSource? _appsCts;
+
+    private void SetAppsSelectionLocked(bool locked)
+    {
+        if (_installApps != null)
+            foreach (var a in _installApps) a.SelectionLocked = locked;
+        SetEnabledKeepingFocus(BtnAppsAll, !locked);
+        SetEnabledKeepingFocus(BtnAppsNone, !locked);
+    }
 
     private async Task InitApps()
     {
@@ -26,6 +34,7 @@ public partial class MainWindow
         // abrir a página não pode prender a janela. Instalar espera a
         // leitura para não oferecer o que já está instalado.
         _appsScanning = true;
+        SetAppsSelectionLocked(true);
         SetEnabledKeepingFocus(BtnAppsInstall, false);
         AppsStatus.Text = "Verificando aplicativos instalados…";
         try
@@ -44,7 +53,11 @@ public partial class MainWindow
         finally
         {
             _appsScanning = false;
-            if (!_appsBusy) SetEnabledKeepingFocus(BtnAppsInstall, winget);
+            if (!_appsBusy)
+            {
+                SetAppsSelectionLocked(false);
+                SetEnabledKeepingFocus(BtnAppsInstall, winget);
+            }
         }
     }
 
@@ -93,6 +106,7 @@ public partial class MainWindow
         }
 
         _appsBusy = true; _appsStop = false;
+        SetAppsSelectionLocked(true);
         _appsCts?.Dispose(); _appsCts = new CancellationTokenSource();
         SetActionState(BtnAppsInstall, true, "INSTALAR SELECIONADOS", "INSTALAR SELECIONADOS aplicativos", "PARAR", "PARAR instalação de aplicativos");
         AnnounceImmediate($"Instalação de {PluralText.Count(sel.Count, "aplicativo", "aplicativos")} iniciada. O botão agora para a instalação.");
@@ -134,6 +148,7 @@ public partial class MainWindow
             // deixar _appsBusy preso com o botão em PARAR para sempre.
             _appsCts?.Dispose(); _appsCts = null;
             _appsBusy = false;
+            SetAppsSelectionLocked(false);
             SetActionState(BtnAppsInstall, false, "INSTALAR SELECIONADOS", "INSTALAR SELECIONADOS aplicativos", "PARAR", "PARAR instalação de aplicativos");
             EnableRestoringFocus(BtnAppsInstall);
         }
