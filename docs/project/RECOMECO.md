@@ -1,7 +1,7 @@
 # Recomeço — fundação profissional
 
-> **Estado atual (2026-12-16):** entregas até o PR #701 integradas com CI
-> verde (build-test + smoke-publish), versão 0.17.56; sem release
+> **Estado atual (2026-12-16):** entregas até o PR #706 integradas com CI
+> verde (build-test + smoke-publish), versão 0.17.57; sem release
 > publicada (decisão de Gabriel: ele decide a primeira publicação
 > manual; drivers embutidos mantidos por ora com manifesto/hashes/
 > SBOM/avisos e declaração honesta de risco, .NET 8 mantido até depois
@@ -292,9 +292,13 @@
 > de frames ETW, ex.Message cru na UI, classe de dispositivo em
 > inglês, estados vazios, pluralização, watchdog geração×CAS,
 > Razer sem geração, delegate Corsair único.
-> Pendências de Gabriel (não bloqueiam): revalidar a v0.17.56 no PC
+> PRs #703–#706: ex.Message cru fora das páginas fechado — todo erro
+> que chega à tela/histórico passa pelo UserErrorText (frase curta,
+> sem caminho do PC), com guarda estática para todo .cs da raiz;
+> detalhe completo só no log local.
+> Pendências de Gabriel (não bloqueiam): revalidar a v0.17.57 no PC
 > em lote com o script completo baixar-e-abrir-reset-explode.ps1
-> (conferir v0.17.56 na lateral, leituras normais; aba Maker e página Energia normais; Jogar num jogo do perfil com auxiliar; buscar drivers no Windows Update; plugar/remover pendrive; página de
+> (conferir v0.17.57 na lateral, leituras normais; aba Maker e página Energia normais; Jogar num jogo do perfil com auxiliar; buscar drivers no Windows Update; plugar/remover pendrive; página de
 > inicialização alternando um programa pelo teclado e conferindo o
 > foco; teste de rede completo; página de discos
 > normal; rodar a cena de jogo na resolução de sempre e conferir o
