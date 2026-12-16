@@ -168,6 +168,20 @@ internal static class LauncherPresentation
             + "\n\nAbrir mesmo assim? O recomendado é fechar e abrir sem administrador (os sensores da CPU pedem elevação só quando você quiser).";
     }
 
+    /// <summary>
+    /// Texto do painel vazio da lista: busca sem resultado explica e
+    /// orienta apagar a busca, em vez de mandar escolher um jogo que
+    /// não está na lista. Sem busca, texto padrão de escolha.
+    /// </summary>
+    internal static string EmptyListText(string? query, int total, int shown)
+    {
+        string q = (query ?? "").Trim();
+        if (shown > 0 || q.Length == 0) return "Escolha um jogo na lista.";
+        return total == 0
+            ? "Nenhum jogo encontrado ainda. Use + ADICIONAR .EXE para incluir um à mão."
+            : $"Nenhum jogo encontrado para \"{q}\". Apague a busca para ver todos os {total} jogos.";
+    }
+
     /// <summary>Índice do jogo manual recém-adicionado (loja Manual, Id = exe).</summary>
     internal static int ManualGameIndex(
         IReadOnlyList<(string Store, string Id)> games, string exePath)
