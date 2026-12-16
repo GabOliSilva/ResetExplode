@@ -94,6 +94,20 @@ public sealed class FrameStatisticsTests
     }
 
     [Fact]
+    public void Compute_RajadaDePresentsNaoViraFpsAbsurdo()
+    {
+        // 200 presents em ~2 ms (carregamento/menu): sem teto o FPS
+        // passava de 100 mil no overlay e no gargalo.
+        var ts = new List<double>();
+        for (int i = 0; i < 200; i++) ts.Add(i * 0.01);
+        var stats = FrameStatistics.Compute(1, "jogo", ts);
+        Assert.NotNull(stats);
+        Assert.Equal(0, stats!.Fps);
+        Assert.Equal(0, stats.FrameTimeMs);
+        Assert.Equal(0, stats.Low1Fps);
+    }
+
+    [Fact]
     public void Compute_Low1SoComCemFrametimesValidos()
     {
         // 50 frames com uma travada de carregamento: 1% low ainda é
