@@ -1154,12 +1154,15 @@ public static class MakerDrivers
         // identificador de dispositivo e caminhos do usuário.
         string verb = args.Split(' ')[0];
         if (result.TimedOut)
-            AppLog.Warn("maker", $"pnputil {verb} demorou demais e foi encerrado.");
+            AppLog.Warn("maker", ExternalProcess.TimeoutText(
+                $"pnputil {verb}", result.KillConfirmed));
         else if (result.ExitCode is not (0 or 3010 or 259))
             AppLog.Warn("maker", $"pnputil {verb} falhou (código {result.ExitCode}).");
         string output = result.Output + result.Error;
         if (result.TimedOut && output.Trim().Length == 0)
-            output = "a operação demorou demais e foi encerrada";
+            output = result.KillConfirmed
+                ? "a operação demorou demais e foi encerrada"
+                : "a operação demorou demais; o encerramento foi pedido, mas não confirmado";
         return (result.ExitCode, output);
     }
 
