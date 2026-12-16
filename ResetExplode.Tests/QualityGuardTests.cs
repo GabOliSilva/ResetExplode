@@ -798,4 +798,19 @@ public sealed class QualityGuardTests
             "Directory.EnumerateFiles(folder, \"*.dmp\")", texto);
         Assert.DoesNotContain("EnumerateFiles(\"*.dmp\").ToList()", texto);
     }
+
+    [Fact]
+    public void Sentinela_RotacaoComTeto()
+    {
+        // RotateSentinelCsv enumerava a pasta do programa inteira
+        // sem teto para FilesToPrune; truncando, não apaga nenhum.
+        string regras = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "SentinelRules.cs"));
+        Assert.Contains("MaxFolderScan = 5_000", regras);
+        Assert.Contains("FilesToPruneCapped(", regras);
+        string janela = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.History.cs"));
+        Assert.Contains("SentinelRules.FilesToPruneCapped(", janela);
+        Assert.DoesNotContain("SentinelRules.FilesToPrune(\n", janela);
+    }
 }

@@ -44,6 +44,27 @@ internal static class SentinelRules
         return rotated.Skip(Math.Max(0, keep)).ToList();
     }
 
+    /// <summary>Teto de nomes examinados na pasta do programa ao
+    /// rotacionar (gravável pelo usuário; o normal é dezenas).</summary>
+    internal const int MaxFolderScan = 5_000;
+
+    /// <summary>
+    /// Como <see cref="FilesToPrune"/>, mas parando de enumerar no
+    /// teto: truncando, não apaga nada — sem enxergar todos os
+    /// nomes não dá para saber quais são os mais recentes (falha
+    /// fechada, igual à limpeza de cópias corrompidas).
+    /// </summary>
+    internal static List<string> FilesToPruneCapped(
+        IEnumerable<string> fileNames, int keep, int maxScan,
+        out bool truncated)
+    {
+        var names = AppInstaller.TakeCapped(
+            fileNames, maxScan, out truncated);
+        return truncated
+            ? new List<string>()
+            : FilesToPrune(names, keep);
+    }
+
     internal static bool IsRotatedFileName(string? name)
     {
         if (name == null || !name.StartsWith(RotatedPrefix, StringComparison.Ordinal) ||

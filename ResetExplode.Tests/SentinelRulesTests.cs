@@ -45,4 +45,28 @@ public sealed class SentinelRulesTests
         Assert.Equal(new[] { "sessao-sentinela-20261209-010000.csv" }, prune);
         Assert.Empty(SentinelRules.FilesToPrune(files, keep: 10));
     }
+
+    [Fact]
+    public void Rotacao_AcimaDoTetoNaoApagaNenhum()
+    {
+        var files = new List<string>
+        {
+            "sessao-sentinela-20261214-010000.csv",
+            "sessao-sentinela-20261213-010000.csv",
+            "sessao-sentinela-20261212-010000.csv",
+            "sessao-sentinela-20261211-010000.csv",
+        };
+        // Acima do teto: lista vazia e truncado sinalizado.
+        Assert.Empty(SentinelRules.FilesToPruneCapped(
+            files, keep: 1, maxScan: 3, out bool acima));
+        Assert.True(acima);
+        // No teto exato: poda normal, sem truncar.
+        Assert.Equal(3, SentinelRules.FilesToPruneCapped(
+            files, keep: 1, maxScan: 4, out bool exato).Count);
+        Assert.False(exato);
+        // Teto zero com arquivo presente: truncado, nada apagado.
+        Assert.Empty(SentinelRules.FilesToPruneCapped(
+            files, keep: 1, maxScan: 0, out bool zero));
+        Assert.True(zero);
+    }
 }
