@@ -32,18 +32,18 @@ internal static class BenchCpuPresentation
         double elapsed = double.IsFinite(phaseElapsed.TotalSeconds)
             ? Math.Max(0, phaseElapsed.TotalSeconds) : 0;
         string eta = f >= 0.03 && f < 1
-            ? $" · faltam ~{TimeSpan.FromSeconds(elapsed * (1 - f) / f).ToString(@"m\:ss", culture)}"
+            ? $" · faltam ~{FiniteText.MinutesSeconds(TimeSpan.FromSeconds(elapsed * (1 - f) / f))}"
             : "";
         return $"{phase} · {f.ToString("P0", culture)}{eta}";
     }
 
-    /// <summary>Tempo decorrido do bench (mm:ss).</summary>
+    /// <summary>Tempo decorrido do bench (minutos totais:segundos).</summary>
     internal static string ElapsedText(TimeSpan elapsed, CultureInfo culture) =>
-        elapsed.ToString(@"mm\:ss", culture);
+        FiniteText.MinutesSeconds(elapsed, padMinutes: true);
 
     /// <summary>Status de conclusão com a duração total.</summary>
     internal static string CompletedText(TimeSpan total, CultureInfo culture) =>
-        $"Concluído em {total.ToString(@"m\:ss", culture)}";
+        $"Concluído em {FiniteText.MinutesSeconds(total)}";
 
     /// <summary>Nota formatada da passada.</summary>
     internal static string ScoreText(double score, CultureInfo culture) =>
