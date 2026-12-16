@@ -17,6 +17,11 @@ public sealed class NotebookProfileTests
     [InlineData("Notebook")]
     [InlineData("0123456789")]
     [InlineData("N/A")]
+    [InlineData("1.0")]
+    [InlineData("2.3.1")]
+    [InlineData("XXXX")]
+    [InlineData("OEM Notebook")]
+    [InlineData("Unknown Model")]
     [InlineData("")]
     [InlineData("  ")]
     [InlineData(null)]
@@ -55,6 +60,10 @@ public sealed class NotebookProfileTests
     [InlineData("LENOVO", "Lenovo Legion 5", "Lenovo Legion 5")]
     [InlineData("Samsung Electronics", "Galaxy Book4", "Samsung Galaxy Book4")]
     [InlineData("Micro-Star International", "Katana 15", "MSI Katana 15")]
+    [InlineData("Positivo Tecnologia S.A.", "Positivo Vision R15", "Positivo Vision R15")]
+    [InlineData("LG Electronics Inc.", "LG gram 16", "LG gram 16")]
+    [InlineData("Gigabyte Technology Co., Ltd.", "GIGABYTE G5", "GIGABYTE G5")]
+    [InlineData("Positivo Tecnologia S.A.", "Vision R15", "Positivo Vision R15")]
     public void DisplayName_RazaoSocialNaoDuplicaMarca(
         string maker, string model, string expected) =>
         Assert.Equal(expected,
