@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Text.RegularExpressions;
@@ -363,6 +363,22 @@ public static class GameLauncher
         return (weak, false);
     }
 
+    /// <summary>Troca o acompanhamento fraco pelo exato quando ele
+    /// aparece: launcher/anti-cheat da pasta não é o jogo, e ficar
+    /// nele a sessão inteira deixava prioridade/aprendizado no
+    /// processo errado.</summary>
+    internal static bool ShouldAdoptExact(
+        bool currentExact, bool candidateExact, int currentId, int candidateId) =>
+        !currentExact && candidateExact && candidateId > 0
+        && candidateId != currentId;
+
+    /// <summary>Prioridade do perfil só no processo exato; sem exe
+    /// conhecido, o fraco é o melhor palpite disponível. Com exe
+    /// conhecido e só fraco aberto, aplicar nele era dar prioridade
+    /// alta ao anti-cheat/launcher.</summary>
+    internal static bool ShouldApplyPriority(bool exact, string? knownExe) =>
+        exact || string.IsNullOrWhiteSpace(knownExe);
+
     private static (Process? Proc, bool Exact) FindGameProcess(string dir, string? exe)
     {
         var procs = Process.GetProcesses();
@@ -558,7 +574,7 @@ public static class GameLauncher
             for (int i = 0; i < 120 && game == null; i++)
             {
                 await Task.Delay(1500, ct);
-                (game, gameExact) = FindGameProcess(g.InstallDir, p.ExePath ?? g.ExePath);
+                (game, gameExact) = FindGameProcess(g.InstallDir, exe);
             }
             if (game == null) { status("Não detectei o processo do jogo (ele pode ter demorado a abrir). Os ajustes temporários foram desfeitos."); return; }
 
@@ -572,22 +588,53 @@ public static class GameLauncher
                     // quando nenhum era conhecido): processo fraco da
                     // pasta pode ser launcher/anti-cheat e gravar ele
                     // no perfil quebrava os próximos acompanhamentos.
-                    if (real != null && (gameExact || (p.ExePath ?? g.ExePath) == null))
+                    if (real != null && (gameExact || exe == null))
                         learnedExe(real);
-                    game.PriorityClass = p.Priority switch { "high" => ProcessPriorityClass.High, "above" => ProcessPriorityClass.AboveNormal, _ => ProcessPriorityClass.Normal };
+                    if (ShouldApplyPriority(gameExact, exe))
+                        game.PriorityClass = p.Priority switch { "high" => ProcessPriorityClass.High, "above" => ProcessPriorityClass.AboveNormal, _ => ProcessPriorityClass.Normal };
                 }
                 catch (Exception ex) { AppLog.Warn("jogos", "Falha ao identificar o processo do jogo ou aplicar a prioridade do perfil.", ex); }
-                status($"{g.Name} em execução" + (p.Priority != "normal" ? $" · prioridade {(p.Priority == "high" ? "alta" : "acima do normal")}" : "") + ".");
-                try { await game.WaitForExitAsync(ct); }
-                catch (OperationCanceledException) { throw; }
-                catch (Exception ex) { AppLog.Warn("jogos", "Falha ao aguardar o encerramento do jogo.", ex); }
+                bool priorityApplied = ShouldApplyPriority(gameExact, exe);
+                status(priorityApplied
+                    ? $"{g.Name} em execução" + (p.Priority != "normal" ? $" · prioridade {(p.Priority == "high" ? "alta" : "acima do normal")}" : "") + "."
+                    : $"{g.Name} iniciando: aguardando o processo do jogo aparecer para aplicar o perfil.");
+                if (!gameExact && exe != null)
+                {
+                    // Fraco com exe conhecido: procura o exato em vez
+                    // de esperar o launcher/anti-cheat fechar (ele
+                    // pode ficar a sessão inteira).
+                    bool adopted = false;
+                    while (!game.HasExited)
+                    {
+                        await Task.Delay(3000, ct);
+                        var (candidate, candidateExact) =
+                            FindGameProcess(g.InstallDir, exe);
+                        if (candidate != null && ShouldAdoptExact(
+                                gameExact, candidateExact, game.Id, candidate.Id))
+                        {
+                            game.Dispose();
+                            game = candidate;
+                            gameExact = true;
+                            adopted = true;
+                            break;
+                        }
+                        candidate?.Dispose();
+                    }
+                    if (adopted) continue;
+                }
+                else
+                {
+                    try { await game.WaitForExitAsync(ct); }
+                    catch (OperationCanceledException) { throw; }
+                    catch (Exception ex) { AppLog.Warn("jogos", "Falha ao aguardar o encerramento do jogo.", ex); }
+                }
                 game.Dispose();
                 game = null;
                 // alguns jogos fecham um launcher e abrem o jogo de verdade: espera mais um pouco
                 for (int i = 0; i < 6 && game == null; i++)
                 {
                     await Task.Delay(1000, ct);
-                    (game, gameExact) = FindGameProcess(g.InstallDir, p.ExePath ?? g.ExePath);
+                    (game, gameExact) = FindGameProcess(g.InstallDir, exe);
                 }
             }
             status($"{g.Name} encerrado. Ajustes temporários desfeitos.");

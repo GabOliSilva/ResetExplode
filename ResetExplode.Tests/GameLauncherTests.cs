@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -23,6 +23,22 @@ public sealed class GameLauncherTests
         Assert.Equal((-1, false),
             GameLauncher.PickGameProcess(
                 new string?[] { @"C:\Outro\jogo.exe" }, @"C:\Jogos\X", null));
+    }
+
+    [Fact]
+    public void Fraco_TrocaParaExatoEPrioridadeSoNoCerto()
+    {
+        Assert.True(GameLauncher.ShouldAdoptExact(false, true, 10, 20));
+        Assert.False(GameLauncher.ShouldAdoptExact(true, true, 10, 20));
+        Assert.False(GameLauncher.ShouldAdoptExact(false, false, 10, 20));
+        Assert.False(GameLauncher.ShouldAdoptExact(false, true, 10, 10));
+        Assert.False(GameLauncher.ShouldAdoptExact(false, true, 10, 0));
+        Assert.False(GameLauncher.ShouldAdoptExact(false, true, 10, -1));
+
+        Assert.True(GameLauncher.ShouldApplyPriority(true, @"C:\Jogos\X\jogo.exe"));
+        Assert.False(GameLauncher.ShouldApplyPriority(false, @"C:\Jogos\X\jogo.exe"));
+        Assert.True(GameLauncher.ShouldApplyPriority(false, null));
+        Assert.True(GameLauncher.ShouldApplyPriority(false, "  "));
     }
 
     [Theory]
