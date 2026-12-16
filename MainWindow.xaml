@@ -1058,7 +1058,7 @@
                                 <TextBlock Text="LIMITES E CAPACIDADES" Style="{StaticResource Label}" Margin="0,18,0,0"/>
                                 <TextBlock x:Name="NotebookHeadline" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,6,0,0"/>
 
-                                <StackPanel x:Name="NotebookCapacitiesPanel" Margin="0,12,0,0">
+                                <StackPanel x:Name="NotebookCapacitiesPanel" Margin="0,12,0,0" Visibility="Collapsed">
                                     <TextBlock Text="AGUENTA BEM" Style="{StaticResource Label}"/>
                                     <ItemsControl x:Name="NotebookCapacities" AutomationProperties.Name="O que o notebook aguenta bem">
                                         <ItemsControl.ItemTemplate>
@@ -1069,7 +1069,7 @@
                                     </ItemsControl>
                                 </StackPanel>
 
-                                <StackPanel x:Name="NotebookLimitsPanel" Margin="0,12,0,0">
+                                <StackPanel x:Name="NotebookLimitsPanel" Margin="0,12,0,0" Visibility="Collapsed">
                                     <TextBlock Text="LIMITES" Style="{StaticResource Label}"/>
                                     <ItemsControl x:Name="NotebookLimits" AutomationProperties.Name="Limites do notebook">
                                         <ItemsControl.ItemTemplate>
@@ -1080,7 +1080,7 @@
                                     </ItemsControl>
                                 </StackPanel>
 
-                                <StackPanel x:Name="NotebookMeasurementsPanel" Margin="0,12,0,0">
+                                <StackPanel x:Name="NotebookMeasurementsPanel" Margin="0,12,0,0" Visibility="Collapsed">
                                     <TextBlock Text="MEDIDO NOS TESTES DO RESET" Style="{StaticResource Label}"/>
                                     <ItemsControl x:Name="NotebookMeasurements" AutomationProperties.Name="Medições dos testes">
                                         <ItemsControl.ItemTemplate>
@@ -1115,13 +1115,13 @@
                                     O resumo não leva número de série nem dado pessoal.
                                 </TextBlock>
                                 <StackPanel Orientation="Horizontal">
-                                    <Button x:Name="BtnNotebookCopy" Style="{StaticResource PrimaryButton}" Content="COPIAR RESUMO" AutomationProperties.Name="COPIAR resumo do notebook para recomendar a um amigo" Padding="18,9" Margin="0,0,10,0" Click="BtnNotebookCopy_Click"/>
-                                    <Button x:Name="BtnNotebookPng" Style="{StaticResource OutlineButton}" Content="SALVAR IMAGEM PNG" AutomationProperties.Name="SALVAR cartão do notebook como imagem PNG" Padding="18,9" Click="BtnNotebookPng_Click"/>
+                                    <Button x:Name="BtnNotebookCopy" IsEnabled="False" Style="{StaticResource PrimaryButton}" Content="COPIAR RESUMO" AutomationProperties.Name="COPIAR resumo do notebook para recomendar a um amigo" Padding="18,9" Margin="0,0,10,0" Click="BtnNotebookCopy_Click"/>
+                                    <Button x:Name="BtnNotebookPng" IsEnabled="False" Style="{StaticResource OutlineButton}" Content="SALVAR IMAGEM PNG" AutomationProperties.Name="SALVAR cartão do notebook como imagem PNG" Padding="18,9" Click="BtnNotebookPng_Click"/>
                                 </StackPanel>
                             </StackPanel>
                         </Border>
 
-                        <StackPanel x:Name="NotebookStoresPanel">
+                        <StackPanel x:Name="NotebookStoresPanel" Visibility="Collapsed">
                             <Border Style="{StaticResource GlassCard}" Margin="0,0,0,14">
                                 <StackPanel>
                                     <TextBlock Text="ONDE PROCURAR O MESMO MODELO" Style="{StaticResource Label}"/>
