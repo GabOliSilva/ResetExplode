@@ -92,7 +92,7 @@ internal static class StressRules
             return "ABORTADO: a RAM pedida não conseguiu alocar nenhum bloco; " +
                    "o teste de memória não rodou";
         if (memoryErrors > 0)
-            return $"ABORTADO: {PluralText.Count(memoryErrors, \"erro\", \"erros\")} de memória {(memoryErrors == 1 ? \"detectado\" : \"detectados\")}";
+            return $"ABORTADO: {PluralText.Count(memoryErrors, "erro", "erros")} de memória {(memoryErrors == 1 ? "detectado" : "detectados")}";
         if (gpuRunning && !burnRunning)
             return burnError != null ? $"ABORTADO: falha na GPU ({burnError})"
                                      : "Janela da GPU fechada pelo usuário";
