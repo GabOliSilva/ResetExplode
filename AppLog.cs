@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.IO;
 using System.Text.RegularExpressions;
 using System.Text;
@@ -173,7 +173,9 @@ public static class AppLog
             {
                 // Pasta de dados (ou logs) atrás de link: o log não
                 // grava no alvo e também não tem onde avisar — só volta.
-                if (AppSettings.FolderIsLink() || AppSettings.IsLink(Folder))
+                if (AppSettings.FolderIsLink() || AppSettings.IsLink(Folder)
+                    || AppSettings.IsLink(FilePath)
+                    || AppSettings.IsLink(FilePath + ".1"))
                     return;
                 Directory.CreateDirectory(Folder);
                 if (File.Exists(FilePath) && new FileInfo(FilePath).Length > MaxBytes)

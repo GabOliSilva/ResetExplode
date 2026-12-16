@@ -113,6 +113,17 @@ public sealed class AppSettings
         }
         return current;
     }
+    /// <summary>
+    /// Arquivo de dados como link: gravar nele (append, cópia por
+    /// cima, Replace) pode parar no alvo. Falha fechado com o nome
+    /// do arquivo; quem chama decide se avisa ou só não grava.
+    /// </summary>
+    internal static void EnsureNotLinkFile(string path)
+    {
+        if (IsLink(path))
+            throw new IOException(
+                $"O arquivo '{Path.GetFileName(path)}' da pasta de dados do RESET EXPLODE é um link (junction/symlink); por segurança, nada foi gravado nele. Remova o link e abra o programa de novo.");
+    }
     private static string FilePath => Path.Combine(Folder, "settings.json");
 
     /// <summary>Versão do formato do settings.json que esta versão grava.</summary>
@@ -398,6 +409,8 @@ public sealed class AppSettings
     {
         if (SchemaVersion < CurrentSchemaVersion) SchemaVersion = CurrentSchemaVersion;
         EnsureFolder();
+        EnsureNotLinkFile(FilePath);
+        EnsureNotLinkFile(FilePath + ".bak");
         string json = JsonSerializer.Serialize(this, JsonOptions.Indented);
         string temp = FilePath + ".tmp-" + Guid.NewGuid().ToString("N");
         try

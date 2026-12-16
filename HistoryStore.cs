@@ -380,6 +380,8 @@ public sealed class HistoryStore
                     "A pasta do histórico é um link (junction/symlink); por segurança, nada foi gravado nela.");
             Directory.CreateDirectory(folder);
         }
+        AppSettings.EnsureNotLinkFile(_filePath);
+        AppSettings.EnsureNotLinkFile(_filePath + ".bak");
         string json = JsonSerializer.Serialize(
             new HistoryFile(SchemaVersion, _events),
             JsonOptions.Indented);
