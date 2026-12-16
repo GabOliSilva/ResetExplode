@@ -38,7 +38,10 @@ internal static class OverlayLines
         // Não finito é ausência, igual a nulo: nunca "NaN °C" na tela.
         static float? F(float? v) => v is float x && float.IsFinite(x) ? x : null;
         static double? D(double? v) => v is double x && double.IsFinite(x) ? x : null;
-        string T(float? v) => F(v) is float x && x >= 0 ? $"{x:0} °C" : "—";
+        // Temperatura/clock/consumo/tensão em 0 é sensor sem leitura
+        // (mesma régua do SensorRow), nunca medição exibida. Carga e
+        // percentual em 0 são leitura válida (ocioso) e ficam.
+        string T(float? v) => F(v) is float x && x > 0 ? $"{x:0} °C" : "—";
         string P(double? v) => D(v) is double x ? $"{Math.Clamp(x, 0, 100):0}%" : "—";
         void Line(string label, List<string> parts)
         {
@@ -49,10 +52,10 @@ internal static class OverlayLines
         if (show.Contains("gpu_load")) gpu.Add(P(s.GpuLoad));
         if (show.Contains("gpu_temp")) gpu.Add(T(s.GpuTemp));
         if (show.Contains("gpu_hotspot")) gpu.Add("HS " + T(s.GpuHotspot));
-        if (show.Contains("gpu_clock")) gpu.Add(s.GpuClockMhz is uint c ? $"{c} MHz" : "— MHz");
-        if (show.Contains("gpu_memclock")) gpu.Add(s.GpuMemClockMhz is uint mc ? $"mem {mc} MHz" : "mem —");
-        if (show.Contains("gpu_power")) gpu.Add(F(s.GpuPowerW) is float w && w >= 0 ? $"{w:0} W" : "— W");
-        if (show.Contains("gpu_volt")) gpu.Add(F(s.GpuVoltage) is float v && v >= 0 ? $"{v:0.000} V" : "— V");
+        if (show.Contains("gpu_clock")) gpu.Add(s.GpuClockMhz is uint c && c > 0 ? $"{c} MHz" : "— MHz");
+        if (show.Contains("gpu_memclock")) gpu.Add(s.GpuMemClockMhz is uint mc && mc > 0 ? $"mem {mc} MHz" : "mem —");
+        if (show.Contains("gpu_power")) gpu.Add(F(s.GpuPowerW) is float w && w > 0 ? $"{w:0} W" : "— W");
+        if (show.Contains("gpu_volt")) gpu.Add(F(s.GpuVoltage) is float v && v > 0 ? $"{v:0.000} V" : "— V");
         if (show.Contains("gpu_fan"))
             gpu.Add(F(s.GpuFanRpm) is float rpm && rpm > 0 ? $"{rpm:0} RPM"
                   : F(s.GpuFanPct) is float pct ? $"fan {Math.Clamp(pct, 0, 100):0}%" : "fan —");
@@ -60,7 +63,7 @@ internal static class OverlayLines
         Line("GPU", gpu);
 
         var vram = new List<string>();
-        if (show.Contains("vram_used")) vram.Add(D(s.VramUsedGb) is double used && used >= 0 ? $"{used:0.0} GB" : "—");
+        if (show.Contains("vram_used")) vram.Add(D(s.VramUsedGb) is double used && used > 0 ? $"{used:0.0} GB" : "—");
         if (show.Contains("vram_pct")) vram.Add(P(s.VramPct));
         if (show.Contains("vram_temp")) vram.Add(T(s.VramTemp));
         Line("VRAM", vram);
@@ -76,7 +79,7 @@ internal static class OverlayLines
         Line("CPU", cpu);
 
         var ram = new List<string>();
-        if (show.Contains("ram_used")) ram.Add(D(s.RamUsedGb) is double ru && ru >= 0 ? $"{ru:0.0} GB" : "—");
+        if (show.Contains("ram_used")) ram.Add(D(s.RamUsedGb) is double ru && ru > 0 ? $"{ru:0.0} GB" : "—");
         if (show.Contains("ram_pct")) ram.Add(P(s.RamPct));
         Line("RAM", ram);
 
