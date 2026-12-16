@@ -61,14 +61,45 @@ public static class GameLauncher
     private static readonly string[] IgnoredExe =
         { "unins", "crash", "redist", "vc_", "vcredist", "dxsetup", "dotnet", "easyanticheat", "beservice", "cef", "setup", "uninstall", "launcher_helper", "notification" };
 
+    /// <summary>Teto de .exe varridos na busca do executável principal.</summary>
+    internal const int MaxExeScan = 10_000;
+
     /// <summary>Procura o .exe principal na pasta do jogo (nome parecido com o do jogo; senão, o maior arquivo). Pode errar: o usuário pode escolher outro.</summary>
-    public static string? FindMainExe(string dir, string gameName)
+    public static string? FindMainExe(string dir, string gameName) =>
+        FindMainExe(dir, gameName, MaxExeScan);
+
+    internal static string? FindMainExe(string dir, string gameName, int maxScan)
     {
         try
         {
-            if (!Directory.Exists(dir)) return null;
-            var exes = new DirectoryInfo(dir).EnumerateFiles("*.exe", new EnumerationOptions { RecurseSubdirectories = true, MaxRecursionDepth = 4, IgnoreInaccessible = true })
-                .Where(f => !IgnoredExe.Any(i => f.Name.Contains(i, StringComparison.OrdinalIgnoreCase))).ToList();
+            if (!Directory.Exists(dir) || maxScan <= 0) return null;
+            // Varredura com teto e sem seguir junção/link: pasta de
+            // instalação apontando para uma árvore enorme (ou junção
+            // para a pasta-mãe) enumerava sem limite em profundidade
+            // 4 e materializava todos os .exe antes de escolher.
+            // Hidden/System preservam o padrão da enumeração.
+            var exes = new List<FileInfo>();
+            int scanned = 0;
+            foreach (FileInfo f in new DirectoryInfo(dir).EnumerateFiles("*.exe",
+                         new EnumerationOptions
+                         {
+                             RecurseSubdirectories = true,
+                             MaxRecursionDepth = 4,
+                             IgnoreInaccessible = true,
+                             AttributesToSkip = FileAttributes.Hidden
+                                 | FileAttributes.System
+                                 | FileAttributes.ReparsePoint,
+                         }))
+            {
+                if (++scanned > maxScan)
+                {
+                    AppLog.WarnOnce("jogos",
+                        "Pasta do jogo com executáveis demais; busca do .exe principal parou no teto.");
+                    break;
+                }
+                if (!IgnoredExe.Any(i => f.Name.Contains(i, StringComparison.OrdinalIgnoreCase)))
+                    exes.Add(f);
+            }
             if (exes.Count == 0) return null;
             string norm = Regex.Replace(gameName.ToLowerInvariant(), "[^a-z0-9]", "");
             var match = exes.Where(f => { string n = Regex.Replace(Path.GetFileNameWithoutExtension(f.Name).ToLowerInvariant(), "[^a-z0-9]", ""); return n.Length >= 3 && (norm.Contains(n, StringComparison.Ordinal) || n.Contains(norm, StringComparison.Ordinal)); })
