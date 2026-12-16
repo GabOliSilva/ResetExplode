@@ -1,0 +1,205 @@
+using System.Globalization;
+using Xunit;
+
+namespace ResetExplode.Tests;
+
+public sealed class NotebookProfileTests
+{
+    private static readonly CultureInfo Pt = CultureInfo.GetCultureInfo("pt-BR");
+
+    [Theory]
+    [InlineData("To be filled by O.E.M.")]
+    [InlineData("System Product Name")]
+    [InlineData("Default string")]
+    [InlineData("Not Applicable")]
+    [InlineData("")]
+    [InlineData("  ")]
+    [InlineData(null)]
+    public void Clean_PlaceholderDeOemViraAusencia(string? value) =>
+        Assert.Null(NotebookProfile.Clean(value));
+
+    [Fact]
+    public void Clean_ModeloRealAparadoEEspacosColapsados() =>
+        Assert.Equal("Nitro AN515-57",
+            NotebookProfile.Clean("  Nitro   AN515-57 "));
+
+    [Fact]
+    public void PickModel_PulaPlaceholderECaiNoNomeDoProduto() =>
+        Assert.Equal("Aspire 5 A515-57",
+            NotebookProfile.PickModel("To be filled by O.E.M.", "Aspire 5 A515-57"));
+
+    [Fact]
+    public void DisplayName_NaoRepeteFabricante()
+    {
+        Assert.Equal("Acer Nitro AN515-57",
+            new NotebookIdentity(NotebookKind.Notebook, "Acer", "Nitro AN515-57").DisplayName);
+        Assert.Equal("Acer Nitro AN515-57",
+            new NotebookIdentity(NotebookKind.Notebook, "Acer", "Acer Nitro AN515-57").DisplayName);
+        Assert.Null(new NotebookIdentity(NotebookKind.Notebook, "Acer", null).DisplayName);
+    }
+
+    [Theory]
+    [InlineData(new[] { 10 }, 0, false, NotebookKind.Notebook)]   // notebook
+    [InlineData(new[] { 9 }, 0, false, NotebookKind.Notebook)]    // laptop
+    [InlineData(new[] { 31 }, 0, false, NotebookKind.Notebook)]   // conversível
+    [InlineData(new[] { 3 }, 2, true, NotebookKind.Desktop)]      // desktop manda
+    [InlineData(new[] { 7 }, 0, true, NotebookKind.Desktop)]      // torre com bateria (nobreak)
+    [InlineData(new int[0], 2, false, NotebookKind.Notebook)]     // PCSystemType móvel
+    [InlineData(new int[0], 1, true, NotebookKind.Desktop)]       // PCSystemType mesa
+    [InlineData(new int[0], 0, true, NotebookKind.Notebook)]      // só bateria
+    [InlineData(new int[0], 0, false, NotebookKind.Unknown)]      // nada: sem chute
+    public void DetectKind_ChassisMandaDepoisTipoDepoisBateria(
+        int[] chassis, int pcSystemType, bool hasBattery, NotebookKind expected) =>
+        Assert.Equal(expected,
+            NotebookProfile.DetectKind(chassis, pcSystemType, hasBattery));
+
+    [Fact]
+    public void OnlyIntegratedGpu_IntegradaSemDedicada()
+    {
+        Assert.True(NotebookProfile.OnlyIntegratedGpu(
+            new[] { "Intel(R) Iris(R) Xe Graphics" }));
+        Assert.True(NotebookProfile.OnlyIntegratedGpu(
+            new[] { "AMD Radeon Graphics" }));
+        Assert.False(NotebookProfile.OnlyIntegratedGpu(
+            new[] { "Intel(R) UHD Graphics", "NVIDIA GeForce RTX 4050 Laptop GPU" }));
+        Assert.False(NotebookProfile.OnlyIntegratedGpu(Array.Empty<string>()));
+    }
+
+    private static NotebookSpecs Specs(
+        double ram = 16, string[]? gpus = null, double free = 50,
+        double? wear = null) => new(
+        "Intel Core i5-12450H",
+        gpus ?? new[] { "NVIDIA GeForce RTX 4050 Laptop GPU" },
+        ram, "SSD 512 GB", free, "1920x1080 @ 144 Hz", wear);
+
+    private static NotebookEvidence Evidence(
+        double? gpuFps = null, double? cpuMulti = null, double? sim = null,
+        double? maxCpu = null, double? maxGpu = null) => new(
+        cpuMulti, null, gpuFps, gpuFps == null ? null : 1080,
+        sim, null, null, maxCpu, maxGpu);
+
+    [Fact]
+    public void Verdict_SemTestesNaoAfirmaCapacidade()
+    {
+        NotebookVerdict v = NotebookProfile.Verdict(
+            Specs(ram: 4, gpus: new[] { "Intel(R) UHD Graphics" }),
+            Evidence(), Pt);
+        Assert.Contains("Ainda sem testes", v.Headline);
+        Assert.Empty(v.Capacities);
+        Assert.Contains(v.Limits, l => l.Contains("GPU integrada"));
+        Assert.Contains(v.Limits, l => l.Contains("Pouca memória RAM"));
+    }
+
+    [Fact]
+    public void Verdict_JogoMedidoViraCapacidadeSemInventarFps()
+    {
+        NotebookVerdict v = NotebookProfile.Verdict(
+            Specs(), Evidence(gpuFps: 72, cpuMulti: 9000), Pt);
+        Assert.Contains(v.Capacities, c => c.Contains("Jogos leves e competitivos"));
+        Assert.Contains(v.Measurements, m => m.Contains("72 FPS"));
+        Assert.Contains(v.Measurements, m => m.Contains("9.000 pts"));
+    }
+
+    [Fact]
+    public void Verdict_FpsBaixoEDiscoCheioEBateriaViramLimite()
+    {
+        NotebookVerdict v = NotebookProfile.Verdict(
+            Specs(free: 5, wear: 55), Evidence(gpuFps: 22), Pt);
+        Assert.Contains(v.Limits, l => l.Contains("22 FPS"));
+        Assert.Contains(v.Limits, l => l.Contains("quase cheio"));
+        Assert.Contains(v.Limits, l => l.Contains("Bateria bem desgastada"));
+        Assert.DoesNotContain(v.Capacities, c => c.Contains("Jogos leves e competitivos"));
+    }
+
+    [Fact]
+    public void Verdict_TemperaturaDeStressViraLimite()
+    {
+        NotebookVerdict v = NotebookProfile.Verdict(
+            Specs(), Evidence(cpuMulti: 8000, maxCpu: 97, maxGpu: 90), Pt);
+        Assert.Contains(v.Limits, l => l.Contains("95 °C"));
+        Assert.Contains(v.Limits, l => l.Contains("88 °C"));
+    }
+
+    [Fact]
+    public void EvidenceFrom_LeBenchmarksEHistoricoIgnorandoZero()
+    {
+        var records = new[]
+        {
+            new BenchRecord(DateTime.Now, "gpu", 720, "720 pts · 72 FPS · 1080p"),
+            new BenchRecord(DateTime.Now, "gpu", 0, "0 pts · 0 FPS · 1080p"),
+            new BenchRecord(DateTime.Now, "sim", 85, "85 FPS · 1% low 60"),
+            new BenchRecord(DateTime.Now, "disk", 0, "—"),
+        };
+        var events = new[]
+        {
+            new HistoryEvent("1", DateTimeOffset.UtcNow, "benchmark",
+                "Render de CPU", "", "sucesso",
+                new Dictionary<string, double> { ["multi"] = 9000, ["single"] = 0 }),
+            new HistoryEvent("2", DateTimeOffset.UtcNow, "diagnostico",
+                "Stress test", "", "info",
+                new Dictionary<string, double> { ["tempMaxCpu"] = 96 }),
+        };
+        NotebookEvidence e = NotebookProfile.EvidenceFrom(records, events);
+        Assert.Equal(72, e.GpuFps);
+        Assert.Equal(1080, e.GpuHeight);
+        Assert.Equal(85, e.SimFps);
+        Assert.Null(e.DiskScore);
+        Assert.Equal(9000, e.CpuMulti);
+        Assert.Null(e.CpuSingle);
+        Assert.Equal(96, e.MaxCpuTemp);
+        Assert.True(e.HasAnyTest);
+    }
+
+    [Fact]
+    public void StoreSearches_ModeloCodificadoSemAfiliado()
+    {
+        var identity = new NotebookIdentity(
+            NotebookKind.Notebook, "Acer", "Nitro 5 AN515-57");
+        IReadOnlyList<StoreSearch> stores = NotebookProfile.StoreSearches(identity);
+        Assert.Equal(4, stores.Count);
+        Assert.Equal(
+            "https://lista.mercadolivre.com.br/notebook-acer-nitro-5-an515-57",
+            stores[0].Url);
+        Assert.Contains("amazon.com.br/s?k=notebook%20Acer%20Nitro%205%20AN515-57",
+            stores[1].Url);
+        Assert.Contains("kabum.com.br/busca/notebook-acer-nitro-5-an515-57",
+            stores[2].Url);
+        Assert.Contains("pichau.com.br/search?q=notebook%20Acer%20Nitro%205%20AN515-57",
+            stores[3].Url);
+        Assert.All(stores, s =>
+        {
+            Assert.DoesNotContain("tag=", s.Url);
+            Assert.DoesNotContain("aff", s.Url, StringComparison.OrdinalIgnoreCase);
+            Assert.True(OfficialUrl.IsAllowed(s.Url));
+        });
+    }
+
+    [Fact]
+    public void StoreSearches_SemModeloNenhumaBusca() =>
+        Assert.Empty(NotebookProfile.StoreSearches(
+            new NotebookIdentity(NotebookKind.Notebook, "Acer", null)));
+
+    [Fact]
+    public void Slug_RemoveAcentoECaractereEspecial() =>
+        Assert.Equal("notebook-positivo-visao-r15",
+            NotebookProfile.Slug("notebook Positivo Visão R15!"));
+
+    [Fact]
+    public void ShareText_ModeloConfigCapacidadesLimitesEBuscaSemSerial()
+    {
+        var identity = new NotebookIdentity(
+            NotebookKind.Notebook, "Acer", "Nitro 5 AN515-57");
+        NotebookSpecs specs = Specs();
+        NotebookVerdict verdict = NotebookProfile.Verdict(
+            specs, Evidence(gpuFps: 72, cpuMulti: 9000), Pt);
+        string text = NotebookProfile.ShareText(identity, specs, verdict, Pt);
+        Assert.Contains("Meu notebook: Acer Nitro 5 AN515-57", text);
+        Assert.Contains("16 GB de RAM", text);
+        Assert.Contains("72 FPS", text);
+        Assert.Contains("Aguenta bem:", text);
+        Assert.Contains("lista.mercadolivre.com.br", text);
+        Assert.Contains("configurações diferentes", text);
+        Assert.DoesNotContain("série", text, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("C:\\", text);
+    }
+}
