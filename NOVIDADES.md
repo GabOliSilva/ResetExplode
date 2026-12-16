@@ -1,9 +1,15 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.64** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.65** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
 
 **Meu notebook**
+- A página ganhou a seção USB e USB-C: barramentos detectados pela
+  geração declarada das controladoras, evidência de porta USB-C pelo
+  gerenciador do firmware (UCSI) quando ele existe, hubs e aparelhos
+  USB conectados agora. O Windows não expõe quantos conectores
+  físicos a máquina tem nem o formato das portas comuns, e a seção
+  diz isso em vez de chutar um número.
 - Nova página Meu notebook: modelo detectado pelo Windows (sem
   número de série), configuração, limites e capacidades a partir
   dos testes já feitos no Reset e busca do mesmo modelo no
@@ -383,3 +389,4 @@
 - O overlay agora fica por cima de jogos em janela sem borda que também se marcam como "sempre no topo"
   (ex.: GTA V e Cyberpunk 2077), inclusive depois de Alt+Tab.
 - Aparece no monitor onde o jogo está, não só no monitor principal.
+
