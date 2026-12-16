@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -60,6 +60,9 @@ public sealed class StressPresentationTests
             TimeSpan.FromMinutes(5), true, 85.5f, true, 3, 0,
             StressPresentation.GpuSummary(36000, 120, 80, Inv), Inv);
         Assert.Contains("duração 00:05:00", stop);
+        Assert.Equal("25:00:00", StressPresentation.DurationText(TimeSpan.FromHours(25)));
+        Assert.Equal("24:00:00", StressPresentation.DurationText(TimeSpan.FromHours(24)));
+        Assert.Equal("00:00:00", StressPresentation.DurationText(TimeSpan.FromMinutes(-5)));
         Assert.Contains("RAM 3 passes, 0 erros", stop);
         Assert.Contains("36,000 frames", stop);
         Assert.Equal("08:05:09  oi", StressPresentation.LogLine(

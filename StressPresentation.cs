@@ -87,13 +87,22 @@ internal static class StressPresentation
         $"média {(double.IsFinite(averageFps) && averageFps >= 0 ? averageFps.ToString("0", culture) : "—")} FPS, " +
         $"temp. máx. {(float.IsFinite(gpuMaxTemp) && gpuMaxTemp > 0 ? gpuMaxTemp.ToString("0.#", culture) + " °C" : "—")}";
 
+    /// <summary>Duração com horas totais: stress sem limite passa de
+    /// 24 h e "hh" do TimeSpan virava o relógio (25 h -> "01:00:00",
+    /// 24 h -> "00:00:00"). Negativo saneia para zero.</summary>
+    internal static string DurationText(TimeSpan duration)
+    {
+        if (duration < TimeSpan.Zero) duration = TimeSpan.Zero;
+        return $"{(long)duration.TotalHours:00}:{duration.Minutes:00}:{duration.Seconds:00}";
+    }
+
     /// <summary>Log de parada do stress com o que foi medido.</summary>
     internal static string StopLog(
         string reason, TimeSpan duration, bool hadCpu, float maxTemp,
         bool hadRam, long passes, long errors, string gpuSummary, CultureInfo culture) =>
-        $"{reason} · duração {duration.ToString(@"hh\:mm\:ss", culture)}" +
+        $"{reason} · duração {DurationText(duration)}" +
         (hadCpu && float.IsFinite(maxTemp) && maxTemp > 0 ? $" · CPU temp. máx. {maxTemp.ToString("0.#", culture)} °C" : "") +
-        (hadRam ? $" · RAM {passes} passes, {errors} erros" : "") + gpuSummary;
+        (hadRam ? $" · RAM {PluralText.Count(passes, "passe", "passes")}, {PluralText.Count(errors, "erro", "erros")}" : "") + gpuSummary;
 
     /// <summary>
     /// Severidade do evento de histórico ao parar: erro de memória é erro,

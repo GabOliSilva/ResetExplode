@@ -185,4 +185,13 @@ public sealed class DiskHealthTests : IDisposable
         Assert.Equal(ok, DiskHealth.TryPhysicalDriveIndex(disk, out int idx));
         Assert.Equal(expected, idx);
     }
+
+    [Fact]
+    public void HorasLigado_DiasPeloValorExibido()
+    {
+        Assert.Equal("24 h (1 dia)", DiskHealth.PowerOnText(24));
+        Assert.Equal("30 h (1 dia)", DiskHealth.PowerOnText(30));
+        Assert.Equal("48 h (2 dias)", DiskHealth.PowerOnText(48));
+        Assert.Equal("0 h (0 dias)", DiskHealth.PowerOnText(-10));
+    }
 }
