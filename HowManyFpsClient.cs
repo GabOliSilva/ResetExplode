@@ -135,6 +135,7 @@ public sealed class HowManyFpsClient
         try
         {
             AppSettings.EnsureFolder();
+            AppSettings.EnsureNotLinkFile(CachePath);
             // Escrita atômica: crash no meio não corrompe o cache inteiro.
             string temp = CachePath + ".tmp-" + Guid.NewGuid().ToString("N");
             try
