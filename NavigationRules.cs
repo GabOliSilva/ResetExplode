@@ -8,6 +8,7 @@ internal enum PageOpenAction
     History,
     DiskHealth,
     Energy,
+    Notebook,
     OcGpuState,
     RecentErrors,
     Integ,
@@ -35,7 +36,7 @@ internal static class NavigationRules
         "PageGames", "PageBottleneck", "PageOverlay", "PageBench",
         "PageOptimize", "PageOc", "PageInteg", "PageLauncher", "PageDriver",
         "PageStartup", "PageApps", "PageMakerPorts", "PageMakerDrv",
-        "PageDisks", "PageEnergy", "PageNet", "PageStress",
+        "PageDisks", "PageEnergy", "PageNotebook", "PageNet", "PageStress",
     };
 
     /// <summary>Só a página escolhida fica visível.</summary>
@@ -49,6 +50,7 @@ internal static class NavigationRules
         "PageHistory" => new[] { PageOpenAction.History },
         "PageDisks" => new[] { PageOpenAction.DiskHealth },
         "PageEnergy" => new[] { PageOpenAction.Energy },
+        "PageNotebook" => new[] { PageOpenAction.Notebook },
         "PageOc" => new[] { PageOpenAction.OcGpuState, PageOpenAction.RecentErrors },
         "PageInteg" => new[] { PageOpenAction.Integ },
         "PageLauncher" => new[] { PageOpenAction.Launcher },
