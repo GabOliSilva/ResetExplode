@@ -211,9 +211,13 @@ public partial class MainWindow
         if (dlg.ShowDialog(this) != true) return;
         try
         {
-            AtomicFile.WriteText(dlg.FileName, SettingsTransfer.Export(_settings));
+            AtomicFile.WriteText(dlg.FileName,
+                SettingsTransfer.Export(_settings, out int omittedProfiles));
             HistorySummary.Text =
-                "Preferências exportadas sem chave da API, backups, caminhos ou comandos.";
+                "Preferências exportadas sem chave da API, backups, caminhos ou comandos." +
+                (omittedProfiles > 0
+                    ? $" Atenção: {PluralText.Count(omittedProfiles, "perfil de jogo ficou", "perfis de jogo ficaram")} fora do arquivo pelo limite de {SettingsTransfer.MaxProfiles} perfis por exportação."
+                    : "");
             AnnounceTerminal(HistorySummary.Text);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
