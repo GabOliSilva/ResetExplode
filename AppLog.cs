@@ -71,7 +71,7 @@ public static class AppLog
         static string OneLine(string? text)
         {
             if (string.IsNullOrEmpty(text)) return "";
-            string capped = text.Length > 16384 ? text[..16384] : text;
+            string capped = TextCut.Prefix(text, 16384);
             return RedactSensitive(RedactLocalPaths(
                 capped.Replace('\r', ' ').Replace('\n', ' '))).Trim();
         }
@@ -112,7 +112,7 @@ public static class AppLog
             int paren = rest.IndexOf('(', StringComparison.Ordinal);
             if (paren > 0) rest = rest[..paren];
             rest = rest.Trim();
-            if (rest.Length > 120) rest = rest[..120];
+            rest = TextCut.Prefix(rest, 120);
             return rest;
         }
         return "";
