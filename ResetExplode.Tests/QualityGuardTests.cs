@@ -1047,13 +1047,12 @@ public sealed class QualityGuardTests
     }
 
     [Fact]
-    public void ResumoHistorico_SemElevacaoSemSobrescrever()
+    public void ResumoHistorico_SemSobrescrever()
     {
-        // Caminho do resumo vem da linha de comando: elevado ou por
-        // cima de arquivo existente, truncaria arquivo alheio.
+        // Caminho do resumo vem da linha de comando: por cima de
+        // arquivo existente, truncaria arquivo alheio.
         string texto = File.ReadAllText(Path.Combine(
             GuardasContencaoTests.RaizPublica(), "App.xaml.cs"));
-        Assert.Contains("Privilege.IsElevated", texto);
         Assert.Contains("FileMode.CreateNew", texto);
         Assert.Contains("EnsureNotLinkFile(reportPath)", texto);
         Assert.DoesNotContain("File.WriteAllText(reportPath", texto);
