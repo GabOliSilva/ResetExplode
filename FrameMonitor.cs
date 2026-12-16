@@ -17,6 +17,7 @@ public sealed class FrameMonitor : IDisposable
     private static readonly Guid D3D9Provider = new("783ACA0A-790E-4D7F-8451-AA850511C6B9");
     private const int DxgiPresentStart = 42, D3D9PresentStart = 1;
     private const double HistoryMs = 10_000; // janela para o 1% low
+    private const int MaxTrackedPids = 512;  // teto de processos rastreados
 
     private TraceEventSession? _session;
     private Thread? _thread;
@@ -83,9 +84,23 @@ public sealed class FrameMonitor : IDisposable
         double t = e.TimeStampRelativeMSec;
         lock (_lock)
         {
-            if (!_presents.TryGetValue(e.ProcessID, out var q)) _presents[e.ProcessID] = q = new Queue<double>();
-            q.Enqueue(t);
-            while (q.Count > 0 && q.Peek() < t - HistoryMs) q.Dequeue();
+            if (!_presents.TryGetValue(e.ProcessID, out var q))
+            {
+                if (_presents.Count >= MaxTrackedPids)
+                {
+                    // Cheio: poda processo morto antes de recusar o novo;
+                    // persistindo cheio, ignora o novo em vez de crescer.
+                    foreach (int stale in FrameStatistics.StalePids(
+                                 _lastSeen, ts0 => Stopwatch.GetElapsedTime(ts0).TotalSeconds, 10))
+                    {
+                        _presents.Remove(stale);
+                        _lastSeen.Remove(stale);
+                    }
+                    if (_presents.Count >= MaxTrackedPids) return;
+                }
+                _presents[e.ProcessID] = q = new Queue<double>();
+            }
+            FrameStatistics.EnqueueCapped(q, t, HistoryMs, FrameStatistics.MaxPresentsPerPid);
             _lastSeen[e.ProcessID] = Stopwatch.GetTimestamp();
         }
     }
