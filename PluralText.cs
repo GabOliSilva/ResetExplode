@@ -18,4 +18,9 @@ internal static class PluralText
     /// <summary>Só a palavra certa para a contagem, sem o número.</summary>
     internal static string Word(int count, string singular, string plural) =>
         count == 1 ? singular : plural;
+
+    /// <summary>Palavra para quantidade fracionária formatada à parte
+    /// ("1,0 dia" / "2,5 dias"); não finito cai no plural.</summary>
+    internal static string Word(double count, string singular, string plural) =>
+        count == 1 ? singular : plural;
 }

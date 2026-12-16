@@ -42,7 +42,7 @@ public partial class MainWindow
             GuidedDiagnosisList.ItemsSource = findings;
             GuidedDiagnosisSummary.Text = (findings.Count == 0
                 ? GuidedDiagnosis.NoEvidenceText()
-                : $"{findings.Count} indício(s) encontrado(s), do mais importante para o menos. " +
+                : $"{PluralText.Count(findings.Count, "indício encontrado", "indícios encontrados")}, do mais importante para o menos. " +
                   "Comece pelo primeiro e mude uma coisa de cada vez.")
                 + (contextText.Length == 0 ? "" : " " + contextText)
                 + (verdict == null ? "" : " Pós-intervenção: " + verdict);

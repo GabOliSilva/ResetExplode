@@ -1,4 +1,4 @@
-﻿using Xunit;
+using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -31,7 +31,7 @@ public sealed class SensorSessionTests
         Assert.Equal(60, summary.CpuTemperature.Average);
         Assert.Equal(70, summary.CpuTemperature.Max);
         Assert.Equal(2, summary.CpuTemperature.Count);
-        Assert.Contains("3 amostra(s)", SensorSessionRecorder.Describe(summary));
+        Assert.Contains("3 amostras", SensorSessionRecorder.Describe(summary));
     }
 
     [Fact]

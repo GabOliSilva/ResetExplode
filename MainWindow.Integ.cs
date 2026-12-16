@@ -179,7 +179,7 @@ public partial class MainWindow
             if (prob != null) { LightStatus.Text = prob; return; }
             _devsByBackend[_corsair.Name] = _corsair.Wrap(devs);
 
-            Diag($"iCUE · DLL: {_cue.LoadedFrom} · sessão: {CorsairSdk.StateText(_cue.State)} · {devs.Count} dispositivo(s)");
+            Diag($"iCUE · DLL: {_cue.LoadedFrom} · sessão: {CorsairSdk.StateText(_cue.State)} · {PluralText.Count(devs.Count, "dispositivo", "dispositivos")}");
             foreach (var d in devs)
                 Diag(IntegPresentation.CorsairDeviceDiag(d.TypeName, d.Model, d.Id,
                     d.InfoLedCount, d.LedCount, d.ChannelCount,

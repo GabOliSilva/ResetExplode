@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 
 namespace ResetExplode;
 
@@ -128,29 +128,29 @@ internal static class ShutdownContext
                       " após a inicialização anterior (o registro acontece " +
                       "ao religar, não no instante do corte)");
         if (context.InterruptedSleeps > 0)
-            parts.Add(context.InterruptedSleeps +
-                      " suspensão(ões) interrompida(s) no registro " +
+            parts.Add(PluralText.Count(context.InterruptedSleeps, "suspensão interrompida", "suspensões interrompidas") +
+                      " no registro " +
                       "(Kernel-Power 41 durante suspensão; não contam " +
                       "como corte abrupto)");
         if (context.WheaNearEpisodes > 0)
             parts.Add("erro WHEA registrado até 15 min antes do registro " +
-                      "de " + context.WheaNearEpisodes +
-                      " episódio(s) (proximidade, não causa)");
+                      "de " + PluralText.Count(context.WheaNearEpisodes, "episódio", "episódios") +
+                      " (proximidade, não causa)");
         if (context.Sleeps > 0 || context.Wakes > 0)
         {
-            string sleepText = context.Sleeps + " suspensão(ões) e " +
-                context.Wakes + " despertar(es) registrados";
+            string sleepText = PluralText.Count(context.Sleeps, "suspensão", "suspensões") + " e " +
+                PluralText.Count(context.Wakes, "despertar registrado", "despertares registrados");
             if (context.MedianSleep is { } median)
                 sleepText += ", sono mediano de " + FormatAge(median);
             if (context.SleepsWithoutWake > 0)
-                sleepText += ", " + context.SleepsWithoutWake +
-                    " suspensão(ões) sem despertar registrado antes do " +
+                sleepText += ", " + PluralText.Count(context.SleepsWithoutWake, "suspensão", "suspensões") +
+                    " sem despertar registrado antes do " +
                     "boot/corte seguinte";
             if (context.WakeSourceSummary.Length > 0)
                 sleepText += "; fonte do despertar: " + context.WakeSourceSummary;
             if (context.SoonAfterWake > 0)
-                sleepText += ", " + context.SoonAfterWake +
-                    " episódio(s) registrado(s) logo após acordar " +
+                sleepText += ", " + PluralText.Count(context.SoonAfterWake, "episódio registrado", "episódios registrados") +
+                    " logo após acordar " +
                     "(o registro acontece ao religar, não no instante do corte)";
             parts.Add(sleepText);
         }
@@ -163,8 +163,8 @@ internal static class ShutdownContext
                     : ""));
         if (context.DisplayNearEpisodes > 0)
             parts.Add("reinício do driver de vídeo registrado até 15 min " +
-                      "antes do registro de " + context.DisplayNearEpisodes +
-                      " episódio(s) (proximidade, não causa)");
+                      "antes do registro de " + PluralText.Count(context.DisplayNearEpisodes, "episódio", "episódios") +
+                      " (proximidade, não causa)");
         return parts.Count == 0
             ? ""
             : "Contexto: " + string.Join("; ", parts) + ".";
@@ -177,6 +177,7 @@ internal static class ShutdownContext
             return span.TotalMinutes.ToString("0", CultureInfo.InvariantCulture) + " min";
         if (span < TimeSpan.FromDays(2))
             return span.TotalHours.ToString("0.#", CultureInfo.InvariantCulture) + " h";
-        return span.TotalDays.ToString("0.#", CultureInfo.InvariantCulture) + " dia(s)";
+        return span.TotalDays.ToString("0.#", CultureInfo.InvariantCulture) + " " +
+            PluralText.Word(span.TotalDays, "dia", "dias");
     }
 }

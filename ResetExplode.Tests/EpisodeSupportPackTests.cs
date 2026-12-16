@@ -1,4 +1,4 @@
-﻿using Xunit;
+using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -27,7 +27,7 @@ public sealed class EpisodeSupportPackTests
         string pack = EpisodeSupportPack.Build(
             findings, Pattern(), runs, null, Now);
         Assert.Contains("Rajada de desligamentos abruptos", pack);
-        Assert.Contains("9 episódio(s)", pack);
+        Assert.Contains("9 episódios", pack);
         Assert.Contains("Outra tomada", pack);
         Assert.Contains("cortou durante/depois do teste", pack);
         Assert.DoesNotContain("gabriel", pack, StringComparison.OrdinalIgnoreCase);

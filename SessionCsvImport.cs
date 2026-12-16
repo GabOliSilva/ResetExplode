@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 
 namespace ResetExplode;
 
@@ -117,7 +117,7 @@ internal static class SessionCsvImport
                 .Select(v => v!.Value).ToList();
             string load = loads.Count > 0
                 ? $", carga média da GPU {loads.Average():0}%" : "";
-            return $"{name}: {samples.Count} amostra(s) em {minutes:0.#} min{load}. " +
+            return $"{name}: {PluralText.Count(samples.Count, "amostra", "amostras")} em {minutes:0.#} min{load}. " +
                    SessionEpisodeAnalysis.Describe(episode);
         }
         string MarkerSide(string name, IReadOnlyList<SensorSample> samples,

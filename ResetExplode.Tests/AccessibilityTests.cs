@@ -609,7 +609,7 @@ public sealed class AccessibilityTests
         Assert.True(startup.Split("AnnounceTerminal(").Length - 1 >= 5,
             "MainWindow.Startup.cs perdeu anúncio de resultado");
         string apps = File.ReadAllText(Path.Combine(raiz, "MainWindow.Apps.cs"));
-        Assert.Contains("aplicativo(s) selecionado(s)", apps);
+        Assert.Contains("aplicativo selecionado", apps);
         Assert.Contains("Nenhum aplicativo selecionado.", apps);
         string launcher = File.ReadAllText(Path.Combine(raiz, "MainWindow.Launcher.cs"));
         Assert.Contains("DisableKeepingFocus(BtnScanGames)", launcher);
