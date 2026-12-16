@@ -1,7 +1,7 @@
 # Recomeço — fundação profissional
 
-> **Estado atual (2026-12-16):** entregas até o PR #711 integradas com CI
-> verde (build-test + smoke-publish), versão 0.17.58; sem release
+> **Estado atual (2026-12-16):** entregas até o PR #714 integradas com CI
+> verde (build-test + smoke-publish), versão 0.17.59; sem release
 > publicada (decisão de Gabriel: ele decide a primeira publicação
 > manual; drivers embutidos mantidos por ora com manifesto/hashes/
 > SBOM/avisos e declaração honesta de risco, .NET 8 mantido até depois
@@ -9,6 +9,9 @@
 > Linear com escrita). Validação real no PC: v0.17.4 aprovada (RX 570
 > Polaris 20/GCN 4/8 GB GDDR5 ASUS, rodinha GAB-6 resolvida, DDU
 > guiado, relatório/histórico/CSV limpos).
+> PRs #712–#714: data do driver embutido comparada como data (não
+> texto) e versão de driver normalizada (zero à esquerda/componentes),
+> para o JÁ INSTALADO da aba Maker não falhar por formatação.
 > PRs #708–#711: correspondência por palavra inteira — .exe do jogo
 > (Crash Bandicoot/SpaceForce não são auxiliares, acento e nome curto),
 > adaptador GPU (RX 570 não casa RX 5700) e app instalado
