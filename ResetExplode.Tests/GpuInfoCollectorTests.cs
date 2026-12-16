@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text;
 using Xunit;
 
@@ -30,6 +30,25 @@ public sealed class GpuInfoCollectorTests
     [InlineData(7u, "PCIe gen 7")]
     public void PcieName_Geracao(uint gen, string expected) =>
         Assert.Equal(expected, GpuInfo.PcieName(gen));
+
+    [Fact]
+    public void LiveExtras_PlausibilidadeNvml()
+    {
+        Assert.True(GpuInfo.PercentPlausivel(0));
+        Assert.True(GpuInfo.PercentPlausivel(100));
+        Assert.False(GpuInfo.PercentPlausivel(101));
+        Assert.False(GpuInfo.PercentPlausivel(uint.MaxValue));
+        Assert.True(GpuInfo.PStatePlausivel(0));
+        Assert.True(GpuInfo.PStatePlausivel(15));
+        Assert.False(GpuInfo.PStatePlausivel(-1));
+        Assert.False(GpuInfo.PStatePlausivel(16));
+        Assert.True(GpuInfo.PciePlausivel(4, 16));
+        Assert.True(GpuInfo.PciePlausivel(1, 1));
+        Assert.False(GpuInfo.PciePlausivel(0, 16));
+        Assert.False(GpuInfo.PciePlausivel(7, 16));
+        Assert.False(GpuInfo.PciePlausivel(4, 3));
+        Assert.False(GpuInfo.PciePlausivel(4, 0));
+    }
 
     [Fact]
     public void ParsePnp_Ids()
