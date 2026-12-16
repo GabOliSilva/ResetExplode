@@ -72,9 +72,9 @@ public partial class MainWindow : Window
     private CancellationTokenSource? _benchCts;
     private CancellationTokenSource? _optCts;
     private DispatcherTimer? _benchTimer;
-    private DateTime _benchStart;
+    private long _benchStart; // timestamp monotônico
     private string _benchPhase = "";
-    private DateTime _benchPhaseStart;
+    private long _benchPhaseStart; // timestamp monotônico
 
     // RESET OTIMIZA
     private List<BackgroundApp> _apps = new();
@@ -981,7 +981,7 @@ public partial class MainWindow : Window
         if (_bnSession != null)
         {
             _bnSession.Add(s);
-            var el = DateTime.Now - _bnSession.Start;
+            var el = _bnSession.Elapsed;
             BnSessionStatus.Text = BottleneckPresentation.SessionStatus(
                 el, _bnSession.Duration, _bnSession.Count, frames?.ProcessName,
                 CultureInfo.CurrentCulture);
@@ -1109,7 +1109,7 @@ public partial class MainWindow : Window
         BenchIdle.Visibility = Visibility.Collapsed;
         BenchMt.Text = BenchSt.Text = "—";
         BenchRatio.Text = "";
-        _benchStart = DateTime.Now;
+        _benchStart = System.Diagnostics.Stopwatch.GetTimestamp();
         _benchTimer ??= new DispatcherTimer(TimeSpan.FromMilliseconds(100), DispatcherPriority.Render, (_, _) => UpdateBenchView(), Dispatcher);
         _benchTimer.Start();
 
@@ -1121,7 +1121,7 @@ public partial class MainWindow : Window
             {
                 _benchPhase = $"Multi-core · {threads} threads";
                 _benchMilestone = 0;
-                _benchPhaseStart = DateTime.Now;
+                _benchPhaseStart = System.Diagnostics.Stopwatch.GetTimestamp();
                 var r = await Task.Run(() => _bench.Run(threads, minDuration, ct), ct);
                 if (!ct.IsCancellationRequested) { mt = r.Score; BenchMt.Text = BenchCpuPresentation.ScoreText(r.Score, CultureInfo.CurrentCulture); }
             }
@@ -1129,7 +1129,7 @@ public partial class MainWindow : Window
             {
                 _benchPhase = "Single-core · 1 thread";
                 _benchMilestone = 0;
-                _benchPhaseStart = DateTime.Now;
+                _benchPhaseStart = System.Diagnostics.Stopwatch.GetTimestamp();
                 var r = await Task.Run(() => _bench.Run(1, minDuration, ct), ct);
                 if (!ct.IsCancellationRequested) { st = r.Score; BenchSt.Text = BenchCpuPresentation.ScoreText(r.Score, CultureInfo.CurrentCulture); }
             }
@@ -1155,7 +1155,7 @@ public partial class MainWindow : Window
         SetEnabledKeepingFocus(BenchModePanel, true); SetEnabledKeepingFocus(BenchDurationPanel, true); SetEnabledKeepingFocus(BenchTestPanel, true);
         BenchBuckets.Children.Clear();
 
-        var total = DateTime.Now - _benchStart;
+        var total = System.Diagnostics.Stopwatch.GetElapsedTime(_benchStart);
         if (failed)
         {
             // Falha não é conclusão: sem status de sucesso, sem nota no
@@ -1211,9 +1211,9 @@ public partial class MainWindow : Window
             BenchProgress.Value = AccessibleProgress.Percent(frac);
             AnnounceProgress("Benchmark de CPU", frac, ref _benchMilestone);
             BenchStatus.Text = BenchCpuPresentation.StatusText(
-                _benchPhase, frac, DateTime.Now - _benchPhaseStart, CultureInfo.CurrentCulture);
+                _benchPhase, frac, System.Diagnostics.Stopwatch.GetElapsedTime(_benchPhaseStart), CultureInfo.CurrentCulture);
             BenchElapsed.Text = BenchCpuPresentation.ElapsedText(
-                DateTime.Now - _benchStart, CultureInfo.CurrentCulture);
+                System.Diagnostics.Stopwatch.GetElapsedTime(_benchStart), CultureInfo.CurrentCulture);
         }
         else BenchProgress.Value = AccessibleProgress.Percent(0);
     }
