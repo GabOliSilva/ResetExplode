@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Text;
 
 namespace ResetExplode;
@@ -69,7 +69,7 @@ internal static class SessionExport
         string summary = session.Count == 0
             ? "Sessão concluída sem amostras aproveitáveis."
             : !session.SawGame
-            ? $"Sessão sem jogo detectado: {session.Count} amostra(s) de desktop " +
+            ? $"Sessão sem jogo detectado: {PluralText.Count(session.Count, "amostra", "amostras")} de desktop " +
               $"em {durationMinutes.ToString("0.#", culture)} min, sem diagnóstico de gargalo."
             : main == null
             ? $"Sessão com amostras de jogo insuficientes para diagnosticar: " +
@@ -80,7 +80,7 @@ internal static class SessionExport
               (session.AvgFps is { } avgFps
                   ? $"; FPS médio {avgFps.ToString("0", culture)}"
                   : "; sem FPS medido") +
-              $"; {session.GameCount} de {session.Count} amostra(s) com jogo " +
+              $"; {session.GameCount} de {PluralText.Count(session.Count, "amostra", "amostras")} com jogo " +
               $"em {durationMinutes.ToString("0.#", culture)} min.";
 
         return new Event("Sessão de jogo (gargalo)", summary, severity, metrics);
