@@ -142,6 +142,27 @@ internal static class DduGuide
         return true;
     }
 
+    /// <summary>Teto de subpastas examinadas por pasta comum na
+    /// detecção assistida (o normal é dezenas a centenas).</summary>
+    internal const int MaxFolderScan = 2_000;
+
+    /// <summary>Primeiros <paramref name="max"/> itens da fonte,
+    /// parando de enumerar ao detectar o excedente. Teto
+    /// zero/negativo não examina nada. Se truncar, a detecção não
+    /// pode autoselecionar: pode haver outro DDU além do teto.</summary>
+    internal static List<string> TakeCapped(
+        IEnumerable<string> source, int max, out bool truncated)
+    {
+        truncated = false;
+        var list = new List<string>();
+        foreach (string item in source)
+        {
+            if (list.Count >= max) { truncated = true; break; }
+            list.Add(item);
+        }
+        return list;
+    }
+
     /// <summary>
     /// Pastas comuns onde o usuário costuma extrair o DDU, para a
     /// detecção assistida (somente leitura, um nível de subpasta).

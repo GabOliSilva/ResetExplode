@@ -172,4 +172,33 @@ public sealed class DduGuideTests
         Assert.Contains("não baixa o DDU", DduGuide.NotOurs, StringComparison.Ordinal);
         Assert.Contains("atualização comum", DduGuide.WhenToUse, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void TakeCapped_TetoBordasESemEnumerarAlem()
+    {
+        Assert.Equal(new[] { "a", "b" },
+            DduGuide.TakeCapped(new[] { "a", "b" }, 2, out bool exato));
+        Assert.False(exato);
+        Assert.Equal(new[] { "a", "b" },
+            DduGuide.TakeCapped(new[] { "a", "b", "c" }, 2, out bool acima));
+        Assert.True(acima);
+        Assert.Empty(DduGuide.TakeCapped(new[] { "a" }, 0, out bool zero));
+        Assert.True(zero);
+        Assert.Empty(DduGuide.TakeCapped(new[] { "a" }, -1, out bool negativo));
+        Assert.True(negativo);
+        Assert.Empty(DduGuide.TakeCapped(
+            Array.Empty<string>(), 5, out bool vazio));
+        Assert.False(vazio);
+
+        static IEnumerable<string> ExplodeAlem()
+        {
+            yield return "a";
+            yield return "b";
+            yield return "c"; // excedente: detectado sem enumerar além
+            throw new InvalidOperationException("enumerou além do teto");
+        }
+        Assert.Equal(new[] { "a", "b" },
+            DduGuide.TakeCapped(ExplodeAlem(), 2, out bool truncado));
+        Assert.True(truncado);
+    }
 }
