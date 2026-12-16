@@ -1,6 +1,6 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.37** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.38** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
 
 **Primeira publicação deste fork**
@@ -39,6 +39,11 @@
   mais ao varrer USB/COM, fechar programa que prende porta, limpar
   o cache da Arduino IDE nem ao digitar argumentos extras do jogo
   (salvamento agrupado, sem perder o texto ao fechar).
+- Apagar pasta temporária do programa não atravessa mais junção ou
+  atalho interno (o alvo fica intacto), a DLL do Corsair conferida
+  não pode ser trocada antes de carregar, a pasta de dados atrás de
+  link é recusada em vez de gravar fora dela, e assumir/devolver o
+  controle da iluminação não congela mais a janela.
 - Leitura implausível de sensor vira "sem leitura" em vez de medição:
   temperatura sentinela de placa-mãe (255 °C), carga/controle fora de
   0-100%, ventoinha negativa, VRAM usada acima do total, carga de
