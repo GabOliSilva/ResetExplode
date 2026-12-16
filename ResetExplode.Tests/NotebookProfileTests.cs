@@ -12,6 +12,11 @@ public sealed class NotebookProfileTests
     [InlineData("System Product Name")]
     [InlineData("Default string")]
     [InlineData("Not Applicable")]
+    [InlineData("System Manufacturer")]
+    [InlineData("Type1ProductConfigId")]
+    [InlineData("Notebook")]
+    [InlineData("0123456789")]
+    [InlineData("N/A")]
     [InlineData("")]
     [InlineData("  ")]
     [InlineData(null)]
@@ -22,6 +27,11 @@ public sealed class NotebookProfileTests
     public void Clean_ModeloRealAparadoEEspacosColapsados() =>
         Assert.Equal("Nitro AN515-57",
             NotebookProfile.Clean("  Nitro   AN515-57 "));
+
+    [Fact]
+    public void Clean_ModeloComNotebookNoNomeNaoSome() =>
+        Assert.Equal("Notebook Gamer X15",
+            NotebookProfile.Clean("Notebook Gamer X15"));
 
     [Fact]
     public void PickModel_PulaPlaceholderECaiNoNomeDoProduto() =>
@@ -39,6 +49,23 @@ public sealed class NotebookProfileTests
     }
 
     [Theory]
+    [InlineData("Dell Inc.", "Dell G15 5530", "Dell G15 5530")]
+    [InlineData("ASUSTeK COMPUTER INC.", "ASUS TUF Gaming F15", "ASUS TUF Gaming F15")]
+    [InlineData("Hewlett-Packard", "HP Pavilion 15", "HP Pavilion 15")]
+    [InlineData("LENOVO", "Lenovo Legion 5", "Lenovo Legion 5")]
+    [InlineData("Samsung Electronics", "Galaxy Book4", "Samsung Galaxy Book4")]
+    [InlineData("Micro-Star International", "Katana 15", "MSI Katana 15")]
+    public void DisplayName_RazaoSocialNaoDuplicaMarca(
+        string maker, string model, string expected) =>
+        Assert.Equal(expected,
+            new NotebookIdentity(NotebookKind.Notebook, maker, model).DisplayName);
+
+    [Fact]
+    public void DisplayName_ModeloIgualAoFabricanteNaoIdentifica() =>
+        Assert.Null(new NotebookIdentity(
+            NotebookKind.Notebook, "Dell Inc.", "Dell").DisplayName);
+
+    [Theory]
     [InlineData(new[] { 10 }, 0, false, NotebookKind.Notebook)]   // notebook
     [InlineData(new[] { 9 }, 0, false, NotebookKind.Notebook)]    // laptop
     [InlineData(new[] { 31 }, 0, false, NotebookKind.Notebook)]   // conversível
@@ -48,6 +75,8 @@ public sealed class NotebookProfileTests
     [InlineData(new int[0], 1, true, NotebookKind.Desktop)]       // PCSystemType mesa
     [InlineData(new int[0], 0, true, NotebookKind.Notebook)]      // só bateria
     [InlineData(new int[0], 0, false, NotebookKind.Unknown)]      // nada: sem chute
+    [InlineData(new int[0], 8, false, NotebookKind.Notebook)]     // slate
+    [InlineData(new int[0], 4, true, NotebookKind.Desktop)]       // servidor
     public void DetectKind_ChassisMandaDepoisTipoDepoisBateria(
         int[] chassis, int pcSystemType, bool hasBattery, NotebookKind expected) =>
         Assert.Equal(expected,
@@ -63,6 +92,14 @@ public sealed class NotebookProfileTests
         Assert.False(NotebookProfile.OnlyIntegratedGpu(
             new[] { "Intel(R) UHD Graphics", "NVIDIA GeForce RTX 4050 Laptop GPU" }));
         Assert.False(NotebookProfile.OnlyIntegratedGpu(Array.Empty<string>()));
+        Assert.True(NotebookProfile.OnlyIntegratedGpu(
+            new[] { "AMD Radeon(TM) Graphics" }));
+        Assert.True(NotebookProfile.OnlyIntegratedGpu(
+            new[] { "Intel(R) Arc(TM) Graphics" }));
+        Assert.False(NotebookProfile.OnlyIntegratedGpu(
+            new[] { "AMD Radeon RX Vega 56" }));
+        Assert.False(NotebookProfile.OnlyIntegratedGpu(
+            new[] { "Intel(R) Arc(TM) A370M Graphics" }));
     }
 
     private static NotebookSpecs Specs(
@@ -172,6 +209,31 @@ public sealed class NotebookProfileTests
             Assert.DoesNotContain("aff", s.Url, StringComparison.OrdinalIgnoreCase);
             Assert.True(OfficialUrl.IsAllowed(s.Url));
         });
+    }
+
+    [Fact]
+    public void Verdict_RamIntermediariaLimiteComValorReal()
+    {
+        NotebookVerdict v = NotebookProfile.Verdict(
+            Specs(ram: 10), Evidence(cpuMulti: 8000), Pt);
+        Assert.Contains(v.Limits, l => l.Contains("10 GB de RAM"));
+    }
+
+    [Fact]
+    public void StoreSearches_PcDeMesaNenhumaBusca() =>
+        Assert.Empty(NotebookProfile.StoreSearches(
+            new NotebookIdentity(NotebookKind.Desktop, "Dell Inc.", "Dell G15")));
+
+    [Fact]
+    public void ShareText_PcDeMesaNaoSeChamaNotebook()
+    {
+        var identity = new NotebookIdentity(
+            NotebookKind.Desktop, "Dell Inc.", "Dell G15");
+        NotebookSpecs specs = Specs();
+        string text = NotebookProfile.ShareText(identity, specs,
+            NotebookProfile.Verdict(specs, Evidence(cpuMulti: 8000), Pt), Pt);
+        Assert.Contains("Meu PC: Dell G15", text);
+        Assert.DoesNotContain("mercadolivre", text);
     }
 
     [Fact]
