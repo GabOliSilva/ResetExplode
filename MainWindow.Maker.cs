@@ -261,7 +261,7 @@ public partial class MainWindow
                 await RefreshMakerDevicesAsync();
                 await RefreshMakerPackagesAsync(cts.Token);
             }
-            catch (OperationCanceledException) { }
+            catch (OperationCanceledException) { AppLog.Info("maker", "Atualização da lista Maker cancelada após o desfecho; resultado mantido."); }
         }
         catch (OperationCanceledException) { MakerStatus.Text = "Cancelado."; }
         finally { cts.Dispose(); if (_makerCts == cts) _makerCts = null; MakerBusy(false); }
@@ -298,7 +298,7 @@ public partial class MainWindow
                 await RefreshMakerDevicesAsync();
                 await RefreshMakerPackagesAsync(cts.Token);
             }
-            catch (OperationCanceledException) { }
+            catch (OperationCanceledException) { AppLog.Info("maker", "Atualização da lista Maker cancelada após o desfecho; resultado mantido."); }
         }
         catch (OperationCanceledException) { MakerStatus.Text = "Cancelado."; }
         finally { cts.Dispose(); if (_makerCts == cts) _makerCts = null; MakerBusy(false); }
