@@ -15,6 +15,25 @@ public sealed class ClockIntegrityTests
         new(when, "Microsoft-Windows-Kernel-Power", 107);
 
     [Fact]
+    public void DeltaDoEventoEhNovoMenosAntigoNaOrdemReal()
+    {
+        // Ordem real do Kernel-General 1: NewTime, OldTime, Reason...
+        // Despertar após 8 h de sono: salto para frente, positivo.
+        var nova = new DateTime(2026, 12, 14, 8, 0, 0, DateTimeKind.Utc);
+        var antiga = nova.AddHours(-8);
+        Assert.Equal(8 * 3600, ClockIntegrity.DeltaFromEventProperties(
+            new object?[] { nova, antiga, 2, "System", 4 }));
+        // Salto para trás de verdade: negativo.
+        Assert.Equal(-2 * 3600, ClockIntegrity.DeltaFromEventProperties(
+            new object?[] { antiga, antiga.AddHours(2) }));
+        // Sem duas datas legíveis: sem delta, sem concluir.
+        Assert.Null(ClockIntegrity.DeltaFromEventProperties(
+            new object?[] { nova, "texto", null }));
+        Assert.Null(ClockIntegrity.DeltaFromEventProperties(
+            Array.Empty<object?>()));
+    }
+
+    [Fact]
     public void SincronizacaoPosDespertarNaoGeraIndicio()
     {
         var events = new[]
