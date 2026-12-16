@@ -58,7 +58,29 @@ public sealed unsafe class CorsairSdk : IDisposable
     private RequestControlFn? _request;
     private ReleaseControlFn? _release;
     private SetPriorityFn? _priority;
-    private StateCb? _cb; // referência mantida: o SDK chama de volta por este delegate
+    // Delegate único, criado uma vez e mantido pela vida do objeto: o SDK
+    // guarda o ponteiro nativo dele. Recriar a cada Connect soltaria a
+    // referência do anterior, que o GC poderia coletar com o SDK ainda
+    // chamando por ele (crash no callback).
+    private readonly StateCb _cb;
+
+    public CorsairSdk() => _cb = OnState;
+
+    /// <summary>Callback do SDK (thread dele): exceção aqui atravessaria
+    /// a fronteira nativa e derrubaria o programa; fica contida e logada.</summary>
+    private void OnState(IntPtr context, IntPtr data)
+    {
+        try
+        {
+            if (data == IntPtr.Zero) return;
+            State = Marshal.ReadInt32(data); // primeiro campo: CorsairSessionState
+            StateChanged?.Invoke(State);
+        }
+        catch (Exception ex)
+        {
+            AppLog.WarnOnce("integracao", "Falha ao tratar mudança de estado do iCUE.", ex);
+        }
+    }
 
     /// <summary>Estado da sessão com o iCUE (6 = conectado).</summary>
     public int State { get; private set; }
@@ -201,12 +223,6 @@ public sealed unsafe class CorsairSdk : IDisposable
     public int Connect()
     {
         if (_connect == null) return 1;
-        _cb = (_, data) =>
-        {
-            if (data == IntPtr.Zero) return;
-            State = Marshal.ReadInt32(data); // primeiro campo: CorsairSessionState
-            StateChanged?.Invoke(State);
-        };
         return _connect(Marshal.GetFunctionPointerForDelegate(_cb), IntPtr.Zero);
     }
 
