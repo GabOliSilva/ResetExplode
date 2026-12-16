@@ -77,6 +77,15 @@ public static class GameLauncher
         IsLocalAbsolutePath(path)
         && Path.GetExtension(path!).ToLowerInvariant() is ".exe" or ".bat" or ".cmd" or ".lnk";
 
+    /// <summary>
+    /// A cerca vale também para o executável descoberto varrendo a
+    /// pasta do jogo: InstallDir vem do settings/manifesto e pode ser
+    /// share de rede ou Downloads — o maior .exe de lá não executa.
+    /// Jogo de loja com URI segue abrindo pela loja, sem o exe.
+    /// </summary>
+    internal static string? ConfinedExe(string? found) =>
+        IsLaunchableExe(found) ? found : null;
+
     private static bool IsLocalAbsolutePath(string? path)
     {
         if (string.IsNullOrWhiteSpace(path) || path != path.Trim()) return false;
@@ -304,7 +313,11 @@ public static class GameLauncher
                     "Executável gravado na biblioteca recusado: só .exe local e absoluto é iniciado pelo Jogar.");
             string? exe = (IsLaunchableExe(p.ExePath) ? p.ExePath : null)
                 ?? (IsLaunchableExe(g.ExePath) ? g.ExePath : null)
-                ?? await Task.Run(() => FindMainExe(g.InstallDir, g.Name), ct);
+                ?? ConfinedExe(await Task.Run(() => FindMainExe(g.InstallDir, g.Name), ct));
+            if (exe == null && !g.IsSteam && g.LaunchUri == null
+                && !string.IsNullOrWhiteSpace(g.InstallDir))
+                AppLog.WarnOnce("jogos",
+                    "Executável descoberto na pasta do jogo recusado ou ausente: só .exe local e absoluto é iniciado pelo Jogar.");
             if (exe != null && File.Exists(exe))
             {
                 try { SetGpuPreference(exe, p.GpuHigh); } catch (Exception ex) { AppLog.Warn("jogos", "Falha ao aplicar preferência de GPU do perfil.", ex); }

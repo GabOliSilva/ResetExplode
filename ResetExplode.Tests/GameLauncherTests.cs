@@ -134,6 +134,15 @@ public sealed class GameLauncherTests
     public void IsLaunchableHelper_SoExtensoesDoSeletor(string? path, bool expected) =>
         Assert.Equal(expected, GameLauncher.IsLaunchableHelper(path));
 
+    [Theory]
+    [InlineData(@"C:\Jogos\MeuJogo.exe", @"C:\Jogos\MeuJogo.exe")]
+    [InlineData(@"\\atacante\share\jogo.exe", null)]
+    [InlineData(@"C:\Users\x\Downloads\jogo.bat", null)]
+    [InlineData(null, null)]
+    public void ConfinedExe_FallbackDaPastaPassaPelaMesmaCerca(
+        string? found, string? expected) =>
+        Assert.Equal(expected, GameLauncher.ConfinedExe(found));
+
     [Fact]
     public void RunAsync_NaoCongelaJanelaComPowerCfgSincrono()
     {
