@@ -132,7 +132,9 @@ internal static class StartupPresentation
         string rest = items.Count > batch.Count
             ? $"\n\nOs outros {items.Count - batch.Count} ficam para uma próxima restauração."
             : "";
-        return $"Devolver estes {batch.Count} programas à inicialização do Windows?\n\n{list}{rest}";
+        return batch.Count == 1
+            ? $"Devolver este programa à inicialização do Windows?\n\n{list}{rest}"
+            : $"Devolver estes {batch.Count} programas à inicialização do Windows?\n\n{list}{rest}";
     }
 
     /// <summary>Resultado da restauração.</summary>
