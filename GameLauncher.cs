@@ -313,8 +313,7 @@ public static class GameLauncher
                     "Executável gravado na biblioteca recusado: só .exe local e absoluto é iniciado pelo Jogar.");
             string? exe = (IsLaunchableExe(p.ExePath) ? p.ExePath : null)
                 ?? (IsLaunchableExe(g.ExePath) ? g.ExePath : null)
-                ?? ConfinedExe(await Task.Run(
-                    () => FindMainExe(g.InstallDir, g.Name), ct));
+                ?? ConfinedExe(await Task.Run(() => FindMainExe(g.InstallDir, g.Name), ct));
             if (exe == null && !g.IsSteam && g.LaunchUri == null
                 && !string.IsNullOrWhiteSpace(g.InstallDir))
                 AppLog.WarnOnce("jogos",
