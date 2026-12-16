@@ -1,4 +1,4 @@
-﻿namespace ResetExplode;
+namespace ResetExplode;
 
 /// <summary>Assinatura dos últimos minutos de uma sessão de sensores.</summary>
 internal sealed record EpisodeAnalysis(
@@ -143,12 +143,12 @@ internal static class SessionEpisodeAnalysis
                       "nos últimos 5 minutos — pressão de memória pode travar " +
                       "o sistema, sem afirmar que causou o episódio.");
         if (clockJumps > 0)
-            hints.Add($"O relógio saltou {clockJumps} vez(es) durante a sessão " +
+            hints.Add($"O relógio saltou {PluralText.Count(clockJumps, "vez", "vezes")} durante a sessão " +
                       $"(maior salto de {largestClockJump / 60:0.#} min; suspensão, " +
                       "correção de hora ou arquivo fora de ordem) — a assinatura " +
                       "antes/depois do salto não é comparável.");
         if (gaps > 0)
-            hints.Add($"Houve {gaps} lacuna(s) de amostragem maior(es) que 3 s; " +
+            hints.Add($"Houve {PluralText.Count(gaps, "lacuna", "lacunas")} de amostragem {PluralText.Word(gaps, "maior", "maiores")} que 3 s; " +
                       "o que aconteceu nelas não foi registrado.");
 
         return new EpisodeAnalysis(
