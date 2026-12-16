@@ -149,10 +149,10 @@ public partial class MainWindow
 
     private void SetNotebookActionsEnabled(bool enabled)
     {
-        BtnNotebookCopy.IsEnabled = enabled;
-        BtnNotebookPng.IsEnabled = enabled;
-        foreach (Button b in new[] { BtnStore0, BtnStore1, BtnStore2, BtnStore3 })
-            b.IsEnabled = enabled;
+        SetEnabledKeepingFocus(BtnNotebookCopy, enabled);
+        SetEnabledKeepingFocus(BtnNotebookPng, enabled);
+        foreach (Button btn in new[] { BtnStore0, BtnStore1, BtnStore2, BtnStore3 })
+            SetEnabledKeepingFocus(btn, enabled);
     }
 
     private void BtnNotebookRefresh_Click(object sender, RoutedEventArgs e) =>
