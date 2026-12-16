@@ -84,9 +84,9 @@ internal static class DashChartMath
         if (current is float a && first is float b
             && float.IsFinite(a) && float.IsFinite(b))
         {
-            string delta = (a - b).ToString("0.#", culture);
+            string delta = FiniteText.SignedDelta(a - b, 1, "0.#", culture);
             string period = range >= 60 ? $"{range / 60} min" : $"{range} s";
-            return $"{(a - b >= 0 ? "+" : "")}{delta}{Unit(metric)} em {period}";
+            return $"{delta}{Unit(metric)} em {period}";
         }
         return current == null && metric != "load"
             ? "sem leitura da CPU (veja o aviso no menu)"

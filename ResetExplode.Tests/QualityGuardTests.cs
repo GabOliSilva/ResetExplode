@@ -1325,4 +1325,24 @@ public sealed class QualityGuardTests
         Assert.DoesNotContain("text[..16384]", log);
         Assert.DoesNotContain("rest[..120]", log);
     }
+
+    [Fact]
+    public void VariacaoExibida_SemSinalEmZeroArredondado()
+    {
+        // Variação de -0,04% com uma casa virava "-0,0%" no histórico,
+        // na comparação entre PCs e no relatório, e "+0 °C" no gráfico:
+        // sinal sugerindo movimento onde a exibição diz zero. Toda
+        // variação exibida passa pelo FiniteText.SignedDelta.
+        string raiz = GuardasContencaoTests.RaizPublica();
+        foreach (string arquivo in new[]
+                 {
+                     "HistoryPresentation.cs", "ReportComparison.cs",
+                     "ReportBuilder.cs", "DashChartMath.cs",
+                 })
+        {
+            string texto = File.ReadAllText(Path.Combine(raiz, arquivo));
+            Assert.Contains("FiniteText.SignedDelta(", texto);
+            Assert.DoesNotContain("+0.0;-0.0;0.0", texto);
+        }
+    }
 }

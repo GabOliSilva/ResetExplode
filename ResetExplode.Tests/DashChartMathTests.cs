@@ -75,6 +75,9 @@ public sealed class DashChartMathTests
         var inv = CultureInfo.InvariantCulture;
         Assert.Equal("+3.5 °C em 5 min", DashChartMath.DeltaText(73.5f, 70, "temp", 300, inv));
         Assert.Equal("-2 % em 30 s", DashChartMath.DeltaText(40, 42, "load", 30, inv));
+        // Variação que arredonda para zero não leva sinal.
+        Assert.Equal("0 °C em 5 min", DashChartMath.DeltaText(70, 70, "temp", 300, inv));
+        Assert.Equal("0 °C em 5 min", DashChartMath.DeltaText(69.96f, 70, "temp", 300, inv));
         Assert.Equal("sem leitura da CPU (veja o aviso no menu)",
                      DashChartMath.DeltaText(null, null, "temp", 300, inv));
         Assert.Equal("coletando…", DashChartMath.DeltaText(null, null, "load", 300, inv));
