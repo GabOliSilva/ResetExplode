@@ -1,4 +1,4 @@
-namespace ResetExplode;
+﻿namespace ResetExplode;
 
 /// <summary>
 /// Apresentação pura da aba RESET MAKER: textos de status, confirmações e
@@ -18,7 +18,7 @@ internal static class MakerPresentation
         if (total <= 0) return "Nenhuma placa conectada agora. Os drivers instalados aparecem abaixo.";
         int problems = Math.Clamp(bad, 0, total);
         return problems == 0
-            ? $"{total} conectados, todos funcionando."
+            ? total == 1 ? "1 conectado, funcionando." : $"{total} conectados, todos funcionando."
             : $"{problems} de {total} com problema: veja a orientação em cada um.";
     }
 
