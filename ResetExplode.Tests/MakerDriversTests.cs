@@ -487,4 +487,18 @@ public sealed class MakerDriversTests
         Assert.Equal(date, d);
         Assert.Equal(version, v);
     }
+    [Fact]
+    public void FormatClearIdeCache_PluralDeUm()
+    {
+        string um = MakerDrivers.FormatClearIdeCache(1, 1, 1048576, "");
+        Assert.Contains("1 índice apagado", um);
+        Assert.Contains("1 item não pôde ser apagado", um);
+        Assert.DoesNotContain("item(ns)", um);
+        string varios = MakerDrivers.FormatClearIdeCache(3, 2, 0, "");
+        Assert.Contains("3 índices apagados", varios);
+        Assert.Contains("2 itens não puderam ser apagados", varios);
+        Assert.DoesNotContain("não puderam",
+            MakerDrivers.FormatClearIdeCache(0, 0, 0, ""));
+    }
+
 }
