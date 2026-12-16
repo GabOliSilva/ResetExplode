@@ -986,6 +986,24 @@ public sealed class QualityGuardTests
     }
 
     [Fact]
+    public void Atualizacao_SubpastaLinkRecusada()
+    {
+        // atualizacao/ajudante/dados-<versão> como junção: staging,
+        // executável ajudante, journal e backup de configurações
+        // gravariam no alvo, e a reversão traria arquivo de lá.
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string servico = File.ReadAllText(Path.Combine(raiz, "AppUpdateService.cs"));
+        Assert.Contains("EnsureSubfolder(", servico);
+        Assert.DoesNotContain("Directory.CreateDirectory(stagingDir)", servico);
+        string troca = File.ReadAllText(Path.Combine(raiz, "AppUpdateSwap.cs"));
+        Assert.Contains("EnsureSubfolder(\"atualizacao\", \"ajudante\")", troca);
+        Assert.Contains("AppSettings.IsLink(UpdateFolder)", troca);
+        Assert.DoesNotContain("Directory.CreateDirectory(UpdateFolder)", troca);
+        Assert.DoesNotContain("Directory.CreateDirectory(HelperFolder)", troca);
+        Assert.DoesNotContain("Directory.CreateDirectory(dataBackup)", troca);
+    }
+
+    [Fact]
     public void Iluminacao_AssumirEDevolverForaDaUi()
     {
         // Acquire/Release chamavam SDK nativo e socket na janela:
