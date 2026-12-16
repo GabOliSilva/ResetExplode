@@ -1,6 +1,6 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.35** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.36** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
 
 **Primeira publicação deste fork**
@@ -34,6 +34,12 @@
   nos benchmarks (1% low sem leitura vira "—"), e o 1% low ao vivo
   só aparece com amostra suficiente.
 - VRAM do painel usa a mesma leitura do overlay também em GPU AMD.
+- Leitura implausível de sensor vira "sem leitura" em vez de medição:
+  temperatura sentinela de placa-mãe (255 °C), carga/controle fora de
+  0-100%, ventoinha negativa, VRAM usada acima do total, carga de
+  bateria acima de 100% e FPS de rajada de carregamento não aparecem
+  nem decidem diagnóstico. Falha ao assumir o controle da iluminação
+  devolve os dispositivos já adquiridos e avisa, sem travar o resto.
 - Restaurar drivers seriais e programas de inicialização só devolve
   o que a confirmação lista, item a item; download do SDK Corsair
   com as mesmas travas de porta/release do atualizador.
