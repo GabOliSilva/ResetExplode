@@ -19,6 +19,11 @@ public sealed class EnergyNetPresentationTests
             EnergyNetPresentation.EnergyStatus(1, When, Inv));
         Assert.Equal("Bateria detectada · lido às 08:05:09",
             EnergyNetPresentation.EnergyStatus(3, When, Inv));
+        // WMI falhando não é PC de mesa; bateria lida vence a falha parcial.
+        Assert.Equal("Não foi possível verificar a bateria · lido às 08:05:09",
+            EnergyNetPresentation.EnergyStatus(1, When, Inv, batteryReadFailed: true));
+        Assert.Equal("Bateria detectada · lido às 08:05:09",
+            EnergyNetPresentation.EnergyStatus(2, When, Inv, batteryReadFailed: true));
     }
 
     [Fact]
