@@ -1,4 +1,4 @@
-using System.Text.RegularExpressions;
+﻿using System.Text.RegularExpressions;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -922,6 +922,22 @@ public sealed class QualityGuardTests
         // velha não regride presença/unidades nem duplica aviso.
         Assert.Contains("_usbPresentGen", texto);
         Assert.Contains("gen != _volumesGen", texto);
+    }
+
+    [Fact]
+    public void Jogos_VarreduraComGeracaoEProcessoComTrava()
+    {
+        // Varredura velha de jogos sobrescrevia a nova (jogo manual
+        // sumia); CappedText era lido sem trava após o teto do dreno.
+        string launcher = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.Launcher.cs"));
+        Assert.Contains("gen != _scanGamesGen", launcher);
+        string processo = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "ExternalProcess.cs"));
+        Assert.Contains("lock (_gate)", processo);
+        string discos = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.Disks.cs"));
+        Assert.Contains("if (_closed) return;", discos);
     }
 
     [Fact]

@@ -186,6 +186,9 @@ public partial class MainWindow
             if (_lastNet != null)
                 data.Network.AddRange(_lastNet.Select(d => new ReportDisk(d.Title, d.Meta, d.VerdictText, d.Reasons, d.Metrics)));
 
+            // Fechar a janela no meio cancela o restante: nada de
+            // gravar/abrir relatório nem registrar histórico depois.
+            if (_closed) return;
             string text = ReportBuilder.Render(format, data);
             await Task.Run(() => AtomicFile.WriteText(path, text, new UTF8Encoding(true)));
 
