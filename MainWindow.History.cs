@@ -120,8 +120,8 @@ public partial class MainWindow
 
         MessageBoxResult confirm = MessageBox.Show(this,
             $"Mesclar este histórico com o atual?\n\n" +
-            $"{preview.NewCount} evento(s) novo(s), {preview.DuplicateCount} duplicado(s) " +
-            $"e {preview.RejectedCount} rejeitado(s).\n\n" +
+            $"{PluralText.Count(preview.NewCount, "evento novo", "eventos novos")}, {PluralText.Count(preview.DuplicateCount, "duplicado", "duplicados")} " +
+            $"e {PluralText.Count(preview.RejectedCount, "rejeitado", "rejeitados")}.\n\n" +
             "Eventos locais existentes vencem duplicados. O histórico mantém " +
             "no máximo 1.000 eventos, os mais recentes.",
             "RESET EXPLODE · Importar histórico",
@@ -137,8 +137,8 @@ public partial class MainWindow
         }
         RefreshHistory();
         HistorySummary.Text =
-            $"Histórico importado: {result.Added} evento(s) novo(s), " +
-            $"{result.Duplicates} duplicado(s), {result.Rejected} rejeitado(s). " +
+            $"Histórico importado: {PluralText.Count(result.Added, "evento novo", "eventos novos")}, " +
+            $"{PluralText.Count(result.Duplicates, "duplicado", "duplicados")}, {PluralText.Count(result.Rejected, "rejeitado", "rejeitados")}. " +
             $"Total local: {result.Total}.";
         AnnounceTerminal(HistorySummary.Text);
     }
@@ -176,7 +176,7 @@ public partial class MainWindow
             int paired = rows.Count(r => r.Local != null && r.Other != null);
             ReportCompareSummary.Text =
                 $"Relatório de {other.GeneratedAt} (versão {other.AppVersion}): " +
-                $"{paired} métrica(s) comparada(s) com este PC, " +
+                $"{PluralText.Count(paired, "métrica comparada", "métricas comparadas")} com este PC, " +
                 $"{rows.Count - paired} sem par. Nada foi mesclado no seu histórico.";
             AnnounceTerminal(ReportCompareSummary.Text);
         }
@@ -580,7 +580,7 @@ public partial class MainWindow
                 imported.Samples, _session.Samples,
                 imported.Markers, _session.Markers) +
                 (imported.IgnoredLines > 0
-                    ? $" ({imported.IgnoredLines} linha(s) inválida(s) ignorada(s) no arquivo.)"
+                    ? $" ({PluralText.Count(imported.IgnoredLines, "linha inválida ignorada", "linhas inválidas ignoradas")} no arquivo.)"
                     : "");
             AnnounceTerminal(SessionStatus.Text);
         }
@@ -630,7 +630,7 @@ public partial class MainWindow
     {
         if (!_session.IsRecording) return;
         SessionStatus.Text =
-            $"Gravando… {_session.Samples.Count} amostra(s), {_session.Markers.Count} marcador(es)." +
+            $"Gravando… {PluralText.Count(_session.Samples.Count, "amostra", "amostras")}, {PluralText.Count(_session.Markers.Count, "marcador", "marcadores")}." +
             (_journalFailed
                 ? " Atenção: o diário em disco falhou; a gravação segue só em memória, " +
                   "sem recuperação se o PC desligar."
@@ -749,10 +749,10 @@ public partial class MainWindow
             string correlation = MarkerCorrelationText();
             string text = recovered.Interrupted
                 ? "Sessão de sensores interrompida recuperada " +
-                $"({recovered.Samples.Count} amostra(s), {recovered.Markers.Count} marcador(es)): " +
+                $"({PluralText.Count(recovered.Samples.Count, "amostra", "amostras")}, {PluralText.Count(recovered.Markers.Count, "marcador", "marcadores")}): " +
                 "o programa ou o PC fechou sem parada limpa. "
                 : "Sessão de sensores anterior restaurada " +
-                $"({recovered.Samples.Count} amostra(s), {recovered.Markers.Count} marcador(es)): " +
+                $"({PluralText.Count(recovered.Samples.Count, "amostra", "amostras")}, {PluralText.Count(recovered.Markers.Count, "marcador", "marcadores")}): " +
                 "a gravação foi encerrada ao fechar o programa. ";
             text += SessionEpisodeAnalysis.Describe(episode) +
                 (correlation.Length > 0 ? " " + correlation : "") +
