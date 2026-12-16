@@ -184,12 +184,12 @@ public static class MakerDrivers
             var chip = Chips.FirstOrDefault(c => c.Infs.Contains(orig, StringComparer.OrdinalIgnoreCase)
                                               || c.Providers.Any(p => prov.Contains(p, StringComparison.OrdinalIgnoreCase)) && d.Element("ClassName")?.Value is "Ports" or "USB");
             if (chip == null) continue;
-            string[] dv = (d.Element("DriverVersion")?.Value ?? "").Split(' ', 2);
+            var (dvDate, dvVersion) = SplitDriverVersion(d.Element("DriverVersion")?.Value);
             string name = d.Attribute("DriverName")?.Value ?? "";
             list.Add(new SerialDriverPackage
             {
                 PublishedName = name, OriginalName = orig, Provider = prov, Chip = chip,
-                Date = dv.Length > 0 ? dv[0] : "", Version = dv.Length > 1 ? dv[1] : "", InUse = used.Contains(name),
+                Date = dvDate, Version = dvVersion, InUse = used.Contains(name),
             });
         }
         return (list.OrderBy(p => p.Chip.Name).ThenByDescending(p => Version.TryParse(p.Version, out var v) ? v : new Version()).ToList(), false);
@@ -505,11 +505,11 @@ public static class MakerDrivers
             var versions = infs.Select(n => (Inf: Path.GetFileName(n.Replace('\\', '/')), Ver: InfVersion(n))).ToList();
             // Já instalado = o driver store tem o mesmo .inf original na mesma versão.
             bool installed = versions.All(v => store.Any(p => p.OriginalName.Equals(v.Inf, StringComparison.OrdinalIgnoreCase)
-                                                            && p.Version == v.Ver.Version));
+                                                            && SameDriverVersion(p.Version, v.Ver.Version)));
             list.Add(new BundledDriver
             {
                 Chip = c, Installed = installed,
-                Version = versions.Select(v => v.Ver.Version).Distinct().Count() == 1 ? versions[0].Ver.Version : $"{versions.Count} pacotes",
+                Version = versions.Select(v => DriverVersionKey(v.Ver.Version)).Distinct().Count() == 1 ? versions[0].Ver.Version : $"{versions.Count} pacotes",
                 Date = LatestInfDate(versions.Select(v => v.Ver.Date)),
                 Files = string.Join(", ", versions.Select(v => v.Inf)),
             });
@@ -517,8 +517,46 @@ public static class MakerDrivers
         return list;
     }
 
+    /// <summary>Chave de versão de driver para comparar: "4.0.2026.02" do
+    /// .inf e "4.0.2026.2" do driver store são a mesma versão, e "1.0"
+    /// é "1.0.0.0". Texto que não é versão vira a própria chave (trim),
+    /// então igualdade continua exigindo o mesmo texto. Vazio não casa
+    /// com nada: sem versão lida não há prova de já instalado.</summary>
+    internal static string DriverVersionKey(string? version)
+    {
+        string text = (version ?? "").Trim();
+        if (text.Length == 0) return "";
+        return Version.TryParse(text, out Version? parsed)
+            ? $"{parsed.Major}.{parsed.Minor}.{Math.Max(parsed.Build, 0)}.{Math.Max(parsed.Revision, 0)}"
+            : text;
+    }
+
+    /// <summary>Mesma versão de driver, com zeros à esquerda e componentes
+    /// faltantes normalizados; vazio nunca é igual.</summary>
+    internal static bool SameDriverVersion(string? a, string? b)
+    {
+        string ka = DriverVersionKey(a), kb = DriverVersionKey(b);
+        return ka.Length > 0 && ka.Equals(kb, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>"02/11/2026 4.0.2026.2" do pnputil em data e versão,
+    /// tolerando espaços repetidos/tabulação e versão sozinha sem data
+    /// (antes, espaço duplo esvaziava a versão e o pacote nunca casava
+    /// com o embutido).</summary>
+    internal static (string Date, string Version) SplitDriverVersion(string? value)
+    {
+        string[] parts = (value ?? "").Split(
+            DriverVersionSeparators, StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 0) return ("", "");
+        if (parts.Length == 1)
+            return parts[0].Contains('/', StringComparison.Ordinal) ? (parts[0], "") : ("", parts[0]);
+        return (parts[0], parts[1]);
+    }
+
     private static readonly string[] InfDateFormats =
         { "M/d/yyyy", "MM/dd/yyyy", "yyyy-MM-dd" };
+
+    private static readonly char[] DriverVersionSeparators = { ' ', '\t' };
 
     /// <summary>Data mais recente entre os .inf do pacote, comparada como
     /// data (MM/DD/AAAA do DriverVer), nunca como texto: como texto,

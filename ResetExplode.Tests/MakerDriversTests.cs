@@ -435,4 +435,33 @@ public sealed class MakerDriversTests
             MakerDrivers.LatestInfDate(new[] { "sem data", "01/01/2024" }));
     }
 
+    [Theory]
+    [InlineData("4.0.2026.02", "4.0.2026.2", true)]
+    [InlineData("1.0", "1.0.0.0", true)]
+    [InlineData(" 3.9 ", "3.9.0", true)]
+    [InlineData("3.9", "3.10", false)]
+    [InlineData("3.9", "3.9.1", false)]
+    [InlineData("", "", false)] // sem versão lida não prova já instalado
+    [InlineData(null, "3.9", false)]
+    [InlineData("beta", "BETA", true)]
+    [InlineData("beta", "3.9", false)]
+    public void SameDriverVersion_NormalizaZerosEComponentes(
+        string? a, string? b, bool expected) =>
+        Assert.Equal(expected, MakerDrivers.SameDriverVersion(a, b));
+
+    [Theory]
+    [InlineData("02/11/2026 4.0.2026.2", "02/11/2026", "4.0.2026.2")]
+    [InlineData("02/11/2026  4.0.2026.2", "02/11/2026", "4.0.2026.2")]
+    [InlineData(" 02/11/2026\t4.0.2026.2 ", "02/11/2026", "4.0.2026.2")]
+    [InlineData("4.0.2026.2", "", "4.0.2026.2")]
+    [InlineData("02/11/2026", "02/11/2026", "")]
+    [InlineData("", "", "")]
+    [InlineData(null, "", "")]
+    public void SplitDriverVersion_ToleraEspacoEVersaoSozinha(
+        string? value, string date, string version)
+    {
+        var (d, v) = MakerDrivers.SplitDriverVersion(value);
+        Assert.Equal(date, d);
+        Assert.Equal(version, v);
+    }
 }
