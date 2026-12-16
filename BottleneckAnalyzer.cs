@@ -22,13 +22,14 @@ public static class BottleneckAnalyzer
             var temps = rows.Where(r => r.Hardware == gpu.Name && r.Type == SensorType.Temperature).ToList();
             gpuTemp = (temps.FirstOrDefault(r => r.Name == "GPU Core") ?? temps.FirstOrDefault())?.RawValue;
 
-            if (gpu.NvmlHandle != IntPtr.Zero && Nvml.MemoryInfo(gpu.NvmlHandle) is Nvml.Memory mem && mem.Total > 0)
-                vramPct = 100.0 * mem.Used / mem.Total;
+            if (gpu.NvmlHandle != IntPtr.Zero && Nvml.MemoryInfo(gpu.NvmlHandle) is Nvml.Memory mem)
+                vramPct = BottleneckRules.VramPercent(mem.Used, mem.Total);
             else
             {
                 var used = rows.FirstOrDefault(r => r.Hardware == gpu.Name && r.Name == "GPU Memory Used")?.RawValue;
                 var total = rows.FirstOrDefault(r => r.Hardware == gpu.Name && r.Name == "GPU Memory Total")?.RawValue;
-                if (used != null && total > 0) vramPct = 100.0 * used.Value / total.Value;
+                if (used != null && total != null)
+                    vramPct = BottleneckRules.VramPercent(used.Value, total.Value);
             }
             if (gpu.NvmlHandle != IntPtr.Zero && Nvml.ThrottleReasons(gpu.NvmlHandle) is ulong r)
                 thermal = (r & 0x60) != 0; // SW/HW thermal slowdown
