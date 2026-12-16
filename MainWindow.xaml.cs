@@ -1386,7 +1386,15 @@ public partial class MainWindow : Window
     // Enumeração USB/COM fora da UI: List/ComStatus varrem registro e
     // SetupAPI e travavam a janela ao abrir a página e a cada filtro.
     // Geração descarta resultado velho se outra varredura começou.
-    private async void ScanUsb()
+    private void ScanUsb() => _ = ScanUsbContidoAsync();
+
+    private async Task ScanUsbContidoAsync()
+    {
+        try { await ScanUsbAsync(); }
+        catch (Exception ex) { AppLog.Warn("usb", "Falha inesperada na varredura USB.", ex); }
+    }
+
+    private async Task ScanUsbAsync()
     {
         int gen = ++_usbScanGen;
         bool showAll = UsbShowAll.IsChecked == true;
