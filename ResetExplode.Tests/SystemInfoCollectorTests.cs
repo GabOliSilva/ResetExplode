@@ -124,6 +124,19 @@ public sealed class SystemInfoCollectorTests
         Assert.Equal(expected, SystemInfoCollector.RamMakerName(maker));
 
     [Theory]
+    [InlineData("00000000", "—")] // serial nao gravado sai como zeros
+    [InlineData("XXXXXXXX", "—")]
+    [InlineData("11111111", "—")]
+    [InlineData("To be filled by O.E.M.", "—")]
+    [InlineData("None", "—")]
+    [InlineData("KVR32N22S8/16", "KVR32N22S8/16")] // part number real passa
+    [InlineData("  987654321 ", "987654321")]
+    [InlineData(null, "—")]
+    [InlineData("", "—")]
+    public void ModuleIdText_PlaceholderViraSemLeitura(string? value, string expected) =>
+        Assert.Equal(expected, SystemInfoCollector.ModuleIdText(value));
+
+    [Theory]
     [InlineData("To be filled by O.E.M.", false)]
     [InlineData("Default string", false)]
     [InlineData("None", false)]
