@@ -598,9 +598,9 @@ public static class SystemInfoCollector
         var busByIndex = DiskBusTypes();
         foreach (var d in Query("SELECT * FROM Win32_DiskDrive"))
         {
-            var disk = n.Add(DiskHealth.DiskDisplayName(S(d, "Model")));
-            disk.Add("Capacidade", Bytes(d["Size"]));
             int index = d["Index"] is null ? -1 : SafeInt(d["Index"]);
+            var disk = n.Add(DiskHealth.ModelOrFallback(S(d, "Model"), Math.Max(0, index)));
+            disk.Add("Capacidade", Bytes(d["Size"]));
             int bus = busByIndex.TryGetValue(index, out int b) ? b : 0;
             disk.Add("Interface", DiskHealth.DiskInterfaceName(
                 bus, S(d, "PNPDeviceID"), S(d, "InterfaceType"), S(d, "Model")));
