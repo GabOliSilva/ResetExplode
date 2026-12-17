@@ -181,7 +181,13 @@ public static class NetworkTest
     {
         NetworkInterfaceType.Wireless80211 => "Wi-Fi",
         NetworkInterfaceType.Ethernet or NetworkInterfaceType.GigabitEthernet or NetworkInterfaceType.FastEthernetT => "Ethernet (cabo)",
-        _ => t.ToString()
+        NetworkInterfaceType.Ppp => "Discada/VPN (PPP)",
+        NetworkInterfaceType.Wwanpp or NetworkInterfaceType.Wwanpp2 => "Dados móveis",
+        NetworkInterfaceType.Tunnel => "Túnel (VPN)",
+        NetworkInterfaceType.Loopback => "Loopback",
+        // Enum cru em inglês ("Wwanpp", "AsymmetricDigitalSubscriberLine")
+        // não é nome de conexão para a tela: fora da tabela, texto honesto.
+        _ => "Outro tipo de conexão"
     };
 
     /// <summary>
