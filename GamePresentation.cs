@@ -45,6 +45,26 @@ internal static class GamePresentation
     internal static string ApiRefusedText(string message) =>
         $"A API recusou a consulta ({message}). Mostrando a estimativa local.";
 
+    /// <summary>Busca na página de jogos sem resultado: a grade vazia
+    /// muda parecia página quebrada. Vazio = sem texto (há jogos ou
+    /// busca vazia). A consulta é cortada para não estourar a linha.</summary>
+    internal static string SearchEmptyText(string? query, int total, int shown)
+    {
+        string q = (query ?? "").Trim();
+        if (shown > 0 || q.Length == 0) return "";
+        string shownQuery = q.Length <= 40 ? q : q[..40] + "…";
+        return total == 0
+            ? "Nenhum jogo na lista."
+            : $"Nenhum jogo encontrado para \"{shownQuery}\". " +
+              $"Apague a busca para ver {PluralText.Count(total, "jogo", "jogos")}.";
+    }
+
+    /// <summary>Confirmação ao salvar/remover a chave da API: antes o
+    /// clique não dizia nada e chave vazia apagava a salva em silêncio.</summary>
+    internal static string ApiKeySavedText(bool configured) => configured
+        ? "Chave salva neste usuário do Windows. Buscando os dados da HowManyFPS…"
+        : "Chave removida. Voltando para a estimativa local.";
+
     /// <summary>Resumo da busca na API.</summary>
     internal static string FetchSummary(int ok, int total) =>
         $"{ok} de {total} jogos com dados da HowManyFPS; os demais usam a estimativa local.";
