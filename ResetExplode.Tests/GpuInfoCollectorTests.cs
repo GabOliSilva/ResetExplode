@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Text;
 using Xunit;
 
@@ -12,6 +12,18 @@ public sealed class GpuInfoCollectorTests
 {
     public GpuInfoCollectorTests() =>
         Thread.CurrentThread.CurrentCulture = CultureInfo.InvariantCulture;
+
+    [Theory]
+    [InlineData("Intel(R) UHD Graphics", "Intel UHD Graphics")]
+    [InlineData("AMD Radeon(TM) Graphics", "AMD Radeon Graphics")]
+    [InlineData("Intel(R) Arc(TM) Graphics", "Intel Arc Graphics")]
+    [InlineData("NVIDIA GeForce RTX 4060", "NVIDIA GeForce RTX 4060")]
+    public void DisplayName_SemMarcaRegistradaNomeCruIntacto(string raw, string expected)
+    {
+        var gpu = new GpuInfo { Name = raw };
+        Assert.Equal(expected, gpu.DisplayName);
+        Assert.Equal(raw, gpu.Name); // sensores casam pelo nome cru
+    }
 
     [Theory]
     [InlineData(0UL, "Nenhum")]
