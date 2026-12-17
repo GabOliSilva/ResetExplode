@@ -20,6 +20,14 @@ public partial class MainWindow
 
     private void MakerBusy(bool busy, string? status = null)
     {
+        // Mesmo defeito dos Drivers: PARAR aparecia sem receber o foco
+        // de quem acionou pelo teclado.
+        bool focusInSet = busy && new FrameworkElement[]
+            {
+                BtnMakerScan, BtnMakerBundleAll, BtnMakerIde,
+                BtnMakerHolders, BtnMakerCache, BtnMakerRestore,
+                MakerDevices, MakerBundled, MakerPackages,
+            }.Any(b => b.IsKeyboardFocusWithin);
         _makerBusy = busy;
         SetEnabledKeepingFocus(BtnMakerScan, !busy);
         SetEnabledKeepingFocus(BtnMakerBundleAll, !busy);
@@ -34,7 +42,12 @@ public partial class MainWindow
         SetEnabledKeepingFocus(MakerPackages, !busy);
         if (busy) BtnMakerStop.Visibility = Visibility.Visible;
         else HideKeepingFocus(BtnMakerStop, BtnMakerScan);
-        if (busy) EnableRestoringFocus(BtnMakerStop);
+        if (busy)
+        {
+            BtnMakerStop.IsEnabled = true;
+            if (AccessibleProgress.ShouldFocusStop(focusInSet))
+                BtnMakerStop.Focus();
+        }
         if (status != null) MakerStatus.Text = status;
     }
 
