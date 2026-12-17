@@ -221,6 +221,22 @@ public static class SystemInfoCollector
         return null;
     }
 
+    /// <summary>
+    /// Chave de canal para comparar módulos: em Intel o localizador é
+    /// "Controller0-ChannelA-DIMM0" / "Controller1-ChannelA-DIMM0" —
+    /// controladoras diferentes são canais diferentes, mesmo com a
+    /// mesma letra. Sem o número da controladora, vale a letra.
+    /// Validação real: relatório afirmava canal único nesse caso.
+    /// </summary>
+    internal static string? ChannelKey(string? locator)
+    {
+        string? channel = ChannelOf(locator);
+        if (channel == null) return null;
+        var m = System.Text.RegularExpressions.Regex.Match(
+            locator ?? "", @"(?i)controller[\s_-]*(\d+)");
+        return m.Success ? "C" + m.Groups[1].Value + "-" + channel : channel;
+    }
+
     internal static string Volt(object? mv)
     {
         double v = SafeDouble(mv);
@@ -307,7 +323,7 @@ public static class SystemInfoCollector
             sum.Add("Perfil EXPO/XMP (estimado)", ProfileEstimate(conf, label, rated));
 
             // Canais: deduzidos pelos nomes dos slots (ex.: DIMM_A2 + DIMM_B2 = dois canais).
-            var chans = mods.Select(m => ChannelOf(m.Loc) ?? ChannelOf(m.Bank)).ToList();
+            var chans = mods.Select(m => ChannelKey(m.Loc) ?? ChannelKey(m.Bank)).ToList();
             string chText;
             if (mods.Count == 1) chText = "Canal único (1 módulo). Com 2 módulos iguais a RAM roda em dual channel e fica bem mais rápida.";
             else if (chans.All(c => c != null))

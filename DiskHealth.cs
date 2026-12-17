@@ -312,7 +312,8 @@ public static class DiskHealth
     /// </summary>
     internal static (DiskVerdict Verdict, string Reasons) Classify(
         int health, bool? predictFail, double? wear, double? temp, bool isSsd, bool isUsb,
-        long? readErrUncorrected, long? writeErrUncorrected, bool anyData)
+        long? readErrUncorrected, long? writeErrUncorrected, bool anyData,
+        string? bus = null)
     {
         var crit = new List<string>();
         var warn = new List<string>();
@@ -347,10 +348,36 @@ public static class DiskHealth
         if (reasons.Count == 0)
             reasons.Add(v == DiskVerdict.Good
                 ? "Nenhum problema encontrado nas leituras disponíveis."
-                : "Este disco não informa dados de saúde (comum em pendrives e alguns HDs externos).");
+                : NoDataText(isSsd, isUsb, bus));
 
         return (isUsb && !anyData ? DiskVerdict.Unknown : v, string.Join(" ", reasons));
     }
+
+    /// <summary>
+    /// Explicação da ausência por tipo: pendrive/HD externo é um caso;
+    /// NVMe/SSD interno sem leitura é outro (API de armazenamento sem
+    /// permissão ou driver que não expõe) e não prova defeito.
+    /// Validação real: NVMe internos saíam com texto de pendrive.
+    /// </summary>
+    internal static string NoDataText(bool isSsd, bool isUsb, string? bus)
+    {
+        if (isUsb)
+            return "Este disco não informa dados de saúde (comum em pendrives e alguns HDs externos).";
+        bool nvme = string.Equals(bus, "NVMe", StringComparison.OrdinalIgnoreCase);
+        if (nvme || isSsd)
+            return "A saúde detalhada deste SSD interno não foi exposta nesta leitura " +
+                   "(a API de armazenamento do Windows pode exigir elevação, ou o driver não expõe). " +
+                   "Ausência de leitura não prova defeito; tente abrir o Reset como administrador para reler.";
+        return "Este disco não informa dados de saúde nesta leitura. " +
+               "Ausência de leitura não prova defeito.";
+    }
+
+    /// <summary>NVMe pelo barramento ou pelo modelo declarado
+    /// ("NVMe SAMSUNG ..." com InterfaceType SCSI quando a API de
+    /// armazenamento não respondeu).</summary>
+    internal static bool LooksNvme(string? model, string? bus) =>
+        string.Equals(bus, "NVMe", StringComparison.OrdinalIgnoreCase) ||
+        (model?.Contains("NVMe", StringComparison.OrdinalIgnoreCase) ?? false);
 
     /// <summary>Horas ligado com dias pelo valor exibido: 24–35 h
     /// exibem "1" e pedem singular ("1 dias" era o defeito).</summary>
@@ -363,11 +390,12 @@ public static class DiskHealth
 
     private static DiskHealthCard ToCard(Raw r)
     {
-        bool isSsd = r.Media == "SSD" || r.Bus == "NVMe";
+        bool isSsd = r.Media == "SSD" || LooksNvme(r.Model, r.Bus);
         bool isUsb = r.Bus == "USB";
         bool anyData = r.Health != 5 || r.PredictFail != null || r.Wear != null || r.Temp != null || r.PowerOnHours != null;
         var (verdict, reasons) = Classify(r.Health, r.PredictFail, r.Wear, r.Temp, isSsd, isUsb,
-            r.ReadErrUncorrected, r.WriteErrUncorrected, anyData);
+            r.ReadErrUncorrected, r.WriteErrUncorrected, anyData,
+            LooksNvme(r.Model, r.Bus) ? "NVMe" : r.Bus);
 
         string kind = r.Media.Length > 0 ? r.Media : (isSsd ? "SSD" : "");
         var meta = new[] { kind, r.Bus, FmtSize(r.Size), r.Letters.Length > 0 ? "Unidades: " + r.Letters : "" }
