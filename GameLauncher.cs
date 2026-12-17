@@ -411,8 +411,16 @@ public static class GameLauncher
         // energia) com o jogo aberto não pode deixar plano/auxiliares
         // para trás sem registro — a abertura seguinte desfaz.
         bool journalSaved = false;
+        GameRestorePending? preExisting = null;
+        bool preExistingLoaded = false;
         void SaveJournal()
         {
+            if (!preExistingLoaded)
+            {
+                preExistingLoaded = true;
+                preExisting = GameRestoreJournal.Load(
+                    GameRestoreJournal.DefaultPath);
+            }
             var identities = new List<GameHelperIdentity>();
             foreach (var (proc, close) in helpers)
             {
@@ -429,7 +437,8 @@ public static class GameLauncher
             }
             AppSettings.EnsureFolder();
             GameRestoreJournal.Save(GameRestoreJournal.DefaultPath,
-                new GameRestorePending(oldPlan, identities));
+                GameRestoreJournal.Merge(preExisting,
+                    new GameRestorePending(oldPlan, identities)));
             journalSaved = true;
         }
         try
@@ -474,7 +483,12 @@ public static class GameLauncher
                 oldPlan = null;
                 if (journalSaved)
                 {
-                    GameRestoreJournal.Clear(GameRestoreJournal.DefaultPath);
+                    // Só o desta partida sai; pendência antiga continua.
+                    if (preExisting == null)
+                        GameRestoreJournal.Clear(GameRestoreJournal.DefaultPath);
+                    else
+                        GameRestoreJournal.Save(
+                            GameRestoreJournal.DefaultPath, preExisting);
                     journalSaved = false;
                 }
                 AppLog.Warn("jogos", "Falha ao aplicar o plano de alto desempenho do perfil.", ex);
@@ -689,7 +703,13 @@ public static class GameLauncher
             // auxiliares fechados. Auxiliar que resistiu fica
             // registrado para a abertura seguinte tentar de novo.
             if (journalSaved && planRestored && helpersClosed)
-                GameRestoreJournal.Clear(GameRestoreJournal.DefaultPath);
+            {
+                if (preExisting == null)
+                    GameRestoreJournal.Clear(GameRestoreJournal.DefaultPath);
+                else
+                    GameRestoreJournal.Save(
+                        GameRestoreJournal.DefaultPath, preExisting);
+            }
         }
     }
 
