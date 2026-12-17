@@ -1577,4 +1577,16 @@ public sealed class QualityGuardTests
         Assert.Contains("Não foi possível ler as unidades agora.", janela);
     }
 
+
+    [Fact]
+    public void Oc_EstadoNasceDetectandoAteInitOc()
+    {
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string xaml = File.ReadAllText(Path.Combine(raiz, "MainWindow.xaml"));
+        Assert.Contains("x:Name=\"OcGpuState\" Text=\"Detectando a placa de vídeo…\"", xaml);
+        string oc = File.ReadAllText(Path.Combine(raiz, "MainWindow.Oc.cs"));
+        Assert.Contains("OcPower.Minimum", oc);
+        Assert.Contains("OcPower.Maximum", oc);
+    }
+
 }
