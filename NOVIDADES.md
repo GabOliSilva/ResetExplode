@@ -1,7 +1,24 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.74** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.75** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Temporários, fechamento e anúncios**
+- Pastas temporárias próprias antigas (bench, drivers, SDK) são
+  recolhidas na abertura, com 2 dias de idade mínima e sem tocar
+  pasta alheia; antes acumulavam para sempre após fechamento/crash.
+- Coleta de abertura terminando depois de fechar não religa mais
+  subsistemas nem escreve na janela fechada.
+- Leitor de tela: Ctrl+K, checklist de energia e atualização
+  anunciam cada fato uma vez só; o download da atualização anuncia
+  início e marcos; o botão PARAR de Drivers/Maker recebe o foco de
+  quem acionou pelo teclado.
+- Erro na tela não vaza sobrenome com espaço do caminho do usuário.
+- Veredito só com leitura que sustenta: disco sem dado de saúde não
+  é mais "SAUDÁVEL", driver NVIDIA sem versão legível não afirma
+  estar atualizado e prontidão de despejo com paginação desconhecida
+  ganha ressalva. Id de histórico importado fora do formato é
+  rejeitado.
 
 **Correções da validação em notebook real**
 - Meu notebook mostra o nome comercial do modelo (ex.: IdeaPad
