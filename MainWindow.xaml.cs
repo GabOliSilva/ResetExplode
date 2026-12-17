@@ -1487,7 +1487,7 @@ public partial class MainWindow : Window
             int focus = selection.Shown.FindIndex(d =>
                 d.InstanceId.Equals(focusedId, StringComparison.OrdinalIgnoreCase));
             if (focus >= 0)
-                Dispatcher.BeginInvoke(DispatcherPriority.Background,
+                _ = Dispatcher.BeginInvoke(DispatcherPriority.Background,
                     () => FocusUsbCheckBox(focus));
         }
 
