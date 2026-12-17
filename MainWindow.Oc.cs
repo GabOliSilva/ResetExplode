@@ -12,21 +12,37 @@ public partial class MainWindow
     private CancellationTokenSource? _ocCts;
     private bool _diagnosisRunning;
 
+    // Os três escrevem no mesmo resumo: sem trava cruzada, quem
+    // terminava por último vencia e a lista velha ficava embaixo do
+    // texto novo, parecendo parte dele.
+    private bool DiagnosisTrioBusy =>
+        _diagnosisRunning || _powerAuditBusy || _crashEvidenceBusy;
+
+    private void SetDiagnosisTrioEnabled(bool enabled)
+    {
+        SetEnabledKeepingFocus(BtnGuidedDiagnosis, enabled);
+        SetEnabledKeepingFocus(BtnPowerAudit, enabled);
+        SetEnabledKeepingFocus(BtnCrashEvidence, enabled);
+    }
+
     private async void BtnGuidedDiagnosis_Click(object sender, RoutedEventArgs e)
     {
-        if (_diagnosisRunning) return;
+        if (DiagnosisTrioBusy) return;
         _diagnosisRunning = true;
-        DisableKeepingFocus(BtnGuidedDiagnosis);
+        SetDiagnosisTrioEnabled(false);
         GuidedDiagnosisSummary.Text = "Lendo o registro do Windows…";
         AnnounceImmediate(GuidedDiagnosisSummary.Text);
         try
         {
             var (findings, pattern, verdict, contextText) = await Task.Run(() =>
             {
-                var events = OcCheck.ShutdownEvents(
-                    DateTime.Now.AddDays(-GuidedDiagnosis.DefaultWindowDays));
+                var (events, criticalCapped, noisyCapped) =
+                    OcCheck.ShutdownEventsCapped(
+                        DateTime.Now.AddDays(-GuidedDiagnosis.DefaultWindowDays));
                 DateTimeOffset now = DateTimeOffset.Now;
-                var found = GuidedDiagnosis.Analyze(events, now);
+                var found = GuidedDiagnosis.Analyze(events, now,
+                    criticalCapped: criticalCapped,
+                    noisyCapped: noisyCapped);
                 ShutdownPatternResult pat = ShutdownPattern.Analyze(events, now);
                 PowerExperimentRun? lastRun = _settings.PowerExperiments
                     .Where(r => r.Outcome is ExperimentOutcome.Estavel
@@ -70,6 +86,7 @@ public partial class MainWindow
         finally
         {
             _diagnosisRunning = false;
+            SetDiagnosisTrioEnabled(true);
             EnableRestoringFocus(BtnGuidedDiagnosis);
         }
     }
@@ -78,9 +95,10 @@ public partial class MainWindow
 
     private async void BtnPowerAudit_Click(object sender, RoutedEventArgs e)
     {
-        if (_powerAuditBusy) return;
+        if (DiagnosisTrioBusy) return;
         _powerAuditBusy = true;
-        DisableKeepingFocus(BtnPowerAudit);
+        SetDiagnosisTrioEnabled(false);
+        GuidedDiagnosisList.ItemsSource = null;
         try
         {
             string text = await Task.Run(
@@ -98,6 +116,7 @@ public partial class MainWindow
         finally
         {
             _powerAuditBusy = false;
+            SetDiagnosisTrioEnabled(true);
             EnableRestoringFocus(BtnPowerAudit);
         }
     }
@@ -106,9 +125,10 @@ public partial class MainWindow
 
     private async void BtnCrashEvidence_Click(object sender, RoutedEventArgs e)
     {
-        if (_crashEvidenceBusy) return;
+        if (DiagnosisTrioBusy) return;
         _crashEvidenceBusy = true;
-        DisableKeepingFocus(BtnCrashEvidence);
+        SetDiagnosisTrioEnabled(false);
+        GuidedDiagnosisList.ItemsSource = null;
         try
         {
             string text = await Task.Run(
@@ -127,6 +147,7 @@ public partial class MainWindow
         finally
         {
             _crashEvidenceBusy = false;
+            SetDiagnosisTrioEnabled(true);
             EnableRestoringFocus(BtnCrashEvidence);
         }
     }
