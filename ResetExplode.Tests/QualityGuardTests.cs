@@ -1589,4 +1589,16 @@ public sealed class QualityGuardTests
         Assert.Contains("OcPower.Maximum", oc);
     }
 
+
+    [Fact]
+    public void Historico_StatusDaSessaoNaoAfirmaAusenciaAntesDaLeitura()
+    {
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string xaml = File.ReadAllText(Path.Combine(raiz, "MainWindow.xaml"));
+        Assert.Contains("x:Name=\"SessionStatus\"", xaml);
+        Assert.Contains("Conferindo o estado da sessão", xaml);
+        string hist = File.ReadAllText(Path.Combine(raiz, "MainWindow.History.cs"));
+        Assert.Contains("UpdateSessionButtons();", hist);
+        Assert.Contains("Sessão parada:", hist);
+    }
 }

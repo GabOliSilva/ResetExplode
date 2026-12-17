@@ -48,6 +48,19 @@ public partial class MainWindow
         ComparisonList.ItemsSource = comparacoes;
         ComparisonEmpty.Visibility = comparacoes.Count == 0
             ? Visibility.Visible : Visibility.Collapsed;
+        // Estado da sessão relido junto: abrir a página com a
+        // Sentinela gravando mostrava "Nenhuma sessão gravada
+        // ainda." até o próximo tick de sensores — ausência
+        // afirmada antes da leitura do estado real. Os botões
+        // também se acertam aqui, não só no tick.
+        UpdateSessionButtons();
+        if (_session.IsRecording) UpdateSessionStatus();
+        else if (_session.Samples.Count > 0)
+            SessionStatus.Text =
+                $"Sessão parada: {PluralText.Count(_session.Samples.Count, "amostra", "amostras")}, " +
+                $"{PluralText.Count(_session.Markers.Count, "marcador", "marcadores")} — exporte o CSV ou grave outra.";
+        else
+            SessionStatus.Text = "Nenhuma sessão gravada ainda.";
     }
 
     private void HistoryFilter_Click(object sender, RoutedEventArgs e)
