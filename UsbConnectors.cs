@@ -11,7 +11,9 @@ public sealed record UsbRawReading(
     IReadOnlyList<string?> Controllers,
     IReadOnlyList<UsbHubReading> Hubs,
     IReadOnlyList<UsbDeviceReading> Devices,
-    IReadOnlyList<string?> PlatformNames);
+    IReadOnlyList<string?> PlatformNames,
+    bool DevicesTruncated = false,
+    bool PlatformTruncated = false);
 
 /// <summary>Hub declarado pelo Windows; Ports só quando o hub declara.</summary>
 public sealed record UsbHubReading(string? Name, int? Ports);
@@ -24,7 +26,8 @@ public sealed record UsbHubReading(string? Name, int? Ports);
 public sealed record UsbDeviceReading(string? Name, string? BusLabel);
 
 /// <summary>Seção "USB e USB-C" pronta para a tela e para o resumo.</summary>
-public sealed record UsbSection(IReadOnlyList<string> Lines)
+public sealed record UsbSection(IReadOnlyList<string> Lines,
+    bool DevicesTruncated = false, bool PlatformTruncated = false)
 {
     internal bool HasReading => Lines.Count > 0;
 }
@@ -125,6 +128,17 @@ internal static class UsbConnectors
     /// hub, dispositivo ou evidência) devolve seção vazia: a tela
     /// mostra o estado sem leitura em vez de inventar conector.
     /// </summary>
+    /// <summary>Adiciona ate o teto; item elegivel alem do teto nao
+    /// entra e o retorno false marca o truncamento — quem chama
+    /// decide o que mostrar. Item filtrado antes daqui nao conta:
+    /// so o que passaria no filtro pode marcar truncamento.</summary>
+    internal static bool AddCapped<T>(List<T> list, T item, int cap)
+    {
+        if (list.Count >= cap) return false;
+        list.Add(item);
+        return true;
+    }
+
     internal static UsbSection Build(UsbRawReading? raw)
     {
         if (raw == null) return new UsbSection(Array.Empty<string>());
@@ -173,6 +187,13 @@ internal static class UsbConnectors
             lines.Add("USB-C: uma controladora Type-C foi detectada, então " +
                       "há pelo menos uma porta USB-C. O Windows não " +
                       "informa quantas são, nem se carregam ou passam vídeo.");
+        else if (raw.PlatformTruncated)
+            lines.Add("USB-C: nenhum gerenciador de conectores USB-C (UCSI) " +
+                      "foi detectado entre os primeiros 64 registros " +
+                      "examinados (a leitura parou no limite). Isso não " +
+                      "prova que não exista porta USB-C: ela pode ser só " +
+                      "de dados, sem gerenciamento pelo firmware. " +
+                      "Confira nas laterais da máquina.");
         else
             lines.Add("USB-C: nenhum gerenciador de conectores USB-C (UCSI) " +
                       "foi detectado. Isso não prova que não exista porta " +
@@ -217,9 +238,12 @@ internal static class UsbConnectors
                 .OrderBy(d => d.Name, StringComparer.OrdinalIgnoreCase)
                 .ToList();
             const int cap = 12;
-            string deviceWord = devices.Count == 1
-                ? "1 dispositivo USB conectado agora"
-                : $"{devices.Count} dispositivos USB conectados agora";
+            string deviceWord = raw.DevicesTruncated
+                ? $"{devices.Count}+ dispositivos USB conectados agora " +
+                  "(a leitura parou no limite de 64; pode haver mais)"
+                : devices.Count == 1
+                    ? "1 dispositivo USB conectado agora"
+                    : $"{devices.Count} dispositivos USB conectados agora";
             lines.Add(deviceWord +
                       " (a geração ao lado é a do barramento, o teto " +
                       "da ligação; o Windows não declara a velocidade " +
@@ -238,7 +262,7 @@ internal static class UsbConnectors
                   "físicos a máquina tem nem o formato (USB-A ou USB-C) das " +
                   "portas comuns, então o Reset não chuta esse número. " +
                   "A contagem certa está na ficha do modelo e nas laterais.");
-        return new UsbSection(lines);
+        return new UsbSection(lines, raw.DevicesTruncated, raw.PlatformTruncated);
     }
 
     /// <summary>
