@@ -171,6 +171,22 @@ public static class DriverManager
         return digits[..3] + "." + digits[3..];
     }
 
+    /// <summary>Mensagem de atualização NVIDIA sem afirmar atualidade
+    /// sem leitura: versão instalada vazia/ilegível (WMI sem
+    /// DriverVersion) dizia "Você já está com o mais recente ().".</summary>
+    internal static string NvidiaUpdateMessage(
+        string? installed, string? latest, bool updateAvailable)
+    {
+        if (updateAvailable)
+            return $"Há um driver mais novo: {latest} (instalado: {installed}).";
+        bool readable = !string.IsNullOrWhiteSpace(installed) &&
+            installed.Any(char.IsDigit) &&
+            CompareVersions(installed, "0") > 0;
+        return readable
+            ? $"Você já está com o mais recente ({installed})."
+            : $"Não consegui ler a versão instalada; a mais recente é {latest}.";
+    }
+
     /// <summary>Classe do dispositivo em português para a tela: o WMI
     /// entrega DISPLAY/NET/MEDIA em inglês; desconhecida vira "Outros",
     /// nunca o nome cru do sistema.</summary>
@@ -285,7 +301,7 @@ public static class DriverManager
             g.Latest = ver!.Trim();
             g.DownloadUrl = candidate;
             g.SizeText = PlausibleSizeText(size);
-            g.Message = g.UpdateAvailable ? $"Há um driver mais novo: {g.Latest} (instalado: {g.Installed})." : $"Você já está com o mais recente ({g.Installed}).";
+            g.Message = NvidiaUpdateMessage(g.Installed, g.Latest, g.UpdateAvailable);
         }
         catch (OperationCanceledException) { throw; }
         catch (Exception ex) { AppLog.Warn("drivers", "Falha ao consultar o driver mais recente na NVIDIA.", ex); g.Message = "Não foi possível consultar a NVIDIA: " + UserErrorText.From(ex); }
