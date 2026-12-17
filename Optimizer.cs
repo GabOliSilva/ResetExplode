@@ -10,7 +10,10 @@ public sealed class BackgroundApp : INotifyPropertyChanged
     public string ProcessName { get; init; } = "";
     public string Title { get; init; } = "";
     public string Detail { get; init; } = "";
-    public long MemoryBytes { get; init; }
+    /// <summary>Memoria somada dos processos do grupo; null quando
+    /// NENHUMA leitura funcionou (processo elevado/de outro usuario):
+    /// sem leitura nao e "0 MB".</summary>
+    public long? MemoryBytes { get; init; }
     public int Count { get; init; }
     public bool HasWindow { get; init; }
     public bool Suggested { get; init; }
@@ -19,7 +22,8 @@ public sealed class BackgroundApp : INotifyPropertyChanged
     /// num processo novo de mesmo nome aberto depois da listagem.</summary>
     public IReadOnlyList<(int Pid, long StartTicksUtc)> ProcessIds { get; init; } =
         Array.Empty<(int, long)>();
-    public string MemoryText => $"{MemoryBytes / 1048576.0:N0} MB";
+    public string MemoryText => MemoryBytes is { } mb
+        ? $"{mb / 1048576.0:N0} MB" : "—";
 
     private bool _selected;
     public bool Selected
@@ -106,7 +110,14 @@ public static class Optimizer
             try { using ProcessModule? module = procs[0].MainModule; title = module?.FileVersionInfo.FileDescription is { Length: > 0 } d ? d : name; } catch { } // sem acesso ao módulo: fica o nome do processo
             detail = suggestedDetail ?? (hasWindow ? "Programa aberto" : "");
             if (procs.Count > 1) detail += $" · {procs.Count} processos";
-            long mem = procs.Sum(p => { try { return p.WorkingSet64; } catch { return 0L; } });
+            // Leitura que falha (sem permissao, processo que saiu)
+            // nao soma 0 disfarcado: vira null na soma, e o grupo so
+            // mostra "—" se NENHUMA leitura funcionou.
+            long? mem = SumReadings(procs.Select(p =>
+            {
+                try { return (long?)p.WorkingSet64; }
+                catch { return null; } // sonda por item: processo ilegivel/saiu
+            }));
 
             result.Add(new BackgroundApp
             {
@@ -116,6 +127,21 @@ public static class Optimizer
             });
         }
         return result.OrderByDescending(a => a.Suggested).ThenByDescending(a => a.MemoryBytes).ToList();
+    }
+
+    /// <summary>Soma das leituras que funcionaram; null quando
+    /// nenhuma funcionou. Soma satura no teto em vez de dar a volta.</summary>
+    internal static long? SumReadings(IEnumerable<long?> readings)
+    {
+        long sum = 0;
+        bool any = false;
+        foreach (long? reading in readings ?? Enumerable.Empty<long?>())
+        {
+            if (reading is not { } value) continue;
+            any = true;
+            sum = value > long.MaxValue - sum ? long.MaxValue : sum + value;
+        }
+        return any ? sum : null;
     }
 
     private static IntPtr SafeWindow(Process p) { try { return p.MainWindowHandle; } catch { return IntPtr.Zero; } }
