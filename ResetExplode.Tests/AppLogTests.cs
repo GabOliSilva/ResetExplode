@@ -158,4 +158,14 @@ public sealed class AppLogTests
         Assert.Equal("", AppLog.FirstFrame(null));
         Assert.Equal("", AppLog.FirstFrame(new InvalidOperationException("sem pilha")));
     }
+
+    [Fact]
+    public void FormatLine_Ipv6EMacSemSeparador_SaoRedigidos()
+    {
+        string line = AppLog.FormatLine(When, "WARN", "rede",
+            "endpoint fe80::1a2b:3c4d placa A1B2C3D4E5F6 dns 8.8.8.8", null);
+        Assert.DoesNotContain("fe80", line);
+        Assert.DoesNotContain("A1B2C3D4E5F6", line);
+        Assert.Contains("8.8.8.8", line);
+    }
 }
