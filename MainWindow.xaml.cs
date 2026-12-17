@@ -1536,6 +1536,12 @@ public partial class MainWindow : Window
     private async Task ScanUsbAsync(bool anunciar = false)
     {
         int gen = ++_usbScanGen;
+        // Estado de procura antes da leitura (que roda fora da UI):
+        // sem ele a pagina abre com rotulos e valores em branco,
+        // sem distinguir "procurando" de "nada encontrado" — as
+        // paginas de discos, energia e notebook ja escrevem o
+        // "Lendo…" antes do await.
+        UsbSummary.Text = "Procurando dispositivos USB e portas COM…";
         bool showAll = UsbShowAll.IsChecked == true;
         List<UsbDevice> list;
         try { list = await Task.Run(UsbCleaner.List); }
