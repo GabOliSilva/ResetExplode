@@ -31,6 +31,21 @@ internal static class SessionJournal
     internal const int MaxLineChars = 1024;
     internal const int MaxJournalChars = (MaxLines + 1) * 512;
 
+    /// <summary>Grava linha forçando o disco (WriteThrough + Flush):
+    /// fechar o arquivo só entrega ao cache do Windows, e num corte
+    /// de energia as últimas linhas — as mais valiosas — podiam não
+    /// chegar ao disco. append=false recomeça o diário (início).</summary>
+    internal static void WriteLineDurable(string path, string line, bool append)
+    {
+        using var stream = new System.IO.FileStream(path,
+            append ? System.IO.FileMode.Append : System.IO.FileMode.Create,
+            System.IO.FileAccess.Write, System.IO.FileShare.Read,
+            bufferSize: 4096, System.IO.FileOptions.WriteThrough);
+        byte[] bytes = System.Text.Encoding.UTF8.GetBytes(line + "\n");
+        stream.Write(bytes, 0, bytes.Length);
+        stream.Flush(flushToDisk: true);
+    }
+
     internal static string StartLine(string id, DateTimeOffset at) =>
         $"inicio;{SanitizeId(id)};{Instant(at)}";
 

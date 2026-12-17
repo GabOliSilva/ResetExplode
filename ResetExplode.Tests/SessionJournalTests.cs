@@ -96,3 +96,31 @@ public sealed class SessionJournalTests
         Assert.Equal("ok", recovered.Markers[0].Label);
     }
 }
+
+public sealed class SessionJournalDurableTests
+{
+    [Fact]
+    public void WriteLineDurable_EscreveERecomeca()
+    {
+        string path = Path.Combine(Path.GetTempPath(),
+            "reset-explode-journal-" + Guid.NewGuid().ToString("N") + ".log");
+        try
+        {
+            SessionJournal.WriteLineDurable(path, "inicio;x", append: false);
+            SessionJournal.WriteLineDurable(path, "amostra;1", append: true);
+            Assert.Equal("inicio;x\namostra;1\n", File.ReadAllText(path));
+            SessionJournal.WriteLineDurable(path, "inicio;y", append: false);
+            Assert.Equal("inicio;y\n", File.ReadAllText(path));
+        }
+        finally { try { File.Delete(path); } catch { } }
+    }
+
+    [Fact]
+    public void Diario_SemAppendAllTextDireto()
+    {
+        string source = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.History.cs"));
+        Assert.DoesNotContain("AppendAllText(JournalPath", source);
+        Assert.DoesNotContain("WriteAllText(JournalPath", source);
+    }
+}
