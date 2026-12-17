@@ -116,4 +116,19 @@ public sealed class GameRestoreJournalTests
         }
         finally { Directory.Delete(dir, recursive: true); }
     }
+
+    [Fact]
+    public void Merge_PendenciaAntigaSobreviveAPartidaNova()
+    {
+        var antigo = new GameRestorePending(
+            "11111111-1111-1111-1111-111111111111",
+            new[] { new GameHelperIdentity(10, 100, "ajuda") });
+        var novo = new GameRestorePending(null,
+            new[] { new GameHelperIdentity(20, 200, "outro"),
+                    new GameHelperIdentity(10, 100, "ajuda") });
+        GameRestorePending merged = GameRestoreJournal.Merge(antigo, novo);
+        Assert.Equal(antigo.OldPlan, merged.OldPlan);
+        Assert.Equal(2, merged.Helpers.Count);
+        Assert.Same(novo, GameRestoreJournal.Merge(null, novo));
+    }
 }

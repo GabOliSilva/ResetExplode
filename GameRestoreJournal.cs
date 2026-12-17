@@ -143,6 +143,23 @@ internal static class GameRestoreJournal
         }
     }
 
+    /// <summary>Funde pendência antiga (recuperação que falhou na
+    /// abertura) com a da partida nova: o plano mais antigo prevalece
+    /// e os auxiliares se unem por identidade. Sem isso, o SaveJournal
+    /// da partida seguinte apagava do registro o que ainda faltava
+    /// desfazer, para sempre.</summary>
+    internal static GameRestorePending Merge(
+        GameRestorePending? existing, GameRestorePending current)
+    {
+        if (existing == null) return current;
+        var helpers = new List<GameHelperIdentity>(existing.Helpers);
+        foreach (GameHelperIdentity h in current.Helpers)
+            if (!helpers.Contains(h)) helpers.Add(h);
+        return new GameRestorePending(
+            existing.OldPlan ?? current.OldPlan,
+            helpers.Take(MaxHelpers).ToList());
+    }
+
     /// <summary>Só restaura o plano se o atual ainda é o Alto
     /// desempenho que o perfil ativou: plano trocado pela pessoa
     /// depois não é sobrescrito pela recuperação.</summary>
