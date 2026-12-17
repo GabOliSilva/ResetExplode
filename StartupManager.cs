@@ -299,7 +299,9 @@ public static class StartupManager
                 "Backup de inicialização fora do formato esperado; nada foi restaurado.");
         if (b.Kind == "Folder")
         {
-            if (b.Backup == null || b.Original == null || !File.Exists(b.Backup)) return;
+            if (b.Backup == null || b.Original == null || !File.Exists(b.Backup))
+                throw new InvalidOperationException(
+                    "Arquivo de backup não encontrado; nada foi restaurado.");
             Directory.CreateDirectory(Path.GetDirectoryName(b.Original)!);
             File.Move(b.Backup, b.Original, overwrite: true);
             return;
