@@ -532,12 +532,11 @@ public partial class MainWindow : Window
         if (alert == null) return;
         string text = FanAlertTracker.Describe(alert);
         Toast("Ventoinha da GPU parada sob carga", text, "\ue7ba");
+        var metrics = new Dictionary<string, double>();
+        if (alert.GpuLoad is { } load) metrics["gpuCargaPct"] = Math.Round(load, 1);
+        if (alert.GpuTemperature is { } temp) metrics["gpuTemperatura"] = Math.Round(temp, 1);
         History.RecordSafe("diagnostico", "Ventoinha da GPU parada sob carga", text, "aviso",
-            new Dictionary<string, double>
-            {
-                ["gpuCargaPct"] = Math.Round(alert.GpuLoad, 1),
-                ["gpuTemperatura"] = Math.Round(alert.GpuTemperature, 1),
-            });
+            metrics);
     }
 
     /// <summary>
