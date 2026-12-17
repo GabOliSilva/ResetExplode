@@ -170,4 +170,28 @@ public sealed class SensorRowTests : IDisposable
         Assert.Equal("—", row.Max);
         Assert.Null(row.RawValue);
     }
+
+    [Theory]
+    [InlineData("CPU Package", "Pacote da CPU")]
+    [InlineData("GPU Hot Spot", "Ponto mais quente da GPU")]
+    [InlineData("Core #1", "Núcleo 1")]
+    [InlineData("Core #12", "Núcleo 12")]
+    [InlineData("Fan #2", "Ventoinha 2")]
+    [InlineData("GPU Fan", "Ventoinha da GPU")]
+    [InlineData("Memory Used", "Memória usada")]
+    [InlineData("Bus Speed", "Clock do barramento")]
+    [InlineData("VDDC", "VDDC")]
+    [InlineData("", "")]
+    [InlineData(null, "")]
+    public void DisplayNameFor_TraduzComunsEMantemOResto(string? name, string expected) =>
+        Assert.Equal(expected, SensorRow.DisplayNameFor(name));
+
+    [Fact]
+    public void DisplayName_NaoMudaAChaveInternaName()
+    {
+        var row = new SensorRow { Name = "CPU Package" };
+        Assert.Equal("CPU Package", row.Name);
+        Assert.Equal("Pacote da CPU", row.DisplayName);
+    }
+
 }
