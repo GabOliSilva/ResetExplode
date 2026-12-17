@@ -69,4 +69,12 @@ public sealed class SentinelRulesTests
             files, keep: 1, maxScan: 0, out bool zero));
         Assert.True(zero);
     }
+
+    [Fact]
+    public void RotatedStatus_SoAfirmaGuardadoSeGravou()
+    {
+        Assert.Contains("guardada em CSV", SentinelRules.RotatedStatus(true));
+        Assert.Contains("não consegui guardar",
+            SentinelRules.RotatedStatus(false));
+    }
 }
