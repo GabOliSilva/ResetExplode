@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -203,6 +203,7 @@ public partial class MainWindow
     {
         try
         {
+            OrgbStatus.Text = "Conectando ao OpenRGB…";
             _orgb ??= new OpenRgbBackend();
             _devsByBackend.Remove(_orgb.Name);
             var (devs, status) = await Task.Run(() => _orgb.Connect("127.0.0.1", 6742));
@@ -219,6 +220,7 @@ public partial class MainWindow
     {
         try
         {
+            RazerStatus.Text = "Conectando ao Razer Synapse…";
             _razer ??= new RazerChromaBackend();
             _razer.EndSession();
             _devsByBackend.Remove(_razer.Name);
