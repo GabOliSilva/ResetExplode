@@ -257,4 +257,22 @@ public sealed class SettingsTransferTests
         Assert.Equal(0, omittedSample);
     }
 
+
+    [Fact]
+    public void MesclarAcimaDoTeto_ContaPerfisOmitidos()
+    {
+        var source = new AppSettings();
+        for (int i = 0; i < 500; i++)
+            source.GameProfiles[$"Steam:{10000 + i}"] = new GameProfile();
+        string json = SettingsTransfer.Export(source, out int omittedExport);
+        Assert.Equal(0, omittedExport);
+        Assert.True(SettingsTransfer.TryParse(json, out var parsed, out string error), error);
+
+        var target = new AppSettings();
+        for (int i = 0; i < 900; i++)
+            target.GameProfiles[$"Steam:{20000 + i}"] = new GameProfile();
+        parsed!.ApplyTo(target, replaceProfiles: false, out int omitted);
+        Assert.Equal(1000, target.GameProfiles.Count);
+        Assert.Equal(400, omitted);
+    }
 }
