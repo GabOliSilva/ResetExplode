@@ -410,7 +410,8 @@ public partial class MainWindow
         EnqueueJournal(() =>
         {
             AppSettings.EnsureFolder();
-            File.WriteAllText(JournalPath, SessionJournal.StartLine(id, now) + "\n");
+            SessionJournal.WriteLineDurable(
+                JournalPath, SessionJournal.StartLine(id, now), append: false);
             // Armar automático nunca apaga evidência recuperada; início
             // manual é decisão da pessoa e limpa a recuperada antiga.
             if (!automatic && File.Exists(RecoveredJournalPath))
@@ -438,8 +439,8 @@ public partial class MainWindow
             return;
         }
         SessionMarker marker = _session.Markers[^1];
-        EnqueueJournal(() => File.AppendAllText(
-            JournalPath, SessionJournal.MarkerLine(marker) + "\n"));
+        EnqueueJournal(() => SessionJournal.WriteLineDurable(
+            JournalPath, SessionJournal.MarkerLine(marker), append: true));
         UpdateSessionStatus();
         AnnounceTerminal(
             $"Marcador registrado: {SessionMarkerKinds.Display(kind)} " +
@@ -482,8 +483,9 @@ public partial class MainWindow
         EnqueueJournal(() =>
         {
             if (File.Exists(JournalPath))
-            {
-                File.AppendAllText(JournalPath, SessionJournal.StopLine(stoppedAt) + "\n");
+                {
+                SessionJournal.WriteLineDurable(
+                    JournalPath, SessionJournal.StopLine(stoppedAt), append: true);
                 File.Delete(JournalPath); // parada limpa: nada a recuperar
             }
         });
@@ -666,8 +668,8 @@ public partial class MainWindow
         }
         SensorSample stored = _session.Samples[^1];
         int sequence = _journalSequence++;
-        EnqueueJournal(() => File.AppendAllText(
-            JournalPath, SessionJournal.SampleLine(sequence, stored) + "\n"));
+        EnqueueJournal(() => SessionJournal.WriteLineDurable(
+            JournalPath, SessionJournal.SampleLine(sequence, stored), append: true));
         if (PageHistory.IsVisible) UpdateSessionStatus();
     }
 
@@ -753,8 +755,8 @@ public partial class MainWindow
             }
             if (recording && File.Exists(JournalPath)
                 && !AppSettings.IsLink(JournalPath))
-                File.AppendAllText(JournalPath,
-                    SessionJournal.StopLine(DateTimeOffset.Now) + "\n");
+                SessionJournal.WriteLineDurable(JournalPath,
+                    SessionJournal.StopLine(DateTimeOffset.Now), append: true);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException
             or AggregateException)
