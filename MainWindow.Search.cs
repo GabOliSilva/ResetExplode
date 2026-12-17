@@ -8,6 +8,10 @@ namespace ResetExplode;
 public partial class MainWindow
 {
     private System.Windows.IInputElement? _focusBeforeSearch;
+    // Limpeza programática ao abrir/fechar não é digitação: sem esta
+    // trava, limpar o texto reescrevia o status ao vivo e o leitor
+    // anunciava a contagem de resultados da busca já fechada.
+    private bool _searchClearing;
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
         ModifierKeys modifiers = Keyboard.Modifiers;
@@ -35,7 +39,7 @@ public partial class MainWindow
 
     private void UpdatePageSearchResults()
     {
-        if (PageSearchResults == null) return;
+        if (_searchClearing || PageSearchResults == null) return;
         var results = PageSearch.Filter(PageSearchBox.Text);
         PageSearchResults.ItemsSource = results;
         PageSearchResults.SelectedIndex = results.Count > 0 ? 0 : -1;
@@ -100,16 +104,25 @@ public partial class MainWindow
         }
     }
 
+    private void ClearPageSearch()
+    {
+        _searchClearing = true;
+        try { PageSearchBox.Text = ""; }
+        finally { _searchClearing = false; }
+        PageSearchStatus.Text = "";
+    }
+
     private void OpenPageSearchEntry(PageSearchEntry entry)
     {
         PageSearchPanel.Visibility = Visibility.Collapsed;
-        PageSearchBox.Text = "";
+        ClearPageSearch();
         if (FindName(entry.NavName) is RadioButton nav)
         {
             nav.IsChecked = true; // dispara Nav_Checked, título e carregamento
+            // Um canal só: o foco no item de navegação já anuncia nome e
+            // estado; AnnounceTerminal + título ao vivo repetiam o fato.
             nav.Focus();
         }
-        AnnounceTerminal($"Página {entry.Title} aberta.");
     }
 
     private void PageSearchBox_LostKeyboardFocus(object sender,
@@ -134,7 +147,7 @@ public partial class MainWindow
     private void ClosePageSearch()
     {
         PageSearchPanel.Visibility = Visibility.Collapsed;
-        PageSearchBox.Text = "";
+        ClearPageSearch();
         // Esc devolve o foco a onde a pessoa estava antes do Ctrl+K.
         if (_focusBeforeSearch is UIElement previous && previous.Focus())
             return;
