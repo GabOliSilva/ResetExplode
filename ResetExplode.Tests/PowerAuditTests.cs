@@ -59,3 +59,16 @@ public sealed class PowerAuditTests
         Assert.Contains("Timers de despertar (tomada): não identificado", text);
     }
 }
+
+public sealed class PowerAuditGuidTests
+{
+    [Fact]
+    public void PlanoPersonalizado_NaoExpoeGuidNoTextoExportavel()
+    {
+        const string guid = "11111111-2222-3333-4444-555555555555";
+        Assert.Equal("personalizado", PowerAudit.SchemeName(guid));
+        var snapshot = new PowerAuditSnapshot(
+            guid, true, true, 0, 900, null, 600, 2, 1, 2, 5, 100);
+        Assert.DoesNotContain(guid, PowerAudit.DescribeText(snapshot));
+    }
+}
