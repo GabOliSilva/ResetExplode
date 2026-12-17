@@ -1,4 +1,4 @@
-﻿<Window x:Class="ResetExplode.MainWindow"
+<Window x:Class="ResetExplode.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:ResetExplode"
@@ -1679,6 +1679,14 @@
                                        FontSize="30" FontWeight="Black" Foreground="{DynamicResource Faint}"/>
                         </Grid>
                     </Border>
+                    <!-- Estado sem leitura: sem adaptador detectavel ou com
+                         a coleta falhando, a pagina dizia nada — cartao e
+                         secoes vazios sem motivo. -->
+                    <TextBlock x:Name="GpuEmpty" Grid.Row="1" Visibility="Collapsed" IsHitTestVisible="False"
+                               HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="560"
+                               Margin="0,10,0,0" Style="{StaticResource Sub}"
+                               AutomationProperties.Name="Sem leitura da placa de vídeo"
+                               Text="Sem leitura da placa de vídeo neste momento. Se o computador tem placa de vídeo, feche e abra o programa para tentar de novo."/>
 
                     <Grid Grid.Row="2">
                         <Grid.ColumnDefinitions>

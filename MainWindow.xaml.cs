@@ -336,6 +336,7 @@ public partial class MainWindow : Window
                 GpuChips.Children.Add(chip);
             }
             if (_gpus.Count > 0) ShowGpu(_gpus[0]);
+            else GpuEmpty.Visibility = Visibility.Visible;
 
             // Dependem do nome da GPU/CPU
             InitGames();
