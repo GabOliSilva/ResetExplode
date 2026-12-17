@@ -150,6 +150,10 @@ public sealed class GpuInfoCollectorTests
     [Theory]
     [InlineData("12_2", "DirectX 12 Ultimate (12_2)")]
     [InlineData("12_1", "DirectX 12 (12.1)")]
+    [InlineData("12_0", "DirectX 12 (12.0)")]
+    [InlineData("11_1", "DirectX 11 (11.1)")]
+    [InlineData("11_0", "DirectX 11 (11.0)")]
+    [InlineData("10_0", "DirectX 10 (10.0)")]
     [InlineData(null, "—")]
     [InlineData("", "—")]
     public void DirectXName_FeatureLevel(string? fl, string expected) =>
@@ -201,4 +205,11 @@ public sealed class GpuInfoCollectorTests
     public void LocationText_SoFormatoEsperadoTraduzido(string? loc, string? expected) =>
         Assert.Equal(expected, GpuInfoCollector.LocationText(loc));
 
+
+    [Theory]
+    [InlineData("A1", "A1 (código PCI, técnico)")]
+    [InlineData("", "—")]
+    [InlineData(null, "—")]
+    public void RevisionText_HexComRotuloTecnico(string? rev, string expected) =>
+        Assert.Equal(expected, GpuInfoCollector.RevisionText(rev));
 }
