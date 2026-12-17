@@ -1,4 +1,5 @@
-﻿using System.Globalization;
+using System.Globalization;
+using System.IO;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -248,3 +249,12 @@ public sealed class DiskHealthTests : IDisposable
     }
 }
 
+
+    [Fact]
+    public void Saude_SerialEFirmwarePassamPelosFiltrosDaPaginaSistema()
+    {
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string fonte = File.ReadAllText(Path.Combine(raiz, "DiskHealth.cs"));
+        Assert.Contains("SystemInfoCollector.ModuleIdText", fonte);
+        Assert.Contains("SystemInfoCollector.FirmwareText", fonte);
+    }
