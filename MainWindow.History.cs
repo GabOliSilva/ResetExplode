@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using LibreHardwareMonitor.Hardware;
@@ -38,10 +38,16 @@ public partial class MainWindow
         HealthTrendResult trend = HealthTrend.Build(all, DateTimeOffset.UtcNow);
         HealthTrendText.Text = trend.Text;
         HistoryList.ItemsSource = HistoryPresentation.Rows(shown);
-        RecommendationList.ItemsSource = RecommendationEngine.Build(
+        var recomendacoes = RecommendationEngine.Build(
             all, powerRuns: _settings.PowerExperiments);
-        ComparisonList.ItemsSource = HistoryPresentation.ComparisonRows(
+        RecommendationList.ItemsSource = recomendacoes;
+        RecommendationEmpty.Visibility = recomendacoes.Count == 0
+            ? Visibility.Visible : Visibility.Collapsed;
+        var comparacoes = HistoryPresentation.ComparisonRows(
             HistoryComparison.CompareAll(all, DateTimeOffset.UtcNow));
+        ComparisonList.ItemsSource = comparacoes;
+        ComparisonEmpty.Visibility = comparacoes.Count == 0
+            ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void HistoryFilter_Click(object sender, RoutedEventArgs e)

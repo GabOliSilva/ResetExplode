@@ -452,6 +452,18 @@ public sealed class QualityGuardTests
     }
 
     [Fact]
+    public void Historico_SecoesSemEstadoVazioExplicado()
+    {
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string xaml = File.ReadAllText(Path.Combine(raiz, "MainWindow.xaml"));
+        Assert.Contains("x:Name=\"RecommendationEmpty\"", xaml);
+        Assert.Contains("x:Name=\"ComparisonEmpty\"", xaml);
+        string hist = File.ReadAllText(Path.Combine(raiz, "MainWindow.History.cs"));
+        Assert.Contains("RecommendationEmpty.Visibility", hist);
+        Assert.Contains("ComparisonEmpty.Visibility", hist);
+    }
+
+    [Fact]
     public void PararVisivel_DriverEMaker()
     {
         // Tokens plugados sem botão eram invisíveis: PARAR aparece só
