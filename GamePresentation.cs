@@ -37,6 +37,17 @@ internal static class GamePresentation
     internal static string Subtitle(string gpuShort, string cpuShort) =>
         $"FPS esperado no seu PC · {gpuShort} · {cpuShort}";
 
+    /// <summary>Modelo fora da tabela: sem estimativa local, dito na
+    /// página em vez de índice inventado. Vazio se os dois conhecidos.</summary>
+    internal static string UnknownHardwareText(double gpuIdx, double cpuIdx) =>
+        (gpuIdx <= 0, cpuIdx <= 0) switch
+        {
+            (true, true) => " · GPU e CPU fora da tabela de desempenho: sem estimativa local.",
+            (true, false) => " · GPU fora da tabela de desempenho: sem estimativa local.",
+            (false, true) => " · CPU fora da tabela de desempenho: sem estimativa local.",
+            _ => "",
+        };
+
     /// <summary>Erro da API que não adianta repetir nos outros jogos (chave/cota).</summary>
     internal static bool IsFatalApiError(string? message) =>
         message != null && (message.Contains("chave", StringComparison.Ordinal) || message.Contains("cota", StringComparison.Ordinal));
