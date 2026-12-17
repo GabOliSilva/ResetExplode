@@ -58,4 +58,24 @@ public sealed class UsbScanRulesTests
         Assert.Empty(sel.Shown);
         Assert.Equal(0, sel.Ghosts);
     }
+
+    [Fact]
+    public void PreserveSelection_DesmarcadoNaoVoltaMarcado()
+    {
+        var antes = new List<UsbDevice>
+        {
+            new() { InstanceId = "USB\\VID_1", Selected = false },
+            new() { InstanceId = "USB\\VID_2", Selected = true },
+        };
+        var depois = new List<UsbDevice>
+        {
+            new() { InstanceId = "usb\\vid_1", Selected = true },
+            new() { InstanceId = "USB\\VID_2", Selected = false },
+            new() { InstanceId = "USB\\VID_3", Selected = true },
+        };
+        UsbScanRules.PreserveSelection(antes, depois);
+        Assert.False(depois[0].Selected);
+        Assert.True(depois[1].Selected);
+        Assert.True(depois[2].Selected); // novo: pré-marcação vale
+    }
 }
