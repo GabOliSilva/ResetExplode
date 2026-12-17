@@ -26,4 +26,18 @@ internal static class UsbScanRules
         int ghosts = devices.Count(d => !d.Present);
         return new Selection(connected, shown, ghosts);
     }
+
+    /// <summary>Revarredura (plug/unplug, filtro) não desfaz a seleção
+    /// da pessoa: fantasma desmarcado voltava marcado pela pré-marcação
+    /// da enumeração e entrava no próximo REMOVER SELECIONADOS.</summary>
+    internal static void PreserveSelection(
+        IReadOnlyList<UsbDevice> previous, IReadOnlyList<UsbDevice> current)
+    {
+        var chosen = new Dictionary<string, bool>(
+            StringComparer.OrdinalIgnoreCase);
+        foreach (UsbDevice d in previous) chosen[d.InstanceId] = d.Selected;
+        foreach (UsbDevice d in current)
+            if (chosen.TryGetValue(d.InstanceId, out bool selected))
+                d.Selected = selected;
+    }
 }

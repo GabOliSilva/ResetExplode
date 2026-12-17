@@ -1443,15 +1443,16 @@ public partial class MainWindow : Window
     // Enumeração USB/COM fora da UI: List/ComStatus varrem registro e
     // SetupAPI e travavam a janela ao abrir a página e a cada filtro.
     // Geração descarta resultado velho se outra varredura começou.
-    private void ScanUsb() => _ = ScanUsbContidoAsync();
+    private void ScanUsb(bool anunciar = false) =>
+        _ = ScanUsbContidoAsync(anunciar);
 
-    private async Task ScanUsbContidoAsync()
+    private async Task ScanUsbContidoAsync(bool anunciar)
     {
-        try { await ScanUsbAsync(); }
+        try { await ScanUsbAsync(anunciar); }
         catch (Exception ex) { AppLog.Warn("usb", "Falha inesperada na varredura USB.", ex); }
     }
 
-    private async Task ScanUsbAsync()
+    private async Task ScanUsbAsync(bool anunciar = false)
     {
         int gen = ++_usbScanGen;
         bool showAll = UsbShowAll.IsChecked == true;
@@ -1462,9 +1463,16 @@ public partial class MainWindow : Window
             if (gen != _usbScanGen || _closed) return;
             AppLog.Warn("usb", "Falha ao listar dispositivos USB.", ex);
             UsbResult.Text = $"Não foi possível listar os dispositivos: {UserErrorText.From(ex)}";
+            if (anunciar) AnnounceTerminal(UsbResult.Text);
             return;
         }
         if (gen != _usbScanGen || _closed) return;
+        // Foco e seleção sobrevivem à reconstrução da lista.
+        string? focusedId = UsbList.IsKeyboardFocusWithin &&
+            System.Windows.Input.Keyboard.FocusedElement is CheckBox
+                { DataContext: UsbDevice focused }
+            ? focused.InstanceId : null;
+        UsbScanRules.PreserveSelection(_usb, list);
         _usb = list;
 
         var selection = UsbScanRules.Select(_usb, showAll);
@@ -1472,6 +1480,15 @@ public partial class MainWindow : Window
             selection.Connected.Select(d => (d.Port, d.Name)));
         UsbList.ItemsSource = selection.Shown;
         UsbSummary.Text = UsbPresentation.SummaryText(selection.Shown.Count, selection.Ghosts);
+        if (anunciar) AnnounceTerminal(UsbSummary.Text);
+        if (focusedId != null)
+        {
+            int focus = selection.Shown.FindIndex(d =>
+                d.InstanceId.Equals(focusedId, StringComparison.OrdinalIgnoreCase));
+            if (focus >= 0)
+                _ = Dispatcher.BeginInvoke(DispatcherPriority.Background,
+                    () => FocusUsbCheckBox(focus));
+        }
 
         try
         {
@@ -1487,8 +1504,16 @@ public partial class MainWindow : Window
         SetEnabledKeepingFocus(BtnComDbRestore, _settings.ComDbBackup != null);
     }
 
-    private void BtnUsbScan_Click(object sender, RoutedEventArgs e) => ScanUsb();
-    private void UsbShowAll_Changed(object sender, RoutedEventArgs e) { if (UsbList != null) ScanUsb(); }
+    private void FocusUsbCheckBox(int index)
+    {
+        UsbList.UpdateLayout();
+        if (UsbList.ItemContainerGenerator.ContainerFromIndex(index)
+                is not FrameworkElement container) return;
+        FindCheckBox(container)?.Focus();
+    }
+
+    private void BtnUsbScan_Click(object sender, RoutedEventArgs e) => ScanUsb(anunciar: true);
+    private void UsbShowAll_Changed(object sender, RoutedEventArgs e) { if (UsbList != null) ScanUsb(anunciar: true); }
 
     /// <summary>
     /// Porta única das ações administrativas: se já estiver elevado, segue; senão
