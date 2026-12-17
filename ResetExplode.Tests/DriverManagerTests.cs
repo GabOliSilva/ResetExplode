@@ -345,6 +345,19 @@ public sealed class DriverManagerTests
 
 
     [Fact]
+    public void Nvidia_InstaladoDesconhecidoNaoAfirmaAtualidade()
+    {
+        Assert.Contains("Não consegui ler a versão instalada",
+            DriverManager.NvidiaUpdateMessage("", "566.36", false));
+        Assert.Contains("Não consegui ler a versão instalada",
+            DriverManager.NvidiaUpdateMessage("desconhecida", "566.36", false));
+        Assert.Contains("mais recente (566.36)",
+            DriverManager.NvidiaUpdateMessage("566.36", "566.36", false));
+        Assert.Contains("mais novo: 566.36 (instalado: 546.01)",
+            DriverManager.NvidiaUpdateMessage("546.01", "566.36", true));
+    }
+
+    [Fact]
     public void TempDriver_VarreduraSoApagaPropriaVelha()
     {
         string root = Path.Combine(Path.GetTempPath(),
