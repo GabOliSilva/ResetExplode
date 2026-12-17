@@ -2569,6 +2569,7 @@
                                         Marcados = seguros de fechar durante o jogo. Programas com janela recebem o pedido de
                                         fechar (como clicar no X) e não são forçados, para não perder nada não salvo.
                                     </TextBlock>
+                                    <TextBlock x:Name="OptAppsStatus" Text="Lendo os programas abertos…" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,8"/>
                                     <ItemsControl x:Name="OptApps" AutomationProperties.Name="Aplicativos da otimização">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
