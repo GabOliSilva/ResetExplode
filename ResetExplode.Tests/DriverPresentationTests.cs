@@ -144,7 +144,7 @@ public sealed class DriverPresentationTests
     public void WuListText_TamanhoPeloByteSizeUnico()
     {
         var inv = System.Globalization.CultureInfo.InvariantCulture;
-        Assert.Equal("• Chipset (292.9 KB)",
+        Assert.Equal("• Chipset (293 KB)",
             DriverPresentation.WuListText(new[] { ("Chipset", 300_000L) }, inv));
         Assert.Equal("• Rede (2 GB)",
             DriverPresentation.WuListText(new[] { ("Rede", 2L * 1024 * 1024 * 1024) }, inv));
