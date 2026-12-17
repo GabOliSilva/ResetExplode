@@ -154,6 +154,18 @@ public static class GameCatalog
         return s;                                                              // iGPU AMD fica "Radeon Graphics"
     }
 
+    /// <summary>Nome da GPU para exibicao fora do Dashboard: tira so
+    /// as marcas registradas "(R)"/"(TM)" e colapsa espacos, sem
+    /// apagar a marca — diferente de ShortGpuName, que resume para
+    /// casar com a tabela de desempenho.</summary>
+    public static string DisplayGpuName(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return "";
+        string s = System.Text.RegularExpressions.Regex.Replace(
+            name, @"\((R|TM)\)", " ", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        return string.Join(' ', s.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+    }
+
     public static string ShortCpuName(string? name)
     {
         if (string.IsNullOrWhiteSpace(name)) return "";
