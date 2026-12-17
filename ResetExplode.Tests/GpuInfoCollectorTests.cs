@@ -190,4 +190,15 @@ public sealed class GpuInfoCollectorTests
     [InlineData(null, false)]
     public void IsDriverClassKey_SoFormatoEsperado(string? key, bool expected) =>
         Assert.Equal(expected, GpuInfoCollector.IsDriverClassKey(key));
+
+    [Theory]
+    [InlineData("PCI bus 1, device 0, function 0", "Barramento PCI 1, dispositivo 0, função 0")]
+    [InlineData("PCI bus 3, device 0, function 1", "Barramento PCI 3, dispositivo 0, função 1")]
+    [InlineData("pci bus 0, device 2, function 0", "Barramento PCI 0, dispositivo 2, função 0")]
+    [InlineData("Slot 2", null)]
+    [InlineData("", null)]
+    [InlineData(null, null)]
+    public void LocationText_SoFormatoEsperadoTraduzido(string? loc, string? expected) =>
+        Assert.Equal(expected, GpuInfoCollector.LocationText(loc));
+
 }
