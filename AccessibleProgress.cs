@@ -71,6 +71,13 @@ internal static class AccessibleProgress
     /// janela e ele não volta ao reabilitar: quem desabilitou com foco
     /// dentro deve devolver o foco ao reabilitar.
     /// </summary>
+    /// <summary>O botão PARAR recebe o foco ao aparecer só se o foco
+    /// estava num dos botões que a tarefa desabilitou; tarefa iniciada
+    /// sozinha (abertura da página) não rouba o foco de onde a pessoa
+    /// está.</summary>
+    internal static bool ShouldFocusStop(bool focusWasInDisabledSet) =>
+        focusWasInDisabledSet;
+
     internal static bool ShouldRestoreFocus(
         bool wasFocusedWhenDisabled, bool nowEnabled, bool focusLost = true) =>
         // Só devolve se o foco realmente se perdeu: quem já navegou
