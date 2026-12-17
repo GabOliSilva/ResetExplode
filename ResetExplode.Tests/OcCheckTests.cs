@@ -61,4 +61,14 @@ public sealed class OcCheckTests
         Assert.Equal(1, gpuProbes);
         Assert.True(OcPresentation.ProbeStopped(() => true, () => true));
     }
+
+    [Fact]
+    public void TrioDiagnostico_TravaCruzadaNoMesmoResumo()
+    {
+        string janela = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.Oc.cs"));
+        Assert.Contains("if (DiagnosisTrioBusy) return;", janela);
+        Assert.Equal(3, janela.Split("SetDiagnosisTrioEnabled(false)").Length - 1);
+        Assert.Contains("ShutdownEventsCapped", janela);
+    }
 }
