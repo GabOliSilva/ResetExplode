@@ -312,8 +312,7 @@ public static class DiskHealth
     /// </summary>
     internal static (DiskVerdict Verdict, string Reasons) Classify(
         int health, bool? predictFail, double? wear, double? temp, bool isSsd, bool isUsb,
-        long? readErrUncorrected, long? writeErrUncorrected, bool anyData,
-        string? bus = null)
+        long? readErrUncorrected, long? writeErrUncorrected, bool anyData)
     {
         var crit = new List<string>();
         var warn = new List<string>();
@@ -348,36 +347,10 @@ public static class DiskHealth
         if (reasons.Count == 0)
             reasons.Add(v == DiskVerdict.Good
                 ? "Nenhum problema encontrado nas leituras disponíveis."
-                : NoDataText(isSsd, isUsb, bus));
+                : "Este disco não informa dados de saúde (comum em pendrives e alguns HDs externos).");
 
         return (isUsb && !anyData ? DiskVerdict.Unknown : v, string.Join(" ", reasons));
     }
-
-    /// <summary>
-    /// Explicação da ausência por tipo: pendrive/HD externo é um caso;
-    /// NVMe/SSD interno sem leitura é outro (API de armazenamento sem
-    /// permissão ou driver que não expõe) e não prova defeito.
-    /// Validação real: NVMe internos saíam com texto de pendrive.
-    /// </summary>
-    internal static string NoDataText(bool isSsd, bool isUsb, string? bus)
-    {
-        if (isUsb)
-            return "Este disco não informa dados de saúde (comum em pendrives e alguns HDs externos).";
-        bool nvme = string.Equals(bus, "NVMe", StringComparison.OrdinalIgnoreCase);
-        if (nvme || isSsd)
-            return "A saúde detalhada deste SSD interno não foi exposta nesta leitura " +
-                   "(a API de armazenamento do Windows pode exigir elevação, ou o driver não expõe). " +
-                   "Ausência de leitura não prova defeito; tente abrir o Reset como administrador para reler.";
-        return "Este disco não informa dados de saúde nesta leitura. " +
-               "Ausência de leitura não prova defeito.";
-    }
-
-    /// <summary>NVMe pelo barramento ou pelo modelo declarado
-    /// ("NVMe SAMSUNG ..." com InterfaceType SCSI quando a API de
-    /// armazenamento não respondeu).</summary>
-    internal static bool LooksNvme(string? model, string? bus) =>
-        string.Equals(bus, "NVMe", StringComparison.OrdinalIgnoreCase) ||
-        (model?.Contains("NVMe", StringComparison.OrdinalIgnoreCase) ?? false);
 
     /// <summary>Horas ligado com dias pelo valor exibido: 24–35 h
     /// exibem "1" e pedem singular ("1 dias" era o defeito).</summary>
@@ -388,14 +361,23 @@ public static class DiskHealth
         return $"{h:N0} h ({days:N0} {PluralText.Word(days == 1 ? 1 : 2, "dia", "dias")})";
     }
 
+    /// <summary>Leitura que sustenta veredito de saúde: estado do
+    /// Windows válido (0/1/2), PredictFailure ou desgaste. Temperatura
+    /// e horas ligado sozinhas não provam saúde.</summary>
+    internal static bool HasHealthEvidence(
+        int health, bool? predictFail, double? wear) =>
+        health is 0 or 1 or 2 || predictFail != null || wear != null;
+
     private static DiskHealthCard ToCard(Raw r)
     {
-        bool isSsd = r.Media == "SSD" || LooksNvme(r.Model, r.Bus);
+        bool isSsd = r.Media == "SSD" || r.Bus == "NVMe";
         bool isUsb = r.Bus == "USB";
-        bool anyData = r.Health != 5 || r.PredictFail != null || r.Wear != null || r.Temp != null || r.PowerOnHours != null;
+        // Só leitura que sustenta saúde conta: disco que só informou
+        // horas ligado ou temperatura virava "SAUDÁVEL" sem prova, e
+        // Health fora da enumeração (ex.: 3) também contava como dado.
+        bool anyData = HasHealthEvidence(r.Health, r.PredictFail, r.Wear);
         var (verdict, reasons) = Classify(r.Health, r.PredictFail, r.Wear, r.Temp, isSsd, isUsb,
-            r.ReadErrUncorrected, r.WriteErrUncorrected, anyData,
-            LooksNvme(r.Model, r.Bus) ? "NVMe" : r.Bus);
+            r.ReadErrUncorrected, r.WriteErrUncorrected, anyData);
 
         string kind = r.Media.Length > 0 ? r.Media : (isSsd ? "SSD" : "");
         var meta = new[] { kind, r.Bus, FmtSize(r.Size), r.Letters.Length > 0 ? "Unidades: " + r.Letters : "" }
