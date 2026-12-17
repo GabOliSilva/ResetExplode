@@ -137,6 +137,20 @@ public sealed class SystemInfoCollectorTests
         Assert.Equal(expected, SystemInfoCollector.ModuleIdText(value));
 
     [Theory]
+    [InlineData("AM4", "AM4")]
+    [InlineData("LGA1700", "LGA1700")]
+    [InlineData("U3E1", "Soldado na placa (BGA)")] // Intel movel soldado
+    [InlineData("FP6", "Soldado na placa (BGA)")] // AMD movel soldado
+    [InlineData("fp7", "Soldado na placa (BGA)")]
+    [InlineData("None", null)]
+    [InlineData("Other", null)]
+    [InlineData("CPU 1", null)]
+    [InlineData(null, null)]
+    [InlineData("", null)]
+    public void SocketText_GenericoSomeSoldadoExplica(string? value, string? expected) =>
+        Assert.Equal(expected, SystemInfoCollector.SocketText(value));
+
+    [Theory]
     [InlineData("To be filled by O.E.M.", false)]
     [InlineData("Default string", false)]
     [InlineData("None", false)]
