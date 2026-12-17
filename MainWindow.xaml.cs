@@ -1030,7 +1030,7 @@ public partial class MainWindow : Window
             bool gameDetected = frames?.Fps is { } liveFps &&
                                 double.IsFinite(liveFps) && liveFps > 0;
             var (liveTitle, liveAdvice) = BottleneckPresentation.LiveVerdict(
-                gameDetected, s.HasSensorData, lim);
+                gameDetected, s.HasSensorData, lim, s.HasLoadEvidence);
             BnLiveTitle.Text = liveTitle;
             BnLiveAdvice.Text = liveAdvice;
             BnLiveGame.Text = BottleneckPresentation.LiveGameText(
