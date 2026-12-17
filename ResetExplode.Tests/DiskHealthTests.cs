@@ -38,25 +38,23 @@ public sealed class DiskHealthTests : IDisposable
         Assert.Equal(DiskVerdict.Unknown,
             Classify(health: 5, predictFail: null, wear: null, temp: null,
                 isUsb: true, anyData: false).Verdict);
-        Assert.Contains("SSD interno",
+        Assert.Contains("não informa dados de saúde",
             Classify(health: 5, predictFail: null, wear: null, temp: null, anyData: false).Reasons);
     }
 
     [Fact]
-    public void Classify_NvmeInternoSemDadosNaoUsaTextoDePendrive()
+    public void Saude_SoComLeituraQueSustentaVeredito()
     {
-        // Validação real: NVMe internos (interface SCSI no WMI) saíam
-        // "SEM DADOS" com texto de pendrive/HD externo.
-        var nvme = DiskHealth.Classify(5, null, null, null, true, false,
-            null, null, false, "NVMe");
-        Assert.Equal(DiskVerdict.Unknown, nvme.Verdict);
-        Assert.DoesNotContain("pendrive", nvme.Reasons);
-        Assert.Contains("SSD interno", nvme.Reasons);
-        var usb = DiskHealth.Classify(5, null, null, null, false, true,
-            null, null, false, "USB");
-        Assert.Contains("pendrives", usb.Reasons);
-        Assert.True(DiskHealth.LooksNvme("NVMe SAMSUNG MZALQ512HBLU", "SCSI"));
-        Assert.False(DiskHealth.LooksNvme("Generic Mass-Storage USB Device", "USB"));
+        // Horas ligado/temperatura sozinhas não são prova de saúde;
+        // Health fora da enumeração do Windows também não.
+        Assert.False(DiskHealth.HasHealthEvidence(5, null, null));
+        Assert.False(DiskHealth.HasHealthEvidence(3, null, null));
+        Assert.True(DiskHealth.HasHealthEvidence(0, null, null));
+        Assert.True(DiskHealth.HasHealthEvidence(5, false, null));
+        Assert.True(DiskHealth.HasHealthEvidence(5, null, 10));
+        Assert.Equal(DiskVerdict.Unknown,
+            Classify(health: 3, predictFail: null, wear: null, temp: 40,
+                anyData: DiskHealth.HasHealthEvidence(3, null, null)).Verdict);
     }
 
     [Fact]
