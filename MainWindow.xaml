@@ -137,7 +137,7 @@
                        RenderOptions.BitmapScalingMode="HighQuality"/>
                 <TextBlock Text="RESET" FontWeight="Bold" FontSize="13" VerticalAlignment="Center"/>
                 <TextBlock Text=" EXPLODE" FontWeight="Light" FontSize="13" VerticalAlignment="Center"/>
-                <TextBlock x:Name="TitlePage" Foreground="{DynamicResource Faint}" FontSize="13" Margin="16,0,0,0" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+                <TextBlock x:Name="TitlePage" Foreground="{DynamicResource Faint}" FontSize="13" Margin="16,0,0,0" VerticalAlignment="Center"/>
                 <!-- Região ao vivo dos marcos de progresso (invisível; só o leitor de tela ouve) -->
                 <TextBlock x:Name="ProgressAnnouncer" Width="0" Height="0" Opacity="0"
                            AutomationProperties.LiveSetting="Polite"/>
