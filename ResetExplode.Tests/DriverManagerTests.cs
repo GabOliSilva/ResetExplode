@@ -462,4 +462,14 @@ public sealed class DriverManagerTests
     public void VendorName_RazaoSocialViraMarca(string? maker, string expected) =>
         Assert.Equal(expected, DriverManager.VendorName(maker));
 
+
+    [Theory]
+    [InlineData("NVIDIA GeForce RTX 4060", true)]
+    [InlineData("AMD Radeon RX 570 Series", true)]
+    [InlineData("Microsoft Basic Display Adapter", false)]
+    [InlineData("Parsec Virtual Display Adapter", false)]
+    [InlineData("", false)]
+    [InlineData(null, false)]
+    public void IsListedGpu_VirtualForaDaListaDeDrivers(string? name, bool expected) =>
+        Assert.Equal(expected, DriverManager.IsListedGpu(name));
 }
