@@ -186,7 +186,8 @@ public sealed class GpuSpecDbTests
     [InlineData("1043", "ASUS")]
     [InlineData("1462", "MSI")]
     [InlineData("1da2", "Sapphire")]
-    [InlineData("9999", "Desconhecido (9999)")]
+    [InlineData("1558", "Clevo")] // base de notebooks vendidos no Brasil (Avell e montadoras)
+    [InlineData("9999", "Desconhecido")] // sem o codigo hex na tela
     public void SubvendorName_ConhecidosEDesconhecido(string id, string expected)
     {
         Assert.Equal(expected, GpuSpecDb.SubvendorName(id));
