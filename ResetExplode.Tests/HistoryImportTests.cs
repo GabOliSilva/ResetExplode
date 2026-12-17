@@ -180,7 +180,7 @@ public sealed class HistoryImportTests : IDisposable
             store.Append("sistema", "Local " + i, "ok",
                 timestampUtc: Now.AddMinutes(-i));
         string antigos = "{\"Version\":1,\"Events\":[" + string.Join(",", Enumerable.Range(0, 10)
-            .Select(i => "{\"Id\":\"antigo" + i +
+            .Select(i => "{\"Id\":\"" + (i + 100).ToString("x32") +
                 "\",\"TimestampUtc\":\"2026-01-01T00:00:00+00:00\",\"Category\":\"sistema\"," +
                 "\"Title\":\"Antigo\",\"Summary\":\"\",\"Severity\":\"info\",\"Metrics\":{}}")) + "]}";
         Assert.True(store.TryPreviewImport(antigos, Now, out var preview, out _));
@@ -191,12 +191,12 @@ public sealed class HistoryImportTests : IDisposable
         Assert.Equal(10, result.NotRetained);
         Assert.Equal(HistoryStore.MaxEvents, result.Total);
         Assert.DoesNotContain(store.Query(take: HistoryStore.MaxEvents),
-            e => e.Id.StartsWith("antigo", StringComparison.Ordinal));
+            e => e.Title == "Antigo");
 
         // Importar recentes expulsa locais antigos — e isso entra
         // na conta em vez de sumir em silêncio.
         string recentes = "{\"Version\":1,\"Events\":[" + string.Join(",", Enumerable.Range(0, 3)
-            .Select(i => "{\"Id\":\"recente" + i +
+            .Select(i => "{\"Id\":\"" + (i + 200).ToString("x32") +
                 "\",\"TimestampUtc\":\"2026-12-13T11:59:00+00:00\",\"Category\":\"sistema\"," +
                 "\"Title\":\"Recente\",\"Summary\":\"\",\"Severity\":\"info\",\"Metrics\":{}}")) + "]}";
         Assert.True(store.TryPreviewImport(recentes, Now, out var preview2, out _));
