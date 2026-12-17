@@ -139,7 +139,10 @@ internal static class ReportComparison
                     (metric.Value - here.Current) / Math.Abs(here.Current) * 100.0,
                     -1_000_000, 1_000_000)
                 : null;
-            bool lower = metric.LowerIsBetter || here.LowerIsBetter;
+            // A direcao e propriedade da metrica conhecida, nao do
+            // arquivo importado: menor_e_melhor adulterado invertia o
+            // veredito contra os numeros exibidos na mesma linha.
+            bool lower = here.LowerIsBetter;
             // Sem percentual (local zero), o veredito sai dos valores:
             // 0% aqui contra 50% no outro não é "praticamente igual".
             string verdict = delta is { } d
