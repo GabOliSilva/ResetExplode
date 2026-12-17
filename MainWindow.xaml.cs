@@ -838,6 +838,12 @@ public partial class MainWindow : Window
         if (_gameView == null) return;
         string q = GameSearch.Text.Trim();
         _gameView.Filter = q.Length == 0 ? null : o => SearchFilter.TextMatches(q, ((GameRow)o).Name);
+        // Grade vazia muda parecia página quebrada: diz o que houve.
+        string empty = GamePresentation.SearchEmptyText(
+            q, _gameRows.Count, _gameView.Count);
+        GameSearchEmpty.Text = empty;
+        GameSearchEmpty.Visibility = empty.Length == 0
+            ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void ApiKeyBox_Changed(object sender, RoutedEventArgs e)
@@ -845,10 +851,25 @@ public partial class MainWindow : Window
 
     private void BtnApiKey_Click(object sender, RoutedEventArgs e)
     {
-        _settings.HowManyFpsKey = ApiKeyBox.Password;
-        _settings.Save();
+        try
+        {
+            _settings.HowManyFpsKey = ApiKeyBox.Password.Trim();
+            _settings.Save();
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("jogos", "Falha ao salvar a chave da API.", ex);
+            GameSourceText.Text = "Não foi possível salvar a chave: " +
+                UserErrorText.From(ex);
+            AnnounceTerminal(GameSourceText.Text);
+            return;
+        }
         _fpsApi.ApiKey = _settings.HowManyFpsKey;
         RefreshGames();
+        // RefreshGames reescreve o bloco da fonte; a confirmação vem
+        // depois para o clique não terminar em silêncio.
+        GameSourceText.Text = GamePresentation.ApiKeySavedText(_fpsApi.Configured);
+        AnnounceTerminal(GameSourceText.Text);
     }
 
     /// <summary>Recalcula a estimativa local de todos os jogos e, com chave configurada, busca os dados reais na API.</summary>

@@ -1792,6 +1792,8 @@
                     </Border>
 
                     <!-- Cartões dos jogos -->
+                    <TextBlock x:Name="GameSearchEmpty" Grid.Row="3" Text="" Style="{StaticResource Sub}"
+                               TextWrapping="Wrap" VerticalAlignment="Top" Visibility="Collapsed"/>
                     <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
                         <ItemsControl x:Name="GameList" AutomationProperties.Name="Jogos para estimativa de FPS">
                             <ItemsControl.ItemsPanel>
