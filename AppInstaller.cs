@@ -224,8 +224,11 @@ public static class AppInstaller
     };
 
     /// <summary>Última linha útil da saída do winget (sem as barras de progresso).</summary>
-    internal static string LastLine(string output) =>
-        output.Split('\n', '\r').Select(l => l.Trim())
+    internal static string LastLine(string output)
+    {
+        string line = output.Split('\n', '\r').Select(l => l.Trim())
               .LastOrDefault(l => l.Length > 3 && !l.All(c => "-\\|/█▒ ".Contains(c, StringComparison.Ordinal)) && !l.Contains("KB /", StringComparison.Ordinal) && !l.Contains("MB /", StringComparison.Ordinal)) ?? "";
+        return line.Length == 0 ? "" : UserErrorText.Sanitize(line);
+    }
 }
 

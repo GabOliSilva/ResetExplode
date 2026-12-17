@@ -963,7 +963,7 @@ public static class MakerDrivers
     internal static string ReinstallVerdict(int removeCode, int scanCode, string lastLine)
     {
         if (!PnputilSuccess(removeCode))
-            return $"pnputil não conseguiu remover: {lastLine}";
+            return $"pnputil não conseguiu remover: {SafeLine(lastLine)}";
         if (!PnputilSuccess(scanCode))
             return "Dispositivo removido, mas a redetecção falhou: desconecte e reconecte a placa ou reinicie o PC.";
         return "Reinstalado: o Windows detectou o dispositivo de novo."
@@ -974,7 +974,7 @@ public static class MakerDrivers
     internal static string RemoveVerdict(int deleteCode, int scanCode, string title, string dir, string lastLine)
     {
         if (!PnputilSuccess(deleteCode))
-            return $"Não foi possível remover: {lastLine}";
+            return $"Não foi possível remover: {SafeLine(lastLine)}";
         string baseText = $"{title} removido (backup em {dir}).";
         if (!PnputilSuccess(scanCode))
             return baseText + " A redetecção falhou: reconecte a placa ou reinicie o PC.";
@@ -989,7 +989,7 @@ public static class MakerDrivers
         0 => "Drivers restaurados.",
         3010 => "Drivers restaurados. Reinicie o PC para finalizar.",
         259 => "Drivers devolvidos ao Windows: serão usados quando a placa for conectada.",
-        _ => $"Falhou: {lastLine}",
+        _ => $"Falhou: {SafeLine(lastLine)}",
     };
 
     // ------------------------------------------------------------------ manifesto de integridade do backup
@@ -1166,7 +1166,10 @@ public static class MakerDrivers
         return (result.ExitCode, output);
     }
 
-    private static string LastLine(string s) =>
-        s.Split('\n', '\r').Select(l => l.Trim()).LastOrDefault(l => l.Length > 0) ?? "";
+    private static string LastLine(string s) => SafeLine(
+        s.Split('\n', '\r').Select(l => l.Trim()).LastOrDefault(l => l.Length > 0) ?? "");
+
+    internal static string SafeLine(string? line) =>
+        string.IsNullOrWhiteSpace(line) ? "" : UserErrorText.Sanitize(line);
 }
 
