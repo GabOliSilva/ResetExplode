@@ -464,6 +464,17 @@ public sealed class QualityGuardTests
     }
 
     [Fact]
+    public void Otimiza_LeituraInicialMostraCarregandoAntesDaLeitura()
+    {
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string janela = File.ReadAllText(Path.Combine(raiz, "MainWindow.xaml.cs"));
+        int texto = janela.IndexOf("OptResult.Text = \"Lendo os ajustes…\"", StringComparison.Ordinal);
+        int leitura = janela.IndexOf("await Task.Run(() => _tweaks", StringComparison.Ordinal);
+        Assert.True(texto >= 0 && leitura > texto,
+            "a leitura inicial precisa mostrar 'Lendo os ajustes…' antes de ler");
+    }
+
+    [Fact]
     public void PararVisivel_DriverEMaker()
     {
         // Tokens plugados sem botão eram invisíveis: PARAR aparece só
