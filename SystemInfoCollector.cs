@@ -233,7 +233,7 @@ public static class SystemInfoCollector
     {
         foreach (var c in Query("SELECT * FROM Win32_Processor"))
         {
-            var cpu = n.Add(S(c, "Name"));
+            var cpu = n.Add(GameCatalog.ShortCpuName(S(c, "Name")));
             cpu.Add("Fabricante", CpuMakerName(S(c, "Manufacturer")));
             cpu.Add("Soquete", S(c, "SocketDesignation"));
             cpu.Add("Núcleos físicos", S(c, "NumberOfCores"));
@@ -437,7 +437,7 @@ public static class SystemInfoCollector
             // Display virtual/indireto (MS Idd Device etc.) não é
             // placa de vídeo: fora da lista e do relatório.
             if (NotebookProfile.IsVirtualAdapter(S(g, "Name"))) continue;
-            var gpu = n.Add(S(g, "Name"));
+            var gpu = n.Add(GameCatalog.DisplayGpuName(S(g, "Name")));
             gpu.Add("Versão do driver", S(g, "DriverVersion"));
             // Sem linha de VRAM aqui: o AdapterRAM do WMI tem teto de 4 GB e
             // contradiz o total real (DXGI) da página Placa de vídeo.

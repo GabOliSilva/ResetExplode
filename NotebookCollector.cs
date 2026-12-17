@@ -59,8 +59,12 @@ internal static class NotebookCollector
             NotebookProfile.PickModel(model, productName, family, productVersion));
 
         string? cpu = null;
-        Query("SELECT Name FROM Win32_Processor",
-            mo => cpu ??= NotebookProfile.Clean(Text(mo, "Name")));
+        Query("SELECT Name FROM Win32_Processor", mo =>
+        {
+            if (cpu != null) return;
+            if (NotebookProfile.Clean(Text(mo, "Name")) is { } cpuName)
+                cpu = GameCatalog.ShortCpuName(cpuName);
+        });
 
         var gpus = new List<string>();
         string? screen = null;
@@ -75,7 +79,8 @@ internal static class NotebookCollector
             if (NotebookProfile.IsVirtualAdapter(rawName)) return;
             if (SystemInfoCollector.SafeInt(mo["ConfigManagerErrorCode"]) != 0)
                 return;
-            if (NotebookProfile.Clean(rawName) is { } name &&
+            if (NotebookProfile.Clean(rawName) is { } cleanGpu &&
+                GameCatalog.DisplayGpuName(cleanGpu) is { Length: > 0 } name &&
                 !gpus.Contains(name, StringComparer.OrdinalIgnoreCase))
                 gpus.Add(name);
             int w = SystemInfoCollector.SafeInt(mo["CurrentHorizontalResolution"]);

@@ -167,6 +167,16 @@ public sealed class FpsEstimateTests
         Assert.Equal(0, GameCatalog.Estimate(game, -50, 100, "1920x1080", "Alto", "Off").Avg);
     }
 
+    [Theory]
+    [InlineData("AMD Radeon(TM) Graphics", "AMD Radeon Graphics")]
+    [InlineData("Intel(R) UHD Graphics 630", "Intel UHD Graphics 630")]
+    [InlineData("NVIDIA GeForce RTX 4060", "NVIDIA GeForce RTX 4060")] // marca fica
+    [InlineData("Radeon  RX  570", "Radeon RX 570")]
+    [InlineData(null, "")]
+    [InlineData("", "")]
+    public void DisplayGpuName_SoTiraMarcaRegistrada(string? name, string expected) =>
+        Assert.Equal(expected, GameCatalog.DisplayGpuName(name));
+
     [Fact]
     public void ShortCpuName_SemEspacoAntesDoCoreNaoLanca()
     {
