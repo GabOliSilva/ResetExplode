@@ -145,7 +145,7 @@ public static class GpuInfoCollector
         id.Add("Nome", GameCatalog.DisplayGpuName(name));
         id.Add("Chip", spec?.Chip ?? "—");
         id.Add("Arquitetura", spec?.Arch ?? "—");
-        id.Add("Revisão", rev.Length > 0 ? rev : "—");
+        id.Add("Revisão", RevisionText(rev));
         id.Add("Fabricante da placa", subVen.Length > 0 ? GpuSpecDb.SubvendorName(subVen) : "—");
         // Hexadecimal do PCI fica, mas rotulado como o que e: detalhe
         // tecnico, nao nome de hardware.
@@ -457,12 +457,33 @@ public static class GpuInfoCollector
     internal static double MemoryBandwidthGBs(uint memClockMHz, uint busBits) =>
         EffectiveGbps(memClockMHz) * busBits / 8;
 
+    /// <summary>Nome do DirectX pelo nível de recurso REAL: o
+    /// fallback antigo chamava qualquer nível de "DirectX 12",
+    /// inclusive 11_1/11_0 — a ficha afirmava um DirectX que a
+    /// placa não tem nesse nível. Nível fora das gerações
+    /// conhecidas é exibido como nível, sem marca inventada.</summary>
+    private static string DirectXByLevel(string featureLevel)
+    {
+        string dotted = featureLevel.Replace('_', '.');
+        string major = featureLevel.Split('_')[0];
+        return major is "12" or "11" or "10" or "9"
+            ? $"DirectX {major} ({dotted})"
+            : $"Nível de recurso {dotted}";
+    }
+
+    /// <summary>Revisão do chip: é o byte hexadecimal do
+    /// REV_ do PNP ("A1"), código técnico sem significado para
+    /// quem lê — exibido com o rótulo, como o ID PCI da mesma
+    /// seção. Sem revisão, traço.</summary>
+    internal static string RevisionText(string? rev) =>
+        string.IsNullOrEmpty(rev) ? "—" : $"{rev} (código PCI, técnico)";
+
     internal static string DirectXName(string? featureLevel) => featureLevel switch
     {
         "12_2" => "DirectX 12 Ultimate (12_2)",
         null => "—",
         "" => "—",
-        _ => $"DirectX 12 ({featureLevel.Replace('_', '.')})"
+        _ => DirectXByLevel(featureLevel)
     };
 
     private static string DriverSigner(string pnpId)
