@@ -38,7 +38,12 @@ public partial class MainWindow
             System.Windows.Automation.AutomationProperties.SetName(b, $"Adicionar {label}: {hint}");
             b.Click += (_, _) =>
             {
-                LExtra.Text = LaunchExtraArgs.AppendToken(LExtra.Text, (string)b.Tag);
+                string token = (string)b.Tag;
+                string before = LExtra.Text;
+                LExtra.Text = LaunchExtraArgs.AppendToken(before, token);
+                AnnounceTerminal(LExtra.Text == before
+                    ? $"Argumento {token} já estava presente. Argumentos atuais: {LExtra.Text}."
+                    : $"Argumento {token} adicionado. Argumentos atuais: {LExtra.Text}.");
             };
             LExtraPresets.Children.Add(b);
         }
@@ -89,10 +94,18 @@ public partial class MainWindow
             LGameList.SelectedItem = selected >= 0 ? list[selected] : null;
     }
 
+    private bool _launcherSearchEmptyAnnounced;
+
     private void LGameSearch_Changed(object sender, TextChangedEventArgs e)
     {
         if (LGameList == null) return;
         ApplyGameFilter();
+        if (LEmpty.Text.Length > 0 && !_launcherSearchEmptyAnnounced)
+        {
+            _launcherSearchEmptyAnnounced = true;
+            AnnounceImmediate(LEmpty.Text);
+        }
+        else if (LEmpty.Text.Length == 0) _launcherSearchEmptyAnnounced = false;
     }
 
     private async void BtnScanGames_Click(object sender, RoutedEventArgs e) => await ScanGamesAsync(anunciarInicio: true);
@@ -309,6 +322,8 @@ public partial class MainWindow
         try { _settings.Save(); } catch (Exception ex) { AppLog.Warn("config", "Falha ao salvar o programa auxiliar adicionado.", ex); }
         LHelpers.ItemsSource = null;
         LHelpers.ItemsSource = _lp.Helpers;
+        AnnounceTerminal(
+            $"Programa auxiliar adicionado: {Path.GetFileName(dlg.FileName)}.");
     }
 
     private void BtnRemoveHelper_Click(object sender, RoutedEventArgs e)

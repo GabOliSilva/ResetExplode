@@ -826,3 +826,23 @@ public sealed class SessaoFocoTests
         Assert.Contains("BtnSessionExport.Focus();", fonte);
     }
 }
+
+public sealed class AnunciosFaltantesTests
+{
+    [Fact]
+    public void IniciosELauncher_NaoSaoSilenciosos()
+    {
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string oc = File.ReadAllText(Path.Combine(raiz, "MainWindow.Oc.cs"));
+        Assert.Contains("Auditando a energia (somente leitura)", oc);
+        Assert.Contains("Verificando a prontidão de evidência", oc);
+        string maker = File.ReadAllText(Path.Combine(raiz, "MainWindow.Maker.cs"));
+        Assert.Contains("BtnMakerRestore.Focus();", maker);
+        string launcher = File.ReadAllText(Path.Combine(raiz, "MainWindow.Launcher.cs"));
+        Assert.Contains("já estava presente", launcher);
+        Assert.Contains("Programa auxiliar adicionado:", launcher);
+        Assert.Contains("_launcherSearchEmptyAnnounced", launcher);
+        string main = File.ReadAllText(Path.Combine(raiz, "MainWindow.xaml.cs"));
+        Assert.Contains("_gameSearchEmptyAnnounced", main);
+    }
+}

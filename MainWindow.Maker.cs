@@ -301,6 +301,7 @@ public partial class MainWindow
         if (_makerBusy || !RequireAdmin(AdminAction.RestoreSerialDrivers)) return;
         // Varredura de manifesto/.cat fora da UI, sem clique duplo.
         MakerBusy(true, "Procurando backups restauráveis…");
+        AnnounceImmediate(MakerStatus.Text);
         List<string> candidates;
         try { candidates = await Task.Run(() => MakerDrivers.RestoreCandidates()); }
         catch (Exception ex)
@@ -320,6 +321,7 @@ public partial class MainWindow
         {
             MakerStatus.Text = "Nenhum backup de driver serial reconhecido para restaurar.";
             AnnounceTerminal(MakerStatus.Text);
+            BtnMakerRestore.Focus();
             return;
         }
         string list = string.Join("\n", candidates.Select(
@@ -328,7 +330,7 @@ public partial class MainWindow
             "Devolver ao Windows estes drivers seriais removidos pelo RESET MAKER?\n\n" + list,
             "RESET MAKER",
                                 MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
-        if (r != MessageBoxResult.Yes) return;
+        if (r != MessageBoxResult.Yes) { BtnMakerRestore.Focus(); return; }
         MakerBusy(true, "Restaurando drivers…");
         AnnounceImmediate(MakerStatus.Text);
         var cts = _makerCts = new CancellationTokenSource();
