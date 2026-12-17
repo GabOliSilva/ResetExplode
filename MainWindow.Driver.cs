@@ -140,7 +140,7 @@ public partial class MainWindow
             DrvSet($"Pronto às {DateTime.Now:HH:mm:ss}.", 1);
             AnnounceTerminal("Verificação de drivers concluída.");
         }
-        catch (OperationCanceledException) { DrvSet("Cancelado.", 0); }
+        catch (OperationCanceledException) { DrvSet("Cancelado.", 0); if (!_closed) AnnounceTerminal("Tarefa de drivers cancelada."); }
         catch (Exception ex) { AppLog.Warn("drivers", "Falha ao verificar drivers de GPU.", ex); DrvSet("Falhou: " + UserErrorText.From(ex), 0); AnnounceTerminal("Verificação de drivers falhou: " + UserErrorText.From(ex)); }
         finally { cts.Dispose(); if (_drvCts == cts) _drvCts = null; DrvBusy(false); }
     }
@@ -195,7 +195,7 @@ public partial class MainWindow
             DrvSet(r, 1);
             AnnounceTerminal(r);
         }
-        catch (OperationCanceledException) { DrvSet("Cancelado.", 0); }
+        catch (OperationCanceledException) { DrvSet("Cancelado.", 0); if (!_closed) AnnounceTerminal("Tarefa de drivers cancelada."); }
         catch (Exception ex) { AppLog.Warn("drivers", "Falha ao baixar/instalar driver de GPU.", ex); DrvSet("Falhou: " + UserErrorText.From(ex), 0); AnnounceTerminal("Instalação do driver falhou: " + UserErrorText.From(ex)); }
         finally { cts.Dispose(); if (_drvCts == cts) _drvCts = null; DrvBusy(false); }
     }
@@ -279,7 +279,7 @@ public partial class MainWindow
             DrvSet(r, 1);
             AnnounceTerminal(r);
         }
-        catch (OperationCanceledException) { DrvSet("Cancelado.", 0); }
+        catch (OperationCanceledException) { DrvSet("Cancelado.", 0); if (!_closed) AnnounceTerminal("Tarefa de drivers cancelada."); }
         catch (Exception ex) { AppLog.Warn("drivers", "Falha no backup de drivers.", ex); DrvSet("Falhou: " + UserErrorText.From(ex), 0); AnnounceTerminal("Backup de drivers falhou: " + UserErrorText.From(ex)); }
         finally { cts.Dispose(); if (_drvCts == cts) _drvCts = null; DrvBusy(false); }
     }

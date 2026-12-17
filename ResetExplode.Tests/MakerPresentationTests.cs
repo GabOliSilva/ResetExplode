@@ -120,4 +120,14 @@ public sealed class MakerPresentationTests
         string janela = File.ReadAllText(Path.Combine(raiz, "MainWindow.Maker.cs"));
         Assert.DoesNotContain("p.Kill(entireProcessTree: true)", janela);
     }
+
+    [Fact]
+    public void Cancelamento_AnunciaDesfecho()
+    {
+        string janela = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.Maker.cs"));
+        Assert.Contains("SetEnabledKeepingFocus(BtnMakerRestore, !busy)", janela);
+        Assert.Contains("SetEnabledKeepingFocus(MakerDevices, !busy)", janela);
+        Assert.DoesNotContain("MakerStatus.Text = \"Cancelado.\"; }", janela);
+    }
 }
