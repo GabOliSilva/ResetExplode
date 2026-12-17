@@ -3021,7 +3021,7 @@
                         <Border Style="{StaticResource GlassCard}" Margin="0,0,0,14">
                             <StackPanel>
                                 <TextBlock x:Name="OcGpuTitle" Style="{StaticResource Label}"/>
-                                <TextBlock x:Name="OcGpuState" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,16"/>
+                                <TextBlock x:Name="OcGpuState" Text="Detectando a placa de vídeo…" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,16"/>
 
                                 <Grid>
                                     <TextBlock Text="LIMITE DE ENERGIA" Style="{StaticResource Label}"/>
