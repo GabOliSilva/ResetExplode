@@ -126,9 +126,9 @@ public sealed class HistoryStoreDeepTests : IDisposable
         File.WriteAllText(FilePath, """
             {"Version":1,"Events":[
               null,
-              {"Id":"abc","TimestampUtc":"2026-12-13T10:00:00+00:00","Category":null,
+              {"Id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","TimestampUtc":"2026-12-13T10:00:00+00:00","Category":null,
                "Title":null,"Summary":null,"Severity":null,"Metrics":null},
-              {"Id":"ABC","TimestampUtc":"2026-12-13T11:00:00+00:00","Category":"JOGO",
+              {"Id":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","TimestampUtc":"2026-12-13T11:00:00+00:00","Category":"JOGO",
                "Title":"Mais recente","Summary":"ok","Severity":"AVISO","Metrics":{"fps":60}},
               {"Id":"  ","TimestampUtc":"2026-12-13T12:00:00+00:00","Category":"jogo",
                "Title":"Sem id","Summary":"","Severity":"info","Metrics":{}}
