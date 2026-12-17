@@ -687,7 +687,7 @@
                                            Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
                                 <TextBlock x:Name="SessionStatus" Foreground="{DynamicResource Muted}" FontSize="13"
                                            TextWrapping="Wrap" Margin="0,10,0,0"
-                                           Text="Nenhuma sessão gravada ainda."/>
+                                           Text="Conferindo o estado da sessão…"/>
                                 <WrapPanel x:Name="SessionMarkerKindPanel" Margin="0,12,0,0"
                                            AutomationProperties.Name="Tipo do marcador da sessão de sensores">
                                     <RadioButton x:Name="RdoMarkerGeral" Content="Marcador geral" GroupName="SessionMarkerKind" Tag="geral" IsChecked="True" IsEnabled="False"
