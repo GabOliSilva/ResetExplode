@@ -613,6 +613,7 @@
                                             Margin="0,14,0,0" Click="DashOptimize_Click"/>
                                     <StackPanel>
                                         <TextBlock Text="Saúde do PC" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,10" AutomationProperties.HeadingLevel="Level2"/>
+                                        <TextBlock x:Name="DashHealthStatus" Text="Verificando a saúde do PC…" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,6"/>
                                         <ItemsControl x:Name="DashHealth" AutomationProperties.Name="Lista de verificação da saúde do PC">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
