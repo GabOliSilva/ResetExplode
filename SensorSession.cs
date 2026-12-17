@@ -242,6 +242,17 @@ internal sealed class SensorSessionRecorder
             text += $" CPU até {cpu.Max:0} °C (média {cpu.Average:0} °C).";
         if (summary.GpuTemperature is { } gpu)
             text += $" GPU até {gpu.Max:0} °C (média {gpu.Average:0} °C).";
+        // Validação real (notebook Intel sem elevação): temperatura,
+        // consumo e clock da CPU vazios nas 146 amostras e o resumo
+        // não explicava. Campo vazio é sem leitura, nunca zero.
+        if (summary.SampleCount > 0 && summary.CpuTemperature == null)
+            text += " Temperatura da CPU sem leitura nesta sessão" +
+                    (summary.CpuPower == null && summary.CpuClockMhz == null
+                        ? " (consumo e clock também)"
+                        : "") +
+                    ": comum sem elevação ou sem suporte do sensor nesta máquina; " +
+                    "campo vazio no CSV significa sem leitura, não zero. " +
+                    "Reabrir como administrador pode liberar esses sensores.";
         return text;
     }
 
