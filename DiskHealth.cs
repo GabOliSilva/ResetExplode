@@ -1,4 +1,4 @@
-﻿using System.Management;
+using System.Management;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using LibreHardwareMonitor.Hardware;
@@ -69,8 +69,8 @@ public static class DiskHealth
                 {
                     Index = idx,
                     Model = ModelOrFallback(d["Model"]?.ToString(), idx),
-                    Serial = d["SerialNumber"]?.ToString()?.Trim() ?? "",
-                    Firmware = d["FirmwareRevision"]?.ToString()?.Trim() ?? "",
+                    Serial = SystemInfoCollector.ModuleIdText(d["SerialNumber"]?.ToString()),
+                    Firmware = SystemInfoCollector.FirmwareText(d["FirmwareRevision"]?.ToString()) ?? "",
                     Bus = pnp.StartsWith("USBSTOR", StringComparison.OrdinalIgnoreCase) ? "USB" : (d["InterfaceType"]?.ToString() ?? ""),
                     Size = LongOr(d["Size"], 0),
                     Pnp = pnp,
