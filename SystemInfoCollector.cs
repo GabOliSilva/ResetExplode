@@ -56,6 +56,39 @@ public static class SystemInfoCollector
         return "O Windows não informou";
     }
 
+    /// <summary>Fabricante da CPU sem a string CPUID crua: o WMI
+    /// devolve "GenuineIntel"/"AuthenticAMD", que nao e nome de
+    /// fabricante para quem le. Desconhecido passa como veio.</summary>
+    internal static string CpuMakerName(string? maker)
+    {
+        string t = (maker ?? "").Trim();
+        return t switch
+        {
+            "GenuineIntel" => "Intel",
+            "AuthenticAMD" => "AMD",
+            _ => t.Length > 0 ? t : "—",
+        };
+    }
+
+    /// <summary>Fabricante da RAM: o WMI as vezes devolve o codigo
+    /// hexadecimal JEDEC do fabricante ("80CE") em vez do nome.
+    /// Codigo conhecido vira nome; desconhecido passa como veio,
+    /// nunca inventa fabricante.</summary>
+    internal static string RamMakerName(string? maker)
+    {
+        string t = (maker ?? "").Trim();
+        if (t.Length == 0) return "—";
+        string hex = t.StartsWith("0x", StringComparison.OrdinalIgnoreCase) ? t[2..] : t;
+        return hex.ToUpperInvariant() switch
+        {
+            "80CE" => "Samsung",
+            "80AD" => "SK hynix",
+            "802C" => "Micron",
+            "0198" => "Kingston",
+            _ => t,
+        };
+    }
+
     internal static string BoolText(object? value) => value switch
     {
         null => "—",
@@ -159,7 +192,8 @@ public static class SystemInfoCollector
         { maker = S(c, "Manufacturer"); model = S(c, "Model"); family = S(c, "SystemFamily"); sku = S(c, "SystemSKUNumber"); }
         foreach (var c in Query("SELECT Name, Version FROM Win32_ComputerSystemProduct"))
         { prodName = S(c, "Name"); prodVersion = S(c, "Version"); }
-        if (Useful(maker)) machine.Add("Fabricante", maker);
+        if (NotebookProfile.DisplayMaker(maker) is { } machineMaker)
+            machine.Add("Fabricante", machineMaker);
         if (Useful(model)) machine.Add("Modelo", model);
         if (Useful(prodName) && prodName != model) machine.Add("Nome do produto", prodName);
         if (Useful(prodVersion)) machine.Add("Versão do produto", prodVersion);
@@ -170,15 +204,26 @@ public static class SystemInfoCollector
         var board = n.Add("Placa-mãe");
         foreach (var b in Query("SELECT * FROM Win32_BaseBoard"))
         {
-            board.Add("Fabricante", S(b, "Manufacturer"));
-            board.Add("Modelo", S(b, "Product"));
-            board.Add("Versão", S(b, "Version"));
-            board.Add("Nº de série", S(b, "SerialNumber"));
+            // Placeholder de BIOS ("To be filled by O.E.M.", "Default
+            // string", versao pura "1.0") nao e modelo: fora da tela,
+            // como o bloco do computador acima ja fazia. Fabricante
+            // sai como marca ("ASUSTeK COMPUTER INC." -> "ASUS").
+            if (NotebookProfile.DisplayMaker(S(b, "Manufacturer")) is { } boardMaker)
+                board.Add("Fabricante", boardMaker);
+            if (NotebookProfile.Clean(S(b, "Product")) is { } boardModel)
+                board.Add("Modelo", boardModel);
+            if (NotebookProfile.Clean(S(b, "Version")) is { } boardVersion)
+                board.Add("Versão", boardVersion);
+            string boardSerial = S(b, "SerialNumber");
+            if (Useful(boardSerial)) board.Add("Nº de série", boardSerial);
+            if (board.Children.Count == 0)
+                board.Add("Modelo", "O fabricante não informa a placa-mãe na BIOS");
         }
         var bios = n.Add("BIOS");
         foreach (var b in Query("SELECT * FROM Win32_BIOS"))
         {
-            bios.Add("Fabricante", S(b, "Manufacturer"));
+            if (NotebookProfile.DisplayMaker(S(b, "Manufacturer")) is { } biosMaker)
+                bios.Add("Fabricante", biosMaker);
             bios.Add("Versão", S(b, "SMBIOSBIOSVersion"));
             bios.Add("Data", WmiDate(b["ReleaseDate"]?.ToString()));
         }
@@ -189,7 +234,7 @@ public static class SystemInfoCollector
         foreach (var c in Query("SELECT * FROM Win32_Processor"))
         {
             var cpu = n.Add(S(c, "Name"));
-            cpu.Add("Fabricante", S(c, "Manufacturer"));
+            cpu.Add("Fabricante", CpuMakerName(S(c, "Manufacturer")));
             cpu.Add("Soquete", S(c, "SocketDesignation"));
             cpu.Add("Núcleos físicos", S(c, "NumberOfCores"));
             cpu.Add("Threads (lógicos)", S(c, "NumberOfLogicalProcessors"));
@@ -295,7 +340,7 @@ public static class SystemInfoCollector
             mods.Add((S(m, "BankLabel"), S(m, "DeviceLocator"), SafeULong(m["Capacity"]),
                       RamType(m["SMBIOSMemoryType"], m["MemoryType"]), RamForm(m["FormFactor"]),
                       SafeInt(m["Speed"]), SafeInt(m["ConfiguredClockSpeed"]),
-                      S(m, "Manufacturer"), S(m, "PartNumber"), S(m, "SerialNumber"),
+                      RamMakerName(S(m, "Manufacturer")), S(m, "PartNumber"), S(m, "SerialNumber"),
                       SafeInt(m["DataWidth"]), SafeInt(m["TotalWidth"]),
                       rank, Volt(m["ConfiguredVoltage"]), range));
         }
