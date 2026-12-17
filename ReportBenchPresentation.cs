@@ -129,8 +129,11 @@ internal static class StartupPresentation
         var batch = items.Take(RestoreBatchSize).ToList();
         string list = string.Join("\n", batch.Select(b =>
             $"  • {b.Name} [{(b.Machine ? "todos os usuários" : "seu usuário")}] — {b.Command ?? b.Original ?? ""}"));
-        string rest = items.Count > batch.Count
-            ? $"\n\nOs outros {items.Count - batch.Count} ficam para uma próxima restauração."
+        int restCount = items.Count - batch.Count;
+        string rest = restCount > 0
+            ? restCount == 1
+                ? "\n\nO outro 1 fica para uma próxima restauração."
+                : $"\n\nOs outros {restCount} ficam para uma próxima restauração."
             : "";
         return batch.Count == 1
             ? $"Devolver este programa à inicialização do Windows?\n\n{list}{rest}"
