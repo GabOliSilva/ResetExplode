@@ -105,9 +105,17 @@ internal static class SessionExport
         int second = 0;
         foreach ((LoadSample sample, Limiter limiter) in session.Samples)
         {
+            // Sem FPS de jogo (ou sem sensor) não há limitador para
+            // afirmar: validação real exportou 51 s de "Capped" sem
+            // nenhum FPS medido. O veredito da sessão já exigia jogo;
+            // o CSV agora rotula a ausência em vez de chutar limitador.
+            bool hasGame = sample.Fps is { } fps && double.IsFinite(fps) && fps > 0;
+            string limiterText = !hasGame ? "SemJogo"
+                : !sample.HasSensorData ? "SemSensor"
+                : limiter.ToString();
             sb.AppendLine(string.Join(",",
                 second.ToString(CultureInfo.InvariantCulture),
-                limiter.ToString(),
+                limiterText,
                 Number(sample.Fps),
                 NumberF(sample.GpuLoad),
                 NumberF(sample.CpuTotal),
