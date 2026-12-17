@@ -3,6 +3,18 @@
 **Versão completa desta publicação: 0.17.74** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
 
+**Correções da validação em notebook real**
+- Meu notebook mostra o nome comercial do modelo (ex.: IdeaPad
+  Gaming 3) em vez do código curto da BIOS, e display virtual
+  (MS Idd Device) não aparece mais como placa de vídeo.
+- Canais de RAM por controladora (Intel Controller0/1 são canais
+  diferentes) e saúde de NVMe interno sem leitura com explicação
+  própria, sem texto de pendrive.
+- USB: aparelho final na classe de hubs vira "nó hub/composite do
+  aparelho"; hub de verdade continua hub. CSV de gargalo sem FPS
+  não afirma limitador (SemJogo/SemSensor) e o resumo de sensores
+  explica temperatura de CPU sem leitura.
+
 **Anúncios, prazos e afirmações com prova**
 - Leitor de tela: cada desfecho é anunciado uma vez só (antes,
   histórico/notebook/diagnóstico/sessão anunciavam em dobro, e o
