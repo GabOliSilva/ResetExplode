@@ -256,9 +256,20 @@ public static class SystemInfoCollector
         return Name(SafeInt(smbios)) ?? Name(SafeInt(typeLegacy)) ?? "Desconhecido";
     }
 
+    /// <summary>Formato do módulo pela tabela oficial do WMI
+    /// (Win32_PhysicalMemory.FormFactor, enumeração CIM_PhysicalMemory
+    /// da Microsoft): 13 é SRIMM e 15 é SSMP — a tabela anterior
+    /// chamava 13 de "Micro-DIMM" e 15 de "FB-DIMM", e memória
+    /// soldada (21 BGA / 22 FPBGA) caía no genérico "Outro".
+    /// Código 0/sem leitura segue traço e fora da tabela, "Outro".</summary>
     internal static string RamForm(object? ff) => SafeInt(ff) switch
     {
-        8 => "DIMM", 12 => "SO-DIMM", 13 => "Micro-DIMM", 15 => "FB-DIMM", 9 => "RIMM", 11 => "SRIMM", 6 => "Proprietário", 0 => "—",
+        8 => "DIMM", 12 => "SO-DIMM", 13 => "SRIMM", 11 => "RIMM",
+        21 => "BGA (soldada)", 22 => "FPBGA (soldada)", 23 => "LGA",
+        7 => "SIMM", 9 => "TSOP", 10 => "PGA", 14 => "SMD", 15 => "SSMP",
+        2 => "SIP", 3 => "DIP", 4 => "ZIP", 5 => "SOJ", 6 => "Proprietário",
+        16 => "QFP", 17 => "TQFP", 18 => "SOIC", 19 => "LCC", 20 => "PLCC",
+        1 => "Outro", 0 => "—",
         _ => "Outro"
     };
 
