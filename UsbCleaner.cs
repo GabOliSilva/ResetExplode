@@ -22,7 +22,7 @@ public sealed class UsbDevice : INotifyPropertyChanged
     public uint? Problem { get; init; }
     /// <summary>Chave do driver em HKLM\SYSTEM\CurrentControlSet\Control\Class (ex.: {guid}\0003).</summary>
     public string? DriverKey { get; init; }
-    public string Detail => string.Join(" · ", new[] { Port, Maker, Class }.Where(s => !string.IsNullOrEmpty(s)));
+    public string Detail => string.Join(" · ", new[] { Port, Maker, UsbCleaner.ClassText(Class) }.Where(s => !string.IsNullOrEmpty(s)));
 
     private bool _selected;
     public bool Selected { get => _selected; set { _selected = value; PropertyChanged?.Invoke(this, new(nameof(Selected))); } }
@@ -36,6 +36,31 @@ public sealed class UsbDevice : INotifyPropertyChanged
 /// </summary>
 public static class UsbCleaner
 {
+    /// <summary>Nome exibido do dispositivo: sem nome amigável nem
+    /// descrição do Windows, o InstanceId (que carrega o serial do
+    /// aparelho) nunca vira "nome" na tela — ausência honesta.</summary>
+    internal static string DisplayName(string? friendly, string? description)
+    {
+        if (!string.IsNullOrWhiteSpace(friendly)) return friendly.Trim();
+        if (!string.IsNullOrWhiteSpace(description)) return description.Trim();
+        return "Dispositivo sem nome identificado";
+    }
+
+    /// <summary>Classe do Windows em português para a tela; classe
+    /// fora da tabela é omitida em vez de aparecer crua em inglês
+    /// ("USBDevice", "libusbK devices").</summary>
+    internal static string? ClassText(string? cls) => cls?.Trim() switch
+    {
+        "Ports" => "Portas seriais",
+        "USB" => "USB",
+        "USBDevice" => "Dispositivo USB",
+        "Modem" => "Modem",
+        "WinUSB" => "Dispositivo USB (WinUSB)",
+        "libusbK devices" => "Dispositivo USB (libusbK)",
+        "libusb-win32 devices" => "Dispositivo USB (libusb-win32)",
+        _ => null,
+    };
+
     /// <summary>Classes relevantes para Arduino/ESP/conversores seriais.</summary>
     private static readonly HashSet<string> Classes = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -82,7 +107,7 @@ public static class UsbCleaner
                 // Hubs e controladores USB raiz não interessam aqui (e não devem ser mexidos).
                 if (cls.Equals("USB", StringComparison.OrdinalIgnoreCase) && (id.StartsWith("USB\\ROOT_HUB", StringComparison.OrdinalIgnoreCase) || id.StartsWith("PCI\\", StringComparison.OrdinalIgnoreCase))) continue;
 
-                string name = RegString(set, ref data, SPDRP_FRIENDLYNAME) ?? RegString(set, ref data, SPDRP_DEVICEDESC) ?? id;
+                string name = DisplayName(RegString(set, ref data, SPDRP_FRIENDLYNAME), RegString(set, ref data, SPDRP_DEVICEDESC));
                 var pid = System.Text.RegularExpressions.Regex.Match(id, @"PID_([0-9A-F]{4})", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
                 list.Add(new UsbDevice
                 {
