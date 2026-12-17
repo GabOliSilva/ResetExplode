@@ -461,7 +461,7 @@ public static class SystemInfoCollector
     {
         foreach (var d in Query("SELECT * FROM Win32_DiskDrive"))
         {
-            var disk = n.Add(S(d, "Model"));
+            var disk = n.Add(DiskHealth.DiskDisplayName(S(d, "Model")));
             disk.Add("Capacidade", Bytes(d["Size"]));
             disk.Add("Interface", S(d, "InterfaceType"));
             disk.Add("Nº de série", S(d, "SerialNumber"));

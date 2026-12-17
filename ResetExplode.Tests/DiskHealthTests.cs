@@ -164,6 +164,11 @@ public sealed class DiskHealthTests : IDisposable
             "Kingston SA400S37480G", "Kingston SA400S37480G"));
         Assert.True(DiskHealth.ModelMatches(
             "Samsung SSD 970", "Samsung SSD 970 EVO Plus"));
+        Assert.Equal("Kingston A400", DiskHealth.DiskDisplayName("Kingston A400 ATA Device"));
+        Assert.Equal("Samsung SSD 970 EVO", DiskHealth.DiskDisplayName("Samsung SSD 970 EVO SCSI Disk Device"));
+        Assert.Equal("SanDisk Ultra", DiskHealth.DiskDisplayName("SanDisk Ultra USB Device"));
+        Assert.Equal("Kingston A400", DiskHealth.DiskDisplayName("Kingston A400"));
+        Assert.Equal("", DiskHealth.DiskDisplayName(null));
         Assert.Equal("Disco 2", DiskHealth.ModelOrFallback("   ", 2));
         Assert.Equal("Disco 2", DiskHealth.ModelOrFallback(null, 2));
         Assert.Equal("Kingston A400",
