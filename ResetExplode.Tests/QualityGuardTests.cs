@@ -1530,7 +1530,7 @@ public sealed class QualityGuardTests
     {
         string janela = File.ReadAllText(Path.Combine(
             GuardasContencaoTests.RaizPublica(), "MainWindow.xaml.cs"));
-        Assert.Contains("private double _balanceRatio = 0;", janela);
+        Assert.Contains("private double _balanceRatio;", janela);
         Assert.DoesNotContain("private double _balanceRatio = 1;", janela);
     }
 
