@@ -405,6 +405,7 @@ public static class GameLauncher
     public static async Task RunAsync(LibGame g, GameProfile p, Action<string> status, Action<string> learnedExe, CancellationToken ct)
     {
         string? oldPlan = null;
+        string? outcome = null;
         var helpers = new List<(Process Proc, bool Close)>();
         Process? game = null;
         // Diário da restauração pendente: fechar o app (ou queda de
@@ -590,7 +591,7 @@ public static class GameLauncher
                 await Task.Delay(1500, ct);
                 (game, gameExact) = FindGameProcess(g.InstallDir, exe);
             }
-            if (game == null) { status("Não detectei o processo do jogo (ele pode ter demorado a abrir). Os ajustes temporários foram desfeitos."); return; }
+            if (game == null) { outcome = "Não detectei o processo do jogo (ele pode ter demorado a abrir)."; return; }
 
             while (game != null)
             {
@@ -651,7 +652,7 @@ public static class GameLauncher
                     (game, gameExact) = FindGameProcess(g.InstallDir, exe);
                 }
             }
-            status($"{g.Name} encerrado. Ajustes temporários desfeitos.");
+            outcome = $"{g.Name} encerrado.";
         }
         catch (OperationCanceledException) { status("Acompanhamento cancelado."); }
         catch (Exception ex)
@@ -685,7 +686,13 @@ public static class GameLauncher
                         // Árvore inteira: auxiliar .bat/.cmd é um cmd cujo
                         // filho real sobreviveria ao fechamento do jogo.
                         if (await Task.WhenAny(exited, Task.Delay(1500, CancellationToken.None)) != exited)
+                        {
                             proc.Kill(entireProcessTree: true);
+                            // Kill nao e prova: espera a saida com teto
+                            // antes de dizer que o auxiliar fechou.
+                            await Task.WhenAny(exited,
+                                Task.Delay(1500, CancellationToken.None));
+                        }
                     }
                     if (close && !proc.HasExited) helpersClosed = false;
                 }
@@ -710,8 +717,27 @@ public static class GameLauncher
                     GameRestoreJournal.Save(
                         GameRestoreJournal.DefaultPath, preExisting);
             }
+            // Desfecho so depois de desfazer: antes, a tela afirmava
+            // "ajustes desfeitos" e a restauracao ainda podia falhar.
+            if (outcome != null)
+                status(outcome + " " +
+                    RestoreStatusText(planRestored, helpersClosed));
         }
     }
+
+    /// <summary>Texto honesto da restauracao pos-jogo.</summary>
+    internal static string RestoreStatusText(
+        bool planRestored, bool helpersClosed) =>
+        planRestored && helpersClosed
+            ? "Ajustes temporários desfeitos."
+            : !planRestored && !helpersClosed
+                ? "Não consegui desfazer tudo: plano de energia e " +
+                  "programas auxiliares seguem para a próxima abertura."
+                : !planRestored
+                    ? "Não consegui restaurar o plano de energia; " +
+                      "a próxima abertura tenta de novo."
+                    : "Um programa auxiliar não fechou; " +
+                      "a próxima abertura tenta de novo.";
 
     private static long StartTicksUtc(Process p)
     {

@@ -6,7 +6,7 @@ namespace ResetExplode;
 
 public sealed record DiskBenchResult(string Drive, long FileMb, double SeqReadMBs, double SeqWriteMBs,
                                      double ReadIopsQ1, double WriteIopsQ1, double ReadLatencyUs, double WriteLatencyUs,
-                                     double ReadIopsQ8)
+                                     double ReadIopsQ8, bool CleanupConfirmed = true)
 {
     /// <summary>Nota só para a barra do histórico: sequencial pesa em cópia/carregamento, 4K em abrir programas e sistema.</summary>
     public double Score => DiskBench.ScoreOf(SeqReadMBs, SeqWriteMBs, ReadIopsQ1, WriteIopsQ1, ReadIopsQ8);
@@ -59,6 +59,8 @@ public static class DiskBench
         string path = Path.Combine(dir, "bench.tmp");
 
         void* seqMem = NativeMemory.AlignedAlloc((nuint)Block, 4096);
+        DiskBenchResult result;
+        bool cleanupConfirmed = false;
         try
         {
             var seq = new Span<byte>(seqMem, Block);
@@ -101,7 +103,7 @@ public static class DiskBench
             double q8 = ParallelRead(h, slots, 8, progress, ct);
 
             progress("Concluído", 1.0);
-            return new DiskBenchResult(driveRoot.TrimEnd('\\'), fileMb, seqRead, seqWrite, readIops, writeIops, readLat, writeLat, q8);
+            result = new DiskBenchResult(driveRoot.TrimEnd('\\'), fileMb, seqRead, seqWrite, readIops, writeIops, readLat, writeLat, q8);
         }
         finally
         {
@@ -110,7 +112,9 @@ public static class DiskBench
             catch (Exception ex) { AppLog.Warn("discos", "Não foi possível apagar o arquivo de teste do benchmark de disco.", ex); }
             try { BenchTemp.DeleteOwn(dir); }
             catch (Exception ex) { AppLog.Warn("discos", "Não foi possível apagar a pasta de teste do benchmark de disco.", ex); }
+            cleanupConfirmed = !File.Exists(path) && !Directory.Exists(dir);
         }
+        return result with { CleanupConfirmed = cleanupConfirmed };
     }
 
     private static double RandomLoop(Microsoft.Win32.SafeHandles.SafeFileHandle h, Span<byte> buf, long slots, bool write,

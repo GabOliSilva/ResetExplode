@@ -516,6 +516,7 @@ public partial class MainWindow
     /// </summary>
     private void RotateSentinelCsv()
     {
+        bool saved = false;
         try
         {
             AppSettings.EnsureFolder();
@@ -523,6 +524,7 @@ public partial class MainWindow
             string csvPath = Path.Combine(AppSettings.Folder, name);
             AppSettings.EnsureNotLinkFile(csvPath);
             AtomicFile.WriteText(csvPath, _session.ToCsv());
+            saved = true;
             var pruneList = SentinelRules.FilesToPruneCapped(
                 Directory.EnumerateFiles(AppSettings.Folder)
                     .Select(Path.GetFileName).OfType<string>(),
@@ -540,8 +542,7 @@ public partial class MainWindow
                 "Falha ao guardar o CSV da janela cheia da sentinela.", ex);
         }
         StartSession(automatic: true);
-        SessionStatus.Text =
-            "Sentinela: janela de 2 h guardada em CSV e nova gravação armada.";
+        SessionStatus.Text = SentinelRules.RotatedStatus(saved);
         AnnounceTerminal(SessionStatus.Text);
     }
 

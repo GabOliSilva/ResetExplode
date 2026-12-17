@@ -14,6 +14,12 @@ internal static class SentinelRules
 
     internal const string RotatedPrefix = "sessao-sentinela-";
 
+    /// <summary>Status da rotacao: so afirma CSV guardado se gravou.</summary>
+    internal static string RotatedStatus(bool saved) => saved
+        ? "Sentinela: janela de 2 h guardada em CSV e nova gravação armada."
+        : "Sentinela: não consegui guardar o CSV da janela de 2 h; " +
+          "nova gravação armada.";
+
     /// <summary>
     /// Arma sozinho só com opt-in, sem gravação em curso e sem sessão
     /// recuperada aguardando exportação (armar por cima apagaria a

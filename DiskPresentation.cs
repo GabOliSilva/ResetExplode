@@ -49,7 +49,10 @@ internal static class DiskPresentation
 
     /// <summary>Status de conclusão do benchmark de disco.</summary>
     internal static string BenchCompleted(DiskBenchResult r) =>
-        $"Concluído em {r.Drive} · arquivo de teste ({r.FileMb} MB) apagado";
+        r.CleanupConfirmed
+            ? $"Concluído em {r.Drive} · arquivo de teste ({r.FileMb} MB) apagado"
+            : $"Concluído em {r.Drive} · não consegui apagar o arquivo " +
+              $"de teste ({r.FileMb} MB) na raiz da unidade";
 
     /// <summary>Resumo do benchmark de disco para o histórico.</summary>
     internal static string BenchSummary(DiskBenchResult r, CultureInfo culture) =>

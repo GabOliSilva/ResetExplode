@@ -255,4 +255,17 @@ public sealed class GameLauncherTests
         Assert.Contains("game?.Dispose()", fonte);
         Assert.DoesNotContain("status(\"Falhou: \" + ex.Message)", fonte);
     }
+
+    [Fact]
+    public void RestoreStatusText_SoAfirmaDesfeitoComTudoRestaurado()
+    {
+        Assert.Contains("desfeitos",
+            GameLauncher.RestoreStatusText(true, true));
+        Assert.Contains("Não consegui restaurar o plano",
+            GameLauncher.RestoreStatusText(false, true));
+        Assert.Contains("não fechou",
+            GameLauncher.RestoreStatusText(true, false));
+        Assert.Contains("Não consegui desfazer tudo",
+            GameLauncher.RestoreStatusText(false, false));
+    }
 }
