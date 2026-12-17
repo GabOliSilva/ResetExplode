@@ -54,3 +54,24 @@ public sealed class AtomicFileTests : IDisposable
         Assert.False(File.Exists(path));
     }
 }
+
+public sealed class AtomicFileBytesTests
+{
+    [Fact]
+    public void WriteBytes_SubstituiInteiroECriaNovo()
+    {
+        string folder = Path.Combine(Path.GetTempPath(),
+            "reset-explode-atomic-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try
+        {
+            string path = Path.Combine(folder, "cartao.png");
+            AtomicFile.WriteBytes(path, new byte[] { 1, 2, 3 });
+            Assert.Equal(new byte[] { 1, 2, 3 }, File.ReadAllBytes(path));
+            AtomicFile.WriteBytes(path, new byte[] { 9 });
+            Assert.Equal(new byte[] { 9 }, File.ReadAllBytes(path));
+            Assert.Single(Directory.GetFiles(folder));
+        }
+        finally { try { Directory.Delete(folder, true); } catch { } }
+    }
+}
