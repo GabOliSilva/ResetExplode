@@ -1,5 +1,6 @@
 using System.Globalization;
 using LibreHardwareMonitor.Hardware;
+using System.IO;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -186,5 +187,19 @@ public sealed class DiagLogRedactionTests
             "lido", System.Globalization.CultureInfo.InvariantCulture);
         Assert.DoesNotContain("ABCDEF", diag);
         Assert.DoesNotContain("id=", diag);
+    }
+
+    [Fact]
+    public void Conexoes_DizemConectandoAntesDoPrimeiroAwait()
+    {
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string fonte = File.ReadAllText(Path.Combine(raiz, "MainWindow.Integ.cs"));
+        int orgb = fonte.IndexOf("ConnectOrgbAsync", StringComparison.Ordinal);
+        int orgbAwait = fonte.IndexOf("await Task.Run(() => _orgb.Connect", StringComparison.Ordinal);
+        int orgbTexto = fonte.IndexOf("Conectando ao OpenRGB…", StringComparison.Ordinal);
+        Assert.True(orgb >= 0 && orgbTexto > orgb && orgbTexto < orgbAwait);
+        int razerTexto = fonte.IndexOf("Conectando ao Razer Synapse…", StringComparison.Ordinal);
+        int razerAwait = fonte.IndexOf("await _razer.ConnectAsync()", StringComparison.Ordinal);
+        Assert.True(razerTexto >= 0 && razerTexto < razerAwait);
     }
 }
