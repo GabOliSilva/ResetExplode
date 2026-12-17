@@ -814,3 +814,15 @@ public sealed class StressAnuncioTests
         Assert.Contains("AnnounceImmediate(\"Teste de estresse iniciado.", fonte);
     }
 }
+
+public sealed class SessaoFocoTests
+{
+    [Fact]
+    public void GravarFocaMarcador_PararFocaExportar()
+    {
+        string fonte = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.History.cs"));
+        Assert.Contains("if (!automatic && hadFocus) BtnSessionMark.Focus();", fonte);
+        Assert.Contains("BtnSessionExport.Focus();", fonte);
+    }
+}
