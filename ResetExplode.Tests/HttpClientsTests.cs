@@ -130,4 +130,18 @@ public sealed class HttpClientsTests
             Assert.DoesNotContain("ReadFromJsonAsync", source);
         }
     }
+
+    [Fact]
+    public void TranslateCancellation_PrazoInternoViraTimeout()
+    {
+        var oce = new OperationCanceledException();
+        Assert.IsType<TimeoutException>(
+            HttpClients.TranslateCancellation(oce, CancellationToken.None));
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+        Assert.Same(oce, HttpClients.TranslateCancellation(oce, cts.Token));
+        var other = new InvalidOperationException("x");
+        Assert.Same(other,
+            HttpClients.TranslateCancellation(other, CancellationToken.None));
+    }
 }
