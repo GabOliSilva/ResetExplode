@@ -201,3 +201,16 @@ public sealed class BottleneckPresentationTests
                 System.Globalization.CultureInfo.InvariantCulture));
     }
 }
+
+public sealed class BottleneckPartialReadingTests
+{
+    [Fact]
+    public void LiveVerdict_CappedSemCargaLida_LeituraParcial()
+    {
+        var v = BottleneckPresentation.LiveVerdict(
+            gameDetected: true, hasSensorData: true, Limiter.Capped,
+            hasLoadEvidence: false);
+        Assert.Equal("Leitura parcial de sensores", v.Title);
+        Assert.DoesNotContain("Nem CPU nem GPU", v.Advice);
+    }
+}
