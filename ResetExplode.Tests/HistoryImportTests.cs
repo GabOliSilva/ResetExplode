@@ -58,9 +58,11 @@ public sealed class HistoryImportTests : IDisposable
         // persistido e reexportado.
         var store = StoreWithExisting();
         string guid = Guid.NewGuid().ToString("N");
-        string json = "{"Version":1,"Events":[" +
-            "{"Id":"C:\\Users\\Fulano\\x","TimestampUtc":"2026-12-13T11:00:00+00:00","Category":"sistema","Title":"a","Summary":"b","Severity":"info","Metrics":{}}," +
-            "{"Id":"" + guid + "","TimestampUtc":"2026-12-13T11:00:00+00:00","Category":"sistema","Title":"a","Summary":"b","Severity":"info","Metrics":{}}]}";
+        string json = """
+            {"Version":1,"Events":[
+              {"Id":"C:\\Users\\Fulano\\x","TimestampUtc":"2026-12-13T11:00:00+00:00","Category":"sistema","Title":"a","Summary":"b","Severity":"info","Metrics":{}},
+              {"Id":"GUID","TimestampUtc":"2026-12-13T11:00:00+00:00","Category":"sistema","Title":"a","Summary":"b","Severity":"info","Metrics":{}}]}
+            """.Replace("GUID", guid);
         Assert.True(store.TryPreviewImport(json, Now, out var preview, out string error), error);
         Assert.Equal(1, preview!.RejectedCount);
         Assert.Equal(1, preview.NewCount);
