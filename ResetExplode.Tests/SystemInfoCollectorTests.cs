@@ -72,6 +72,19 @@ public sealed class SystemInfoCollectorTests
     public void ChannelOf_Slots(string? locator, string? expected) =>
         Assert.Equal(expected, SystemInfoCollector.ChannelOf(locator));
 
+    [Fact]
+    public void ChannelKey_ControladorasIntelSaoCanaisDiferentes()
+    {
+        // Validação real: relatório dizia canal único com módulos em
+        // Controller0-ChannelA e Controller1-ChannelA.
+        string? a = SystemInfoCollector.ChannelKey("Controller0-ChannelA-DIMM0");
+        string? b = SystemInfoCollector.ChannelKey("Controller1-ChannelA-DIMM0");
+        Assert.NotNull(a); Assert.NotNull(b);
+        Assert.NotEqual(a, b);
+        Assert.Equal("A", SystemInfoCollector.ChannelKey("DIMM_A2"));
+        Assert.Null(SystemInfoCollector.ChannelKey("DIMM 0"));
+    }
+
     [Theory]
     [InlineData("To be filled by O.E.M.", false)]
     [InlineData("Default string", false)]
