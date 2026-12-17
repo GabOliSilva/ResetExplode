@@ -239,3 +239,28 @@ public sealed class GuidedDiagnosisTests
         Assert.Contains("3 erros WHEA", exato.Evidence);
     }
 }
+
+public sealed class GuidedDiagnosisUnreadableTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 12, 14, 1, 0, 0, TimeSpan.Zero);
+    [Fact]
+    public void KernelPower41SemCampos_NaoViraCorteSemTelaAzul()
+    {
+        var semCampos = new WindowsEventSample(
+            Now.AddDays(-1), "Microsoft-Windows-Kernel-Power", 41);
+        var soCodigo = new WindowsEventSample(
+            Now.AddDays(-1), "Microsoft-Windows-Kernel-Power", 41, 0, null);
+        var soSuspensao = new WindowsEventSample(
+            Now.AddDays(-1), "Microsoft-Windows-Kernel-Power", 41, null, 6);
+        foreach (WindowsEventSample e in new[] { semCampos, soCodigo, soSuspensao })
+        {
+            Assert.False(GuidedDiagnosis.IsAbruptShutdown(e));
+            Assert.False(GuidedDiagnosis.IsInterruptedSleep(e));
+            Assert.True(GuidedDiagnosis.IsUnreadableKernelPower(e));
+        }
+        var finding = Assert.Single(GuidedDiagnosis.Analyze(new[] { semCampos }, Now));
+        Assert.Equal("Desligamentos sem campos legíveis", finding.Title);
+        Assert.DoesNotContain("sem código de erro", finding.Evidence);
+        Assert.Equal(0, ShutdownPattern.Analyze(new[] { semCampos }, Now).EpisodeCount);
+    }
+}
