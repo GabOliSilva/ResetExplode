@@ -696,7 +696,7 @@ public partial class MainWindow : Window
         // oculto que mantinha o processo vivo e bloqueava reabrir.
         if (_closed) return;
         AddEvent(icon, title, ShellPresentation.FirstLine(text), "");
-        AnnounceTerminal(ToastRules.Announcement(title, text));
+        AnnounceAlert(ToastRules.Announcement(title, text));
         _toast ??= new ToastWindow();
         _toast.Notify(title, text, icon);
     }
@@ -1843,6 +1843,19 @@ public partial class MainWindow : Window
     /// ficava em silêncio e a instrução era só visual.
     /// </summary>
     private void AnnounceImmediate(string text) => AnnounceTerminal(text);
+
+    /// <summary>Alerta urgente na região assertiva própria: não divide
+    /// fila com progresso/desfecho polite nem é sobrescrito por eles.</summary>
+    private void AnnounceAlert(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return;
+        if (AccessibleProgress.NeedsClear(AlertAnnouncer.Text, text))
+        {
+            AlertAnnouncer.Text = "";
+            Dispatcher.BeginInvoke(new Action(() => AlertAnnouncer.Text = text));
+        }
+        else AlertAnnouncer.Text = text;
+    }
 
     private readonly HashSet<FrameworkElement> _focusToRestore = new();
 
