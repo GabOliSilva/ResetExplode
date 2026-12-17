@@ -187,6 +187,15 @@ public static class SystemInfoCollector
         return $"{b:0.##} {u[i]}";
     }
 
+    /// <summary>Contagem do WMI (núcleos, threads): zero/ausente
+    /// é sem leitura ("—"), nunca "0" como se a CPU não tivesse
+    /// núcleos — mesma régua do PositiveText, sem unidade.</summary>
+    internal static string CountText(object? v)
+    {
+        int value = SafeInt(v);
+        return value > 0 ? value.ToString(CultureInfo.InvariantCulture) : "—";
+    }
+
     /// <summary>Valor WMI com unidade; zero/ausente é sem leitura
     /// ("—"), nunca "0 MHz"/"0 KB" como se fosse medição.</summary>
     internal static string PositiveText(object? v, string unit)
@@ -294,7 +303,8 @@ public static class SystemInfoCollector
         {
             if (NotebookProfile.DisplayMaker(S(b, "Manufacturer")) is { } biosMaker)
                 bios.Add("Fabricante", biosMaker);
-            bios.Add("Versão", S(b, "SMBIOSBIOSVersion"));
+            if (FirmwareText(S(b, "SMBIOSBIOSVersion")) is { } biosVersion)
+                bios.Add("Versão", biosVersion);
             bios.Add("Data", WmiDate(b["ReleaseDate"]?.ToString()));
         }
     }
@@ -306,8 +316,8 @@ public static class SystemInfoCollector
             var cpu = n.Add(CpuHeading(S(c, "Name")));
             cpu.Add("Fabricante", CpuMakerName(S(c, "Manufacturer")));
             if (SocketText(S(c, "SocketDesignation")) is { } socket) cpu.Add("Soquete", socket);
-            cpu.Add("Núcleos físicos", S(c, "NumberOfCores"));
-            cpu.Add("Threads (lógicos)", S(c, "NumberOfLogicalProcessors"));
+            cpu.Add("Núcleos físicos", CountText(c["NumberOfCores"]));
+            cpu.Add("Threads (lógicos)", CountText(c["NumberOfLogicalProcessors"]));
             cpu.Add("Clock base/máx. declarado", PositiveText(c["MaxClockSpeed"], "MHz"));
             cpu.Add("Cache L2", PositiveText(c["L2CacheSize"], "KB"));
             cpu.Add("Cache L3", PositiveText(c["L3CacheSize"], "KB"));
