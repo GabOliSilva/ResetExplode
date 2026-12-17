@@ -52,17 +52,34 @@ public sealed class HistoryImportTests : IDisposable
     }
 
     [Fact]
+    public void Importar_IdForaDoFormatoProduzidoEhRejeitado()
+    {
+        // Id legítimo é GUID "N"; Id com caminho/MAC era aceito,
+        // persistido e reexportado.
+        var store = StoreWithExisting();
+        string guid = Guid.NewGuid().ToString("N");
+        string json = "{"Version":1,"Events":[" +
+            "{"Id":"C:\\Users\\Fulano\\x","TimestampUtc":"2026-12-13T11:00:00+00:00","Category":"sistema","Title":"a","Summary":"b","Severity":"info","Metrics":{}}," +
+            "{"Id":"" + guid + "","TimestampUtc":"2026-12-13T11:00:00+00:00","Category":"sistema","Title":"a","Summary":"b","Severity":"info","Metrics":{}}]}";
+        Assert.True(store.TryPreviewImport(json, Now, out var preview, out string error), error);
+        Assert.Equal(1, preview!.RejectedCount);
+        Assert.Equal(1, preview.NewCount);
+        Assert.False(HistoryStore.IsProducedId("AA:BB:CC:DD:EE:FF"));
+        Assert.True(HistoryStore.IsProducedId(guid));
+    }
+
+    [Fact]
     public void Importar_FuturoSensivelECaminhoSaoTratados()
     {
         var store = StoreWithExisting();
         string json = """
             {"Version":1,"Events":[
-              {"Id":"futuro","TimestampUtc":"2026-12-14T12:00:00+00:00","Category":"jogo",
+              {"Id":"11111111111111111111111111111111","TimestampUtc":"2026-12-14T12:00:00+00:00","Category":"jogo",
                "Title":"Futuro","Summary":"","Severity":"info","Metrics":{}},
-              {"Id":"sensivel","TimestampUtc":"2026-12-13T10:00:00+00:00","Category":"diagnostico",
+              {"Id":"22222222222222222222222222222222","TimestampUtc":"2026-12-13T10:00:00+00:00","Category":"diagnostico",
                "Title":"Rede 192.168.0.10","Summary":"MAC AA:BB:CC:DD:EE:FF","Severity":"aviso",
                "Metrics":{"rede:ping":20}},
-              {"Id":"caminho","TimestampUtc":"2026-12-13T11:00:00+00:00","Category":"sistema",
+              {"Id":"33333333333333333333333333333333","TimestampUtc":"2026-12-13T11:00:00+00:00","Category":"sistema",
                "Title":"Arquivo","Summary":"C:\\Users\\OutraPessoa\\segredo.txt","Severity":"info",
                "Metrics":{}}
             ]}
@@ -74,13 +91,13 @@ public sealed class HistoryImportTests : IDisposable
         store.ApplyImport(preview);
 
         var events = store.Query(take: 10);
-        Assert.DoesNotContain(events, e => e.Id == "futuro");
-        HistoryEvent sensitive = events.Single(e => e.Id == "sensivel");
+        Assert.DoesNotContain(events, e => e.Id == "11111111111111111111111111111111");
+        HistoryEvent sensitive = events.Single(e => e.Id == "22222222222222222222222222222222");
         Assert.Equal("[omitido por privacidade]", sensitive.Title);
         Assert.Equal("[omitido por privacidade]", sensitive.Summary);
         Assert.Equal(20, sensitive.Metrics["rede:ping"]);
         Assert.Equal("[omitido por privacidade]",
-            events.Single(e => e.Id == "caminho").Summary);
+            events.Single(e => e.Id == "33333333333333333333333333333333").Summary);
     }
 
     [Fact]
@@ -89,7 +106,7 @@ public sealed class HistoryImportTests : IDisposable
         var store = StoreWithExisting();
         string json = """
             {"Version":1,"Events":[
-              {"Id":"metrica","TimestampUtc":"2026-12-13T10:00:00+00:00","Category":"benchmark",
+              {"Id":"44444444444444444444444444444444","TimestampUtc":"2026-12-13T10:00:00+00:00","Category":"benchmark",
                "Title":"Métrica","Summary":"","Severity":"info",
                "Metrics":{"multi":-50,"gigante":1e308,"ok":123}}
             ]}
@@ -98,7 +115,7 @@ public sealed class HistoryImportTests : IDisposable
         Assert.True(store.TryPreviewImport(json, Now, out var preview, out string error), error);
         store.ApplyImport(preview!);
 
-        HistoryEvent e = store.Query(take: 10).Single(x => x.Id == "metrica");
+        HistoryEvent e = store.Query(take: 10).Single(x => x.Id == "44444444444444444444444444444444");
         Assert.False(e.Metrics.ContainsKey("multi"));
         Assert.False(e.Metrics.ContainsKey("gigante"));
         Assert.Equal(123, e.Metrics["ok"]);
@@ -137,9 +154,9 @@ public sealed class HistoryImportTests : IDisposable
         var store = new HistoryStore(FilePath);
         string json = """
             {"Version":1,"Events":[
-              {"Id":"abc","TimestampUtc":"2026-12-13T10:00:00+00:00","Category":"jogo",
+              {"Id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","TimestampUtc":"2026-12-13T10:00:00+00:00","Category":"jogo",
                "Title":"Antigo","Summary":"","Severity":"info","Metrics":{}},
-              {"Id":"ABC","TimestampUtc":"2026-12-13T11:00:00+00:00","Category":"jogo",
+              {"Id":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","TimestampUtc":"2026-12-13T11:00:00+00:00","Category":"jogo",
                "Title":"Novo","Summary":"","Severity":"info","Metrics":{}}
             ]}
             """;
