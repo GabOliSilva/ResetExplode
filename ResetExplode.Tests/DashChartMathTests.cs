@@ -123,7 +123,7 @@ public sealed class DashChartMathTests
         Assert.Equal("CPU · TEMPERATURA", header.Label);
         Assert.Equal("65.5 °C", header.CpuValue);
         Assert.Equal("—", header.GpuValue);
-        Assert.Equal("+5.5 °C em 5 min", header.Delta);
+        Assert.Equal("+5.5 °C em 1 s", header.Delta); // tempo real entre amostras, não a faixa
     }
 
     [Fact]
