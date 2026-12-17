@@ -201,13 +201,13 @@ internal static class NotebookProfile
         var useful = candidates.Select(Clean).OfType<string>().ToList();
         if (useful.Count == 0) return null;
         static bool IsShortCode(string s) =>
-            !s.Contains(' ') && s.Length <= 8 &&
+            !s.Contains(' ', StringComparison.Ordinal) && s.Length <= 8 &&
             s.Any(char.IsDigit) && s.Any(char.IsLetter);
         string first = useful[0];
         if (IsShortCode(first))
         {
             string? friendly = useful.Skip(1).FirstOrDefault(
-                s => s.Contains(' ') && s.Length > first.Length &&
+                s => s.Contains(' ', StringComparison.Ordinal) && s.Length > first.Length &&
                      s.Any(char.IsLetter));
             if (friendly != null) return friendly;
         }
