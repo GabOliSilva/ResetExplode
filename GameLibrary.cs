@@ -429,10 +429,7 @@ public static class SteamInfo
                     return "A Steam abriu durante a gravação. Feche-a e tente de novo; nada foi alterado.";
                 File.Move(temp, f, overwrite: true);
             }
-            finally
-            {
-                if (File.Exists(temp)) File.Delete(temp);
-            }
+            finally { AtomicFile.TryDeleteTemp(temp, "jogos"); }
             return null;
         }
         catch (Exception ex) { return "Não consegui gravar: " + UserErrorText.From(ex); }
