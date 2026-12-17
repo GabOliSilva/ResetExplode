@@ -233,7 +233,9 @@ internal static class GuidedDiagnosis
                     ? $"{PluralText.Count(clock.UnexplainedJumps, "salto", "saltos")} de relógio sem explicação " +
                       $"de despertar/boot nos últimos {windowDays} dias" +
                       (clock.LargestUnexplainedJump is { } jump
-                          ? $", maior de {jump.TotalMinutes:0} min" : "") + ". "
+                          ? $", maior de {Math.Abs(jump.TotalMinutes):0} min" +
+                            (jump < TimeSpan.Zero ? " para trás" : " para frente")
+                          : "") + ". "
                     : "") +
                 (futureDated > 0
                     ? $"{PluralText.Count(futureDated, "registro datado", "registros datados")} no futuro — o relógio " +
