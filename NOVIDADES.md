@@ -1,7 +1,26 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.86** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.87** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Identificação e nomes fiéis ao que a tela mostra**
+- Página Sistema: a resolução não inventa mais taxa de
+  atualização — quando o Windows só diz "padrão" (1 Hz), a
+  tela mostra só a resolução, sem "1 Hz" como medição.
+- Discos: horas ligado, erros e ciclos com teto de
+  plausibilidade — código de "não suportado" do driver não
+  vira mais bilhões de horas/erros no cartão de saúde; e o
+  título do disco na página Sistema nunca nasce vazio.
+- Drivers: adaptador de vídeo virtual/remoto (Parsec,
+  spacedesk) não aparece mais como placa fantasma na lista.
+- Placa de vídeo: o que vem do banco de especificações de
+  fábrica (chip, processo, fillrates) agora diz
+  "(referência)"; o que é medido da sua placa segue sem selo.
+- Acessibilidade: listas do Maker anunciadas como seriais
+  (não "da placa-mãe"), chips do Bench e do teste de
+  estresse com o significado certo, opção "Desligado" em
+  português e limite de energia do OC sem valor fictício
+  antes da leitura da placa.
 
 **Identificação honesta em disco, CPU, GPU e USB**
 - Cartão de saúde do disco: sem a resposta da API de
