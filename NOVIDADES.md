@@ -1,9 +1,22 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.71** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.72** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
 
 **Correções de leitura e comportamento**
+- Alerta de ventoinha sem leitura de carga/temperatura não inventa
+  mais "0% a 0 °C" (nem no histórico). Contagens que batem no teto
+  de leitura aparecem como piso ("100+ erros"), e erro de leitura
+  não vira "0 / 0". Importar preferências avisa perfis que ficaram
+  de fora pelo limite de 1.000. PARAR no Maker/drivers não apaga o
+  veredito já concluído e o cancelamento é anunciado; diário de
+  restauração do jogo preserva pendência antiga; backup de
+  inicialização sumido não é mais "restaurado" em silêncio.
+- Revarredura USB preserva seleção e foco do teclado; PARAR a
+  instalação de apps não afirma "não instalado" sem prova; os três
+  diagnósticos da aba OC não disputam mais o mesmo resumo; variação
+  do painel usa o tempo real coletado e a referência do bench não
+  inventa núcleos com SMT.
 - Instalador de driver que falha ou é cancelado não deixa mais
   arquivo grande acumulando na pasta temporária. Ao jogar, o perfil
   acompanha o processo certo do jogo (não o launcher/anti-cheat) e
