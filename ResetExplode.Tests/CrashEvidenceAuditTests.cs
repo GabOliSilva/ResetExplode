@@ -25,9 +25,12 @@ public sealed class CrashEvidenceAuditTests
             CrashEvidenceAudit.Classify(Snap(autoReboot: true)));
         Assert.Equal(CrashEvidenceVerdict.Ready,
             CrashEvidenceAudit.Classify(Snap()));
-        // Paginação desconhecida não vira risco nem bloqueia o pronto.
-        Assert.Equal(CrashEvidenceVerdict.Ready,
+        // Paginação desconhecida não vira risco, mas também não é
+        // prontidão pura: ressalva explícita.
+        Assert.Equal(CrashEvidenceVerdict.ReadyWithCaveat,
             CrashEvidenceAudit.Classify(Snap(pageFile: null)));
+        Assert.Contains("não está garantida",
+            CrashEvidenceAudit.DescribeText(Snap(pageFile: null)));
         foreach (long type in new long[] { 1, 2, 3, 7 })
             Assert.Equal(CrashEvidenceVerdict.Ready,
                 CrashEvidenceAudit.Classify(Snap(dumpType: type)));
