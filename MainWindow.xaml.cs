@@ -1818,11 +1818,20 @@ public partial class MainWindow : Window
     {
         List<MeterItem> For(string test) =>
             BenchHistoryPresentation.ForTest(_settings.BenchRecords, test, CultureInfo.CurrentCulture);
-        GbHistory.ItemsSource = For("gpu");
-        RtHistory.ItemsSource = RtHistoryItems();
-        SimHistory.ItemsSource = For("sim");
-        MemHistory.ItemsSource = For("mem");
-        DiskHistory.ItemsSource = For("disk");
+        var gb = For("gpu"); var rt = RtHistoryItems(); var sim = For("sim");
+        var mem = For("mem"); var disk = For("disk");
+        GbHistory.ItemsSource = gb;
+        RtHistory.ItemsSource = rt;
+        SimHistory.ItemsSource = sim;
+        MemHistory.ItemsSource = mem;
+        DiskHistory.ItemsSource = disk;
+        // Sem nenhum teste rodado, cada cartao explica o vazio em vez
+        // de abrir em branco — o historico de CPU ja fazia assim.
+        GbHistoryEmpty.Visibility = gb.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        RtHistoryEmpty.Visibility = rt.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        SimHistoryEmpty.Visibility = sim.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        MemHistoryEmpty.Visibility = mem.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        DiskHistoryEmpty.Visibility = disk.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     /// <summary>Anuncia marcos de progresso (25/50/75) sem repetir nem inundar o leitor de tela.</summary>
