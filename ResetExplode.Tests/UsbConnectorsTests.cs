@@ -266,4 +266,16 @@ public sealed class UsbTruncationTests
         Assert.False(UsbConnectors.AddCapped(list, 64, 64));
         Assert.Equal(64, list.Count);
     }
+
+    [Theory]
+    [InlineData("Intel(R) USB 3.20 eXtensible Host Controller - 1.20 (Microsoft)",
+        "Intel USB 3.20 controladora USB")]
+    [InlineData("AMD USB 3.10 eXtensible Host Controller - 1.10 (Microsoft)",
+        "AMD USB 3.10 controladora USB")]
+    [InlineData("ASMedia USB 3.1 eXtensible Host Controller - 1.10 (Microsoft)",
+        "ASMedia USB 3.1 controladora USB")]
+    [InlineData(null, null)]
+    [InlineData("To be filled by O.E.M.", null)]
+    public void ControllerDisplayName_NomeLimpoTraduzido(string? raw, string? expected) =>
+        Assert.Equal(expected, UsbConnectors.ControllerDisplayName(raw));
 }
