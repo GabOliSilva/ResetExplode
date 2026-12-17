@@ -44,6 +44,21 @@ public sealed class NotebookProfileTests
             NotebookProfile.PickModel("To be filled by O.E.M.", "Aspire 5 A515-57"));
 
     [Fact]
+    public void PickModel_CodigoCurtoPerdeParaNomeAmigavelDaFamilia()
+    {
+        // Validação real: Lenovo Model="82MG", família/versão com o
+        // nome comercial — o cartão mostrava só o código MT.
+        Assert.Equal("IdeaPad Gaming 3 15IHU6",
+            NotebookProfile.PickModel("82MG", "82MG",
+                "IdeaPad Gaming 3 15IHU6", "IdeaPad Gaming 3 15IHU6"));
+        // Modelo real com espaço nunca é trocado por família genérica.
+        Assert.Equal("Nitro AN515-57",
+            NotebookProfile.PickModel("Nitro AN515-57", "Nitro"));
+        // Sem nome amigável, o código continua valendo (não some).
+        Assert.Equal("82MG", NotebookProfile.PickModel("82MG", null));
+    }
+
+    [Fact]
     public void DisplayName_NaoRepeteFabricante()
     {
         Assert.Equal("Acer Nitro AN515-57",
@@ -224,6 +239,7 @@ public sealed class NotebookProfileTests
     [InlineData("Microsoft Remote Display Adapter", true)]
     [InlineData("Citrix Indirect Display Adapter", true)]
     [InlineData("Microsoft Basic Display Adapter", true)]
+    [InlineData("MS Idd Device", true)]
     [InlineData("NVIDIA GeForce RTX 4050 Laptop GPU", false)]
     [InlineData("Intel(R) Iris(R) Xe Graphics", false)]
     public void IsVirtualAdapter_AdapterRemotoNaoEPlacaDoNotebook(
