@@ -188,13 +188,30 @@ internal static class NotebookProfile
         return clean.Length >= 2 ? clean : null;
     }
 
-    /// <summary>Primeiro candidato útil (modelo, nome do produto, família).</summary>
+    /// <summary>
+    /// Modelo mais informativo entre os candidatos (modelo, nome do
+    /// produto, família, versão do produto). Validação real Lenovo:
+    /// Model era o código MT curto ("82MG") e família/versão traziam
+    /// "IdeaPad Gaming 3 15IHU6" — o cartão mostrava o código. Código
+    /// curto sem espaço (letra+dígito, até 8 chars) perde para nome
+    /// amigável com espaço; modelo real com espaço nunca é trocado.
+    /// </summary>
     internal static string? PickModel(params string?[] candidates)
     {
-        foreach (string? candidate in candidates)
-            if (Clean(candidate) is { } clean)
-                return clean;
-        return null;
+        var useful = candidates.Select(Clean).OfType<string>().ToList();
+        if (useful.Count == 0) return null;
+        static bool IsShortCode(string s) =>
+            !s.Contains(' ') && s.Length <= 8 &&
+            s.Any(char.IsDigit) && s.Any(char.IsLetter);
+        string first = useful[0];
+        if (IsShortCode(first))
+        {
+            string? friendly = useful.Skip(1).FirstOrDefault(
+                s => s.Contains(' ') && s.Length > first.Length &&
+                     s.Any(char.IsLetter));
+            if (friendly != null) return friendly;
+        }
+        return first;
     }
 
     // ChassisTypes do SMBIOS (Win32_SystemEnclosure): portáteis.
@@ -274,7 +291,8 @@ internal static class NotebookProfile
         string n = name.ToUpperInvariant();
         return Has(n, "VIRTUAL") || Has(n, "REMOTE DISPLAY") ||
                Has(n, "BASIC DISPLAY") || Has(n, "BASIC RENDER") ||
-               Has(n, "INDIRECT DISPLAY") || Has(n, "PARSEC") ||
+               Has(n, "INDIRECT DISPLAY") || Has(n, "IDD DEVICE") ||
+               n == "MS IDD DEVICE" || Has(n, "PARSEC") ||
                Has(n, "CITRIX") || Has(n, "VMWARE") ||
                Has(n, "VIRTUALBOX") || Has(n, "HYPER-V") ||
                Has(n, "SPACEDESK") || Has(n, "DUET DISPLAY") ||
