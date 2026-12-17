@@ -102,12 +102,12 @@ internal static class BottleneckPresentation
     internal static string SessionStatus(
         TimeSpan elapsed, TimeSpan duration, int count, string? processName,
         CultureInfo culture) =>
-        $"Coletando… {FiniteText.MinutesSeconds(elapsed)} de {FiniteText.MinutesSeconds(duration)} · {count} amostras · " +
+        $"Coletando… {FiniteText.MinutesSeconds(elapsed)} de {FiniteText.MinutesSeconds(duration)} · {PluralText.Count(count, "amostra", "amostras")} · " +
         (processName != null ? $"jogo detectado: {processName}" : "abra o jogo agora");
 
     /// <summary>Status de conclusão da sessão.</summary>
     internal static string SessionDoneText(DateTime when, int count, CultureInfo culture) =>
-        $"Análise concluída às {when.ToString("HH:mm", culture)} ({count} amostras).";
+        $"Análise concluída às {when.ToString("HH:mm", culture)} ({PluralText.Count(count, "amostra", "amostras")}).";
 
     /// <summary>Título do resultado da sessão.</summary>
     internal static string ResultTitle(Limiter main) =>
