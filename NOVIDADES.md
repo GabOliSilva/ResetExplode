@@ -1,7 +1,18 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.78** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.79** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Interface do disco, memória soldada e cancelamento honestos**
+- Página Sistema não chama mais disco NVMe de "SCSI": a interface
+  vem do barramento real que o Windows reporta (NVMe, SATA, USB),
+  com o nome do aparelho como apoio quando a leitura completa
+  não está disponível.
+- Memória soldada de notebook ganha nome: LPDDR, LPDDR2, LPDDR3
+  e LPDDR4 (e HBM/HBM2) deixam de aparecer como "Desconhecido".
+- Cancelar uma operação externa não perde mais a prova de que o
+  processo encerrou: quem cancela recebe a confirmação junto do
+  cancelamento, e o texto só afirma "encerrado" com essa prova.
 
 **Identificação de hardware com nome amigável**
 - Fabricante da CPU sem a string crua do processador (Intel/AMD em
@@ -560,4 +571,5 @@
 - O overlay agora fica por cima de jogos em janela sem borda que também se marcam como "sempre no topo"
   (ex.: GTA V e Cyberpunk 2077), inclusive depois de Alt+Tab.
 - Aparece no monitor onde o jogo está, não só no monitor principal.
+
 
