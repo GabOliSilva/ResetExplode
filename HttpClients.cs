@@ -17,6 +17,16 @@ internal static class HttpClients
     internal const int ApiMaxBytes = 1_000_000;
     internal const int HtmlMaxBytes = 4_000_000;
     internal const int LocalMaxBytes = 64_000;
+    internal const string TimeoutText =
+        "O download demorou demais e foi interrompido pelo prazo. " +
+        "Confira a conexão e tente de novo.";
+
+    /// <summary>Prazo interno estourado nao e cancelamento da pessoa:
+    /// sem esta traducao, a tela dizia "cancelado" sem ninguem cancelar.</summary>
+    internal static Exception TranslateCancellation(
+        Exception ex, CancellationToken ct) =>
+        ex is OperationCanceledException && !ct.IsCancellationRequested
+            ? new TimeoutException(TimeoutText, ex) : ex;
 
     internal static HttpClient Create(
         TimeSpan timeout,
@@ -54,6 +64,14 @@ internal static class HttpClients
             ? CancellationTokenSource.CreateLinkedTokenSource(ct) : null;
         deadline?.CancelAfter(timeout!.Value);
         CancellationToken token = deadline?.Token ?? ct;
+        try { return await ReadStringCoreAsync(content, maxBytes, token); }
+        catch (OperationCanceledException ex)
+        { throw TranslateCancellation(ex, ct); }
+    }
+
+    private static async Task<string> ReadStringCoreAsync(
+        HttpContent content, int maxBytes, CancellationToken token)
+    {
         await using Stream stream = await content.ReadAsStreamAsync(token);
         using var buffer = new MemoryStream(Math.Min(maxBytes, 64 * 1024));
         var chunk = new byte[81920];
@@ -82,10 +100,15 @@ internal static class HttpClients
             ? CancellationTokenSource.CreateLinkedTokenSource(ct) : null;
         deadline?.CancelAfter(client.Timeout);
         CancellationToken token = deadline?.Token ?? ct;
-        using HttpResponseMessage resp = await client.GetAsync(
-            url, HttpCompletionOption.ResponseHeadersRead, token);
-        resp.EnsureSuccessStatusCode();
-        return await ReadStringCappedAsync(resp.Content, maxBytes, ct: token);
+        try
+        {
+            using HttpResponseMessage resp = await client.GetAsync(
+                url, HttpCompletionOption.ResponseHeadersRead, token);
+            resp.EnsureSuccessStatusCode();
+            return await ReadStringCappedAsync(resp.Content, maxBytes, ct: token);
+        }
+        catch (OperationCanceledException ex)
+        { throw TranslateCancellation(ex, ct); }
     }
 
     private static HttpClient WithHeaders(
