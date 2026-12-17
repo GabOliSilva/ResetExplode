@@ -314,7 +314,12 @@ public partial class MainWindow
     private async Task UpdateDashHealthContidoAsync()
     {
         try { await UpdateDashHealthAsync(); }
-        catch (Exception ex) { AppLog.Warn("interface", "Falha ao atualizar a saúde do painel.", ex); }
+        catch (Exception ex)
+        {
+            AppLog.Warn("interface", "Falha ao atualizar a saúde do painel.", ex);
+            // Falha não pode deixar o cartão mudo: a tela explica.
+            if (!_closed) DashHealthStatus.Text = "Não foi possível verificar a saúde agora.";
+        }
     }
 
     private async Task UpdateDashHealthAsync()
@@ -352,5 +357,6 @@ public partial class MainWindow
         _health = DashSummaryPresentation.BuildHealth(
             sensorProblem, sensorExplanation, errs, gm?.IsOn, dvr?.IsOn, stuckCom);
         DashHealth.ItemsSource = _health;
+        DashHealthStatus.Text = "";
     }
 }
