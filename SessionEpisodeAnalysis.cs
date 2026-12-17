@@ -150,7 +150,9 @@ internal static class SessionEpisodeAnalysis
                       "o sistema, sem afirmar que causou o episódio.");
         if (clockJumps > 0)
             hints.Add($"O relógio saltou {PluralText.Count(clockJumps, "vez", "vezes")} durante a sessão " +
-                      $"(maior salto de {largestClockJump / 60:0.#} min; suspensão, " +
+                      $"(maior salto de {Math.Abs(largestClockJump) / 60:0.#} min" +
+                      (largestClockJump < 0 ? " para trás" : " para frente") +
+                      "; suspensão, " +
                       "correção de hora ou arquivo fora de ordem) — a assinatura " +
                       "antes/depois do salto não é comparável.");
         if (gaps > 0)
@@ -175,7 +177,9 @@ internal static class SessionEpisodeAnalysis
             parts.Add($"GPU até {gpuTemp:0} °C nos últimos 5 min");
         if (analysis.CpuTemperatureMaxLastFiveMinutes is { } cpuTemp)
             parts.Add($"CPU até {cpuTemp:0} °C nos últimos 5 min");
-        if (analysis.LargestGpuPowerJumpInTenSeconds is { } jump)
+        // Só subida é "salto" de potência; sessão em que a potência
+        // só caiu não publica salto negativo como se fosse pico.
+        if (analysis.LargestGpuPowerJumpInTenSeconds is { } jump && jump > 0)
             parts.Add($"maior salto de potência da GPU em 10 s: {jump:0} W");
         string numbers = parts.Count > 0 ? string.Join(", ", parts) + ". " : "";
         return "Assinatura do episódio: " + numbers + string.Join(" ", analysis.Hints);
