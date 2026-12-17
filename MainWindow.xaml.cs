@@ -152,10 +152,11 @@ public partial class MainWindow : Window
                     int removed = DriverManager.CleanupStaleDownloadFolders(
                         System.IO.Path.GetTempPath(), DateTime.UtcNow);
                     // Bench de disco cria a pasta na raiz da unidade
-                    // testada, fora do Temp: varre também as raízes fixas.
+                    // testada, fora do Temp: varre também as raízes
+                    // fixas e removíveis prontas (bench aceita as duas).
                     foreach (DriveInfo drive in DriveInfo.GetDrives())
                     {
-                        if (drive.DriveType != DriveType.Fixed || !drive.IsReady)
+                        if (!DriverManager.SweepEligible(drive.DriveType, drive.IsReady))
                             continue;
                         removed += DriverManager.CleanupStaleDownloadFolders(
                             drive.RootDirectory.FullName, DateTime.UtcNow);

@@ -686,6 +686,13 @@ public static class DriverManager
     /// que <see cref="StaleDownloadAge"/> pela última escrita. Pasta
     /// alheia, arquivo com nome próprio, pasta recente e link nunca
     /// são tocados. Devolve quantas saíram.</summary>
+    /// <summary>Unidade elegível para varredura de temporários
+    /// próprios: fixa ou removível pronta (bench aceita removível;
+    /// crash nele deixava a pasta para sempre se a varredura pulasse).
+    /// Rede/CD/sem prontidão ficam fora.</summary>
+    internal static bool SweepEligible(DriveType type, bool ready) =>
+        ready && type is DriveType.Fixed or DriveType.Removable;
+
     internal static int CleanupStaleDownloadFolders(
         string tempRoot, DateTime utcNow, TimeSpan? maxAge = null)
     {
