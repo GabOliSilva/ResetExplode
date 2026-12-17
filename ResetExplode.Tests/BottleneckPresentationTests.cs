@@ -12,11 +12,16 @@ public sealed class BottleneckPresentationTests
     [InlineData(2.5, 1.0)]
     [InlineData(0.1, 0.0)]
     [InlineData(10.0, 1.0)]
-    [InlineData(0.0, 0.5)]
-    [InlineData(-1.0, 0.5)]
-    [InlineData(double.NaN, 0.5)]
     public void BalanceFraction_EscalaLogaritmica(double ratio, double expected) =>
-        Assert.Equal(expected, BottleneckPresentation.BalanceFraction(ratio), precision: 9);
+        Assert.Equal(expected, BottleneckPresentation.BalanceFraction(ratio)!.Value, precision: 9);
+
+    [Theory]
+    [InlineData(0.0)]
+    [InlineData(-1.0)]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    public void BalanceFraction_SemIndice_NuloNaoCentro(double ratio) =>
+        Assert.Null(BottleneckPresentation.BalanceFraction(ratio));
 
     [Fact]
     public void Meter_LeituraAusenteEClamp()
