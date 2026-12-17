@@ -82,7 +82,7 @@ internal static class DriverPresentation
         if (list.Count == 0) return "Nenhum driver novo no Windows Update.";
         return string.Join("\n", list.Select(w =>
             "• " + w.Title + (w.SizeBytes > 0
-                ? $" ({(w.SizeBytes / 1048576.0).ToString("F0", culture)} MB)"
+                ? $" ({ByteSize.Binary(w.SizeBytes, culture)})"
                 : "")));
     }
 
