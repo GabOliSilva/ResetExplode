@@ -36,9 +36,17 @@ public sealed class GpuInfoCollectorTests
     [InlineData(0x10UL, "Sync Boost")]
     [InlineData(0x100UL, "Ajuste de clock de display")]
     [InlineData(0x101UL, "Ajuste de clock de display")]
-    [InlineData(0x200UL, "Outro limitador (0x200)")]
+    [InlineData(0x200UL, "Outro limitador")]
+    [InlineData(0x204UL, "Energia + Outro limitador")]
     public void PerfCap_Bitmask(ulong reasons, string expected) =>
         Assert.Equal(expected, GpuInfo.PerfCap(reasons));
+
+    [Theory]
+    [InlineData("10DE", "2204", "1458", "3FFC", "10DE 2204 · 1458 3FFC")]
+    [InlineData("", "", "", "", "—")]
+    [InlineData("1002", "", "", "", "1002")]
+    public void PciIdText_FormatoBrutoRotulado(string ven, string dev, string subVen, string subDev, string expected) =>
+        Assert.Equal(expected, GpuInfo.PciIdText(ven, dev, subVen, subDev));
 
     [Theory]
     [InlineData(4u, "PCIe 4.0")]
