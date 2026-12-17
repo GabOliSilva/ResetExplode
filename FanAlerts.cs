@@ -1,7 +1,7 @@
 namespace ResetExplode;
 
 /// <summary>Alerta de ventoinha da GPU parada sob carga.</summary>
-internal sealed record FanAlert(double GpuLoad, double GpuTemperature, double? CommandPercent);
+internal sealed record FanAlert(double? GpuLoad, double? GpuTemperature, double? CommandPercent);
 
 /// <summary>
 /// Ventoinha da GPU a 0 rpm quando deveria girar: comando de pelo menos
@@ -46,9 +46,11 @@ internal sealed class FanAlertTracker
         if (_lastAlert is { } last && now - last < Cooldown) return null;
         _alerted = true;
         _lastAlert = now;
+        // Sem leitura (ou fora da faixa) fica null: inventar 0% a 0 °C
+        // no alerta e no histórico gravava medição que não houve.
         return new FanAlert(
-            gpuLoad is double l && double.IsFinite(l) ? l : 0,
-            gpuTemperature is double t && double.IsFinite(t) ? t : 0,
+            gpuLoad is double l && double.IsFinite(l) && l is >= 0 and <= 100 ? l : null,
+            gpuTemperature is double t && double.IsFinite(t) && t is >= 0 and <= 130 ? t : null,
             commanded ? commandPercent : null);
     }
 
@@ -58,14 +60,22 @@ internal sealed class FanAlertTracker
         _alerted = false;
     }
 
-    internal static string Describe(FanAlert alert) =>
-        "A ventoinha da GPU está a 0 rpm sob carga " +
-        $"(GPU {alert.GpuLoad:0}% a {alert.GpuTemperature:0} °C" +
-        (alert.CommandPercent is { } cmd ? $", comando de {cmd:0}%" : "") +
-        $") há pelo menos {SustainedFor.TotalSeconds:0} s. " +
+    internal static string Describe(FanAlert alert)
+    {
+        var parts = new List<string>();
+        if (alert.GpuLoad is { } load) parts.Add($"GPU {load:0}%");
+        if (alert.GpuTemperature is { } temp) parts.Add($"{temp:0} °C");
+        if (alert.CommandPercent is { } cmd) parts.Add($"comando de {cmd:0}%");
+        string detail = parts.Count > 0
+            ? " (" + string.Join(" a ", parts.Take(2)) +
+              (parts.Count > 2 ? ", " + parts[2] : "") + ")"
+            : "";
+        return "A ventoinha da GPU está a 0 rpm sob carga" + detail +
+        $" há pelo menos {SustainedFor.TotalSeconds:0} s. " +
         "Verifique se a ventoinha gira, poeira e o conector de alimentação " +
         "da placa; se houver cheiro de queimado ou cliques repetidos da " +
         "fonte, desligue e não insista em religar sob carga.";
+    }
 }
 
 /// <summary>Alerta de ventoinha da placa-mãe parada (1 = primeira, 2 = segunda).</summary>

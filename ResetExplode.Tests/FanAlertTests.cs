@@ -15,7 +15,7 @@ public sealed class FanAlertTests
         Assert.Null(tracker.Evaluate(0, null, 95, 78, T0.AddSeconds(29)));
         FanAlert alert = Assert.IsType<FanAlert>(
             tracker.Evaluate(0, null, 95, 78, T0.AddSeconds(30)));
-        Assert.Equal(95, alert.GpuLoad);
+        Assert.Equal<double?>(95, alert.GpuLoad);
         Assert.Null(tracker.Evaluate(0, null, 95, 80, T0.AddMinutes(5)));
         // Voltou a girar: rearma, mas o cooldown segura o próximo aviso.
         Assert.Null(tracker.Evaluate(1200, 50, 95, 78, T0.AddMinutes(6)));
@@ -33,6 +33,21 @@ public sealed class FanAlertTests
             tracker.Evaluate(0, 45, 10, 50, T0.AddSeconds(31)));
         Assert.Equal(45, alert.CommandPercent);
         Assert.Contains("comando de 45%", FanAlertTracker.Describe(alert));
+    }
+
+    [Fact]
+    public void ComandoSemLeituraDeCarga_NaoInventaZero()
+    {
+        var tracker = new FanAlertTracker();
+        Assert.Null(tracker.Evaluate(0, 45, null, null, T0));
+        FanAlert alert = Assert.IsType<FanAlert>(
+            tracker.Evaluate(0, 45, 150, double.NaN, T0.AddSeconds(31)));
+        Assert.Null(alert.GpuLoad);
+        Assert.Null(alert.GpuTemperature);
+        string text = FanAlertTracker.Describe(alert);
+        Assert.Contains("comando de 45%", text);
+        Assert.DoesNotContain("0%", text);
+        Assert.DoesNotContain("0 °C", text);
     }
 
     [Theory]
