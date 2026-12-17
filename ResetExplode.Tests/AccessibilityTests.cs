@@ -796,7 +796,7 @@ public sealed class BuscaFpsCanceladaTests
     public void ErroDaBuscaVelha_NaoSobrescreveANova()
     {
         string fonte = File.ReadAllText(Path.Combine(
-            GuardasContencaoTests.RaizPublica(), "MainWindow.xaml.cs"));
+            GuardasContencaoTests.RaizPublica(), "MainWindow.xaml.cs")).Replace("\r\n", "\n");
         Assert.Contains(
             "if (ct.IsCancellationRequested) return;\n                row.Set(row.Fps",
             fonte);
