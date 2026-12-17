@@ -81,10 +81,16 @@ internal static class SessionEpisodeAnalysis
         bool suddenLoad = gpuLoadP95 is >= 90 && jump is >= 40;
         if (ordered.Count < 30)
             hints.Add("Sessão curta demais para assinatura confiável do episódio.");
-        else if (suddenLoad && !hot && !rising)
+        else if (suddenLoad && !hot && !rising
+                 && gpuTempMax != null && cpuTempMax != null)
             hints.Add("Indício: fim logo após salto de carga/potência da GPU, " +
                       "sem aquecimento prévio — compatível com entrega de energia " +
                       "(fonte, cabo, conector, placa), sem afirmar causa.");
+        else if (suddenLoad && !hot && !rising)
+            hints.Add("Indício: fim logo após salto de carga/potência da GPU; " +
+                      "temperatura de CPU/GPU sem leitura completa, então não " +
+                      "dá para afirmar ausência de aquecimento nem separar " +
+                      "entrega de energia de limite térmico.");
         else if (hot && rising)
             hints.Add("Indício: aquecimento prolongado e ainda subindo no fim " +
                       "da sessão — compatível com limite térmico, sem afirmar causa.");
