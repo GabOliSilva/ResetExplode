@@ -86,8 +86,10 @@ public sealed class GpuInfoCollectorTests
         Assert.Equal(("", "", "", "", ""), GpuInfoCollector.ParsePnp(null));
         Assert.Equal("NVIDIA", GpuInfoCollector.VendorName("10DE"));
         Assert.Equal("AMD", GpuInfoCollector.VendorName("1002"));
-        Assert.Equal("1234", GpuInfoCollector.VendorName("1234"));
-        Assert.Equal("", GpuInfoCollector.VendorName(null));
+        Assert.Equal("Não identificado", GpuInfoCollector.VendorName("1234"));
+        Assert.Equal("Não identificado", GpuInfoCollector.VendorName("15AD"));
+        Assert.Equal("Não identificado", GpuInfoCollector.VendorName(null));
+        Assert.Equal("Não identificado", GpuInfoCollector.VendorName(""));
     }
 
     [Theory]
