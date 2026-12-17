@@ -116,7 +116,10 @@ public static class DriveMap
         DriveType.Fixed => "Interno",
         DriveType.Network => "Rede",
         DriveType.CDRom => "Óptico",
-        _ => type.ToString()
+        DriveType.Ram => "Disco RAM",
+        // Enum cru em inglês não é nome para a tela (mesma régua do
+        // AdapterType e do CategoryName dos sensores).
+        _ => "Tipo não identificado"
     };
 
     /// <summary>Referência WMI → valor de DeviceID: ...Win32_DiskDrive.DeviceID="\\\\.\\PHYSICALDRIVE0" → \\.\PHYSICALDRIVE0.</summary>
