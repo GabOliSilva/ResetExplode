@@ -152,3 +152,19 @@ public sealed class SessionEpisodeAnalysisTests
         Assert.DoesNotContain(normal.Hints, h => h.Contains("relógio saltou"));
     }
 }
+
+public sealed class SessionEpisodeSemTemperaturaTests
+{
+    [Fact]
+    public void SaltoSemLeituraDeTemperatura_NaoAfirmaSemAquecimento()
+    {
+        var t0 = new DateTimeOffset(2026, 12, 14, 2, 0, 0, TimeSpan.Zero);
+        var samples = new List<SensorSample>();
+        for (int i = 0; i < 300; i++)
+            samples.Add(new SensorSample(t0.AddSeconds(i),
+                null, null, 30, i < 280 ? 10 : 99, 40, i < 280 ? 30 : 150));
+        EpisodeAnalysis analysis = SessionEpisodeAnalysis.Analyze(samples);
+        Assert.Contains(analysis.Hints, h => h.Contains("sem leitura completa"));
+        Assert.DoesNotContain(analysis.Hints, h => h.Contains("sem aquecimento prévio"));
+    }
+}
