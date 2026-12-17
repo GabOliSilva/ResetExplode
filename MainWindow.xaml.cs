@@ -970,6 +970,7 @@ public partial class MainWindow : Window
             catch (OperationCanceledException) { return; }
             catch (Exception ex)
             {
+                if (ct.IsCancellationRequested) return;
                 row.Set(row.Fps, 0, "ESTIMATIVA", $"API: {UserErrorText.Sanitize(UserErrorText.From(ex))}");
                 if (GamePresentation.IsFatalApiError(ex.Message))
                 {

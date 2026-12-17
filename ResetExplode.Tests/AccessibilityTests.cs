@@ -789,3 +789,16 @@ public sealed class AccessibilityTests
             File.ReadAllText(Path.Combine(raiz, "MainWindow.Maker.cs")));
     }
 }
+
+public sealed class BuscaFpsCanceladaTests
+{
+    [Fact]
+    public void ErroDaBuscaVelha_NaoSobrescreveANova()
+    {
+        string fonte = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.xaml.cs")).Replace("\r\n", "\n");
+        Assert.Contains(
+            "if (ct.IsCancellationRequested) return;\n                row.Set(row.Fps",
+            fonte);
+    }
+}
