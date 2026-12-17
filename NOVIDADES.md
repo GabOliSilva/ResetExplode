@@ -1,7 +1,31 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.82** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.83** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Identificação sem placeholder e estados de leitura honestos**
+- Página Sistema: modelo, nome/versão do produto, família, SKU e
+  serial da placa-mãe usam a mesma régua do Meu notebook —
+  "Unknown", "Not Applicable", "System Serial Number" e versão
+  pura não aparecem mais como identidade da máquina.
+- Placa de vídeo: fabricante fora da tabela (VMware, QEMU etc.)
+  vira "Não identificado", sem hexadecimal como nome; CPU/GPU
+  sem nome ganham cabeçalho honesto em vez de título vazio.
+- Limpeza USB: dispositivo sem nome não mostra mais o
+  identificador interno (que carrega o serial do aparelho) e a
+  classe aparece traduzida ("Portas seriais", "Dispositivo USB").
+- Saúde do disco: serial e firmware de preenchimento somem do
+  cartão; cartão de unidade sem o sufixo do Windows
+  ("ATA Device") no modelo do disco.
+- Rede: tipo do adaptador sem nome cru em inglês — PPP vira
+  "Discada/VPN (PPP)", dados móveis e túnel ganham nome, e o
+  restante vira "Outro tipo de conexão".
+- Estados de leitura: Maker não afirma "nenhuma placa" durante
+  a varredura; Sistema mostra "Detectando…" e explica a falha
+  no corpo da página; jogos dizem "buscando" enquanto a API não
+  responde (sem declarar dados reais antes da hora); histórico
+  de OC, integração (conectando/procurando) e gargalo
+  ("Aguardando jogo") explicam o estado inicial.
 
 **Menos código técnico na tela e vazios que se explicam**
 - Placa de vídeo: limitador desconhecido do PerfCap não mostra mais
