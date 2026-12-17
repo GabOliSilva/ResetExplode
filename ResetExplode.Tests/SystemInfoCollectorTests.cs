@@ -309,4 +309,14 @@ public sealed class SystemInfoEccTests
     [InlineData(null, null)]
     public void FirmwareText_PlaceholderDeBiosSome(string? v, string? expected) =>
         Assert.Equal(expected, SystemInfoCollector.FirmwareText(v));
+
+    [Theory]
+    [InlineData(1, "1920x1080")]
+    [InlineData(0, "1920x1080")]
+    [InlineData(23, "1920x1080")]
+    [InlineData(1001, "1920x1080")]
+    [InlineData(24, "1920x1080 @ 24 Hz")]
+    [InlineData(60, "1920x1080 @ 60 Hz")]
+    public void ResolutionText_TaxaSentinelaNaoViraMedicao(int hz, string expected) =>
+        Assert.Equal(expected, SystemInfoCollector.ResolutionText(1920, 1080, hz));
 }
