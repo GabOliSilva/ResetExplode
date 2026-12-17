@@ -181,7 +181,7 @@ public static class DriverManager
             return $"Há um driver mais novo: {latest} (instalado: {installed}).";
         bool readable = !string.IsNullOrWhiteSpace(installed) &&
             installed.Any(char.IsDigit) &&
-            CompareVersions(installed, "0") > 0;
+            GpuDriverStatus.CompareVersions(installed, "0") > 0;
         return readable
             ? $"Você já está com o mais recente ({installed})."
             : $"Não consegui ler a versão instalada; a mais recente é {latest}.";
