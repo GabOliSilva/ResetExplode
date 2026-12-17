@@ -231,7 +231,7 @@ public static class DriverManager
                 string name = Str(o, "Name") ?? "";
                 string maker = (Str(o, "AdapterCompatibility") ?? "") + " " + name;
                 string ver = Str(o, "DriverVersion") ?? "";
-                if (name.Length == 0 || NotebookProfile.IsVirtualAdapter(name)) continue;
+                if (name.Length == 0 || name.Contains("Microsoft Basic", StringComparison.OrdinalIgnoreCase)) continue;
                 var g = new GpuDriverStatus { GpuName = name, Vendor = DetectVendor(maker) };
                 g.Installed = g.Vendor == "NVIDIA" ? NvidiaFriendly(ver) : ver;
                 g.OfficialPage = OfficialPageFor(g.Vendor);
@@ -516,6 +516,11 @@ public static class DriverManager
         try
         {
             return await DownloadAndLaunchCoreAsync(g, progress, folder, ct);
+        }
+        catch (OperationCanceledException ex)
+        {
+            CleanupDownloadFolder(folder);
+            throw HttpClients.TranslateCancellation(ex, ct);
         }
         catch
         {
