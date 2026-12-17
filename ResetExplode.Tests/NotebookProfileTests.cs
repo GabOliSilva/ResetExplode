@@ -428,4 +428,67 @@ public sealed class NotebookProfileTests
                 xaml[at..end], StringComparison.Ordinal);
         }
     }
+
+    [Theory]
+    [InlineData(11, true)]   // DisplayPort embutido (eDP)
+    [InlineData(13, true)]   // UDI embutido
+    [InlineData(-2147483648, true)]  // bandeira de tela interna sozinha
+    [InlineData(-2147483637, true)]  // bandeira + DisplayPort embutido
+    [InlineData(-2147483635, true)]  // bandeira + UDI embutido
+    [InlineData(10, false)]  // DisplayPort externo
+    [InlineData(5, false)]   // HDMI
+    [InlineData(6, false)]   // LVDS: conector, nao prova de painel
+    [InlineData(15, false)]  // Miracast
+    [InlineData(-2147483644, false)] // bandeira + HDMI nao e interno
+    [InlineData(0, false)]   // VGA
+    [InlineData(-1, false)]  // outro
+    [InlineData(-2, false)]  // nao inicializado
+    public void IsInternalOutputTechnology_SoEmbutidoOuBandeiraLimpa(
+        long technology, bool expected) =>
+        Assert.Equal(expected,
+            NotebookProfile.IsInternalOutputTechnology(technology));
+
+    [Theory]
+    [InlineData(@"DISPLAY\BOE0905\5&ABC&0&UID256_0", @"DISPLAY\BOE0905\5&ABC&0&UID256")]
+    [InlineData(@"DISPLAY\DELA0E6\1&XYZ&0&UID0", @"DISPLAY\DELA0E6\1&XYZ&0&UID0")]
+    [InlineData(@"display\abc\1_x", @"DISPLAY\ABC\1_X")]
+    [InlineData(null, null)]
+    [InlineData("  ", null)]
+    public void MonitorInstanceKey_SemSufixoNumerico(
+        string? instance, string? expected) =>
+        Assert.Equal(expected, NotebookProfile.MonitorInstanceKey(instance));
+
+    [Fact]
+    public void PickInternalScreen_MonitorExternoMaiorNaoVence()
+    {
+        var readings = new[]
+        {
+            new MonitorReading(false, 3840, 2160, 60),
+            new MonitorReading(true, 1920, 1080, 60),
+        };
+        Assert.Equal("1920x1080 @ 60 Hz",
+            NotebookProfile.PickInternalScreen(readings));
+    }
+
+    [Fact]
+    public void PickInternalScreen_SemPainelInternoEAusencia()
+    {
+        Assert.Null(NotebookProfile.PickInternalScreen(new[]
+            { new MonitorReading(false, 3840, 2160, 60) }));
+        Assert.Null(NotebookProfile.PickInternalScreen(null));
+        Assert.Null(NotebookProfile.PickInternalScreen(new[]
+            { new MonitorReading(true, 99999, 99999, 60) }));
+    }
+
+    [Fact]
+    public void PickInternalScreen_EntreInternosValeOMaior()
+    {
+        var readings = new[]
+        {
+            new MonitorReading(true, 1366, 768, 60),
+            new MonitorReading(true, 2560, 1440, 165),
+        };
+        Assert.Equal("2560x1440 @ 165 Hz",
+            NotebookProfile.PickInternalScreen(readings));
+    }
 }

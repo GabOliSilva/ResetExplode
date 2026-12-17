@@ -85,6 +85,12 @@ public sealed record NotebookEvidence(
         CpuMulti != null || CpuSingle != null || SimFps != null;
 }
 
+/// <summary>Leitura de um monitor ativo: se a conexao e o painel
+/// interno da maquina e o maior modo de video que ele aceita
+/// (a resolucao nativa do EDID).</summary>
+public sealed record MonitorReading(
+    bool IsInternal, int Width, int Height, int RefreshHz);
+
 /// <summary>Veredito em linguagem simples: capacidades, limites e medições.</summary>
 public sealed record NotebookVerdict(
     string Headline,
@@ -330,6 +336,75 @@ internal static class NotebookProfile
         return hz is >= 24 and <= 1000
             ? $"{width}x{height} @ {hz} Hz"
             : $"{width}x{height}";
+    }
+
+    /// <summary>
+    /// Tecnologia de saida de video (DISPLAYCONFIG_VIDEO_OUTPUT_
+    /// TECHNOLOGY, tambem exposta pelo WmiMonitorConnectionParams)
+    /// que identifica o PAINEL INTERNO: DisplayPort embutido (11),
+    /// UDI embutido (13) e a bandeira generica de tela interna
+    /// (0x80000000, que em inteiro com sinal chega como -2147483648),
+    /// sozinha ou combinada com um subtipo embutido. Regra
+    /// conservadora: HDMI/DP externo/Miracast com a bandeira NAO
+    /// contam, e LVDS (6) sozinho tambem nao — a documentacao da
+    /// Microsoft o descreve como tipo de conector, nao como prova
+    /// de painel interno. Sem prova, nao e interno.
+    /// </summary>
+    internal static bool IsInternalOutputTechnology(long technology)
+    {
+        uint raw = unchecked((uint)technology);
+        uint subtype = raw & 0x7FFF_FFFFu;
+        bool embedded = subtype is 11 or 13;
+        if ((raw & 0x8000_0000u) == 0) return embedded;
+        return subtype == 0 || embedded;
+    }
+
+    /// <summary>
+    /// Chave de casamento entre as classes de monitor do root\\wmi
+    /// (WmiMonitorConnectionParams e WmiMonitorListedSupportedSourceModes
+    /// podem divergir no sufixo "_N" final do InstanceName): sem o
+    /// sufixo numerico final, em maiusculas. Nome ausente nao casa
+    /// com nada.
+    /// </summary>
+    internal static string? MonitorInstanceKey(string? instanceName)
+    {
+        if (string.IsNullOrWhiteSpace(instanceName)) return null;
+        string key = instanceName.Trim();
+        int cut = key.LastIndexOf('_');
+        if (cut > 0 && cut < key.Length - 1 &&
+            key[(cut + 1)..].All(char.IsDigit))
+            key = key[..cut];
+        return key.ToUpperInvariant();
+    }
+
+    /// <summary>
+    /// Texto da tela a partir das leituras de monitor: so o painel
+    /// interno conta, e entre paineis internos vale o de maior area
+    /// (o maior modo aceito e a resolucao nativa). Monitor externo
+    /// maior NAO vence: antes, a "Tela" do Meu notebook podia sair
+    /// com a resolucao do monitor externo ligado no HDMI. Sem painel
+    /// interno identificado, ausencia honesta (null) — quem chama
+    /// decide a reserva.
+    /// </summary>
+    internal static string? PickInternalScreen(
+        IEnumerable<MonitorReading>? readings)
+    {
+        string? best = null;
+        long bestPixels = 0;
+        foreach (MonitorReading r in
+                 readings ?? Enumerable.Empty<MonitorReading>())
+        {
+            if (!r.IsInternal) continue;
+            if (ScreenText(r.Width, r.Height, r.RefreshHz) is not { } text)
+                continue;
+            long pixels = (long)r.Width * r.Height;
+            if (pixels > bestPixels)
+            {
+                bestPixels = pixels;
+                best = text;
+            }
+        }
+        return best;
     }
 
     /// <summary>Só medição positiva e finita conta como evidência.</summary>
