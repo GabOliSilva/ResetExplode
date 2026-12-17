@@ -142,7 +142,7 @@ internal static class UsbConnectors
     internal static UsbSection Build(UsbRawReading? raw)
     {
         if (raw == null) return new UsbSection(Array.Empty<string>());
-        var controllers = CleanNames(raw.Controllers);
+        var controllers = CleanNames(raw.Controllers.Select(ControllerDisplayName));
         var hubs = (raw.Hubs ?? Array.Empty<UsbHubReading>()).ToList();
         var devices = (raw.Devices ?? Array.Empty<UsbDeviceReading>()).ToList();
         (bool ucsi, bool typeC, bool thunderbolt) =
@@ -311,6 +311,29 @@ internal static class UsbConnectors
     }
 
     /// <summary>Nomes limpos deduplicados com contagem, ordem estável.</summary>
+    /// <summary>Nome de exibição da controladora: o
+    /// Win32_USBController devolve o nome do driver em inglês,
+    /// com "(R)", jargão e sufixo de versão/fabricante
+    /// ("Intel(R) USB 3.20 eXtensible Host Controller - 1.20
+    /// (Microsoft)"). A linha traduzida de gerações já existe
+    /// acima; aqui a controladora sai limpa: sem marcas
+    /// registradas, sem o sufixo após " - " e com "controladora
+    /// USB" no lugar do jargão. Placeholder segue ausência.</summary>
+    internal static string? ControllerDisplayName(string? raw)
+    {
+        if (NotebookProfile.Clean(raw) is not { } clean) return null;
+        string t = Regex.Replace(clean, @"\((TM|R|C)\)", " ",
+            RegexOptions.IgnoreCase);
+        int dash = t.IndexOf(" - ", StringComparison.Ordinal);
+        if (dash > 0) t = t[..dash];
+        t = Regex.Replace(t, @"eXtensible\s+Host\s+Controller",
+            "controladora USB", RegexOptions.IgnoreCase);
+        t = Regex.Replace(t, @"Host\s+Controller", "controladora",
+            RegexOptions.IgnoreCase);
+        t = Regex.Replace(t, @"\s+", " ").Trim();
+        return NotebookProfile.Clean(t);
+    }
+
     internal static List<(string Name, int Count)> CleanNames(
         IEnumerable<string?>? names)
     {
