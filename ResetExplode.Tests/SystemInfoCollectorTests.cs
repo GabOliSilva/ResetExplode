@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.IO;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -276,5 +277,16 @@ public sealed class SystemInfoEccTests
         Assert.Equal("O Windows não informou",
             SystemInfoCollector.EccText(Array.Empty<(int, int)>()));
     }
-}
 
+    [Fact]
+    public void PaginaSistema_EstadoDeLeituraEFalhaNoCorpo()
+    {
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string xaml = File.ReadAllText(Path.Combine(raiz, "MainWindow.xaml"));
+        Assert.Contains("Detectando o hardware e o software", xaml);
+        Assert.Contains("InfoEmpty", xaml);
+        string cs = File.ReadAllText(Path.Combine(raiz, "MainWindow.xaml.cs"));
+        Assert.Contains("InfoEmpty.Visibility = Visibility.Collapsed", cs);
+        Assert.Contains("Feche e abra o programa de novo", cs);
+    }
+}
