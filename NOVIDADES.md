@@ -3,17 +3,21 @@
 **Versão completa desta publicação: 0.17.74** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
 
-**Correções da validação em notebook real**
-- Meu notebook mostra o nome comercial do modelo (ex.: IdeaPad
-  Gaming 3) em vez do código curto da BIOS, e display virtual
-  (MS Idd Device) não aparece mais como placa de vídeo.
-- Canais de RAM por controladora (Intel Controller0/1 são canais
-  diferentes) e saúde de NVMe interno sem leitura com explicação
-  própria, sem texto de pendrive.
-- USB: aparelho final na classe de hubs vira "nó hub/composite do
-  aparelho"; hub de verdade continua hub. CSV de gargalo sem FPS
-  não afirma limitador (SemJogo/SemSensor) e o resumo de sensores
-  explica temperatura de CPU sem leitura.
+**Anúncios, prazos e afirmações com prova**
+- Leitor de tela: cada desfecho é anunciado uma vez só (antes,
+  histórico/notebook/diagnóstico/sessão anunciavam em dobro, e o
+  status da gravação inundava a cada amostra).
+- Varredura de superfície cancelada ou rápida não afirma mais
+  disco limpo: selo INCOMPLETO e veredito só da parte lida.
+- Comparação com relatório de outro PC: arquivo adulterado não
+  inverte mais o veredito; log também redige IPv6 e MAC sem
+  separador.
+- Download que estoura o prazo diz "demorou demais", não
+  "cancelado". Sentinela só afirma CSV guardado se gravou; bench
+  de disco só afirma arquivo apagado com prova; ajustes do jogo
+  só são "desfeitos" depois de desfazer de verdade.
+- Contagem de erros exatamente no teto não vira "1000+", e
+  textos com contagem 1 usam o singular.
 
 **Backup, temporários e página de jogos**
 - Backup geral de drivers ganha pasta única por execução (antes dois
