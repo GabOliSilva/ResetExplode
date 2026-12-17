@@ -1,7 +1,15 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.84** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.85** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Monitor com nome de verdade**
+- A página Sistema ganha a seção Monitor: nome do monitor
+  ligado (marca e modelo do EDID, via WmiMonitorID), fabricante
+  e ano de fabricação — antes o app não identificava o monitor
+  em nenhuma página, só mostrava a resolução da placa de vídeo.
+- Monitor desligado ou histórico não aparece; o número de série
+  do monitor não é lido nem exibido, como nos demais seriais.
 
 **Identificação amigável e estados que não inventam**
 - Placa-mãe na aba Drivers e no guia de OC com o mesmo nome da
