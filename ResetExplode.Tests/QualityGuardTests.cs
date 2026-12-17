@@ -1323,7 +1323,7 @@ public sealed class QualityGuardTests
         string texto = File.ReadAllText(Path.Combine(
             GuardasContencaoTests.RaizPublica(), "MainWindow.xaml.cs"));
         Assert.Contains("_optLoading = true;", texto);
-        Assert.Contains("finally { _optLoading = false; }", texto);
+        Assert.Contains("finally { _optLoading = false;", texto); // prefixo: o finally tambem limpa o "Lendo os ajustes…"
         int clique = texto.IndexOf("private async void Tweak_Click",
             StringComparison.Ordinal);
         Assert.True(clique >= 0);
