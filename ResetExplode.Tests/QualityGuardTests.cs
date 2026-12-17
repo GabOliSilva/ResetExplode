@@ -1,4 +1,4 @@
-﻿using System.Text.RegularExpressions;
+using System.Text.RegularExpressions;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -422,6 +422,23 @@ public sealed class QualityGuardTests
         Assert.True(Regex.IsMatch(janela,
             @"await Task\.Run\(\(\) =>\s*\{\s*t\.Write\(turnOn, _settings\);"),
             "aplicar ajuste precisa rodar fora da thread da janela");
+    }
+
+    [Fact]
+    public void FocoDeTeclado_BotaoTemSinalAlemDaCorDaBorda()
+    {
+        // O OutlineButton ja nasce com BorderBrush = Fg: um trigger de
+        // foco que so troca a cor da borda nao muda nada na tela e quem
+        // navega por Tab se perde. O template do PrimaryButton precisa
+        // mudar tambem a espessura no foco de teclado.
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string tema = File.ReadAllText(Path.Combine(raiz, "Theme.xaml"));
+        int inicio = tema.IndexOf("x:Key=\"PrimaryButton\"", StringComparison.Ordinal);
+        int fim = tema.IndexOf("x:Key=\"OutlineButton\"", StringComparison.Ordinal);
+        Assert.True(inicio >= 0 && fim > inicio);
+        string estilo = tema[inicio..fim];
+        Assert.Contains("IsKeyboardFocused", estilo);
+        Assert.Contains("Property=\"BorderThickness\" Value=\"2\"", estilo);
     }
 
     [Fact]

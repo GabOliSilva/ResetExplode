@@ -1,4 +1,4 @@
-﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!-- ===== Paleta monocromática ===== -->
@@ -165,8 +165,12 @@
                             <Setter TargetName="b" Property="Opacity" Value="0.7"/>
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
-                            <!-- Foco sem deslocar o conteúdo: só a cor da borda muda. -->
+                            <!-- Foco visivel tambem no OutlineButton, que ja
+                                 nasce com a borda na cor Fg: so trocar a cor
+                                 nao mudava nada na tela. A espessura 2 e o
+                                 sinal, como no Chip. -->
                             <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Fg}"/>
+                            <Setter TargetName="b" Property="BorderThickness" Value="2"/>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="b" Property="Opacity" Value="0.3"/>
