@@ -196,6 +196,25 @@ public sealed class QualityGuardTests
     }
 
     [Fact]
+    public void AberturaTardia_NaoRessuscitaAposFechar()
+    {
+        // Coleta de abertura sem cancelamento terminando depois do
+        // Closed escrevia na janela morta e religava a coleta de
+        // frames. Continuações conferem _closed e o FrameMonitor
+        // descartado não aceita Start novo.
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string janela = File.ReadAllText(Path.Combine(raiz, "MainWindow.xaml.cs"));
+        int gpu = janela.IndexOf("async Task LoadGpu()", StringComparison.Ordinal);
+        int init = janela.IndexOf("InitBottleneckAndOverlay();", gpu, StringComparison.Ordinal);
+        int guarda = janela.IndexOf("if (_closed) return;", gpu, StringComparison.Ordinal);
+        Assert.True(gpu >= 0 && guarda > gpu && init > guarda,
+            "LoadGpu precisa conferir _closed antes de inicializar subsistemas");
+        string frame = File.ReadAllText(Path.Combine(raiz, "FrameMonitor.cs"));
+        Assert.Contains("if (_disposed || Running) return;", frame);
+        Assert.Contains("_disposed = true;", frame);
+    }
+
+    [Fact]
     public void FecharJanela_CancelaTodasAsTarefas()
     {
         // O fechamento é o único ponto de encerramento das tarefas longas:
