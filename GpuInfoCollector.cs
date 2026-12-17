@@ -149,7 +149,7 @@ public static class GpuInfoCollector
         id.Add("Fabricante da placa", subVen.Length > 0 ? GpuSpecDb.SubvendorName(subVen) : "—");
         // Hexadecimal do PCI fica, mas rotulado como o que e: detalhe
         // tecnico, nao nome de hardware.
-        id.Add("ID PCI (técnico)", PciIdText(ven, dev, subVen, subDev));
+        id.Add("ID PCI (técnico)", GpuInfo.PciIdText(ven, dev, subVen, subDev));
         id.Add("Processo", spec?.Process ?? "—");
         id.Add("Área do die", spec != null ? $"{spec.DieMm2} mm²" : "—");
         id.Add("Transistores", spec != null ? $"{spec.TransistorsBi:0.#} bilhões" : "—");
