@@ -66,4 +66,17 @@ public sealed class DiskScanPresentationTests : IDisposable
         Assert.Equal("Falhou: causa", DiskScanPresentation.FailureStatus(
             new AggregateException(new InvalidOperationException("causa"))));
     }
+
+    [Fact]
+    public void CanceladoOuAmostra_NaoAfirmaDiscoLimpo()
+    {
+        Assert.Equal("INCOMPLETO", DiskScanPresentation.Badge(0, 0, cancelled: true));
+        Assert.Contains("restante do volume não foi verificado",
+            DiskScanPresentation.Verdict(0, 0, cancelled: true));
+        Assert.Contains("amostra lida",
+            DiskScanPresentation.Verdict(0, 0, full: false));
+        Assert.Equal("Nenhum setor ruim encontrado.",
+            DiskScanPresentation.Verdict(0, 0));
+        Assert.Equal("COM DEFEITO", DiskScanPresentation.Badge(1, 0, cancelled: true));
+    }
 }
