@@ -59,6 +59,11 @@ public sealed class GpuInfo
         if ((r & 0x60) != 0) parts.Add("Térmico");
         if ((r & 0x8) != 0) parts.Add("HW slowdown");
         if ((r & 0x80) != 0) parts.Add("Power brake");
+        if ((r & 0x2) != 0) parts.Add("Ajuste de clock do aplicativo");
+        if ((r & 0x10) != 0) parts.Add("Sync Boost");
+        if ((r & 0x100) != 0) parts.Add("Ajuste de clock de display");
+        ulong unknown = r & ~0x1FFUL;
+        if (unknown != 0) parts.Add($"Outro limitador (0x{unknown:X})");
         if (parts.Count == 0) return (r & 0x1) != 0 ? "Ociosa" : "Nenhum";
         return string.Join(" + ", parts);
     }
