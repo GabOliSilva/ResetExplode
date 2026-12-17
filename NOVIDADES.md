@@ -1,7 +1,25 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.77** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.78** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Identificação de hardware com nome amigável**
+- Fabricante da CPU sem a string crua do processador (Intel/AMD em
+  vez de GenuineIntel/AuthenticAMD); fabricante da RAM traduz o
+  código do fabricante quando conhecido (Samsung, SK hynix,
+  Micron, Kingston) e mantém o texto original quando não conhece.
+- Placa-mãe e BIOS sem texto de preenchimento do fabricante
+  ("To be filled by O.E.M.", "Default string", versão pura como
+  modelo) e com a marca como a pessoa conhece (ASUS, HP, MSI).
+- Nome do disco sem o sufixo técnico do Windows ("ATA Device",
+  "SCSI Disk Device") no cartão de discos, na página Sistema e
+  no cartão Meu notebook.
+- CPU e GPU com nome limpo também fora do Dashboard: CPU resumida
+  como no painel e GPU sem "(R)"/"(TM)", com a marca preservada.
+- Leitura USB do Meu notebook honesta no limite: com mais de 64
+  aparelhos, a contagem mostra "64+" e explica o limite em vez
+  de afirmar um número exato; ausência de USB-C é dita com a
+  ressalva quando a leitura parou no limite.
 
 **Afirmações só com leitura, foco e alertas no lugar certo**
 - Rede: servidor que bloqueia ping não vira mais perda de 50% nem
