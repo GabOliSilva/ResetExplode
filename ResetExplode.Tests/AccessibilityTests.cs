@@ -80,7 +80,7 @@ public sealed class AccessibilityTests
                  {
                      "HistorySummary", "ReportCompareSummary",
                      "NotebookStatus", "GuidedDiagnosisSummary",
-                     "SessionStatus", "TitlePage",
+                     "SessionStatus", "TitlePage", "PowerExperimentSummary",
                  })
             Assert.Null(ByName(main, status)
                 .Attribute("AutomationProperties.LiveSetting"));
@@ -94,6 +94,20 @@ public sealed class AccessibilityTests
             e => e.Attribute("AutomationProperties.LiveSetting") != null);
         // O glifo do aviso não ganha nome próprio: título e texto já dizem tudo.
         Assert.Null(AccessibleName(ByName(toast, "TIcon")));
+    }
+
+    [Fact]
+    public void Atualizacao_AnunciaInicioEMarcosSemRepetirDialogo()
+    {
+        string fonte = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.Update.cs"));
+        Assert.Contains("AnnounceImmediate(", fonte);
+        Assert.Contains("AnnounceProgress(", fonte);
+        // Diálogo modal já anuncia: AnnounceTerminal imediatamente
+        // antes do MessageBox com o mesmo texto repetia o erro.
+        Assert.DoesNotContain("AnnounceTerminal(refusal);", fonte);
+        Assert.Contains("else AnnounceTerminal(UpdateStatusText.Text);", fonte);
+        Assert.Contains("else AnnounceTerminal(updateError);", fonte);
     }
 
     [Fact]

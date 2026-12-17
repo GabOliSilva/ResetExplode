@@ -3145,8 +3145,7 @@
                                     Passo com carga só é sugerido depois dos passos sem carga, e bloqueio
                                     de segurança trava a carga. Registrar não afirma causa.
                                 </TextBlock>
-                                <TextBlock x:Name="PowerExperimentSummary" Foreground="{DynamicResource Fg}" TextWrapping="Wrap"
-                                           AutomationProperties.LiveSetting="Polite"/>
+                                <TextBlock x:Name="PowerExperimentSummary" Foreground="{DynamicResource Fg}" TextWrapping="Wrap"/>
                                 <ItemsControl x:Name="PowerExperimentList" AutomationProperties.Name="Passos do checklist experimental de energia" Margin="0,10,0,0">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
