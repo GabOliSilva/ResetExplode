@@ -1547,4 +1547,20 @@ public sealed class QualityGuardTests
             "a lista de programas precisa mostrar 'Lendo…' antes de enumerar os processos");
     }
 
+
+    [Fact]
+    public void Painel_SaudeMostraVerificandoEFalhaExplicada()
+    {
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string xaml = File.ReadAllText(Path.Combine(raiz, "MainWindow.xaml"));
+        string dash = File.ReadAllText(Path.Combine(raiz, "MainWindow.Dash.cs"));
+        Assert.Contains("DashHealthStatus", xaml);
+        Assert.Contains("Verificando a saúde do PC…", xaml);
+        Assert.Contains("Não foi possível verificar a saúde agora.", dash);
+        int atribui = dash.IndexOf("DashHealth.ItemsSource = _health;", StringComparison.Ordinal);
+        int limpa = dash.IndexOf("DashHealthStatus.Text = \"\"", atribui, StringComparison.Ordinal);
+        Assert.True(atribui >= 0 && limpa > atribui,
+            "o 'Verificando…' sai quando a lista de saúde é atribuída");
+    }
+
 }
