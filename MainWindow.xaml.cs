@@ -1149,7 +1149,7 @@ public partial class MainWindow : Window
     }
 
     private bool BenchRunning => _benchCts != null;
-    private int _benchMilestone, _gbMilestone, _simMilestone, _memMilestone;
+    private int _benchMilestone, _gbMilestone, _simMilestone, _memMilestone, _stressMilestone;
 
     private async void BtnBench_Click(object sender, RoutedEventArgs e)
     {
@@ -2464,8 +2464,10 @@ public partial class MainWindow : Window
         SetStressControls(running: true);
         SetStatus("Rodando", alert: false);
         UpdateStressHardware();
+        _stressMilestone = 0;
         Log(StressPresentation.StartLog(cpu, _tempLimit, ram, fraction, gpuDesc, minutes,
                                         CultureInfo.CurrentCulture));
+        AnnounceImmediate("Teste de estresse iniciado. O botão agora para o teste.");
     }
 
     private void StopStress(string reason)
@@ -2518,6 +2520,7 @@ public partial class MainWindow : Window
             hadCpu, _stressMaxTemp, hadRam, passes, errors, gpuSummary,
             CultureInfo.CurrentCulture);
         Log(stopLog);
+        AnnounceTerminal(stopLog);
         var stressMetrics = new Dictionary<string, double>
         {
             ["errosMemoria"] = errors,
@@ -2665,6 +2668,9 @@ public partial class MainWindow : Window
         {
             var elapsed = StressRules.ElapsedSince(_stressStartTimestamp, Stopwatch.GetTimestamp());
             StElapsed.Text = StressPresentation.DurationText(elapsed);
+            if (_stressDuration > TimeSpan.Zero)
+                AnnounceProgress("Teste de estresse",
+                    elapsed / _stressDuration, ref _stressMilestone);
             StRam.Text = _stress.MemoryAllocatedBytes > 0
                 ? $"{_stress.MemoryPasses} / {_stress.MemoryErrors}"
                 : "—";
@@ -2674,7 +2680,8 @@ public partial class MainWindow : Window
                 string aviso = "Aviso: a RAM do stress alocou menos que o pedido; " +
                                "o teste segue com o que coube.";
                 StressHint.Text = aviso;
-                Log(aviso); // StressLog e regiao ao vivo: anunciar de novo duplicava
+                Log(aviso);
+                AnnounceImmediate(aviso);
             }
         }
 
