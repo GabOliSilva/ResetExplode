@@ -66,7 +66,7 @@ public sealed class NetworkTestTests : IDisposable
     [InlineData(NetworkInterfaceType.Wwanpp, "Dados móveis")]
     [InlineData(NetworkInterfaceType.Wwanpp2, "Dados móveis")]
     [InlineData(NetworkInterfaceType.Tunnel, "Túnel (VPN)")]
-    [InlineData(NetworkInterfaceType.AsymmetricDigitalSubscriberLine, "Outro tipo de conexão")]
+    [InlineData(NetworkInterfaceType.Slip, "Outro tipo de conexão")]
     [InlineData(NetworkInterfaceType.TokenRing, "Outro tipo de conexão")]
     public void AdapterType_Nomes(NetworkInterfaceType type, string expected) =>
         Assert.Equal(expected, NetworkTest.AdapterType(type));
