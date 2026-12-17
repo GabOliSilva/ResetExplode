@@ -118,7 +118,8 @@ internal static class BottleneckPresentation
     /// gargalo — as leituras são do desktop. Com jogo, vale o limitador.
     /// </summary>
     internal static (string Title, string Advice) LiveVerdict(
-        bool gameDetected, bool hasSensorData, Limiter limiter) =>
+        bool gameDetected, bool hasSensorData, Limiter limiter,
+        bool hasLoadEvidence = true) =>
         !gameDetected
             ? ("Aguardando jogo",
                "Abra o jogo e volte aqui: o diagnóstico vale com o jogo em primeiro plano. " +
@@ -128,6 +129,11 @@ internal static class BottleneckPresentation
                "O jogo está em primeiro plano, mas nenhum sensor respondeu " +
                "(sem permissão ou sem suporte nesta máquina), então não há " +
                "diagnóstico de gargalo para dar agora.")
+            : limiter == Limiter.Capped && !hasLoadEvidence
+            ? ("Leitura parcial de sensores",
+               "O jogo está em primeiro plano, mas a carga de CPU e/ou GPU " +
+               "não foi lida (sem permissão ou sem suporte), então não dá " +
+               "para afirmar que nada está no limite agora.")
             : (BottleneckRules.Title(limiter), BottleneckRules.Advice(limiter));
 
     /// <summary>
