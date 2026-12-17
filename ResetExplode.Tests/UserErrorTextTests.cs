@@ -36,6 +36,24 @@ public sealed class UserErrorTextTests
     }
 
     [Fact]
+    public void Sanitize_SobrenomeComEspacoNaoVaza()
+    {
+        // A regex antiga parava no primeiro espaço: sobrava o sobrenome.
+        foreach (string entrada in new[]
+                 {
+                     @"Falhou em C:\Users\João Silva\arquivo.txt agora",
+                     "Falhou em C:/Users/João Silva/arquivo.txt agora",
+                     @"Falhou em %USERPROFILE%\Documentos\arquivo.txt agora",
+                 })
+        {
+            string cleaned = UserErrorText.Sanitize(entrada);
+            Assert.DoesNotContain("Silva", cleaned);
+            Assert.DoesNotContain("João", cleaned);
+            Assert.Contains("[caminho]", cleaned);
+        }
+    }
+
+    [Fact]
     public void Sanitize_TetoMaiorParaMensagemPropria()
     {
         string longa = new string('a', 300);
