@@ -684,6 +684,7 @@ public partial class MainWindow : Window
         int generation = ++_drivesGeneration;
         try
         {
+            DrivesSummary.Text = "Lendo as unidades…";
             var drives = await Task.Run(DriveMap.Read);
             if (generation != _drivesGeneration) return; // coleta velha não vence a nova
             _drives = drives;
@@ -692,7 +693,13 @@ public partial class MainWindow : Window
             DrivesSummary.Text = ShellPresentation.DrivesSummary(
                 _drives.Count, DriveCard.Fmt(free), DriveCard.Fmt(total));
         }
-        catch (Exception ex) { AppLog.Warn("discos", "Falha ao atualizar os cartões de disco.", ex); }
+        catch (Exception ex)
+        {
+            AppLog.Warn("discos", "Falha ao atualizar os cartões de disco.", ex);
+            // Falha não pode deixar o painel mudo: o resumo explica.
+            if (generation == _drivesGeneration)
+                DrivesSummary.Text = "Não foi possível ler as unidades agora.";
+        }
     }
 
     private void Toast(string title, string text, string icon)

@@ -1563,4 +1563,18 @@ public sealed class QualityGuardTests
             "o 'Verificando…' sai quando a lista de saúde é atribuída");
     }
 
+
+    [Fact]
+    public void Unidades_MostramLendoAntesDaLeituraEExplicamFalha()
+    {
+        string janela = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.xaml.cs"));
+        int metodo = janela.IndexOf("private async Task RefreshDrivesAsync", StringComparison.Ordinal);
+        int texto = janela.IndexOf("DrivesSummary.Text = \"Lendo as unidades…\"", metodo, StringComparison.Ordinal);
+        int leitura = janela.IndexOf("await Task.Run(DriveMap.Read)", metodo, StringComparison.Ordinal);
+        Assert.True(metodo >= 0 && texto > metodo && leitura > texto,
+            "as unidades precisam mostrar 'Lendo…' antes da leitura");
+        Assert.Contains("Não foi possível ler as unidades agora.", janela);
+    }
+
 }
