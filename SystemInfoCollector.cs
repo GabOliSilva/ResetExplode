@@ -89,6 +89,19 @@ public static class SystemInfoCollector
         };
     }
 
+    /// <summary>Identificador de modulo de RAM (serial e part number):
+    /// placeholder da BIOS nao e identificador. Zeros repetidos
+    /// ("00000000"), um caractere so repetido ("XXXXXXXX") e os textos
+    /// de preenchimento que Useful ja rejeita viram "—" (sem leitura),
+    /// como a serial da placa-mae ja fazia; identificador real passa.</summary>
+    internal static string ModuleIdText(string? v)
+    {
+        string t = (v ?? "").Trim();
+        if (t.Length == 0 || t == "—" || !Useful(t)) return "—";
+        if (t.All(ch => ch == t[0])) return "—";
+        return t;
+    }
+
     internal static string BoolText(object? value) => value switch
     {
         null => "—",
@@ -352,7 +365,7 @@ public static class SystemInfoCollector
             mods.Add((S(m, "BankLabel"), S(m, "DeviceLocator"), SafeULong(m["Capacity"]),
                       RamType(m["SMBIOSMemoryType"], m["MemoryType"]), RamForm(m["FormFactor"]),
                       SafeInt(m["Speed"]), SafeInt(m["ConfiguredClockSpeed"]),
-                      RamMakerName(S(m, "Manufacturer")), S(m, "PartNumber"), S(m, "SerialNumber"),
+                      RamMakerName(S(m, "Manufacturer")), ModuleIdText(S(m, "PartNumber")), ModuleIdText(S(m, "SerialNumber")),
                       SafeInt(m["DataWidth"]), SafeInt(m["TotalWidth"]),
                       rank, Volt(m["ConfiguredVoltage"]), range));
         }
