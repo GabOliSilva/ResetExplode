@@ -80,7 +80,7 @@ public sealed class AccessibilityTests
                  {
                      "HistorySummary", "ReportCompareSummary",
                      "NotebookStatus", "GuidedDiagnosisSummary",
-                     "SessionStatus",
+                     "SessionStatus", "TitlePage",
                  })
             Assert.Null(ByName(main, status)
                 .Attribute("AutomationProperties.LiveSetting"));
@@ -94,6 +94,20 @@ public sealed class AccessibilityTests
             e => e.Attribute("AutomationProperties.LiveSetting") != null);
         // O glifo do aviso não ganha nome próprio: título e texto já dizem tudo.
         Assert.Null(AccessibleName(ByName(toast, "TIcon")));
+    }
+
+    [Fact]
+    public void BuscaCtrlK_AnunciaUmaVezSo()
+    {
+        // Abrir página pelo Ctrl+K alimentava quatro canais (status da
+        // busca ao vivo na limpeza, título ao vivo, foco na navegação e
+        // AnnounceTerminal). Fica o foco; limpeza programática não
+        // reescreve o status.
+        string busca = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.Search.cs"));
+        Assert.DoesNotContain("AnnounceTerminal(", busca);
+        Assert.Contains("_searchClearing", busca);
+        Assert.Contains("ClearPageSearch();", busca);
     }
 
     [Fact]
