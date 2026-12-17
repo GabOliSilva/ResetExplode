@@ -22,6 +22,15 @@ internal static class PluralText
         return n == 1 ? $"1 {singular}" : $"{n} {plural}";
     }
 
+    /// <summary>"100+ erros" quando a leitura bateu no teto: a
+    /// contagem é piso, não exata. Sem teto, regra normal.</summary>
+    internal static string CountCapped(int count, bool capped,
+        string singular, string plural)
+    {
+        int n = Math.Max(0, count);
+        return capped ? $"{n}+ {plural}" : Count(n, singular, plural);
+    }
+
     /// <summary>Palavra para contagem com teto exibido ("1000+"):
     /// capada é sempre plural; sem teto, 1 pede singular.</summary>
     internal static string WordCapped(int count, bool capped, string singular, string plural) =>
