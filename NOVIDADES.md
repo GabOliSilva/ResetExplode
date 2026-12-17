@@ -1,7 +1,24 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.75** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.76** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Afirmações só com leitura que sustenta, anúncios completos**
+- Kernel-Power 41 sem campos legíveis não vira mais "corte sem
+  tela azul": indício próprio, sem concluir energia.
+- Sessão sem leitura de temperatura não afirma "sem aquecimento
+  prévio"; PerfCap nomeia todos os limitadores NVML e bit
+  desconhecido não vira "Nenhum".
+- Jogos: GPU/CPU fora da tabela não ganham índice inventado — sem
+  estimativa local, dito na página, equilíbrio honesto. Erro de
+  busca de FPS cancelada não sobrescreve a nova.
+- Leitor de tela: stress anuncia início, marcos e desfecho mesmo
+  fora da página; gravar sessão foca o MARCADOR e parar foca
+  EXPORTAR; auditoria de energia, evidência de tela azul, busca de
+  backups, preset de argumento, programa auxiliar e busca de jogos
+  vazia ganham retorno audível.
+- Última linha do winget/pnputil saneada antes da tela e plano de
+  energia personalizado sem GUID no pacote anonimizado.
 
 **Temporários, fechamento e anúncios**
 - Pastas temporárias próprias antigas (bench, drivers, SDK) são
