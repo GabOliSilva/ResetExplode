@@ -464,6 +464,17 @@ public sealed class QualityGuardTests
     }
 
     [Fact]
+    public void Drivers_InventarioVazioExplicaOCartao()
+    {
+        string xaml = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.xaml"));
+        Assert.Contains("x:Name=\"DrvListEmpty\"", xaml);
+        string driver = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.Driver.cs"));
+        Assert.Contains("DrvListEmpty.Visibility = inv.Count == 0", driver);
+    }
+
+    [Fact]
     public void Usb_InstanceIdNaoApareceNaTela()
     {
         // O identificador cru do Windows (USB\VID_…&PID_…\…) e chave
