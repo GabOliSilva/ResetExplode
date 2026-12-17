@@ -271,10 +271,10 @@ public partial class MainWindow
                         UpdateStatusText.Text = text;
                         StatusText.Text = text;
                     },
-                    _updateCts.Token,
                     fraction => AnnounceProgress(
                         "Download da atualização", fraction,
-                        ref _updateMilestone));
+                        ref _updateMilestone),
+                    _updateCts.Token);
             UpdateStatusText.Text =
                 $"v{release.VersionText} baixada e conferida (SHA-256).";
             AnnounceTerminal(UpdateStatusText.Text);
