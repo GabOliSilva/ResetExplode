@@ -106,12 +106,12 @@ public static class DiskHealth
                     r.Temp = Num(c["Temperature"], 1, 130);
                     r.TempMax = Num(c["TemperatureMax"], 1, 130);
                     r.Wear = Num(c["Wear"], 0, 100);
-                    r.PowerOnHours = (long?)Num(c["PowerOnHours"]);
-                    r.ReadErr = (long?)Num(c["ReadErrorsTotal"]);
-                    r.WriteErr = (long?)Num(c["WriteErrorsTotal"]);
-                    r.ReadErrUncorrected = (long?)Num(c["ReadErrorsUncorrected"]);
-                    r.WriteErrUncorrected = (long?)Num(c["WriteErrorsUncorrected"]);
-                    r.StartStop = (long?)Num(c["StartStopCycleCount"]);
+                    r.PowerOnHours = (long?)Num(c["PowerOnHours"], 0, 1_000_000);
+                    r.ReadErr = (long?)Num(c["ReadErrorsTotal"], 0, 1_000_000_000);
+                    r.WriteErr = (long?)Num(c["WriteErrorsTotal"], 0, 1_000_000_000);
+                    r.ReadErrUncorrected = (long?)Num(c["ReadErrorsUncorrected"], 0, 1_000_000_000);
+                    r.WriteErrUncorrected = (long?)Num(c["WriteErrorsUncorrected"], 0, 1_000_000_000);
+                    r.StartStop = (long?)Num(c["StartStopCycleCount"], 0, 10_000_000);
                 }
         }
         catch (Exception ex) { /* sem a API de armazenamento (ou sem permissão): segue só com o resto, mas registrado */ AppLog.Warn("discos", "Falha ao ler dados de armazenamento dos discos.", ex); }

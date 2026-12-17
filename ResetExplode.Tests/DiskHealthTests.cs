@@ -266,4 +266,13 @@ public sealed class DiskHealthTests : IDisposable
     public void BusFallback_SemBusType_NaoExibeInterfaceCrua(
         string? pnp, string? it, string? model, string expected) =>
         Assert.Equal(expected, DiskHealth.BusFallback(pnp, it, model));
+
+    [Theory]
+    [InlineData(4294967295.0, 0.0, 1000000.0, null)]
+    [InlineData(87600.0, 0.0, 1000000.0, 87600.0)]
+    [InlineData(4294967295.0, 0.0, 1000000000.0, null)]
+    [InlineData(0.0, 0.0, 10000000.0, 0.0)]
+    public void Num_ContadoresDoDiscoSentinelaViraAusencia(
+        double v, double min, double max, double? expected) =>
+        Assert.Equal(expected, DiskHealth.Num(v, min, max));
 }
