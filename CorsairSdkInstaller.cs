@@ -134,6 +134,8 @@ public static class CorsairSdkInstaller
             }
             throw new InvalidOperationException($"Não achei o {DllName} dentro da última release ({tag}). Baixe o SDK manualmente em github.com/{Repo}/releases.");
         }
+        catch (OperationCanceledException ex)
+        { throw HttpClients.TranslateCancellation(ex, ct); }
         finally
         {
             try { BenchTemp.DeleteTreeNoLinks(tmpDir); }
