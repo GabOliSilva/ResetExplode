@@ -89,7 +89,7 @@ public partial class MainWindow
         else HideKeepingFocus(BtnDrvStop, BtnDrvScan);
         if (busy)
         {
-            BtnDrvStop.IsEnabled = true;
+            SetEnabledKeepingFocus(BtnDrvStop, true);
             if (AccessibleProgress.ShouldFocusStop(focusInSet))
                 BtnDrvStop.Focus();
         }
