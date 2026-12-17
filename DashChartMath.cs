@@ -79,13 +79,14 @@ internal static class DashChartMath
     /// quando ainda não há leitura comparável.
     /// </summary>
     internal static string DeltaText(float? current, float? first, string? metric,
-                                     int range, CultureInfo culture)
+                                     int spanSeconds, CultureInfo culture)
     {
         if (current is float a && first is float b
             && float.IsFinite(a) && float.IsFinite(b))
         {
             string delta = FiniteText.SignedDelta(a - b, 1, "0.#", culture);
-            string period = range >= 60 ? $"{range / 60} min" : $"{range} s";
+            int span = Math.Max(0, spanSeconds);
+            string period = span >= 60 ? $"{(span + 30) / 60} min" : $"{span} s";
             return $"{delta}{Unit(metric)} em {period}";
         }
         return current == null && metric != "load"
@@ -128,12 +129,19 @@ internal static class DashChartMath
         string unit = Unit(metric);
         float? cNow = cpu.Count > 0 ? cpu[^1] : null;
         float? gNow = gpu.Count > 0 ? gpu[^1] : null;
-        float? firstC = cpu.FirstOrDefault(v => v != null);
+        int firstIndex = -1;
+        for (int i = 0; i < cpu.Count; i++)
+            if (cpu[i] != null) { firstIndex = i; break; }
+        float? firstC = firstIndex >= 0 ? cpu[firstIndex] : null;
+        // Período é o tempo entre a primeira leitura válida e a atual
+        // (1 amostra/s), não a faixa selecionada: app aberto há 20 s
+        // com faixa de 15 min dizia "+5 °C em 15 min".
+        int span = firstIndex >= 0 ? Math.Max(0, cpu.Count - 1 - firstIndex) : 0;
         return new ChartHeader(
             $"CPU · {Name(metric)}",
             cNow is float cv && float.IsFinite(cv) ? $"{cv.ToString("0.#", culture)}{unit}" : "—",
             gNow is float gv && float.IsFinite(gv) ? $"{gv.ToString("0.#", culture)}{unit}" : "—",
-            DeltaText(cNow, firstC, metric, range, culture));
+            DeltaText(cNow, firstC, metric, span, culture));
     }
 
     /// <summary>Rótulo da grade: valor inteiro com a unidade sem espaço.</summary>
