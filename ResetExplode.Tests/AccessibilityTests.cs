@@ -81,11 +81,10 @@ public sealed class AccessibilityTests
                      "HistorySummary", "ReportCompareSummary",
                      "NotebookStatus", "GuidedDiagnosisSummary",
                      "SessionStatus", "TitlePage", "PowerExperimentSummary",
+                     "StressLog",
                  })
             Assert.Null(ByName(main, status)
                 .Attribute("AutomationProperties.LiveSetting"));
-        Assert.Equal("Polite",
-            (string?)ByName(main, "StressLog").Attribute("AutomationProperties.LiveSetting"));
 
         XDocument toast = Load("ToastWindow.xaml");
         // O toast não é região ao vivo (contêiner sem texto próprio não
@@ -800,5 +799,18 @@ public sealed class BuscaFpsCanceladaTests
         Assert.Contains(
             "if (ct.IsCancellationRequested) return;\n                row.Set(row.Fps",
             fonte);
+    }
+}
+
+public sealed class StressAnuncioTests
+{
+    [Fact]
+    public void Stress_AnunciaInicioMarcosEDesfechoNoCanalGlobal()
+    {
+        string fonte = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.xaml.cs"));
+        Assert.Contains("AnnounceProgress(\"Teste de estresse\"", fonte);
+        Assert.Contains("AnnounceTerminal(stopLog);", fonte);
+        Assert.Contains("AnnounceImmediate(\"Teste de estresse iniciado.", fonte);
     }
 }
