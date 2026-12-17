@@ -113,4 +113,13 @@ public sealed class DiskPresentationTests
         }));
         Assert.Equal(0, DiskPresentation.BadCount(Array.Empty<DiskVerdict>()));
     }
+
+    [Fact]
+    public void BenchCompleted_SoAfirmaApagadoComProva()
+    {
+        Assert.Contains("apagado", DiskPresentation.BenchCompleted(Result));
+        Assert.Contains("não consegui apagar",
+            DiskPresentation.BenchCompleted(
+                Result with { CleanupConfirmed = false }));
+    }
 }
