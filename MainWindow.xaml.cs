@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -330,8 +330,8 @@ public partial class MainWindow : Window
             for (int i = 0; i < _gpus.Count && _gpus.Count > 1; i++)
             {
                 var g = _gpus[i];
-                var chip = new RadioButton { Content = g.Name, GroupName = "Gpu", Style = (Style)FindResource("Chip"), IsChecked = i == 0 };
-                System.Windows.Automation.AutomationProperties.SetName(chip, $"{g.Name} (placa de vídeo)");
+                var chip = new RadioButton { Content = g.DisplayName, GroupName = "Gpu", Style = (Style)FindResource("Chip"), IsChecked = i == 0 };
+                System.Windows.Automation.AutomationProperties.SetName(chip, $"{g.DisplayName} (placa de vídeo)");
                 chip.Checked += (_, _) => ShowGpu(g);
                 GpuChips.Children.Add(chip);
             }
@@ -811,7 +811,7 @@ public partial class MainWindow : Window
     private void ShowGpu(GpuInfo g)
     {
         _gpu = g;
-        GpuName.Text = g.Name;
+        GpuName.Text = g.DisplayName;
         GpuSubtitle.Text = g.Subtitle;
         GpuVendor.Text = g.Vendor;
         GpuSections.ItemsSource = g.Sections;
