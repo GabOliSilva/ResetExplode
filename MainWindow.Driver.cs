@@ -120,6 +120,10 @@ public partial class MainWindow
             DrvSet("Lendo drivers instalados…", 0.1);
             var inv = await Task.Run(DriverManager.Inventory, cts.Token);
             DrvList.ItemsSource = inv;
+            // Inventario vazio explica o cartao em vez de deixar o
+            // espaco em branco parecendo pagina quebrada.
+            DrvListEmpty.Visibility = inv.Count == 0
+                ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
 
             cts.Token.ThrowIfCancellationRequested();
             DrvSet("Lendo placa de vídeo e placa-mãe…", 0.3);
