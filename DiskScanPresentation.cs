@@ -8,15 +8,23 @@ namespace ResetExplode;
 /// </summary>
 internal static class DiskScanPresentation
 {
-    /// <summary>Selo do resultado: defeito vence atenção; mais de 5 leituras lentas pede atenção.</summary>
-    internal static string Badge(long badSectors, int slowReads) =>
-        badSectors > 0 ? "COM DEFEITO" : slowReads > 5 ? "ATENÇÃO" : "OK";
+    /// <summary>Selo: defeito vence atencao; mais de 5 leituras lentas
+    /// pede atencao; cancelado sem defeito e INCOMPLETO.</summary>
+    internal static string Badge(long badSectors, int slowReads,
+        bool cancelled = false) =>
+        badSectors > 0 ? "COM DEFEITO"
+        : slowReads > 5 ? "ATENÇÃO"
+        : cancelled ? "INCOMPLETO" : "OK";
 
-    internal static string Verdict(long badSectors, int slowReads) =>
+    internal static string Verdict(long badSectors, int slowReads,
+        bool cancelled = false, bool full = true) =>
         badSectors > 0
             ? "DEFEITO: há setores que não puderam ser lidos. Faça backup agora e considere trocar o disco."
             : slowReads > 5 ? "Atenção: várias leituras muito lentas. Confira a saúde (SMART) do disco."
-            : "Nenhum setor ruim encontrado.";
+            : cancelled
+                ? "Nenhum setor ruim na parte lida; o restante do volume não foi verificado."
+                : full ? "Nenhum setor ruim encontrado."
+                : "Nenhum setor ruim na amostra lida (cerca de 10% do volume).";
 
     /// <summary>Primeiros locais defeituosos em MB, para a pessoa saber onde está o problema.</summary>
     internal static string BadLocations(
@@ -35,10 +43,10 @@ internal static class DiskScanPresentation
         CultureInfo c = culture ?? CultureInfo.CurrentCulture;
         return new()
         {
-            ("Resultado", Badge(r.BadSectors, r.SlowReads), Verdict(r.BadSectors, r.SlowReads)),
+            ("Resultado", Badge(r.BadSectors, r.SlowReads, r.Cancelled), Verdict(r.BadSectors, r.SlowReads, r.Cancelled, full)),
             ("Setores ilegíveis (4 KB)", Math.Max(0, r.BadSectors).ToString("N0", c), BadLocations(r.BadRanges, c)),
             ("Leituras lentas", Math.Max(0, r.SlowReads).ToString("N0", c), "Blocos de 4 MB que demoraram mais de 0,7 s. Poucos são normais em HD."),
-            ("Lido", $"{FiniteText.Num(r.ScannedBytes / 1073741824.0, "0.0", c)} GB", full ? "Volume inteiro." : "Amostra de cerca de 10% do volume (modo rápido)."),
+            ("Lido", $"{FiniteText.Num(r.ScannedBytes / 1073741824.0, "0.0", c)} GB", r.Cancelled ? "Varredura cancelada: o restante não foi lido." : full ? "Volume inteiro." : "Amostra de cerca de 10% do volume (modo rápido)."),
             ("Velocidade média", $"{FiniteText.Num(r.AvgMBs, "N0", c)} MB/s", "Quedas fortes no meio da varredura indicam região com problema."),
         };
     }

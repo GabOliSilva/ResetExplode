@@ -42,7 +42,7 @@ public partial class MainWindow
             BeginSensorPause(); // pausa a leitura dos sensores de disco durante a varredura
             var r = await Task.Run(() => DiskSurfaceScan.Run(root, full, (t, f) => progress = (t, f), ct), ct);
 
-            string verdict = DiskScanPresentation.Verdict(r.BadSectors, r.SlowReads);
+            string verdict = DiskScanPresentation.Verdict(r.BadSectors, r.SlowReads, r.Cancelled, full);
             DiskResult.ItemsSource = DiskScanPresentation.Rows(r, full)
                 .Select(row => new MemRow(row.Label, row.Value, row.Hint)).ToList();
             DiskStatus.Text = DiskScanPresentation.FinalStatus(r.Cancelled, r.Drive, verdict);
