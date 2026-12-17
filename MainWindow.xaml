@@ -3424,7 +3424,7 @@
                             <TextBlock DockPanel.Dock="Top" Text="REGISTRO" Style="{StaticResource Label}"/>
                             <TextBlock x:Name="StressHw" DockPanel.Dock="Top" Foreground="{DynamicResource Muted}" FontSize="12"
                                        TextWrapping="Wrap" Margin="0,0,0,8"/>
-                            <ListBox x:Name="StressLog" AutomationProperties.Name="Registro do teste de estresse" AutomationProperties.LiveSetting="Polite" FontFamily="{StaticResource Mono}" FontSize="12"
+                            <ListBox x:Name="StressLog" AutomationProperties.Name="Registro do teste de estresse" FontFamily="{StaticResource Mono}" FontSize="12"
                                      Foreground="{DynamicResource Muted}" ItemContainerStyle="{StaticResource PlainItem}"/>
                         </DockPanel>
                     </Border>
