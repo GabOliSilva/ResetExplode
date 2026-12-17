@@ -859,6 +859,64 @@ public static class DriverManager
 
     // ------------------------------------------------------------------ Backup
 
+    /// <summary>Nome da pasta do backup geral: segundo + sufixo livre.
+    /// O nome antigo tinha precisão de minuto e era reutilizado: dois
+    /// backups no mesmo minuto misturavam as exportações, a contagem
+    /// incluía pastas do anterior e um parcial ficava indistinguível
+    /// de um completo na mesma pasta.</summary>
+    internal static string UniqueBackupFolderName(
+        DateTime now, Func<string, bool> exists)
+    {
+        string baseName = now.ToString(
+            "yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
+        if (!exists(baseName)) return baseName;
+        for (int i = 2; i <= 99; i++)
+        {
+            string candidate = $"{baseName}-{i}";
+            if (!exists(candidate)) return candidate;
+        }
+        return baseName + "-" + Guid.NewGuid().ToString("N")[..8];
+    }
+
+    /// <summary>Marcador gravado antes da exportação e removido só no
+    /// sucesso: backup parcial/interrompido continua identificado como
+    /// incompleto quando a pasta é aberta dias depois.</summary>
+    internal const string IncompleteMarkerName = "BACKUP-INCOMPLETO.txt";
+
+    internal static bool MarkBackupIncomplete(string dir)
+    {
+        try
+        {
+            File.WriteAllText(Path.Combine(dir, IncompleteMarkerName),
+                "Este backup de drivers NÃO foi concluído (exportação " +
+                "interrompida ou com falha). Não confie nele como " +
+                "cópia completa; faça um novo backup pelo RESET EXPLODE.");
+            return true;
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("drivers",
+                "Não foi possível marcar o backup de drivers como incompleto.", ex);
+            return false;
+        }
+    }
+
+    internal static bool ClearBackupIncomplete(string dir)
+    {
+        try
+        {
+            string marker = Path.Combine(dir, IncompleteMarkerName);
+            if (File.Exists(marker)) File.Delete(marker);
+            return !File.Exists(marker);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("drivers",
+                "Backup concluído, mas o marcador de incompleto não saiu.", ex);
+            return false;
+        }
+    }
+
     /// <summary>Exporta todos os drivers de terceiros para uma pasta (pnputil). Serve para reinstalar depois de formatar.</summary>
     public static async Task<string> BackupAsync(Action<string> progress, CancellationToken ct)
     {
@@ -866,10 +924,16 @@ public static class DriverManager
         // ResetExplode-Drivers (ou na pasta do minuto) faria o pnputil
         // — elevado, se o app estiver como administrador — gravar a
         // árvore inteira no alvo do link. Mesma guarda do resto.
+        string documents = Environment.GetFolderPath(
+            Environment.SpecialFolder.MyDocuments);
+        string folderName = UniqueBackupFolderName(DateTime.Now,
+            name => Directory.Exists(Path.Combine(
+                documents, "ResetExplode-Drivers", name))
+                || File.Exists(Path.Combine(
+                    documents, "ResetExplode-Drivers", name)));
         string dir = AppSettings.EnsureSubfolderIn(
-            Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
-            "ResetExplode-Drivers",
-            DateTime.Now.ToString("yyyyMMdd-HHmm", CultureInfo.InvariantCulture));
+            documents, "ResetExplode-Drivers", folderName);
+        MarkBackupIncomplete(dir);
         int n = 0;
         ExternalProcessResult result = await ExternalProcess.RunAsync(
             "pnputil.exe", $"/export-driver * \"{dir}\"",
@@ -885,6 +949,10 @@ public static class DriverManager
                 $"Backup geral de drivers com pastas demais: contagem parou no teto de {MaxExportedScan}.");
         if (result.ExitCode is not (0 or 3010) && !result.TimedOut)
             AppLog.Warn("drivers", $"Backup geral de drivers: pnputil falhou (código {result.ExitCode}) com {PluralText.Count(folders, "pasta exportada", "pastas exportadas")}.");
+        // Marcador só sai com sucesso de verdade e algo exportado;
+        // parcial, timeout e vazio continuam marcados na pasta.
+        if (!result.TimedOut && result.ExitCode is 0 or 3010 && folders > 0)
+            ClearBackupIncomplete(dir);
         return FormatBackupResult(result.ExitCode, result.TimedOut, folders, truncated, dir);
     }
 }

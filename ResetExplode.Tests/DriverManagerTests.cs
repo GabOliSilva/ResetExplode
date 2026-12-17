@@ -307,4 +307,39 @@ public sealed class DriverManagerTests
         }
         finally { Directory.Delete(dir, recursive: true); }
     }
+
+
+    [Fact]
+    public void BackupFolderName_UnicoMesmoNoMesmoSegundo()
+    {
+        var now = new DateTime(2026, 12, 16, 21, 30, 5);
+        Assert.Equal("20261216-213005",
+            DriverManager.UniqueBackupFolderName(now, _ => false));
+        var taken = new HashSet<string> { "20261216-213005", "20261216-213005-2" };
+        Assert.Equal("20261216-213005-3",
+            DriverManager.UniqueBackupFolderName(now, taken.Contains));
+        // Tudo ocupado até 99: sufixo imprevisível, nunca reutiliza.
+        string fallback = DriverManager.UniqueBackupFolderName(now, _ => true);
+        Assert.StartsWith("20261216-213005-", fallback);
+        Assert.NotEqual("20261216-213005-99", fallback);
+    }
+
+    [Fact]
+    public void BackupIncompleto_MarcadorGravaESai()
+    {
+        string dir = Path.Combine(Path.GetTempPath(),
+            "reset-explode-backup-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            Assert.True(DriverManager.MarkBackupIncomplete(dir));
+            string marker = Path.Combine(dir, DriverManager.IncompleteMarkerName);
+            Assert.Contains("NÃO foi concluído", File.ReadAllText(marker));
+            Assert.True(DriverManager.ClearBackupIncomplete(dir));
+            Assert.False(File.Exists(marker));
+            // Limpar sem marcador não é erro.
+            Assert.True(DriverManager.ClearBackupIncomplete(dir));
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
 }
