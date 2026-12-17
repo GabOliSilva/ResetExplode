@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Management;
 using System.Windows;
 using System.Windows.Media;
@@ -62,7 +62,7 @@ public static class DriveMap
                 list.Add(new DriveCard
                 {
                     Letter = letter, Label = d.VolumeLabel, Kind = kind, FileSystem = d.DriveFormat,
-                    Disk = disk.Model ?? "", Total = d.TotalSize, Free = d.TotalFreeSpace,
+                    Disk = DiskHealth.DiskDisplayName(disk.Model), Total = d.TotalSize, Free = d.TotalFreeSpace,
                     Removable = d.DriveType == DriveType.Removable || usb,
                 });
             }
