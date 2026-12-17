@@ -94,6 +94,13 @@ internal static class NotebookCollector
             }
         });
 
+        // Painel interno identificado pela conexao/EDID tem
+        // prioridade: a resolucao do monitor externo nao e a tela
+        // do notebook. Sem painel identificado, vale a regra
+        // anterior (maior area entre as placas), sem regressao
+        // em maquina sem essa leitura.
+        if (PanelScreen() is { } panelScreen) screen = panelScreen;
+
         ulong ramBytes = 0;
         Query("SELECT Capacity FROM Win32_PhysicalMemory", mo =>
             ramBytes = SystemInfoCollector.SaturatingAdd(
@@ -147,6 +154,100 @@ internal static class NotebookCollector
             disks.Count > 0 ? string.Join(" · ", disks) : null,
             freePercent, screen, battery?.WearPercent);
         return new Result(identity, specs, CollectUsb());
+    }
+
+    /// <summary>
+    /// Tela do painel interno: monitores ativos do root\\wmi cuja
+    /// tecnologia de saida prova painel interno (NotebookProfile.
+    /// IsInternalOutputTechnology), casados pela chave de instancia
+    /// com o maior modo de video aceito por cada um
+    /// (WmiMonitorListedSupportedSourceModes — a resolucao nativa
+    /// do EDID). Falha de leitura vira null e quem chamou mantem a
+    /// regra das placas de video: ausencia, nunca tela errada nova.
+    /// </summary>
+    private static string? PanelScreen()
+    {
+        try
+        {
+            var internalKeys = new HashSet<string>(
+                StringComparer.OrdinalIgnoreCase);
+            QueryWmiRoot(
+                "SELECT InstanceName, VideoOutputTechnology, Active " +
+                "FROM WmiMonitorConnectionParams",
+                mo =>
+                {
+                    if (mo["Active"] is not true) return;
+                    if (NotebookProfile.MonitorInstanceKey(
+                            Text(mo, "InstanceName")) is { } key &&
+                        NotebookProfile.IsInternalOutputTechnology(
+                            SystemInfoCollector.SafeInt(
+                                mo["VideoOutputTechnology"])))
+                        internalKeys.Add(key);
+                });
+            if (internalKeys.Count == 0) return null;
+
+            var readings = new List<MonitorReading>();
+            QueryWmiRoot(
+                "SELECT InstanceName, MonitorSourceModes " +
+                "FROM WmiMonitorListedSupportedSourceModes",
+                mo =>
+                {
+                    if (NotebookProfile.MonitorInstanceKey(
+                            Text(mo, "InstanceName")) is not { } key ||
+                        !internalKeys.Contains(key))
+                        return;
+                    int bestW = 0, bestH = 0, bestHz = 0;
+                    if (mo["MonitorSourceModes"] is Array modes)
+                        foreach (object item in modes)
+                        {
+                            if (item is not ManagementBaseObject mode)
+                                continue;
+                            int w = SystemInfoCollector.SafeInt(
+                                mode["HorizontalActivePixels"]);
+                            int h = SystemInfoCollector.SafeInt(
+                                mode["VerticalActivePixels"]);
+                            if ((long)w * h <= (long)bestW * bestH)
+                                continue;
+                            bestW = w; bestH = h;
+                            bestHz = RefreshHz(mode["VerticalRefreshRate"]);
+                        }
+                    if (bestW > 0 && bestH > 0)
+                        readings.Add(new MonitorReading(
+                            true, bestW, bestH, bestHz));
+                });
+            return NotebookProfile.PickInternalScreen(readings);
+        }
+        catch (Exception ex)
+        {
+            AppLog.WarnOnce("notebook",
+                "Falha ao identificar o painel interno (WMI).", ex);
+            return null;
+        }
+    }
+
+    /// <summary>Taxa vertical do modo (racional Numerador/Denominador
+    /// do EDID); ilegivel vira 0 = sem taxa, nunca invencao.</summary>
+    private static int RefreshHz(object? rational)
+    {
+        if (rational is not ManagementBaseObject r) return 0;
+        int num = SystemInfoCollector.SafeInt(r["Numerator"]);
+        int den = SystemInfoCollector.SafeInt(r["Denominator"]);
+        if (num <= 0 || den <= 0) return 0;
+        long hz = (long)Math.Round((double)num / den);
+        return hz is >= 1 and <= 1000 ? (int)hz : 0;
+    }
+
+    /// <summary>Consulta no namespace root\\wmi (classes de monitor),
+    /// com a mesma contencao das demais: falha vira ausencia.</summary>
+    private static void QueryWmiRoot(
+        string wql, Action<ManagementObject> read)
+    {
+        var scope = new ManagementScope(@"\\.\\root\\wmi");
+        scope.Connect();
+        using var searcher = new ManagementObjectSearcher(
+            scope, new ObjectQuery(wql));
+        foreach (ManagementObject mo in WmiQuery.Objects(searcher))
+            read(mo);
     }
 
     /// <summary>
