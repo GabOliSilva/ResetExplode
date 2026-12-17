@@ -1,7 +1,23 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.83** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.84** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Identificação amigável e estados que não inventam**
+- Placa-mãe na aba Drivers e no guia de OC com o mesmo nome da
+  página Sistema: marca comercial, sem razão social nem texto de
+  preenchimento; fornecedor dos drivers também como marca.
+- Localização da placa de vídeo traduzida ("Barramento PCI 1,
+  dispositivo 0, função 0"); sensores com nome em português
+  ("Pacote da CPU", "Ponto mais quente da GPU", "Núcleo 1",
+  "Ventoinha 2") sem mudar a identificação interna.
+- Tipo de unidade sem inglês cru: disco RAM e "Tipo não
+  identificado" nos cartões de armazenamento.
+- Nada inventado antes da leitura: o marcador de gargalo não
+  nasce em "equilibrado", a página de OC abre "Detectando a
+  placa de vídeo…", a lista de programas e o cartão Saúde do PC
+  mostram que estão lendo (e explicam a falha), e as unidades
+  mostram "Lendo as unidades…".
 
 **Identificação sem placeholder e estados de leitura honestos**
 - Página Sistema: modelo, nome/versão do produto, família, SKU e
