@@ -881,3 +881,18 @@ public sealed class FocusReturnGuardTests
         Assert.Contains("BtnSessionStart.Focus()", history);
     }
 }
+
+public sealed class AlertAnnouncerGuardTests
+{
+    [Fact]
+    public void AlertaUrgente_CanalAssertivoProprio()
+    {
+        string xaml = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.xaml"));
+        Assert.Contains("AlertAnnouncer", xaml);
+        Assert.Equal(1, xaml.Split("LiveSetting=\"Assertive\"").Length - 1);
+        string code = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.xaml.cs"));
+        Assert.Contains("AnnounceAlert(ToastRules.Announcement(title, text))", code);
+    }
+}
