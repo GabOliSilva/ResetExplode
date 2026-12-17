@@ -26,6 +26,12 @@ public partial class MainWindow
         SetEnabledKeepingFocus(BtnMakerIde, !busy);
         SetEnabledKeepingFocus(BtnMakerHolders, !busy);
         SetEnabledKeepingFocus(BtnMakerCache, !busy);
+        // RESTAURAR e botões de linha também: ativos durante a tarefa,
+        // o clique caía no guard _makerBusy em silêncio.
+        SetEnabledKeepingFocus(BtnMakerRestore, !busy);
+        SetEnabledKeepingFocus(MakerDevices, !busy);
+        SetEnabledKeepingFocus(MakerBundled, !busy);
+        SetEnabledKeepingFocus(MakerPackages, !busy);
         if (busy) BtnMakerStop.Visibility = Visibility.Visible;
         else HideKeepingFocus(BtnMakerStop, BtnMakerScan);
         if (busy) EnableRestoringFocus(BtnMakerStop);
@@ -60,7 +66,7 @@ public partial class MainWindow
                 _makerDevices.Count, bad, readFailed: !devicesOk || !packagesOk);
             AnnounceTerminal(MakerStatus.Text);
         }
-        catch (OperationCanceledException) { if (!_closed) MakerStatus.Text = "Cancelado."; }
+        catch (OperationCanceledException) { if (!_closed) { MakerStatus.Text = "Cancelado."; AnnounceTerminal(MakerStatus.Text); } }
         catch (Exception ex)
         {
             AppLog.Warn("maker", "Verificação de drivers seriais falhou.", ex);
@@ -158,10 +164,17 @@ public partial class MainWindow
             catch (OperationCanceledException) { throw; }
             catch (Exception ex) { AppLog.Warn("maker", "Falha ao reinstalar driver serial.", ex); MakerStatus.Text = $"Falhou: {UserErrorText.From(ex)}"; }
             AnnounceTerminal(MakerStatus.Text);
-            await Task.Delay(1500, cts.Token); // dá tempo do Windows terminar a instalação antes de reler
-            await RefreshMakerDevicesAsync();
+            // Desfecho já anunciado: PARAR agora não transforma o
+            // veredito (sucesso ou falha) em "Cancelado." — a remoção
+            // já aconteceu e o texto precisa continuar dizendo isso.
+            try
+            {
+                await Task.Delay(1500, cts.Token); // dá tempo do Windows terminar a instalação antes de reler
+                await RefreshMakerDevicesAsync();
+            }
+            catch (OperationCanceledException) { AppLog.Info("maker", "Atualização da lista Maker cancelada após o desfecho; resultado mantido."); }
         }
-        catch (OperationCanceledException) { MakerStatus.Text = "Cancelado."; }
+        catch (OperationCanceledException) { MakerStatus.Text = "Cancelado."; AnnounceTerminal(MakerStatus.Text); }
         finally { cts.Dispose(); if (_makerCts == cts) _makerCts = null; MakerBusy(false); }
     }
 
@@ -266,7 +279,7 @@ public partial class MainWindow
             }
             catch (OperationCanceledException) { AppLog.Info("maker", "Atualização da lista Maker cancelada após o desfecho; resultado mantido."); }
         }
-        catch (OperationCanceledException) { MakerStatus.Text = "Cancelado."; }
+        catch (OperationCanceledException) { MakerStatus.Text = "Cancelado."; AnnounceTerminal(MakerStatus.Text); }
         finally { cts.Dispose(); if (_makerCts == cts) _makerCts = null; MakerBusy(false); }
     }
 
@@ -319,7 +332,7 @@ public partial class MainWindow
             }
             catch (OperationCanceledException) { AppLog.Info("maker", "Atualização da lista Maker cancelada após o desfecho; resultado mantido."); }
         }
-        catch (OperationCanceledException) { MakerStatus.Text = "Cancelado."; }
+        catch (OperationCanceledException) { MakerStatus.Text = "Cancelado."; AnnounceTerminal(MakerStatus.Text); }
         finally { cts.Dispose(); if (_makerCts == cts) _makerCts = null; MakerBusy(false); }
     }
 
@@ -352,7 +365,7 @@ public partial class MainWindow
             AnnounceTerminal(MakerIdeResult.Text);
             await RefreshMakerIdeAsync();
         }
-        catch (OperationCanceledException) { MakerIdeResult.Text = "Cancelado."; }
+        catch (OperationCanceledException) { MakerIdeResult.Text = "Parada pedida; se a instalação já tinha começado, ela pode concluir — confira a versão acima."; AnnounceTerminal(MakerIdeResult.Text); }
         finally { cts.Dispose(); if (_makerCts == cts) _makerCts = null; MakerBusy(false); }
     }
 
