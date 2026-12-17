@@ -69,3 +69,16 @@ public sealed class DiskBenchTests
         Assert.Throws<ArgumentNullException>(() => DiskBench.Run(@"C:\", 1024, null!, CancellationToken.None));
     }
 }
+
+public sealed class SweepEligibleTests
+{
+    [Theory]
+    [InlineData(DriveType.Fixed, true, true)]
+    [InlineData(DriveType.Removable, true, true)]
+    [InlineData(DriveType.Removable, false, false)]
+    [InlineData(DriveType.Network, true, false)]
+    [InlineData(DriveType.CDRom, true, false)]
+    [InlineData(DriveType.Fixed, false, false)]
+    public void SweepEligible_TipoEProntidao(DriveType type, bool ready, bool expected) =>
+        Assert.Equal(expected, DriverManager.SweepEligible(type, ready));
+}
