@@ -1,7 +1,19 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.72** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.73** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Backup, temporários e página de jogos**
+- Backup geral de drivers ganha pasta única por execução (antes dois
+  backups no mesmo minuto se misturavam) e marcador
+  BACKUP-INCOMPLETO.txt que só sai quando a exportação termina bem:
+  backup parcial continua identificado na pasta.
+- Pastas temporárias do instalador de driver de sucesso são varridas
+  por idade (2 dias) antes do próximo download, sem tocar pasta
+  alheia nem recente.
+- Página de jogos: busca sem resultado explica em vez de mostrar a
+  grade vazia muda, e salvar/remover a chave da API confirma na tela
+  (falha ao salvar também é dita).
 
 **Correções de leitura e comportamento**
 - Alerta de ventoinha sem leitura de carga/temperatura não inventa
