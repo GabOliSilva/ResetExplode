@@ -464,6 +464,17 @@ public sealed class QualityGuardTests
     }
 
     [Fact]
+    public void Otimiza_LeituraInicialMostraCarregandoAntesDaLeitura()
+    {
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string janela = File.ReadAllText(Path.Combine(raiz, "MainWindow.xaml.cs"));
+        int texto = janela.IndexOf("OptResult.Text = \"Lendo os ajustes…\"", StringComparison.Ordinal);
+        int leitura = janela.IndexOf("await Task.Run(() => _tweaks", StringComparison.Ordinal);
+        Assert.True(texto >= 0 && leitura > texto,
+            "a leitura inicial precisa mostrar 'Lendo os ajustes…' antes de ler");
+    }
+
+    [Fact]
     public void PararVisivel_DriverEMaker()
     {
         // Tokens plugados sem botão eram invisíveis: PARAR aparece só
@@ -1312,7 +1323,7 @@ public sealed class QualityGuardTests
         string texto = File.ReadAllText(Path.Combine(
             GuardasContencaoTests.RaizPublica(), "MainWindow.xaml.cs"));
         Assert.Contains("_optLoading = true;", texto);
-        Assert.Contains("finally { _optLoading = false; }", texto);
+        Assert.Contains("finally { _optLoading = false;", texto); // prefixo: o finally tambem limpa o "Lendo os ajustes…"
         int clique = texto.IndexOf("private async void Tweak_Click",
             StringComparison.Ordinal);
         Assert.True(clique >= 0);
