@@ -1,5 +1,4 @@
 using System.IO;
-using System.Text.RegularExpressions;
 
 namespace ResetExplode;
 
@@ -11,13 +10,9 @@ namespace ResetExplode;
 /// saneamento (caminhos removidos, teto de tamanho). O detalhe completo
 /// continua no log local via AppLog, nunca na tela.
 /// </summary>
-public static partial class UserErrorText
+public static class UserErrorText
 {
     private const int MaxLength = 160;
-
-    // Caminho Windows (C:\... ou \\servidor\...) até aspas/fim de frase.
-    [GeneratedRegex(@"(?:[A-Za-z]:\\|\\\\)[^\s""'<>|]*", RegexOptions.CultureInvariant)]
-    private static partial Regex PathPattern();
 
     public static string From(Exception? ex) => ex switch
     {
@@ -37,7 +32,11 @@ public static partial class UserErrorText
     /// <summary>Mesmo saneamento com teto maior, para mensagem própria longa.</summary>
     internal static string Sanitize(string? message, int maxLength)
     {
-        string text = PathPattern().Replace(message ?? "", "[caminho]");
+        // Mesma régua do log: a regex própria parava no primeiro espaço
+        // e sobrenome do usuário vazava ("[caminho] Silva\arquivo.txt");
+        // também não cobria C:/ nem %USERPROFILE%\. MAC/IP/e-mail idem.
+        string text = AppLog.RedactSensitive(
+            AppLog.RedactLocalPaths(message ?? ""));
         text = string.Join(" ", text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
         if (text.Length == 0) return "erro desconhecido";
         int cap = Math.Max(2, maxLength);
