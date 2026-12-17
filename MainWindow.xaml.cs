@@ -60,7 +60,9 @@ public partial class MainWindow : Window
     private BottleneckSession? _bnSession;
     private BottleneckSession? _lastBnSession;
     private int _bnMilestone;
-    private double _balanceRatio = 1;
+    // Sem índice ainda: o padrão 0 é inválido e o marcador some
+    // (nascer em 1 desenhava 'equilibrado' inventado no centro).
+    private double _balanceRatio;
     private OverlayWindow? _overlay;
     private DispatcherTimer? _overlayTimer;
     private bool _overlayReady;

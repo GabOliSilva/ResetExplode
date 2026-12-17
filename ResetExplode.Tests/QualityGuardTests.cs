@@ -1524,4 +1524,14 @@ public sealed class QualityGuardTests
         Assert.True(arm >= 0 && cpu > arm && gpu > arm,
             "watchdog precisa armar antes de _stress.Start/_burn.Start");
     }
+
+    [Fact]
+    public void Gargalo_MarcadorNaoNasceEmEquilibradoInventado()
+    {
+        string janela = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.xaml.cs"));
+        Assert.Contains("private double _balanceRatio;", janela);
+        Assert.DoesNotContain("private double _balanceRatio = 1;", janela);
+    }
+
 }
