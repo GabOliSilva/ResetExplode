@@ -1,7 +1,23 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.76** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.77** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Afirmações só com leitura, foco e alertas no lugar certo**
+- Rede: servidor que bloqueia ping não vira mais perda de 50% nem
+  veredito RUIM; gargalo só afirma "nada no limite" com carga de
+  GPU e CPU lidas; sem índice de equilíbrio o marcador some em vez
+  de ficar no centro; ECC sem largura informada não é "Não"; salto
+  de relógio/potência mostra direção, sem número negativo cru.
+- Leitor de tela: preset do overlay e tema anunciam o nome certo;
+  download da atualização anuncia uma vez só; Esc da busca e parar
+  a sessão devolvem o foco ao lugar certo; alerta urgente tem
+  canal assertivo próprio, sem ser sobrescrito por progresso.
+- Caixa-preta da sessão força o disco a cada linha; cópias de
+  configurações corrompidas ganham poda e teto; diagnóstico de
+  iluminação sem caminho com nome de usuário nem id de aparelho;
+  temporário de bench em unidade removível é recolhido; PNG do
+  cartão gravado sem truncar o anterior.
 
 **Afirmações só com leitura que sustenta, anúncios completos**
 - Kernel-Power 41 sem campos legíveis não vira mais "corte sem
