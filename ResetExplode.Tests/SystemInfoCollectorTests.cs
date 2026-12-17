@@ -289,4 +289,24 @@ public sealed class SystemInfoEccTests
         Assert.Contains("InfoEmpty.Visibility = Visibility.Collapsed", cs);
         Assert.Contains("Feche e abra o programa de novo", cs);
     }
+
+    [Theory]
+    [InlineData(6, "6")]
+    [InlineData(12, "12")]
+    [InlineData(0, "—")]
+    [InlineData(-1, "—")]
+    [InlineData(null, "—")]
+    [InlineData("abc", "—")]
+    public void CountText_ZeroOuAusenteEhSemLeitura(object? v, string expected) =>
+        Assert.Equal(expected, SystemInfoCollector.CountText(v));
+
+    [Theory]
+    [InlineData("F.12", "F.12")]
+    [InlineData("ALASKA - 1072009", "ALASKA - 1072009")]
+    [InlineData("Default string", null)]
+    [InlineData("To be filled by O.E.M.", null)]
+    [InlineData("", null)]
+    [InlineData(null, null)]
+    public void FirmwareText_PlaceholderDeBiosSome(string? v, string? expected) =>
+        Assert.Equal(expected, SystemInfoCollector.FirmwareText(v));
 }
