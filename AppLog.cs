@@ -140,6 +140,10 @@ public static class AppLog
         @"\b[0-9A-Fa-f]{2}([:-][0-9A-Fa-f]{2}){5}\b" +
         @"|\b[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}\b" +
         @"|\b(?:10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}|169\.254\.\d{1,3}\.\d{1,3})\b" +
+        @"|(?:[0-9A-Fa-f]{0,4}::[0-9A-Fa-f:]*[0-9A-Fa-f]|\b(?:[0-9A-Fa-f]{1,4}:){7}[0-9A-Fa-f]{1,4}\b)" +
+        // MAC sem separador (12 hex com letra e digito, para nao
+        // pegar numero de peca so numerico), mesma regua do relatorio.
+        @"|\b(?=[0-9A-Fa-f]*[A-Fa-f])(?=[0-9A-Fa-f]*\d)[0-9A-Fa-f]{12}\b" +
         @"|\b[\w.+-]+@[\w-]+\.[\w.-]+\b",
         RegexOptions.Compiled, TimeSpan.FromMilliseconds(100));
 
