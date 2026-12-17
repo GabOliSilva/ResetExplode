@@ -51,6 +51,32 @@ public sealed class ExternalProcessTests
         Assert.DoesNotContain("foi encerrado.", semProva);
     }
 
+    [Fact]
+    public async Task RunAsync_CancelamentoCarregaProvaDeEncerramento()
+    {
+        using var cts = new CancellationTokenSource();
+        Task<ExternalProcessResult> run = ExternalProcess.RunAsync(
+            "powershell.exe",
+            "-NoProfile -NonInteractive -Command \"Start-Sleep -Seconds 30\"",
+            TimeSpan.FromSeconds(60), ct: cts.Token);
+        cts.CancelAfter(TimeSpan.FromMilliseconds(300));
+        // Continua sendo OperationCanceledException para os chamadores,
+        // mas a prova de encerramento nao se perde no cancelamento.
+        var ex = await Assert.ThrowsAsync<ExternalProcessCanceledException>(() => run);
+        Assert.True(ex.KillConfirmed);
+        Assert.IsAssignableFrom<OperationCanceledException>(ex);
+    }
+
+    [Fact]
+    public void CancelText_SoAfirmaEncerradoComProva()
+    {
+        Assert.Equal("A verificação foi cancelado e o processo foi encerrado.",
+            ExternalProcess.CancelText("A verificação", killConfirmed: true));
+        string semProva = ExternalProcess.CancelText("A verificação", killConfirmed: false);
+        Assert.Contains("não foi confirmado", semProva);
+        Assert.DoesNotContain("foi encerrado.", semProva);
+    }
+
     [Theory]
     [InlineData("cmd.exe", "cmd.exe")]
     [InlineData("PNPUTIL.EXE", "pnputil.exe")]
@@ -141,3 +167,4 @@ public sealed class ExternalProcessTests
             "await process.WaitForExitAsync(CancellationToken.None);", fonte);
     }
 }
+
