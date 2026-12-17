@@ -98,9 +98,23 @@ public sealed class SessionExportTests
         session.Add(new LoadSample(
             null, null, null, "núcleo 2", double.NaN, null, null, null, false, null));
         string csv = SessionExport.Csv(session);
-        Assert.Contains("0,Capped,,,,,,,,,0", csv);
+        Assert.Contains("0,SemJogo,,,,,,,,,0", csv);
         var withNulls = SessionExport.Build(session, CultureInfo.InvariantCulture);
         Assert.All(withNulls.Metrics.Values, value => Assert.True(double.IsFinite(value)));
+    }
+
+    [Fact]
+    public void Csv_SemFpsNaoAfirmaLimitador()
+    {
+        // Validação real: sessão inteira sem FPS exportava "Capped"
+        // em todas as linhas, como se houvesse diagnóstico.
+        var session = new BottleneckSession { Duration = TimeSpan.FromMinutes(1) };
+        session.Add(new LoadSample(10, 50, null, null, 4, 47, 54, null, false, null));
+        session.Add(new LoadSample(null, null, null, null, null, null, null, null, false, 60));
+        string csv = SessionExport.Csv(session);
+        Assert.Contains("0,SemJogo,,10,50", csv);
+        Assert.Contains("1,SemSensor,60", csv);
+        Assert.DoesNotContain("Capped", csv);
     }
 
     [Fact]
