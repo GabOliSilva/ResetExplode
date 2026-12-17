@@ -46,8 +46,8 @@ public sealed class SystemInfoCollectorTests
     [InlineData(32, null, "HBM")]
     [InlineData(33, null, "HBM2")]
     [InlineData(0, 30, "LPDDR4")]
-    [InlineData(null, null, "Desconhecido")]
-    [InlineData("abc", "xyz", "Desconhecido")]
+    [InlineData(null, null, "—")]
+    [InlineData("abc", "xyz", "—")]
     public void RamType_ComFallbackLegado(object? smbios, object? legacy, string expected) =>
         Assert.Equal(expected, SystemInfoCollector.RamType(smbios, legacy));
 
