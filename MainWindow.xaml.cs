@@ -947,6 +947,8 @@ public partial class MainWindow : Window
         // de jogos é aberta pela primeira vez (ver PRIVACY.md).
         if (_fpsApi.Configured && _gamesOpened)
         {
+            GameSourceText.Text = GamePresentation.FetchingText()
+                + GamePresentation.UnknownHardwareText(_gpuIdx, _cpuIdx);
             var fetchCts = _gameFetch = new CancellationTokenSource();
             _ = FetchGamesAsync(res, up, fetchCts);
         }

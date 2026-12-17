@@ -84,4 +84,12 @@ public sealed class GamePresentationUnknownHardwareTests
         Assert.Null(GameCatalog.GpuPerf("AMD Radeon RX 9060 XT"));
         Assert.Null(GameCatalog.CpuPerf("Intel(R) Core(TM) i5-11300H"));
     }
+
+    [Fact]
+    public void FetchingText_NaoAfirmaDadosReaisDuranteBusca()
+    {
+        string texto = GamePresentation.FetchingText();
+        Assert.Contains("Buscando", texto);
+        Assert.Contains("estimativa local", texto);
+    }
 }

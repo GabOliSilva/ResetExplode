@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 
 namespace ResetExplode;
 
@@ -75,6 +75,12 @@ internal static class GamePresentation
     internal static string ApiKeySavedText(bool configured) => configured
         ? "Chave salva neste usuário do Windows. Buscando os dados da HowManyFPS…"
         : "Chave removida. Voltando para a estimativa local.";
+
+    /// <summary>Texto enquanto a busca na API roda: os cartões ainda
+    /// mostram a estimativa local, então a fonte não pode se declarar
+    /// "dados reais" antes da resposta chegar.</summary>
+    internal static string FetchingText() =>
+        "Buscando os dados reais na HowManyFPS… os números abaixo ainda são a estimativa local.";
 
     /// <summary>Resumo da busca na API.</summary>
     internal static string FetchSummary(int ok, int total) =>
