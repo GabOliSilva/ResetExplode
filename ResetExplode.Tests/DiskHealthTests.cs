@@ -38,7 +38,7 @@ public sealed class DiskHealthTests : IDisposable
         Assert.Equal(DiskVerdict.Unknown,
             Classify(health: 5, predictFail: null, wear: null, temp: null,
                 isUsb: true, anyData: false).Verdict);
-        Assert.Contains("não informa dados de saúde",
+        Assert.Contains("SSD interno",
             Classify(health: 5, predictFail: null, wear: null, temp: null, anyData: false).Reasons);
     }
 
