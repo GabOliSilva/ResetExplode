@@ -35,6 +35,20 @@ public sealed class SensorSessionTests
     }
 
     [Fact]
+    public void Describe_SemTemperaturaCpuExplicaAusencia()
+    {
+        // Validação real: 146 amostras sem temp/consumo/clock de CPU
+        // (notebook Intel sem elevação) e resumo mudo sobre a ausência.
+        var recorder = new SensorSessionRecorder();
+        recorder.Start(T0);
+        recorder.Add(new SensorSample(T0, null, 51, 41, 0, null, 1.7));
+        string text = SensorSessionRecorder.Describe(recorder.Stop(T0));
+        Assert.Contains("Temperatura da CPU sem leitura", text);
+        Assert.Contains("não zero", text);
+        Assert.Contains("GPU até 51 °C", text);
+    }
+
+    [Fact]
     public void ValorImplausivel_ViraAusencia()
     {
         var recorder = new SensorSessionRecorder();
