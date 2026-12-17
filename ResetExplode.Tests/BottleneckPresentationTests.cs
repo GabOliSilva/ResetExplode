@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.IO;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -217,5 +218,15 @@ public sealed class BottleneckPartialReadingTests
             hasLoadEvidence: false);
         Assert.Equal("Leitura parcial de sensores", v.Title);
         Assert.DoesNotContain("Nem CPU nem GPU", v.Advice);
+    }
+
+    [Fact]
+    public void CartaoAoVivo_AbreAguardandoJogo()
+    {
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string xaml = File.ReadAllText(Path.Combine(raiz, "MainWindow.xaml"));
+        int i = xaml.IndexOf("BnLiveTitle", StringComparison.Ordinal);
+        Assert.True(i >= 0);
+        Assert.Contains("Text=\"Aguardando jogo\"", xaml.Substring(i, Math.Min(120, xaml.Length - i)));
     }
 }

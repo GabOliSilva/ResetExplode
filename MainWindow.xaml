@@ -1907,9 +1907,9 @@
                             <Border x:Name="BnLiveCard" Grid.Column="2" Style="{StaticResource GlassCard}">
                                 <StackPanel>
                                     <TextBlock x:Name="BnLiveLabel" Text="AGORA" Style="{StaticResource Label}"/>
-                                    <TextBlock x:Name="BnLiveTitle" Text="—" FontSize="24" FontWeight="SemiBold"/>
+                                    <TextBlock x:Name="BnLiveTitle" Text="Aguardando jogo" FontSize="24" FontWeight="SemiBold"/>
                                     <TextBlock x:Name="BnLiveGame" Foreground="{DynamicResource Muted}" Margin="0,4,0,10" TextWrapping="Wrap"/>
-                                    <TextBlock x:Name="BnLiveAdvice" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"/>
+                                    <TextBlock x:Name="BnLiveAdvice" Text="Abra o jogo e volte aqui: o diagnóstico vale com o jogo em primeiro plano. As leituras abaixo são do desktop agora, sem jogo rodando." TextWrapping="Wrap" Foreground="{DynamicResource Muted}"/>
                                 </StackPanel>
                             </Border>
                         </Grid>
