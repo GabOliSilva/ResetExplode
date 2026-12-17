@@ -1,7 +1,15 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.79** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.80** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Formato e tipo da memória identificados pela tabela oficial**
+- Formato do módulo de RAM segue a tabela oficial do Windows:
+  SRIMM e SSMP com o nome certo (antes saíam trocados) e memória
+  soldada de notebook aparece como BGA/FPBGA (soldada), em vez
+  do genérico "Outro".
+- Tipo de RAM reconhece também HBM3, além de LPDDR/HBM já
+  identificados na versão anterior.
 
 **Interface do disco, memória soldada e cancelamento honestos**
 - Página Sistema não chama mais disco NVMe de "SCSI": a interface
