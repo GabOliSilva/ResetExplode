@@ -46,11 +46,11 @@ public sealed class TextCutTests
             new string('a', 499) + Emoji + new string('b', 50));
         Assert.Equal(new string('a', 499), line);
 
-        // Id de dispositivo Corsair: emoji na fronteira dos 14.
+        // Id de dispositivo Corsair não é mais exibido no diagnóstico.
         string diag = IntegPresentation.CorsairDeviceDiag("Teclado", "K70",
             new string('1', 13) + Emoji + "xyz", 100, 100, 1, 5, 0.5,
             "lidos", System.Globalization.CultureInfo.InvariantCulture);
-        Assert.Contains("id=" + new string('1', 13) + "…", diag);
+        Assert.DoesNotContain(new string('1', 13), diag);
 
         // Título do gráfico do relatório: emoji na fronteira dos 34.
         string svg = ReportBuilder.ComparisonChartSvg(new[]

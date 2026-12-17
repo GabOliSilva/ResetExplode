@@ -48,7 +48,7 @@ public sealed class IntegPresentationTests
     {
         string diag = IntegPresentation.CorsairDeviceDiag("Teclado", "K70",
             "123456789012345678", 100, 100, 1, 5, 0.5, "lidos", Inv);
-        Assert.Contains("id=12345678901234…", diag);
+        Assert.DoesNotContain("12345678901234", diag);
         Assert.Contains("LED[0]=#5 x=0.50", diag);
         Assert.Contains("sem LEDs lidos", IntegPresentation.CorsairDeviceDiag(
             "Hub", "LINK", "abc", 0, 0, 2, null, null, "nada", Inv));
@@ -163,5 +163,28 @@ public sealed class IntegPresentationTests
             IntegPresentation.CurrentColorName(0, 80, 255));
         Assert.Equal("Cor atual: RGB 1, 2, 3",
             IntegPresentation.CurrentColorName(1, 2, 3));
+    }
+}
+
+public sealed class DiagLogRedactionTests
+{
+    [Fact]
+    public void DiagLog_RedigeCaminhoComUsuario()
+    {
+        var log = new DiagLog();
+        string text = log.Add(new DateTime(2026, 12, 17, 1, 0, 0),
+            @"iCUE · DLL: C:\Users\Joao Silva\AppData\Roaming\ResetExplode\iCUESDK.x64_2019.dll",
+            System.Globalization.CultureInfo.InvariantCulture);
+        Assert.DoesNotContain("Joao Silva", text);
+    }
+
+    [Fact]
+    public void CorsairDeviceDiag_SemIdDoAparelho()
+    {
+        string diag = IntegPresentation.CorsairDeviceDiag(
+            "Teclado", "K70", "ABCDEF1234567890XYZ", 10, 10, 1, 0, 0.5,
+            "lido", System.Globalization.CultureInfo.InvariantCulture);
+        Assert.DoesNotContain("ABCDEF", diag);
+        Assert.DoesNotContain("id=", diag);
     }
 }
