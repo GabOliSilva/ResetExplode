@@ -96,6 +96,18 @@ public sealed class OcPresentationTests
     }
 
     [Fact]
+    public void ResultRows_ErroDeLeituraNaoViraZeroETetoLevaMais()
+    {
+        var erro = OcPresentation.ResultRows("PBO", null, null, 0, 0,
+            null, null, new HardwareErrors(0, 0, null, "acesso negado"), Inv);
+        Assert.Equal("não lido", erro[^1].Value);
+        var teto = OcPresentation.ResultRows("PBO", null, null, 0, 0,
+            null, null, new HardwareErrors(1000, 3, null, null,
+                WheaCapped: true), Inv);
+        Assert.Equal("1000+ / 3", teto[^1].Value);
+    }
+
+    [Fact]
     public void RunStats_MaximasEMediasPorAlvo()
     {
         var stats = new OcRunStats();

@@ -109,12 +109,22 @@ public static class OcCheck
     /// "sem evidência" e gravaria zero episódio como fato; quem chama já
     /// trata a exceção com mensagem honesta.
     /// </summary>
-    internal static List<WindowsEventSample> ShutdownEvents(DateTime since, int max = 400)
+    internal static List<WindowsEventSample> ShutdownEvents(DateTime since, int max = 400) =>
+        ShutdownEventsCapped(since, max).Events;
+
+    /// <summary>Mesma leitura, dizendo se cada classe bateu no teto
+    /// (lê um a mais para saber): contagem no teto é piso, e exibir
+    /// "100 erros WHEA" de uma tempestade de 5.000 subestimava o fato.</summary>
+    internal static (List<WindowsEventSample> Events, bool CriticalCapped,
+        bool NoisyCapped) ShutdownEventsCapped(DateTime since, int max = 400)
     {
         try
         {
-            var critical = Read(CriticalShutdownQuery(since), Math.Max(1, max));
-            var noisy = Read(NoisyShutdownQuery(since), MaxNoisyEvents);
+            int criticalMax = Math.Max(1, max);
+            var critical = Read(CriticalShutdownQuery(since), criticalMax + 1);
+            var noisy = Read(NoisyShutdownQuery(since), MaxNoisyEvents + 1);
+            bool criticalCapped = critical.Count > criticalMax;
+            bool noisyCapped = noisy.Count > MaxNoisyEvents;
             // Suspensão/despertar é contexto: falha só nesta classe não
             // derruba o diagnóstico dos cortes.
             List<WindowsEventSample> sleepWake;
@@ -133,11 +143,12 @@ public static class OcCheck
                     "Falha ao ler eventos de relógio.", ex);
                 clock = new List<WindowsEventSample>();
             }
-            return MergeCapped(critical, noisy, sleepWake,
-                               max, MaxNoisyEvents, MaxSleepWakeEvents)
+            var events = MergeCapped(critical, noisy, sleepWake,
+                               criticalMax, MaxNoisyEvents, MaxSleepWakeEvents)
                 .Concat(clock.Take(MaxClockEvents))
                 .OrderByDescending(e => e.When)
                 .ToList();
+            return (events, criticalCapped, noisyCapped);
         }
         catch (Exception ex)
         {

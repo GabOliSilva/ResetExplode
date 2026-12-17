@@ -105,7 +105,9 @@ internal static class GuidedDiagnosis
     internal static List<DiagnosisFinding> Analyze(
         IReadOnlyList<WindowsEventSample> events,
         DateTimeOffset now,
-        int windowDays = DefaultWindowDays)
+        int windowDays = DefaultWindowDays,
+        bool criticalCapped = false,
+        bool noisyCapped = false)
     {
         DateTimeOffset since = now.AddDays(-Math.Max(1, windowDays));
         var window = events
@@ -142,7 +144,7 @@ internal static class GuidedDiagnosis
             bool repeated = abrupt.Count >= 3;
             findings.Add(new DiagnosisFinding(
                 "Desligamentos abruptos sem tela azul",
-                $"{PluralText.Count(abrupt.Count, "corte", "cortes")} de energia sem código de erro nos últimos {windowDays} dias; o mais recente em {abrupt[0].When:dd/MM HH:mm}. Sem tela azul nem despejo, o Windows não teve chance de registrar um defeito de software.",
+                $"{PluralText.CountCapped(abrupt.Count, criticalCapped, "corte", "cortes")} de energia sem código de erro nos últimos {windowDays} dias; o mais recente em {abrupt[0].When:dd/MM HH:mm}. Sem tela azul nem despejo, o Windows não teve chance de registrar um defeito de software.",
                 repeated
                     ? "Indício forte de entrega de energia ou proteção térmica. Antes de trocar peça: faça backup, confira cabos e conectores (24 pinos, CPU e PCIe da placa de vídeo, sem reutilizar conector suspeito), teste em outra tomada sem filtro/régua e observe se corta só sob carga de GPU/CPU. Não atualize BIOS nem troque bateria CMOS com a energia instável."
                     : "Confira cabos e conectores de energia e observe se repete sob carga. Se repetir, trate como entrega de energia/proteção térmica e faça backup antes de qualquer troca.",
@@ -157,7 +159,7 @@ internal static class GuidedDiagnosis
             string? step = BugcheckCatalog.DominantNextStep(codes);
             findings.Add(new DiagnosisFinding(
                 "Telas azuis registradas",
-                $"{PluralText.Count(bugchecks.Count, "tela azul", "telas azuis")} nos últimos {windowDays} dias; a mais recente em {bugchecks[0].When:dd/MM HH:mm}." +
+                $"{PluralText.CountCapped(bugchecks.Count, criticalCapped, "tela azul", "telas azuis")} nos últimos {windowDays} dias; a mais recente em {bugchecks[0].When:dd/MM HH:mm}." +
                     (bugchecks.Any(e => (e.SleepInProgress ?? 0) > 0)
                         ? " Pelo menos uma foi registrada durante suspensão/retomada." : "") +
                     (described.Length > 0 ? " " + char.ToUpperInvariant(described[0]) + described[1..] : ""),
@@ -170,7 +172,7 @@ internal static class GuidedDiagnosis
         if (whea.Count > 0)
             findings.Add(new DiagnosisFinding(
                 "Erros de hardware (WHEA)",
-                $"{PluralText.Count(whea.Count, "erro", "erros")} WHEA de CPU/RAM/PCIe nos últimos {windowDays} dias; o mais recente em {whea[0].When:dd/MM HH:mm}.",
+                $"{PluralText.CountCapped(whea.Count, noisyCapped, "erro", "erros")} WHEA de CPU/RAM/PCIe nos últimos {windowDays} dias; o mais recente em {whea[0].When:dd/MM HH:mm}.",
                 "Volte clocks e tensões ao padrão (sem overclock/undervolt) e teste a memória. Se o WHEA some no padrão, o ajuste estava instável; se continua, investigue RAM, encaixe e temperatura.",
                 3));
 
@@ -178,7 +180,7 @@ internal static class GuidedDiagnosis
         if (display.Count > 0)
             findings.Add(new DiagnosisFinding(
                 "Reinícios do driver de vídeo",
-                $"{PluralText.Count(display.Count, "reinício", "reinícios")} do driver de vídeo nos últimos {windowDays} dias; o mais recente em {display[0].When:dd/MM HH:mm}.",
+                $"{PluralText.CountCapped(display.Count, noisyCapped, "reinício", "reinícios")} do driver de vídeo nos últimos {windowDays} dias; o mais recente em {display[0].When:dd/MM HH:mm}.",
                 "Confira temperatura da GPU sob carga e o conector PCIe de alimentação. Depois, reinstale o driver oficial da placa (limpo) antes de suspeitar da placa em si.",
                 4));
 
@@ -186,7 +188,7 @@ internal static class GuidedDiagnosis
         if (unexpected.Count > 0 && abrupt.Count == 0 && bugchecks.Count == 0)
             findings.Add(new DiagnosisFinding(
                 "Desligamentos inesperados sem detalhe",
-                $"{PluralText.Count(unexpected.Count, "registro", "registros")} de desligamento inesperado (EventLog 6008) nos últimos {windowDays} dias, sem Kernel-Power 41 correspondente na janela.",
+                $"{PluralText.CountCapped(unexpected.Count, criticalCapped, "registro", "registros")} de desligamento inesperado (EventLog 6008) nos últimos {windowDays} dias, sem Kernel-Power 41 correspondente na janela.",
                 "Pode ser corte de energia, botão segurado ou falha ao suspender/retomar. Observe o padrão (sob carga? ao acordar?) e confira as opções de energia e a Inicialização Rápida.",
                 5));
 

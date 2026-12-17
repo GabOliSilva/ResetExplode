@@ -225,4 +225,17 @@ public sealed class GuidedDiagnosisTests
         };
         Assert.Equal(2, GuidedDiagnosis.BugcheckEpisodes(events).Count);
     }
+
+    [Fact]
+    public void ContagemNoTeto_ApareceComoPiso()
+    {
+        var events = Enumerable.Range(0, 3).Select(i =>
+            new WindowsEventSample(Now.AddDays(-i - 1),
+                "Microsoft-Windows-WHEA-Logger", 19)).ToList();
+        var finding = Assert.Single(GuidedDiagnosis.Analyze(
+            events, Now, noisyCapped: true));
+        Assert.Contains("3+ erros WHEA", finding.Evidence);
+        var exato = Assert.Single(GuidedDiagnosis.Analyze(events, Now));
+        Assert.Contains("3 erros WHEA", exato.Evidence);
+    }
 }
