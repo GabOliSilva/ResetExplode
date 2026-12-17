@@ -141,6 +141,12 @@
                 <!-- Região ao vivo dos marcos de progresso (invisível; só o leitor de tela ouve) -->
                 <TextBlock x:Name="ProgressAnnouncer" Width="0" Height="0" Opacity="0"
                            AutomationProperties.LiveSetting="Polite"/>
+                <!-- Alertas urgentes (temperatura/bateria/disco) têm canal
+                     próprio assertivo: na região polite de progresso, um
+                     marco/desfecho podia sobrescrever o alerta antes de
+                     ele ser falado. -->
+                <TextBlock x:Name="AlertAnnouncer" Width="0" Height="0" Opacity="0"
+                           AutomationProperties.LiveSetting="Assertive"/>
             </StackPanel>
             <TextBox x:Name="PageSearchBox" Grid.Column="1" Width="400" MinHeight="34"
                      HorizontalAlignment="Center" VerticalAlignment="Center"
