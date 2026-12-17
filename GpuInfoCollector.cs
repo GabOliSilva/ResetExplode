@@ -143,17 +143,17 @@ public static class GpuInfoCollector
         // ---------- Identificação ----------
         var id = Section(gpu, "IDENTIFICAÇÃO");
         id.Add("Nome", GameCatalog.DisplayGpuName(name));
-        id.Add("Chip", spec?.Chip ?? "—");
-        id.Add("Arquitetura", spec?.Arch ?? "—");
+        id.Add("Chip (referência)", spec?.Chip ?? "—");
+        id.Add("Arquitetura (referência)", spec?.Arch ?? "—");
         id.Add("Revisão", RevisionText(rev));
         id.Add("Fabricante da placa", subVen.Length > 0 ? GpuSpecDb.SubvendorName(subVen) : "—");
         // Hexadecimal do PCI fica, mas rotulado como o que e: detalhe
         // tecnico, nao nome de hardware.
         id.Add("ID PCI (técnico)", GpuInfo.PciIdText(ven, dev, subVen, subDev));
-        id.Add("Processo", spec?.Process ?? "—");
-        id.Add("Área do die", spec != null ? $"{spec.DieMm2} mm²" : "—");
-        id.Add("Transistores", spec != null ? $"{spec.TransistorsBi:0.#} bilhões" : "—");
-        id.Add("Lançamento", spec?.Release ?? "—");
+        id.Add("Processo (referência)", spec?.Process ?? "—");
+        id.Add("Área do die (referência)", spec != null ? $"{spec.DieMm2} mm²" : "—");
+        id.Add("Transistores (referência)", spec != null ? $"{spec.TransistorsBi:0.#} bilhões" : "—");
+        id.Add("Lançamento (referência)", spec?.Release ?? "—");
 
         // ---------- Unidades e desempenho teórico ----------
         uint? cores = h != IntPtr.Zero && Nvml.Cores(h) is uint nc && GpuInfo.CoresPlausivel(nc) ? nc : null;
@@ -186,9 +186,9 @@ public static class GpuInfoCollector
         }
         if (spec != null)
         {
-            units.Add("ROPs / TMUs", $"{spec.Rops} / {spec.Tmus}");
-            units.Add("Pixel fillrate", $"{spec.Rops * spec.BoostMHz / 1000.0:0.0} GPixel/s");
-            units.Add("Texture fillrate", $"{spec.Tmus * spec.BoostMHz / 1000.0:0.0} GTexel/s");
+            units.Add("ROPs / TMUs (referência)", $"{spec.Rops} / {spec.Tmus}");
+            units.Add("Pixel fillrate (referência)", $"{spec.Rops * spec.BoostMHz / 1000.0:0.0} GPixel/s");
+            units.Add("Texture fillrate (referência)", $"{spec.Tmus * spec.BoostMHz / 1000.0:0.0} GTexel/s");
             units.Add("FP32 (teórico)", $"{(shaders > 0 ? shaders : spec.Shaders) * 2.0 * spec.BoostMHz / 1e6:0.00} TFLOPS");
         }
         if (units.Children.Count == 0) units.Add("Sem dados", "GPU fora do banco de especificações");
@@ -207,7 +207,7 @@ public static class GpuInfoCollector
             mem.Add("Tamanho", $"{NominalVramGb(vram):0} GB ({vram >> 20:N0} MB utilizáveis)");
         }
         if (dx != null && GpuInfo.VramTotalPlausivel(dx.SharedSystem)) mem.Add("Compartilhada do sistema", Bytes(dx.SharedSystem));
-        mem.Add("Tipo", spec?.MemType ?? "—");
+        mem.Add("Tipo (referência)", spec?.MemType ?? "—");
 
         uint? bus = h != IntPtr.Zero && Nvml.BusWidth(h) is uint nb && GpuInfo.BusWidthPlausivel(nb) ? nb : null;
         uint? memClock = h != IntPtr.Zero && Nvml.MaxClock(h, Nvml.ClockMem) is uint nmc && GpuInfo.ClockPlausivel(nmc) ? nmc : null;
