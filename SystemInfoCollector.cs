@@ -125,6 +125,15 @@ public static class SystemInfoCollector
         return t;
     }
 
+    /// <summary>Firmware do disco: texto de preenchimento que Useful
+    /// rejeita ("To be filled by O.E.M.", "Default string", versao
+    /// pura) nao e firmware; sem ele a linha some em vez de mentir.</summary>
+    internal static string? FirmwareText(string? v)
+    {
+        string t = (v ?? "").Trim();
+        return t.Length > 0 && Useful(t) ? t : null;
+    }
+
     internal static string BoolText(object? value) => value switch
     {
         null => "—",
@@ -518,8 +527,12 @@ public static class SystemInfoCollector
             int bus = busByIndex.TryGetValue(index, out int b) ? b : 0;
             disk.Add("Interface", DiskHealth.DiskInterfaceName(
                 bus, S(d, "PNPDeviceID"), S(d, "InterfaceType"), S(d, "Model")));
-            disk.Add("Nº de série", S(d, "SerialNumber"));
-            disk.Add("Firmware", S(d, "FirmwareRevision"));
+            // Serial com a mesma regua da RAM e da placa-mae:
+            // placeholder da BIOS nao e identificador. Firmware de
+            // preenchimento tambem some; firmware real fica.
+            disk.Add("Nº de série", ModuleIdText(S(d, "SerialNumber")));
+            if (FirmwareText(S(d, "FirmwareRevision")) is { } firmware)
+                disk.Add("Firmware", firmware);
         }
     }
 
