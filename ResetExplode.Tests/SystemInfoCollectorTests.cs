@@ -52,6 +52,17 @@ public sealed class SystemInfoCollectorTests
         Assert.Equal(expected, SystemInfoCollector.RamType(smbios, legacy));
 
     [Theory]
+    [InlineData("To be filled by O.E.M.", null)]
+    [InlineData("Default string", null)]
+    [InlineData("", null)]
+    [InlineData(null, null)]
+    [InlineData("None", null)]
+    [InlineData("S4ELNX0T123456", "S4ELNX0T123456")]
+    [InlineData("  6.01  ", "6.01")]
+    public void FirmwareText_PlaceholderSomeRealFica(string? raw, string? expected) =>
+        Assert.Equal(expected, SystemInfoCollector.FirmwareText(raw));
+
+    [Theory]
     [InlineData(8, "DIMM")]
     [InlineData(12, "SO-DIMM")]
     [InlineData(13, "SRIMM")] // tabela CIM: nao e Micro-DIMM
