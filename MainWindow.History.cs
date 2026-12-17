@@ -276,7 +276,8 @@ public partial class MainWindow
             MessageBoxButton.YesNoCancel, MessageBoxImage.Question, MessageBoxResult.Cancel);
         if (choice == MessageBoxResult.Cancel) return;
 
-        Action undo = parsed.ApplyTo(_settings, replaceProfiles: choice == MessageBoxResult.No);
+        Action undo = parsed.ApplyTo(_settings, replaceProfiles: choice == MessageBoxResult.No,
+            out int omittedProfiles);
         try
         {
             _settings.Save();
@@ -295,6 +296,10 @@ public partial class MainWindow
         RefreshImportedSettings();
         HistorySummary.Text =
             $"Preferências importadas ({PluralText.Count(parsed.ProfileCount, "perfil", "perfis")} de jogo). " +
+            (omittedProfiles > 0
+                ? $"Atenção: {PluralText.Count(omittedProfiles, "perfil ficou", "perfis ficaram")} " +
+                  "de fora pelo limite de 1.000 perfis. "
+                : "") +
             "Segredos, backups e campos locais de execução foram preservados.";
         AnnounceTerminal(HistorySummary.Text);
     }
