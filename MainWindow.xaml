@@ -861,7 +861,7 @@
                     <Grid Margin="0,0,0,24">
                         <StackPanel Margin="0,0,200,0">
                             <TextBlock Text="Sistema" Style="{StaticResource H1}"/>
-                            <TextBlock x:Name="SystemSub" Text="Hardware e software detectados" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
+                            <TextBlock x:Name="SystemSub" Text="Detectando o hardware e o software…" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
                         </StackPanel>
                         <Button x:Name="BtnReport" Style="{StaticResource OutlineButton}" Content="EXPORTAR RELATÓRIO" Padding="16,9"
                                 HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnReport_Click"
@@ -885,6 +885,7 @@
                             <ScrollViewer VerticalScrollBarVisibility="Auto">
                                 <StackPanel>
                                     <TextBlock x:Name="InfoTitle" FontSize="20" FontWeight="SemiBold" Margin="0,16,0,8"/>
+                                    <TextBlock x:Name="InfoEmpty" Text="Detectando o hardware e o software…" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,4,0,8"/>
 
                                     <!-- Unidades (só em Armazenamento): anel de cheio/vazio por letra -->
                                     <StackPanel x:Name="DrivesPanel" Visibility="Collapsed" Margin="0,4,0,8">
