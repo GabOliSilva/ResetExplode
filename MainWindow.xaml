@@ -948,7 +948,7 @@
                                     HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnDiskRefresh_Click"/>
                         </Grid>
 
-                        <ItemsControl x:Name="DiskCards" AutomationProperties.Name="Discos">
+                        <ItemsControl x:Name="DiskCards" AutomationProperties.Name="Cartões de discos">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <Border Style="{StaticResource GlassCard}" Margin="0,0,0,14">
@@ -1022,7 +1022,7 @@
                                 <TextBlock Text="Energia" Style="{StaticResource H1}"/>
                                 <TextBlock x:Name="EnergyStatus" Text="Bateria, fonte de energia e consumo" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
                             </StackPanel>
-                            <Button x:Name="BtnEnergyRefresh" Style="{StaticResource OutlineButton}" Content="ATUALIZAR" AutomationProperties.Name="ATUALIZAR energia e rede" Padding="18,9"
+                            <Button x:Name="BtnEnergyRefresh" Style="{StaticResource OutlineButton}" Content="ATUALIZAR" AutomationProperties.Name="ATUALIZAR energia e bateria" Padding="18,9"
                                     HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnEnergyRefresh_Click"/>
                         </Grid>
                         <ItemsControl x:Name="EnergyCards" AutomationProperties.Name="Energia e bateria" ItemTemplate="{StaticResource CardTemplate}"/>
@@ -1175,7 +1175,7 @@
                         <ProgressBar x:Name="NetProgress" Style="{StaticResource ThinProgress}" Height="3" Margin="0,0,0,8"
                                      Minimum="0" Maximum="100" Value="0" AutomationProperties.Name="Progresso do teste de rede"/>
                         <TextBlock x:Name="NetStatus" Text="Pronto. O teste leva cerca de 30 segundos." Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,16"/>
-                        <ItemsControl x:Name="NetCards" AutomationProperties.Name="Rede" ItemTemplate="{StaticResource CardTemplate}"/>
+                        <ItemsControl x:Name="NetCards" AutomationProperties.Name="Cartões de rede" ItemTemplate="{StaticResource CardTemplate}"/>
                         <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap">
                             O teste envia pacotes de ping ao roteador e aos DNS públicos 1.1.1.1 e 8.8.8.8 e baixa/envia dados de teste do servidor público
                             speed.cloudflare.com (cerca de 100 MB no total). Feche downloads, streaming e jogos antes para um resultado fiel.
@@ -2057,12 +2057,12 @@
 
                     <!-- Seletor de teste -->
                     <WrapPanel x:Name="BenchTestPanel" Grid.Row="1" Margin="0,0,0,16">
-                        <RadioButton Style="{StaticResource Chip}" GroupName="BenchTest" Content="Render (CPU)" AutomationProperties.Name="Render (CPU) (teste do benchmark de CPU)" Tag="render" IsChecked="True" Checked="BenchTest_Checked"/>
-                        <RadioButton Style="{StaticResource Chip}" GroupName="BenchTest" Content="Cena de jogo (GPU)" AutomationProperties.Name="Cena de jogo (GPU) (teste do benchmark de CPU)" Tag="gpu" Checked="BenchTest_Checked"/>
-                        <RadioButton Style="{StaticResource Chip}" GroupName="BenchTest" Content="Ray tracing (GPU)" AutomationProperties.Name="Ray tracing (GPU) (teste do benchmark de CPU)" Tag="rt" Checked="BenchTest_Checked"/>
-                        <RadioButton Style="{StaticResource Chip}" GroupName="BenchTest" Content="Simulação de jogo (CPU)" AutomationProperties.Name="Simulação de jogo (CPU) (teste do benchmark de CPU)" Tag="sim" Checked="BenchTest_Checked"/>
-                        <RadioButton Style="{StaticResource Chip}" GroupName="BenchTest" Content="Memória e carregamento" AutomationProperties.Name="Memória e carregamento (teste do benchmark de CPU)" Tag="mem" Checked="BenchTest_Checked"/>
-                        <RadioButton Style="{StaticResource Chip}" GroupName="BenchTest" Content="Disco" AutomationProperties.Name="Disco (teste do benchmark de CPU)" Tag="disk" Checked="BenchTest_Checked"/>
+                        <RadioButton Style="{StaticResource Chip}" GroupName="BenchTest" Content="Render (CPU)" AutomationProperties.Name="Render (CPU) (teste do RESET BENCH)" Tag="render" IsChecked="True" Checked="BenchTest_Checked"/>
+                        <RadioButton Style="{StaticResource Chip}" GroupName="BenchTest" Content="Cena de jogo (GPU)" AutomationProperties.Name="Cena de jogo (GPU) (teste do RESET BENCH)" Tag="gpu" Checked="BenchTest_Checked"/>
+                        <RadioButton Style="{StaticResource Chip}" GroupName="BenchTest" Content="Ray tracing (GPU)" AutomationProperties.Name="Ray tracing (GPU) (teste do RESET BENCH)" Tag="rt" Checked="BenchTest_Checked"/>
+                        <RadioButton Style="{StaticResource Chip}" GroupName="BenchTest" Content="Simulação de jogo (CPU)" AutomationProperties.Name="Simulação de jogo (CPU) (teste do RESET BENCH)" Tag="sim" Checked="BenchTest_Checked"/>
+                        <RadioButton Style="{StaticResource Chip}" GroupName="BenchTest" Content="Memória e carregamento" AutomationProperties.Name="Memória e carregamento (teste do RESET BENCH)" Tag="mem" Checked="BenchTest_Checked"/>
+                        <RadioButton Style="{StaticResource Chip}" GroupName="BenchTest" Content="Disco" AutomationProperties.Name="Disco (teste do RESET BENCH)" Tag="disk" Checked="BenchTest_Checked"/>
                     </WrapPanel>
 
                     <Grid x:Name="BenchPanelRender" Grid.Row="2">
@@ -2866,7 +2866,7 @@
                                 <TextBlock Text="PLACAS E CONVERSORES CONECTADOS" Style="{StaticResource Label}" Margin="0,0,0,6"/>
                                 <TextBlock x:Name="MakerNoDevices" Text="Nenhuma placa ou conversor serial conectado. Plugue a placa e clique em VERIFICAR."
                                            Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="Collapsed"/>
-                                <ItemsControl x:Name="MakerDevices" AutomationProperties.Name="Dispositivos da placa-mãe">
+                                <ItemsControl x:Name="MakerDevices" AutomationProperties.Name="Placas e conversores seriais conectados">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,10">
@@ -2919,7 +2919,7 @@
                                     de formatar. Pode instalar com a placa desconectada; o Windows usa o driver quando ela for plugada.
                                     Os drivers Arduino são assinados pela Arduino (não pela Microsoft): o Windows pode pedir confirmação.
                                 </TextBlock>
-                                <ItemsControl x:Name="MakerBundled" AutomationProperties.Name="Drivers embutidos da placa-mãe">
+                                <ItemsControl x:Name="MakerBundled" AutomationProperties.Name="Drivers seriais incluídos">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,8">
@@ -2961,7 +2961,7 @@
                                 </TextBlock>
                                 <TextBlock x:Name="MakerNoPackages" Text="Nenhum driver de chip serial instalado além dos do próprio Windows."
                                            Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Visibility="Collapsed"/>
-                                <ItemsControl x:Name="MakerPackages" AutomationProperties.Name="Pacotes de driver da placa-mãe">
+                                <ItemsControl x:Name="MakerPackages" AutomationProperties.Name="Pacotes de driver serial instalados no Windows">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,8">
@@ -3027,7 +3027,7 @@
                                     <TextBlock Text="LIMITE DE ENERGIA" Style="{StaticResource Label}"/>
                                     <TextBlock x:Name="OcPowerValue" FontFamily="{StaticResource Mono}" HorizontalAlignment="Right"/>
                                 </Grid>
-                                <Slider x:Name="OcPower" AutomationProperties.Name="Limite de energia da GPU em watts" Minimum="175" Maximum="300" Value="250" TickFrequency="5" IsEnabled="False"
+                                <Slider x:Name="OcPower" AutomationProperties.Name="Limite de energia da GPU em watts" Minimum="175" Maximum="300" Value="175" TickFrequency="5" IsEnabled="False"
                                         IsSnapToTickEnabled="True" ValueChanged="OcPower_Changed"/>
                                 <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap" Margin="0,6,0,16">
                                     Mais energia = clocks mais altos sustentados (e mais calor). Menos energia = PC mais frio e silencioso.
@@ -3326,7 +3326,7 @@
                                     <StackPanel Margin="0,0,24,0">
                                         <TextBlock Text="ANTI-ALIASING" Style="{StaticResource Label}"/>
                                         <StackPanel x:Name="GpuMsaaPanel" Orientation="Horizontal">
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="GpuMsaa" Content="Off" AutomationProperties.Name="Off (anti-aliasing do benchmark de GPU)" Tag="1" Margin="0,0,6,0"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="GpuMsaa" Content="Desligado" AutomationProperties.Name="Desligado (anti-aliasing do benchmark de GPU)" Tag="1" Margin="0,0,6,0"/>
                                             <RadioButton Style="{StaticResource Chip}" GroupName="GpuMsaa" Content="4x MSAA" AutomationProperties.Name="4x MSAA (anti-aliasing do benchmark de GPU)" Tag="4" Margin="0,0,6,0" IsChecked="True"/>
                                             <RadioButton Style="{StaticResource Chip}" GroupName="GpuMsaa" Content="8x MSAA" AutomationProperties.Name="8x MSAA (anti-aliasing do benchmark de GPU)" Tag="8" Margin="0"/>
                                         </StackPanel>
@@ -3334,9 +3334,9 @@
                                     <StackPanel Margin="0,0,24,0">
                                         <TextBlock Text="INTENSIDADE" Style="{StaticResource Label}"/>
                                         <StackPanel x:Name="GpuIntensityPanel" Orientation="Horizontal">
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="GpuInt" Content="Normal" AutomationProperties.Name="Normal (intervalo de atualização da placa de vídeo)" Tag="96,32" Margin="0,0,6,0"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="GpuInt" Content="Alta" AutomationProperties.Name="Alta (intervalo de atualização da placa de vídeo)" Tag="128,48" Margin="0,0,6,0" IsChecked="True"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="GpuInt" Content="Extrema" AutomationProperties.Name="Extrema (intervalo de atualização da placa de vídeo)" Tag="160,64" Margin="0"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="GpuInt" Content="Normal" AutomationProperties.Name="Normal (intensidade do benchmark de GPU)" Tag="96,32" Margin="0,0,6,0"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="GpuInt" Content="Alta" AutomationProperties.Name="Alta (intensidade do benchmark de GPU)" Tag="128,48" Margin="0,0,6,0" IsChecked="True"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="GpuInt" Content="Extrema" AutomationProperties.Name="Extrema (intensidade do benchmark de GPU)" Tag="160,64" Margin="0"/>
                                         </StackPanel>
                                     </StackPanel>
                                 </WrapPanel>
