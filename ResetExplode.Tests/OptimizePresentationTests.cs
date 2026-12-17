@@ -64,4 +64,14 @@ public sealed class OptimizePresentationTests
         Assert.Equal("Desligado.", OptimizePresentation.TweakStatus(false, false, false));
         Assert.Contains("não aceitou", OptimizePresentation.TweakStatus(false, true, false));
     }
+
+    [Theory]
+    [InlineData(true, 0, "Lendo os programas abertos…")]
+    [InlineData(true, 5, "Lendo os programas abertos…")]
+    [InlineData(false, 0, "Nenhum programa aberto para fechar no momento.")]
+    [InlineData(false, -1, "Nenhum programa aberto para fechar no momento.")]
+    [InlineData(false, 3, "")]
+    public void AppsStatus_LendoVazioOuComItens(bool loading, int count, string expected) =>
+        Assert.Equal(expected, OptimizePresentation.AppsStatus(loading, count));
+
 }

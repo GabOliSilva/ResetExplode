@@ -59,6 +59,15 @@ internal static class OptimizePresentation
         $"Memória liberada: {(mem.FreedBytes / 1048576.0).ToString("N0", culture)} MB; " +
         $"{PluralText.Count(close.Closed.Count, "programa fechado", "programas fechados")}, {PluralText.Count(close.NotClosed.Count, "não fechado", "não fechados")}.";
 
+    /// <summary>
+    /// Estado da lista de programas para fechar: lendo, vazia ou com
+    /// itens ("" = nada a dizer, a lista fala por si).
+    /// </summary>
+    internal static string AppsStatus(bool loading, int count) =>
+        loading ? "Lendo os programas abertos…"
+        : count <= 0 ? "Nenhum programa aberto para fechar no momento."
+        : "";
+
     /// <summary>Status de um ajuste após tentar aplicar/desligar.</summary>
     internal static string TweakStatus(bool isOn, bool turnOn, bool needsRestart) =>
         isOn == turnOn

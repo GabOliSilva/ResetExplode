@@ -1534,4 +1534,17 @@ public sealed class QualityGuardTests
         Assert.DoesNotContain("private double _balanceRatio = 1;", janela);
     }
 
+
+    [Fact]
+    public void Otimiza_ProgramasMostramLendoAntesDaLeitura()
+    {
+        string janela = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.xaml.cs"));
+        int metodo = janela.IndexOf("private async Task RefreshAppsAsync", StringComparison.Ordinal);
+        int texto = janela.IndexOf("OptimizePresentation.AppsStatus(loading: true", metodo, StringComparison.Ordinal);
+        int leitura = janela.IndexOf("await Task.Run(Optimizer.ListApps)", metodo, StringComparison.Ordinal);
+        Assert.True(metodo >= 0 && texto > metodo && leitura > texto,
+            "a lista de programas precisa mostrar 'Lendo…' antes de enumerar os processos");
+    }
+
 }

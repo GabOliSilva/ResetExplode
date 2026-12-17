@@ -1370,10 +1370,12 @@ public partial class MainWindow : Window
     private async Task RefreshAppsAsync()
     {
         int gen = ++_optAppsGen;
+        OptAppsStatus.Text = OptimizePresentation.AppsStatus(loading: true, count: 0);
         var apps = await Task.Run(Optimizer.ListApps);
         if (gen != _optAppsGen) return;
         _apps = apps;
         OptApps.ItemsSource = _apps;
+        OptAppsStatus.Text = OptimizePresentation.AppsStatus(loading: false, count: _apps.Count);
     }
 
     private async void BtnRefreshApps_Click(object sender, RoutedEventArgs e)
