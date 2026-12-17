@@ -361,6 +361,9 @@ public static class SystemInfoCollector
     {
         foreach (var g in Query("SELECT * FROM Win32_VideoController"))
         {
+            // Display virtual/indireto (MS Idd Device etc.) não é
+            // placa de vídeo: fora da lista e do relatório.
+            if (NotebookProfile.IsVirtualAdapter(S(g, "Name"))) continue;
             var gpu = n.Add(S(g, "Name"));
             gpu.Add("Versão do driver", S(g, "DriverVersion"));
             // Sem linha de VRAM aqui: o AdapterRAM do WMI tem teto de 4 GB e
