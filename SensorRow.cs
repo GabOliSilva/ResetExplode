@@ -11,6 +11,34 @@ public sealed class SensorRow : INotifyPropertyChanged
     public string Hardware { get; init; } = "";
     public string Category { get; init; } = "";
     public string Name { get; init; } = "";
+
+    /// <summary>Nome para a tela: o Name cru do LibreHardwareMonitor é a
+    /// chave interna dos seletores e não muda; a exibição traduz os nomes
+    /// mais comuns (DisplayNameFor). Fora do mapa, mostra como veio.</summary>
+    public string DisplayName => DisplayNameFor(Name);
+
+    internal static string DisplayNameFor(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return "";
+        string n = name.Trim();
+        var core = System.Text.RegularExpressions.Regex.Match(n, @"^Core #(\d+)$");
+        if (core.Success) return $"Núcleo {core.Groups[1].Value}";
+        var fan = System.Text.RegularExpressions.Regex.Match(n, @"^Fan #(\d+)$");
+        if (fan.Success) return $"Ventoinha {fan.Groups[1].Value}";
+        return n switch
+        {
+            "CPU Package" => "Pacote da CPU",
+            "CPU Total" => "CPU (total)",
+            "GPU Hot Spot" => "Ponto mais quente da GPU",
+            "GPU Fan" => "Ventoinha da GPU",
+            "GPU Core" => "Núcleo da GPU",
+            "GPU Memory" => "Memória da GPU",
+            "Memory Used" => "Memória usada",
+            "Memory Available" => "Memória disponível",
+            "Bus Speed" => "Clock do barramento",
+            _ => n
+        };
+    }
     public SensorType Type { get; init; }
     public HardwareType HardwareType { get; init; }
 
