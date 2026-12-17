@@ -54,6 +54,12 @@ public static class BatteryInfo
     private static string? S(Dictionary<string, object?>? d, string k)
         => d != null && d.TryGetValue(k, out var v) && v is string s && s.Trim().Length > 0 ? s.Trim() : null;
 
+    /// <summary>Texto de identificacao da bateria (fabricante/modelo):
+    /// placeholder de firmware ("To be filled by O.E.M.", "Default
+    /// string") nao e nome; some e a linha e omitida, como o restante
+    /// do programa ja faz com placa-mae e maquina.</summary>
+    internal static string? BatteryText(string? v) => NotebookProfile.Clean(v);
+
     internal static string ChemistryName(long? c) => c switch
     {
         3 => "Chumbo-ácido", 4 => "NiCd", 5 => "NiMH", 6 => "Íon-lítio", 7 => "Zinco-ar", 8 => "Polímero de lítio", _ => "—"
@@ -218,14 +224,14 @@ public static class BatteryInfo
             long? dr = BoundedOrNull(L(lv, "DischargeRate"), 1_000_000);
             if (charging && cr != null) Add("Potência de carga", $"{cr / 1000.0:0.0} W");
             if (discharging && dr != null) Add("Consumo atual", $"{dr / 1000.0:0.0} W");
-            Add("Fabricante", S(st, "ManufactureName"));
-            Add("Modelo", S(st, "DeviceName") ?? S(w, "Name"));
+            Add("Fabricante", BatteryText(S(st, "ManufactureName")));
+            Add("Modelo", BatteryText(S(st, "DeviceName")) ?? BatteryText(S(w, "Name")));
             Add("Química", ChemistryName(L(w, "Chemistry")) is var ch && ch != "—" ? ch : null);
 
             cards.Add(new DiskHealthCard
             {
                 Title = count > 1 ? $"Bateria {i + 1}" : "Bateria",
-                Meta = (S(st, "ManufactureName") ?? "") + (pct != null ? $" · {pct}% de carga" : ""),
+                Meta = (BatteryText(S(st, "ManufactureName")) ?? "") + (pct != null ? $" · {pct}% de carga" : ""),
                 Verdict = verdict, Label = label,
                 Reasons = string.Join(" ", reasons),
                 Metrics = m,

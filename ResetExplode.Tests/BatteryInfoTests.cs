@@ -29,6 +29,16 @@ public sealed class BatteryInfoTests : IDisposable
         Assert.Equal(expected, BatteryInfo.ChemistryName(code));
 
     [Theory]
+    [InlineData("To be filled by O.E.M.", null)]
+    [InlineData("Default string", null)]
+    [InlineData("", null)]
+    [InlineData(null, null)]
+    [InlineData("LG Chem", "LG Chem")]
+    [InlineData("  LGC  ", "LGC")]
+    public void BatteryText_PlaceholderSomeRealFica(string? raw, string? expected) =>
+        Assert.Equal(expected, BatteryInfo.BatteryText(raw));
+
+    [Theory]
     [InlineData(1L, "Descarregando")]
     [InlineData(2L, "Na tomada")]
     [InlineData(3L, "Totalmente carregada")]
