@@ -13,11 +13,12 @@ internal static class BottleneckPresentation
     /// <summary>
     /// Posição do marcador de equilíbrio: escala logarítmica da razão
     /// GPU/CPU de 0,4× a 2,5×, centro (0,5) = equilibrado. Razão inválida
-    /// (zero, negativa ou não finita) cai no centro.
+    /// (zero, negativa ou não finita) é ausência de índice: null, e o
+    /// ponto some — centro afirmaria equilíbrio não medido.
     /// </summary>
-    internal static double BalanceFraction(double ratio)
+    internal static double? BalanceFraction(double ratio)
     {
-        if (!double.IsFinite(ratio) || ratio <= 0) return 0.5;
+        if (!double.IsFinite(ratio) || ratio <= 0) return null;
         return Math.Clamp((Math.Log(ratio) - Math.Log(0.4)) / (Math.Log(2.5) - Math.Log(0.4)), 0, 1);
     }
 

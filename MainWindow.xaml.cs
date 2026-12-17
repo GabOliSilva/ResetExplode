@@ -1015,8 +1015,13 @@ public partial class MainWindow : Window
     private void BnBalanceCanvas_SizeChanged(object sender, SizeChangedEventArgs e)
     {
         double w = BnBalanceCanvas.ActualWidth;
-        double t = BottleneckPresentation.BalanceFraction(_balanceRatio);
-        Canvas.SetLeft(BnBalanceDot, t * (w - BnBalanceDot.Width));
+        double? t = BottleneckPresentation.BalanceFraction(_balanceRatio);
+        // Sem índice não há ponto: centro seria "equilibrado" inventado.
+        BnBalanceDot.Visibility = t == null
+            ? System.Windows.Visibility.Collapsed
+            : System.Windows.Visibility.Visible;
+        if (t is { } fraction)
+            Canvas.SetLeft(BnBalanceDot, fraction * (w - BnBalanceDot.Width));
     }
 
     private void UpdateBottleneck()
