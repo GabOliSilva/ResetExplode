@@ -860,3 +860,24 @@ public sealed class UpdateAnnounceGuardTests
         Assert.DoesNotContain("AnnounceTerminal(", source[start..modal]);
     }
 }
+
+public sealed class FocusReturnGuardTests
+{
+    private static string Source(string file) => File.ReadAllText(
+        Path.Combine(GuardasContencaoTests.RaizPublica(), file));
+
+    [Fact]
+    public void Busca_LimpaFocoAnteriorAoConsumirESair()
+    {
+        string search = Source("MainWindow.Search.cs");
+        Assert.Contains("_focusBeforeSearch = null", search);
+    }
+
+    [Fact]
+    public void PararSessao_FocoTemDestinoSemAmostrasENosRadios()
+    {
+        string history = Source("MainWindow.History.cs");
+        Assert.Contains("RdoMarkerGeral.IsKeyboardFocusWithin", history);
+        Assert.Contains("BtnSessionStart.Focus()", history);
+    }
+}

@@ -134,6 +134,9 @@ public partial class MainWindow
             (next == PageSearchResults || IsDescendantOf(next, PageSearchPanel)))
             return;
         PageSearchPanel.Visibility = Visibility.Collapsed;
+        // Saiu da busca sem Esc: o destino antigo não vale para a
+        // próxima abertura por clique.
+        _focusBeforeSearch = null;
     }
 
     private static bool IsDescendantOf(DependencyObject child, DependencyObject parent)
@@ -149,7 +152,11 @@ public partial class MainWindow
         PageSearchPanel.Visibility = Visibility.Collapsed;
         ClearPageSearch();
         // Esc devolve o foco a onde a pessoa estava antes do Ctrl+K.
-        if (_focusBeforeSearch is UIElement previous && previous.Focus())
+        // Consome e limpa: sem limpar, um Esc futuro (busca aberta por
+        // clique) devolvia o foco a elemento de outra sessão de busca.
+        System.Windows.IInputElement? before = _focusBeforeSearch;
+        _focusBeforeSearch = null;
+        if (before is UIElement previous && previous.Focus())
             return;
         // Sem elemento anterior focável, o foco vai para a página atual
         // na navegação (não só o painel): cair na janela faz o leitor
