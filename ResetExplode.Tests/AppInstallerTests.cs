@@ -142,3 +142,15 @@ public sealed class AppInstallerTests
     public void RefuseRegistryScan_ContagemAbsurdaNaoMaterializa(int count, bool expected) =>
         Assert.Equal(expected, AppInstaller.RefuseRegistryScan(count));
 }
+
+public sealed class AppInstallerLastLineTests
+{
+    [Fact]
+    public void UltimaLinhaDoWinget_SaneadaAntesDaTela()
+    {
+        var r = AppInstaller.InterpretExitCode(1,
+            "erro em C:\\Users\\João Silva\\AppData\\Temp\\x.log");
+        Assert.DoesNotContain("João Silva", r.Message);
+        Assert.True(r.Message.Length <= 200);
+    }
+}
