@@ -260,7 +260,7 @@ public sealed class GuidedDiagnosisUnreadableTests
         }
         var finding = Assert.Single(GuidedDiagnosis.Analyze(new[] { semCampos }, Now));
         Assert.Equal("Desligamentos sem campos legíveis", finding.Title);
-        Assert.DoesNotContain("sem código de erro", finding.Evidence);
+        Assert.Contains("não contam como corte", finding.Evidence);
         Assert.Equal(0, ShutdownPattern.Analyze(new[] { semCampos }, Now).EpisodeCount);
     }
 }
