@@ -118,7 +118,7 @@ internal static class AppUpdateService
     /// </summary>
     internal static async Task<StagedUpdate> DownloadAndStageAsync(
         AppUpdate.Release release, Action<string> progress,
-        CancellationToken ct = default, Action<double>? fraction = null)
+        Action<double>? fraction = null, CancellationToken ct = default)
     {
         bool is64 = Is64BitProcess;
         string exeName = AppUpdate.ExeAssetName(is64);
