@@ -28,6 +28,7 @@ public partial class MainWindow
         // Durante a leitura, copiar/PNG/lojas não agem sobre dado velho.
         SetNotebookActionsEnabled(false);
         NotebookStatus.Text = "Lendo o notebook…";
+        if (anunciar) AnnounceImmediate(NotebookStatus.Text);
         try
         {
             var records = _settings.BenchRecords.ToList();
