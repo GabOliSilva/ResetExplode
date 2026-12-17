@@ -233,3 +233,24 @@ public sealed class NetworkTestTests : IDisposable
         Assert.Equal(0, zero);
     }
 }
+
+public sealed class NetworkTestSilentServerTests : IDisposable
+{
+    private readonly CultureInfo _previous = CultureInfo.CurrentCulture;
+    public NetworkTestSilentServerTests() => CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+    public void Dispose() => CultureInfo.CurrentCulture = _previous;
+
+    [Fact]
+    public void Analyze_ServidorQueBloqueiaPing_NaoViraPerdaNemRuim()
+    {
+        static NetworkTest.PingStat Ping(double avg, int lost = 0) =>
+            new("alvo", "1.1.1.1", Sent: 30, Lost: lost, Min: avg, Avg: avg, Max: avg, Jitter: 1);
+        // Roteador e um servidor perfeitos; o outro bloqueia ICMP.
+        var r = NetworkTest.Analyze(
+            new[] { Ping(2), Ping(12), Ping(0, lost: 30) },
+            dnsMs: 20, down: 200, loadedMs: 25, netErr: null);
+        Assert.NotEqual("RUIM", r.Label);
+        Assert.DoesNotContain("perda de pacotes até a internet (50", r.Reasons);
+        Assert.Contains("não respondeu a ping", r.Reasons);
+    }
+}
