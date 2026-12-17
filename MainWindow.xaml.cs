@@ -1327,6 +1327,10 @@ public partial class MainWindow : Window
             // 5 s: sem a trava, aplicar um ajuste nesse intervalo era
             // sobrescrito na tela pelo estado pré-clique ao fim da leitura.
             _optLoading = true;
+            // Estado visual da leitura: sem isto, por ate ~5 s os
+            // ajustes apareciam "desligados" (o IsOn padrao) como se
+            // fosse o estado real, e a trava so aparecia ao clicar.
+            OptResult.Text = "Lendo os ajustes…";
             OptTweaks.ItemsSource = _tweaks;
             // Ler o plano de energia chama powercfg (até 5 s): fora da
             // thread da janela, senão abrir a página congela a UI.
@@ -1343,7 +1347,7 @@ public partial class MainWindow : Window
                 }
             }
             catch (Exception ex) { AppLog.Warn("otimizacao", "Falha ao ler os ajustes do Windows.", ex); }
-            finally { _optLoading = false; }
+            finally { _optLoading = false; if (OptResult.Text == "Lendo os ajustes…") OptResult.Text = ""; }
         }
     }
 
