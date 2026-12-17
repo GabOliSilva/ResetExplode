@@ -168,6 +168,17 @@ public sealed class FpsEstimateTests
     }
 
     [Fact]
+    [Theory]
+    [InlineData("AMD Radeon(TM) Graphics", "AMD Radeon Graphics")]
+    [InlineData("Intel(R) UHD Graphics 630", "Intel UHD Graphics 630")]
+    [InlineData("NVIDIA GeForce RTX 4060", "NVIDIA GeForce RTX 4060")] // marca fica
+    [InlineData("Radeon  RX  570", "Radeon RX 570")]
+    [InlineData(null, "")]
+    [InlineData("", "")]
+    public void DisplayGpuName_SoTiraMarcaRegistrada(string? name, string expected) =>
+        Assert.Equal(expected, GameCatalog.DisplayGpuName(name));
+
+    [Fact]
     public void ShortCpuName_SemEspacoAntesDoCoreNaoLanca()
     {
         Assert.Equal("7700X8", GameCatalog.ShortCpuName("7700X8-Core Processor"));
