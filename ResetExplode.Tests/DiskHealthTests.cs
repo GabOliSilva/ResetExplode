@@ -169,11 +169,40 @@ public sealed class DiskHealthTests : IDisposable
         Assert.Equal("SanDisk Ultra", DiskHealth.DiskDisplayName("SanDisk Ultra USB Device"));
         Assert.Equal("Kingston A400", DiskHealth.DiskDisplayName("Kingston A400"));
         Assert.Equal("", DiskHealth.DiskDisplayName(null));
+
         Assert.Equal("Disco 2", DiskHealth.ModelOrFallback("   ", 2));
         Assert.Equal("Disco 2", DiskHealth.ModelOrFallback(null, 2));
         Assert.Equal("Kingston A400",
             DiskHealth.ModelOrFallback(" Kingston A400 ", 2));
     }
+
+    [Theory]
+    [InlineData(17, "NVMe")]
+    [InlineData(11, "SATA")]
+    [InlineData(7, "USB")]
+    [InlineData(10, "SAS")]
+    [InlineData(0, "")]
+    [InlineData(99, "")]
+    public void BusFromCode_Tabela(int code, string expected) =>
+        Assert.Equal(expected, DiskHealth.BusFromCode(code));
+
+    [Theory]
+    // BusType manda: NVMe nao vira SCSI nem com InterfaceType SCSI.
+    [InlineData(17, @"SCSI\DISK&VEN_NVME", "SCSI", "Samsung SSD 970 EVO", "NVMe")]
+    [InlineData(11, @"SCSI\DISK&VEN_ATA", "IDE", "Kingston A400", "SATA")]
+    [InlineData(7, @"USBSTOR\DISK", "USB", "SanDisk Ultra", "USB")]
+    // Sem BusType: PNP e modelo resgatam o NVMe do "SCSI" generico.
+    [InlineData(0, @"SCSI\DISK&VEN_NVME&PROD_SAMSUNG", "SCSI", "Samsung SSD 970", "NVMe")]
+    [InlineData(0, "", "SCSI", "WDC WD10 NVMe", "NVMe")]
+    [InlineData(0, @"USBSTOR\DISK&VEN_SANDISK", "SCSI", "SanDisk", "USB")]
+    // Sem prova de NVMe/USB, o InterfaceType fica como veio.
+    [InlineData(0, @"SCSI\DISK&VEN_SEAGATE", "SCSI", "ST1000DM010", "SCSI")]
+    [InlineData(0, "", "IDE", "Kingston A400", "IDE")]
+    [InlineData(0, "", "", "Disco", "—")]
+    [InlineData(0, null, null, null, "—")]
+    public void DiskInterfaceName_ProvaAntesDoRotulo(int bus, string? pnp,
+        string? interfaceType, string? model, string expected) =>
+        Assert.Equal(expected, DiskHealth.DiskInterfaceName(bus, pnp, interfaceType, model));
 
     [Fact]
     public void Lhm_DiscosGemeosNaoHerdamSensoresUmDoOutro()
@@ -218,3 +247,4 @@ public sealed class DiskHealthTests : IDisposable
         Assert.Equal("0 h (0 dias)", DiskHealth.PowerOnText(-10));
     }
 }
+

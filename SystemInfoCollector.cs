@@ -459,14 +459,47 @@ public static class SystemInfoCollector
 
     private static void CollectDisks(InfoNode n)
     {
+        // Barramento real (MSFT_PhysicalDisk): o InterfaceType do
+        // Win32_DiskDrive chama NVMe de "SCSI", que induz a erro.
+        var busByIndex = DiskBusTypes();
         foreach (var d in Query("SELECT * FROM Win32_DiskDrive"))
         {
             var disk = n.Add(DiskHealth.DiskDisplayName(S(d, "Model")));
             disk.Add("Capacidade", Bytes(d["Size"]));
-            disk.Add("Interface", S(d, "InterfaceType"));
+            int index = d["Index"] is null ? -1 : SafeInt(d["Index"]);
+            int bus = busByIndex.TryGetValue(index, out int b) ? b : 0;
+            disk.Add("Interface", DiskHealth.DiskInterfaceName(
+                bus, S(d, "PNPDeviceID"), S(d, "InterfaceType"), S(d, "Model")));
             disk.Add("Nº de série", S(d, "SerialNumber"));
             disk.Add("Firmware", S(d, "FirmwareRevision"));
         }
     }
+
+    /// <summary>BusType do MSFT_PhysicalDisk por índice do disco
+    /// (o DeviceId dele é o mesmo Index do Win32_DiskDrive, como o
+    /// DiskHealth já pareia). Sem a API de armazenamento (ou sem
+    /// permissão), mapa vazio e a interface cai para PNP/modelo/
+    /// InterfaceType, sem afirmar barramento sem prova.</summary>
+    private static Dictionary<int, int> DiskBusTypes()
+    {
+        var map = new Dictionary<int, int>();
+        try
+        {
+            var scope = new ManagementScope(@"\\.\root\Microsoft\Windows\Storage");
+            scope.Connect();
+            using var searcher = new ManagementObjectSearcher(scope,
+                new ObjectQuery("SELECT DeviceId, BusType FROM MSFT_PhysicalDisk"));
+            foreach (ManagementObject d in WmiQuery.Objects(searcher))
+            {
+                string devId = d["DeviceId"]?.ToString() ?? "";
+                if (int.TryParse(devId, NumberStyles.Integer,
+                        CultureInfo.InvariantCulture, out int idx))
+                    map[idx] = SafeInt(d["BusType"]);
+            }
+        }
+        catch (Exception ex) { AppLog.WarnOnce("sistema", "Falha ao ler o barramento dos discos (WMI Storage).", ex); }
+        return map;
+    }
 }
+
 
