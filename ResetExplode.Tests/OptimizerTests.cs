@@ -57,7 +57,8 @@ public sealed class OptimizerTests
         try
         {
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("pt-BR");
-            Assert.Equal("0 MB", new BackgroundApp { MemoryBytes = 0 }.MemoryText);
+            Assert.Equal("0 MB", new BackgroundApp { MemoryBytes = 0L }.MemoryText);
+            Assert.Equal("—", new BackgroundApp { MemoryBytes = null }.MemoryText);
             Assert.Equal("512 MB", new BackgroundApp { MemoryBytes = 512L * 1048576 }.MemoryText);
             Assert.Equal("1.024 MB", new BackgroundApp { MemoryBytes = 1024L * 1048576 }.MemoryText);
         }
@@ -125,5 +126,18 @@ public sealed class OptimizerTests
         Assert.Empty(r.NotClosed);
         Assert.ThrowsAny<OperationCanceledException>(
             () => Optimizer.CleanMemory(cts.Token));
+    }
+
+    [Fact]
+    public void SumReadings_SemLeituraNaoViraZero()
+    {
+        Assert.Null(Optimizer.SumReadings(new long?[] { null, null }));
+        Assert.Null(Optimizer.SumReadings(Array.Empty<long?>()));
+        Assert.Null(Optimizer.SumReadings(null));
+        Assert.Equal(300L, Optimizer.SumReadings(
+            new long?[] { null, 100, 200 }));
+        Assert.Equal(0L, Optimizer.SumReadings(new long?[] { 0 }));
+        Assert.Equal(long.MaxValue, Optimizer.SumReadings(
+            new long?[] { long.MaxValue - 1, 10 }));
     }
 }
