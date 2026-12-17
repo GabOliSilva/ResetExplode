@@ -880,6 +880,12 @@ public partial class MainWindow : Window
         GameSearchEmpty.Text = empty;
         GameSearchEmpty.Visibility = empty.Length == 0
             ? Visibility.Collapsed : Visibility.Visible;
+        if (empty.Length > 0 && !_gameSearchEmptyAnnounced)
+        {
+            _gameSearchEmptyAnnounced = true;
+            AnnounceImmediate(empty);
+        }
+        else if (empty.Length == 0) _gameSearchEmptyAnnounced = false;
     }
 
     private void ApiKeyBox_Changed(object sender, RoutedEventArgs e)
@@ -2320,6 +2326,7 @@ public partial class MainWindow : Window
     }
 
     private bool _sensorEmptyAnnounced;
+    private bool _gameSearchEmptyAnnounced;
 
     /// <summary>
     /// Estado vazio da busca de sensores: com filtro ativo e nenhuma linha
