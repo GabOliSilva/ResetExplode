@@ -183,6 +183,20 @@ public sealed class SystemInfoCollectorTests
         Assert.Equal(expected, SystemInfoCollector.ModuleIdText(value));
 
     [Theory]
+    [InlineData(null, "Processador não identificado")]
+    [InlineData("", "Processador não identificado")]
+    [InlineData("   ", "Processador não identificado")]
+    public void CpuHeading_SemNomeNaoFicaVazio(string? name, string expected) =>
+        Assert.Equal(expected, SystemInfoCollector.CpuHeading(name));
+
+    [Theory]
+    [InlineData(null, "Placa de vídeo não identificada")]
+    [InlineData("", "Placa de vídeo não identificada")]
+    [InlineData("   ", "Placa de vídeo não identificada")]
+    public void GpuHeading_SemNomeNaoFicaVazio(string? name, string expected) =>
+        Assert.Equal(expected, SystemInfoCollector.GpuHeading(name));
+
+    [Theory]
     [InlineData("To be filled by O.E.M.", false)]
     [InlineData("Default string", false)]
     [InlineData("None", false)]

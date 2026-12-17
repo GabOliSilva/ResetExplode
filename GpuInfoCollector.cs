@@ -108,7 +108,7 @@ public static class GpuInfoCollector
             try { result.Add(Build(vc, adapters, nvDevices)); }
             catch (Exception ex)
             {
-                var g = new GpuInfo { Name = vc["Name"]?.ToString() ?? "GPU" };
+                var g = new GpuInfo { Name = DisplayNameOrFallback(vc["Name"]?.ToString()) };
                 g.Sections.Add(new InfoNode { Header = "ERRO" }.Also(n => n.Add("Falha ao ler", UserErrorText.From(ex))));
                 result.Add(g);
             }
@@ -121,7 +121,7 @@ public static class GpuInfoCollector
 
     private static GpuInfo Build(ManagementObject vc, List<Dxgi.Adapter> adapters, List<(IntPtr Handle, Nvml.PciInfo Pci)> nvDevices)
     {
-        string name = vc["Name"]?.ToString()?.Trim() ?? "GPU";
+        string name = DisplayNameOrFallback(vc["Name"]?.ToString());
         string pnp = vc["PNPDeviceID"]?.ToString() ?? "";
         var (ven, dev, subDev, subVen, rev) = ParsePnp(pnp);
         string vendor = VendorName(ven);
@@ -405,6 +405,11 @@ public static class GpuInfoCollector
         string G(int i) => m.Groups[i].Value.ToUpperInvariant();
         return (G(1), G(2), G(3), G(4), G(5));
     }
+
+    /// <summary>Nome da GPU para exibição: vazio/espaços do WMI não
+    /// viram título em branco nem "GPU" genérico seco.</summary>
+    internal static string DisplayNameOrFallback(string? name) =>
+        string.IsNullOrWhiteSpace(name) ? "GPU não identificada" : name.Trim();
 
     internal static string VendorName(string? ven) => ven switch
     {

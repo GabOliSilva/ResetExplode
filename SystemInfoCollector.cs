@@ -228,6 +228,21 @@ public static class SystemInfoCollector
     /// do Meu notebook (NotebookProfile.Clean).</summary>
     internal static string? MachineText(string? v) => NotebookProfile.Clean(v);
 
+    /// <summary>Cabeçalho da CPU na página Sistema: WMI sem Name não
+    /// vira título vazio — ausência honesta nomeada.</summary>
+    internal static string CpuHeading(string? name)
+    {
+        string clean = GameCatalog.ShortCpuName(name);
+        return clean.Length > 0 ? clean : "Processador não identificado";
+    }
+
+    /// <summary>Cabeçalho da GPU na página Sistema, mesma régua.</summary>
+    internal static string GpuHeading(string? name)
+    {
+        string clean = GameCatalog.DisplayGpuName(name);
+        return clean.Length > 0 ? clean : "Placa de vídeo não identificada";
+    }
+
     internal static bool Useful(string? v)
         => !string.IsNullOrWhiteSpace(v) && v != "—" &&
            !v.Contains("To be filled", StringComparison.OrdinalIgnoreCase) && !v.Contains("Default string", StringComparison.OrdinalIgnoreCase) &&
@@ -287,7 +302,7 @@ public static class SystemInfoCollector
     {
         foreach (var c in Query("SELECT * FROM Win32_Processor"))
         {
-            var cpu = n.Add(GameCatalog.ShortCpuName(S(c, "Name")));
+            var cpu = n.Add(CpuHeading(S(c, "Name")));
             cpu.Add("Fabricante", CpuMakerName(S(c, "Manufacturer")));
             if (SocketText(S(c, "SocketDesignation")) is { } socket) cpu.Add("Soquete", socket);
             cpu.Add("Núcleos físicos", S(c, "NumberOfCores"));
@@ -506,7 +521,7 @@ public static class SystemInfoCollector
             // Display virtual/indireto (MS Idd Device etc.) não é
             // placa de vídeo: fora da lista e do relatório.
             if (NotebookProfile.IsVirtualAdapter(S(g, "Name"))) continue;
-            var gpu = n.Add(GameCatalog.DisplayGpuName(S(g, "Name")));
+            var gpu = n.Add(GpuHeading(S(g, "Name")));
             gpu.Add("Versão do driver", S(g, "DriverVersion"));
             // Sem linha de VRAM aqui: o AdapterRAM do WMI tem teto de 4 GB e
             // contradiz o total real (DXGI) da página Placa de vídeo.
