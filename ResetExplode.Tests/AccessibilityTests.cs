@@ -73,8 +73,17 @@ public sealed class AccessibilityTests
     public void AvisosDinamicos_SaoRegioesAoVivoEducadas()
     {
         XDocument main = Load("MainWindow.xaml");
-        Assert.Equal("Polite",
-            (string?)ByName(main, "HistorySummary").Attribute("AutomationProperties.LiveSetting"));
+        // Status com AnnounceTerminal nao pode ser regiao ao vivo:
+        // o Narrador enfileirava o mesmo anuncio duas vezes (e o
+        // SessionStatus, atualizado a cada amostra, inundava).
+        foreach (string status in new[]
+                 {
+                     "HistorySummary", "ReportCompareSummary",
+                     "NotebookStatus", "GuidedDiagnosisSummary",
+                     "SessionStatus",
+                 })
+            Assert.Null(ByName(main, status)
+                .Attribute("AutomationProperties.LiveSetting"));
         Assert.Equal("Polite",
             (string?)ByName(main, "StressLog").Attribute("AutomationProperties.LiveSetting"));
 

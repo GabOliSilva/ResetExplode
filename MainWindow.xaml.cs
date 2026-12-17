@@ -2631,8 +2631,7 @@ public partial class MainWindow : Window
                 string aviso = "Aviso: a RAM do stress alocou menos que o pedido; " +
                                "o teste segue com o que coube.";
                 StressHint.Text = aviso;
-                Log(aviso);
-                AnnounceImmediate(aviso);
+                Log(aviso); // StressLog e regiao ao vivo: anunciar de novo duplicava
             }
         }
 

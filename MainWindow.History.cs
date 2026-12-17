@@ -19,7 +19,7 @@ public partial class MainWindow
     private static string RecoveredJournalPath =>
         Path.Combine(AppSettings.Folder, "sessao-sensores-recuperada.diario");
 
-    private void RefreshHistory()
+    private void RefreshHistory(bool anunciar = false)
     {
         IReadOnlyList<HistoryEvent> all = History.QuerySafe(take: HistoryStore.MaxEvents);
         IReadOnlyList<HistoryEvent> shown = HistoryPresentation.Filter(all, _historyCategory);
@@ -32,6 +32,9 @@ public partial class MainWindow
         ChkAutoUpdate.IsChecked = _settings.AutoUpdateEnabled;
         HistorySummary.Text = HistoryPresentation.Summary(
             all.Count, shown.Count, _historyCategory, History.LoadWarningSafe);
+        // So filtro/atualizar explicitos anunciam: abrir a pagina e o
+        // meio de uma importacao nao enfileiram resumo obsoleto.
+        if (anunciar) AnnounceTerminal(HistorySummary.Text);
         HealthTrendResult trend = HealthTrend.Build(all, DateTimeOffset.UtcNow);
         HealthTrendText.Text = trend.Text;
         HistoryList.ItemsSource = HistoryPresentation.Rows(shown);
@@ -45,10 +48,10 @@ public partial class MainWindow
     {
         string? tag = (sender as FrameworkElement)?.Tag as string;
         _historyCategory = string.IsNullOrWhiteSpace(tag) ? null : tag;
-        RefreshHistory();
+        RefreshHistory(anunciar: true);
     }
 
-    private void BtnHistoryRefresh_Click(object sender, RoutedEventArgs e) => RefreshHistory();
+    private void BtnHistoryRefresh_Click(object sender, RoutedEventArgs e) => RefreshHistory(anunciar: true);
 
     private void BtnHistoryExport_Click(object sender, RoutedEventArgs e)
     {
@@ -56,6 +59,7 @@ public partial class MainWindow
         if (json == null)
         {
             HistorySummary.Text = "Não foi possível exportar o histórico.";
+            AnnounceTerminal(HistorySummary.Text);
             return;
         }
         var dlg = new Microsoft.Win32.SaveFileDialog
@@ -335,7 +339,7 @@ public partial class MainWindow
         if (confirm != MessageBoxResult.Yes) return;
         bool ok = History.ClearSafe();
         RefreshHistory();
-        if (!ok) HistorySummary.Text = "Não foi possível limpar o histórico.";
+        if (!ok) { HistorySummary.Text = "Não foi possível limpar o histórico."; AnnounceTerminal(HistorySummary.Text); }
     }
 
     private void ThermalAlerts_Changed(object sender, RoutedEventArgs e)
@@ -365,7 +369,7 @@ public partial class MainWindow
         _settings.Save();
         if (_settings.SentinelEnabled) TryAutoArmSentinel();
         else if (_session.IsRecording)
-            SessionStatus.Text = "Sentinela desligada; a gravação atual segue até parar ou encher.";
+            { SessionStatus.Text = "Sentinela desligada; a gravação atual segue até parar ou encher."; AnnounceTerminal(SessionStatus.Text); }
     }
 
     /// <summary>
@@ -546,6 +550,7 @@ public partial class MainWindow
         if (_session.Samples.Count == 0)
         {
             SessionStatus.Text = "Nenhuma amostra para exportar ainda.";
+            AnnounceTerminal(SessionStatus.Text);
             return;
         }
         var dlg = new Microsoft.Win32.SaveFileDialog
