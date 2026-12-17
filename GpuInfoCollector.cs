@@ -81,6 +81,9 @@ public static class GpuInfoCollector
         using var searcher = new ManagementObjectSearcher("SELECT * FROM Win32_VideoController");
         foreach (ManagementObject vc in WmiQuery.Objects(searcher))
         {
+            // Display virtual/indireto (MS Idd Device) não é GPU.
+            if (NotebookProfile.IsVirtualAdapter(
+                    vc["Name"]?.ToString())) continue;
             try { result.Add(Build(vc, adapters, nvDevices)); }
             catch (Exception ex)
             {
