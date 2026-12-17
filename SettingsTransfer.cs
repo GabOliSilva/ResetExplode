@@ -46,8 +46,17 @@ internal static class SettingsTransfer
         /// arquivo; perfis manuais e os campos locais de execução
         /// (executável, auxiliares e argumentos) sempre permanecem.
         /// </summary>
-        internal Action ApplyTo(AppSettings target, bool replaceProfiles)
+        internal Action ApplyTo(AppSettings target, bool replaceProfiles) =>
+            ApplyTo(target, replaceProfiles, out _);
+
+        /// <summary>Mesma aplicação contando perfis que o teto de
+        /// 1.000 do settings deixou de fora (importados ou locais):
+        /// mesclar 900 locais + 500 do arquivo perdia 400 em silêncio
+        /// e a janela confirmava os 500.</summary>
+        internal Action ApplyTo(AppSettings target, bool replaceProfiles,
+            out int omittedProfiles)
         {
+            var localKeys = new HashSet<string>(target.GameProfiles.Keys);
             bool oldLightTheme = target.LightTheme;
             bool oldThermalAlerts = target.ThermalAlertsEnabled;
             bool oldBatteryAlerts = target.BatteryAlertsEnabled;
@@ -96,7 +105,18 @@ internal static class SettingsTransfer
                     Helpers = local?.Helpers ?? new List<HelperProgram>(),
                 };
             }
+            // Teto com escolha determinística (ordem de chave), como
+            // na exportação — não a ordem de enumeração do dicionário.
+            if (target.GameProfiles.Count > 1000)
+                target.GameProfiles = target.GameProfiles
+                    .OrderBy(kv => kv.Key, StringComparer.Ordinal)
+                    .ToDictionary(kv => kv.Key, kv => kv.Value);
             target.Sanitize();
+            omittedProfiles =
+                Profiles.Keys.Count(k => !target.GameProfiles.ContainsKey(k)) +
+                localKeys.Count(k => !target.GameProfiles.ContainsKey(k) &&
+                                     !Profiles.ContainsKey(k) &&
+                                     !(replaceProfiles && IsSafeProfileKey(k)));
 
             return () =>
             {
