@@ -202,8 +202,7 @@ internal static class UsbConnectors
         }
         foreach ((string name, int count) in CleanNames(
                      otherHubs.Select(h => h.Name)))
-            lines.Add(count > 1 ? $"Hub conectado: {count}× {name}"
-                                : $"Hub conectado: {name}");
+            lines.Add(HubLine(name, count));
 
         if (devices.Count > 0)
         {
@@ -240,6 +239,24 @@ internal static class UsbConnectors
                   "portas comuns, então o Reset não chuta esse número. " +
                   "A contagem certa está na ficha do modelo e nas laterais.");
         return new UsbSection(lines);
+    }
+
+    /// <summary>
+    /// Rótulo do nó vindo de Win32_USBHub: nome com "hub" é hub de
+    /// verdade (hub USB real conectado continua hub, com contagem).
+    /// Nome de aparelho final (mouse, armazenamento) nessa classe é
+    /// o nó hub/composite do próprio aparelho — chamar de "hub
+    /// conectado" rotulava o aparelho como se fosse o hub. Nada é
+    /// escondido nem a contagem muda; só o rótulo fica honesto.
+    /// </summary>
+    internal static string HubLine(string name, int count)
+    {
+        string prefix = count > 1 ? $"{count}× " : "";
+        return name.Contains("hub", StringComparison.OrdinalIgnoreCase)
+            ? $"Hub conectado: {prefix}{name}"
+            : $"Nó hub/composite do aparelho: {prefix}{name} " +
+              "(o Windows lista esse aparelho também na classe de hubs; " +
+              "é o nó interno dele, não necessariamente um hub físico)";
     }
 
     private static double GenerationRank(string label) => label switch
