@@ -98,6 +98,11 @@ public partial class MainWindow
         ThemeManager.Apply(!ThemeManager.IsLight);
         if (ThemeManager.IsHighContrast)
             AnnounceTerminal("O tema segue o alto contraste do Windows; a preferência fica salva para quando ele sair.");
+        else
+            // Trocar o nome acessível do botão focado não é anunciado
+            // de forma confiável: confirma o tema que entrou.
+            AnnounceTerminal(ThemeManager.IsLight
+                ? "Tema claro ativado." : "Tema escuro ativado.");
         _settings.LightTheme = ThemeManager.IsLight;
         try { _settings.Save(); } catch (Exception ex) { AppLog.Warn("config", "Falha ao salvar a preferência de tema.", ex); }
         UpdateThemeButton();

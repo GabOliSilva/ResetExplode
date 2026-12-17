@@ -149,3 +149,15 @@ public sealed class OverlayLinesTests : IDisposable
         Assert.Equal("—  0%", lines[3].Value);
     }
 }
+
+public sealed class OverlayPresetLabelTests
+{
+    [Theory]
+    [InlineData("min", "só FPS")]
+    [InlineData("all", "tudo")]
+    [InlineData("default", "padrão")]
+    [InlineData(null, "padrão")]
+    [InlineData("desconhecida", "padrão")]
+    public void PresetLabel_RotuloFaladoNaoTagCrua(string? tag, string expected) =>
+        Assert.Equal(expected, OverlayLines.PresetLabel(tag));
+}

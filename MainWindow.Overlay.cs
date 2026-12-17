@@ -52,7 +52,7 @@ public partial class MainWindow
         _ovShow = keys;
         SaveOverlayItems();
         BuildOverlayPicker();
-        AnnounceTerminal($"Predefinição do overlay aplicada: {preset} ({keys.Count} itens).");
+        AnnounceTerminal($"Predefinição do overlay aplicada: {OverlayLines.PresetLabel(preset)} ({PluralText.Count(keys.Count, "item", "itens")}).");
     }
 
     // ------------------------------------------------------------------ leitura dos sensores
