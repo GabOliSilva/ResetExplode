@@ -120,7 +120,7 @@ public partial class MainWindow
             SaveBenchRecord("disk", r.Score, DiskPresentation.BenchSummary(r, culture),
                 DiskPresentation.BenchMetrics(r), DiskPresentation.BenchHistoryKey(r));
         }
-        catch (OperationCanceledException) { DiskStatus.Text = "Cancelado (arquivo de teste apagado)"; AnnounceTerminal("Benchmark de disco cancelado."); }
+        catch (OperationCanceledException) { DiskStatus.Text = "Cancelado."; AnnounceTerminal("Benchmark de disco cancelado."); }
         catch (Exception ex)
         {
             AppLog.Warn("discos", "Falha no benchmark de disco.", ex);
