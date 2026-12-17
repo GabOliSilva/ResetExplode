@@ -53,6 +53,12 @@ public sealed class SystemInfoCollectorTests
     [Theory]
     [InlineData(8, "DIMM")]
     [InlineData(12, "SO-DIMM")]
+    [InlineData(13, "SRIMM")] // tabela CIM: nao e Micro-DIMM
+    [InlineData(15, "SSMP")] // tabela CIM: nao e FB-DIMM
+    [InlineData(11, "RIMM")]
+    [InlineData(9, "TSOP")]
+    [InlineData(21, "BGA (soldada)")] // memoria soldada de notebook
+    [InlineData(22, "FPBGA (soldada)")]
     [InlineData(0, "—")]
     [InlineData(null, "—")]
     [InlineData(99, "Outro")]
