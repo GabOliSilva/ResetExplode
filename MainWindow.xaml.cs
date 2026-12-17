@@ -141,6 +141,35 @@ public partial class MainWindow : Window
                     "RESET EXPLODE", MessageBoxButton.OK, MessageBoxImage.Information);
             TryAutoArmSentinel();
             InitUpdateOnLoaded();
+            // Recolhe pastas temporárias próprias velhas (fechamento ou
+            // crash no meio de bench/driver/SDK deixava centenas de MB
+            // para sempre). Fora da thread da janela e sem travar a
+            // abertura; só prefixo próprio + Guid, velha e sem link.
+            _ = Task.Run(() =>
+            {
+                try
+                {
+                    int removed = DriverManager.CleanupStaleDownloadFolders(
+                        Path.GetTempPath(), DateTime.UtcNow);
+                    // Bench de disco cria a pasta na raiz da unidade
+                    // testada, fora do Temp: varre também as raízes fixas.
+                    foreach (DriveInfo drive in DriveInfo.GetDrives())
+                    {
+                        if (drive.DriveType != DriveType.Fixed || !drive.IsReady)
+                            continue;
+                        removed += DriverManager.CleanupStaleDownloadFolders(
+                            drive.RootDirectory.FullName, DateTime.UtcNow);
+                    }
+                    if (removed > 0)
+                        AppLog.Info("temporarios",
+                            $"{removed} pasta(s) temporária(s) antiga(s) do programa removida(s).");
+                }
+                catch (Exception ex)
+                {
+                    AppLog.Warn("temporarios",
+                        "Varredura de temporários antigos falhou.", ex);
+                }
+            });
             try { await LoadHardwareAsync(); }
             catch (Exception ex) { AppLog.Error("abertura", "Falha ao carregar o hardware; a janela continua aberta.", ex); }
         };
