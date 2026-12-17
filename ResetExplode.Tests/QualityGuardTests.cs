@@ -464,6 +464,17 @@ public sealed class QualityGuardTests
     }
 
     [Fact]
+    public void Usb_InstanceIdNaoApareceNaTela()
+    {
+        // O identificador cru do Windows (USB\VID_…&PID_…\…) e chave
+        // interna de selecao/foco; na tela ele era texto tecnico sem
+        // rotulo e sem utilidade para liberar numero COM.
+        string xaml = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.xaml"));
+        Assert.DoesNotContain("{Binding InstanceId}", xaml);
+    }
+
+    [Fact]
     public void Usb_VarreduraMostraProcurandoAntesDaLeitura()
     {
         string janela = File.ReadAllText(Path.Combine(
