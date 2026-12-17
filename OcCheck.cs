@@ -277,7 +277,10 @@ public static class OcCheck
         {
             using var s = new ManagementObjectSearcher("SELECT Manufacturer, Product FROM Win32_BaseBoard");
             foreach (ManagementObject mo in WmiQuery.Objects(s))
-                return (mo["Manufacturer"]?.ToString()?.Trim() ?? "", mo["Product"]?.ToString()?.Trim() ?? "");
+                // Mesma régua da página Sistema e da aba Drivers: marca
+                // comercial e modelo sem placeholder no guia de OC.
+                return DriverManager.BoardName(
+                    mo["Manufacturer"]?.ToString(), mo["Product"]?.ToString());
         }
         catch (Exception ex) { AppLog.WarnOnce("sistema", "Falha ao identificar a placa-mãe para o guia de OC.", ex); }
         return ("", "");
