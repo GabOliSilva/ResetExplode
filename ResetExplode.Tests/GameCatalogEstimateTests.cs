@@ -167,7 +167,6 @@ public sealed class FpsEstimateTests
         Assert.Equal(0, GameCatalog.Estimate(game, -50, 100, "1920x1080", "Alto", "Off").Avg);
     }
 
-    [Fact]
     [Theory]
     [InlineData("AMD Radeon(TM) Graphics", "AMD Radeon Graphics")]
     [InlineData("Intel(R) UHD Graphics 630", "Intel UHD Graphics 630")]
