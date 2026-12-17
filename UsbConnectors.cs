@@ -142,6 +142,11 @@ internal static class UsbConnectors
     internal static UsbSection Build(UsbRawReading? raw)
     {
         if (raw == null) return new UsbSection(Array.Empty<string>());
+        // Geracao se classifica pelo nome CRU: o Classify procura
+        // "ENHANCED"+"HOST" (USB 2.0) e "EXTENSIBLE" (USB 3.x),
+        // que a traducao de exibicao remove. Exibicao usa o nome
+        // limpo; classificacao, o nome como o Windows declarou.
+        var controllersRaw = CleanNames(raw.Controllers);
         var controllers = CleanNames(raw.Controllers.Select(ControllerDisplayName));
         var hubs = (raw.Hubs ?? Array.Empty<UsbHubReading>()).ToList();
         var devices = (raw.Devices ?? Array.Empty<UsbDeviceReading>()).ToList();
@@ -155,7 +160,7 @@ internal static class UsbConnectors
 
         // Gerações presentes, da mais nova para a mais antiga, só com
         // evidência no nome declarado.
-        var generations = controllers
+        var generations = controllersRaw
             .Select(c => Classify(c.Name))
             .Where(g => g.Label != null)
             .GroupBy(g => g.Label!, StringComparer.OrdinalIgnoreCase)
