@@ -108,6 +108,7 @@ internal static class NotebookProfile
     private static readonly string[] PlaceholderParts =
     {
         "to be filled", "default string", "system product name",
+        "system serial number",
         "type1productconfigid", "base board product",
     };
 
