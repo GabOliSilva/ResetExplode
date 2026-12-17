@@ -38,6 +38,13 @@ public sealed class SystemInfoCollectorTests
     [InlineData(34, null, "DDR5")]
     [InlineData(0, 26, "DDR4")]
     [InlineData(99, 24, "DDR3")]
+    [InlineData(27, null, "LPDDR")]
+    [InlineData(28, null, "LPDDR2")]
+    [InlineData(29, null, "LPDDR3")]
+    [InlineData(30, null, "LPDDR4")]
+    [InlineData(32, null, "HBM")]
+    [InlineData(33, null, "HBM2")]
+    [InlineData(0, 30, "LPDDR4")]
     [InlineData(null, null, "Desconhecido")]
     [InlineData("abc", "xyz", "Desconhecido")]
     public void RamType_ComFallbackLegado(object? smbios, object? legacy, string expected) =>
@@ -190,3 +197,4 @@ public sealed class SystemInfoEccTests
             SystemInfoCollector.EccText(Array.Empty<(int, int)>()));
     }
 }
+
