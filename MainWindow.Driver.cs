@@ -64,6 +64,15 @@ public partial class MainWindow
 
     private void DrvBusy(bool busy)
     {
+        // Quem acionou pelo teclado fica sem foco quando o botão focado
+        // desabilita; o PARAR aparece mas nunca recebia foco (o
+        // EnableRestoringFocus nele era no-op: ele nunca foi registrado
+        // como desabilitado com foco).
+        bool focusInSet = busy && new FrameworkElement[]
+            {
+                BtnDrvScan, BtnDrvBackup, BtnDrvWuSearch, BtnDrvInstall,
+                BtnDduLocate, BtnDduVerify, BtnDduOpen, BtnDrvWuInstall,
+            }.Any(b => b.IsKeyboardFocusWithin);
         _drvBusy = busy;
         var buttons = DriverPresentation.Buttons(
             busy, _drvGpus.Any(g => g.CanAutoInstall), _drvWu.Count);
@@ -78,7 +87,12 @@ public partial class MainWindow
         SetEnabledKeepingFocus(BtnDrvWuInstall, buttons.WuInstall);
         if (busy) BtnDrvStop.Visibility = Visibility.Visible;
         else HideKeepingFocus(BtnDrvStop, BtnDrvScan);
-        if (busy) EnableRestoringFocus(BtnDrvStop);
+        if (busy)
+        {
+            SetEnabledKeepingFocus(BtnDrvStop, true);
+            if (AccessibleProgress.ShouldFocusStop(focusInSet))
+                BtnDrvStop.Focus();
+        }
     }
 
     private void BtnDrvStop_Click(object sender, RoutedEventArgs e)
