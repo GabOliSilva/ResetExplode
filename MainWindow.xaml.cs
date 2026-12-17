@@ -301,9 +301,10 @@ public partial class MainWindow : Window
                 if (_closed) return; // fechou durante a coleta: sem escrever na janela morta
                 InfoCategories.ItemsSource = info;
                 InfoCategories.SelectedIndex = 0;
+                InfoEmpty.Visibility = Visibility.Collapsed;
                 SystemSub.Text = $"{Environment.MachineName} · {info.Count} categorias";
             }
-            catch (Exception ex) { AppLog.Warn("sistema", "Falha ao ler as informações do sistema.", ex); SystemSub.Text = $"Não foi possível ler as informações do sistema: {UserErrorText.From(ex)}"; }
+            catch (Exception ex) { AppLog.Warn("sistema", "Falha ao ler as informações do sistema.", ex); SystemSub.Text = $"Não foi possível ler as informações do sistema: {UserErrorText.From(ex)}"; InfoEmpty.Text = "Não foi possível ler as informações do sistema. Feche e abra o programa de novo para tentar outra vez."; }
         }
 
         async Task LoadSensors()
