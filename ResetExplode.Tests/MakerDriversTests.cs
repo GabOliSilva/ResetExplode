@@ -502,3 +502,16 @@ public sealed class MakerDriversTests
     }
 
 }
+
+public sealed class MakerDriversSafeLineTests
+{
+    [Fact]
+    public void VereditoPnputil_SaneiaCaminhoDoUsuario()
+    {
+        string texto = MakerDrivers.ReinstallVerdict(5, 0,
+            "falha em C:\\Users\\João Silva\\AppData\\Temp\\driver.inf");
+        Assert.DoesNotContain("João Silva", texto);
+        Assert.Equal("", MakerDrivers.SafeLine(""));
+        Assert.Equal("", MakerDrivers.SafeLine(null));
+    }
+}
