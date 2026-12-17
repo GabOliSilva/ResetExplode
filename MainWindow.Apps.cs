@@ -120,7 +120,7 @@ public partial class MainWindow
         {
         foreach (var app in sel)
         {
-            if (_appsStop) { app.Status = AppsSelectionRules.StoppedText; continue; }
+            if (_appsStop) { app.Status = AppsSelectionRules.NotStartedText; continue; }
             AppsStatus.Text = AppsSelectionRules.InstallingStatus(app.Name, done + 1, sel.Count);
             app.Status = AppsSelectionRules.InstallingText;
             try
