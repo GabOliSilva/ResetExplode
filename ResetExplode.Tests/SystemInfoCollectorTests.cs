@@ -150,3 +150,19 @@ public sealed class SystemInfoCollectorTests
         Assert.Equal("—", SystemInfoCollector.ResolutionText(1920, null, 60));
     }
 }
+
+public sealed class SystemInfoEccTests
+{
+    [Fact]
+    public void Ecc_TresEstados()
+    {
+        Assert.Equal("O Windows não informou",
+            SystemInfoCollector.EccText(new[] { (0, 0), (0, 0) }));
+        Assert.Equal("Não",
+            SystemInfoCollector.EccText(new[] { (64, 64) }));
+        Assert.Equal("Sim (correção de erros)",
+            SystemInfoCollector.EccText(new[] { (64, 64), (64, 72) }));
+        Assert.Equal("O Windows não informou",
+            SystemInfoCollector.EccText(Array.Empty<(int, int)>()));
+    }
+}
