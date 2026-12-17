@@ -71,3 +71,17 @@ public sealed class GamePresentationTests
         Assert.Contains("Chave removida", GamePresentation.ApiKeySavedText(false));
     }
 }
+
+public sealed class GamePresentationUnknownHardwareTests
+{
+    [Fact]
+    public void ModeloForaDaTabela_SemEstimativaDita()
+    {
+        Assert.Equal("", GamePresentation.UnknownHardwareText(100, 100));
+        Assert.Contains("GPU fora da tabela", GamePresentation.UnknownHardwareText(0, 100));
+        Assert.Contains("CPU fora da tabela", GamePresentation.UnknownHardwareText(100, 0));
+        Assert.Contains("GPU e CPU fora da tabela", GamePresentation.UnknownHardwareText(0, 0));
+        Assert.Null(GameCatalog.GpuPerf("AMD Radeon RX 9060 XT"));
+        Assert.Null(GameCatalog.CpuPerf("Intel(R) Core(TM) i5-11300H"));
+    }
+}
