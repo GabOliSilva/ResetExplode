@@ -104,6 +104,19 @@ public sealed record LoadSample(
         (GpuTemp is { } gt && float.IsFinite(gt)) ||
         (CpuTemp is { } cput && float.IsFinite(cput));
 
+    /// <summary>Evidência mínima para afirmar "nada no limite":
+    /// carga de GPU E de CPU (total ou núcleo) lidas. Um sensor
+    /// qualquer (ex.: só RAM) não prova que CPU/GPU estão livres.</summary>
+    public bool HasLoadEvidence =>
+        GpuLoad is { } g && float.IsFinite(g) &&
+        ((CpuTotal is { } ct && float.IsFinite(ct)) ||
+         (CpuMaxCore is { } cm && float.IsFinite(cm)));
+
+    /// <summary>Amostra sustenta diagnóstico: limitador positivo vale
+    /// com o sensor que disparou; Capped só com carga GPU+CPU lidas.</summary>
+    public bool SupportsDiagnosis(Limiter limiter) =>
+        limiter != Limiter.Capped || HasLoadEvidence;
+
     public Limiter Classify()
     {
         // Leitura não finita (NaN/infinito de sensor) nunca dispara regra.
@@ -165,7 +178,7 @@ public sealed class BottleneckSession
         _samples.Where(x => HasGame(x.Sample)).ToList();
 
     private List<(LoadSample Sample, Limiter Limiter)> DiagnosticSamples =>
-        _samples.Where(x => HasGame(x.Sample) && x.Sample.HasSensorData).ToList();
+        _samples.Where(x => HasGame(x.Sample) && x.Sample.SupportsDiagnosis(x.Limiter)).ToList();
 
     /// <summary>Amostras com FPS de jogo (o restante é desktop).</summary>
     public int GameCount => _samples.Count(x => HasGame(x.Sample));
@@ -175,9 +188,10 @@ public sealed class BottleneckSession
     /// 1 s de jogo no fim da sessão não diagnostica nada.</summary>
     public const int MinDiagnosticSamples = 10;
 
-    /// <summary>Amostras que sustentam diagnóstico: jogo + algum sensor.</summary>
+    /// <summary>Amostras que sustentam diagnóstico: jogo + evidência
+    /// do limitador (Capped exige carga de GPU e CPU lidas).</summary>
     public int DiagnosticCount =>
-        _samples.Count(x => HasGame(x.Sample) && x.Sample.HasSensorData);
+        _samples.Count(x => HasGame(x.Sample) && x.Sample.SupportsDiagnosis(x.Limiter));
 
     // Distribuição, limitador principal e médias/maximos são só das
     // amostras com jogo: 59 s de desktop + 1 s de jogo não podem gerar
