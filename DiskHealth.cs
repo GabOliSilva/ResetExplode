@@ -255,10 +255,11 @@ public static class DiskHealth
     /// MSFT_PhysicalDisk, quando responde, sobrescreve depois.</summary>
     internal static string BusFallback(string? pnp, string? interfaceType, string? model)
     {
-        string name = DiskInterfaceName(0, pnp, interfaceType, model);
-        string it = (interfaceType ?? "").Trim();
-        if (it.Length > 0 && name.Equals(it, StringComparison.OrdinalIgnoreCase))
-            return "";
+        // Sem passar o InterfaceType: a resposta vem só da prova
+        // de PNP/modelo (USB/NVMe). A deteccao anterior comparava
+        // o nome com o InterfaceType e apagava ate o USB provado
+        // pelo PNP, porque os dois coincidem ("USB").
+        string name = DiskInterfaceName(0, pnp, null, model);
         return name == "—" ? "" : name;
     }
 
