@@ -408,7 +408,10 @@ public static class GpuInfoCollector
 
     internal static string VendorName(string? ven) => ven switch
     {
-        "10DE" => "NVIDIA", "1002" => "AMD", "8086" => "Intel", _ => ven ?? ""
+        // Fora da tabela o código VEN é hexadecimal PCI, não marca:
+        // a tela diz "Não identificado" (o código fica na linha
+        // "ID PCI (técnico)"), como o subfabricante e a RAM já fazem.
+        "10DE" => "NVIDIA", "1002" => "AMD", "8086" => "Intel", _ => "Não identificado"
     };
 
     /// <summary>VRAM nominal como o GPU-Z (12227 MiB reportados = placa de 12 GB).</summary>
