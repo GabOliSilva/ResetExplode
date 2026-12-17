@@ -93,8 +93,8 @@ public static class DiskHealth
                     idByDeviceId[devId] = idx;
                     r.Health = IntOr(d["HealthStatus"], 5);
                     r.Media = IntOr(d["MediaType"], 0) switch { 3 => "HDD", 4 => "SSD", 5 => "SCM", _ => "" };
-                    int bus = IntOr(d["BusType"], 0);
-                    r.Bus = bus switch { 17 => "NVMe", 11 => "SATA", 7 => "USB", 10 => "SAS", 8 => "RAID", _ => r.Bus };
+                    string busName = BusFromCode(IntOr(d["BusType"], 0));
+                    if (busName.Length > 0) r.Bus = busName;
                 }
 
             using (var s = new ManagementObjectSearcher(scope, new ObjectQuery("SELECT * FROM MSFT_StorageReliabilityCounter")))
@@ -245,6 +245,37 @@ public static class DiskHealth
                 break;
             }
         return clean;
+    }
+
+    /// <summary>Nome do barramento pelo código BusType do
+    /// MSFT_PhysicalDisk (enumeração oficial do Windows). Código
+    /// fora da tabela devolve vazio: quem chama mantém o que tinha,
+    /// nunca inventa barramento.</summary>
+    internal static string BusFromCode(int bus) => bus switch
+    {
+        17 => "NVMe", 11 => "SATA", 7 => "USB", 10 => "SAS",
+        8 => "RAID", 9 => "iSCSI", 18 => "SCM", 19 => "UFS",
+        _ => ""
+    };
+
+    /// <summary>Interface do disco para a página Sistema. O
+    /// InterfaceType do Win32_DiskDrive chama disco NVMe de "SCSI"
+    /// (ele passa pelo barramento de armazenamento do Windows),
+    /// o que induz a pessoa a erro. Ordem de prova: BusType da API
+    /// de armazenamento; PNP (USBSTOR/NVMe); "NVMe" no modelo;
+    /// por fim o InterfaceType como veio. Sem nada, traço.</summary>
+    internal static string DiskInterfaceName(int busCode, string? pnp,
+        string? interfaceType, string? model)
+    {
+        string fromCode = BusFromCode(busCode);
+        if (fromCode.Length > 0) return fromCode;
+        string p = pnp ?? "";
+        if (p.StartsWith("USBSTOR", StringComparison.OrdinalIgnoreCase)) return "USB";
+        if (p.Contains("NVME", StringComparison.OrdinalIgnoreCase) ||
+            (model ?? "").Contains("NVMe", StringComparison.OrdinalIgnoreCase))
+            return "NVMe";
+        string it = (interfaceType ?? "").Trim();
+        return it.Length > 0 ? it : "—";
     }
 
     /// <summary>
@@ -429,4 +460,5 @@ public static class DiskHealth
 
     internal static string FmtSize(long b) => ByteSize.Decimal(b);
 }
+
 
