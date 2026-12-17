@@ -168,3 +168,21 @@ public sealed class SessionEpisodeSemTemperaturaTests
         Assert.DoesNotContain(analysis.Hints, h => h.Contains("sem aquecimento prévio"));
     }
 }
+
+public sealed class SessionEpisodeJumpSignTests
+{
+    [Fact]
+    public void Describe_SaltoDePotenciaNegativo_NaoPublica()
+    {
+        var analysis = new EpisodeAnalysis(
+            SampleCount: 10, GpuLoadP95LastMinute: null,
+            GpuPowerMaxLastMinute: null, GpuTemperatureMaxLastFiveMinutes: null,
+            CpuTemperatureMaxLastFiveMinutes: null, SecondsGpuLoadAtLeast90LastFiveMinutes: 0,
+            GpuTemperatureSlopePerMinute: null,
+            LargestGpuPowerJumpInTenSeconds: -50, GapCount: 0,
+            Hints: Array.Empty<string>());
+        string text = SessionEpisodeAnalysis.Describe(analysis);
+        Assert.DoesNotContain("salto de potência", text);
+        Assert.DoesNotContain("-50", text);
+    }
+}
