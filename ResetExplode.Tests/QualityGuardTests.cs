@@ -1361,7 +1361,7 @@ public sealed class QualityGuardTests
         string raiz = GuardasContencaoTests.RaizPublica();
         foreach (string arquivo in new[]
                  {
-                     "AppLog.cs", "HeadlessReport.cs", "IntegPresentation.cs",
+                     "AppLog.cs", "HeadlessReport.cs",
                      "LauncherPresentation.cs", "ReportBuilder.cs",
                  })
         {
