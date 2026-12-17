@@ -80,8 +80,9 @@ public sealed class DriveMapTests : IDisposable
     [InlineData(DriveType.Fixed, false, "Interno")]
     [InlineData(DriveType.Network, false, "Rede")]
     [InlineData(DriveType.CDRom, false, "Óptico")]
-    [InlineData(DriveType.Ram, false, "Ram")]
-    [InlineData(DriveType.Unknown, false, "Unknown")]
+    [InlineData(DriveType.Ram, false, "Disco RAM")]
+    [InlineData(DriveType.Unknown, false, "Tipo não identificado")]
+    [InlineData(DriveType.NoRootDirectory, false, "Tipo não identificado")]
     public void KindFor_ClassificaTipoEBarramento(DriveType type, bool usb, string expected) =>
         Assert.Equal(expected, DriveMap.KindFor(type, usb));
 
