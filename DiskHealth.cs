@@ -71,7 +71,7 @@ public static class DiskHealth
                     Model = ModelOrFallback(d["Model"]?.ToString(), idx),
                     Serial = SystemInfoCollector.ModuleIdText(d["SerialNumber"]?.ToString()),
                     Firmware = SystemInfoCollector.FirmwareText(d["FirmwareRevision"]?.ToString()) ?? "",
-                    Bus = pnp.StartsWith("USBSTOR", StringComparison.OrdinalIgnoreCase) ? "USB" : (d["InterfaceType"]?.ToString() ?? ""),
+                    Bus = BusFallback(pnp, d["InterfaceType"]?.ToString(), d["Model"]?.ToString()),
                     Size = LongOr(d["Size"], 0),
                     Pnp = pnp,
                 };
@@ -245,6 +245,22 @@ public static class DiskHealth
                 break;
             }
         return clean;
+    }
+
+    /// <summary>Barramento do cartão de saúde sem a API de
+    /// armazenamento: vale o que o PNP/modelo prova (USB, NVMe).
+    /// A saída do DiskInterfaceName que é só o InterfaceType cru
+    /// ("IDE"/"SCSI") não é prova — SATA aparece como "IDE" e NVMe
+    /// como "SCSI" — e vira ausência no cartão; o BusType do
+    /// MSFT_PhysicalDisk, quando responde, sobrescreve depois.</summary>
+    internal static string BusFallback(string? pnp, string? interfaceType, string? model)
+    {
+        // Sem passar o InterfaceType: a resposta vem só da prova
+        // de PNP/modelo (USB/NVMe). A deteccao anterior comparava
+        // o nome com o InterfaceType e apagava ate o USB provado
+        // pelo PNP, porque os dois coincidem ("USB").
+        string name = DiskInterfaceName(0, pnp, null, model);
+        return name == "—" ? "" : name;
     }
 
     /// <summary>Nome do barramento pelo código BusType do

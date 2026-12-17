@@ -256,4 +256,14 @@ public sealed class DiskHealthTests : IDisposable
         Assert.Contains("SystemInfoCollector.ModuleIdText", fonte);
         Assert.Contains("SystemInfoCollector.FirmwareText", fonte);
     }
+
+    [Theory]
+    [InlineData("USBSTOR\\DISK", "USB", "Pendrive", "USB")]
+    [InlineData("SCSI\\DISKNVME", "SCSI", "SSD 980", "NVMe")]
+    [InlineData("IDE\\DISK", "IDE", "Samsung SSD 870", "")]
+    [InlineData("SCSI\\DISK", "SCSI", "WDC WD10", "")]
+    [InlineData(null, null, null, "")]
+    public void BusFallback_SemBusType_NaoExibeInterfaceCrua(
+        string? pnp, string? it, string? model, string expected) =>
+        Assert.Equal(expected, DiskHealth.BusFallback(pnp, it, model));
 }
