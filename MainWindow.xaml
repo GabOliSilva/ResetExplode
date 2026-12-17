@@ -679,7 +679,7 @@
                                 <TextBlock Text="Grave temperatura, carga e consumo de CPU/GPU a cada segundo (até 2 horas) com marcadores tipados (início de carga, travamento, tela apagou, clique/barulho), para diagnosticar travamento ou desligamento com dados; se o PC desligar durante a gravação, a sessão interrompida é recuperada aqui na próxima abertura. O CSV exportado não leva nome da máquina, série nem caminho."
                                            Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
                                 <TextBlock x:Name="SessionStatus" Foreground="{DynamicResource Muted}" FontSize="13"
-                                           AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap" Margin="0,10,0,0"
+                                           TextWrapping="Wrap" Margin="0,10,0,0"
                                            Text="Nenhuma sessão gravada ainda."/>
                                 <WrapPanel x:Name="SessionMarkerKindPanel" Margin="0,12,0,0"
                                            AutomationProperties.Name="Tipo do marcador da sessão de sensores">
@@ -728,7 +728,9 @@
                                 </WrapPanel>
                             </StackPanel>
                         </Border>
-                        <TextBlock x:Name="HistorySummary" Foreground="{DynamicResource Muted}" FontSize="13" AutomationProperties.LiveSetting="Polite"
+                        <!-- Sem LiveSetting: quem anuncia e o ProgressAnnouncer (AnnounceTerminal);
+                                     regiao ao vivo aqui duplicava cada anuncio no Narrador. -->
+                        <TextBlock x:Name="HistorySummary" Foreground="{DynamicResource Muted}" FontSize="13"
                                    TextWrapping="Wrap" Margin="0,14,0,14"/>
                         <WrapPanel Margin="0,0,0,16">
                             <Button Style="{StaticResource OutlineButton}" Content="TODOS" Tag="" AutomationProperties.Name="Filtrar histórico: todos" Padding="16,8" Margin="0,0,8,8" Click="HistoryFilter_Click"/>
@@ -797,7 +799,7 @@
 
                         <TextBlock Text="COMPARAÇÃO COM OUTRO PC" Style="{StaticResource Label}"/>
                         <TextBlock x:Name="ReportCompareSummary" Foreground="{DynamicResource Muted}" FontSize="12.5" TextWrapping="Wrap" Margin="0,0,0,12"
-                                   AutomationProperties.LiveSetting="Polite"
+                                  
                                    Text="Use COMPARAR RELATÓRIO para abrir o relatório JSON de outro PC (ou de antes de um upgrade) e comparar as métricas lado a lado, sem mesclar nada no seu histórico."/>
                         <ItemsControl x:Name="ReportCompareList" AutomationProperties.Name="Comparação com relatório de outro PC" Margin="0,0,0,20">
                             <ItemsControl.ItemTemplate>
@@ -1030,7 +1032,7 @@
                                     HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnNotebookRefresh_Click"/>
                         </Grid>
                         <TextBlock x:Name="NotebookStatus" Text="Abrindo a leitura do notebook…" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,16"
-                                   AutomationProperties.LiveSetting="Polite"/>
+                                  />
 
                         <Border x:Name="NotebookCard" Style="{StaticResource GlassCard}" Margin="0,0,0,14">
                             <StackPanel>
@@ -3114,7 +3116,7 @@
                                             Padding="18,9" Margin="8,0,0,0" Click="BtnCrashEvidence_Click"/>
                                 </WrapPanel>
                                 <TextBlock x:Name="GuidedDiagnosisSummary" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,12,0,0"
-                                           AutomationProperties.LiveSetting="Polite"/>
+                                          />
                                 <ItemsControl x:Name="GuidedDiagnosisList" AutomationProperties.Name="Indícios do diagnóstico guiado" Margin="0,10,0,0">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
