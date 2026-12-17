@@ -1,4 +1,5 @@
-﻿using Xunit;
+﻿using System.IO;
+using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -105,6 +106,26 @@ public sealed class AccessibleProgressTests
         Assert.False(AccessibleProgress.ShouldAnnounce(75, 1.0));  // fim é texto terminal
         Assert.Equal("Instalação de aplicativos: 50% concluído.",
             AccessibleProgress.AnnouncementText("Instalação de aplicativos", 0.62));
+    }
+
+    [Fact]
+    public void Foco_PararSoRecebeSeFocoEstavaNoConjuntoDesabilitado()
+    {
+        Assert.True(AccessibleProgress.ShouldFocusStop(true));
+        Assert.False(AccessibleProgress.ShouldFocusStop(false));
+        // Guarda: EnableRestoringFocus no PARAR era no-op (ele nunca foi
+        // desabilitado com foco); o foco vai direto e condicional.
+        string raiz = GuardasContencaoTests.RaizPublica();
+        foreach ((string arquivo, string parar) in new[]
+                 {
+                     ("MainWindow.Driver.cs", "BtnDrvStop"),
+                     ("MainWindow.Maker.cs", "BtnMakerStop"),
+                 })
+        {
+            string fonte = File.ReadAllText(Path.Combine(raiz, arquivo));
+            Assert.DoesNotContain($"EnableRestoringFocus({parar})", fonte);
+            Assert.Contains($"{parar}.Focus();", fonte);
+        }
     }
 
     [Fact]
