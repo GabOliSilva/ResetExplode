@@ -15,6 +15,9 @@ internal sealed class DiagLog
 
     internal string Add(DateTime when, string line, CultureInfo culture)
     {
+        // Painel copiável que a pessoa cola em pedido de ajuda: mesma
+        // régua de log/relatório, sem caminho com nome de usuário.
+        line = AppLog.RedactSensitive(AppLog.RedactLocalPaths(line ?? ""));
         _lines.Enqueue($"{when.ToString("HH:mm:ss", culture)}  {line}");
         while (_lines.Count > MaxLines) _lines.Dequeue();
         return string.Join("\n", _lines);
@@ -82,12 +85,13 @@ internal static class IntegPresentation
         int channelCount, int? firstLedId, double? firstLedX, string ledReadInfo,
         CultureInfo culture)
     {
-        string idShort = id.Length > 14 ? TextCut.Prefix(id, 14) + "…" : id;
+        // Sem id do aparelho: modelo + contagem de LEDs já identificam
+        // para diagnóstico, e o painel é copiável.
         string first = ledCount > 0 && firstLedId is int ledId
             ? $"LED[0]=#{ledId} x={(firstLedX ?? 0).ToString("0.00", culture)}"
             : "sem LEDs lidos";
         first += " · " + ledReadInfo;
-        return $"  {typeName} \"{model}\" id={idShort} leds(ficha)={infoLedCount} " +
+        return $"  {typeName} \"{model}\" leds(ficha)={infoLedCount} " +
                $"leds(posições)={ledCount} canais={channelCount} {first}";
     }
 
