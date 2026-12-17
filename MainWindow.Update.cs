@@ -277,7 +277,10 @@ public partial class MainWindow
                     _updateCts.Token);
             UpdateStatusText.Text =
                 $"v{release.VersionText} baixada e conferida (SHA-256).";
-            AnnounceTerminal(UpdateStatusText.Text);
+            // Sem AnnounceTerminal: o modal logo abaixo já é anunciado
+            // com o mesmo fato; os dois canais repetiam o texto (mesma
+            // régua da recusa de preflight acima). O desfecho pós-modal
+            // (adiado/instalando) continua anunciado.
 
             MessageBoxResult install = MessageBox.Show(this,
                 $"A v{release.VersionText} foi baixada e o SHA-256 conferiu.\n\n" +

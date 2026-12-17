@@ -846,3 +846,17 @@ public sealed class AnunciosFaltantesTests
         Assert.Contains("_gameSearchEmptyAnnounced", main);
     }
 }
+
+public sealed class UpdateAnnounceGuardTests
+{
+    [Fact]
+    public void DownloadConcluido_NaoAnunciaAntesDoModal()
+    {
+        string source = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.Update.cs"));
+        int start = source.IndexOf("baixada e conferida (SHA-256)", StringComparison.Ordinal);
+        int modal = source.IndexOf("MessageBoxResult install", StringComparison.Ordinal);
+        Assert.True(start >= 0 && modal > start);
+        Assert.DoesNotContain("AnnounceTerminal(", source[start..modal]);
+    }
+}
