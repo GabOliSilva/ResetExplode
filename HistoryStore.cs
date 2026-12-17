@@ -431,10 +431,7 @@ public sealed class HistoryStore
             else
                 File.Move(temp, _filePath);
         }
-        finally
-        {
-            if (File.Exists(temp)) File.Delete(temp);
-        }
+        finally { AtomicFile.TryDeleteTemp(temp, "historico"); }
     }
 
     private static HistoryEvent SanitizeLoaded(HistoryEvent e) => new(

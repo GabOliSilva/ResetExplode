@@ -13,6 +13,20 @@ namespace ResetExplode;
 /// </summary>
 internal static class AtomicFile
 {
+    /// <summary>Apaga temporario sem lancar: falha aqui (antivirus
+    /// travando o temp) nao pode mascarar gravacao ja concluida.</summary>
+    internal static bool TryDeleteTemp(string path, string area)
+    {
+        try { if (File.Exists(path)) File.Delete(path); return true; }
+        catch (Exception ex) when (ex is IOException
+            or UnauthorizedAccessException)
+        {
+            AppLog.Warn(area,
+                "Não foi possível apagar o arquivo temporário.", ex);
+            return false;
+        }
+    }
+
     internal static void WriteText(string path, string text,
         Encoding? encoding = null)
     {

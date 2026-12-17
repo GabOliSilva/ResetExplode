@@ -481,10 +481,6 @@ public sealed class AppSettings
             else
                 File.Move(temp, FilePath);
         }
-        finally
-        {
-            if (File.Exists(temp))
-                File.Delete(temp);
-        }
+        finally { AtomicFile.TryDeleteTemp(temp, "configuracao"); }
     }
 }

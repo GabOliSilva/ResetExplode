@@ -39,4 +39,18 @@ public sealed class AtomicFileTests : IDisposable
         Assert.ThrowsAny<Exception>(() => AtomicFile.WriteText(path, "x"));
         Assert.Empty(Directory.GetFiles(_folder));
     }
+
+    [Fact]
+    public void TryDeleteTemp_TravadoNaoLanca()
+    {
+        string path = Path.Combine(Path.GetTempPath(),
+            "reset-explode-teste-" + Guid.NewGuid().ToString("N") + ".tmp");
+        using var stream = new FileStream(path, FileMode.CreateNew,
+            FileAccess.Write, FileShare.None);
+        // Handle aberto: apagar pode falhar, mas nunca lanca.
+        AtomicFile.TryDeleteTemp(path, "teste");
+        stream.Dispose();
+        Assert.True(AtomicFile.TryDeleteTemp(path, "teste"));
+        Assert.False(File.Exists(path));
+    }
 }
