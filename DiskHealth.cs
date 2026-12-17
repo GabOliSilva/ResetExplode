@@ -225,8 +225,26 @@ public static class DiskHealth
 
     internal static string ModelOrFallback(string? model, int index)
     {
-        string clean = (model ?? "").Trim();
+        string clean = DiskDisplayName(model);
         return clean.Length > 0 ? clean : $"Disco {index}";
+    }
+
+    /// <summary>Nome do disco como a pessoa conhece: o WMI cola o
+    /// sufixo da classe do Windows no modelo ("... ATA Device",
+    /// "... SCSI Disk Device", "... USB Device"), que nao faz parte
+    /// do nome do disco. So o sufixo final conhecido sai; o resto
+    /// do modelo fica intacto.</summary>
+    internal static string DiskDisplayName(string? model)
+    {
+        string clean = (model ?? "").Trim();
+        foreach (string suffix in new[] { " SCSI Disk Device", " ATA Device", " USB Device" })
+            if (clean.EndsWith(suffix, StringComparison.OrdinalIgnoreCase) &&
+                clean.Length > suffix.Length)
+            {
+                clean = clean[..^suffix.Length].TrimEnd();
+                break;
+            }
+        return clean;
     }
 
     /// <summary>
