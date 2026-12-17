@@ -1,4 +1,5 @@
-﻿using Xunit;
+using System.IO;
+using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -129,5 +130,16 @@ public sealed class MakerPresentationTests
         Assert.Contains("SetEnabledKeepingFocus(BtnMakerRestore, !busy)", janela);
         Assert.Contains("SetEnabledKeepingFocus(MakerDevices, !busy)", janela);
         Assert.DoesNotContain("MakerStatus.Text = \"Cancelado.\"; }", janela);
+    }
+
+    [Fact]
+    public void Maker_SemDispositivosNasceColapsadoAteLeituraTerminar()
+    {
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string xaml = File.ReadAllText(Path.Combine(raiz, "MainWindow.xaml"));
+        int i = xaml.IndexOf("MakerNoDevices", StringComparison.Ordinal);
+        Assert.True(i >= 0);
+        string trecho = xaml.Substring(i, Math.Min(400, xaml.Length - i));
+        Assert.Contains("Visibility=\"Collapsed\"", trecho);
     }
 }

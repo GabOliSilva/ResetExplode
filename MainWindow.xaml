@@ -2862,7 +2862,7 @@
                             <StackPanel>
                                 <TextBlock Text="PLACAS E CONVERSORES CONECTADOS" Style="{StaticResource Label}" Margin="0,0,0,6"/>
                                 <TextBlock x:Name="MakerNoDevices" Text="Nenhuma placa ou conversor serial conectado. Plugue a placa e clique em VERIFICAR."
-                                           Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                           Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="Collapsed"/>
                                 <ItemsControl x:Name="MakerDevices" AutomationProperties.Name="Dispositivos da placa-mãe">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
