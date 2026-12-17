@@ -106,4 +106,12 @@ public sealed class DriveMapTests : IDisposable
         Assert.Null(DriveMap.RefId(null));
         Assert.Null(DriveMap.RefId(""));
     }
+
+    [Fact]
+    public void Cartao_ModeloDoDiscoSemSufixoDoWindows()
+    {
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string fonte = File.ReadAllText(Path.Combine(raiz, "DriveMap.cs"));
+        Assert.Contains("DiskHealth.DiskDisplayName(disk.Model)", fonte);
+    }
 }
