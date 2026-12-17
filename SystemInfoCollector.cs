@@ -204,12 +204,16 @@ public static class SystemInfoCollector
         return value > 0 ? $"{value} {unit}" : "—";
     }
 
-    /// <summary>Resolução atual; qualquer campo zerado/ausente é sem
-    /// leitura, nunca "0x0 @ 0 Hz".</summary>
+    /// <summary>Resolução atual; largura/altura zeradas são sem
+    /// leitura ("—"). A taxa do WMI usa 0/1 como "padrão/desconhecida"
+    /// e fora de 24–1000 Hz não é medição: sem taxa confiável, mostra
+    /// só a resolução, nunca "1920x1080 @ 1 Hz" — mesma régua do
+    /// NotebookProfile.ScreenText.</summary>
     internal static string ResolutionText(object? width, object? height, object? refresh)
     {
         int w = SafeInt(width), h = SafeInt(height), hz = SafeInt(refresh);
-        return w > 0 && h > 0 && hz > 0 ? $"{w}x{h} @ {hz} Hz" : "—";
+        if (w <= 0 || h <= 0) return "—";
+        return hz is >= 24 and <= 1000 ? $"{w}x{h} @ {hz} Hz" : $"{w}x{h}";
     }
 
     private static void CollectOs(InfoNode n)
