@@ -131,4 +131,12 @@ public sealed class DriverPresentationTests
         Assert.Equal(DriverPresentation.VendorCheck.Other,
             DriverPresentation.CheckFor(null));
     }
+
+    [Fact]
+    public void Cancelamento_AnunciaDesfecho()
+    {
+        string janela = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.Driver.cs"));
+        Assert.DoesNotContain("DrvSet(\"Cancelado.\", 0); }", janela);
+    }
 }
