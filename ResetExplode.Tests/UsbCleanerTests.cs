@@ -75,9 +75,27 @@ public sealed class UsbCleanerTests
     public void UsbDevice_DetalheJuntaCamposPresentes()
     {
         var device = new UsbDevice { Port = "COM5", Maker = "Arduino", Class = "Ports" };
-        Assert.Equal("COM5 · Arduino · Ports", device.Detail);
+        Assert.Equal("COM5 · Arduino · Portas seriais", device.Detail);
         Assert.Equal("", new UsbDevice().Detail);
     }
+
+    [Theory]
+    [InlineData("USB Serial Device", null, "USB Serial Device")]
+    [InlineData(null, "CH340", "CH340")]
+    [InlineData("  ", "  ", "Dispositivo sem nome identificado")]
+    [InlineData(null, null, "Dispositivo sem nome identificado")]
+    public void DisplayName_SemNomeNuncaMostraInstanceId(string? friendly, string? desc, string expected) =>
+        Assert.Equal(expected, UsbCleaner.DisplayName(friendly, desc));
+
+    [Theory]
+    [InlineData("Ports", "Portas seriais")]
+    [InlineData("USBDevice", "Dispositivo USB")]
+    [InlineData("libusbK devices", "Dispositivo USB (libusbK)")]
+    [InlineData("ClasseInventada", null)]
+    [InlineData(null, null)]
+    [InlineData("", null)]
+    public void ClassText_TraduzEOmitDesconhecida(string? cls, string? expected) =>
+        Assert.Equal(expected, UsbCleaner.ClassText(cls));
 
     [Fact]
     public void TetosDeVarreduraExistem()
