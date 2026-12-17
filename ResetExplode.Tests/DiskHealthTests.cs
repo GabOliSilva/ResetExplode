@@ -1,4 +1,5 @@
-﻿using System.Globalization;
+using System.Globalization;
+using System.IO;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -246,5 +247,13 @@ public sealed class DiskHealthTests : IDisposable
         Assert.Equal("48 h (2 dias)", DiskHealth.PowerOnText(48));
         Assert.Equal("0 h (0 dias)", DiskHealth.PowerOnText(-10));
     }
-}
 
+    [Fact]
+    public void Saude_SerialEFirmwarePassamPelosFiltrosDaPaginaSistema()
+    {
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string fonte = File.ReadAllText(Path.Combine(raiz, "DiskHealth.cs"));
+        Assert.Contains("SystemInfoCollector.ModuleIdText", fonte);
+        Assert.Contains("SystemInfoCollector.FirmwareText", fonte);
+    }
+}
