@@ -163,7 +163,7 @@ internal static class LauncherPresentation
         foreach (string helper in list.Take(20))
             text += "\nAuxiliar: " + Line(helper);
         if (list.Count > 20)
-            text += $"\n... e mais {list.Count - 20} auxiliares do perfil.";
+            text += $"\n... e mais {PluralText.Count(list.Count - 20, "auxiliar", "auxiliares")} do perfil.";
         return text
             + "\n\nAbrir mesmo assim? O recomendado é fechar e abrir sem administrador (os sensores da CPU pedem elevação só quando você quiser).";
     }

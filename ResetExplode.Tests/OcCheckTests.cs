@@ -71,4 +71,12 @@ public sealed class OcCheckTests
         Assert.Equal(3, janela.Split("SetDiagnosisTrioEnabled(false)").Length - 1);
         Assert.Contains("ShutdownEventsCapped", janela);
     }
+
+    [Fact]
+    public void CapCount_ExatamenteNoTetoNaoEhPiso()
+    {
+        Assert.Equal((1000, false), OcCheck.CapCount(1000));
+        Assert.Equal((1000, true), OcCheck.CapCount(1001));
+        Assert.Equal((0, false), OcCheck.CapCount(-1));
+    }
 }

@@ -187,4 +187,17 @@ public sealed class BottleneckPresentationTests
         Assert.Equal(("CPU · Ryzen 7", "GPU · RTX 4070"),
             BottleneckPresentation.BalanceNames("Ryzen 7", "RTX 4070"));
     }
+
+    [Fact]
+    public void Sessao_UmaAmostraNoSingular()
+    {
+        Assert.Contains("1 amostra ·",
+            BottleneckPresentation.SessionStatus(
+                TimeSpan.FromSeconds(1), TimeSpan.FromMinutes(1), 1, null,
+                System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Contains("(1 amostra)",
+            BottleneckPresentation.SessionDoneText(
+                new DateTime(2026, 12, 16, 21, 0, 0), 1,
+                System.Globalization.CultureInfo.InvariantCulture));
+    }
 }

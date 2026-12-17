@@ -1049,7 +1049,7 @@ public partial class MainWindow : Window
         string sessionSummary = BottleneckPresentation.SessionSummary(
             sess.AvgFps, sess.Avg(x => x.GpuLoad), sess.Avg(x => x.CpuTotal),
             sess.Avg(x => x.CpuMaxCore), sess.Max(x => x.VramPct), sess.Max(x => x.GpuTemp));
-        string coverage = $"{sess.GameCount} de {sess.Count} amostras com jogo";
+        string coverage = $"{sess.GameCount} de {PluralText.Count(sess.Count, "amostra", "amostras")} com jogo";
         BnResultSummary.Text = sessionSummary.Length > 0
             ? sessionSummary + " · " + coverage
             : "Sem amostras com FPS de jogo nesta sessão. " + coverage + ".";
