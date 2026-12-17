@@ -234,6 +234,12 @@ public static class OcCheck
         return result;
     }
 
+    /// <summary>Teto de exibicao: so e piso ("1000+") com um evento
+    /// alem do teto; exatamente no teto e contagem exata.</summary>
+    internal static (int Count, bool Capped) CapCount(int seen) =>
+        seen > MaxCountedErrors
+            ? (MaxCountedErrors, true) : (Math.Max(0, seen), false);
+
     private static int Count(string xpath, out string? last, out bool capped)
     {
         last = null;
@@ -252,11 +258,12 @@ public static class OcCheck
                     last = FormatLast(rec.TimeCreated, rec.ProviderName, rec.Id, text);
                 }
                 n++;
-                if (n >= MaxCountedErrors)
+                if (n > MaxCountedErrors)
                 {
-                    // Para no teto: ler o resto da tempestade não muda
-                    // o diagnóstico e congelaria a janela.
-                    capped = true;
+                    // Le um a mais que o teto: exatamente 1000 erros
+                    // nao e "1000+" (piso nao provado). Para aqui:
+                    // ler o resto da tempestade nao muda o diagnostico.
+                    (n, capped) = CapCount(n);
                     break;
                 }
             }
