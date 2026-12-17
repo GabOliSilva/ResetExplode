@@ -90,6 +90,7 @@ public sealed class GpuInfoCollectorTests
         Assert.Equal("Não identificado", GpuInfoCollector.VendorName("15AD"));
         Assert.Equal("Não identificado", GpuInfoCollector.VendorName(null));
         Assert.Equal("Não identificado", GpuInfoCollector.VendorName(""));
+    }
 
     [Theory]
     [InlineData(null, "GPU não identificada")]
@@ -98,7 +99,6 @@ public sealed class GpuInfoCollectorTests
     [InlineData("  GeForce RTX 4060  ", "GeForce RTX 4060")]
     public void DisplayNameOrFallback_SemNomeHonesto(string? name, string expected) =>
         Assert.Equal(expected, GpuInfoCollector.DisplayNameOrFallback(name));
-    }
 
     [Theory]
     [InlineData(12227UL << 20, 12)]
