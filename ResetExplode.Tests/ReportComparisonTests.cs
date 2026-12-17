@@ -177,4 +177,14 @@ public sealed class ReportComparisonTests
         Assert.Equal("2026-12-13T10:00:00", report!.GeneratedAt);
         Assert.Equal("0.17.0", report.AppVersion);
     }
+
+    [Fact]
+    public void Compare_DirecaoImportadaAdulterada_NaoInverteVeredito()
+    {
+        var other = ReportComparison.Parse(Relatorio(
+            """{ "chave": "bench:cpu-multi", "titulo": "CPU", "atual": 1200, "menor_e_melhor": true }"""), out _)!;
+        var rows = ReportComparison.Compare(
+            new[] { Local("bench:cpu-multi", 1000) }, other);
+        Assert.Equal("outro PC melhor", Assert.Single(rows).Verdict);
+    }
 }
