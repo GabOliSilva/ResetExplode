@@ -99,6 +99,8 @@ public partial class MainWindow
         _powerAuditBusy = true;
         SetDiagnosisTrioEnabled(false);
         GuidedDiagnosisList.ItemsSource = null;
+        GuidedDiagnosisSummary.Text = "Auditando a energia (somente leitura)…";
+        AnnounceImmediate(GuidedDiagnosisSummary.Text);
         try
         {
             string text = await Task.Run(
@@ -129,6 +131,9 @@ public partial class MainWindow
         _crashEvidenceBusy = true;
         SetDiagnosisTrioEnabled(false);
         GuidedDiagnosisList.ItemsSource = null;
+        GuidedDiagnosisSummary.Text =
+            "Verificando a prontidão de evidência de tela azul (somente leitura)…";
+        AnnounceImmediate(GuidedDiagnosisSummary.Text);
         try
         {
             string text = await Task.Run(
