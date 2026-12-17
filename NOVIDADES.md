@@ -1,7 +1,25 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.81** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.82** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Menos código técnico na tela e vazios que se explicam**
+- Placa de vídeo: limitador desconhecido do PerfCap não mostra mais
+  hexadecimal ("Outro limitador", sem código) e o ID PCI aparece
+  rotulado como detalhe técnico.
+- Discos: número de série e firmware de preenchimento da BIOS
+  ("To be filled by O.E.M.") somem, com a mesma régua da placa-mãe
+  e da memória; bateria com fabricante/modelo de preenchimento
+  também não mostra texto falso.
+- Tipo de memória fora da tabela vira "—" (sem leitura), em vez do
+  rótulo genérico repetido em cada módulo.
+- Histórico: o resumo usa o nome da categoria como está no botão
+  ("diagnósticos", "otimizações"), sem o código interno sem acento.
+- Estados que faltavam: históricos de GPU, ray tracing, simulação,
+  memória e disco explicam "Nenhum resultado ainda."; o cartão de
+  drivers instalados explica inventário vazio; a página de USB e
+  portas COM mostra "Procurando…" durante a varredura e não exibe
+  mais o identificador cru do Windows sob o nome do dispositivo.
 
 **Identificação de hardware honesta e estados que faltavam na tela**
 - Página da placa de vídeo com o nome limpo, sem "(R)"/"(TM)", como
