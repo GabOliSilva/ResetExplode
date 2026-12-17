@@ -8,6 +8,19 @@ namespace ResetExplode;
 /// <paramref name="KillConfirmed"/> falso só quando timeout/cancelamento
 /// pediu a morte da árvore e ela não foi confirmada no teto: quem chama
 /// não pode afirmar "encerrado/parado" sem essa prova.</summary>
+/// <summary>Cancelamento de processo externo com a prova de
+/// encerramento junto: ao cancelar, RunAsync não devolve o
+/// resultado, então o KillConfirmed viaja nesta exceção — que
+/// continua sendo OperationCanceledException para quem já
+/// captura cancelamento.</summary>
+internal sealed class ExternalProcessCanceledException : OperationCanceledException
+{
+    internal ExternalProcessCanceledException(bool killConfirmed, CancellationToken token)
+        : base(token) => KillConfirmed = killConfirmed;
+
+    internal bool KillConfirmed { get; }
+}
+
 internal sealed record ExternalProcessResult(
     int ExitCode, string Output, string Error, bool TimedOut, bool Truncated,
     bool KillConfirmed = true);
@@ -121,7 +134,8 @@ internal static class ExternalProcess
                 AppLog.Warn("processo", $"Falha ao aguardar {fileName} encerrar.", ex);
             }
             await DrainWithCapAsync(drainOut, drainErr, fileName);
-            if (ct.IsCancellationRequested) throw;
+            if (ct.IsCancellationRequested)
+                throw new ExternalProcessCanceledException(killConfirmed, ct);
         }
         await DrainWithCapAsync(drainOut, drainErr, fileName);
         int exitCode;
@@ -145,6 +159,13 @@ internal static class ExternalProcess
         killConfirmed
             ? $"{name} demorou demais e foi encerrado."
             : $"{name} demorou demais; pedi o encerramento, mas ele não foi confirmado e o processo pode ainda estar aberto.";
+
+    /// <summary>Texto de cancelamento honesto: só afirma processo
+    /// encerrado com a morte da árvore confirmada.</summary>
+    internal static string CancelText(string name, bool killConfirmed) =>
+        killConfirmed
+            ? $"{name} foi cancelado e o processo foi encerrado."
+            : $"{name} foi cancelado; pedi o encerramento do processo, mas ele não foi confirmado e ele pode ainda estar aberto.";
 
     /// <summary>Teto do dreno: neto que herdou o pipe e não fecha
     /// travaria timeout/cancelamento para sempre no WhenAll.</summary>
@@ -233,3 +254,4 @@ internal static class ExternalProcess
         }
     }
 }
+
