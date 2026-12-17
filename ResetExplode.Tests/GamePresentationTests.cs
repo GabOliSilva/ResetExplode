@@ -42,4 +42,32 @@ public sealed class GamePresentationTests
         Assert.Equal("3 de 10 jogos com dados da HowManyFPS; os demais usam a estimativa local.",
             GamePresentation.FetchSummary(3, 10));
     }
+
+
+    [Fact]
+    public void SearchEmptyText_SoQuandoBuscaNaoAcha()
+    {
+        Assert.Equal("", GamePresentation.SearchEmptyText("", 10, 10));
+        Assert.Equal("", GamePresentation.SearchEmptyText("zelda", 10, 2));
+        Assert.Equal("", GamePresentation.SearchEmptyText(null, 0, 0));
+        Assert.Contains("Nenhum jogo encontrado para \"zelda\"",
+            GamePresentation.SearchEmptyText("  zelda  ", 10, 0));
+        Assert.Contains("ver 10 jogos",
+            GamePresentation.SearchEmptyText("zelda", 10, 0));
+        Assert.Contains("ver 1 jogo.",
+            GamePresentation.SearchEmptyText("zelda", 1, 0));
+        Assert.Equal("Nenhum jogo na lista.",
+            GamePresentation.SearchEmptyText("zelda", 0, 0));
+        // Consulta gigante é cortada na linha.
+        string longa = GamePresentation.SearchEmptyText(new string('a', 100), 5, 0);
+        Assert.Contains("…", longa);
+        Assert.True(longa.Length < 120);
+    }
+
+    [Fact]
+    public void ApiKeySavedText_SalvarERemover()
+    {
+        Assert.Contains("Chave salva", GamePresentation.ApiKeySavedText(true));
+        Assert.Contains("Chave removida", GamePresentation.ApiKeySavedText(false));
+    }
 }
