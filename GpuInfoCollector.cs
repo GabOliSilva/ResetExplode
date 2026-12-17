@@ -58,6 +58,14 @@ public sealed class GpuInfo
     internal static bool VramTotalPlausivel(ulong bytes) =>
         bytes is >= 1 and <= (1UL << 40);
 
+    /// <summary>ID PCI no formato bruto do PNPDeviceID (fabricante,
+    /// dispositivo, subfabricante e subdispositivo), para diagnostico.</summary>
+    internal static string PciIdText(string ven, string dev, string subVen, string subDev)
+    {
+        string deviceId = $"{ven} {dev} · {subVen} {subDev}".Trim(' ', '·');
+        return deviceId.Length > 0 ? deviceId : "—";
+    }
+
     internal static string PerfCap(ulong r)
     {
         var parts = new List<string>();
@@ -69,7 +77,9 @@ public sealed class GpuInfo
         if ((r & 0x10) != 0) parts.Add("Sync Boost");
         if ((r & 0x100) != 0) parts.Add("Ajuste de clock de display");
         ulong unknown = r & ~0x1FFUL;
-        if (unknown != 0) parts.Add($"Outro limitador (0x{unknown:X})");
+        // Bit fora da tabela (driver futuro): a tela diz so "outro
+        // limitador"; o hexadecimal e detalhe de diagnostico, nao nome.
+        if (unknown != 0) parts.Add("Outro limitador");
         if (parts.Count == 0) return (r & 0x1) != 0 ? "Ociosa" : "Nenhum";
         return string.Join(" + ", parts);
     }
@@ -137,8 +147,9 @@ public static class GpuInfoCollector
         id.Add("Arquitetura", spec?.Arch ?? "—");
         id.Add("Revisão", rev.Length > 0 ? rev : "—");
         id.Add("Fabricante da placa", subVen.Length > 0 ? GpuSpecDb.SubvendorName(subVen) : "—");
-        string deviceId = $"{ven} {dev} · {subVen} {subDev}".Trim(' ', '·');
-        id.Add("Device ID", deviceId.Length > 0 ? deviceId : "—");
+        // Hexadecimal do PCI fica, mas rotulado como o que e: detalhe
+        // tecnico, nao nome de hardware.
+        id.Add("ID PCI (técnico)", PciIdText(ven, dev, subVen, subDev));
         id.Add("Processo", spec?.Process ?? "—");
         id.Add("Área do die", spec != null ? $"{spec.DieMm2} mm²" : "—");
         id.Add("Transistores", spec != null ? $"{spec.TransistorsBi:0.#} bilhões" : "—");
