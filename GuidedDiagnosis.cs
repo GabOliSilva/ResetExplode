@@ -26,7 +26,7 @@ internal static class GuidedDiagnosis
     /// <summary>Desligamento abrupto sem tela azul: Kernel-Power 41 com BugcheckCode 0 fora de suspensão.</summary>
     internal static bool IsAbruptShutdown(WindowsEventSample e) =>
         e.Provider == "Microsoft-Windows-Kernel-Power" && e.Id == 41
-        && (e.BugcheckCode ?? 0) == 0 && (e.SleepInProgress ?? 0) == 0;
+        && e.BugcheckCode == 0 && e.SleepInProgress == 0;
 
     /// <summary>Tela azul registrada: Kernel-Power 41 com código ou WER 1001.</summary>
     internal static bool IsBugcheck(WindowsEventSample e) =>
@@ -73,6 +73,14 @@ internal static class GuidedDiagnosis
         return result;
     }
 
+    /// <summary>Kernel-Power 41 sem campos legíveis: não dá para separar
+    /// corte, tela azul ou suspensão interrompida. Campo ausente não é
+    /// zero — antes virava "corte sem tela azul" com indício de energia.</summary>
+    internal static bool IsUnreadableKernelPower(WindowsEventSample e) =>
+        e.Provider == "Microsoft-Windows-Kernel-Power" && e.Id == 41
+        && (e.BugcheckCode ?? 0) == 0
+        && (e.BugcheckCode == null || e.SleepInProgress == null);
+
     internal static bool IsUnexpectedShutdown(WindowsEventSample e) =>
         e.Provider == "EventLog" && e.Id == 6008;
 
@@ -87,7 +95,7 @@ internal static class GuidedDiagnosis
     /// </summary>
     internal static bool IsInterruptedSleep(WindowsEventSample e) =>
         e.Provider == "Microsoft-Windows-Kernel-Power" && e.Id == 41
-        && (e.BugcheckCode ?? 0) == 0 && (e.SleepInProgress ?? 0) > 0;
+        && e.BugcheckCode == 0 && e.SleepInProgress > 0;
 
     internal static bool IsWhea(WindowsEventSample e) =>
         e.Provider == "Microsoft-Windows-WHEA-Logger";
@@ -204,6 +212,14 @@ internal static class GuidedDiagnosis
                 $"o mais recente em {interruptedSleeps[0].When:dd/MM HH:mm}. " +
                 "Não contam como corte abrupto: o PC falhou no caminho de dormir ou acordar.",
                 "Observe se acontece ao suspender ou ao acordar e teste, como variável única do checklist, desligar a Inicialização Rápida. Confira também drivers de vídeo/rede e dispositivos que acordam o PC. Não atualize BIOS nem troque bateria CMOS com a energia instável.",
+                6));
+
+        var unreadable = window.Where(IsUnreadableKernelPower).ToList();
+        if (unreadable.Count > 0)
+            findings.Add(new DiagnosisFinding(
+                "Desligamentos sem campos legíveis",
+                $"{PluralText.CountCapped(unreadable.Count, criticalCapped, "registro", "registros")} Kernel-Power 41 sem código de erro/suspensão legíveis nos últimos {windowDays} dias; o mais recente em {unreadable[0].When:dd/MM HH:mm}. Sem esses campos não dá para separar corte de energia, tela azul ou suspensão interrompida, então não contam como corte.",
+                "Observe o padrão (sob carga? ao acordar? com tela azul visível?) e anote o horário; se repetir, faça backup e confira cabos e conectores de energia antes de trocar peça.",
                 6));
 
         ClockIntegrityResult clock = ClockIntegrity.Analyze(window, now);
