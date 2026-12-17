@@ -95,8 +95,18 @@ public partial class MainWindow
         try
         {
             _settings.StartupRemoved.Add(StartupManager.Remove(item));
-            _settings.Save();
-            StartupResult.Text = StartupPresentation.RemoveResult(item.Name);
+            try
+            {
+                _settings.Save();
+                StartupResult.Text = StartupPresentation.RemoveResult(item.Name);
+            }
+            catch (Exception saveEx)
+            {
+                // A entrada já saiu: dizer "falhou ao remover" era falso
+                // e o registro de restauração só existe em memória.
+                AppLog.Warn("inicializacao", "Removido, mas o registro de restauração não foi gravado.", saveEx);
+                StartupResult.Text = $"{item.Name} foi removido, mas não consegui gravar o registro de restauração ({UserErrorText.From(saveEx)}). Não feche o programa antes de tentar de novo, ou a restauração se perde.";
+            }
         }
         catch (Exception ex) { AppLog.Warn("inicializacao", "Falha ao remover programa de inicialização.", ex); StartupResult.Text = StartupPresentation.RemoveFailed(item.Name, UserErrorText.From(ex)); }
         AnnounceTerminal(StartupResult.Text);
@@ -120,8 +130,14 @@ public partial class MainWindow
             try { StartupManager.Restore(b); removed.Remove(b); }
             catch (Exception ex) { AppLog.Warn("inicializacao", "Falha ao restaurar programa de inicialização.", ex); failed.Add($"{b.Name} ({UserErrorText.From(ex)})"); }
         }
-        _settings.Save();
-        StartupResult.Text = StartupPresentation.RestoreResult(failed);
+        string saveWarning = "";
+        try { _settings.Save(); }
+        catch (Exception saveEx)
+        {
+            AppLog.Warn("inicializacao", "Restauração feita, mas a lista atualizada não foi gravada.", saveEx);
+            saveWarning = $" Não consegui gravar a lista atualizada ({UserErrorText.From(saveEx)}); ao reabrir, itens já restaurados podem reaparecer na lista.";
+        }
+        StartupResult.Text = StartupPresentation.RestoreResult(failed) + saveWarning;
         AnnounceTerminal(StartupResult.Text);
         ScanStartup();
     }
