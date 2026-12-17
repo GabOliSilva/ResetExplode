@@ -247,7 +247,11 @@ public static class GpuInfoCollector
         if (maxGen is uint mg && maxW is uint mw && GpuInfo.PciePlausivel(mg, mw)) pcie.Add("Interface", $"{GpuInfo.PcieName(mg)} x{mw}");
         if (curGen is uint cg && curW is uint cw && GpuInfo.PciePlausivel(cg, cw))
             pcie.Add("Em uso agora", $"{GpuInfo.PcieName(cg)} x{cw}" + (maxGen > curGen ? " (economia de energia em repouso)" : ""));
-        if (pnpProps.GetValueOrDefault("DEVPKEY_Device_LocationInfo") is string loc) pcie.Add("Localização", loc);
+        // A string do Windows vem em inglês e em jargão de barramento
+        // ("PCI bus 1, device 0, function 0"): só entra traduzida e
+        // formatada; fora do formato esperado, a linha é omitida.
+        if (pnpProps.GetValueOrDefault("DEVPKEY_Device_LocationInfo") is string loc &&
+            LocationText(loc) is string locationText) pcie.Add("Localização", locationText);
 
         // ---------- Energia (NVIDIA) ----------
         if (h != IntPtr.Zero || spec?.TdpW > 0)
@@ -371,6 +375,22 @@ public static class GpuInfoCollector
     /// Literal WQL entre aspas simples: barra e aspa escapadas, para um
     /// DeviceID inesperado não quebrar nem alterar a consulta.
     /// </summary>
+    /// <summary>
+    /// Localização PCI do Windows ("PCI bus 1, device 0, function 0")
+    /// em português legível; formato diferente devolve null e a linha
+    /// some em vez de exibir a string crua em inglês.
+    /// </summary>
+    internal static string? LocationText(string? location)
+    {
+        if (string.IsNullOrWhiteSpace(location)) return null;
+        var m = System.Text.RegularExpressions.Regex.Match(location.Trim(),
+            @"^PCI bus (\d+), device (\d+), function (\d+)$",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        return m.Success
+            ? $"Barramento PCI {m.Groups[1].Value}, dispositivo {m.Groups[2].Value}, função {m.Groups[3].Value}"
+            : null;
+    }
+
     internal static string WqlLiteral(string? value) =>
         (value ?? "")
             .Replace("\\", "\\\\", StringComparison.Ordinal)
