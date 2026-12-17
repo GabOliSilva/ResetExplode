@@ -255,7 +255,7 @@ public static class DriverManager
                 string name = Str(o, "Name") ?? "";
                 string maker = (Str(o, "AdapterCompatibility") ?? "") + " " + name;
                 string ver = Str(o, "DriverVersion") ?? "";
-                if (name.Length == 0 || name.Contains("Microsoft Basic", StringComparison.OrdinalIgnoreCase)) continue;
+                if (!IsListedGpu(name)) continue;
                 var g = new GpuDriverStatus { GpuName = name, Vendor = DetectVendor(maker) };
                 g.Installed = g.Vendor == "NVIDIA" ? NvidiaFriendly(ver) : ver;
                 g.OfficialPage = OfficialPageFor(g.Vendor);
@@ -266,6 +266,17 @@ public static class DriverManager
         catch (Exception ex) { AppLog.Warn("drivers", "Falha ao ler as GPUs instaladas.", ex); }
         return list;
     }
+
+    /// <summary>GPU que entra na lista de drivers: nome presente,
+    /// fora o adaptador básico da Microsoft e fora adaptador
+    /// virtual/remoto (Parsec, spacedesk etc.) — mesma régua
+    /// IsVirtualAdapter das páginas Sistema/GPU/Meu notebook; antes
+    /// o adaptador virtual aparecia aqui como placa fantasma com
+    /// fabricante vazio.</summary>
+    internal static bool IsListedGpu(string? name) =>
+        !string.IsNullOrEmpty(name)
+        && !name.Contains("Microsoft Basic", StringComparison.OrdinalIgnoreCase)
+        && !NotebookProfile.IsVirtualAdapter(name);
 
     /// <summary>Versão da NVIDIA em formato real (ex.: 546.01):
     /// resposta adulterada com texto gigante/quebra de linha não
