@@ -468,8 +468,15 @@ public partial class MainWindow
 
     private void StopSession(bool rearmSentinel)
     {
+        // Rádios de marcador só vivem durante a gravação: foco neles
+        // também precisa de destino ao parar, senão cai na janela.
         bool hadFocus = BtnSessionStop.IsKeyboardFocusWithin
-            || BtnSessionMark.IsKeyboardFocusWithin;
+            || BtnSessionMark.IsKeyboardFocusWithin
+            || RdoMarkerGeral.IsKeyboardFocusWithin
+            || RdoMarkerInicioCarga.IsKeyboardFocusWithin
+            || RdoMarkerTravamento.IsKeyboardFocusWithin
+            || RdoMarkerTelaApagou.IsKeyboardFocusWithin
+            || RdoMarkerClique.IsKeyboardFocusWithin;
         SessionSummary summary = _session.Stop(DateTimeOffset.Now);
         DateTimeOffset stoppedAt = DateTimeOffset.Now;
         EnqueueJournal(() =>
@@ -481,8 +488,14 @@ public partial class MainWindow
             }
         });
         UpdateSessionButtons();
-        if (!rearmSentinel && hadFocus && _session.Samples.Count > 0)
-            BtnSessionExport.Focus();
+        if (!rearmSentinel && hadFocus)
+        {
+            // Com amostras, EXPORTAR; sem nenhuma (parou antes do
+            // primeiro tick), EXPORTAR está desabilitado e o destino
+            // é o INICIAR — nunca a janela.
+            if (_session.Samples.Count > 0) BtnSessionExport.Focus();
+            else BtnSessionStart.Focus();
+        }
         EpisodeAnalysis episode = SessionEpisodeAnalysis.Analyze(_session.Samples);
         string correlation = MarkerCorrelationText();
         SessionStatus.Text = SensorSessionRecorder.Describe(summary) + " " +
