@@ -53,7 +53,7 @@ public partial class MainWindow : Window
     private CancellationTokenSource? _gameFetch;
     private bool _gamesOpened; // API de FPS só depois de abrir a página de jogos
     private string _cpuName = "", _gpuName = "";
-    private double _cpuIdx = 80, _gpuIdx = 50;
+    private double _cpuIdx, _gpuIdx;
 
     // Gargalo + overlay
     private readonly FrameMonitor _frames = new();
@@ -849,10 +849,11 @@ public partial class MainWindow : Window
         }
         catch (Exception ex) { AppLog.Warn("sistema", "Falha ao ler o nome da CPU para a estimativa de FPS.", ex); }
         _gpuName = _gpus.Count > 0 ? _gpus[0].Name : "";
-        _gpuIdx = GameCatalog.GpuPerf(_gpuName) ?? 50;
-        _cpuIdx = GameCatalog.CpuPerf(_cpuName) ?? 80;
+        _gpuIdx = GameCatalog.GpuPerf(_gpuName) ?? 0;
+        _cpuIdx = GameCatalog.CpuPerf(_cpuName) ?? 0;
         GamesSub.Text = GamePresentation.Subtitle(
-            GameCatalog.ShortGpuName(_gpuName), GameCatalog.ShortCpuName(_cpuName));
+            GameCatalog.ShortGpuName(_gpuName), GameCatalog.ShortCpuName(_cpuName))
+            + GamePresentation.UnknownHardwareText(_gpuIdx, _cpuIdx);
 
         _fpsApi.ApiKey = _settings.HowManyFpsKey;
         if (_fpsApi.Configured) ApiKeyBox.Password = _settings.HowManyFpsKey;
@@ -916,6 +917,11 @@ public partial class MainWindow : Window
 
         foreach (var row in _gameRows)
         {
+            if (_gpuIdx <= 0 || _cpuIdx <= 0)
+            {
+                row.Set(0, 0, "SEM ESTIMATIVA", "modelo fora da tabela");
+                continue;
+            }
             var est = GameCatalog.Estimate(row.Game, _gpuIdx, _cpuIdx, res, preset, up);
             string limiter = GamePresentation.LimiterText(
                 est.Limiter, row.Game.EngineCap, CultureInfo.CurrentCulture);
@@ -925,7 +931,8 @@ public partial class MainWindow : Window
         _gameFetch?.Cancel();
         var source = GamePresentation.SourceFor(_fpsApi.Configured);
         GameSourceTitle.Text = source.Title;
-        GameSourceText.Text = source.Text;
+        GameSourceText.Text = source.Text
+            + GamePresentation.UnknownHardwareText(_gpuIdx, _cpuIdx);
         BtnApiKey.Content = source.Button;
         // Privacidade: nada de rede na abertura do programa. A estimativa
         // local aparece sempre; a API só é consultada depois que a página
