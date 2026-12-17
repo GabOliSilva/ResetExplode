@@ -14,6 +14,7 @@ public static class SystemInfoCollector
         Safe(roots, "Processador", CollectCpu);
         Safe(roots, "Memória RAM", CollectRam);
         Safe(roots, "Placa de vídeo", CollectGpu);
+        Safe(roots, "Monitor", CollectMonitors);
         Safe(roots, "Armazenamento", CollectDisks);
         return roots;
     }
@@ -527,6 +528,41 @@ public static class SystemInfoCollector
             // contradiz o total real (DXGI) da página Placa de vídeo.
             gpu.Add("Resolução atual", ResolutionText(g["CurrentHorizontalResolution"], g["CurrentVerticalResolution"], g["CurrentRefreshRate"]));
         }
+    }
+
+    /// <summary>Monitores ativos pelo WmiMonitorID (EDID):
+    /// nome, fabricante e ano. O namespace é root\wmi, fora do
+    /// cimv2 padrão das demais consultas — precedente de escopo
+    /// próprio: DiskBusTypes (root\Microsoft\Windows\Storage).
+    /// Monitor histórico/desligado (Active falso) não aparece, e
+    /// instância repetida entra uma vez só. O número de série do
+    /// monitor não é selecionado nem exibido.</summary>
+    private static void CollectMonitors(InfoNode n)
+    {
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var m in QueryMonitors())
+        {
+            if (m["Active"] is not true) continue;
+            if (!seen.Add(S(m, "InstanceName"))) continue;
+            string? name = MonitorId.DisplayName(
+                m["ManufacturerID"], m["ProductCodeID"], m["UserFriendlyName"]);
+            if (name is null) continue;
+            var mon = n.Add(name);
+            if (MonitorId.MakerName(m["ManufacturerID"]) is { } maker)
+                mon.Add("Fabricante", maker);
+            if (MonitorId.YearText(m["YearOfManufacture"]) is { } year)
+                mon.Add("Ano de fabricação", year);
+        }
+    }
+
+    private static IEnumerable<ManagementObject> QueryMonitors()
+    {
+        var scope = new ManagementScope(@"\\.\root\wmi");
+        scope.Connect();
+        using var searcher = new ManagementObjectSearcher(scope,
+            new ObjectQuery("SELECT ManufacturerID, ProductCodeID, UserFriendlyName, YearOfManufacture, Active, InstanceName FROM WmiMonitorID"));
+        foreach (ManagementObject mo in WmiQuery.Objects(searcher))
+            yield return mo;
     }
 
     /// <summary>Relê os discos físicos (ex.: depois de conectar um pendrive ou HD externo).</summary>
