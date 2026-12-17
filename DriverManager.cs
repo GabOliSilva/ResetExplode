@@ -615,21 +615,38 @@ public static class DriverManager
         return $"Instalador {g.Latest} aberto (assinatura {g.Vendor} válida). {restore} Siga o instalador; a tela pode piscar durante a instalação.";
     }
 
-    /// <summary>Nome de pasta temporária gerado aqui: prefixo + Guid "N".</summary>
-    internal static bool IsOwnDriverFolderName(string? name)
+    /// <summary>Prefixos de pasta temporária que o próprio programa gera
+    /// (prefixo + Guid "N"): download de driver, drivers do Maker, SDK
+    /// Corsair e benchmark. Fechar/crash no meio deixava as três últimas
+    /// acumulando para sempre — só a primeira tinha varredura.</summary>
+    internal static readonly string[] OwnTempPrefixes =
     {
-        const string prefix = "ResetExplode-driver-";
-        if (name == null || !name.StartsWith(prefix, StringComparison.Ordinal))
-            return false;
-        string suffix = name[prefix.Length..];
-        return suffix.Length == 32 && Guid.TryParseExact(suffix, "N", out _);
+        "ResetExplode-driver-", "ResetExplode-drivers-",
+        "ResetExplode-cue-", BenchTemp.Prefix,
+    };
+
+    private static bool IsOwnTempFolderName(string? name)
+    {
+        if (name == null) return false;
+        foreach (string prefix in OwnTempPrefixes)
+        {
+            if (!name.StartsWith(prefix, StringComparison.Ordinal)) continue;
+            string suffix = name[prefix.Length..];
+            return suffix.Length == 32 && Guid.TryParseExact(suffix, "N", out _);
+        }
+        return false;
     }
+
+    /// <summary>Nome de pasta temporária gerado aqui: prefixo + Guid "N".</summary>
+    internal static bool IsOwnDriverFolderName(string? name) =>
+        name != null && name.StartsWith("ResetExplode-driver-",
+            StringComparison.Ordinal) && IsOwnTempFolderName(name);
 
     /// <summary>Apaga a pasta do download recusado/falho sem seguir
     /// link interno; pasta fora do padrão gerado aqui nunca é tocada.</summary>
     internal static bool CleanupDownloadFolder(string folder)
     {
-        if (!IsOwnDriverFolderName(Path.GetFileName(folder))) return false;
+        if (!IsOwnTempFolderName(Path.GetFileName(folder))) return false;
         try { return BenchTemp.DeleteTreeNoLinks(folder); }
         catch (Exception ex)
         {
@@ -644,8 +661,10 @@ public static class DriverManager
     /// pendente sem acumular instaladores por meses.</summary>
     internal static readonly TimeSpan StaleDownloadAge = TimeSpan.FromDays(2);
 
-    /// <summary>Teto de pastas examinadas na varredura do Temp.</summary>
-    internal const int MaxStaleScan = 200;
+    /// <summary>Teto de pastas examinadas na varredura. Era 200 contando
+    /// pasta alheia: num Temp com mais de 200 pastas, a própria velha
+    /// podia nunca ser alcançada e a varredura não recolhia nada.</summary>
+    internal const int MaxStaleScan = 10_000;
 
     /// <summary>Apaga só pastas próprias (prefixo + Guid) mais velhas
     /// que <see cref="StaleDownloadAge"/> pela última escrita. Pasta
@@ -657,10 +676,20 @@ public static class DriverManager
         if (!Directory.Exists(tempRoot)) return 0;
         TimeSpan age = maxAge ?? StaleDownloadAge;
         int removed = 0, seen = 0;
-        foreach (string dir in Directory.EnumerateDirectories(tempRoot))
+        IEnumerable<string> dirs;
+        try { dirs = Directory.EnumerateDirectories(tempRoot).ToList(); }
+        catch (Exception ex)
+        {
+            // Raiz ilegível (permissão/disco removido): nada a recolher
+            // aqui, sem derrubar quem chamou (abertura do programa).
+            AppLog.WarnOnce("drivers",
+                "Varredura de temporários não conseguiu listar a raiz.", ex);
+            return 0;
+        }
+        foreach (string dir in dirs)
         {
             if (++seen > MaxStaleScan) break;
-            if (!IsOwnDriverFolderName(Path.GetFileName(dir))) continue;
+            if (!IsOwnTempFolderName(Path.GetFileName(dir))) continue;
             try
             {
                 if ((File.GetAttributes(dir) & FileAttributes.ReparsePoint) != 0)

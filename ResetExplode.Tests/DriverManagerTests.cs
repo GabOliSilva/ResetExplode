@@ -382,4 +382,47 @@ public sealed class DriverManagerTests
         }
         finally { Directory.Delete(root, recursive: true); }
     }
+
+    [Fact]
+    public void TempProprio_VarreduraCobreTodosOsPrefixosEAchaAlemDe200Pastas()
+    {
+        // Fechar/crash no meio de bench, Maker ou SDK Corsair deixava a
+        // pasta para sempre: a varredura só conhecia o prefixo do
+        // download de driver. E o teto de 200 pastas examinadas contava
+        // pasta alheia, escondendo a própria num Temp cheio.
+        string root = Path.Combine(Path.GetTempPath(),
+            "reset-explode-temp-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            var now = DateTime.UtcNow;
+            string Own(string prefix, DateTime written)
+            {
+                string d = Path.Combine(root,
+                    prefix + Guid.NewGuid().ToString("N"));
+                Directory.CreateDirectory(d);
+                File.WriteAllText(Path.Combine(d, "residuo.bin"), "x");
+                Directory.SetLastWriteTimeUtc(d, written);
+                return d;
+            }
+            var velhas = new[]
+            {
+                Own("ResetExplode-drivers-", now - TimeSpan.FromDays(3)),
+                Own("ResetExplode-cue-", now - TimeSpan.FromDays(3)),
+                Own("ResetExplodeBench-", now - TimeSpan.FromDays(3)),
+            };
+            string recente = Own("ResetExplodeBench-", now - TimeSpan.FromHours(1));
+            string quasePropria = Path.Combine(root, "ResetExplodeBench-velha");
+            Directory.CreateDirectory(quasePropria);
+            Directory.SetLastWriteTimeUtc(quasePropria, now - TimeSpan.FromDays(30));
+            for (int i = 0; i < 250; i++)
+                Directory.CreateDirectory(Path.Combine(root, $"Alheia-{i:D3}"));
+
+            Assert.Equal(3, DriverManager.CleanupStaleDownloadFolders(root, now));
+            foreach (string d in velhas) Assert.False(Directory.Exists(d), d);
+            Assert.True(Directory.Exists(recente));
+            Assert.True(Directory.Exists(quasePropria));
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
 }
