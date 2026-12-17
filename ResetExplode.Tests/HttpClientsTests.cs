@@ -69,9 +69,10 @@ public sealed class HttpClientsTests
     public async Task ReadStringCapped_PrazoTotalCortaCorpoGotejando()
     {
         // Corpo que nunca termina (gotejamento): sem prazo total a
-        // leitura prenderia a operação; com prazo, cancela.
+        // leitura prenderia a operação; com prazo, é timeout (não
+        // cancelamento da pessoa).
         using var drip = new DripContent();
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+        await Assert.ThrowsAsync<TimeoutException>(
             () => HttpClients.ReadStringCappedAsync(
                 drip, 1_000_000, timeout: TimeSpan.FromMilliseconds(150)));
     }
