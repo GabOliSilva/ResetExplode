@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 
 namespace ResetExplode;
 
@@ -35,17 +35,40 @@ internal static class HistoryPresentation
                   .Take(MaxShown).ToList();
     }
 
+    /// <summary>Rotulo legivel da categoria do filtro: a Tag interna
+    /// dos botoes ("diagnostico", "otimizacao") nao e texto para a
+    /// tela nem para o leitor de tela. Slug fora do mapa cai no
+    /// generico, nunca no codigo cru.</summary>
+    internal static string? CategoryLabel(string? category)
+    {
+        string raw = (category ?? "").Trim();
+        if (raw.Length == 0) return null;
+        // Categorias gravadas por eventos fora dos botoes (ex.: "rede")
+        // ja sao palavra legivel e passam; so os slugs dos botoes,
+        // sem acento e no singular, ganham o rotulo da tela.
+        return raw.ToLowerInvariant() switch
+        {
+            "benchmark" => "benchmarks",
+            "diagnostico" => "diagnósticos",
+            "jogo" => "jogos",
+            "relatorio" => "relatórios",
+            "otimizacao" => "otimizações",
+            "sistema" => "sistema",
+            _ => raw
+        };
+    }
+
     /// <summary>Texto de resumo acima da lista, com aviso de leitura quando houver.</summary>
     internal static string Summary(int total, int shown, string? category, string? warning)
     {
         string text = total == 0
             ? "Nenhum evento registrado ainda. Benchmarks, relatórios, diagnósticos e verificações passarão a aparecer aqui."
-            : shown == 0 && !string.IsNullOrWhiteSpace(category)
-            ? $"Nenhum evento da categoria {category.Trim()} ainda. Escolha outra categoria para ver {PluralText.Count(total, "evento", "eventos")} do histórico."
+            : shown == 0 && CategoryLabel(category) is { } vazioLabel
+            ? $"Nenhum evento da categoria {vazioLabel} ainda. Escolha outra categoria para ver {PluralText.Count(total, "evento", "eventos")} do histórico."
             : shown == 0
             ? "Nenhum evento para mostrar com este filtro."
             : $"{PluralText.Count(total, "evento", "eventos")} no histórico local · mostrando {shown} {PluralText.Word(shown, "mais recente", "mais recentes")}" +
-              (string.IsNullOrWhiteSpace(category) ? "." : $" da categoria {category.Trim()}.");
+              (CategoryLabel(category) is { } label ? $" da categoria {label}." : ".");
         if (warning is { Length: > 0 })
             text += " " + warning;
         return text;

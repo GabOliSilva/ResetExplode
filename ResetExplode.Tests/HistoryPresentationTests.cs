@@ -60,8 +60,14 @@ public sealed class HistoryPresentationTests
                           HistoryPresentation.Summary(0, 0, null, null));
         Assert.Equal("12 eventos no histórico local · mostrando 12 mais recentes.",
                      HistoryPresentation.Summary(12, 12, null, null));
-        Assert.Equal("12 eventos no histórico local · mostrando 3 mais recentes da categoria jogo.",
+        Assert.Equal("12 eventos no histórico local · mostrando 3 mais recentes da categoria jogos.",
                      HistoryPresentation.Summary(12, 3, "jogo", null));
+        // Slug do botao nunca aparece cru: sai o rotulo acentuado.
+        Assert.StartsWith("Nenhum evento da categoria diagnósticos ainda.",
+                          HistoryPresentation.Summary(12, 0, "diagnostico", null));
+        Assert.StartsWith("Nenhum evento da categoria otimizações ainda.",
+                          HistoryPresentation.Summary(12, 0, "otimizacao", null));
+        Assert.DoesNotContain("diagnostico", HistoryPresentation.Summary(12, 0, "diagnostico", null));
         Assert.EndsWith(" aviso de leitura",
                         HistoryPresentation.Summary(1, 1, null, "aviso de leitura"));
         // Aviso vazio não deixa espaço sobrando no fim.
