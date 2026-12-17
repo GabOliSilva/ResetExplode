@@ -128,7 +128,11 @@ internal static class OcPresentation
         if (float.IsFinite(maxGpu) && maxGpu > 0) rows.Add(new("Temp. máx. GPU", $"{maxGpu.ToString("0", culture)} °C"));
         if (avgCpuW is double cw && double.IsFinite(cw) && cw >= 0) rows.Add(new("Consumo médio CPU", $"{cw.ToString("0", culture)} W"));
         if (avgGpuW is double gw && double.IsFinite(gw) && gw >= 0) rows.Add(new("Consumo médio GPU", $"{gw.ToString("0", culture)} W"));
-        rows.Add(new("Erros WHEA / resets de vídeo", $"{errors.Whea} / {errors.GpuResets}"));
+        // Leitura que falhou não é "0 / 0" e contagem no teto leva "+".
+        rows.Add(new("Erros WHEA / resets de vídeo", errors.Error != null
+            ? "não lido"
+            : $"{HardwareErrors.CountText(errors.Whea, errors.WheaCapped)} / " +
+              HardwareErrors.CountText(errors.GpuResets, errors.GpuCapped)));
         return rows;
     }
 
