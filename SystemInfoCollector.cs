@@ -94,6 +94,27 @@ public static class SystemInfoCollector
     /// ("00000000"), um caractere so repetido ("XXXXXXXX") e os textos
     /// de preenchimento que Useful ja rejeita viram "—" (sem leitura),
     /// como a serial da placa-mae ja fazia; identificador real passa.</summary>
+    /// <summary>Soquete da CPU para a tela: a designacao da BIOS e
+    /// texto livre. Generico ("None", "Other", "CPU 1") nao informa
+    /// nada e some; pacote soldado conhecido (U3E1 dos Intel moveis,
+    /// FP5/FP6/FP7 dos AMD moveis) vira o que a pessoa precisa saber
+    /// — a CPU e soldada; soquete de troca (AM4, LGA1700) passa.</summary>
+    internal static string? SocketText(string? v)
+    {
+        string t = (v ?? "").Trim();
+        if (t.Length == 0 || t == "—") return null;
+        if (t.Equals("None", StringComparison.OrdinalIgnoreCase) ||
+            t.Equals("Other", StringComparison.OrdinalIgnoreCase) ||
+            t.Equals("Unknown", StringComparison.OrdinalIgnoreCase) ||
+            t.Equals("CPU", StringComparison.OrdinalIgnoreCase) ||
+            t.Equals("CPU 1", StringComparison.OrdinalIgnoreCase)) return null;
+        return t.ToUpperInvariant() switch
+        {
+            "U3E1" or "FP5" or "FP6" or "FP7" or "FP7R2" or "FT5" => "Soldado na placa (BGA)",
+            _ => t,
+        };
+    }
+
     internal static string ModuleIdText(string? v)
     {
         string t = (v ?? "").Trim();
@@ -248,7 +269,7 @@ public static class SystemInfoCollector
         {
             var cpu = n.Add(GameCatalog.ShortCpuName(S(c, "Name")));
             cpu.Add("Fabricante", CpuMakerName(S(c, "Manufacturer")));
-            cpu.Add("Soquete", S(c, "SocketDesignation"));
+            if (SocketText(S(c, "SocketDesignation")) is { } socket) cpu.Add("Soquete", socket);
             cpu.Add("Núcleos físicos", S(c, "NumberOfCores"));
             cpu.Add("Threads (lógicos)", S(c, "NumberOfLogicalProcessors"));
             cpu.Add("Clock base/máx. declarado", PositiveText(c["MaxClockSpeed"], "MHz"));
