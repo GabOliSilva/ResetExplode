@@ -1,7 +1,23 @@
-﻿## Novidades da v0.17
+## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.80** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.81** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Identificação de hardware honesta e estados que faltavam na tela**
+- Página da placa de vídeo com o nome limpo, sem "(R)"/"(TM)", como
+  as outras páginas já mostravam; fabricante Clevo reconhecido
+  (base de notebooks vendidos no Brasil) e fabricante desconhecido
+  sem código hexadecimal na tela.
+- Memória: serial e part number de preenchimento da BIOS
+  ("00000000", "XXXXXXXX") viram "sem leitura"; fabricante com
+  código desconhecido não aparece mais como hexadecimal.
+- Soquete da CPU: genérico some e CPU soldada de notebook é dita
+  como soldada (BGA), em vez do código do pacote.
+- Foco de teclado visível também nos botões de contorno; página da
+  placa de vídeo sem leitura explica o estado; Histórico explica
+  recomendações e comparações vazias; página Otimiza mostra
+  "Lendo os ajustes…" em vez de ajustes desligados durante a
+  leitura inicial.
 
 **Formato e tipo da memória identificados pela tabela oficial**
 - Formato do módulo de RAM segue a tabela oficial do Windows:
