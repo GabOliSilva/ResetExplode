@@ -67,7 +67,10 @@ internal static class CrashEvidenceAudit
             0 => CrashEvidenceVerdict.Disabled,
             1 or 2 or 3 or 7 => s.PageFileOnSystemVolume == false
                 ? CrashEvidenceVerdict.AtRiskNoPageFile
-                : s.AutoReboot == true
+                // Paginação não identificada não vira conclusão positiva:
+                // "deve gravar evidência" sem saber do arquivo de
+                // paginação afirmava além da leitura.
+                : s.AutoReboot == true || s.PageFileOnSystemVolume == null
                     ? CrashEvidenceVerdict.ReadyWithCaveat
                     : CrashEvidenceVerdict.Ready,
             _ => CrashEvidenceVerdict.Unknown,
@@ -130,8 +133,12 @@ internal static class CrashEvidenceAudit
                 "Veredito: o despejo está ligado, mas sem arquivo de paginação " +
                 "no volume do sistema ele pode não ser gravado.",
             CrashEvidenceVerdict.ReadyWithCaveat =>
-                "Veredito: há prontidão de evidência, com a ressalva do " +
-                "reinício automático esconder o código da tela.",
+                "Veredito: há prontidão de evidência, com ressalva: " +
+                (s.PageFileOnSystemVolume == null
+                    ? "não foi possível identificar o arquivo de paginação " +
+                      "no volume do sistema, então a gravação do despejo " +
+                      "não está garantida."
+                    : "o reinício automático esconde o código da tela."),
             CrashEvidenceVerdict.Ready =>
                 "Veredito: se der tela azul, o Windows deve gravar evidência " +
                 "para investigar depois.",
