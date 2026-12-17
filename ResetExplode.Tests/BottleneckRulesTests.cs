@@ -272,3 +272,31 @@ public sealed class BottleneckRulesTests
         Assert.Equal(Limiter.Gpu, session.Main);
     }
 }
+
+public sealed class BottleneckLoadEvidenceTests
+{
+    [Fact]
+    public void SessaoSoComRam_NaoDiagnosticaNadaNoLimite()
+    {
+        var session = new BottleneckSession { Duration = TimeSpan.FromMinutes(1) };
+        for (int i = 0; i < 15; i++)
+            session.Add(new LoadSample(
+                GpuLoad: null, CpuTotal: null, CpuMaxCore: null, BusiestCore: null,
+                VramPct: null, RamPct: 50, GpuTemp: null, CpuTemp: null,
+                GpuThermalCap: false, Fps: 120));
+        Assert.Equal(0, session.DiagnosticCount);
+        Assert.Null(session.Main);
+    }
+
+    [Fact]
+    public void CappedComCargaGpuECpu_Diagnostica()
+    {
+        var s = new LoadSample(40, 30, null, null, null, 50, null, null, false, 120);
+        Assert.True(s.HasLoadEvidence);
+        Assert.True(s.SupportsDiagnosis(Limiter.Capped));
+        var parcial = new LoadSample(null, 30, null, null, null, 50, null, null, false, 120);
+        Assert.False(parcial.SupportsDiagnosis(Limiter.Capped));
+        // Limitador positivo continua valendo com o sensor que disparou.
+        Assert.True(parcial.SupportsDiagnosis(Limiter.Cpu));
+    }
+}
