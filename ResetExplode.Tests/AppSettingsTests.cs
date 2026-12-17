@@ -361,3 +361,15 @@ public sealed class AppSettingsTests
         Assert.Null(settings.GetTweakBackup("chave0"));
     }
 }
+
+public sealed class AppSettingsCorruptedPruneGuardTests
+{
+    [Fact]
+    public void Corrompido_PodaETetoDeCopia()
+    {
+        string source = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "AppSettings.cs"));
+        Assert.Contains("HistoryStore.PruneCorruptedCopies(FilePath)", source);
+        Assert.Contains("4_000_000", source);
+    }
+}

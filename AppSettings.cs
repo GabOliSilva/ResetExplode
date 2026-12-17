@@ -292,8 +292,13 @@ public sealed class AppSettings
             }
             try
             {
-                File.Copy(FilePath,
-                    FilePath + ".corrompido-" + DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture), overwrite: false);
+                // Mesma régua do histórico: preservar para diagnóstico
+                // não pode virar acúmulo sem fim a cada abertura, nem
+                // copiar arquivo gigante (a leitura tem teto de 2 MB).
+                if (new FileInfo(FilePath).Length <= 4_000_000)
+                    File.Copy(FilePath,
+                        FilePath + ".corrompido-" + DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture), overwrite: false);
+                HistoryStore.PruneCorruptedCopies(FilePath);
             }
             catch (Exception copyEx) when (copyEx is IOException or UnauthorizedAccessException)
             {
