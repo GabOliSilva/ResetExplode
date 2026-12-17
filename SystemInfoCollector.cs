@@ -298,7 +298,10 @@ public static class SystemInfoCollector
             27 => "LPDDR", 28 => "LPDDR2", 29 => "LPDDR3", 30 => "LPDDR4", 32 => "HBM", 33 => "HBM2", 36 => "HBM3",
             _ => null
         };
-        return Name(SafeInt(smbios)) ?? Name(SafeInt(typeLegacy)) ?? "Desconhecido";
+        // Fora da tabela (sem leitura, VM ou tipo futuro): "—", o
+        // sinal de ausencia do restante do programa, nao um rotulo
+        // generico repetido no resumo e em cada modulo.
+        return Name(SafeInt(smbios)) ?? Name(SafeInt(typeLegacy)) ?? "—";
     }
 
     /// <summary>Formato do módulo pela tabela oficial do WMI
