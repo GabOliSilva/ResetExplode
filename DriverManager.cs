@@ -495,6 +495,20 @@ public static class DriverManager
         if (!IsAllowedDownloadUrl(g.Vendor, g.DownloadUrl))
             throw new InvalidOperationException(
                 "Link de download fora do host oficial do fabricante. Baixe pela página oficial.");
+        // Sucesso mantém a pasta (instalador lançado lendo dela), mas
+        // ela não pode morar no Temp para sempre: antes de baixar de
+        // novo, varre as próprias pastas velhas (centenas de MB cada).
+        try
+        {
+            await Task.Run(() => CleanupStaleDownloadFolders(
+                Path.GetTempPath(), DateTime.UtcNow), ct);
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception ex)
+        {
+            AppLog.Warn("drivers",
+                "Varredura de pastas temporárias antigas do driver falhou.", ex);
+        }
         // Pasta temporária imprevisível por download, como no SDK Corsair.
         string folder = Path.Combine(Path.GetTempPath(),
             "ResetExplode-driver-" + Guid.NewGuid().ToString("N"));
@@ -618,6 +632,44 @@ public static class DriverManager
                 "Não foi possível apagar a pasta temporária do instalador de driver.", ex);
             return false;
         }
+    }
+
+    /// <summary>Idade mínima para a pasta de um download bem-sucedido
+    /// sair do Temp: 2 dias cobrem instalador ainda aberto/reinício
+    /// pendente sem acumular instaladores por meses.</summary>
+    internal static readonly TimeSpan StaleDownloadAge = TimeSpan.FromDays(2);
+
+    /// <summary>Teto de pastas examinadas na varredura do Temp.</summary>
+    internal const int MaxStaleScan = 200;
+
+    /// <summary>Apaga só pastas próprias (prefixo + Guid) mais velhas
+    /// que <see cref="StaleDownloadAge"/> pela última escrita. Pasta
+    /// alheia, arquivo com nome próprio, pasta recente e link nunca
+    /// são tocados. Devolve quantas saíram.</summary>
+    internal static int CleanupStaleDownloadFolders(
+        string tempRoot, DateTime utcNow, TimeSpan? maxAge = null)
+    {
+        if (!Directory.Exists(tempRoot)) return 0;
+        TimeSpan age = maxAge ?? StaleDownloadAge;
+        int removed = 0, seen = 0;
+        foreach (string dir in Directory.EnumerateDirectories(tempRoot))
+        {
+            if (++seen > MaxStaleScan) break;
+            if (!IsOwnDriverFolderName(Path.GetFileName(dir))) continue;
+            try
+            {
+                if ((File.GetAttributes(dir) & FileAttributes.ReparsePoint) != 0)
+                    continue;
+                if (utcNow - Directory.GetLastWriteTimeUtc(dir) < age) continue;
+                if (CleanupDownloadFolder(dir)) removed++;
+            }
+            catch (Exception ex)
+            {
+                AppLog.WarnOnce("drivers",
+                    "Falha ao examinar pasta temporária antiga do driver.", ex);
+            }
+        }
+        return removed;
     }
 
     /// <summary>Segura o executável em leitura compartilhada (sem escrita

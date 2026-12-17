@@ -342,4 +342,44 @@ public sealed class DriverManagerTests
         }
         finally { Directory.Delete(dir, recursive: true); }
     }
+
+
+    [Fact]
+    public void TempDriver_VarreduraSoApagaPropriaVelha()
+    {
+        string root = Path.Combine(Path.GetTempPath(),
+            "reset-explode-temp-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            var now = DateTime.UtcNow;
+            string Own(DateTime written)
+            {
+                string d = Path.Combine(root,
+                    "ResetExplode-driver-" + Guid.NewGuid().ToString("N"));
+                Directory.CreateDirectory(d);
+                File.WriteAllText(Path.Combine(d, "driver.exe"), "x");
+                Directory.SetLastWriteTimeUtc(d, written);
+                return d;
+            }
+            string old = Own(now - TimeSpan.FromDays(3));
+            string recent = Own(now - TimeSpan.FromHours(1));
+            string alien = Path.Combine(root, "OutraCoisa-velha");
+            Directory.CreateDirectory(alien);
+            Directory.SetLastWriteTimeUtc(alien, now - TimeSpan.FromDays(30));
+            string ownFile = Path.Combine(root,
+                "ResetExplode-driver-" + Guid.NewGuid().ToString("N"));
+            File.WriteAllText(ownFile, "x");
+            File.SetLastWriteTimeUtc(ownFile, now - TimeSpan.FromDays(30));
+
+            Assert.Equal(1, DriverManager.CleanupStaleDownloadFolders(root, now));
+            Assert.False(Directory.Exists(old));
+            Assert.True(Directory.Exists(recent));
+            Assert.True(Directory.Exists(alien));
+            Assert.True(File.Exists(ownFile));
+            Assert.Equal(0, DriverManager.CleanupStaleDownloadFolders(
+                Path.Combine(root, "nao-existe"), now));
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
 }
