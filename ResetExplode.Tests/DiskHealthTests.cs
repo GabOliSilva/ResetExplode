@@ -170,6 +170,12 @@ public sealed class DiskHealthTests : IDisposable
         Assert.Equal("Kingston A400", DiskHealth.DiskDisplayName("Kingston A400"));
         Assert.Equal("", DiskHealth.DiskDisplayName(null));
 
+        Assert.Equal("Disco 2", DiskHealth.ModelOrFallback("   ", 2));
+        Assert.Equal("Disco 2", DiskHealth.ModelOrFallback(null, 2));
+        Assert.Equal("Kingston A400",
+            DiskHealth.ModelOrFallback(" Kingston A400 ", 2));
+    }
+
     [Theory]
     [InlineData(17, "NVMe")]
     [InlineData(11, "SATA")]
@@ -197,11 +203,6 @@ public sealed class DiskHealthTests : IDisposable
     public void DiskInterfaceName_ProvaAntesDoRotulo(int bus, string? pnp,
         string? interfaceType, string? model, string expected) =>
         Assert.Equal(expected, DiskHealth.DiskInterfaceName(bus, pnp, interfaceType, model));
-        Assert.Equal("Disco 2", DiskHealth.ModelOrFallback("   ", 2));
-        Assert.Equal("Disco 2", DiskHealth.ModelOrFallback(null, 2));
-        Assert.Equal("Kingston A400",
-            DiskHealth.ModelOrFallback(" Kingston A400 ", 2));
-    }
 
     [Fact]
     public void Lhm_DiscosGemeosNaoHerdamSensoresUmDoOutro()
