@@ -210,8 +210,12 @@ public static class NetworkTest
         var gwS = pings[0];
         var net = pings.Skip(1).Where(p => p.Answered).ToList();
         double netAvg = net.Count > 0 ? net.Average(p => Finite(p.Avg) ?? 0) : 0;
-        var internet = pings.Skip(1).ToList();
-        double netLoss = internet.Count > 0 ? internet.Average(p => Finite(p.LossPct) ?? 0) : 0;
+        // Perda só de quem respondeu: servidor que bloqueia ping
+        // (100% por não responder) não é perda de pacotes da linha —
+        // mesma régua já aplicada ao roteador. Sem resposta vira
+        // ressalva, não veredito RUIM inventado.
+        double netLoss = net.Count > 0 ? net.Average(p => Finite(p.LossPct) ?? 0) : 0;
+        int netSilent = pings.Skip(1).Count(p => !p.Answered);
         double netJit = net.Count > 0 ? net.Max(p => Finite(p.Jitter) ?? 0) : 0;
         var warn = new List<string>();
         bool bad = false;
@@ -230,6 +234,7 @@ public static class NetworkTest
             if (Shown(netLoss, 1) > 1) warn.Add($"Há perda de pacotes até a internet ({netLoss:0.#}%). {(lanBad ? "Provavelmente vem da rede local." : "Como o roteador está bem, o problema deve estar na linha ou no provedor.")}");
             if (Shown(netAvg) > 80) warn.Add($"Latência alta até a internet ({netAvg:0} ms).{(lanBad ? "" : " O roteador responde bem, então o atraso vem do provedor.")}");
             if (Shown(netJit) > 20) warn.Add($"O jitter está alto ({netJit:0} ms): a latência oscila, o que causa engasgos em jogos online.");
+            if (netSilent > 0) warn.Add("Um servidor da internet não respondeu a ping (alguns bloqueiam). Isso por si só não é perda de pacotes; a perda acima é só dos que responderam.");
         }
         if (loadedMs != null && net.Count > 0 && loadedMs - net.Min(p => Finite(p.Avg) ?? 0) > 100)
             warn.Add($"A latência sobe para {loadedMs:0} ms quando a conexão está cheia (bufferbloat). Ative SQM/QoS no roteador ou limite a velocidade a ~90%.");
