@@ -464,6 +464,20 @@ public sealed class QualityGuardTests
     }
 
     [Fact]
+    public void HistoricosDeBenchmark_TodosExplicamOVazio()
+    {
+        string xaml = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.xaml"));
+        string janela = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.xaml.cs"));
+        foreach (string nome in new[] { "GbHistoryEmpty", "RtHistoryEmpty", "SimHistoryEmpty", "MemHistoryEmpty", "DiskHistoryEmpty" })
+        {
+            Assert.Contains($"x:Name=\"{nome}\"", xaml);
+            Assert.Contains($"{nome}.Visibility", janela);
+        }
+    }
+
+    [Fact]
     public void Drivers_InventarioVazioExplicaOCartao()
     {
         string xaml = File.ReadAllText(Path.Combine(
