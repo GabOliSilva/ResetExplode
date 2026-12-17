@@ -1407,7 +1407,8 @@ public sealed class QualityGuardTests
         string trecho = texto[plataforma..];
         Assert.Contains("ConfigManagerErrorCode", trecho);
         Assert.Contains("== 45", trecho);
-        Assert.Contains("platform.Count >= 64", trecho);
+        Assert.Contains("AddCapped(platform", trecho);
+        Assert.Contains("MaxUsbDevices", trecho);
     }
 
     [Fact]
