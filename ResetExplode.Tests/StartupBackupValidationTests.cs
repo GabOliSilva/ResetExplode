@@ -125,4 +125,23 @@ public sealed class StartupBackupValidationTests
             Original = UserStartup + @"\desktop.ini",
         }));
     }
+
+    [Fact]
+    public void Restore_BackupSumido_LancaEmVezDeSucessoFalso()
+    {
+        string backup = Path.Combine(StartupManager.BackupFolder,
+            "20261216-120000-atalho.lnk");
+        var b = new StartupBackup
+        {
+            Kind = "Folder",
+            Name = "atalho",
+            Backup = backup,
+            Original = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.Startup),
+                "atalho.lnk"),
+        };
+        if (File.Exists(backup)) return; // não mexer em backup real
+        Assert.Throws<InvalidOperationException>(
+            () => StartupManager.Restore(b));
+    }
 }
