@@ -43,6 +43,19 @@ public static class SystemInfoCollector
     private static string S(ManagementObject mo, string prop) => BoolText(mo[prop]);
 
     /// <summary>Valor do WMI como texto; bool vira Sim/Não, nunca True/False cru.</summary>
+    /// <summary>ECC em três estados: Sim só com largura total maior
+    /// que a de dados; Não só com larguras legíveis e iguais; sem
+    /// largura informada (comum em notebook) é ausência, não "Não".</summary>
+    internal static string EccText(IEnumerable<(int DataW, int TotalW)> mods)
+    {
+        var list = mods.ToList();
+        if (list.Any(m => m.DataW > 0 && m.TotalW > m.DataW))
+            return "Sim (correção de erros)";
+        if (list.Any(m => m.DataW > 0 && m.TotalW == m.DataW))
+            return "Não";
+        return "O Windows não informou";
+    }
+
     internal static string BoolText(object? value) => value switch
     {
         null => "—",
@@ -334,8 +347,7 @@ public static class SystemInfoCollector
             else chText = $"Não deu para identificar pelos nomes dos slots ({string.Join(", ", mods.Select(m => m.Loc))}). Veja o manual da placa.";
             sum.Add("Canais (estimado)", chText);
 
-            bool ecc = mods.Any(m => m.TotalW > m.DataW && m.DataW > 0);
-            sum.Add("ECC", ecc ? "Sim (correção de erros)" : "Não");
+            sum.Add("ECC", EccText(mods.Select(m => (m.DataW, m.TotalW))));
 
             var volts = mods.Select(m => m.VoltCfg).Where(v => v != "—").Distinct().ToList();
             if (volts.Count > 0) sum.Add("Tensão em uso", string.Join(" / ", volts));
