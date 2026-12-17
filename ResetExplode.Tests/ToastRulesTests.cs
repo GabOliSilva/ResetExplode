@@ -34,6 +34,6 @@ public sealed class ToastRulesTests
         string xaml = File.ReadAllText(Path.Combine(root, "ToastWindow.xaml"));
         Assert.DoesNotContain("LiveSetting", xaml);
         string main = File.ReadAllText(Path.Combine(root, "MainWindow.xaml.cs"));
-        Assert.Contains("AnnounceTerminal(ToastRules.Announcement(title, text))", main);
+        Assert.Contains("AnnounceAlert(ToastRules.Announcement(title, text))", main);
     }
 }
