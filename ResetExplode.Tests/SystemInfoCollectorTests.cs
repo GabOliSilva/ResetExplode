@@ -86,6 +86,30 @@ public sealed class SystemInfoCollectorTests
     }
 
     [Theory]
+    [InlineData("GenuineIntel", "Intel")]
+    [InlineData("AuthenticAMD", "AMD")]
+    [InlineData("CentaurHauls", "CentaurHauls")] // desconhecido passa como veio
+    [InlineData(" Intel ", "Intel")] // texto comum so apara
+    [InlineData(null, "—")]
+    [InlineData("", "—")]
+    [InlineData("—", "—")]
+    public void CpuMakerName_SemStringCpuid(string? maker, string expected) =>
+        Assert.Equal(expected, SystemInfoCollector.CpuMakerName(maker));
+
+    [Theory]
+    [InlineData("80CE", "Samsung")]
+    [InlineData("0x80CE", "Samsung")]
+    [InlineData("80ad", "SK hynix")]
+    [InlineData("802C", "Micron")]
+    [InlineData("0198", "Kingston")]
+    [InlineData("Kingston", "Kingston")] // nome pronto nao muda
+    [InlineData("04CD", "04CD")] // codigo fora da tabela: como veio, sem chutar
+    [InlineData(null, "—")]
+    [InlineData("", "—")]
+    public void RamMakerName_CodigoJedecViraNome(string? maker, string expected) =>
+        Assert.Equal(expected, SystemInfoCollector.RamMakerName(maker));
+
+    [Theory]
     [InlineData("To be filled by O.E.M.", false)]
     [InlineData("Default string", false)]
     [InlineData("None", false)]
