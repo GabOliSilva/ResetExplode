@@ -19,6 +19,7 @@ public partial class MainWindow
     private DispatcherTimer? _updateDelayTimer;
     private bool _updateBusy;
     private AppUpdate.Phase _updatePhase;
+    private int _updateMilestone;
 
     /// <summary>
     /// Abertura: reconcilia resíduo de atualização, confirma a versão
@@ -242,7 +243,8 @@ public partial class MainWindow
             if (refusal != null)
             {
                 UpdateStatusText.Text = refusal;
-                AnnounceTerminal(refusal);
+                // Sem AnnounceTerminal: o diálogo modal já é anunciado;
+                // os dois canais repetiam o mesmo texto.
                 MessageBox.Show(this, refusal,
                     "RESET EXPLODE · Atualização",
                     MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -255,6 +257,13 @@ public partial class MainWindow
                 "Verificar atualização do RESET EXPLODE agora",
                 AppUpdate.CancelLabel(_updatePhase),
                 AppUpdate.CancelAccessibleName(_updatePhase));
+            // Quem usa leitor de tela ouve o início e os marcos
+            // (25/50/75%), como nas outras tarefas longas; antes era
+            // silêncio do "Sim" até o desfecho.
+            AnnounceImmediate(
+                $"Baixando a atualização v{release.VersionText}. " +
+                "O botão agora cancela o download.");
+            _updateMilestone = 0;
             AppUpdateService.StagedUpdate staged =
                 await AppUpdateService.DownloadAndStageAsync(release,
                     text =>
@@ -262,7 +271,10 @@ public partial class MainWindow
                         UpdateStatusText.Text = text;
                         StatusText.Text = text;
                     },
-                    _updateCts.Token);
+                    _updateCts.Token,
+                    fraction => AnnounceProgress(
+                        "Download da atualização", fraction,
+                        ref _updateMilestone));
             UpdateStatusText.Text =
                 $"v{release.VersionText} baixada e conferida (SHA-256).";
             AnnounceTerminal(UpdateStatusText.Text);
@@ -314,11 +326,11 @@ public partial class MainWindow
             UpdateStatusText.Text =
                 "Não foi possível falar com o GitHub (falha de rede); " +
                 "nada foi alterado. Confira a conexão e tente de novo.";
-            AnnounceTerminal(UpdateStatusText.Text);
             if (manual)
                 MessageBox.Show(this, UpdateStatusText.Text,
                     "RESET EXPLODE · Atualização",
                     MessageBoxButton.OK, MessageBoxImage.Warning);
+            else AnnounceTerminal(UpdateStatusText.Text);
         }
         catch (Exception ex) when (ex is InvalidOperationException
                                        or System.IO.IOException
@@ -332,11 +344,11 @@ public partial class MainWindow
                 ? UserErrorText.Sanitize(ex.Message, 400)
                 : UserErrorText.From(ex);
             UpdateStatusText.Text = updateError;
-            AnnounceTerminal(updateError);
             if (manual)
                 MessageBox.Show(this, updateError,
                     "RESET EXPLODE · Atualização",
                     MessageBoxButton.OK, MessageBoxImage.Warning);
+            else AnnounceTerminal(updateError);
         }
         finally
         {
