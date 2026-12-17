@@ -203,8 +203,7 @@ public sealed class HistoryStore
         int rejected = 0;
         foreach (HistoryEvent? item in file.Events)
         {
-            if (item == null || string.IsNullOrWhiteSpace(item.Id) ||
-                item.Id.Trim().Length > 128 ||
+            if (item == null || !IsProducedId(item.Id) ||
                 item.TimestampUtc > futureLimit ||
                 item.TimestampUtc.Year < 2000)
             {
@@ -389,7 +388,7 @@ public sealed class HistoryStore
         // e ano anterior a 2000 é corrupção, fora da leitura.
         DateTimeOffset now = DateTimeOffset.UtcNow;
         return file.Events
-            .Where(e => e != null && !string.IsNullOrWhiteSpace(e.Id) &&
+            .Where(e => e != null && IsProducedId(e.Id) &&
                         e.TimestampUtc.Year >= 2000)
             .Select(e => SanitizeLoaded(e with
             {
@@ -433,6 +432,13 @@ public sealed class HistoryStore
         }
         finally { AtomicFile.TryDeleteTemp(temp, "historico"); }
     }
+
+    /// <summary>Id no formato que o próprio programa produz (GUID "N",
+    /// 32 hex). Arquivo importado com Id = caminho/MAC era aceito,
+    /// persistido e reexportado, quebrando a garantia de histórico sem
+    /// dado pessoal.</summary>
+    internal static bool IsProducedId(string? id) =>
+        id != null && Guid.TryParseExact(id.Trim(), "N", out _);
 
     private static HistoryEvent SanitizeLoaded(HistoryEvent e) => new(
         e.Id.Trim(),
