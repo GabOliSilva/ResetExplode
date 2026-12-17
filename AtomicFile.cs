@@ -27,6 +27,35 @@ internal static class AtomicFile
         }
     }
 
+    /// <summary>Mesma escrita atômica para bytes (PNG do cartão):
+    /// codificar direto no destino truncava o arquivo anterior
+    /// antes de concluir.</summary>
+    internal static void WriteBytes(string path, byte[] bytes)
+    {
+        string full = Path.GetFullPath(path);
+        string folder = Path.GetDirectoryName(full) ?? ".";
+        string temp = Path.Combine(folder,
+            ".reset-explode-" + Guid.NewGuid().ToString("N") + ".tmp");
+        try
+        {
+            using (var stream = new FileStream(temp, FileMode.CreateNew,
+                FileAccess.Write, FileShare.None))
+            {
+                stream.Write(bytes, 0, bytes.Length);
+                stream.Flush(flushToDisk: true);
+            }
+            if (File.Exists(full))
+                File.Replace(temp, full, null);
+            else
+                File.Move(temp, full);
+        }
+        catch
+        {
+            TryDeleteTemp(temp, "exportacao");
+            throw;
+        }
+    }
+
     internal static void WriteText(string path, string text,
         Encoding? encoding = null)
     {

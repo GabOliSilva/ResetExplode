@@ -262,8 +262,11 @@ public partial class MainWindow
         bitmap.Render(visual);
         var encoder = new PngBitmapEncoder();
         encoder.Frames.Add(BitmapFrame.Create(bitmap));
-        using FileStream stream = File.Create(path);
-        encoder.Save(stream);
+        // Codifica em memória e grava atômico: falha no meio não
+        // destrói o PNG anterior nem deixa parcial com cara de pronto.
+        using var memory = new System.IO.MemoryStream();
+        encoder.Save(memory);
+        AtomicFile.WriteBytes(path, memory.ToArray());
     }
 }
 
