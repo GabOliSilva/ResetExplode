@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Globalization;
 using System.Management;
 using System.Text.RegularExpressions;
@@ -10,6 +10,12 @@ namespace ResetExplode;
 public sealed class GpuInfo
 {
     public string Name { get; init; } = "";
+
+    /// <summary>Nome para exibicao (titulo da pagina e secao
+    /// IDENTIFICACAO): sem "(R)"/"(TM)", como a pagina Sistema e o
+    /// Meu notebook ja mostravam. O Name cru segue interno: e com ele
+    /// que os sensores do LibreHardwareMonitor casam por hardware.</summary>
+    public string DisplayName => GameCatalog.DisplayGpuName(Name);
     public string Subtitle { get; set; } = "";
     public string Vendor { get; init; } = "";
     public List<InfoNode> Sections { get; } = new();
@@ -126,7 +132,7 @@ public static class GpuInfoCollector
 
         // ---------- Identificação ----------
         var id = Section(gpu, "IDENTIFICAÇÃO");
-        id.Add("Nome", name);
+        id.Add("Nome", GameCatalog.DisplayGpuName(name));
         id.Add("Chip", spec?.Chip ?? "—");
         id.Add("Arquitetura", spec?.Arch ?? "—");
         id.Add("Revisão", rev.Length > 0 ? rev : "—");
