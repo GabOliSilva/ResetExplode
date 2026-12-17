@@ -171,6 +171,31 @@ public class UsbConnectorsTests
     }
 
     [Fact]
+    public void Build_AparelhoFinalNaClasseDeHubNaoViraHubConectado()
+    {
+        // Validação real com hub USB de verdade ligado: Generic USB
+        // Hub é hub e continua hub com contagem; G403/mass storage na
+        // classe Win32_USBHub são nó composite do aparelho.
+        UsbSection section = UsbConnectors.Build(new UsbRawReading(
+            new[] { "Intel(R) USB 3.0 eXtensible Host Controller" },
+            new[]
+            {
+                new UsbHubReading("Generic USB Hub", null),
+                new UsbHubReading("Generic USB Hub", null),
+                new UsbHubReading("G403 HERO Gaming Mouse", null),
+                new UsbHubReading("USB Mass Storage Device", null),
+            },
+            Array.Empty<UsbDeviceReading>(),
+            Array.Empty<string?>()));
+        string text = string.Join("\n", section.Lines);
+        Assert.Contains("Hub conectado: 2× Generic USB Hub", text);
+        Assert.DoesNotContain("Hub conectado: G403", text);
+        Assert.DoesNotContain("Hub conectado: USB Mass Storage", text);
+        Assert.Contains("Nó hub/composite do aparelho: G403 HERO Gaming Mouse", text);
+        Assert.Contains("Nó hub/composite do aparelho: USB Mass Storage Device", text);
+    }
+
+    [Fact]
     public void CleanNames_DeduplicaIgnoraVazioEPlaceholder()
     {
         var names = UsbConnectors.CleanNames(new string?[]
