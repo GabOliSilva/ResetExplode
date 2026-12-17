@@ -1374,7 +1374,7 @@
                         <Border Style="{StaticResource GlassCard}" Margin="0,0,0,14">
                             <StackPanel>
                                 <TextBlock Text="DISPOSITIVOS" Style="{StaticResource Label}"/>
-                                <TextBlock x:Name="LightDevicesHint" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                                <TextBlock x:Name="LightDevicesHint" Text="Procurando dispositivos de iluminação…" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,8"/>
                                 <ItemsControl x:Name="LightDevices" AutomationProperties.Name="Dispositivos de iluminação">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
