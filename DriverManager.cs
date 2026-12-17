@@ -147,7 +147,7 @@ public static class DriverManager
                 if (!ShouldInclude(name, cls, maker)) continue;
                 list.Add(new DriverRow
                 {
-                    Device = name, Class = ClassName(cls), Vendor = maker,
+                    Device = name, Class = ClassName(cls), Vendor = VendorName(maker),
                     Version = Str(o, "DriverVersion") ?? "—",
                     Date = WmiDate(Str(o, "DriverDate")),
                     Signed = o["IsSigned"] is bool b && b
@@ -204,6 +204,14 @@ public static class DriverManager
         };
 
     /// <summary>Regra pura do inventário: classes principais; genéricos Microsoft só vídeo/rede/áudio.</summary>
+    /// <summary>
+    /// Fornecedor do driver como marca (DisplayMaker); fabricante fora
+    /// da tabela passa aparado como veio, nunca a razão social que a
+    /// tabela já sabe encurtar.
+    /// </summary>
+    internal static string VendorName(string? maker) =>
+        NotebookProfile.DisplayMaker(maker) ?? (maker ?? "").Trim();
+
     internal static bool ShouldInclude(string? name, string? cls, string? maker)
     {
         if (string.IsNullOrWhiteSpace(name)) return false;
@@ -781,6 +789,14 @@ public static class DriverManager
 
     // ------------------------------------------------------------------ Placa-mãe
 
+    /// <summary>
+    /// Nome de exibição da placa: fabricante como marca comercial
+    /// (DisplayMaker) e modelo sem placeholder (Clean). Sem nome útil,
+    /// devolve vazio para o chamador cair para outra fonte.
+    /// </summary>
+    internal static (string Maker, string Model) BoardName(string? maker, string? model) =>
+        (NotebookProfile.DisplayMaker(maker) ?? "", NotebookProfile.Clean(model) ?? "");
+
     public static BoardInfo ReadBoard()
     {
         var b = new BoardInfo();
@@ -789,14 +805,32 @@ public static class DriverManager
             using (var s = new ManagementObjectSearcher("SELECT Manufacturer, Product FROM Win32_BaseBoard"))
                 foreach (ManagementObject o in WmiQuery.Objects(s)) { b.Maker = Str(o, "Manufacturer") ?? ""; b.Model = Str(o, "Product") ?? ""; break; }
             using (var s = new ManagementObjectSearcher("SELECT SMBIOSBIOSVersion, ReleaseDate FROM Win32_BIOS"))
-                foreach (ManagementObject o in WmiQuery.Objects(s)) { b.Bios = $"{Str(o, "SMBIOSBIOSVersion")} ({WmiDate(Str(o, "ReleaseDate"))})"; break; }
+                foreach (ManagementObject o in WmiQuery.Objects(s))
+                {
+                    string? biosVersion = Str(o, "SMBIOSBIOSVersion");
+                    // Sem versão, o texto montado virava " (—)": não vazio,
+                    // derrotava o fallback do BoardText e exibia lixo.
+                    b.Bios = string.IsNullOrWhiteSpace(biosVersion)
+                        ? "" : $"{biosVersion} ({WmiDate(Str(o, "ReleaseDate"))})";
+                    break;
+                }
             string sys = "", sysModel = "";
             using (var s = new ManagementObjectSearcher("SELECT Manufacturer, Model FROM Win32_ComputerSystem"))
                 foreach (ManagementObject o in WmiQuery.Objects(s)) { sys = Str(o, "Manufacturer") ?? ""; sysModel = Str(o, "Model") ?? ""; break; }
 
             (b.Brand, b.SupportUrl) = ClassifyBoard(b.Maker, sys, b.Model, sysModel);
-            if (b.Maker.Length == 0) b.Maker = sys;
-            if (b.Model.Length == 0) b.Model = sysModel;
+            // Exibição pela mesma régua da página Sistema: razão social
+            // vira marca e placeholder não vira modelo; sem nome útil na
+            // placa, cai para o nome (limpo) do sistema.
+            (string maker, string model) = BoardName(b.Maker, b.Model);
+            if (maker.Length == 0 || model.Length == 0)
+            {
+                (string sysMaker, string sysModelClean) = BoardName(sys, sysModel);
+                if (maker.Length == 0) maker = sysMaker;
+                if (model.Length == 0) model = sysModelClean;
+            }
+            b.Maker = maker;
+            b.Model = model;
         }
         catch (Exception ex) { AppLog.Warn("drivers", "Falha ao identificar a placa-mãe.", ex); }
         return b;

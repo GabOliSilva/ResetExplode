@@ -147,7 +147,7 @@ internal static class NotebookProfile
             " ELECTRONICS", " TECHNOLOGY", " TECNOLOGIA", " TECHNOLOGIES",
             " CORPORATION", " CORP.", " CORP", " INC.", " INC",
             " CO., LTD.", " CO., LTD", " LTD.", " LTD", " LLC", " GMBH",
-            " S.A.", " S.A", " INCORPORATED", " INDUSTRIAL",
+            " S.A.", " S.A", " INCORPORATED", " INDUSTRIAL", " SEMICONDUCTOR",
         };
         // Razão social empilha sufixos ("Positivo Tecnologia S.A.",
         // "LG Electronics Inc.", "Gigabyte Technology Co., Ltd."):

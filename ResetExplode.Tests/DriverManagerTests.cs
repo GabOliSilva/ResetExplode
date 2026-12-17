@@ -438,4 +438,28 @@ public sealed class DriverManagerTests
         }
         finally { Directory.Delete(root, recursive: true); }
     }
+
+    [Theory]
+    [InlineData("ASUSTeK COMPUTER INC.", "PRIME A320M-K/BR", "ASUS", "PRIME A320M-K/BR")]
+    [InlineData("Advanced Micro Devices, Inc.", "B550", "Advanced Micro Devices", "B550")]
+    [InlineData("Gigabyte Technology Co., Ltd.", "To be filled by O.E.M.", "Gigabyte", "")]
+    [InlineData(null, "Default string", "", "")]
+    [InlineData("", "", "", "")]
+    public void BoardName_MarcaSemRazaoSocialEModeloSemPlaceholder(
+        string? maker, string? model, string expectedMaker, string expectedModel)
+    {
+        (string m, string mod) = DriverManager.BoardName(maker, model);
+        Assert.Equal(expectedMaker, m);
+        Assert.Equal(expectedModel, mod);
+    }
+
+    [Theory]
+    [InlineData("Advanced Micro Devices, Inc.", "Advanced Micro Devices")]
+    [InlineData("ASUSTeK Computer Inc.", "ASUS")]
+    [InlineData("Realtek Semiconductor Corp.", "Realtek")]
+    [InlineData("Fornecedor Desconhecido", "Fornecedor Desconhecido")]
+    [InlineData(null, "")]
+    public void VendorName_RazaoSocialViraMarca(string? maker, string expected) =>
+        Assert.Equal(expected, DriverManager.VendorName(maker));
+
 }
