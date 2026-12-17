@@ -442,6 +442,16 @@ public sealed class QualityGuardTests
     }
 
     [Fact]
+    public void PaginaGpu_SemGpuTemEstadoExplicado()
+    {
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string xaml = File.ReadAllText(Path.Combine(raiz, "MainWindow.xaml"));
+        Assert.Contains("x:Name=\"GpuEmpty\"", xaml);
+        string janela = File.ReadAllText(Path.Combine(raiz, "MainWindow.xaml.cs"));
+        Assert.Contains("GpuEmpty.Visibility = Visibility.Visible", janela);
+    }
+
+    [Fact]
     public void PararVisivel_DriverEMaker()
     {
         // Tokens plugados sem botão eram invisíveis: PARAR aparece só
