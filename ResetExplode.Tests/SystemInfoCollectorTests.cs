@@ -36,6 +36,7 @@ public sealed class SystemInfoCollectorTests
     [Theory]
     [InlineData(26, null, "DDR4")]
     [InlineData(34, null, "DDR5")]
+    [InlineData(36, null, "HBM3")] // SMBIOS DSP0134: 36 = HBM3
     [InlineData(0, 26, "DDR4")]
     [InlineData(99, 24, "DDR3")]
     [InlineData(27, null, "LPDDR")]
