@@ -47,7 +47,12 @@ internal static class AppsSelectionRules
         "WinRAR e 7-Zip fazem a mesma coisa. Instalar os dois mesmo assim?";
     internal const string QueuedText = "Na fila.";
     internal const string InstallingText = "Instalando…";
-    internal const string StoppedText = "Não instalado (parado).";
+    /// <summary>PARAR durante a instalação: matar a árvore do winget
+    /// não para instalador MSI/elevado já iniciado — afirmar "não
+    /// instalado" era falso quando ele concluía minutos depois.</summary>
+    internal const string StoppedText =
+        "Parada pedida; se já tinha começado, pode concluir — confira a lista.";
+    internal const string NotStartedText = "Não instalado (parado antes de começar).";
 
     /// <summary>Status enquanto instala um app da fila.</summary>
     internal static string InstallingStatus(string name, int position, int total) =>
