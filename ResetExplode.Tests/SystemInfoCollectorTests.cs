@@ -56,7 +56,7 @@ public sealed class SystemInfoCollectorTests
     [InlineData("Default string", null)]
     [InlineData("", null)]
     [InlineData(null, null)]
-    [InlineData("1.0", null)]
+    [InlineData("None", null)]
     [InlineData("S4ELNX0T123456", "S4ELNX0T123456")]
     [InlineData("  6.01  ", "6.01")]
     public void FirmwareText_PlaceholderSomeRealFica(string? raw, string? expected) =>
