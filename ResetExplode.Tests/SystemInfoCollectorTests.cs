@@ -163,6 +163,26 @@ public sealed class SystemInfoCollectorTests
         Assert.Equal(expected, SystemInfoCollector.SocketText(value));
 
     [Theory]
+    [InlineData("Unknown", null)]
+    [InlineData("Not Applicable", null)]
+    [InlineData("Not Specified", null)]
+    [InlineData("System Serial Number", null)]
+    [InlineData("1.0", null)]
+    [InlineData("To be filled by O.E.M.", null)]
+    [InlineData("AN515-57", "AN515-57")]
+    [InlineData("IdeaPad Gaming 3 15IHU6", "IdeaPad Gaming 3 15IHU6")]
+    [InlineData(null, null)]
+    public void MachineText_PlaceholderSomeNomeRealFica(string? value, string? expected) =>
+        Assert.Equal(expected, SystemInfoCollector.MachineText(value));
+
+    [Theory]
+    [InlineData("Unknown", "—")]
+    [InlineData("Not Specified", "—")]
+    [InlineData("System Serial Number", "—")]
+    public void ModuleIdText_GenericoViraSemLeitura(string? value, string expected) =>
+        Assert.Equal(expected, SystemInfoCollector.ModuleIdText(value));
+
+    [Theory]
     [InlineData("To be filled by O.E.M.", false)]
     [InlineData("Default string", false)]
     [InlineData("None", false)]
