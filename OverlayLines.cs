@@ -28,6 +28,15 @@ internal static class OverlayLines
         _ => OverlayMetrics.Defaults(),
     };
 
+    /// <summary>Rótulo falado da predefinição: a Tag interna
+    /// (min/default/all) não é o nome que a pessoa vê no botão.</summary>
+    internal static string PresetLabel(string? tag) => tag switch
+    {
+        "min" => "só FPS",
+        "all" => "tudo",
+        _ => "padrão",
+    };
+
     /// <summary>Seleção na ordem do catálogo, para salvar nas configurações.</summary>
     internal static List<string> OrderedSelection(IReadOnlySet<string> show) =>
         OverlayMetrics.All.Select(m => m.Key).Where(show.Contains).ToList();
