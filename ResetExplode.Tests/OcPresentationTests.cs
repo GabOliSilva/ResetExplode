@@ -1,4 +1,5 @@
-﻿using System.Globalization;
+using System.Globalization;
+using System.IO;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -166,5 +167,15 @@ public sealed class OcPresentationTests
         Assert.Equal("a cena de GPU falhou ()", OcPresentation.GpuSceneFailure(null));
         Assert.Equal("RTX", OcPresentation.AdapterName("RTX"));
         Assert.Equal("", OcPresentation.AdapterName(null));
+    }
+
+    [Fact]
+    public void HistoricoOc_EstadoVazioExplicadoNaPagina()
+    {
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string xaml = File.ReadAllText(Path.Combine(raiz, "MainWindow.xaml"));
+        Assert.Contains("OcHistoryEmpty", xaml);
+        string oc = File.ReadAllText(Path.Combine(raiz, "MainWindow.Oc.cs"));
+        Assert.Contains("OcHistoryEmpty.Visibility = items.Count == 0", oc);
     }
 }

@@ -3117,6 +3117,7 @@
                                 <TextBlock x:Name="OcRecentErrors" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
 
                                 <TextBlock Text="HISTÓRICO" Style="{StaticResource Label}" Margin="0,16,0,8"/>
+                                <TextBlock x:Name="OcHistoryEmpty" Text="Nenhuma verificação de estabilidade registrada ainda. Rode INICIAR VERIFICAÇÃO para criar a primeira." Foreground="{DynamicResource Faint}" TextWrapping="Wrap"/>
                                 <ItemsControl x:Name="OcHistory" AutomationProperties.Name="Histórico de overclock" ItemTemplate="{StaticResource Meter}"/>
                             </StackPanel>
                         </Border>
