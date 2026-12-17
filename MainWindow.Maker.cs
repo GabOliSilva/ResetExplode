@@ -44,7 +44,7 @@ public partial class MainWindow
         else HideKeepingFocus(BtnMakerStop, BtnMakerScan);
         if (busy)
         {
-            BtnMakerStop.IsEnabled = true;
+            SetEnabledKeepingFocus(BtnMakerStop, true);
             if (AccessibleProgress.ShouldFocusStop(focusInSet))
                 BtnMakerStop.Focus();
         }
