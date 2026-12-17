@@ -105,7 +105,7 @@ internal static class NotebookCollector
                     SystemInfoCollector.SafeULong(mo["Size"])))
                 return;
             string size = SystemInfoCollector.Bytes(mo["Size"]);
-            if (NotebookProfile.Clean(rawModel) is { } diskModel)
+            if (NotebookProfile.Clean(DiskHealth.DiskDisplayName(rawModel)) is { } diskModel)
             {
                 string entry = size != "—" ? $"{diskModel} ({size})" : diskModel;
                 int at = diskCounts.FindIndex(d =>
