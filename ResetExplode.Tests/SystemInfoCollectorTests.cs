@@ -48,6 +48,17 @@ public sealed class SystemInfoCollectorTests
     [InlineData(0, 30, "LPDDR4")]
     [InlineData(null, null, "Desconhecido")]
     [InlineData("abc", "xyz", "Desconhecido")]
+    [Theory]
+    [InlineData("To be filled by O.E.M.", null)]
+    [InlineData("Default string", null)]
+    [InlineData("", null)]
+    [InlineData(null, null)]
+    [InlineData("1.0", null)]
+    [InlineData("S4ELNX0T123456", "S4ELNX0T123456")]
+    [InlineData("  6.01  ", "6.01")]
+    public void FirmwareText_PlaceholderSomeRealFica(string? raw, string? expected) =>
+        Assert.Equal(expected, SystemInfoCollector.FirmwareText(raw));
+
     public void RamType_ComFallbackLegado(object? smbios, object? legacy, string expected) =>
         Assert.Equal(expected, SystemInfoCollector.RamType(smbios, legacy));
 
