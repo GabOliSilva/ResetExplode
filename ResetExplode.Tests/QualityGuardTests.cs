@@ -464,6 +464,19 @@ public sealed class QualityGuardTests
     }
 
     [Fact]
+    public void Usb_VarreduraMostraProcurandoAntesDaLeitura()
+    {
+        string janela = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.xaml.cs"));
+        int metodo = janela.IndexOf("private async Task ScanUsbAsync", StringComparison.Ordinal);
+        int texto = janela.IndexOf("UsbSummary.Text = \"Procurando dispositivos USB e portas COM…\"",
+            metodo, StringComparison.Ordinal);
+        int leitura = janela.IndexOf("await Task.Run(UsbCleaner.List)", metodo, StringComparison.Ordinal);
+        Assert.True(metodo >= 0 && texto > metodo && leitura > texto,
+            "a varredura USB precisa mostrar 'Procurando…' antes de listar os dispositivos");
+    }
+
+    [Fact]
     public void Otimiza_LeituraInicialMostraCarregandoAntesDaLeitura()
     {
         string raiz = GuardasContencaoTests.RaizPublica();
