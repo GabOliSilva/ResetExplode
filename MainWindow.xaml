@@ -1641,7 +1641,7 @@
                                 </GroupStyle>
                             </DataGrid.GroupStyle>
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="SENSOR" Binding="{Binding Name}" Width="*"/>
+                                <DataGridTextColumn Header="SENSOR" Binding="{Binding DisplayName}" Width="*"/>
                                 <DataGridTextColumn Header="TIPO" Binding="{Binding Category}" Width="130" ElementStyle="{StaticResource MutedCell}"/>
                                 <DataGridTextColumn Header="VALOR" Binding="{Binding Value}" Width="130" ElementStyle="{StaticResource MonoCell}"/>
                                 <DataGridTextColumn Header="MÍN." Binding="{Binding Min}" Width="120" ElementStyle="{StaticResource MutedMonoCell}"/>
@@ -1729,7 +1729,7 @@
                                                     <Grid>
                                                         <TextBlock>
                                                             <Run Text="{Binding Category, Mode=OneWay}" Foreground="{DynamicResource Faint}"/>
-                                                            <Run Text="{Binding Name, Mode=OneWay}" Foreground="{DynamicResource Muted}"/>
+                                                            <Run Text="{Binding DisplayName, Mode=OneWay}" Foreground="{DynamicResource Muted}"/>
                                                         </TextBlock>
                                                         <TextBlock Text="{Binding Value}" FontFamily="{StaticResource Mono}" HorizontalAlignment="Right"/>
                                                     </Grid>
