@@ -159,6 +159,10 @@ internal static class NotebookCollector
     /// aqui dentro: nunca é exibido nem exportado, porque a instância
     /// de aparelho USB pode conter o serial dele.
     /// </summary>
+    /// <summary>Teto da leitura USB: alem dele a contagem vira
+    /// "64+" honesto em vez de numero exato inventado.</summary>
+    private const int MaxUsbDevices = 64;
+
     private static UsbSection CollectUsb()
     {
         var controllerNames = new List<string?>();
@@ -203,10 +207,10 @@ internal static class NotebookCollector
             });
 
         var devices = new List<UsbDeviceReading>();
+        bool devicesTruncated = false;
         Query("SELECT Name, DeviceID, ConfigManagerErrorCode " +
               "FROM Win32_PnPEntity WHERE DeviceID LIKE 'USB%'", mo =>
         {
-            if (devices.Count >= 64) return;
             string? id = Text(mo, "DeviceID");
             // Só o enumerador USB (USB\...): USBSTOR e afins são o
             // mesmo aparelho por outra classe e duplicariam a lista.
@@ -225,10 +229,16 @@ internal static class NotebookCollector
                  name.Contains("USB Hub", StringComparison.OrdinalIgnoreCase)))
                 return;
             busByDevice.TryGetValue(id, out string? bus);
-            devices.Add(new UsbDeviceReading(name, bus));
+            // Teto so depois de todos os filtros: fantasma, hub e
+            // outra classe nao contam nem marcam truncamento; so o
+            // 65o aparelho elegivel marca.
+            if (!UsbConnectors.AddCapped(devices,
+                    new UsbDeviceReading(name, bus), MaxUsbDevices))
+                devicesTruncated = true;
         });
 
         var platform = new List<string?>();
+        bool platformTruncated = false;
         Query("SELECT Name, ConfigManagerErrorCode FROM Win32_PnPEntity " +
               "WHERE Name LIKE '%UCSI%' " +
               "OR Name LIKE '%Connector Manager%' " +
@@ -236,17 +246,18 @@ internal static class NotebookCollector
               "OR Name LIKE '%Type-C%Controller%' " +
               "OR Name LIKE '%USB-C%Controller%'", mo =>
         {
-            if (platform.Count >= 64) return;
             // 45 = dispositivo não presente: um Thunderbolt/UCSI
             // fantasma (dock que já foi plugado um dia) não é
             // evidência de porta USB-C nesta máquina agora.
             if (SystemInfoCollector.SafeInt(mo["ConfigManagerErrorCode"]) == 45)
                 return;
-            platform.Add(Text(mo, "Name"));
+            if (!UsbConnectors.AddCapped(platform, Text(mo, "Name"), MaxUsbDevices))
+                platformTruncated = true;
         });
 
         return UsbConnectors.Build(new UsbRawReading(
-            controllerNames, hubs, devices, platform));
+            controllerNames, hubs, devices, platform,
+            devicesTruncated, platformTruncated));
     }
 
     /// <summary>

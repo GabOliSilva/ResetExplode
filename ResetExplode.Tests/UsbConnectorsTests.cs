@@ -206,3 +206,64 @@ public class UsbConnectorsTests
         Assert.Equal(("Generic USB Hub", 2), names[0]);
     }
 }
+
+public sealed class UsbTruncationTests
+{
+    private static UsbRawReading Raw(int devices, bool devTrunc = false,
+        bool platTrunc = false, string?[]? platform = null) => new(
+        new string?[] { "Intel(R) USB 3.0 eXtensible Host Controller" },
+        Array.Empty<UsbHubReading>(),
+        Enumerable.Range(1, devices)
+            .Select(i => new UsbDeviceReading($"Mouse {i}", null)).ToList(),
+        platform ?? Array.Empty<string?>(),
+        devTrunc, platTrunc);
+
+    [Fact]
+    public void Build_TruncadoMostraMaisEMencionaLimite()
+    {
+        var section = UsbConnectors.Build(Raw(64, devTrunc: true));
+        string text = string.Join("\n", section.Lines);
+        Assert.Contains("64+ dispositivos USB conectados agora", text);
+        Assert.Contains("pode haver mais", text);
+        Assert.True(section.DevicesTruncated);
+    }
+
+    [Fact]
+    public void Build_Exatamente64SemFlagNaoMostraMais()
+    {
+        var section = UsbConnectors.Build(Raw(64));
+        string text = string.Join("\n", section.Lines);
+        Assert.Contains("64 dispositivos USB conectados agora", text);
+        Assert.DoesNotContain("64+", text);
+        Assert.False(section.DevicesTruncated);
+    }
+
+    [Fact]
+    public void Build_PlataformaTruncadaAmoleceAusenciaDeUsbC()
+    {
+        var section = UsbConnectors.Build(Raw(1, platTrunc: true));
+        string text = string.Join("\n", section.Lines);
+        Assert.Contains("entre os primeiros 64 registros examinados", text);
+        Assert.True(section.PlatformTruncated);
+    }
+
+    [Fact]
+    public void Build_PlataformaTruncadaComUcsiSegueNormal()
+    {
+        var section = UsbConnectors.Build(Raw(1, platTrunc: true,
+            platform: new string?[] { "UCM-UCSI ACPI Device" }));
+        string text = string.Join("\n", section.Lines);
+        Assert.Contains("o firmware expõe o gerenciador", text);
+        Assert.DoesNotContain("primeiros 64 registros", text);
+    }
+
+    [Fact]
+    public void AddCapped_SoAlemDoTetoRecusa()
+    {
+        var list = new List<int>();
+        for (int i = 0; i < 64; i++)
+            Assert.True(UsbConnectors.AddCapped(list, i, 64));
+        Assert.False(UsbConnectors.AddCapped(list, 64, 64));
+        Assert.Equal(64, list.Count);
+    }
+}
