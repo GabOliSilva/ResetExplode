@@ -121,6 +121,7 @@ public static class SystemInfoCollector
     {
         string t = (v ?? "").Trim();
         if (t.Length == 0 || t == "—" || !Useful(t)) return "—";
+        if (NotebookProfile.Clean(t) is null) return "—";
         if (t.All(ch => ch == t[0])) return "—";
         return t;
     }
@@ -221,6 +222,12 @@ public static class SystemInfoCollector
         return "—";
     }
 
+    /// <summary>Texto de identidade da máquina (modelo, nome/versão do
+    /// produto, família, SKU): placeholder de BIOS ("Unknown",
+    /// "Not Applicable", versão pura) não é identidade — mesma régua
+    /// do Meu notebook (NotebookProfile.Clean).</summary>
+    internal static string? MachineText(string? v) => NotebookProfile.Clean(v);
+
     internal static bool Useful(string? v)
         => !string.IsNullOrWhiteSpace(v) && v != "—" &&
            !v.Contains("To be filled", StringComparison.OrdinalIgnoreCase) && !v.Contains("Default string", StringComparison.OrdinalIgnoreCase) &&
@@ -239,11 +246,13 @@ public static class SystemInfoCollector
         { prodName = S(c, "Name"); prodVersion = S(c, "Version"); }
         if (NotebookProfile.DisplayMaker(maker) is { } machineMaker)
             machine.Add("Fabricante", machineMaker);
-        if (Useful(model)) machine.Add("Modelo", model);
-        if (Useful(prodName) && prodName != model) machine.Add("Nome do produto", prodName);
-        if (Useful(prodVersion)) machine.Add("Versão do produto", prodVersion);
-        if (Useful(family)) machine.Add("Família", family);
-        if (Useful(sku)) machine.Add("SKU", sku);
+        string? modelClean = MachineText(model);
+        if (modelClean != null) machine.Add("Modelo", modelClean);
+        if (MachineText(prodName) is { } prodNameClean && prodNameClean != modelClean)
+            machine.Add("Nome do produto", prodNameClean);
+        if (MachineText(prodVersion) is { } prodVersionClean) machine.Add("Versão do produto", prodVersionClean);
+        if (MachineText(family) is { } familyClean) machine.Add("Família", familyClean);
+        if (MachineText(sku) is { } skuClean) machine.Add("SKU", skuClean);
         if (machine.Children.Count == 0) machine.Add("Modelo", "O fabricante não informa o modelo na BIOS");
 
         var board = n.Add("Placa-mãe");
@@ -259,8 +268,8 @@ public static class SystemInfoCollector
                 board.Add("Modelo", boardModel);
             if (NotebookProfile.Clean(S(b, "Version")) is { } boardVersion)
                 board.Add("Versão", boardVersion);
-            string boardSerial = S(b, "SerialNumber");
-            if (Useful(boardSerial)) board.Add("Nº de série", boardSerial);
+            string boardSerial = ModuleIdText(S(b, "SerialNumber"));
+            if (boardSerial != "—") board.Add("Nº de série", boardSerial);
             if (board.Children.Count == 0)
                 board.Add("Modelo", "O fabricante não informa a placa-mãe na BIOS");
         }
