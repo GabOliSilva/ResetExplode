@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -450,9 +450,13 @@ public partial class MainWindow
             OcCheck.ErrorsSince(DateTime.Now.AddDays(-7.0)));
     }
 
-    private void UpdateOcHistory() =>
-        OcHistory.ItemsSource = OcPresentation.HistoryItems(
+    private void UpdateOcHistory()
+    {
+        var items = OcPresentation.HistoryItems(
             _settings.BenchRecords, System.Globalization.CultureInfo.CurrentCulture);
+        OcHistory.ItemsSource = items;
+        OcHistoryEmpty.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
 
     /// <summary>Espera (sem bloquear a janela) as cargas da
     /// verificação encerrarem, sondando a cada 200 ms até 30 s.</summary>
