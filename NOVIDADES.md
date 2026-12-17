@@ -1,7 +1,27 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.85** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.86** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Identificação honesta em disco, CPU, GPU e USB**
+- Cartão de saúde do disco: sem a resposta da API de
+  armazenamento, o barramento não é mais o código cru do
+  Windows ("IDE"/"SCSI") — vale o que dá para provar (USB,
+  NVMe) e o resto fica sem rótulo em vez de errado.
+- Página Sistema: versão da BIOS com texto de preenchimento
+  ("Default string") não aparece mais como versão; núcleos e
+  threads sem leitura mostram "—", não "0".
+- Placa de vídeo: o DirectX exibido segue o nível real da
+  placa (nada de "DirectX 12" em placa de nível 11.1) e a
+  revisão do chip vem rotulada como código técnico.
+- Meu notebook/Meu PC: nome da controladora USB limpo e em
+  português ("Intel USB 3.20 controladora USB"), sem o nome
+  cru do driver em inglês.
+- Drivers do Windows Update: tamanho pelo formatador único
+  do programa (300 KB não vira mais "0 MB").
+- Histórico: o cartão da sessão de sensores mostra o estado
+  real ao abrir a página (gravando, parada ou nenhuma), sem
+  afirmar "nenhuma sessão" antes de conferir.
 
 **Monitor com nome de verdade**
 - A página Sistema ganha a seção Monitor: nome do monitor
