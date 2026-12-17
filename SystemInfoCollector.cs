@@ -72,8 +72,10 @@ public static class SystemInfoCollector
 
     /// <summary>Fabricante da RAM: o WMI as vezes devolve o codigo
     /// hexadecimal JEDEC do fabricante ("80CE") em vez do nome.
-    /// Codigo conhecido vira nome; desconhecido passa como veio,
-    /// nunca inventa fabricante.</summary>
+    /// Codigo conhecido vira nome; codigo hexadecimal fora da tabela
+    /// nao e nome e nao vai para a tela como se fosse ("Fabricante:
+    /// 80DA") — vira "Não identificado", sem chutar fabricante. Nome
+    /// em texto passa como veio.</summary>
     internal static string RamMakerName(string? maker)
     {
         string t = (maker ?? "").Trim();
@@ -85,7 +87,7 @@ public static class SystemInfoCollector
             "80AD" => "SK hynix",
             "802C" => "Micron",
             "0198" => "Kingston",
-            _ => t,
+            _ => hex.Length == 4 && hex.All(Uri.IsHexDigit) ? "Não identificado" : t,
         };
     }
 

@@ -117,7 +117,8 @@ public sealed class SystemInfoCollectorTests
     [InlineData("802C", "Micron")]
     [InlineData("0198", "Kingston")]
     [InlineData("Kingston", "Kingston")] // nome pronto nao muda
-    [InlineData("04CD", "04CD")] // codigo fora da tabela: como veio, sem chutar
+    [InlineData("04CD", "Não identificado")] // hex fora da tabela nao e nome
+    [InlineData("0x80DA", "Não identificado")]
     [InlineData(null, "—")]
     [InlineData("", "—")]
     public void RamMakerName_CodigoJedecViraNome(string? maker, string expected) =>
