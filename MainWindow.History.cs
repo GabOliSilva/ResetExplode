@@ -399,6 +399,7 @@ public partial class MainWindow
 
     private void StartSession(bool automatic)
     {
+        bool hadFocus = BtnSessionStart.IsKeyboardFocusWithin;
         DateTimeOffset now = DateTimeOffset.Now;
         _session.Start(now);
         _journalSequence = 0;
@@ -416,6 +417,7 @@ public partial class MainWindow
                 File.Delete(RecoveredJournalPath);
         });
         UpdateSessionButtons();
+        if (!automatic && hadFocus) BtnSessionMark.Focus();
         SessionStatus.Text = automatic
             ? "Sentinela gravando sessão de sensores (caixa-preta automática)… use MARCADOR quando algo acontecer."
             : "Gravando sessão de sensores… use MARCADOR quando algo acontecer.";
@@ -466,6 +468,8 @@ public partial class MainWindow
 
     private void StopSession(bool rearmSentinel)
     {
+        bool hadFocus = BtnSessionStop.IsKeyboardFocusWithin
+            || BtnSessionMark.IsKeyboardFocusWithin;
         SessionSummary summary = _session.Stop(DateTimeOffset.Now);
         DateTimeOffset stoppedAt = DateTimeOffset.Now;
         EnqueueJournal(() =>
@@ -477,6 +481,8 @@ public partial class MainWindow
             }
         });
         UpdateSessionButtons();
+        if (!rearmSentinel && hadFocus && _session.Samples.Count > 0)
+            BtnSessionExport.Focus();
         EpisodeAnalysis episode = SessionEpisodeAnalysis.Analyze(_session.Samples);
         string correlation = MarkerCorrelationText();
         SessionStatus.Text = SensorSessionRecorder.Describe(summary) + " " +
