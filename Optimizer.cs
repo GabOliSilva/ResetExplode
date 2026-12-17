@@ -131,7 +131,7 @@ public static class Optimizer
 
     /// <summary>Soma das leituras que funcionaram; null quando
     /// nenhuma funcionou. Soma satura no teto em vez de dar a volta.</summary>
-    internal static long? SumReadings(IEnumerable<long?> readings)
+    internal static long? SumReadings(IEnumerable<long?>? readings)
     {
         long sum = 0;
         bool any = false;
