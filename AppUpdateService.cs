@@ -118,7 +118,7 @@ internal static class AppUpdateService
     /// </summary>
     internal static async Task<StagedUpdate> DownloadAndStageAsync(
         AppUpdate.Release release, Action<string> progress,
-        CancellationToken ct = default)
+        CancellationToken ct = default, Action<double>? fraction = null)
     {
         bool is64 = Is64BitProcess;
         string exeName = AppUpdate.ExeAssetName(is64);
@@ -153,9 +153,17 @@ internal static class AppUpdateService
                      $"({ByteSize.Binary(exeAsset.Size)})…");
             string downloadedHash = await DownloadToFileAsync(
                 exeAsset, release.Tag, tempExe, MaxExeBytes,
-                done => progress(
-                    $"Baixando o RESET EXPLODE v{release.VersionText}: " +
-                    $"{ByteSize.Binary(done)} de {ByteSize.Binary(exeAsset.Size)}…"),
+                done =>
+                {
+                    progress(
+                        $"Baixando o RESET EXPLODE v{release.VersionText}: " +
+                        $"{ByteSize.Binary(done)} de {ByteSize.Binary(exeAsset.Size)}…");
+                    // Fração só com tamanho declarado válido; sem ele,
+                    // nenhum marco inventado.
+                    if (exeAsset.Size > 0)
+                        fraction?.Invoke(Math.Clamp(
+                            (double)done / exeAsset.Size, 0, 1));
+                },
                 ct);
             if (!downloadedHash.Equals(expectedHash, StringComparison.Ordinal))
                 throw new InvalidOperationException(
