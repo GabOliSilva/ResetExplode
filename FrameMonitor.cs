@@ -20,6 +20,7 @@ public sealed class FrameMonitor : IDisposable
     private const double HistoryMs = 10_000; // janela para o 1% low
     private const int MaxTrackedPids = 512;  // teto de processos rastreados
 
+    private volatile bool _disposed;
     private TraceEventSession? _session;
     private Thread? _thread;
     private readonly object _lock = new();
@@ -31,7 +32,10 @@ public sealed class FrameMonitor : IDisposable
 
     public void Start()
     {
-        if (Running) return;
+        // Depois do Dispose (fechamento da janela), Start tardio de uma
+        // coleta de abertura recriava sessão ETW e thread num programa
+        // já fechado. Descartado é definitivo, como no SensorMonitor.
+        if (_disposed || Running) return;
         // Sessão morta de uma tentativa anterior não é sobrescrita sem descarte.
         DisposeSession();
         try
@@ -155,6 +159,7 @@ public sealed class FrameMonitor : IDisposable
 
     public void Dispose()
     {
+        _disposed = true;
         DisposeSession();
         // Aguarda a thread sair (com teto) e limpa o histórico coletado.
         _thread?.Join(TimeSpan.FromSeconds(2));

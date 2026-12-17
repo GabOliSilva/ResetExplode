@@ -297,6 +297,7 @@ public partial class MainWindow : Window
             try
             {
                 var info = await Task.Run(SystemInfoCollector.Collect);
+                if (_closed) return; // fechou durante a coleta: sem escrever na janela morta
                 InfoCategories.ItemsSource = info;
                 InfoCategories.SelectedIndex = 0;
                 SystemSub.Text = $"{Environment.MachineName} · {info.Count} categorias";
@@ -307,7 +308,8 @@ public partial class MainWindow : Window
         async Task LoadSensors()
         {
             try { await _monitor.OpenAsync(); }
-            catch (Exception ex) { AppLog.Warn("sensores", "Falha ao abrir os sensores.", ex); StatusText.Text = $"Sensores indisponíveis: {UserErrorText.From(ex)}"; return; }
+            catch (Exception ex) { AppLog.Warn("sensores", "Falha ao abrir os sensores.", ex); if (!_closed) StatusText.Text = $"Sensores indisponíveis: {UserErrorText.From(ex)}"; return; }
+            if (_closed) return;
             _monitor.Refresh();
             UpdateCpuSensorWarning();
             AddChip("Todos", null, isChecked: true);
@@ -320,6 +322,10 @@ public partial class MainWindow : Window
         {
             try { _gpus = await Task.Run(GpuInfoCollector.Collect); }
             catch (Exception ex) { _gpus = new(); AppLog.Warn("gpu", "Falha ao coletar informações da GPU.", ex); }
+            // Fechou durante a detecção: não inicializa overlay/gargalo/OC
+            // (o InitBottleneckAndOverlay ligaria a coleta de frames
+            // depois do passo de fechamento que a parou).
+            if (_closed) return;
             for (int i = 0; i < _gpus.Count && _gpus.Count > 1; i++)
             {
                 var g = _gpus[i];
