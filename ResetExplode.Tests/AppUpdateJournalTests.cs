@@ -627,6 +627,23 @@ public sealed class AppUpdateJournalTests
             arquitetura, elevado, temExe, rede, link, pendente).ToString());
     }
 
+    // ---------- C-39 fatia 12: decisão de entrada do ajudante ----------
+
+    [Theory]
+    // Elevado recusa sempre, mesmo com journal acionável.
+    [InlineData(true, true, "RefuseElevated")]
+    [InlineData(true, false, "RefuseElevated")]
+    // Sem elevação e sem journal acionável, nada a fazer.
+    [InlineData(false, false, "NothingToDo")]
+    // Só journal acionável sem elevação segue para a troca.
+    [InlineData(false, true, "Proceed")]
+    public void EntradaDoAjudante_ElevacaoVenceEJournalAcionavelSegue(
+        bool elevado, bool acionavel, string esperado)
+    {
+        Assert.Equal(esperado, AppUpdateSwap.DecideHelperEntry(
+            elevado, acionavel).ToString());
+    }
+
     [Fact]
     public void NomeDoTemporario_ConfereComOQueOJournalExige()
     {
