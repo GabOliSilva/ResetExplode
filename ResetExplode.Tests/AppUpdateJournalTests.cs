@@ -270,6 +270,39 @@ public sealed class AppUpdateJournalTests
             journal, current, justUpdated, NowUtc).ToString());
     }
 
+    // ---------- C-39 fatia 2: espaço livre do Preflight ----------
+
+    [Theory]
+    [InlineData(0L, 67108864L)] // sem tamanho: só a margem de 64 MB
+    [InlineData(-1L, 67108864L)] // negativo idem (nunca vira exigência menor)
+    [InlineData(100L, 67109164L)] // 3 cópias + margem
+    [InlineData(1048576L, 70254592L)] // 1 MB -> 3 MB + margem
+    public void EspacoExigido_TresCopiasMaisMargem(long exeBytes, long expected) =>
+        Assert.Equal(expected, AppUpdateSwap.RequiredFreeBytes(exeBytes));
+
+    [Fact]
+    public void EspacoExigido_TamanhoGiganteSaturaSemEstourar()
+    {
+        // Sem saturação, long.MaxValue * 3 transbordava para negativo e
+        // a conferência de espaço liberava a atualização (falha aberta).
+        Assert.Equal(long.MaxValue, AppUpdateSwap.RequiredFreeBytes(long.MaxValue));
+        long fronteira = (long.MaxValue - AppUpdateSwap.FreeSpaceMarginBytes) / 3;
+        Assert.Equal(fronteira * 3 + AppUpdateSwap.FreeSpaceMarginBytes,
+            AppUpdateSwap.RequiredFreeBytes(fronteira));
+        Assert.Equal(long.MaxValue,
+            AppUpdateSwap.RequiredFreeBytes(fronteira + 1));
+    }
+
+    [Theory]
+    [InlineData(67109164L, 100L, true)] // exatamente o exigido: suficiente
+    [InlineData(67109163L, 100L, false)] // 1 byte a menos: insuficiente
+    [InlineData(0L, 100L, false)]
+    [InlineData(-1L, 100L, false)] // leitura negativa nunca é suficiente
+    [InlineData(67108864L, 0L, true)] // sem tamanho, a margem basta
+    public void EspacoLivre_FronteiraExata(
+        long available, long exeBytes, bool expected) =>
+        Assert.Equal(expected, AppUpdateSwap.HasFreeSpace(available, exeBytes));
+
     [Fact]
     public void Reconciliacao_PreparadoSoLimpaDepoisDeUmaHora()
     {
