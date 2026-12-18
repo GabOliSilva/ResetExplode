@@ -28,7 +28,7 @@ internal static class LowMode
     /// <summary>Páginas visíveis no Low, na ordem do menu.</summary>
     internal static readonly string[] Pages =
     {
-        "PageDash", "PageSystem", "PageSensors", "PageGpu", "PageDisks",
+        "PageDash", "PageReport", "PageSystem", "PageSensors", "PageGpu", "PageDisks",
         "PageEnergy", "PageNotebook", "PageNet", "PageHistory", "PageGames",
     };
 
@@ -36,6 +36,7 @@ internal static class LowMode
     internal static string? SimpleName(string? page) => page switch
     {
         "PageDash" => "Minha máquina",
+        "PageReport" => "Relatório",
         "PageSystem" => "Meu computador",
         "PageSensors" => "Temperatura",
         "PageGpu" => "Placa de vídeo",
@@ -138,3 +139,4 @@ internal static class LowMode
         return null;
     }
 }
+
