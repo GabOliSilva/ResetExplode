@@ -40,6 +40,7 @@ public sealed class BenchResultPresentationTests
         Assert.Equal(5, rows.Count);
         Assert.Equal("6,804 pts", rows[0].Value);
         Assert.Equal("1920x1080", rows[3].Value);
+        Assert.Equal("Quadros", rows[4].Key);
         Assert.Equal("6,804 pts · 680 FPS · 1080p", BenchResultPresentation.GpuSummary(r, Inv));
         Assert.Equal("—", BenchResultPresentation.FpsNow(0, Inv));
         Assert.Contains("1920x1080", BenchResultPresentation.GpuRunning(1920, 1080, 0.5, Inv));
@@ -51,11 +52,12 @@ public sealed class BenchResultPresentationTests
     public void Sim_LinhasResumoEConclusao()
     {
         var r = new GameSimResult(290.4, 200.2, 2.5, 1.25, 5800, 20);
-        Assert.Equal("Concluído · 5,800 frames em 20 s",
+        Assert.Equal("Concluído · 5,800 quadros em 20 s",
             BenchResultPresentation.SimCompleted(r, Inv));
         var rows = BenchResultPresentation.SimRows(r, 30000, Inv);
         Assert.Equal("290", rows[0].Value);
-        Assert.Equal("2.50 ms/frame", rows[2].Value);
+        Assert.Equal("Tarefa principal", rows[2].Key);
+        Assert.Equal("2.50 ms/quadro", rows[2].Value);
         Assert.Equal("30,000", rows[4].Value);
         Assert.Equal("290 FPS · 1% low 200", BenchResultPresentation.SimSummary(r, Inv));
     }
