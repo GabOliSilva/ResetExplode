@@ -50,7 +50,7 @@ public sealed class GameRowTests : IDisposable
         row.Set(119.6, 88.4, "HowManyFPS", "Limitado pela GPU");
         Assert.Equal(119.6, row.Fps);
         Assert.Equal("120", row.FpsText);
-        Assert.Equal("1% low 88", row.LowText);
+        Assert.Equal("mínimos 88", row.LowText);
         Assert.Equal("HowManyFPS", row.Source);
         Assert.Equal("Limitado pela GPU", row.Detail);
         Assert.Equal(119.6 / 240.0, row.Bar, precision: 10);
@@ -133,3 +133,4 @@ public sealed class InfoNodeTests
         Assert.Equal("", child.Display);
     }
 }
+
