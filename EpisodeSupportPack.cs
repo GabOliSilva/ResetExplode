@@ -104,6 +104,10 @@ internal static class EpisodeSupportPack
         else
             foreach (string line in EpisodeTimeline.DescribeRelative(timeline, now))
                 sb.AppendLine(line);
-        return sb.ToString();
+        // Rede de privacidade na saída (C-33): achados, textos de
+        // contexto/auditoria e linha do tempo são texto livre de
+        // vários produtores; a régua linha a linha garante que
+        // nenhum deles vaze série, MAC ou caminho no pacote.
+        return ReportBuilder.RedactSensitiveLines(sb.ToString());
     }
 }

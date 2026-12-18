@@ -758,7 +758,10 @@ internal static class NotebookProfile
                           "diferentes. Confira CPU, RAM e armazenamento do anúncio " +
                           "antes de comprar.");
         }
-        return sb.ToString().TrimEnd();
+        // Rede de privacidade na saída (C-33): nome de exibição e
+        // textos livres da configuração passam pela régua linha a
+        // linha antes de ir para a área de transferência.
+        return ReportBuilder.RedactSensitiveLines(sb.ToString().TrimEnd());
     }
 }
 
