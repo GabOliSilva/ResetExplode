@@ -24,7 +24,7 @@ public sealed class DashSummaryPresentationTests
         };
         var scores = DashSummaryPresentation.BuildScores(runs, records, Inv);
         Assert.Equal("21,000", scores.Score);
-        Assert.Equal("pts · render multi-core · 13/12 14:05", scores.Subtitle);
+        Assert.Equal("pts · render com vários núcleos · 13/12 14:05", scores.Subtitle);
         Assert.Equal("▲ 1,000", scores.Delta);
         Assert.Equal("2,100 pts", scores.Rows[0].Value);
         Assert.Equal("500 pts", scores.Rows[1].Value);
