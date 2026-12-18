@@ -270,11 +270,14 @@ public partial class MainWindow : Window
                 bool cpuStopped = _stress.Stop();
                 bool gpuStopped = _burn.Stop();
                 if (!cpuStopped || !gpuStopped)
+                {
+                    string cpuText = cpuStopped ? "parada" : "sem confirmação";
+                    string gpuText = gpuStopped ? "parada" : "sem confirmação";
                     AppLog.Warn("fechamento",
-                        $"Parada do stress não confirmada no fechamento " +
-                        $"(CPU: {(cpuStopped ? "parada" : "sem confirmação")}; " +
-                        $"GPU: {(gpuStopped ? "parada" : "sem confirmação")}). " +
+                        "Parada do stress não confirmada no fechamento " +
+                        "(CPU " + cpuText + ", GPU " + gpuText + "). " +
                         "As threads são de fundo e terminam com o processo.");
+                }
             });
             Step("cancelar tarefas", () =>
             {
