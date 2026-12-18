@@ -16,11 +16,12 @@ public sealed class StartupEntry
     public string Detail { get; init; } = "";          // descrição · fabricante
     public bool FileMissing { get; init; }
     internal bool Unreadable { get; init; }          // valor Run não textual: não remover (backup não reproduz)
+    internal bool ApprovalUnreadable { get; init; }  // estado de ativação não lido: nunca exibido como ATIVADO (C-13)
 
     internal string Kind { get; init; } = "";          // Run | Run32 | Folder
     internal string? FilePath { get; init; }           // só para Folder
 
-    public string State => Unreadable ? "ILEGÍVEL" : FileMissing ? "ARQUIVO NÃO EXISTE" : Enabled ? "ATIVADO" : "DESATIVADO";
+    public string State => Unreadable ? "ILEGÍVEL" : ApprovalUnreadable ? "NÃO LIDO" : FileMissing ? "ARQUIVO NÃO EXISTE" : Enabled ? "ATIVADO" : "DESATIVADO";
 }
 
 /// <summary>Item removido, guardado para "Restaurar removidos".</summary>
@@ -81,14 +82,25 @@ public static class StartupManager
         return list;
     }
 
-    public static List<StartupEntry> List()
+    public static List<StartupEntry> List() => List(out _);
+
+    /// <summary>Lista com as fontes que falharam ao ler (C-13): lista
+    /// parcial não pode parecer completa no resumo da aba.</summary>
+    public static List<StartupEntry> List(out IReadOnlyList<string> failedSources)
     {
         var list = new List<StartupEntry>();
-        ReadRun(list, RegistryHive.CurrentUser, RegistryView.Default, "Run", false, "Registro · usuário");
-        ReadRun(list, RegistryHive.LocalMachine, RegistryView.Registry64, "Run", true, "Registro · todos os usuários");
-        ReadRun(list, RegistryHive.LocalMachine, RegistryView.Registry32, "Run32", true, "Registro · todos os usuários (32 bits)");
-        ReadFolder(list, Environment.GetFolderPath(Environment.SpecialFolder.Startup), false, "Pasta Inicializar · usuário");
-        ReadFolder(list, Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup), true, "Pasta Inicializar · todos os usuários");
+        var failed = new List<string>();
+        if (!ReadRun(list, RegistryHive.CurrentUser, RegistryView.Default, "Run", false, "Registro · usuário"))
+            failed.Add("Registro · usuário");
+        if (!ReadRun(list, RegistryHive.LocalMachine, RegistryView.Registry64, "Run", true, "Registro · todos os usuários"))
+            failed.Add("Registro · todos os usuários");
+        if (!ReadRun(list, RegistryHive.LocalMachine, RegistryView.Registry32, "Run32", true, "Registro · todos os usuários (32 bits)"))
+            failed.Add("Registro · todos os usuários (32 bits)");
+        if (!ReadFolder(list, Environment.GetFolderPath(Environment.SpecialFolder.Startup), false, "Pasta Inicializar · usuário"))
+            failed.Add("Pasta Inicializar · usuário");
+        if (!ReadFolder(list, Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup), true, "Pasta Inicializar · todos os usuários"))
+            failed.Add("Pasta Inicializar · todos os usuários");
+        failedSources = failed;
         return list.OrderBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
@@ -98,22 +110,23 @@ public static class StartupManager
     /// e o backup gravava esse lixo. Não textual = ilegível (nulo).</summary>
     internal static string? CommandText(object? value) => value as string;
 
-    private static void ReadRun(List<StartupEntry> list, RegistryHive hive, RegistryView view, string kind, bool machine, string source)
+    private static bool ReadRun(List<StartupEntry> list, RegistryHive hive, RegistryView view, string kind, bool machine, string source)
     {
         try
         {
             using var baseKey = RegistryKey.OpenBaseKey(hive, view);
             using var key = baseKey.OpenSubKey(RunPath);
-            if (key == null) return;
+            if (key == null) return true;
             foreach (var name in RegistryValuesCapped(key, source))
             {
                 if (string.IsNullOrEmpty(name)) continue;
                 string? cmd = CommandText(key.GetValue(name));
                 string? exe = ExeFromCommand(cmd);
+                var approval = Approval(machine, kind, name);
                 list.Add(new StartupEntry
                 {
                     Name = name, Command = cmd ?? "", Source = source, Machine = machine, Kind = kind,
-                    Enabled = IsApproved(machine, kind, name),
+                    Enabled = approval.Enabled, ApprovalUnreadable = approval.Unreadable,
                     Detail = cmd == null
                         ? "valor ilegível no registro (tipo não textual) — não removido pelo app"
                         : Describe(exe),
@@ -122,30 +135,34 @@ public static class StartupManager
                 });
             }
         }
-        catch (Exception ex) { AppLog.Warn("inicializacao", "Falha ao ler uma fonte de programas da inicialização (registro).", ex); }
+        catch (Exception ex) { AppLog.Warn("inicializacao", "Falha ao ler uma fonte de programas da inicialização (registro).", ex); return false; }
+        return true;
     }
 
-    private static void ReadFolder(List<StartupEntry> list, string folder, bool machine, string source)
+    private static bool ReadFolder(List<StartupEntry> list, string folder, bool machine, string source)
     {
         try
         {
-            if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder)) return;
+            if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder)) return true;
             foreach (var file in SourceCapped(Directory.EnumerateFiles(folder), source))
             {
                 string fn = Path.GetFileName(file);
                 if (fn.Equals("desktop.ini", StringComparison.OrdinalIgnoreCase)) continue;
                 string? target = file.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase) ? ShortcutTarget(file) : null;
                 string? exe = target != null ? ExeFromCommand(target) : file;
+                var approval = Approval(machine, "StartupFolder", fn);
                 list.Add(new StartupEntry
                 {
                     Name = Path.GetFileNameWithoutExtension(fn), Command = target ?? file, Source = source, Machine = machine,
                     Kind = "Folder", FilePath = file,
-                    Enabled = IsApproved(machine, "StartupFolder", fn),
+                    Enabled = approval.Enabled,
+                    ApprovalUnreadable = approval.Unreadable,
                     Detail = Describe(exe), FileMissing = target != null && exe != null && !File.Exists(exe),
                 });
             }
         }
-        catch (Exception ex) { AppLog.Warn("inicializacao", "Falha ao ler uma fonte de programas da inicialização (pasta).", ex); }
+        catch (Exception ex) { AppLog.Warn("inicializacao", "Falha ao ler uma fonte de programas da inicialização (pasta).", ex); return false; }
+        return true;
     }
 
     // ----- ativar / desativar (StartupApproved, como o Gerenciador de Tarefas) -----
@@ -153,18 +170,21 @@ public static class StartupManager
     private static string ApprovedKind(StartupEntry e) => e.Kind == "Folder" ? "StartupFolder" : e.Kind;
     private static string ApprovedName(StartupEntry e) => e.Kind == "Folder" ? Path.GetFileName(e.FilePath!) : e.Name;
 
-    private static bool IsApproved(bool machine, string kind, string name)
+    /// <summary>Estado de ativação lido do StartupApproved. Falha de
+    /// leitura NÃO vira "ativado" (C-13): devolve não lido, e a tela
+    /// mostra NÃO LIDO em vez de ATIVADO.</summary>
+    private static (bool Enabled, bool Unreadable) Approval(bool machine, string kind, string name)
     {
         try
         {
             using var key = (machine ? Registry.LocalMachine : Registry.CurrentUser).OpenSubKey(ApprovedPath + kind);
-            return ApprovedState(key?.GetValue(name) as byte[]);
+            return (ApprovedState(key?.GetValue(name) as byte[]), false);
         }
         catch (Exception ex)
         {
             AppLog.WarnOnce("inicializacao",
-                "Falha ao ler o estado de ativação de um programa da inicialização; assumido ativado.", ex);
-            return true;
+                "Falha ao ler o estado de ativação de um programa da inicialização; estado exibido como não lido.", ex);
+            return (false, true);
         }
     }
 
