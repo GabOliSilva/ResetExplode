@@ -211,13 +211,18 @@ public sealed class AppSettingsTests
     [Fact]
     public void Sanitize_BenchFuturoForaEOrdemRecentePrimeiro()
     {
+        // Âncora fixa em 2020: o item de +30 dias está no passado para
+        // o relógio real, então ele só sai se o corte usar ESTA âncora
+        // injetada — se a produção voltar a ler DateTime.Now, o teste
+        // fica vermelho. Determinístico em qualquer data e fuso.
+        var agora = new DateTime(2020, 6, 1, 12, 0, 0);
         var settings = new AppSettings();
-        settings.BenchRuns.Add(new BenchRun(DateTime.Now.AddDays(-2), 100, 50, false, "cpu"));
-        settings.BenchRuns.Add(new BenchRun(DateTime.Now.AddDays(30), 999, 999, false, "cpu"));
-        settings.BenchRuns.Add(new BenchRun(DateTime.Now.AddHours(-1), 110, 55, false, "cpu"));
+        settings.BenchRuns.Add(new BenchRun(agora.AddDays(-2), 100, 50, false, "cpu"));
+        settings.BenchRuns.Add(new BenchRun(agora.AddDays(30), 999, 999, false, "cpu"));
+        settings.BenchRuns.Add(new BenchRun(agora.AddHours(-1), 110, 55, false, "cpu"));
         settings.BenchRecords.Add(new BenchRecord(new DateTime(1990, 1, 1), "gpu", 10, ""));
-        settings.BenchRecords.Add(new BenchRecord(DateTime.Now.AddDays(-1), "gpu", 20, ""));
-        settings.Sanitize();
+        settings.BenchRecords.Add(new BenchRecord(agora.AddDays(-1), "gpu", 20, ""));
+        settings.Sanitize(agora);
         Assert.Equal(2, settings.BenchRuns.Count);
         Assert.Equal(110, settings.BenchRuns[0].Multi);
         Assert.Single(settings.BenchRecords);
