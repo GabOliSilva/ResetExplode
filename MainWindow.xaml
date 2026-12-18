@@ -564,6 +564,83 @@
                             </StackPanel>
                         </Border>
 
+                        <!-- My home: a máquina do usuário em figura simples, com peças clicáveis -->
+                        <Border x:Name="MyHomeCard" Style="{StaticResource GlassCard}" Padding="22,16" Margin="0,0,0,16"
+                                AutomationProperties.Name="My home: Meu computador">
+                            <StackPanel>
+                                <TextBlock x:Name="MyHomeTitle" Text="Meu computador" FontSize="20" FontWeight="SemiBold"
+                                           AutomationProperties.HeadingLevel="Level2"/>
+                                <TextBlock x:Name="MyHomeStatus" Text="Lendo o tipo do computador…" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,12"/>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="20"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid Width="190" Height="120" VerticalAlignment="Top">
+                                        <Grid x:Name="MyHomeArtNotebook" Visibility="Collapsed">
+                                            <Rectangle Width="150" Height="92" HorizontalAlignment="Center" VerticalAlignment="Top"
+                                                       RadiusX="8" RadiusY="8" Fill="{DynamicResource Hover}" Stroke="{DynamicResource Muted}" StrokeThickness="2"/>
+                                            <Rectangle Width="170" Height="10" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,6"
+                                                       RadiusX="4" RadiusY="4" Fill="{DynamicResource Hover}" Stroke="{DynamicResource Muted}" StrokeThickness="2"/>
+                                        </Grid>
+                                        <Grid x:Name="MyHomeArtGabinete" Visibility="Collapsed">
+                                            <Rectangle Width="72" Height="112" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                       RadiusX="8" RadiusY="8" Fill="{DynamicResource Hover}" Stroke="{DynamicResource Muted}" StrokeThickness="2"/>
+                                            <Ellipse Width="12" Height="12" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,14,0,0"
+                                                     Fill="{DynamicResource Muted}"/>
+                                            <Rectangle Width="40" Height="4" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,44,0,0"
+                                                       Fill="{DynamicResource Muted}"/>
+                                            <Rectangle Width="40" Height="4" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,56,0,0"
+                                                       Fill="{DynamicResource Muted}"/>
+                                        </Grid>
+                                        <Grid x:Name="MyHomeArtGenerico">
+                                            <Rectangle Width="150" Height="92" HorizontalAlignment="Center" VerticalAlignment="Top"
+                                                       RadiusX="8" RadiusY="8" Fill="{DynamicResource Hover}" Stroke="{DynamicResource Muted}" StrokeThickness="2"/>
+                                            <Rectangle Width="10" Height="14" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,12"
+                                                       Fill="{DynamicResource Muted}"/>
+                                            <Rectangle Width="70" Height="6" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,6"
+                                                       RadiusX="3" RadiusY="3" Fill="{DynamicResource Muted}"/>
+                                        </Grid>
+                                    </Grid>
+                                    <UniformGrid Grid.Column="2" Columns="2" VerticalAlignment="Top">
+                                        <Button x:Name="BtnMyHomeCpu" Tag="PageSensors" Click="DashGo_Click" Padding="14,10" Margin="0,0,8,8"
+                                                HorizontalContentAlignment="Left"
+                                                AutomationProperties.Name="Processador: abrindo detalhes">
+                                            <StackPanel>
+                                                <TextBlock Text="Processador" FontWeight="SemiBold"/>
+                                                <TextBlock x:Name="MyHomeCpuValue" Text="Não identificado" Foreground="{DynamicResource Muted}" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                                            </StackPanel>
+                                        </Button>
+                                        <Button x:Name="BtnMyHomeGpu" Tag="PageGpu" Click="DashGo_Click" Padding="14,10" Margin="0,0,0,8"
+                                                HorizontalContentAlignment="Left"
+                                                AutomationProperties.Name="Placa de vídeo: abrindo detalhes">
+                                            <StackPanel>
+                                                <TextBlock Text="Placa de vídeo" FontWeight="SemiBold"/>
+                                                <TextBlock x:Name="MyHomeGpuValue" Text="Não identificada neste computador" Foreground="{DynamicResource Muted}" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                                            </StackPanel>
+                                        </Button>
+                                        <Button x:Name="BtnMyHomeRam" Tag="PageSystem" Click="DashGo_Click" Padding="14,10" Margin="0,0,8,0"
+                                                HorizontalContentAlignment="Left"
+                                                AutomationProperties.Name="Memória RAM: abrindo detalhes">
+                                            <StackPanel>
+                                                <TextBlock Text="Memória RAM" FontWeight="SemiBold"/>
+                                                <TextBlock x:Name="MyHomeRamValue" Text="Sem leitura" Foreground="{DynamicResource Muted}" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                                            </StackPanel>
+                                        </Button>
+                                        <Button x:Name="BtnMyHomeDisk" Tag="PageDisks" Click="DashGo_Click" Padding="14,10"
+                                                HorizontalContentAlignment="Left"
+                                                AutomationProperties.Name="Disco C:: abrindo detalhes">
+                                            <StackPanel>
+                                                <TextBlock Text="Disco C:" FontWeight="SemiBold"/>
+                                                <TextBlock x:Name="MyHomeDiskValue" Text="Unidade C: não encontrada" Foreground="{DynamicResource Muted}" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                                            </StackPanel>
+                                        </Button>
+                                    </UniformGrid>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
                         <!-- Linha 3: anéis de memória, eventos e saúde -->
                         <Grid>
                             <Grid.ColumnDefinitions>
