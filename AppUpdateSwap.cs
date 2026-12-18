@@ -279,7 +279,7 @@ internal static class AppUpdateSwap
             return 3;
         }
         Journal? journal = ReadJournal();
-        if (!HelperActsOn(journal))
+        if (journal == null || !HelperActsOn(journal))
             return 3;
         bool swapStarted = false;
         bool lockFailed = false;
