@@ -199,8 +199,8 @@ internal static class AppUpdateSwap
         string dir = Path.GetDirectoryName(exePath)!;
         string exeName = Path.GetFileName(exePath);
         string suffix = Guid.NewGuid().ToString("N")[..8];
-        string newTemp = Path.Combine(dir, "." + exeName + ".novo-" + suffix);
-        string backup = Path.Combine(dir, exeName + ".anterior");
+        string newTemp = Path.Combine(dir, NewExeTempName(exeName, suffix));
+        string backup = Path.Combine(dir, BackupExeName(exeName));
 
         // Ajudante/journal atrás de link gravariam no alvo.
         AppSettings.EnsureSubfolder("atualizacao", "ajudante");
@@ -315,7 +315,7 @@ internal static class AppUpdateSwap
 
             // Trava ao lado do executável: outra sessão/usuário atualizando
             // o mesmo arquivo ao mesmo tempo é recusada aqui.
-            string lockPath = journal.TargetExe + ".atualizando";
+            string lockPath = HelperLockPath(journal.TargetExe);
             FileStream lockFile;
             try
             {
@@ -408,7 +408,7 @@ internal static class AppUpdateSwap
         DateTime launchedAt = DateTime.UtcNow;
         Process? launched = Process.Start(new ProcessStartInfo(
             journal.TargetExe,
-            UpdatedArgumentPrefix + journal.ToVersion + ":" + journal.Nonce)
+            UpdatedLaunchArgument(journal.ToVersion, journal.Nonce))
         {
             UseShellExecute = false,
             WorkingDirectory = Path.GetDirectoryName(journal.TargetExe)!,
@@ -463,8 +463,8 @@ internal static class AppUpdateSwap
             {
                 if (File.Exists(journal.TargetExe))
                 {
-                    string failed = journal.TargetExe + ".falhou-" +
-                                    Guid.NewGuid().ToString("N")[..8];
+                    string failed = FailedExePath(journal.TargetExe,
+                        Guid.NewGuid().ToString("N")[..8]);
                     MoveWithRetry(journal.TargetExe, failed);
                 }
                 MoveWithRetry(journal.BackupExe, journal.TargetExe);
@@ -473,7 +473,7 @@ internal static class AppUpdateSwap
             journal.Phase = "revertido";
             WriteJournal(journal);
             Process.Start(new ProcessStartInfo(
-                journal.TargetExe, RevertedArgumentPrefix + journal.ToVersion)
+                journal.TargetExe, RevertedLaunchArgument(journal.ToVersion))
             {
                 UseShellExecute = false,
                 WorkingDirectory = Path.GetDirectoryName(journal.TargetExe)!,
@@ -547,6 +547,43 @@ internal static class AppUpdateSwap
     internal static string ConfirmationMarkerText(
         string nonce, int pid, string version) =>
         $"{nonce}\n{pid.ToString(System.Globalization.CultureInfo.InvariantCulture)}\n{version}\n";
+
+    /// <summary>Argumento com que o ajudante lança a versão nova:
+    /// prefixo, versão de destino, dois-pontos e nonce — o formato
+    /// que a abertura da versão nova reconhece e confere contra o
+    /// journal. Puro (C-39 fatia 9).</summary>
+    internal static string UpdatedLaunchArgument(string toVersion, string nonce) =>
+        UpdatedArgumentPrefix + toVersion + ":" + nonce;
+
+    /// <summary>Argumento com que a reversão relança a versão
+    /// anterior: prefixo e a versão que não entrou — a abertura
+    /// reconhece e avisa a falha. Puro (C-39 fatia 9).</summary>
+    internal static string RevertedLaunchArgument(string toVersion) =>
+        RevertedArgumentPrefix + toVersion;
+
+    /// <summary>Caminho da trava do ajudante: ao lado do executável
+    /// alvo, com o sufixo ".atualizando" — outra sessão atualizando o
+    /// mesmo arquivo é recusada por ela. Puro (C-39 fatia 9).</summary>
+    internal static string HelperLockPath(string targetExe) =>
+        targetExe + ".atualizando";
+
+    /// <summary>Nome do backup do executável atual: o nome dele com
+    /// ".anterior" — é o caminho que IsValidJournal exige ao lado do
+    /// alvo e o resgate manual documentado. Puro (C-39 fatia 9).</summary>
+    internal static string BackupExeName(string exeName) =>
+        exeName + ".anterior";
+
+    /// <summary>Nome do executável novo temporário ao lado do atual:
+    /// ponto, nome, ".novo-" e o sufixo — o formato que
+    /// IsValidJournal confere no journal. Puro (C-39 fatia 9).</summary>
+    internal static string NewExeTempName(string exeName, string suffix) =>
+        "." + exeName + ".novo-" + suffix;
+
+    /// <summary>Caminho onde a versão que falhou fica para
+    /// diagnóstico: o alvo com ".falhou-" e o sufixo — o padrão que a
+    /// limpeza da reconciliação procura depois. Puro (C-39 fatia 9).</summary>
+    internal static string FailedExePath(string targetExe, string suffix) =>
+        targetExe + ".falhou-" + suffix;
 
     /// <summary>O ajudante só age sobre journal em "preparado": é a
     /// única fase em que a troca ainda não começou e o executável
