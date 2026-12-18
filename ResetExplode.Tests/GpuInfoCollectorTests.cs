@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text;
 using Xunit;
 
@@ -31,9 +31,9 @@ public sealed class GpuInfoCollectorTests
     [InlineData(0x4UL, "Energia")]
     [InlineData(0x5UL, "Energia")]
     [InlineData(0x64UL, "Energia + Térmico")]
-    [InlineData(0x88UL, "HW slowdown + Power brake")]
+    [InlineData(0x88UL, "Redução de velocidade por hardware + Freio de energia")]
     [InlineData(0x2UL, "Ajuste de clock do aplicativo")]
-    [InlineData(0x10UL, "Sync Boost")]
+    [InlineData(0x10UL, "Boost sincronizado")]
     [InlineData(0x100UL, "Ajuste de clock de display")]
     [InlineData(0x101UL, "Ajuste de clock de display")]
     [InlineData(0x200UL, "Outro limitador")]
