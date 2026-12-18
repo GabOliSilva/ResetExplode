@@ -18,6 +18,10 @@ public sealed class OcGuideTests
         Assert.StartsWith("Tweaker → Advanced CPU Settings", guide.Steps[2].Where);
         Assert.EndsWith("→ Curve Optimizer", guide.Steps[3].Where);
         Assert.Contains("No Ryzen 7 7700X costuma ficar", guide.Steps[3].Text);
+        // Passo do PBO avisa do VRM fraco de placa de entrada (a placa do
+        // próprio Gabriel, A320M-K/BR, é esse caso).
+        Assert.Contains("VRM", guide.Steps[2].Text, StringComparison.Ordinal);
+        Assert.Contains("Eco Mode", guide.Steps[2].Text, StringComparison.Ordinal);
         Assert.Equal("5", guide.Steps[5].Number);
     }
 

@@ -59,7 +59,7 @@ internal static class OcGuideBuilder
         if (ryzen)
         {
             steps.Add(new GuideStep("2", "Precision Boost Overdrive (PBO)", pboWhere,
-                "Precision Boost Overdrive → Advanced. PBO Limits → Motherboard. Isso libera os limites de energia para o boost durar mais. Teste com o verificador."));
+                "Precision Boost Overdrive → Advanced. PBO Limits → Motherboard. Isso libera os limites de energia para o boost durar mais. Ressalva: em placa de entrada ou com VRM fraco (por exemplo as A320 mais simples), liberar tudo pode esquentar a placa em vez de ajudar — nesse caso prefira limites manuais conservadores ou o Eco Mode do passo 5. Teste com o verificador."));
             steps.Add(new GuideStep("3", "Curve Optimizer (undervolt da CPU)",
                 pboWhere + " → Curve Optimizer",
                 "All Cores → Negative → 10. Teste. Se passar, tente 15, 20, 25… até falhar; volte 5 a partir de onde falhou. No " + cpu + " costuma ficar entre -15 e -30. Instabilidade de Curve Optimizer aparece muito em uso leve: use o PC normalmente por um dia e veja \"Erros de hardware recentes\" aqui — erro WHEA = volte um passo."));
