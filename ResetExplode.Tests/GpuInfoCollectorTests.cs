@@ -159,6 +159,19 @@ public sealed class GpuInfoCollectorTests
     public void DirectXName_FeatureLevel(string? fl, string expected) =>
         Assert.Equal(expected, GpuInfoCollector.DirectXName(fl));
 
+    [Theory]
+    [InlineData("Intel(R) HD Graphics 2000", "DirectX 10.1 (referência)")]
+    [InlineData("Intel(R) HD Graphics 3000", "DirectX 10.1 (referência)")]
+    [InlineData("Intel(R) HD Graphics 4000", "DirectX 11 (referência)")]
+    [InlineData("Intel(R) HD Graphics 4600", "DirectX 11.1 (referência)")]
+    [InlineData("Intel(R) HD Graphics 530", null)]
+    [InlineData("AMD Radeon RX 570", null)]
+    [InlineData(null, null)]
+    [InlineData("", null)]
+    public void ReferenceDirectXName_IgpuLegadaConhecida(
+        string? name, string? expected) =>
+        Assert.Equal(expected, GpuInfoCollector.ReferenceDirectXName(name));
+
     [Fact]
     public void RegStringEConversoes_Tolerantes()
     {
@@ -213,3 +226,4 @@ public sealed class GpuInfoCollectorTests
     public void RevisionText_HexComRotuloTecnico(string? rev, string expected) =>
         Assert.Equal(expected, GpuInfoCollector.RevisionText(rev));
 }
+
