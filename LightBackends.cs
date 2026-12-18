@@ -592,7 +592,7 @@ public sealed class OpenRgbBackend : ILightBackend
     }
 
     public void EndSession() => InvalidatePending();
-    public string ErrorText(int e) => e == 0 ? "ok" : "falha de comunicação com o OpenRGB";
+    public string ErrorText(int e) => e == 0 ? "sem erro" : "falha de comunicação com o OpenRGB";
 
     public void Shutdown()
     {
@@ -826,7 +826,7 @@ public sealed class RazerChromaBackend : ILightBackend
         });
     }
 
-    public string ErrorText(int e) => e == 0 ? "ok" : "sessão do Razer Chroma indisponível";
+    public string ErrorText(int e) => e == 0 ? "sem erro" : "sessão do Razer Chroma indisponível";
     public void Shutdown() => EndSession();
 }
 
