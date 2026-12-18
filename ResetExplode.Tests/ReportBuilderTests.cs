@@ -71,6 +71,40 @@ public sealed class ReportBuilderTests
     }
 
     [Fact]
+    public void Sanitize_RedeSoTipoELinkSemNomeDoAdaptador()
+    {
+        // C-36: o nome do adaptador é renomeável e pode identificar
+        // a pessoa/casa; o relatório fica só com tipo e link.
+        var data = new ReportData
+        {
+            Network = new()
+            {
+                new ReportDisk("Diagnóstico de rede", "", "ok", "",
+                    new()
+                    {
+                        new("Adaptador",
+                            "Rede da Casa do Gabriel · Wi-Fi · link 866 Mbps"),
+                        new("Download", "100 Mbps"),
+                    }),
+            },
+        };
+        ReportData limpo = ReportBuilder.Sanitize(data);
+        Assert.Equal("Wi-Fi · link 866 Mbps",
+            limpo.Network[0].Metrics[0].Value);
+        Assert.Equal("100 Mbps", limpo.Network[0].Metrics[1].Value);
+        Assert.DoesNotContain("Gabriel",
+            limpo.Network[0].Metrics[0].Value);
+    }
+
+    [Theory]
+    [InlineData(null, "")]
+    [InlineData("", "")]
+    [InlineData("Wi-Fi · link 866 Mbps", "link 866 Mbps")]
+    [InlineData("Ethernet", "Ethernet")]
+    public void NetworkAdapterSummary_Casos(string? valor, string esperado) =>
+        Assert.Equal(esperado, ReportBuilder.NetworkAdapterSummary(valor));
+
+    [Fact]
     public void ToNode_FiltraFilhosSensiveisEMantemOsDemais()
     {
         var root = new InfoNode { Header = "Placa-mãe" };
@@ -327,4 +361,5 @@ public sealed class ReportBuilderTests
         Assert.False(ReportBuilder.HasSensitiveValue("temperatura da cpu"));
     }
 }
+
 

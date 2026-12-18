@@ -114,6 +114,30 @@ public static class ReportBuilder
             kids is { Count: > 0 } ? kids : null);
     }
 
+    /// <summary>Resumo do adaptador de rede para o relatório: só o
+    /// tipo e a velocidade do link. O nome do adaptador é renomeável
+    /// pelo usuário e pode conter nome próprio ou endereço (C-36);
+    /// ele continua aparecendo na tela local, fora do relatório.</summary>
+    internal static string NetworkAdapterSummary(string? value)
+    {
+        string v = (value ?? "").Trim();
+        int sep = v.IndexOf(" · ", StringComparison.Ordinal);
+        return sep >= 0 ? v[(sep + 3)..] : v;
+    }
+
+    private static ReportDisk CleanNetworkDisk(ReportDisk disk)
+    {
+        ReportDisk clean = CleanDisk(disk);
+        var metrics = clean.Metrics
+            .Select(m => m.Key == "Adaptador"
+                ? new KeyValuePair<string, string>(
+                    m.Key, NetworkAdapterSummary(m.Value))
+                : m)
+            .ToList();
+        return new ReportDisk(clean.Name, clean.Details,
+            clean.Verdict, clean.Reasons, metrics);
+    }
+
     private static ReportDisk CleanDisk(ReportDisk disk) => new(
         Clean(disk.Name), Clean(disk.Details), Clean(disk.Verdict), Clean(disk.Reasons),
         (disk.Metrics ?? new List<KeyValuePair<string, string>>())
@@ -138,7 +162,7 @@ public static class ReportBuilder
                 .Where(n => n != null).Cast<ReportNode>().ToList())).ToList(),
         Disks = (d.Disks ?? new()).Select(CleanDisk).ToList(),
         Power = (d.Power ?? new()).Select(CleanDisk).ToList(),
-        Network = (d.Network ?? new()).Select(CleanDisk).ToList(),
+        Network = (d.Network ?? new()).Select(CleanNetworkDisk).ToList(),
         Sensors = (d.Sensors ?? new()).Select(x => new ReportSensor(
             Clean(x.Hardware), Clean(x.Category), Clean(x.Name),
             Clean(x.Value), Clean(x.Min), Clean(x.Max))).ToList(),
@@ -422,4 +446,5 @@ footer{margin-top:40px;color:var(--muted);font-size:12px}
 @media print{body{background:#fff;color:#000}.card{break-inside:avoid}}
 ";
 }
+
 
