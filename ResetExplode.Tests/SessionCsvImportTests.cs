@@ -104,6 +104,23 @@ public sealed class SessionCsvImportTests
     }
 
     [Fact]
+    public void Parse_ToleranciaDeFuturo_UsaInstanteInjetado()
+    {
+        // Âncora fixa em 2030: com o relógio real (2026), as DUAS linhas
+        // seriam futuras e ignoradas; com o instante injetado, a de
+        // +5 min exatos entra e a de +5 min e 1 s é ignorada — a borda
+        // da tolerância só é provável com o relógio injetado (P-44).
+        var agoraFixo = new DateTimeOffset(2030, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        string csv = SessionCsvImport.Header + "\n" +
+            "2030-01-01T00:05:00+00:00;55;65;30;90;40;120;\n" +
+            "2030-01-01T00:05:01+00:00;55;65;30;90;40;120;\n";
+        ImportedSession imported = Assert.IsType<ImportedSession>(
+            SessionCsvImport.Parse(csv, agoraFixo));
+        Assert.Single(imported.Samples);
+        Assert.Equal(1, imported.IgnoredLines);
+    }
+
+    [Fact]
     public void Parse_DataExtremaEhIgnoradaSemDerrubarComparacao()
     {
         string csv = SessionCsvImport.Header + "\n" +
