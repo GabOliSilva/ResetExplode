@@ -9,10 +9,16 @@ public partial class MainWindow
     // ================= Energia =================
 
     private bool _energyBusy;
+    private DateTimeOffset? _energyReadAt;
 
     private async Task RefreshEnergyAsync(bool anunciar = false)
     {
         if (_energyBusy) return;
+        // Página quase estática (O-4): reabrir dentro da validade
+        // mostra a leitura já feita, sem repetir as consultas WMI da
+        // bateria. O botão ATUALIZAR (anunciar) força a releitura.
+        if (StaticPageCache.IsFresh(_energyReadAt, anunciar, DateTimeOffset.Now))
+            return;
         _energyBusy = true;
         DisableKeepingFocus(BtnEnergyRefresh);
         EnergyStatus.Text = "Lendo bateria e energia…";
@@ -26,6 +32,7 @@ public partial class MainWindow
                 batteryReadFailed = failed;
                 return read;
             });
+            _energyReadAt = DateTimeOffset.Now;
             EnergyCards.ItemsSource = cards;
             EnergyStatus.Text = EnergyNetPresentation.EnergyStatus(
                 cards.Count, DateTime.Now, System.Globalization.CultureInfo.CurrentCulture,
@@ -120,3 +127,4 @@ public partial class MainWindow
             new Uri(EnergyNetPresentation.ThemeLogoUri(light)));
     }
 }
+
