@@ -1,7 +1,22 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.127** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.128** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**A câmera e o Bluetooth da máquina ganharam ficha própria**
+- Na página do sistema (e no relatório) apareceu a seção
+  "Câmera e Bluetooth": cada câmera (a do notebook e as USB)
+  e o adaptador Bluetooth mostram nome, fabricante, estado
+  (funcionando, desativado ou com problema, como o Windows
+  relata) e a versão do driver.
+- Aparelho pareado no Bluetooth (celular, fone) não entra na
+  ficha: ela é do adaptador da máquina, não dos seus
+  aparelhos. E a versão do Bluetooth em si não é mostrada
+  porque o Windows não expõe esse dado por essa leitura —
+  sem fonte confiável, o campo não aparece, em vez de um
+  número estimado.
+- Computador sem câmera e sem Bluetooth mostra a seção como
+  "Não identificado", sem erro e sem inventar dispositivo.
 
 **A ficha da placa de vídeo integrada Intel agora diz o modelo dela**
 - Em máquinas com vídeo integrado Intel antigo, o nome que o
