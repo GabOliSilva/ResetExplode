@@ -1,3 +1,4 @@
+using System.IO;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -143,6 +144,44 @@ public sealed class ReportComparisonTests
         Assert.NotNull(report);
         Assert.Equal("", report!.GeneratedAt);
         Assert.Equal("", report.AppVersion);
+    }
+
+    [Theory]
+    [InlineData("2026-12-13T10:00:00", "0.17.0", "Relatório de 2026-12-13T10:00:00 (versão 0.17.0)")]
+    [InlineData("2026-12-13T10:00:00", "", "Relatório de 2026-12-13T10:00:00 (versão não informada no arquivo)")]
+    [InlineData("", "0.17.0", "Relatório sem data informada no arquivo (versão 0.17.0)")]
+    [InlineData("", "", "Relatório sem data nem versão informadas no arquivo")]
+    [InlineData(" ", " ", "Relatório sem data nem versão informadas no arquivo")]
+    public void OriginText_MetadadoAusente_DeclaradoSemBuraco(
+        string generatedAt, string appVersion, string esperado)
+    {
+        var other = new ImportedReport(generatedAt, appVersion, Array.Empty<ImportedMetric>());
+        Assert.Equal(esperado, ReportComparison.OriginText(other));
+    }
+
+    [Fact]
+    public void OriginText_RelatorioComMetadadosHostis_NaoMostraBuraco()
+    {
+        // O Parse já provou que metadado hostil vira ausência; o cabeçalho
+        // precisa dizer essa ausência em vez de "Relatório de  (versão ):".
+        var report = ReportComparison.Parse("""
+            { "esquema": 1,
+              "gerado_em": "C:\\Users\\nome\\relatorio.json",
+              "versao_do_programa": "AA:BB:CC:DD:EE:FF",
+              "comparacoes": [ { "chave": "ok", "titulo": "OK", "atual": 10 } ] }
+            """, out _);
+        Assert.NotNull(report);
+        Assert.Equal("Relatório sem data nem versão informadas no arquivo",
+            ReportComparison.OriginText(report!));
+    }
+
+    [Fact]
+    public void Guarda_TelaUsaOriginText_SemMontarCabecalhoNaMao()
+    {
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string cs = File.ReadAllText(Path.Combine(raiz, "MainWindow.History.cs"));
+        Assert.Contains("ReportComparison.OriginText(other)", cs);
+        Assert.DoesNotContain("Relatório de {other.GeneratedAt}", cs);
     }
 
     [Fact]
