@@ -16,7 +16,7 @@ public sealed class GameRow : INotifyPropertyChanged
 
     public double Fps => _fps;
     public string FpsText => _fps > 0 ? $"{_fps:0}" : "—";
-    public string LowText => _low > 0 ? $"1% low {_low:0}" : "";
+    public string LowText => _low > 0 ? $"mínimos {_low:0}" : "";
     public string Source => _source;   // "HowManyFPS" ou "Estimativa"
     public string Detail => _detail;   // gargalo, erro da API...
 
@@ -47,4 +47,5 @@ public sealed class GameRow : INotifyPropertyChanged
 
     public event PropertyChangedEventHandler? PropertyChanged;
 }
+
 

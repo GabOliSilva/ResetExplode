@@ -59,7 +59,7 @@ public sealed class BenchResultPresentationTests
         Assert.Equal("Tarefa principal", rows[2].Key);
         Assert.Equal("2.50 ms/quadro", rows[2].Value);
         Assert.Equal("30,000", rows[4].Value);
-        Assert.Equal("290 FPS · 1% low 200", BenchResultPresentation.SimSummary(r, Inv));
+        Assert.Equal("290 FPS · mínimos 200", BenchResultPresentation.SimSummary(r, Inv));
     }
 
     [Fact]
@@ -108,9 +108,10 @@ public sealed class BenchResultPresentationTests
     {
         var r = new GpuGameResult(0, 0, 0, 60, 1920, 1080, "GPU");
         var rows = BenchResultPresentation.GpuRows(r, Inv);
-        Assert.Contains(rows, row => row.Key == "1% low" && row.Value == "—");
-        Assert.DoesNotContain("1% low 0",
+        Assert.Contains(rows, row => row.Key == "Mínimos (1% low)" && row.Value == "—");
+        Assert.DoesNotContain("mínimos 0",
             BenchResultPresentation.SimSummary(
                 new GameSimResult(120, 0, 8, 4, 600, 5), Inv));
     }
 }
+

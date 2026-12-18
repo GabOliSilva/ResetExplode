@@ -83,6 +83,7 @@ public sealed class OverlayCatalogTests
         // sensores; o overlay usa os mesmos nomes em português.
         var byKey = OverlayMetrics.All.ToDictionary(m => m.Key, m => m.Label);
         Assert.Equal("Tempo por quadro (ms)", byKey["frametime"]);
+        Assert.Equal("Mínimos (1% low, 10 s)", byKey["low1"]);
         Assert.Equal("Gráfico do tempo por quadro", byKey["graph"]);
         Assert.Equal("Ponto mais quente", byKey["gpu_hotspot"]);
     }
@@ -95,3 +96,4 @@ public sealed class OverlayCatalogTests
         Assert.Equal("falha de leitura", errors.Error);
     }
 }
+

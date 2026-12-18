@@ -95,8 +95,8 @@ internal static class BottleneckPresentation
             !double.IsFinite(f) || f <= 0)
             return "Nenhum jogo em primeiro plano (o FPS aparece quando o jogo estiver na tela)";
         return low1 is double l && double.IsFinite(l) && l > 0
-            ? $"{processName} · {f.ToString("0", culture)} FPS · 1% low {l.ToString("0", culture)}"
-            : $"{processName} · {f.ToString("0", culture)} FPS · 1% low sem leitura";
+            ? $"{processName} · {f.ToString("0", culture)} FPS · mínimos {l.ToString("0", culture)}"
+            : $"{processName} · {f.ToString("0", culture)} FPS · mínimos sem leitura";
     }
 
     /// <summary>Status da coleta da sessão de análise.</summary>
@@ -221,3 +221,4 @@ internal static class SearchFilter
         (category == null || rowCategory == category) &&
         TextMatches(search, name, hardware, rowCategory);
 }
+

@@ -2435,7 +2435,7 @@
                                         </TextBlock>
                                         <TextBlock Text="REFERÊNCIA MEDIDA" Style="{StaticResource Label}" Margin="0,14,0,4"/>
                                         <TextBlock TextWrapping="Wrap" FontSize="12">
-                                            AMD Radeon RX 9070 · Alta 1440p · modo Padrão: 878 pts (87,8 FPS, 1% low 77), variação 0,5%.
+                                            AMD Radeon RX 9070 · Alta 1440p · modo Padrão: 878 pts (87,8 FPS, mínimos 77), variação 0,5%.
                                         </TextBlock>
                                     </StackPanel>
                                 </Border>
@@ -3623,6 +3623,7 @@
         </Grid>
     </Border>
 </Window>
+
 
 
 

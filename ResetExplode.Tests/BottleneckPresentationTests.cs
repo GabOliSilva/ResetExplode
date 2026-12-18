@@ -150,7 +150,7 @@ public sealed class BottleneckPresentationTests
         Assert.True(BottleneckPresentation.IsAlert(Limiter.Thermal));
         Assert.False(BottleneckPresentation.IsAlert(Limiter.Gpu));
         Assert.False(BottleneckPresentation.IsAlert(Limiter.Capped));
-        Assert.Equal("jogo.exe · 120 FPS · 1% low 90",
+        Assert.Equal("jogo.exe · 120 FPS · mínimos 90",
             BottleneckPresentation.LiveGameText("jogo.exe", 120.4, 90.2, inv));
         Assert.Contains("Nenhum jogo", BottleneckPresentation.LiveGameText(null, null, null, inv));
     }
@@ -230,3 +230,4 @@ public sealed class BottleneckPartialReadingTests
         Assert.Contains("Text=\"Aguardando jogo\"", xaml.Substring(i, Math.Min(120, xaml.Length - i)));
     }
 }
+

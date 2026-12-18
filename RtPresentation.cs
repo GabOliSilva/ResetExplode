@@ -73,7 +73,7 @@ internal static class RtPresentation
         {
             new("Nota", $"{Pos(r.Score, "N0", culture)} pts"),
             new("FPS (mediana)", Pos(r.MedianFps, "0.0", culture)),
-            new("1% low (mediana)", Pos(r.MedianLow1, "0.0", culture)),
+            new("Mínimos (1% low, mediana)", Pos(r.MedianLow1, "0.0", culture)),
             new("Variação entre passadas", $"{Num(r.VariationPct, "0.0", culture)}%"),
             new("Raios por segundo (estimado)", $"{Num(r.GigaRaysPerSec, "0.0", culture)} bilhões"),
             new("Preset · resolução",
@@ -81,7 +81,7 @@ internal static class RtPresentation
         };
         for (int i = 0; i < r.Passes.Count; i++)
             rows.Add(new($"Passada {i + 1}",
-                $"{Pos(r.Passes[i].AvgFps, "0.0", culture)} FPS · 1% low {Pos(r.Passes[i].Low1Fps, "0.0", culture)}"));
+                $"{Pos(r.Passes[i].AvgFps, "0.0", culture)} FPS · mínimos {Pos(r.Passes[i].Low1Fps, "0.0", culture)}"));
         return rows;
     }
 
@@ -93,3 +93,4 @@ internal static class RtPresentation
         $"{Pos(r.Score, "N0", culture)} pts · {Pos(r.MedianFps, "0", culture)} FPS · " +
         $"{BenchHistoryPresentation.RtPresetName(r.Preset)} {r.Height}p" + (r.Reliable ? "" : " · instável");
 }
+

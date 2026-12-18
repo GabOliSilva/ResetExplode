@@ -48,7 +48,7 @@ internal static class BenchResultPresentation
     {
         new("Nota", $"{Pos(r.Score, "N0", culture)} pts"),
         new("FPS médio", Pos(r.AvgFps, "0.0", culture)),
-        new("1% low", Pos(r.Low1Fps, "0.0", culture)),
+        new("Mínimos (1% low)", Pos(r.Low1Fps, "0.0", culture)),
         new("Resolução", $"{r.Width}x{r.Height}"),
         new("Quadros", Num(r.Frames, "N0", culture)),
     };
@@ -70,7 +70,7 @@ internal static class BenchResultPresentation
         GameSimResult r, int entities, CultureInfo culture) => new()
     {
         new("FPS médio (nota)", Pos(r.AvgFps, "0", culture)),
-        new("1% low", Pos(r.Low1Fps, "0", culture)),
+        new("Mínimos (1% low)", Pos(r.Low1Fps, "0", culture)),
         new("Tarefa principal", $"{Num(r.MainThreadMs, "0.00", culture)} ms/quadro"),
         new("Física + IA (paralelo)", $"{Num(r.ParallelMs, "0.00", culture)} ms/quadro"),
         new("Unidades", Num(entities, "N0", culture)),
@@ -78,7 +78,7 @@ internal static class BenchResultPresentation
 
     /// <summary>Resumo da simulação para o histórico.</summary>
     internal static string SimSummary(GameSimResult r, CultureInfo culture) =>
-        $"{Pos(r.AvgFps, "0", culture)} FPS · 1% low {Pos(r.Low1Fps, "0", culture)}";
+        $"{Pos(r.AvgFps, "0", culture)} FPS · mínimos {Pos(r.Low1Fps, "0", culture)}";
 
     /// <summary>Linha de latência da RAM.</summary>
     internal static (string Label, string Value, string Hint) MemLatencyRow(
@@ -134,3 +134,4 @@ internal static class BenchResultPresentation
         $"{Num(latencyNs, "0", culture)} ns · {Num(readBandwidth, "0", culture)} GB/s · " +
         $"mapa {Num(mapLoadSeconds, "0.00", culture)} s";
 }
+
