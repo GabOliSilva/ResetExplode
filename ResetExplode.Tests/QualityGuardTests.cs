@@ -651,7 +651,10 @@ public sealed class QualityGuardTests
         string ajudante = File.ReadAllText(Path.Combine(
             GuardasContencaoTests.RaizPublica(), "WmiQuery.cs"));
         Assert.Contains("using ManagementObjectCollection", ajudante);
-        Assert.Contains("atual?.Dispose()", ajudante);
+        Assert.Contains("WmiEnumeration.WithDisposal", ajudante);
+        string enumeracao = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "WmiEnumeration.cs"));
+        Assert.Contains("if (temAtual) disposeItem(atual!);", enumeracao);
     }
 
     [Fact]
