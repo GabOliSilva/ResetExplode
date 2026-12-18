@@ -118,5 +118,9 @@ do próprio recurso:
 O relatório (HTML/JSON/CSV) é gerado localmente, onde você mandar salvar.
 Ele usa "Computador" em vez do nome da máquina e omite números de série,
 UUID/GUID, endereços MAC e IP local — inclusive quando esses valores
-aparecem sob um título inocente. Revise o arquivo antes de enviar a
+aparecem sob um título inocente. O nome da impressora e o nome de
+periférico ligado por Bluetooth também ficam fora do relatório (podem
+ser nomes dados por você); entram só o tipo, o fabricante, o estado e
+a versão do driver. Revise o arquivo antes de enviar a
 terceiros, como faria com qualquer documento do seu PC.
+
