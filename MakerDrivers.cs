@@ -619,6 +619,14 @@ public static class MakerDrivers
         return ("", "");
     }
 
+    /// <summary>.inf extraídos cuja assinatura do .cat não conferiu
+    /// com o fabricante do chip: qualquer um deles barra a instalação
+    /// inteira do pacote embutido (C-27, mesma régua da restauração
+    /// de backup, que já reconferia antes do pnputil).</summary>
+    internal static List<string> BundledInfsWithoutVerifiedCat(
+        IEnumerable<string> infPaths, Func<string, bool> catVerified) =>
+        infPaths.Where(p => !catVerified(p)).ToList();
+
     /// <summary>
     /// Extrai o driver embutido para uma pasta temporária e instala com pnputil (caminho oficial do Windows). Funciona com a placa
     /// desconectada: o driver fica no Windows e é usado quando ela for plugada.
@@ -646,6 +654,27 @@ public static class MakerDrivers
             // Extração cancela; a instalação no driver store, uma vez
             // começada, termina (matar o pnputil no meio é pior).
             ct.ThrowIfCancellationRequested();
+            // Conferir antes de instalar (C-27): cada .inf extraído
+            // precisa do .cat ao lado assinado pelo fabricante do
+            // chip, como a restauração de backup já exigia. Recurso
+            // embutido íntegro confere; pacote adulterado em disco
+            // ou extração parcial não entra no driver store.
+            var infs = Directory
+                .EnumerateFiles(dir, "*.inf", SearchOption.AllDirectories)
+                .OrderBy(p => p, StringComparer.OrdinalIgnoreCase).ToList();
+            if (infs.Count == 0)
+                return $"O driver do {c.Name} não está incluído nesta versão.";
+            var unverified = BundledInfsWithoutVerifiedCat(infs, CatVerified);
+            if (unverified.Count > 0)
+            {
+                AppLog.Warn("maker",
+                    "Instalação do driver embutido recusada: .cat sem " +
+                    "assinatura do fabricante em " +
+                    string.Join(", ", unverified.Select(Path.GetFileName)) + ".");
+                return $"O driver do {c.Name} não foi instalado: a assinatura " +
+                       "do catálogo de drivers (.cat) não confere com o " +
+                       "fabricante do chip.";
+            }
             (code, output) = await RunAsync("pnputil.exe", $"/add-driver \"{Path.Combine(dir, "*.inf")}\" /subdirs /install", CancellationToken.None);
         }
         finally
