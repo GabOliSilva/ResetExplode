@@ -204,7 +204,7 @@
                                         Click="BtnFixCpuSensors_Click"/>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource GlassCard}" CornerRadius="14" Padding="14,10">
+                        <Border x:Name="SideSensorsCard" Style="{StaticResource GlassCard}" CornerRadius="14" Padding="14,10">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="46"/>
