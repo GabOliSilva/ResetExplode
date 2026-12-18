@@ -1,7 +1,15 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.134** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.135** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Por dentro: os testes do histórico de benchmarks não dependem mais do relógio**
+- A conferência automática que separa medição futura de
+  medição válida agora usa uma data fixa combinada, em
+  vez de ler o relógio do computador a cada passo: o
+  resultado é o mesmo em qualquer dia, hora ou fuso, e
+  uma regressão nesse corte aparece na hora. Nada muda
+  na tela nem no uso.
 
 **Resolução nativa do monitor não perde mais a taxa por dado malformado**
 - Se a lista de modos que o monitor declara trouxer uma
