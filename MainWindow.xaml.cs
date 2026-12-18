@@ -261,7 +261,21 @@ public partial class MainWindow : Window
             });
             Step("parar watchdog do stress", () => _stressWatchdog.Dispose());
             Step("fechar diário de sessão", () => CloseSessionJournalCleanly());
-            Step("parar stress", () => { _stress.Stop(); _burn.Stop(); });
+            Step("parar stress", () =>
+            {
+                // Stop devolve se a thread confirmou a parada: no
+                // fechamento ninguém tenta de novo (o tick já parou),
+                // então parada não confirmada vira registro, nunca
+                // silêncio que afirma o contrário (D3).
+                bool cpuStopped = _stress.Stop();
+                bool gpuStopped = _burn.Stop();
+                if (!cpuStopped || !gpuStopped)
+                    AppLog.Warn("fechamento",
+                        $"Parada do stress não confirmada no fechamento " +
+                        $"(CPU: {(cpuStopped ? "parada" : "sem confirmação")}; " +
+                        $"GPU: {(gpuStopped ? "parada" : "sem confirmação")}). " +
+                        "As threads são de fundo e terminam com o processo.");
+            });
             Step("cancelar tarefas", () =>
             {
                 _benchCts?.Cancel(); _gameBenchCts?.Cancel();
