@@ -433,6 +433,20 @@ public sealed class DistributionTests
     }
 
     [Fact]
+    public void Publicacao_SbomAvisaDriverSemLicencaConcluida()
+    {
+        // Driver embutido com licenseConcluded NOASSERTION (estado real
+        // dos 4 grupos em licencas.json) nao pode passar em silencio:
+        // o gerador sinaliza com ::warning e continua gerando.
+        string gerar = Ler("scripts", "distribuicao", "gerar-sbom.ps1");
+        Assert.Contains("licenseConcluded = $licencaDriver.licenseConcluded", gerar);
+        Assert.Contains("$licencaDriver.licenseConcluded -eq \"NOASSERTION\"", gerar);
+        Assert.Contains("::warning title=SBOM driver sem licenca concluida", gerar);
+        Assert.Contains("driver NOASSERTION avisa e gera",
+            Ler("scripts", "distribuicao", "testar-gerar-sbom.ps1"));
+    }
+
+    [Fact]
     public void Publicacao_ConferenciaDeOrigemEmScriptTestavel()
     {
         // A conferência de confirmação/origem/versão saiu do YAML para

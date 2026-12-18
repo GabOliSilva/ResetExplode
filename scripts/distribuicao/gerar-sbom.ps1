@@ -175,6 +175,7 @@ foreach ($chave in @($runtimePacks.Keys | Sort-Object)) {
 # o mesmo conferido no CI.
 $arquivosSbom = @()
 $driversVistos = @{}
+$driversAvisados = @{}
 $pastasDrivers = @{}
 foreach ($linha in Get-Content (Join-Path $Raiz "Drivers/SHA256SUMS.txt")) {
   $partes = $linha -split '  ', 2
@@ -193,6 +194,11 @@ foreach ($linha in Get-Content (Join-Path $Raiz "Drivers/SHA256SUMS.txt")) {
   if (-not $licencaDriver) {
     Write-Host "::error title=SBOM sem licenca::Driver $pastaDriver sem entrada em scripts/distribuicao/licencas.json"
     exit 1
+  }
+  if ($licencaDriver.licenseConcluded -eq "NOASSERTION" -and
+      -not $driversAvisados.ContainsKey($pastaDriver)) {
+    $driversAvisados[$pastaDriver] = $true
+    Write-Host "::warning title=SBOM driver sem licenca concluida::Driver $pastaDriver com licenseConcluded NOASSERTION em scripts/distribuicao/licencas.json; SBOM sai com NOASSERTION para os arquivos dele."
   }
   $arquivosSbom += [ordered]@{
     fileName = "./Drivers/" + $partes[1]
