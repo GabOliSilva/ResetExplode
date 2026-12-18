@@ -208,8 +208,7 @@ internal static class AppUpdateSwap
         // Executável novo ao lado do atual, hash reconferido já no lugar:
         // o que o ajudante move é exatamente o que foi verificado.
         CopyNew(staged.ExePath, newTemp);
-        if (!AppUpdateService.Sha256OfFile(newTemp)
-                .Equals(staged.Sha256, StringComparison.Ordinal))
+        if (!HashesMatch(AppUpdateService.Sha256OfFile(newTemp), staged.Sha256))
         {
             AppUpdateService.TryDelete(newTemp);
             throw new InvalidOperationException(
@@ -395,8 +394,8 @@ internal static class AppUpdateSwap
             MoveWithRetry(journal.BackupExe, journal.TargetExe);
             throw;
         }
-        if (!AppUpdateService.Sha256OfFile(journal.TargetExe)
-                .Equals(journal.Sha256, StringComparison.Ordinal))
+        if (!HashesMatch(AppUpdateService.Sha256OfFile(journal.TargetExe),
+                journal.Sha256))
         {
             AppLog.Error("atualizacao",
                 "Hash final divergiu após a troca; revertendo.", null);
@@ -421,7 +420,10 @@ internal static class AppUpdateSwap
         DateTime deadline = ConfirmationDeadline(launchedAt);
         while (DateTime.UtcNow < deadline)
         {
-            if (MarkerMatches(journal, launched.Id, launchedAt))
+            ConfirmationStep step = DecideConfirmationStep(
+                MarkerMatches(journal, launched.Id, launchedAt),
+                launched.HasExited);
+            if (step == ConfirmationStep.Confirmed)
             {
                 journal.Phase = "confirmado";
                 WriteJournal(journal);
@@ -431,7 +433,7 @@ internal static class AppUpdateSwap
                 launched.Dispose();
                 return 0;
             }
-            if (launched.HasExited)
+            if (step == ConfirmationStep.ProcessExited)
                 break;
             Thread.Sleep(500);
         }
@@ -445,9 +447,8 @@ internal static class AppUpdateSwap
         try
         {
             if (launched != null &&
-                StopProcessForRevert(launched,
-                    TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(10))
-                == StopOutcome.StillRunning)
+                RevertBlockedByRunningProcess(StopProcessForRevert(launched,
+                    TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(10))))
             {
                 // Mover arquivos sob o processo vivo da versão que
                 // falhou corromperia a restauração: adia sem tocar em
@@ -570,6 +571,41 @@ internal static class AppUpdateSwap
     /// prazo"). Puro (C-39 fatia 5).</summary>
     internal static DateTime ConfirmationDeadline(DateTime launchedAt) =>
         launchedAt.AddSeconds(90);
+
+    /// <summary>Os hashes da troca conferem? Comparação exata,
+    /// sensível à caixa (hash hexadecimal minúsculo é o formato
+    /// gravado); nulo ou vazio de qualquer lado nunca confere —
+    /// antes o chamador comparava com Equals direto e um hash
+    /// ausente estouraria em vez de recusar (e dois vazios
+    /// conferiam entre si). Usado na cópia preparada e no
+    /// executável final já trocado. Puro (C-39 fatia 7).</summary>
+    internal static bool HashesMatch(string? actual, string? expected) =>
+        !string.IsNullOrEmpty(actual) && !string.IsNullOrEmpty(expected) &&
+        string.Equals(actual, expected, StringComparison.Ordinal);
+
+    internal enum ConfirmationStep { Confirmed, ProcessExited, KeepWaiting }
+
+    /// <summary>Um passo da espera pela confirmação da versão nova:
+    /// marcador exato confirma mesmo se o processo já tiver saído
+    /// logo depois de gravar (o marcador é a prova, conferido
+    /// primeiro); sem marcador, processo encerrado encerra a espera
+    /// para reverter; vivo e sem marcador, segue esperando até o
+    /// prazo. Puro (C-39 fatia 7). Nota: o chamador agora lê
+    /// HasExited sempre (antes só lia sem marcador); é leitura sem
+    /// efeito colateral e o resultado é idêntico.</summary>
+    internal static ConfirmationStep DecideConfirmationStep(
+        bool markerMatches, bool processExited) =>
+        markerMatches ? ConfirmationStep.Confirmed
+        : processExited ? ConfirmationStep.ProcessExited
+        : ConfirmationStep.KeepWaiting;
+
+    /// <summary>A reversão é bloqueada enquanto a versão que falhou
+    /// continua rodando: mover arquivos sob processo vivo corromperia
+    /// a restauração, então ela é adiada sem tocar em nada e o
+    /// journal fica para a reconciliação seguinte. Processo parado
+    /// libera a reversão. Puro (C-39 fatia 7).</summary>
+    internal static bool RevertBlockedByRunningProcess(
+        StopOutcome outcome) => outcome == StopOutcome.StillRunning;
 
     private static bool MarkerMatches(Journal journal, int pid, DateTime launchedAt)
     {

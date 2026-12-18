@@ -463,5 +463,38 @@ public sealed class AppUpdateJournalTests
         Assert.True(AppUpdateSwap.MarkerTextMatches(text, journal, 4242));
         Assert.False(AppUpdateSwap.MarkerTextMatches(text, journal, 4243));
     }
+
+    // ---------- C-39 fatia 7: hash da troca, passo da confirmação e bloqueio da reversão ----------
+
+    [Theory]
+    [InlineData("abcdef", "abcdef", true)]
+    [InlineData("abcdef", "abcdeg", false)]
+    [InlineData("ABCDEF", "abcdef", false)] // hash é minúsculo: caixa importa
+    [InlineData(null, "abcdef", false)]
+    [InlineData("abcdef", null, false)]
+    [InlineData(null, null, false)]
+    [InlineData("", "", false)]
+    public void HashDaTroca_ExatoENuncaNulo(
+        string? actual, string? expected, bool result) =>
+        Assert.Equal(result, AppUpdateSwap.HashesMatch(actual, expected));
+
+    [Theory]
+    [InlineData(true, true, "Confirmed")]  // marcador vence mesmo com processo já saído
+    [InlineData(true, false, "Confirmed")]
+    [InlineData(false, true, "ProcessExited")]
+    [InlineData(false, false, "KeepWaiting")]
+    public void Confirmacao_MarcadorPrimeiroDepoisSaida(
+        bool markerMatches, bool processExited, string expected) =>
+        Assert.Equal(expected, AppUpdateSwap.DecideConfirmationStep(
+            markerMatches, processExited).ToString());
+
+    [Theory]
+    [InlineData(true, true)]   // ainda rodando: bloqueia
+    [InlineData(false, false)] // parado: libera
+    public void Reversao_BloqueadaSoComProcessoVivo(
+        bool stillRunning, bool expected) =>
+        Assert.Equal(expected, AppUpdateSwap.RevertBlockedByRunningProcess(
+            stillRunning ? AppUpdateSwap.StopOutcome.StillRunning
+                         : AppUpdateSwap.StopOutcome.Stopped));
 }
 
