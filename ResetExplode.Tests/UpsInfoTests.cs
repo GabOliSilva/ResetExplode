@@ -150,9 +150,60 @@ public sealed class UpsInfoTests
         Assert.Contains("Win32_UninterruptiblePowerSupply", cs);
         Assert.Contains("UpsInfo.ShouldShowSection(collected)", cs);
         Assert.Contains("UpsInfo.SectionTitle", cs);
-        Assert.Contains("RawInt(mo, \"EstimatedChargeRemaining\")", cs);
-        Assert.Contains("RawInt(mo, \"EstimatedRunTime\")", cs);
-        Assert.Contains("RawInt(mo, \"TimeOnBackup\")", cs);
-        Assert.Contains("RawInt(mo, \"Availability\")", cs);
+        Assert.Contains("RawInt(mo[\"EstimatedChargeRemaining\"])", cs);
+        Assert.Contains("RawInt(mo[\"EstimatedRunTime\"])", cs);
+        Assert.Contains("RawInt(mo[\"TimeOnBackup\"])", cs);
+        Assert.Contains("RawInt(mo[\"Availability\"])", cs);
+        Assert.Contains("CollectUpsSection(roots)", cs);
+        Assert.Contains("EstimatedChargeRemaining, EstimatedRunTime, TimeOnBackup", cs);
+    }
+
+    [Fact]
+    public void RawInt_SentinelaUint32ViraAusenciaNuncaNegativo()
+    {
+        Assert.Null(SystemInfoCollector.RawInt(4294967295u));
+        Assert.Null(SystemInfoCollector.RawInt(4294967294u));
+        Assert.Null(SystemInfoCollector.RawInt(null));
+        Assert.Null(SystemInfoCollector.RawInt("85"));
+        Assert.Null(SystemInfoCollector.RawInt(""));
+        Assert.Equal(85, SystemInfoCollector.RawInt((ushort)85));
+        Assert.Equal(85, SystemInfoCollector.RawInt(85));
+        Assert.Equal(0, SystemInfoCollector.RawInt(0));
+    }
+
+    [Theory]
+    [InlineData(4, "Com aviso do Windows")]
+    [InlineData(10, "Funcionando com limitações")]
+    [InlineData(12, "Com problema (erro de instalação)")]
+    public void AvailabilityText_DemaisValoresDocumentados(int availability, string esperado)
+    {
+        Assert.Equal(esperado, UpsInfo.AvailabilityText(availability));
+    }
+
+    [Fact]
+    public void StatusText_PredFailTambemEhProblema()
+    {
+        Assert.Equal("Com problema (o Windows relatou erro)",
+            UpsInfo.StatusText("Pred Fail"));
+    }
+
+    [Theory]
+    [InlineData(0, "0 min")]
+    [InlineData(60, "1 h")]
+    [InlineData(10080, "168 h")]
+    public void RuntimeText_FronteirasDaFaixa(int minutes, string esperado)
+    {
+        // 0 min é decisão consciente: EstimatedRunTime não tem
+        // sentinela 0 documentada nesta classe, então 0 é a
+        // leitura relatada, não "desconhecido".
+        Assert.Equal(esperado, UpsInfo.RuntimeText(minutes));
+    }
+
+    [Fact]
+    public void OnBackupText_FronteirasDaFaixa()
+    {
+        Assert.Equal("menos de 1 min", UpsInfo.OnBackupText(59));
+        Assert.Equal("168 h", UpsInfo.OnBackupText(604800));
+        Assert.Null(UpsInfo.OnBackupText(604801));
     }
 }
