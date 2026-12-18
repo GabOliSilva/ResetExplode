@@ -1565,6 +1565,19 @@ public sealed class QualityGuardTests
     }
 
     [Fact]
+    public void PaginaDeEstresse_TemNomeEmPortuguesEmTodaAInterface()
+    {
+        // Menu, nome falado pelo leitor de tela e título da página usam
+        // o mesmo nome do restante da página ("Teste de estresse");
+        // "Stress test" em inglês não volta a vazar nesses lugares.
+        string xaml = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.xaml"));
+        Assert.DoesNotContain("Stress test", xaml);
+        Assert.Contains("AutomationProperties.Name=\"Teste de estresse\"", xaml);
+        Assert.Contains("<TextBlock Text=\"Teste de estresse\" Style=\"{StaticResource H1}\"/>", xaml);
+    }
+
+    [Fact]
     public void Painel_SaudeMostraVerificandoEFalhaExplicada()
     {
         string raiz = GuardasContencaoTests.RaizPublica();

@@ -23,6 +23,18 @@ public sealed class PageSearchTests
     }
 
     [Fact]
+    public void Filter_EstresseAchaPaginaDeEstresseEmPortugues()
+    {
+        // A página se chama "Teste de estresse" em todo o programa
+        // (menu, título, busca); quem busca pelo nome antigo em inglês
+        // continua achando pela palavra-chave "stress".
+        Assert.Contains(PageSearch.Filter("teste de estresse"), e => e.PageTag == "PageStress");
+        Assert.Contains(PageSearch.Filter("stress"), e => e.PageTag == "PageStress");
+        Assert.Equal("Teste de estresse",
+            PageSearch.Catalog.Single(e => e.PageTag == "PageStress").Title);
+    }
+
+    [Fact]
     public void StatusText_DizContagemESelecionada()
     {
         Assert.Equal("Nenhuma página encontrada.", PageSearch.StatusText(0, null));
