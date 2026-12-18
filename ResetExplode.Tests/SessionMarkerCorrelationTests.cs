@@ -128,6 +128,29 @@ public sealed class SessionMarkerCorrelationTests
     }
 
     [Fact]
+    public void DeltaExigeLeiturasValidas_NaoLinhasSemLeituraDaMetrica()
+    {
+        // Marcador em T0+60. De cada lado: 5 linhas, só 1 com leitura de
+        // carga/potência da GPU; as outras 4 são sustentadas por outra
+        // leitura (temperatura da CPU) com GpuLoad/GpuPower ausentes.
+        var samples = new List<SensorSample>();
+        for (int i = 55; i < 60; i++)
+            samples.Add(i == 55 ? Sample(i, gpuLoad: 10, gpuPower: 100)
+                : new SensorSample(T0.AddSeconds(i), 55, 50, 30, null, 60, null));
+        for (int i = 60; i < 65; i++)
+            samples.Add(i == 60 ? Sample(i, gpuLoad: 90, gpuPower: 200)
+                : new SensorSample(T0.AddSeconds(i), 55, 50, 30, null, 60, null));
+        var marker = new SessionMarker(
+            T0.AddSeconds(60), "m", SessionMarkerKind.Travamento);
+        MarkerCorrelation c = Assert.Single(
+            SessionMarkerCorrelation.Correlate(samples, new[] { marker }));
+        Assert.Equal(5, c.SamplesBefore);   // as linhas existem…
+        Assert.Equal(5, c.SamplesAfter);
+        Assert.Null(c.GpuLoadDelta);        // …mas 1 leitura válida por lado não basta
+        Assert.Null(c.GpuPowerMaxDelta);
+    }
+
+    [Fact]
     public void MarcadorForaDoIntervalo_JanelaVaziaHonesta()
     {
         var marker = new SessionMarker(
