@@ -1,7 +1,15 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.93** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.94** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Monitor e soquete honestos em máquina antiga (relatório de usuário real)**
+- Se o Windows não entrega os dados do monitor (EDID) numa
+  máquina, a seção Monitor mostra "Não identificado" em vez
+  de um erro — na tela e no relatório exportado.
+- Soquete genérico da BIOS ("SOCKET 0") não aparece mais
+  como se fosse o soquete da placa; soquete de verdade
+  (LGA1155, AM4) continua aparecendo.
 
 **Modo Low completo na busca, no início e na primeira abertura**
 - Busca (Ctrl+K) no Low só encontra as páginas do
@@ -761,6 +769,7 @@
 - O overlay agora fica por cima de jogos em janela sem borda que também se marcam como "sempre no topo"
   (ex.: GTA V e Cyberpunk 2077), inclusive depois de Alt+Tab.
 - Aparece no monitor onde o jogo está, não só no monitor principal.
+
 
 
 
