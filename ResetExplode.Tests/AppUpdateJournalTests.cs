@@ -303,6 +303,29 @@ public sealed class AppUpdateJournalTests
         long available, long exeBytes, bool expected) =>
         Assert.Equal(expected, AppUpdateSwap.HasFreeSpace(available, exeBytes));
 
+    // ---------- C-39 fatia 3: caminho do executável e pasta de rede ----------
+
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("", false)]
+    [InlineData(" ", true)] // só nulo/vazio recusa; existência é outra conferência
+    [InlineData(@"C:\Apps\ResetExplode.exe", true)]
+    public void CaminhoDoExecutavel_SoNuloOuVazioRecusa(string? path, bool expected) =>
+        Assert.Equal(expected, AppUpdateSwap.HasExePath(path));
+
+    [Theory]
+    [InlineData(@"\\servidor\pasta", true)]
+    [InlineData(@"\\", true)]
+    [InlineData(@"\\?\C:\Apps", true)] // UNC estendido também é caminho de rede
+    [InlineData(@"C:\Apps", false)]
+    [InlineData(@"\Apps", false)] // uma barra só não é UNC
+    [InlineData("//servidor/pasta", false)] // barras comuns não contam
+    [InlineData("Apps", false)]
+    [InlineData(null, false)]
+    [InlineData("", false)]
+    public void PastaDeRede_SoUncComDuasBarrasInvertidas(string? folder, bool expected) =>
+        Assert.Equal(expected, AppUpdateSwap.IsNetworkFolder(folder));
+
     [Fact]
     public void Reconciliacao_PreparadoSoLimpaDepoisDeUmaHora()
     {
@@ -316,3 +339,4 @@ public sealed class AppUpdateJournalTests
             AppUpdateSwap.DecideReconcile(journal, "0.17.5", false, NowUtc));
     }
 }
+
