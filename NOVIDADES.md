@@ -1,7 +1,18 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.92** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.93** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Modo Low completo na busca, no início e na primeira abertura**
+- Busca (Ctrl+K) no Low só encontra as páginas do
+  essencial, já com os nomes fáceis — ferramenta avançada
+  não aparece nem procurando pelo nome dela.
+- A página inicial do Low abre com a pergunta "Está tudo
+  bem com o meu PC?" e a resposta em linguagem comum,
+  vinda da verificação de saúde do painel.
+- Na primeira abertura, um cartão pergunta como você
+  prefere usar o programa — simples (Low) ou completo —
+  e lembra a escolha; dá para trocar depois em Ajustes.
 
 **Modo Low (começo): apresentação simples para quem está começando**
 - Novo modo Low (em Ajustes, na página de Histórico): para
@@ -750,5 +761,6 @@
 - O overlay agora fica por cima de jogos em janela sem borda que também se marcam como "sempre no topo"
   (ex.: GTA V e Cyberpunk 2077), inclusive depois de Alt+Tab.
 - Aparece no monitor onde o jogo está, não só no monitor principal.
+
 
 
