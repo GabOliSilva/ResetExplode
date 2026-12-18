@@ -1,4 +1,4 @@
-using LibreHardwareMonitor.Hardware;
+﻿using LibreHardwareMonitor.Hardware;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -98,4 +98,37 @@ public sealed class MainGpuSensorRulesTests
         var rows = new[] { Row("RTX", "GPU Core", SensorType.Temperature, valor) };
         Assert.Null(MainGpuSensorRules.Temp(rows, "RTX"));
     }
+
+    private static SensorRow StaleRow(string hardware, string name, SensorType type, float? value)
+    {
+        var row = new SensorRow { Hardware = hardware, Name = name, Type = type };
+        // Carimbo bem no passado: a linha nao e fresca em "agora".
+        row.Update(value, null, null, 1);
+        return row;
+    }
+
+    [Fact]
+    public void CoreLoad_LinhaVelhaNaoEhLeituraViva()
+    {
+        long now = System.Diagnostics.Stopwatch.GetTimestamp();
+        var stale = new[] { StaleRow("RTX", "GPU Core", SensorType.Load, 98f) };
+        Assert.Null(MainGpuSensorRules.CoreLoad(stale, "RTX", now));
+        var fresh = new[] { Row("RTX", "GPU Core", SensorType.Load, 98f) };
+        Assert.Equal(98f, MainGpuSensorRules.CoreLoad(fresh, "RTX",
+            System.Diagnostics.Stopwatch.GetTimestamp()));
+    }
+
+    [Fact]
+    public void Power_SensorVelhoNaoEhLeituraViva()
+    {
+        long now = System.Diagnostics.Stopwatch.GetTimestamp();
+        var stale = new[] { StaleRow("RTX", "GPU Power", SensorType.Power, 200f) };
+        Assert.Null(MainGpuSensorRules.Power(null, stale, "RTX", now));
+        var fresh = new[] { Row("RTX", "GPU Power", SensorType.Power, 200f) };
+        Assert.Equal(200f, MainGpuSensorRules.Power(null, fresh, "RTX",
+            System.Diagnostics.Stopwatch.GetTimestamp()));
+        // NVML segue vencendo, inclusive com linha de sensor velha.
+        Assert.Equal(150f, MainGpuSensorRules.Power(150000, stale, "RTX", now));
+    }
+
 }
