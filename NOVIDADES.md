@@ -1,7 +1,20 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.126** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.127** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**A ficha da placa de vídeo integrada Intel agora diz o modelo dela**
+- Em máquinas com vídeo integrado Intel antigo, o nome que o
+  Windows mostra é genérico ("Intel HD Graphics") e a ficha
+  não dizia qual é o modelo. Agora ela mostra o modelo de
+  referência — por exemplo, HD Graphics 2000 num Core i5-2500
+  e HD Graphics 3000 num i5-2500K — descoberto pelo código da
+  placa e pelo modelo do processador, sempre marcado como
+  "(referência)".
+- Vale para as gerações mais comuns: HD 2000 a 630, UHD 610
+  e 630, Iris e Iris Xe. Quando não dá para ter certeza do
+  modelo, a ficha não inventa: o campo fica sem valor, como
+  antes.
 
 **A ficha de cada monitor ficou completa**
 - Na página do sistema (e no relatório), cada monitor agora
