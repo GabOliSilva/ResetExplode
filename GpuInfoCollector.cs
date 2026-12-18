@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Globalization;
 using System.Management;
 using System.Text.RegularExpressions;
@@ -119,6 +119,29 @@ public static class GpuInfoCollector
 
     private static InfoNode Also(this InfoNode n, Action<InfoNode> a) { a(n); return n; }
 
+    /// <summary>Pareamento DXGI honesto (G-01 da auditoria de GPU):
+    /// VEN/DEV iguais em 2+ adaptadores tornam o casamento ambiguo —
+    /// atribuir VRAM/feature level do primeiro a todas as fichas
+    /// mostraria dado da outra placa. Ambiguidade vira ausencia e a
+    /// ficha cai para NVML/registro.</summary>
+    internal static Dxgi.Adapter? PickDxgiAdapter(List<Dxgi.Adapter> adapters, string? ven, string? dev)
+    {
+        var matches = adapters.Where(a =>
+            a.VendorId.ToString("X4", CultureInfo.InvariantCulture) == ven &&
+            a.DeviceId.ToString("X4", CultureInfo.InvariantCulture) == dev).ToList();
+        return matches.Count == 1 ? matches[0] : null;
+    }
+
+    /// <summary>Pareamento NVML honesto (G-02): DeviceId igual em 2+
+    /// dispositivos tornaria o handle ambiguo (sensores/limites da
+    /// outra placa). Ambiguidade vira handle zero (ausencia honesta).
+    /// </summary>
+    internal static IntPtr PickNvmlHandle(List<(IntPtr Handle, Nvml.PciInfo Pci)> devices, uint pciId)
+    {
+        var matches = devices.Where(d => d.Pci.PciDeviceId == pciId).ToList();
+        return matches.Count == 1 ? matches[0].Handle : IntPtr.Zero;
+    }
+
     private static GpuInfo Build(ManagementObject vc, List<Dxgi.Adapter> adapters, List<(IntPtr Handle, Nvml.PciInfo Pci)> nvDevices)
     {
         string name = DisplayNameOrFallback(vc["Name"]?.ToString());
@@ -126,13 +149,13 @@ public static class GpuInfoCollector
         var (ven, dev, subDev, subVen, rev) = ParsePnp(pnp);
         string vendor = VendorName(ven);
         var spec = GpuSpecDb.Find(ven, dev, name);
-        var dx = adapters.FirstOrDefault(a => a.VendorId.ToString("X4", CultureInfo.InvariantCulture) == ven && a.DeviceId.ToString("X4", CultureInfo.InvariantCulture) == dev);
+        var dx = PickDxgiAdapter(adapters, ven, dev);
 
         IntPtr h = IntPtr.Zero;
         if (ven == "10DE")
         {
-            uint pciId = (Convert.ToUInt32(dev, 16) << 16) | 0x10DE;
-            h = nvDevices.FirstOrDefault(d => d.Pci.PciDeviceId == pciId).Handle;
+            uint pciId = (Convert.ToUInt32(dev, 16) | 0x10DE;
+            h = PickNvmlHandle(nvDevices, pciId);
         }
 
         var pnpProps = PnpProperties(pnp);
@@ -557,5 +580,6 @@ public static class GpuInfoCollector
         return $"{v:0.#} {u[i]}";
     }
 }
+
 
 
