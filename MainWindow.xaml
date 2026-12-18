@@ -868,9 +868,6 @@
                                    Text="Comparando avisos e erros de diagnóstico das duas últimas semanas…"/>
 
                         <TextBlock Text="CENTRAL DE RECOMENDAÇÕES" Style="{StaticResource Label}"/>
-                        <TextBlock x:Name="RecommendationEmpty" Visibility="Collapsed" IsHitTestVisible="False"
-                                   Foreground="{DynamicResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,20"
-                                   Text="Nenhuma recomendação no momento: nada no histórico pede atenção agora."/>
                         <ItemsControl x:Name="RecommendationList" AutomationProperties.Name="Recomendações" Margin="0,0,0,20">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
