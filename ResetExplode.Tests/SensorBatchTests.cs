@@ -117,4 +117,43 @@ public sealed class SensorBatchTests
         Assert.True(gate.MarkApplied(a));
         Assert.True(gate.MarkApplied(b));
     }
+
+    [Fact]
+    public void CleanValue_MesmaReguaDaLinha()
+    {
+        // A impressão digital do lote usa o valor limpo: tem de ser
+        // exatamente a régua que SensorRow.Update aplica à linha.
+        Assert.Null(SensorRow.CleanValue(SensorType.Temperature, 255f));
+        Assert.Null(SensorRow.CleanValue(SensorType.Temperature, float.NaN));
+        Assert.Null(SensorRow.CleanValue(SensorType.Temperature, 0f));
+        Assert.Equal(42f, SensorRow.CleanValue(SensorType.Temperature, 42f));
+        Assert.Equal(0f, SensorRow.CleanValue(SensorType.Load, 0f));
+        Assert.Null(SensorRow.CleanValue(SensorType.Load, 101f));
+        Assert.Null(SensorRow.CleanValue(SensorType.Power, 0f));
+        Assert.Equal(-12f, SensorRow.CleanValue(SensorType.Voltage, -12f));
+        Assert.Null(SensorRow.CleanValue(SensorType.Clock, null));
+    }
+
+    [Fact]
+    public void Fiacao_ColetaForaDaUiEAplicacaoComCarimboDaColeta()
+    {
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string monitor = File.ReadAllText(Path.Combine(raiz, "SensorMonitor.cs"));
+        string janela = File.ReadAllText(Path.Combine(raiz, "MainWindow.xaml.cs"));
+        // Coleta em segundo plano produzindo lote, guarda contra
+        // empilhar e descarte de vencido antes de aplicar.
+        Assert.Contains("Task.Run(() => CollectBatch(sequence))", monitor);
+        Assert.Contains("_batchGate.TryBegin", monitor);
+        Assert.Contains("_batchGate.MarkApplied(batch)", monitor);
+        Assert.Contains("row.Update(r.Value, r.Min, r.Max, batch.CollectedAtTimestamp)", monitor);
+        // A coleta não pode tocar nas linhas da UI.
+        string coleta = monitor.Substring(monitor.IndexOf("private SensorBatch CollectBatch", StringComparison.Ordinal),
+            monitor.IndexOf("private void ApplyBatch", StringComparison.Ordinal) - monitor.IndexOf("private SensorBatch CollectBatch", StringComparison.Ordinal));
+        Assert.DoesNotContain("Rows.Add", coleta);
+        Assert.DoesNotContain(".Update(r.Value", coleta);
+        // O temporizador aguarda a versão assíncrona; o Refresh
+        // síncrono não é mais chamado pela janela.
+        Assert.Contains("await _monitor.RefreshAsync()", janela);
+        Assert.DoesNotContain("_monitor.Refresh();", janela);
+    }
 }
