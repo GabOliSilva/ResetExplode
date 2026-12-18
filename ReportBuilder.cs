@@ -113,7 +113,7 @@ public static class ReportBuilder
     internal static string RedactSensitiveLines(string? text)
     {
         if (string.IsNullOrEmpty(text)) return "";
-        string[] lines = text.Replace("\r\n", "\n").Split('\n');
+        string[] lines = text.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n');
         for (int i = 0; i < lines.Length; i++)
             if (HasSensitiveValue(lines[i]))
                 lines[i] = Omitted;
