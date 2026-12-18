@@ -1,7 +1,17 @@
-﻿## Novidades da v0.17
+## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.117** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.118** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Base do "My home" na tela inicial (preparação)**
+- Começou a parte visual nova aprovada para a tela inicial: um
+  cartão com a silhueta da sua máquina (notebook, gabinete ou
+  genérica, conforme o que o Windows confirma) e as peças
+  principais clicáveis. Nesta versão entrou a base testada
+  dessa tela — a escolha da silhueta e das peças, com texto
+  honesto quando uma peça não é identificada — e o cartão
+  visível chega no próximo passo, junto da conferência
+  visual. Nada muda no uso de hoje.
 
 **Título honesto na saúde do PC**
 - Na tela inicial, o item que confere erros de hardware dos
@@ -1043,6 +1053,7 @@
 - O overlay agora fica por cima de jogos em janela sem borda que também se marcam como "sempre no topo"
   (ex.: GTA V e Cyberpunk 2077), inclusive depois de Alt+Tab.
 - Aparece no monitor onde o jogo está, não só no monitor principal.
+
 
 
 
