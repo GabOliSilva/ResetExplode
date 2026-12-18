@@ -80,6 +80,31 @@ public sealed class StartupManagerTests
         Assert.Equal(expected, entry.State);
     }
 
+    [Theory]
+    [InlineData(true, false, "NÃO LIDO")]
+    [InlineData(false, false, "NÃO LIDO")]
+    [InlineData(true, true, "NÃO LIDO")]
+    public void StartupEntry_EstadoNaoLidoNuncaViraAtivado(
+        bool enabled, bool missing, string expected)
+    {
+        // C-13: falha ao ler o StartupApproved não pode exibir ATIVADO.
+        var entry = new StartupEntry
+        {
+            Enabled = enabled, FileMissing = missing, ApprovalUnreadable = true,
+        };
+        Assert.Equal(expected, entry.State);
+    }
+
+    [Fact]
+    public void StartupEntry_IlegivelTemPrioridadeSobreNaoLido()
+    {
+        var entry = new StartupEntry
+        {
+            Enabled = true, Unreadable = true, ApprovalUnreadable = true,
+        };
+        Assert.Equal("ILEGÍVEL", entry.State);
+    }
+
     [Fact]
     public void TakeCapped_TetoBordasESemEnumerarAlem()
     {
