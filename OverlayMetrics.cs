@@ -12,13 +12,13 @@ public static class OverlayMetrics
     public static readonly OverlayMetric[] All =
     {
         new("fps", "FPS", "FPS", true),
-        new("frametime", "FPS", "Frametime (ms)", true),
+        new("frametime", "FPS", "Tempo por quadro (ms)", true),
         new("low1", "FPS", "1% low (10 s)", true),
-        new("graph", "FPS", "Gráfico de frametime", true),
+        new("graph", "FPS", "Gráfico do tempo por quadro", true),
 
         new("gpu_load", "GPU", "Uso", true),
         new("gpu_temp", "GPU", "Temperatura", true),
-        new("gpu_hotspot", "GPU", "Hotspot", false),
+        new("gpu_hotspot", "GPU", "Ponto mais quente", false),
         new("gpu_clock", "GPU", "Clock do núcleo", true),
         new("gpu_memclock", "GPU", "Clock da memória", false),
         new("gpu_power", "GPU", "Consumo", true),
