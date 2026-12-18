@@ -129,4 +129,12 @@ public sealed class DriveMapTests : IDisposable
         Assert.Equal("—", Card(0, 0).Sizes);
         Assert.Null(Card(0, 0).UsedBytes);
     }
+
+    [Fact]
+    public void UsedPercent_SemLeituraEhTracoNaoZero()
+    {
+        Assert.Equal("—", Card(0, 0).UsedPercent);
+        Assert.Contains("50", Card(100, 50).UsedPercent);
+        Assert.NotEqual("—", Card(100, 50).UsedPercent);
+    }
 }

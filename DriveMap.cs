@@ -27,7 +27,9 @@ public sealed class DriveCard
     public long? UsedBytes => Total > 0 ? Total - FreeClamped : null;
 
     public double UsedFraction => UsedBytes is { } used ? (double)used / Total : 0;
-    public string UsedPercent => $"{UsedFraction:P0}";
+    /// <summary>Percentual usado; "—" sem leitura (Total ≤ 0),
+    /// na mesma regua de Sizes: sem medicao nao e "0 %".</summary>
+    public string UsedPercent => UsedBytes is null ? "—" : $"{UsedFraction:P0}";
     public string Title => string.IsNullOrWhiteSpace(Label) ? Letter : $"{Letter}  {Label}";
     public string Sizes => UsedBytes is { } used
         ? $"{Fmt(used)} usados · {Fmt(FreeClamped)} livres de {Fmt(Total)}"
