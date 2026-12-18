@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.IO;
 using System.Management;
-using System.Text.RegularExpressions;
 
 namespace ResetExplode;
 
@@ -235,7 +234,9 @@ internal static class NotebookCollector
                             if ((long)w * h <= (long)bestW * bestH)
                                 continue;
                             bestW = w; bestH = h;
-                            bestHz = RefreshHz(mode["VerticalRefreshRate"]);
+                            var rate = mode["VerticalRefreshRate"] as ManagementBaseObject;
+                            bestHz = NotebookParsing.RefreshHz(
+                                rate?["Numerator"], rate?["Denominator"]);
                         }
                     if (bestW > 0 && bestH > 0)
                         readings.Add(new MonitorReading(
@@ -249,18 +250,6 @@ internal static class NotebookCollector
                 "Falha ao identificar o painel interno (WMI).", ex);
             return null;
         }
-    }
-
-    /// <summary>Taxa vertical do modo (racional Numerador/Denominador
-    /// do EDID); ilegivel vira 0 = sem taxa, nunca invencao.</summary>
-    private static int RefreshHz(object? rational)
-    {
-        if (rational is not ManagementBaseObject r) return 0;
-        int num = SystemInfoCollector.SafeInt(r["Numerator"]);
-        int den = SystemInfoCollector.SafeInt(r["Denominator"]);
-        if (num <= 0 || den <= 0) return 0;
-        long hz = (long)Math.Round((double)num / den);
-        return hz is >= 1 and <= 1000 ? (int)hz : 0;
     }
 
     /// <summary>Consulta no namespace root\\wmi (classes de monitor),
@@ -326,8 +315,8 @@ internal static class NotebookCollector
         Query("SELECT Antecedent, Dependent FROM Win32_USBControllerDevice",
             mo =>
             {
-                string? controllerId = DeviceIdFromPath(Text(mo, "Antecedent"));
-                string? deviceId = DeviceIdFromPath(Text(mo, "Dependent"));
+                string? controllerId = NotebookParsing.DeviceIdFromPath(Text(mo, "Antecedent"));
+                string? deviceId = NotebookParsing.DeviceIdFromPath(Text(mo, "Dependent"));
                 if (controllerId != null && deviceId != null &&
                     controllerById.TryGetValue(controllerId, out string? name))
                     busByDevice[deviceId] = UsbConnectors.Classify(name).Label;
@@ -387,24 +376,8 @@ internal static class NotebookCollector
             devicesTruncated, platformTruncated));
     }
 
-    /// <summary>
-    /// DeviceID dentro do caminho de associação WMI
-    /// (...Win32_USBController.DeviceID="PCI\\VEN_..."), já
-    /// desescapado para casar com o DeviceID lido direto.
-    /// </summary>
-    private static string? DeviceIdFromPath(string? path)
-    {
-        if (string.IsNullOrEmpty(path)) return null;
-        Match m = Regex.Match(path, @"DeviceID=""((?:\\.|[^""])*)""");
-        if (!m.Success) return null;
-        return m.Groups[1].Value
-            .Replace(@"\\", "\0", StringComparison.Ordinal)
-            .Replace("\\\"", "\"", StringComparison.Ordinal)
-            .Replace("\0", @"\", StringComparison.Ordinal);
-    }
-
     private static string? Text(ManagementObject mo, string prop) =>
-        mo[prop]?.ToString();
+        NotebookParsing.PropertyText(mo[prop]);
 
     private static void Query(string wql, Action<ManagementObject> read)
     {
