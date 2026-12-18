@@ -481,7 +481,7 @@ public partial class MainWindow : Window
             NavNotebook, NavNet, NavHistory, NavLauncher, NavGames,
             NavBottleneck, NavOverlay, NavBench, NavStress, NavOc,
             NavOptimize, NavStartup, NavApps, NavDriver, NavInteg,
-            NavMakerPorts, NavMakerDrv,
+            NavMakerPorts, NavMakerDrv, NavReport,
         };
         foreach (RadioButton rb in navs)
         {
@@ -558,7 +558,7 @@ public partial class MainWindow : Window
 
     private void ShowPage(string name)
     {
-        foreach (var p in new FrameworkElement[] { PageDash, PageHistory, PageSystem, PageSensors, PageGpu, PageGames, PageBottleneck, PageOverlay, PageBench, PageOptimize, PageOc, PageInteg, PageLauncher, PageDriver, PageStartup, PageApps, PageMakerPorts, PageMakerDrv, PageDisks, PageEnergy, PageNotebook, PageNet, PageStress })
+        foreach (var p in new FrameworkElement[] { PageDash, PageHistory, PageSystem, PageSensors, PageGpu, PageGames, PageBottleneck, PageOverlay, PageBench, PageOptimize, PageOc, PageInteg, PageLauncher, PageDriver, PageStartup, PageApps, PageMakerPorts, PageMakerDrv, PageDisks, PageEnergy, PageNotebook, PageNet, PageStress, PageReport })
             p.Visibility = NavigationRules.IsVisible(p.Name, name)
                 ? Visibility.Visible : Visibility.Collapsed;
         // Se o foco estava na página que fechou, ele cairia na janela e o
@@ -2886,4 +2886,5 @@ public partial class MainWindow : Window
         Series(layout.Cpu, Fg, fill: true);
     }
 }
+
 

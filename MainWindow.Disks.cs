@@ -141,7 +141,14 @@ public partial class MainWindow
 
     // ================= Relatório exportável =================
 
-    private async void BtnReport_Click(object sender, RoutedEventArgs e)
+    private async void BtnReport_Click(object sender, RoutedEventArgs e) =>
+        await ExportMainReportAsync(BtnReport);
+
+    /// <summary>Núcleo do exportar relatório, compartilhado pelo botão
+    /// da página Sistema e pelo botão principal da página Relatório:
+    /// devolve o caminho salvo, ou null se cancelou, falhou ou a
+    /// janela fechou no meio.</summary>
+    private async Task<string?> ExportMainReportAsync(Button button)
     {
         var dlg = new Microsoft.Win32.SaveFileDialog
         {
@@ -151,13 +158,13 @@ public partial class MainWindow
             FileName = DiskPresentation.ReportFileName(
                 DateTime.Now, System.Globalization.CultureInfo.CurrentCulture),
         };
-        if (dlg.ShowDialog(this) != true) return;
+        if (dlg.ShowDialog(this) != true) return null;
         string path = dlg.FileName;
         string ext = Path.GetExtension(path);
         string format = DiskPresentation.ReportFormat(ext);
 
-        DisableKeepingFocus(BtnReport);
-        BtnReport.Content = "GERANDO…";
+        DisableKeepingFocus(button);
+        button.Content = "GERANDO…";
         AnnounceImmediate("Gerando o relatório…");
         try
         {
@@ -188,7 +195,7 @@ public partial class MainWindow
 
             // Fechar a janela no meio cancela o restante: nada de
             // gravar/abrir relatório nem registrar histórico depois.
-            if (_closed) return;
+            if (_closed) return null;
             string text = ReportBuilder.Render(format, data);
             await Task.Run(() => AtomicFile.WriteText(path, text, new UTF8Encoding(true)));
 
@@ -197,16 +204,18 @@ public partial class MainWindow
             SystemSub.Text = $"Relatório salvo em {path}";
             AnnounceTerminal(SystemSub.Text);
             try { Process.Start(new ProcessStartInfo(path) { UseShellExecute = true })?.Dispose(); } catch (Exception ex) { AppLog.Warn("discos", "Falha ao abrir o relatório exportado.", ex); }
+            return path;
         }
         catch (Exception ex)
         {
             AppLog.Warn("relatorio", "Falha ao gerar o relatório exportado.", ex);
             MessageBox.Show(this, "Não foi possível gerar o relatório:\n" + UserErrorText.From(ex), "RESET EXPLODE", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return null;
         }
         finally
         {
-            BtnReport.Content = "EXPORTAR RELATÓRIO";
-            EnableRestoringFocus(BtnReport);
+            button.Content = "EXPORTAR RELATÓRIO";
+            EnableRestoringFocus(button);
         }
     }
 
@@ -226,3 +235,4 @@ public partial class MainWindow
         catch (Exception ex) { AppLog.WarnOnce("relatorio", "Falha ao carregar o logo para o relatório.", ex); return null; }
     }
 }
+
