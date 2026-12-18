@@ -57,6 +57,24 @@ public sealed class PageSearchTests
         });
     }
 
+    [Fact]
+    public void Painel_FechaAoTabularForaDaCaixaEDosResultados()
+    {
+        // C-31: o fechamento por perda de foco estava ligado só à
+        // caixa; tabular da lista de resultados para fora não passava
+        // por ele (a caixa já tinha perdido o foco para a lista) e o
+        // painel ficava órfão sobre o conteúdo. Caixa e lista usam a
+        // mesma regra compartilhada de saída.
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string busca = File.ReadAllText(Path.Combine(raiz, "MainWindow.Search.cs"));
+        string xaml = File.ReadAllText(Path.Combine(raiz, "MainWindow.xaml"));
+        Assert.Contains("LostKeyboardFocus=\"PageSearchBox_LostKeyboardFocus\"", xaml);
+        Assert.Contains("LostKeyboardFocus=\"PageSearchResults_LostKeyboardFocus\"", xaml);
+        Assert.Contains("PageSearchResults_LostKeyboardFocus", busca);
+        Assert.Contains("HideSearchPanelOnFocusLeave(e.NewFocus as DependencyObject)", busca);
+        Assert.Contains("next == PageSearchBox", busca);
+    }
+
     [Theory]
     [InlineData(true, true, false, false, false, true)]   // Ctrl+K
     [InlineData(true, true, true, false, false, false)]   // Ctrl+Shift+K
