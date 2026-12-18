@@ -32,7 +32,7 @@ internal static class NavigationRules
     /// <summary>Todas as páginas da janela, na ordem do menu.</summary>
     internal static readonly string[] Pages =
     {
-        "PageDash", "PageHistory", "PageSystem", "PageSensors", "PageGpu",
+        "PageDash", "PageHistory", "PageReport", "PageSystem", "PageSensors", "PageGpu",
         "PageGames", "PageBottleneck", "PageOverlay", "PageBench",
         "PageOptimize", "PageOc", "PageInteg", "PageLauncher", "PageDriver",
         "PageStartup", "PageApps", "PageMakerPorts", "PageMakerDrv",
@@ -65,3 +65,4 @@ internal static class NavigationRules
         _ => Array.Empty<PageOpenAction>(),
     };
 }
+
