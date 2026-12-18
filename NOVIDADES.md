@@ -1,7 +1,21 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.157** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.158** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Hash da troca, espera da confirmação e reversão protegida com testes**
+- Por dentro, mais três decisões da atualização automática ganharam
+  regra com testes automáticos: a conferência do hash (a assinatura
+  digital resumida do arquivo) da cópia nova e do programa já trocado
+  usa uma regra só, exata, e um hash que falta nunca conta como
+  conferido; na espera pela abertura da versão nova, o sinal de
+  confirmação tem prioridade — se a versão nova gravou o sinal, a
+  atualização está confirmada mesmo que o processo feche logo depois;
+  e a reversão (voltar para a versão anterior) continua bloqueada
+  enquanto a versão que falhou estiver rodando, para não mover
+  arquivo por baixo de programa aberto. Nada muda no que você vê:
+  é a rede de proteção do desenvolvimento cobrindo mais decisões
+  do caminho de recuperação do programa.
 
 **Alvo da limpeza, restauração protegida e sinal de confirmação com testes próprios**
 - Por dentro, mais três decisões da atualização automática ganharam regra
