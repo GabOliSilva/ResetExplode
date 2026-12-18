@@ -1,4 +1,4 @@
-﻿using Xunit;
+using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -94,6 +94,109 @@ public sealed class ReportBuilderTests
         Assert.Equal("100 Mbps", limpo.Network[0].Metrics[1].Value);
         Assert.DoesNotContain("Gabriel",
             limpo.Network[0].Metrics[0].Value);
+    }
+
+    [Fact]
+    public void Sanitize_Perifericos_ImpressoraRenomeada_SoTipoFabricanteEstadoEDriver()
+    {
+        // Restante do I-13, no espírito do C-36: o nome da fila da
+        // impressora é texto livre renomeável e nunca sai no
+        // relatório; tipo, fabricante, estado e driver sobrevivem.
+        var data = new ReportData
+        {
+            System = new()
+            {
+                new ReportNode("Periféricos", null, new()
+                {
+                    new ReportNode("Impressora do Gabriel — Sala", null, new()
+                    {
+                        new ReportNode("Tipo", "Impressora", null),
+                        new ReportNode("Fabricante", "HP", null),
+                        new ReportNode("Estado", "Funcionando", null),
+                        new ReportNode("Driver", "32.0.15.6094", null),
+                    }),
+                }),
+            },
+        };
+        ReportData limpo = ReportBuilder.Sanitize(data);
+        ReportNode item = limpo.System[0].Children![0];
+        Assert.Equal("Impressora", item.Name);
+        Assert.Equal("HP", item.Children![1].Value);
+        Assert.Equal("Funcionando", item.Children![2].Value);
+        Assert.Equal("32.0.15.6094", item.Children![3].Value);
+        Assert.DoesNotContain("Gabriel", item.Name);
+        Assert.DoesNotContain("Sala", item.Name);
+    }
+
+    [Fact]
+    public void Sanitize_Perifericos_ImpressoraComIpNoNome_NaoSai()
+    {
+        var data = new ReportData
+        {
+            System = new()
+            {
+                new ReportNode("Periféricos", null, new()
+                {
+                    new ReportNode(@"HP LaserJet (192.168.0.20) em \\PC-DA-CASA", null, new()
+                    {
+                        new ReportNode("Tipo", "Impressora", null),
+                    }),
+                }),
+            },
+        };
+        ReportData limpo = ReportBuilder.Sanitize(data);
+        Assert.Equal("Impressora", limpo.System[0].Children![0].Name);
+    }
+
+    [Fact]
+    public void Sanitize_Perifericos_BluetoothViraTipoGenerico_SemNomeDoAparelho()
+    {
+        var data = new ReportData
+        {
+            System = new()
+            {
+                new ReportNode("Periféricos", null, new()
+                {
+                    new ReportNode("Mouse do Gabriel", null, new()
+                    {
+                        new ReportNode("Tipo", "Mouse", null),
+                        new ReportNode("Conexão", "Bluetooth", null),
+                    }),
+                }),
+            },
+        };
+        ReportData limpo = ReportBuilder.Sanitize(data);
+        ReportNode item = limpo.System[0].Children![0];
+        Assert.Equal("Mouse Bluetooth", item.Name);
+        Assert.DoesNotContain("Gabriel", item.Name);
+    }
+
+    [Fact]
+    public void Sanitize_Perifericos_ModeloComFioPermanece()
+    {
+        // Trava contra higienização excessiva: nome-modelo de
+        // periférico USB/PS2/I2C é modelo de produto, como
+        // webcam/monitor/áudio, e continua no relatório.
+        var data = new ReportData
+        {
+            System = new()
+            {
+                new ReportNode("Periféricos", null, new()
+                {
+                    new ReportNode("Logitech G502 HERO", null, new()
+                    {
+                        new ReportNode("Tipo", "Mouse", null),
+                    }),
+                    new ReportNode("ELAN Input Device", null, new()
+                    {
+                        new ReportNode("Tipo", "Touchpad", null),
+                    }),
+                }),
+            },
+        };
+        ReportData limpo = ReportBuilder.Sanitize(data);
+        Assert.Equal("Logitech G502 HERO", limpo.System[0].Children![0].Name);
+        Assert.Equal("ELAN Input Device", limpo.System[0].Children![1].Name);
     }
 
     [Theory]
@@ -361,5 +464,6 @@ public sealed class ReportBuilderTests
         Assert.False(ReportBuilder.HasSensitiveValue("temperatura da cpu"));
     }
 }
+
 
 

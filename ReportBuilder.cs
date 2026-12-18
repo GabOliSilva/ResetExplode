@@ -1,4 +1,4 @@
-﻿using System.Net;
+using System.Net;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using System.Text;
@@ -154,6 +154,45 @@ public static class ReportBuilder
         return sep >= 0 ? v[(sep + 3)..] : v;
     }
 
+    /// <summary>Nó raiz do Sistema já higienizado, com a régua
+    /// dedicada da seção "Periféricos" (restante do I-13, no
+    /// espírito do C-36 da rede): o nome da IMPRESSORA é texto
+    /// livre renomeável (pode trazer nome da pessoa, do cômodo ou
+    /// da casa) e nunca sai no relatório — o item vira só
+    /// "Impressora", mantendo Tipo/Fabricante/Estado/Driver. O
+    /// nome de periférico BLUETOOTH também pode ser nome dado
+    /// pela pessoa ao aparelho: o item vira o tipo genérico
+    /// ("Mouse Bluetooth"), marcado pela linha "Conexão" que o
+    /// coletor adiciona. Nome-modelo de periférico com fio ou
+    /// interno (USB/PS2/I2C) permanece, como webcam/monitor/áudio.
+    /// A régua roda na higienização única, então cobre HTML, JSON
+    /// e o pacote da página Relatório, venha o dado de onde vier.</summary>
+    private static ReportNode? CleanSystemNode(ReportNode? node)
+    {
+        ReportNode? clean = CleanNode(node, 0);
+        if (clean is null || node is null) return clean;
+        if (!string.Equals(node.Name, "Periféricos", StringComparison.Ordinal))
+            return clean;
+        var kids = clean.Children?
+            .Select(CleanPeripheralItem).ToList();
+        return new ReportNode(clean.Name, clean.Value,
+            kids is { Count: > 0 } ? kids : null);
+    }
+
+    private static ReportNode CleanPeripheralItem(ReportNode item)
+    {
+        string? tipo = item.Children?
+            .FirstOrDefault(c => c.Name == "Tipo")?.Value;
+        string? conexao = item.Children?
+            .FirstOrDefault(c => c.Name == "Conexão")?.Value;
+        if (string.Equals(tipo, "Impressora", StringComparison.Ordinal))
+            return new ReportNode("Impressora", item.Value, item.Children);
+        if (string.Equals(conexao, "Bluetooth", StringComparison.Ordinal)
+            && tipo is not null)
+            return new ReportNode(tipo + " Bluetooth", item.Value, item.Children);
+        return item;
+    }
+
     private static ReportDisk CleanNetworkDisk(ReportDisk disk)
     {
         ReportDisk clean = CleanDisk(disk);
@@ -184,7 +223,7 @@ public static class ReportBuilder
         Machine = HasSensitiveValue(d.Machine) || IsSensitiveTitle(d.Machine) ? "Computador" : d.Machine,
         AppVersion = Clean(d.AppVersion),
         LogoBase64 = ValidLogo(d.LogoBase64),
-        System = (d.System ?? new()).Select(n => CleanNode(n, 0))
+        System = (d.System ?? new()).Select(n => CleanSystemNode(n))
             .Where(n => n != null).Cast<ReportNode>().ToList(),
         Gpus = (d.Gpus ?? new()).Select(g => new ReportGpu(Clean(g.Name), Clean(g.Subtitle),
             (g.Sections ?? new()).Select(n => CleanNode(n, 0))
@@ -475,5 +514,6 @@ footer{margin-top:40px;color:var(--muted);font-size:12px}
 @media print{body{background:#fff;color:#000}.card{break-inside:avoid}}
 ";
 }
+
 
 
