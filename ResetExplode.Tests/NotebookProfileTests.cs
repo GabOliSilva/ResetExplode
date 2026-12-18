@@ -25,6 +25,17 @@ public sealed class NotebookProfileTests
     [InlineData("")]
     [InlineData("  ")]
     [InlineData(null)]
+    [Theory]
+    [InlineData("INTEL", "Intel")]
+    [InlineData("intel", "Intel")]
+    [InlineData("LENOVO", "Lenovo")]
+    [InlineData("Gigabyte Technology Co., Ltd.", "Gigabyte")]
+    [InlineData("ASUSTeK Computer Inc.", "ASUS")]
+    [InlineData("Empresa Desconhecida", "Empresa Desconhecida")]
+    public void DisplayMaker_CaixaCanonicaDeFabricanteConhecido(
+        string maker, string expected) =>
+        Assert.Equal(expected, NotebookProfile.DisplayMaker(maker));
+
     public void Clean_PlaceholderDeOemViraAusencia(string? value) =>
         Assert.Null(NotebookProfile.Clean(value));
 
@@ -492,3 +503,4 @@ public sealed class NotebookProfileTests
             NotebookProfile.PickInternalScreen(readings));
     }
 }
+
