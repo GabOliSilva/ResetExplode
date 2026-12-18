@@ -98,6 +98,7 @@ public partial class MainWindow : Window
     private Brush Card => (Brush)FindResource("Card");
 
     private readonly AdminAction? _pendingAdminAction;
+    private readonly Dictionary<RadioButton, string> _navOriginalLabels = new();
     private bool _tickFalhou;
     private bool _sensorRefreshFailed;
 
@@ -114,6 +115,7 @@ public partial class MainWindow : Window
         SideVersion.Text = "v" + (System.Reflection.Assembly.GetExecutingAssembly()
             .GetName().Version?.ToString(3) ?? "");
         ThemeManager.Apply(_settings.LightTheme);
+        ApplyLowMode();
         UpdateThemeButton();
         Microsoft.Win32.SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
         ShowPage("PageDash");
@@ -436,6 +438,59 @@ public partial class MainWindow : Window
     private void Max_Click(object sender, RoutedEventArgs e)
         => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
+
+    private void LowMode_Changed(object sender, RoutedEventArgs e)
+    {
+        _settings.LowModeEnabled = ChkLowMode.IsChecked == true;
+        _settings.LowModeChoiceMade = true;
+        _settings.Save();
+        ApplyLowMode();
+    }
+
+    /// <summary>
+    /// Aplica o modo Low à navegação: ligado, só as páginas do mapa
+    /// puro aparecem, com os nomes simples (o título da barra segue o
+    /// rótulo, como no Nav_Checked), os cabeçalhos de categoria somem
+    /// e a nota das áreas avançadas aparece; desligado, rótulos e
+    /// visibilidade originais voltam. Página aberta que saiu do Low
+    /// volta para a inicial simples.
+    /// </summary>
+    private void ApplyLowMode()
+    {
+        bool low = _settings.LowModeEnabled;
+        var navs = new[]
+        {
+            NavDash, NavSystem, NavSensors, NavGpu, NavDisks, NavEnergy,
+            NavNotebook, NavNet, NavHistory, NavLauncher, NavGames,
+            NavBottleneck, NavOverlay, NavBench, NavStress, NavOc,
+            NavOptimize, NavStartup, NavApps, NavDriver, NavInteg,
+            NavMakerPorts, NavMakerDrv,
+        };
+        foreach (RadioButton rb in navs)
+        {
+            string page = (string)rb.Tag;
+            if (rb.Content is Panel panel
+                && panel.Children.OfType<TextBlock>().LastOrDefault() is { } label)
+            {
+                if (!_navOriginalLabels.ContainsKey(rb))
+                    _navOriginalLabels[rb] = label.Text;
+                string text = low
+                    ? LowMode.SimpleName(page) ?? _navOriginalLabels[rb]
+                    : _navOriginalLabels[rb];
+                label.Text = text;
+                System.Windows.Automation.AutomationProperties.SetName(rb, text);
+            }
+            rb.Visibility = !low || LowMode.IsPageVisible(page)
+                ? Visibility.Visible : Visibility.Collapsed;
+        }
+        foreach (var group in new[] { GrpExplode, GrpGames, GrpPerf, GrpTools, GrpMaker })
+            group.Visibility = low ? Visibility.Collapsed : Visibility.Visible;
+        LowModeNote.Text = LowMode.HiddenAreasNote;
+        LowModeNote.Visibility = low ? Visibility.Visible : Visibility.Collapsed;
+        if (low && navs.FirstOrDefault(rb => rb.IsChecked == true) is { } atual
+            && atual.Visibility != Visibility.Visible)
+            NavDash.IsChecked = true;
+    }
 
     private void Nav_Checked(object sender, RoutedEventArgs e)
     {
