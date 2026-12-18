@@ -134,6 +134,29 @@ public sealed class HistoryStoreTests : IDisposable
     }
 
     [Fact]
+    public void Leitura_ComInstanteInjetado_LimitaFuturoAoInstante()
+    {
+        // Terceira cópia da regra de futuro (+5 min) com relógio injetável:
+        // com a âncora fixa em 2030, o evento em +4 min sai intacto e o
+        // de +6 min sai limitado à âncora. Pela leitura sem injeção, os
+        // dois seriam limitados ao relógio real (2026) e o teste falha.
+        Directory.CreateDirectory(_folder);
+        DateTimeOffset agora = new(2030, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        string dentro = agora.AddMinutes(4).ToString("o");
+        string fora = agora.AddMinutes(6).ToString("o");
+        File.WriteAllText(FilePath,
+            "{\"Version\":1,\"Events\":[" +
+            "{\"Id\":\"dddddddddddddddddddddddddddddddd\",\"TimestampUtc\":\"" + dentro + "\",\"Category\":\"sistema\",\"Title\":\"Dentro\",\"Summary\":\"\",\"Severity\":\"info\",\"Metrics\":{}}," +
+            "{\"Id\":\"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"TimestampUtc\":\"" + fora + "\",\"Category\":\"sistema\",\"Title\":\"Fora\",\"Summary\":\"\",\"Severity\":\"info\",\"Metrics\":{}}]}");
+        var events = HistoryStore.Read(FilePath, agora);
+        Assert.Equal(2, events.Count);
+        Assert.Equal(agora.AddMinutes(4),
+            events.Single(e => e.Title == "Dentro").TimestampUtc);
+        Assert.Equal(agora,
+            events.Single(e => e.Title == "Fora").TimestampUtc);
+    }
+
+    [Fact]
     public void Append_InstanteFuturoEhLimitadoAoAgora()
     {
         DateTimeOffset now = new(2026, 12, 14, 12, 0, 0, TimeSpan.Zero);
