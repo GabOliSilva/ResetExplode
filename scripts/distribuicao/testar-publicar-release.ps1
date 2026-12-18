@@ -143,6 +143,7 @@ Caso "tag nova cria draft, confere e publica" "tag-nova" "tag" 0 "RESET EXPLODE 
 Caso "tag draft existente retoma e publica" "tag-draft-existe" "tag" 0 "--draft=false --latest" "release create v0.17"
 Caso "tag digest divergente nao publica" "tag-digest-ruim" "tag" 1 "release create v0.17" "--draft=false"
 Caso "tag existente repara" "tag-existe" "tag" 0 "RESET EXPLODE 0.17.0 (versão v0.17)" "release create v0.17"
+Caso "tag publicada em preparar nao muta (C-38)" "tag-existe" "tag" 1 "" "release upload" "preparar"
 Caso "tag movida recusa" "tag-movida" "tag" 1 "" "release create v0.17"
 Caso "latest json invalido nao apaga" "latest-json-invalido" "latest" 1 "" "release delete latest"
 Caso "latest sem campos nao apaga" "latest-sem-campos" "latest" 1 "" "release delete latest"
