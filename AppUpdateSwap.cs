@@ -279,7 +279,7 @@ internal static class AppUpdateSwap
             return 3;
         }
         Journal? journal = ReadJournal();
-        if (journal == null || journal.Phase != "preparado")
+        if (journal == null || !HelperActsOn(journal))
             return 3;
         bool swapStarted = false;
         bool lockFailed = false;
@@ -508,12 +508,28 @@ internal static class AppUpdateSwap
         File.Move(temp, MarkerPath, overwrite: true);
     }
 
+    /// <summary>O ajudante só age sobre journal em "preparado": é a
+    /// única fase em que a troca ainda não começou e o executável
+    /// instalado está intacto. Journal ausente ou em qualquer outra
+    /// fase (trocando/aguardando/confirmado/revertido) não é dele —
+    /// quem trata é a reconciliação da abertura. Puro (C-39 fatia 4).</summary>
+    internal static bool HelperActsOn(Journal? journal) =>
+        journal != null && journal.Phase == "preparado";
+
+    /// <summary>O marcador só vale se foi gravado nesta abertura da
+    /// versão nova: escrita anterior ao lançamento (com tolerância de
+    /// 2 s para a precisão do relógio do sistema de arquivos) é sinal
+    /// de tentativa anterior e não confirma nada. Exatamente 2 s antes
+    /// ainda conta como fresco. Puro (C-39 fatia 4).</summary>
+    internal static bool MarkerIsFresh(DateTime markerWriteUtc, DateTime launchedAt) =>
+        markerWriteUtc >= launchedAt.AddSeconds(-2);
+
     private static bool MarkerMatches(Journal journal, int pid, DateTime launchedAt)
     {
         try
         {
             if (!File.Exists(MarkerPath)) return false;
-            if (File.GetLastWriteTimeUtc(MarkerPath) < launchedAt.AddSeconds(-2))
+            if (!MarkerIsFresh(File.GetLastWriteTimeUtc(MarkerPath), launchedAt))
                 return false;
             // Teto de leitura: marcador legítimo tem 3 linhas curtas;
             // arquivo gigante/adulterado na pasta gravável era relido
