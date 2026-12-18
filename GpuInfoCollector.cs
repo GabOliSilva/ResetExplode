@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Globalization;
 using System.Management;
 using System.Text.RegularExpressions;
@@ -109,13 +109,28 @@ public static class GpuInfoCollector
         var adapters = Dxgi.Enumerate();
         var nvDevices = Nvml.Devices();
 
+        // Nome do processador, lido uma vez: é ele que desempata o
+        // modelo da integrada Intel Sandy/Ivy quando o driver expõe
+        // só o nome genérico (IntelIgpuReference, item I-11).
+        string cpuName = "";
+        try
+        {
+            using var cpuSearcher = new ManagementObjectSearcher("SELECT Name FROM Win32_Processor");
+            foreach (ManagementObject cpu in WmiQuery.Objects(cpuSearcher))
+            {
+                cpuName = cpu["Name"]?.ToString() ?? "";
+                if (cpuName.Length > 0) break;
+            }
+        }
+        catch (Exception ex) { AppLog.WarnOnce("gpu-cpu", "Falha ao ler o nome do processador para a ficha da GPU.", ex); }
+
         using var searcher = new ManagementObjectSearcher("SELECT * FROM Win32_VideoController");
         foreach (ManagementObject vc in WmiQuery.Objects(searcher))
         {
             // Display virtual/indireto (MS Idd Device) não é GPU.
             if (NotebookProfile.IsVirtualAdapter(
                     vc["Name"]?.ToString())) continue;
-            try { result.Add(Build(vc, adapters, nvDevices)); }
+            try { result.Add(Build(vc, adapters, nvDevices, cpuName)); }
             catch (Exception ex)
             {
                 var g = new GpuInfo { Name = DisplayNameOrFallback(vc["Name"]?.ToString()) };
@@ -152,7 +167,7 @@ public static class GpuInfoCollector
         return matches.Count == 1 ? matches[0].Handle : IntPtr.Zero;
     }
 
-    private static GpuInfo Build(ManagementObject vc, List<Dxgi.Adapter> adapters, List<(IntPtr Handle, Nvml.PciInfo Pci)> nvDevices)
+    private static GpuInfo Build(ManagementObject vc, List<Dxgi.Adapter> adapters, List<(IntPtr Handle, Nvml.PciInfo Pci)> nvDevices, string cpuName)
     {
         string name = DisplayNameOrFallback(vc["Name"]?.ToString());
         string pnp = vc["PNPDeviceID"]?.ToString() ?? "";
@@ -176,6 +191,11 @@ public static class GpuInfoCollector
         // ---------- Identificação ----------
         var id = Section(gpu, "IDENTIFICAÇÃO");
         id.Add("Nome", GameCatalog.DisplayGpuName(name));
+        // Integrada Intel fora do banco de especificações: o modelo
+        // de referência (ID PCI ou processador Sandy/Ivy) é melhor
+        // que o nome genérico do driver — sem prova, traço (I-11).
+        if (ven == "8086" && spec == null)
+            id.Add("Modelo integrado (referência)", IntelIgpuReference.Label(name, ven, dev, cpuName) ?? "—");
         id.Add("Chip (referência)", spec?.Chip ?? "—");
         id.Add("Arquitetura (referência)", spec?.Arch ?? "—");
         id.Add("Revisão", RevisionText(rev));
