@@ -1,7 +1,18 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.164** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.165** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Registro da atualização preparada com testes**
+- Por dentro, a montagem do registro que a atualização automática
+  grava antes de trocar o programa (a fase inicial, os caminhos do
+  executável atual, do novo e da cópia de segurança, as versões, a
+  assinatura e o código da tentativa) e o nome da pasta onde ficam
+  guardadas as configurações e o histórico ganharam regra com testes
+  automáticos, incluindo a conferência de que o registro montado
+  passa na validação fechada que a abertura faz. Nada muda no que
+  você vê; é a rede de proteção do desenvolvimento cobrindo a
+  montagem do registro da troca.
 
 **Plano de arquivos da reversão da atualização com testes**
 - Por dentro, mais duas decisões do caminho da atualização automática
