@@ -2316,7 +2316,7 @@
                                 <Border Style="{StaticResource GlassCard}">
                                     <StackPanel>
                                         <TextBlock Text="HISTÓRICO" Style="{StaticResource Label}"/>
-                                        <TextBlock x:Name="BenchHistoryEmpty" Text="Nenhum resultado ainda." Foreground="{DynamicResource Faint}"/>
+                                        <TextBlock x:Name="BenchHistoryEmpty" Text="Nenhum teste do processador registrado ainda. Aperte INICIAR nesta página para criar o primeiro resultado." Foreground="{DynamicResource Faint}" TextWrapping="Wrap"/>
                                         <ItemsControl x:Name="BenchHistory" AutomationProperties.Name="Histórico do benchmark de CPU" ItemTemplate="{StaticResource Meter}"/>
                                     </StackPanel>
                                 </Border>
@@ -2382,7 +2382,7 @@
                                 <Border Style="{StaticResource GlassCard}">
                                     <StackPanel>
                                         <TextBlock Text="HISTÓRICO" Style="{StaticResource Label}"/>
-                                        <TextBlock x:Name="GbHistoryEmpty" Text="Nenhum resultado ainda." Foreground="{DynamicResource Faint}"/>
+                                        <TextBlock x:Name="GbHistoryEmpty" Text="Nenhum teste da placa de vídeo registrado ainda. Aperte INICIAR nesta página para criar o primeiro resultado." Foreground="{DynamicResource Faint}" TextWrapping="Wrap"/>
                                         <ItemsControl x:Name="GbHistory" AutomationProperties.Name="Histórico do benchmark de GPU" ItemTemplate="{StaticResource Meter}"/>
                                     </StackPanel>
                                 </Border>
@@ -2480,7 +2480,7 @@
                                 <Border Style="{StaticResource GlassCard}">
                                     <StackPanel>
                                         <TextBlock Text="HISTÓRICO" Style="{StaticResource Label}"/>
-                                        <TextBlock x:Name="RtHistoryEmpty" Text="Nenhum resultado ainda." Foreground="{DynamicResource Faint}"/>
+                                        <TextBlock x:Name="RtHistoryEmpty" Text="Nenhum teste de ray tracing registrado ainda. Aperte INICIAR nesta página para criar o primeiro resultado." Foreground="{DynamicResource Faint}" TextWrapping="Wrap"/>
                                         <ItemsControl x:Name="RtHistory" AutomationProperties.Name="Histórico do benchmark de ray tracing" ItemTemplate="{StaticResource Meter}"/>
                                     </StackPanel>
                                 </Border>
@@ -2538,7 +2538,7 @@
                                 <Border Style="{StaticResource GlassCard}">
                                     <StackPanel>
                                         <TextBlock Text="HISTÓRICO" Style="{StaticResource Label}"/>
-                                        <TextBlock x:Name="SimHistoryEmpty" Text="Nenhum resultado ainda." Foreground="{DynamicResource Faint}"/>
+                                        <TextBlock x:Name="SimHistoryEmpty" Text="Nenhuma simulação de jogo registrada ainda. Aperte INICIAR nesta página para criar o primeiro resultado." Foreground="{DynamicResource Faint}" TextWrapping="Wrap"/>
                                         <ItemsControl x:Name="SimHistory" AutomationProperties.Name="Histórico da simulação de jogo" ItemTemplate="{StaticResource Meter}"/>
                                     </StackPanel>
                                 </Border>
@@ -2591,7 +2591,7 @@
                                 <Border Style="{StaticResource GlassCard}">
                                     <StackPanel>
                                         <TextBlock Text="HISTÓRICO" Style="{StaticResource Label}"/>
-                                        <TextBlock x:Name="MemHistoryEmpty" Text="Nenhum resultado ainda." Foreground="{DynamicResource Faint}"/>
+                                        <TextBlock x:Name="MemHistoryEmpty" Text="Nenhum teste de memória registrado ainda. Aperte INICIAR nesta página para criar o primeiro resultado." Foreground="{DynamicResource Faint}" TextWrapping="Wrap"/>
                                         <ItemsControl x:Name="MemHistory" AutomationProperties.Name="Histórico do benchmark de memória" ItemTemplate="{StaticResource Meter}"/>
                                     </StackPanel>
                                 </Border>
@@ -2665,7 +2665,7 @@
                                 <Border Style="{StaticResource GlassCard}">
                                     <StackPanel>
                                         <TextBlock Text="HISTÓRICO" Style="{StaticResource Label}"/>
-                                        <TextBlock x:Name="DiskHistoryEmpty" Text="Nenhum resultado ainda." Foreground="{DynamicResource Faint}"/>
+                                        <TextBlock x:Name="DiskHistoryEmpty" Text="Nenhum teste de disco registrado ainda. Aperte INICIAR nesta página para criar o primeiro resultado." Foreground="{DynamicResource Faint}" TextWrapping="Wrap"/>
                                         <ItemsControl x:Name="DiskHistory" AutomationProperties.Name="Histórico do benchmark de disco" ItemTemplate="{StaticResource Meter}"/>
                                     </StackPanel>
                                 </Border>
