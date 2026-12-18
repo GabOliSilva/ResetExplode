@@ -31,6 +31,9 @@ public sealed class ReportBuilderTests
     [InlineData("2001:db8:85a3:8d3:1319:8a2e:370:7348")]
     [InlineData("::1")]
     [InlineData("AABBCCDDEE12")]
+    [InlineData("aabb.ccdd.eeff")]
+    [InlineData("serial ABC123XYZ")]
+    [InlineData("hostname PC-DA-SALA")]
     [InlineData("contato@exemplo.com")]
     public void HasSensitiveValue_CaminhoLocalEIpv6SaoSensiveis(string valor) =>
         Assert.True(ReportBuilder.HasSensitiveValue(valor));
@@ -324,3 +327,4 @@ public sealed class ReportBuilderTests
         Assert.False(ReportBuilder.HasSensitiveValue("temperatura da cpu"));
     }
 }
+
