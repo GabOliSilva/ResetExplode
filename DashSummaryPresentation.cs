@@ -89,7 +89,7 @@ internal static class DashSummaryPresentation
                       "Nenhum WHEA ou reinício do driver de vídeo em 7 dias.",
                       errors.Error != null
                           ? "Não foi possível ler o registro do Windows."
-                          : $"{errors.Whea} WHEA · {PluralText.Count(errors.GpuResets, "reinício", "reinícios")} do driver em 7 dias."));
+                          : $"{HardwareErrors.CountText(errors.Whea, errors.WheaCapped)} WHEA · {HardwareErrors.CountText(errors.GpuResets, errors.GpuCapped)} {PluralText.WordCapped(errors.GpuResets, errors.GpuCapped, "reinício", "reinícios")} do driver em 7 dias."));
         if (gameModeOn is bool gm)
             list.Add(Item(gm, "Modo de Jogo ligado",
                           "O Windows prioriza o jogo.", "Desligado: ligue em RESET OTIMIZA."));
@@ -122,3 +122,4 @@ internal static class DashSummaryPresentation
         return t + ".";
     }
 }
+

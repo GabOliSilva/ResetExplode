@@ -112,6 +112,23 @@ public sealed class DashSummaryPresentationTests
     }
 
     [Fact]
+    public void BuildHealth_ErrosNoTetoMostramMais()
+    {
+        // C-24: contagem que bateu no teto de leitura (1000) é piso,
+        // não número exato: o checklist usa CountText ("1000+").
+        var list = DashSummaryPresentation.BuildHealth(
+            null, null,
+            new HardwareErrors(1000, 1000, null, null,
+                WheaCapped: true, GpuCapped: true),
+            null, null, null);
+        var only = Assert.Single(list);
+        Assert.False(only.Ok);
+        Assert.Equal(
+            "1000+ WHEA · 1000+ reinícios do driver em 7 dias.",
+            only.Detail);
+    }
+
+    [Fact]
     public void StatusText_PalavraDeEstado()
     {
         Assert.Equal("OK", new DashCheck("t", "d", true).StatusText);
@@ -122,3 +139,4 @@ public sealed class DashSummaryPresentationTests
         Assert.Contains("Lista de verificação da saúde do PC", xaml);
     }
 }
+
