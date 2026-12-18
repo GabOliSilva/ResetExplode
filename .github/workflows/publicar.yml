@@ -1,4 +1,4 @@
-﻿name: Publicar
+name: Publicar
 
 # Publicação MANUAL (workflow_dispatch): nada é publicado automaticamente.
 # Rodando a partir da branch main, gera o ResetExplode.exe e atualiza a release "latest".
@@ -74,6 +74,8 @@ jobs:
           pwsh -NoProfile -File ./scripts/distribuicao/testar-publicar-release.ps1
           if ($LASTEXITCODE -ne 0) { exit 1 }
           pwsh -NoProfile -File ./scripts/distribuicao/testar-publicar-local.ps1
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          pwsh -NoProfile -File ./scripts/distribuicao/testar-relatar-falhas-trx.ps1
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
       - name: Restore travado pelo lockfile
