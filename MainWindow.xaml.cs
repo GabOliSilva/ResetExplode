@@ -2682,7 +2682,7 @@ public partial class MainWindow : Window
             SetStatus("Parando…", alert: true);
             SideStress.Text = "parando";
             if (firstPending)
-                Log("Parando o stress test: aguardando as threads encerrarem…");
+                Log("Parando o teste de estresse: aguardando as threads encerrarem…");
             return;
         }
         _stressWatchdog.Disarm();
@@ -2694,7 +2694,7 @@ public partial class MainWindow : Window
         var errors = _stressRamThisRun ? _stress.MemoryErrors : 0;
         var passes = _stressRamThisRun ? _stress.MemoryPasses : 0;
         bool hadRam = _stressRamThisRun && _stress.MemoryAllocatedBytes > 0;
-        AddEvent("", "Stress test", reason, StressPresentation.IsAborted(reason) ? "abortado" : "ok");
+        AddEvent("", "Teste de estresse", reason, StressPresentation.IsAborted(reason) ? "abortado" : "ok");
         SetStressControls(running: false);
 
         bool aborted = StressPresentation.IsAborted(reason);
@@ -2712,7 +2712,7 @@ public partial class MainWindow : Window
         };
         if (_stressMaxTemp > 0) stressMetrics["tempMaxCpu"] = Math.Round(_stressMaxTemp, 1);
         if (_gpuMaxTemp > 0) stressMetrics["tempMaxGpu"] = Math.Round(_gpuMaxTemp, 1);
-        History.RecordSafe("diagnostico", "Stress test", stopLog,
+        History.RecordSafe("diagnostico", "Teste de estresse", stopLog,
             StressPresentation.HistorySeverity(reason, errors), stressMetrics);
     }
 
