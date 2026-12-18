@@ -86,7 +86,9 @@ internal static class SessionExport
         return new Event("Sessão de jogo (gargalo)", summary, severity, metrics);
     }
 
-    /// <summary>CSV por segundo, números invariantes e campos ausentes vazios.</summary>
+    /// <summary>CSV por amostra (a coluna é o índice da amostra,
+    /// não o segundo real: ticks podem atrasar sob carga), números
+    /// invariantes e campos ausentes vazios.</summary>
     internal static string Csv(BottleneckSession session)
     {
         static string Number(double? value) =>
@@ -100,7 +102,7 @@ internal static class SessionExport
 
         var sb = new StringBuilder();
         sb.AppendLine(
-            "segundo,limitador,fps,gpu_pct,cpu_pct,nucleo_max_pct,vram_pct,ram_pct," +
+            "amostra,limitador,fps,gpu_pct,cpu_pct,nucleo_max_pct,vram_pct,ram_pct," +
             "gpu_temp_c,cpu_temp_c,limite_termico_gpu");
         int second = 0;
         foreach ((LoadSample sample, Limiter limiter) in session.Samples)
@@ -110,8 +112,14 @@ internal static class SessionExport
             // nenhum FPS medido. O veredito da sessão já exigia jogo;
             // o CSV agora rotula a ausência em vez de chutar limitador.
             bool hasGame = sample.Fps is { } fps && double.IsFinite(fps) && fps > 0;
+            // C-22: "Capped" (nada no limite) exige carga de GPU e CPU
+            // lidas (SupportsDiagnosis); com jogo e algum sensor, mas
+            // sem essa evidência, o CSV diz LeituraParcial — a mesma
+            // régua da tela e do veredito, sem afirmar limitador.
             string limiterText = !hasGame ? "SemJogo"
                 : !sample.HasSensorData ? "SemSensor"
+                : limiter == Limiter.Capped && !sample.SupportsDiagnosis(limiter)
+                    ? "LeituraParcial"
                 : limiter.ToString();
             sb.AppendLine(string.Join(",",
                 second.ToString(CultureInfo.InvariantCulture),
