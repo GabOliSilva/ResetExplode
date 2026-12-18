@@ -172,8 +172,37 @@ internal static class NotebookProfile
                     break;
                 }
         }
-        return clean.Length >= 2 ? clean : null;
+        if (clean.Length < 2) return null;
+        // Caixa canônica de fabricante conhecido: a BIOS às vezes
+        // entrega tudo em maiúsculas ("INTEL" no relatório de uma
+        // máquina real), destoando do restante do programa.
+        return KnownMakerCasing.TryGetValue(clean, out string? canonical)
+            ? canonical : clean;
     }
+
+    private static readonly Dictionary<string, string> KnownMakerCasing =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["INTEL"] = "Intel",
+            ["LENOVO"] = "Lenovo",
+            ["DELL"] = "Dell",
+            ["SAMSUNG"] = "Samsung",
+            ["KINGSTON"] = "Kingston",
+            ["GIGABYTE"] = "Gigabyte",
+            ["ASROCK"] = "ASRock",
+            ["BIOSTAR"] = "Biostar",
+            ["ACER"] = "Acer",
+            ["TOSHIBA"] = "Toshiba",
+            ["MICROSOFT"] = "Microsoft",
+            ["APPLE"] = "Apple",
+            ["RAZER"] = "Razer",
+            ["LOGITECH"] = "Logitech",
+            ["SEAGATE"] = "Seagate",
+            ["WESTERN DIGITAL"] = "Western Digital",
+            ["POSITIVO"] = "Positivo",
+            ["SK HYNIX"] = "SK hynix",
+            ["CORSAIR"] = "Corsair",
+        };
 
     /// <summary>Texto útil do WMI: aparado, espaços colapsados e sem placeholder.</summary>
     internal static string? Clean(string? value)
@@ -705,4 +734,5 @@ internal static class NotebookProfile
         return sb.ToString().TrimEnd();
     }
 }
+
 
