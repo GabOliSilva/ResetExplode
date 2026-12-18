@@ -1,7 +1,16 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.143** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.144** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**A tela do notebook não é mais confundida com o monitor externo**
+- Na página do notebook, o item "Tela" só aparece quando a
+  tela do próprio notebook foi identificada de verdade.
+  Antes, com a tampa fechada e um monitor externo ligado, a
+  resolução mostrada podia ser a do monitor externo, como se
+  fosse a tela do notebook. Agora, sem essa certeza, o item
+  simplesmente não aparece — é melhor não mostrar do que
+  mostrar a tela errada. Em PC de mesa, nada muda.
 
 **Os resultados agora explicam os quadros mais lentos**
 - Onde os resultados mostravam só "1% low", agora aparece
