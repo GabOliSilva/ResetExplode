@@ -423,5 +423,45 @@ public sealed class AppUpdateJournalTests
         Assert.False(launchedAt.AddSeconds(90) <
                      AppUpdateSwap.ConfirmationDeadline(launchedAt));
     }
+
+    // ---------- C-39 fatia 6: alvo do journal, link da restauração e texto do marcador ----------
+
+    [Theory]
+    [InlineData(@"C:\Apps\ResetExplode.exe", @"C:\Apps\ResetExplode.exe", true)]
+    [InlineData(@"C:\Apps\ResetExplode.exe", @"c:\apps\resetexplode.exe", true)] // caixa não importa
+    [InlineData(@"C:\Apps\ResetExplode.exe", @"D:\Outra\ResetExplode.exe", false)]
+    [InlineData(@"C:\Apps\ResetExplode.exe", null, false)]
+    [InlineData(null, @"C:\Apps\ResetExplode.exe", false)]
+    [InlineData("", "", false)]
+    public void Journal_SoLimpaAoLadoDesteExecutavel(
+        string? journalTarget, string? currentExePath, bool expected) =>
+        Assert.Equal(expected, AppUpdateSwap.JournalTargetsThisExe(
+            journalTarget, currentExePath));
+
+    [Theory]
+    [InlineData(false, false, false, false)] // nenhum link: restaura
+    [InlineData(true, false, false, true)]   // pasta de dados é link: bloqueia
+    [InlineData(false, true, false, true)]   // subpasta de atualização é link: bloqueia
+    [InlineData(false, false, true, true)]   // pasta do backup é link: bloqueia
+    [InlineData(true, true, true, true)]
+    public void Restauracao_LinkEmQualquerPastaBloqueia(
+        bool dataFolderIsLink, bool updateFolderIsLink,
+        bool backupFolderIsLink, bool expected) =>
+        Assert.Equal(expected, AppUpdateSwap.DataRestoreBlockedByLink(
+            dataFolderIsLink, updateFolderIsLink, backupFolderIsLink));
+
+    [Fact]
+    public void Marcador_TextoExatoEIdaEVolta()
+    {
+        var journal = Valid();
+        string text = AppUpdateSwap.ConfirmationMarkerText(
+            journal.Nonce, 4242, journal.ToVersion);
+        // Formato gravado: nonce, pid e versão, um por linha.
+        Assert.Equal(journal.Nonce + "\n4242\n" + journal.ToVersion + "\n", text);
+        // E o conferente do ajudante aceita exatamente esse texto,
+        // com o pid certo — e recusa com outro pid.
+        Assert.True(AppUpdateSwap.MarkerTextMatches(text, journal, 4242));
+        Assert.False(AppUpdateSwap.MarkerTextMatches(text, journal, 4243));
+    }
 }
 
