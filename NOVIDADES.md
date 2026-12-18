@@ -1,7 +1,23 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.135** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.136** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Título "Eventos recentes" do painel agora é título também para o leitor de tela**
+- Quem navega por títulos com leitor de tela encontra
+  também a seção "Eventos recentes" da tela inicial, no
+  mesmo nível dos vizinhos "Meu computador" e "Saúde
+  do PC". E o estilo de título de seção do programa já
+  nasce nesse nível, para as próximas telas nascerem
+  certas. Nada muda no visual.
+
+**Por dentro: a lista de componentes do pacote avisa licença de driver não concluída**
+- Os quatro grupos de drivers que acompanham o programa
+  (CH340, CP210x, FTDI e Arduino) seguem com a licença
+  marcada como "não concluída" na lista oficial de
+  componentes (o SBOM) — e agora a geração dessa lista
+  avisa isso em voz alta, uma vez por grupo, em vez de
+  passar em silêncio. A lista em si não muda em nada.
 
 **Por dentro: os testes do histórico de benchmarks não dependem mais do relógio**
 - A conferência automática que separa medição futura de
