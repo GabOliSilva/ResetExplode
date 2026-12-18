@@ -502,6 +502,7 @@ public partial class MainWindow : Window
         }
         foreach (var group in new[] { GrpExplode, GrpGames, GrpPerf, GrpTools, GrpMaker })
             group.Visibility = low ? Visibility.Collapsed : Visibility.Visible;
+        SideSensorsCard.Visibility = low ? Visibility.Collapsed : Visibility.Visible;
         LowModeNote.Text = LowMode.HiddenAreasNote;
         LowModeNote.Visibility = low ? Visibility.Visible : Visibility.Collapsed;
         LowHomeCard.Visibility = low ? Visibility.Visible : Visibility.Collapsed;
