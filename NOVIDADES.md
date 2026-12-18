@@ -1,7 +1,20 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.118** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.119** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**"My home" chegou à tela inicial**
+- A tela inicial ganhou o cartão "My home": uma figura
+  simples da sua máquina — notebook, gabinete ou uma figura
+  genérica quando o Windows não confirma o tipo — com as
+  quatro peças principais em botões: processador, placa de
+  vídeo, memória RAM e disco C:. Tocar numa peça abre a
+  página dela, igual aos botões da tabela de componentes.
+- Peça que o programa não conseguiu identificar não some:
+  o botão fica lá dizendo que não foi identificada, para
+  você saber que falta leitura, e não que falta a peça.
+- O cartão também aparece no modo simples (Low), com os
+  mesmos botões levando às mesmas páginas.
 
 **Base do "My home" na tela inicial (preparação)**
 - Começou a parte visual nova aprovada para a tela inicial: um
