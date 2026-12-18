@@ -200,7 +200,7 @@
                             <StackPanel>
                                 <TextBlock Text="Sem temperatura e consumo da CPU" FontWeight="SemiBold" FontSize="12" TextWrapping="Wrap"/>
                                 <TextBlock x:Name="CpuSensorWarnText" Foreground="{DynamicResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,3,0,8"/>
-                                <Button Style="{StaticResource PrimaryButton}" Content="CORRIGIR" AutomationProperties.Name="CORRIGIR sensores da CPU" Padding="10,5" FontSize="11"
+                                <Button x:Name="BtnFixCpuSensors" Style="{StaticResource PrimaryButton}" Content="CORRIGIR" AutomationProperties.Name="CORRIGIR sensores da CPU" Padding="10,5" FontSize="11"
                                         Click="BtnFixCpuSensors_Click"/>
                             </StackPanel>
                         </Border>
@@ -638,7 +638,7 @@
                             <!-- Saúde do PC (como "Rewards"): lista de verificação + ação -->
                             <Border Grid.Column="4" Style="{StaticResource GlassCard}" Padding="22,20">
                                 <DockPanel>
-                                    <Button DockPanel.Dock="Bottom" Style="{StaticResource PrimaryButton}" Content="RESET OTIMIZA" AutomationProperties.Name="RESET OTIMIZA (abrir otimização)" Padding="20,13"
+                                    <Button x:Name="BtnDashOptimize" DockPanel.Dock="Bottom" Style="{StaticResource PrimaryButton}" Content="RESET OTIMIZA" AutomationProperties.Name="RESET OTIMIZA (abrir otimização)" Padding="20,13"
                                             Margin="0,14,0,0" Click="DashOptimize_Click"/>
                                     <StackPanel>
                                         <TextBlock Text="Saúde do PC" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,10" AutomationProperties.HeadingLevel="Level2"/>
@@ -3546,5 +3546,6 @@
         </Grid>
     </Border>
 </Window>
+
 
 

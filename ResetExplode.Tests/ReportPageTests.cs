@@ -89,6 +89,36 @@ public class ReportPageTests
             e => e.PageTag == "PageReport" && e.Title == "Relatório");
     }
 
+    [Theory]
+    [InlineData("BottleneckCsv", false)]
+    [InlineData("EpisodeSummary", false)]
+    [InlineData("MainReport", true)]
+    [InlineData("HistoryJson", true)]
+    [InlineData("SessionSensorsCsv", true)]
+    [InlineData("Preferences", true)]
+    [InlineData("NotebookSummary", true)]
+    public void Export_do_low_nao_aponta_para_pagina_fora_do_mapa(
+        string kindName, bool expected) =>
+        Assert.Equal(expected, ReportPage.ExportVisibleInLow(
+            Enum.Parse<ReportExportKind>(kindName)));
+
+    [Fact]
+    public void Low_nao_navega_para_fora_nem_mostra_convite_tecnico()
+    {
+        // C-18/C-19/C-20: guardas de fonte do recorte do Low na
+        // pagina Relatorio e na home.
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string relatorio = File.ReadAllText(
+            Path.Combine(raiz, "MainWindow.Report.cs"));
+        Assert.Contains(
+            "_settings.LowModeEnabled && !LowMode.IsPageVisible(page)",
+            relatorio);
+        string janela = File.ReadAllText(
+            Path.Combine(raiz, "MainWindow.xaml.cs"));
+        Assert.Contains("BtnDashOptimize.Visibility = low", janela);
+        Assert.Contains("BtnFixCpuSensors.Visibility = low", janela);
+    }
+
     [Fact]
     public void Pacote_captura_qualquer_falha_da_montagem()
     {
@@ -106,3 +136,4 @@ public class ReportPageTests
         Assert.Contains("Não foi possível juntar o pacote: ", fonte);
     }
 }
+

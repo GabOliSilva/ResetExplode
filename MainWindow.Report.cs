@@ -33,6 +33,16 @@ public partial class MainWindow
     private void BtnReportGoto_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not FrameworkElement { Tag: string page }) return;
+        if (_settings.LowModeEnabled && !LowMode.IsPageVisible(page))
+        {
+            // C-19: no Low, item individual nao leva a pagina fora
+            // do mapa simples (gargalo/overclock); explica no lugar.
+            ReportPageStatus.Text =
+                "Essa área fica no modo completo. No modo Low, use o " +
+                "relatório principal, que já junta o essencial.";
+            AnnounceTerminal(ReportPageStatus.Text);
+            return;
+        }
         if (HistoryPresentation.NavNameFor(page) is { } navName
             && FindName(navName) is RadioButton nav)
             nav.IsChecked = true;
@@ -46,8 +56,10 @@ public partial class MainWindow
             [ReportExportKind.MainReport] = true,
             [ReportExportKind.HistoryJson] = historyJson != null,
             [ReportExportKind.SessionSensorsCsv] = _session.Samples.Count > 0,
-            [ReportExportKind.BottleneckCsv] = _lastBnSession != null,
-            [ReportExportKind.EpisodeSummary] = true,
+            [ReportExportKind.BottleneckCsv] =
+                ReportPage.ExportVisibleInLow(ReportExportKind.BottleneckCsv) && _lastBnSession != null,
+            [ReportExportKind.EpisodeSummary] =
+                ReportPage.ExportVisibleInLow(ReportExportKind.EpisodeSummary),
             [ReportExportKind.Preferences] = true,
             [ReportExportKind.NotebookSummary] =
                 _notebook != null && _notebookVerdict != null,
@@ -108,7 +120,11 @@ public partial class MainWindow
             string summary = ReportPage.BundleSummary(included, allSkipped);
             History.RecordSafe("relatorio", "Pacote de relatórios exportado",
                 summary, "sucesso");
-            ReportPageStatus.Text = summary +
+            string lowNote = _settings.LowModeEnabled && allSkipped.Any(
+                    i => !ReportPage.ExportVisibleInLow(i.Kind))
+                ? " No modo Low, sessão de jogo e resumo do episódio ficam fora do pacote."
+                : "";
+            ReportPageStatus.Text = summary + lowNote +
                 $" Arquivo: {dlg.FileName}. Envie esse arquivo para quem está te ajudando.";
             AnnounceTerminal(ReportPageStatus.Text);
         }
@@ -150,4 +166,5 @@ public partial class MainWindow
         return ms.ToArray();
     }
 }
+
 
