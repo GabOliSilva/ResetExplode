@@ -14,11 +14,19 @@ public partial class MainWindow
     // ================= Saúde dos discos =================
 
     private bool _diskHealthBusy;
+    private DateTimeOffset? _diskHealthReadAt;
     private int _diskBenchMilestone;
 
     private async Task RefreshDiskHealthAsync(bool anunciar = false)
     {
         if (_diskHealthBusy) return;
+        // Página quase estática (O-4): reabrir dentro da validade
+        // mostra a leitura já feita, sem repetir a consulta lenta de
+        // confiabilidade dos discos. O botão ATUALIZAR (anunciar)
+        // força a releitura. O relatório exportado não usa este
+        // cache: ele lê os discos na hora, como antes.
+        if (StaticPageCache.IsFresh(_diskHealthReadAt, anunciar, DateTimeOffset.Now))
+            return;
         _diskHealthBusy = true;
         DisableKeepingFocus(BtnDiskRefresh);
         DiskHealthStatus.Text = "Lendo os discos…";
@@ -26,6 +34,7 @@ public partial class MainWindow
         {
             var sensors = _monitor.Rows.ToList();
             var cards = await Task.Run(() => DiskHealth.Read(sensors));
+            _diskHealthReadAt = DateTimeOffset.Now;
             DiskCards.ItemsSource = cards;
             int bad = DiskPresentation.BadCount(cards.Select(c => c.Verdict));
             DiskHealthStatus.Text = DiskPresentation.HealthStatus(
@@ -244,4 +253,5 @@ public partial class MainWindow
         catch (Exception ex) { AppLog.WarnOnce("relatorio", "Falha ao carregar o logo para o relatório.", ex); return null; }
     }
 }
+
 

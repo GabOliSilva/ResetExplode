@@ -16,6 +16,7 @@ namespace ResetExplode;
 public partial class MainWindow
 {
     private bool _notebookBusy;
+    private DateTimeOffset? _notebookReadAt;
     private NotebookCollector.Result? _notebook;
     private NotebookVerdict? _notebookVerdict;
     private IReadOnlyList<StoreSearch> _notebookStores = Array.Empty<StoreSearch>();
@@ -23,6 +24,12 @@ public partial class MainWindow
     private async Task RefreshNotebookAsync(bool anunciar = false)
     {
         if (_notebookBusy) return;
+        // Página quase estática (O-4): reabrir dentro da validade
+        // mostra a leitura já feita, sem repetir as ~15 consultas WMI.
+        // O botão ATUALIZAR (anunciar) força a releitura.
+        if (_notebook != null &&
+            StaticPageCache.IsFresh(_notebookReadAt, anunciar, DateTimeOffset.Now))
+            return;
         _notebookBusy = true;
         DisableKeepingFocus(BtnNotebookRefresh);
         // Durante a leitura, copiar/PNG/lojas não agem sobre dado velho.
@@ -37,6 +44,7 @@ public partial class MainWindow
                 await Task.Run(NotebookCollector.Collect);
             if (_closed) return; // janela fechou durante a leitura WMI
             _notebook = result;
+            _notebookReadAt = DateTimeOffset.Now;
             NotebookEvidence evidence =
                 NotebookProfile.EvidenceFrom(records, events);
             _notebookVerdict = NotebookProfile.Verdict(
@@ -269,4 +277,5 @@ public partial class MainWindow
         AtomicFile.WriteBytes(path, memory.ToArray());
     }
 }
+
 
