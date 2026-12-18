@@ -14,6 +14,14 @@ namespace ResetExplode;
 /// </summary>
 public static class MonitorId
 {
+    /// <summary>Texto da seção quando nenhum monitor legível foi
+    /// coletado (consulta EDID falhou ou nada ativo/nomeado):
+    /// ausência honesta, nunca "Erro ao ler" na tela/relatório.</summary>
+    internal const string AbsenceText = "Não identificado";
+
+    /// <summary>A seção mostra a ausência quando nada foi coletado.</summary>
+    internal static bool ShouldShowAbsence(int collected) => collected <= 0;
+
     /// <summary>Decodifica um vetor de códigos do WMI em texto:
     /// para no primeiro zero, descarta controles não imprimíveis,
     /// colapsa espaços e passa pela régua de placeholder do projeto
@@ -91,3 +99,4 @@ public static class MonitorId
             : null;
     }
 }
+
