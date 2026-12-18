@@ -340,6 +340,23 @@ public sealed class SystemInfoEccTests
         Assert.Contains("n.Add(MonitorId.AbsenceText)", cs);
     }
 
+    [Fact]
+    public void ModosDoMonitor_TaxaUsaReguaUnicaDoNotebookParsing()
+    {
+        // A taxa dos modos do EDID (QueryMonitorModes) era calculada
+        // inline, sem a faixa plausível de 1–1000 Hz do
+        // NotebookParsing.RefreshHz: um racional malformado (ex.:
+        // 5000/1) virava 5000 Hz no SourceMode, vencia o desempate
+        // de área do NativeModeText contra o modo real e a taxa
+        // verdadeira do modo nativo sumia do texto (ScreenText só
+        // exibe 24–1000 Hz). Régua única: quem lê o racional do
+        // EDID é o RefreshHz, cuja faixa já tem teste próprio.
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string cs = File.ReadAllText(Path.Combine(raiz, "SystemInfoCollector.cs"));
+        Assert.Contains("NotebookParsing.RefreshHz(r[\"Numerator\"], r[\"Denominator\"])", cs);
+        Assert.DoesNotContain("(int)Math.Round((double)num / den)", cs);
+    }
+
     [Theory]
     [InlineData(null, "—")]
     [InlineData(0, "—")]
@@ -384,3 +401,4 @@ public sealed class SystemInfoEccTests
         Assert.Contains("Nenhum disco identificado", cs);
     }
 }
+
