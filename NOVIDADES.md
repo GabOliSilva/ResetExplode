@@ -1,7 +1,19 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.154** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.155** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Portão do ajudante e sinal de confirmação com testes próprios**
+- Por dentro, mais duas decisões da atualização automática ganharam
+  regra com testes automáticos: o ajudante que troca o programa só
+  entra em ação quando a troca ainda nem começou (nas outras fases,
+  ele não toca em nada — quem cuida é a abertura seguinte) e o sinal
+  de "a versão nova abriu de verdade" só vale se tiver sido gravado
+  nesta abertura, com uma folga de 2 segundos; sinal velho, de uma
+  tentativa anterior, não confirma nada. Os testes cobrem as
+  fronteiras exatas dessas duas regras. Nada muda no que você vê: é
+  a rede de proteção do desenvolvimento cobrindo o caminho de
+  recuperação mais crítico do programa.
 
 **Recusas da atualização automática com testes próprios**
 - Por dentro, duas recusas de segurança da atualização automática
