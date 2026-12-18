@@ -90,16 +90,17 @@ public class ReportPageTests
     }
 
     [Theory]
-    [InlineData(ReportExportKind.BottleneckCsv, false)]
-    [InlineData(ReportExportKind.EpisodeSummary, false)]
-    [InlineData(ReportExportKind.MainReport, true)]
-    [InlineData(ReportExportKind.HistoryJson, true)]
-    [InlineData(ReportExportKind.SessionSensorsCsv, true)]
-    [InlineData(ReportExportKind.Preferences, true)]
-    [InlineData(ReportExportKind.NotebookSummary, true)]
+    [InlineData("BottleneckCsv", false)]
+    [InlineData("EpisodeSummary", false)]
+    [InlineData("MainReport", true)]
+    [InlineData("HistoryJson", true)]
+    [InlineData("SessionSensorsCsv", true)]
+    [InlineData("Preferences", true)]
+    [InlineData("NotebookSummary", true)]
     public void Export_do_low_nao_aponta_para_pagina_fora_do_mapa(
-        ReportExportKind kind, bool expected) =>
-        Assert.Equal(expected, ReportPage.ExportVisibleInLow(kind));
+        string kindName, bool expected) =>
+        Assert.Equal(expected, ReportPage.ExportVisibleInLow(
+            Enum.Parse<ReportExportKind>(kindName)));
 
     [Fact]
     public void Low_nao_navega_para_fora_nem_mostra_convite_tecnico()
