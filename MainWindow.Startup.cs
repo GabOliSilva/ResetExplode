@@ -77,6 +77,8 @@ public partial class MainWindow
         {
             StartupManager.SetEnabled(item, turnOn);
             StartupResult.Text = StartupPresentation.ToggleResult(item.Name, turnOn);
+            History.RecordSafe("sistema", "Inicialização",
+                StartupPresentation.HistoryToggle(item.Name, turnOn), "sucesso");
         }
         catch (Exception ex) { AppLog.Warn("inicializacao", "Falha ao alternar programa de inicialização.", ex); StartupResult.Text = StartupPresentation.ToggleFailed(item.Name, UserErrorText.From(ex)); }
         AnnounceTerminal(StartupResult.Text);
@@ -107,6 +109,8 @@ public partial class MainWindow
                 AppLog.Warn("inicializacao", "Removido, mas o registro de restauração não foi gravado.", saveEx);
                 StartupResult.Text = $"{item.Name} foi removido, mas não consegui gravar o registro de restauração ({UserErrorText.From(saveEx)}). Não feche o programa antes de tentar de novo, ou a restauração se perde.";
             }
+            History.RecordSafe("sistema", "Inicialização",
+                StartupPresentation.HistoryRemove(item.Name), "sucesso");
         }
         catch (Exception ex) { AppLog.Warn("inicializacao", "Falha ao remover programa de inicialização.", ex); StartupResult.Text = StartupPresentation.RemoveFailed(item.Name, UserErrorText.From(ex)); }
         AnnounceTerminal(StartupResult.Text);
@@ -138,6 +142,11 @@ public partial class MainWindow
             saveWarning = $" Não consegui gravar a lista atualizada ({UserErrorText.From(saveEx)}); ao reabrir, itens já restaurados podem reaparecer na lista.";
         }
         StartupResult.Text = StartupPresentation.RestoreResult(failed) + saveWarning;
+        int restoredCount = batch.Count - failed.Count;
+        if (restoredCount > 0 || failed.Count > 0)
+            History.RecordSafe("sistema", "Inicialização",
+                StartupPresentation.HistoryRestore(restoredCount, failed.Count),
+                failed.Count == 0 ? "sucesso" : "aviso");
         AnnounceTerminal(StartupResult.Text);
         ScanStartup();
     }
