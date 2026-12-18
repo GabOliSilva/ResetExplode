@@ -838,7 +838,11 @@ internal static class AppUpdateSwap
                journal.CreatedUtc.Kind == DateTimeKind.Utc;
     }
 
-    private static bool IsStrictVersion(string? text, out Version version)
+    /// <summary>Versão estrita de três componentes, sem zero à
+    /// esquerda, sem sinal e com no máximo 9 dígitos por componente:
+    /// é o formato que a preparação grava nas versões do journal.
+    /// Na recusa, devolve 0.0.0. Puro (C-39 fatia 8).</summary>
+    internal static bool IsStrictVersion(string? text, out Version version)
     {
         version = new Version(0, 0, 0);
         if (string.IsNullOrEmpty(text)) return false;
@@ -858,7 +862,11 @@ internal static class AppUpdateSwap
         return true;
     }
 
-    private static bool IsLowerHex(string? text, int length)
+    /// <summary>Hexadecimal minúsculo de comprimento exato: é o
+    /// formato do hash (64) e do nonce (32) do journal e do sufixo
+    /// do temporário (8). Maiúscula, outro comprimento ou qualquer
+    /// caractere fora de 0-9/a-f recusa. Puro (C-39 fatia 8).</summary>
+    internal static bool IsLowerHex(string? text, int length)
     {
         if (text == null || text.Length != length) return false;
         foreach (char c in text)
