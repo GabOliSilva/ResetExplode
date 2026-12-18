@@ -1,7 +1,16 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.144** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.145** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**A aba Inicialização agora entra no Histórico**
+- Quando você ativa, desativa, remove ou restaura um programa
+  que abre junto com o Windows, isso fica registrado na página
+  Histórico, na categoria sistema, com o nome do programa e o
+  que foi feito. Antes, essas ações não deixavam registro
+  nenhum, diferente dos ajustes e da otimização. O registro
+  nunca guarda o comando completo do programa, só o nome e a
+  ação — e a restauração aparece só com as contagens.
 
 **A tela do notebook não é mais confundida com o monitor externo**
 - Na página do notebook, o item "Tela" só aparece quando a
