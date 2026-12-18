@@ -338,5 +338,49 @@ public sealed class AppUpdateJournalTests
         Assert.Equal(AppUpdateSwap.ReconcileAction.CleanStalePrepared,
             AppUpdateSwap.DecideReconcile(journal, "0.17.5", false, NowUtc));
     }
+
+    // ---------- C-39 fatia 4: portão do ajudante e frescor do marcador ----------
+
+    [Fact]
+    public void Ajudante_SemJournalNaoAge() =>
+        Assert.False(AppUpdateSwap.HelperActsOn(null));
+
+    [Theory]
+    [InlineData("preparado", true)] // única fase em que a troca não começou
+    [InlineData("trocando", false)]
+    [InlineData("aguardando", false)]
+    [InlineData("confirmado", false)]
+    [InlineData("revertido", false)]
+    [InlineData("", false)]
+    public void Ajudante_SoAgeNoPreparado(string phase, bool expected)
+    {
+        var journal = Valid();
+        journal.Phase = phase;
+        Assert.Equal(expected, AppUpdateSwap.HelperActsOn(journal));
+    }
+
+    [Fact]
+    public void Marcador_EscritoNoLancamentoEhFresco()
+    {
+        var launchedAt = new DateTime(2026, 12, 18, 12, 0, 0, DateTimeKind.Utc);
+        Assert.True(AppUpdateSwap.MarkerIsFresh(launchedAt, launchedAt));
+        Assert.True(AppUpdateSwap.MarkerIsFresh(
+            launchedAt.AddSeconds(30), launchedAt));
+    }
+
+    [Fact]
+    public void Marcador_FronteiraDeDoisSegundos()
+    {
+        var launchedAt = new DateTime(2026, 12, 18, 12, 0, 0, DateTimeKind.Utc);
+        // Exatamente 2 s antes: dentro da tolerância, ainda fresco.
+        Assert.True(AppUpdateSwap.MarkerIsFresh(
+            launchedAt.AddSeconds(-2), launchedAt));
+        // Um instante antes da tolerância: marcador de tentativa
+        // anterior, não confirma esta abertura.
+        Assert.False(AppUpdateSwap.MarkerIsFresh(
+            launchedAt.AddSeconds(-2).AddTicks(-1), launchedAt));
+        Assert.False(AppUpdateSwap.MarkerIsFresh(
+            launchedAt.AddMinutes(-5), launchedAt));
+    }
 }
 
