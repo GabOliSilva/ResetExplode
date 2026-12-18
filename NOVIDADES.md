@@ -1,7 +1,20 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.111** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.112** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Programa mais leve a cada segundo e memória de vídeo honesta**
+- A leitura dos discos e da rede, que é a parte mais demorada
+  da atualização de sensores, agora acontece a cada 5 segundos
+  em vez de a cada segundo: disco e rede quase não mudam de um
+  segundo para o outro, e a janela fica mais leve. Temperatura,
+  carga e consumo do processador e da placa de vídeo seguem
+  atualizando a cada segundo, sem nenhuma folga nova nas
+  proteções do teste de stress.
+- Em computador com vídeo integrado Intel (o vídeo que vem
+  dentro do processador), a memória reservada para o vídeo
+  agora aparece como reservada do sistema, e não como se
+  fosse memória de placa de vídeo dedicada.
 
 **Sensores da CPU lidos uma vez por segundo, sem repetir a mesma conta**
 - A cada segundo, o programa lia a temperatura, a carga e o
@@ -975,6 +988,7 @@
 - O overlay agora fica por cima de jogos em janela sem borda que também se marcam como "sempre no topo"
   (ex.: GTA V e Cyberpunk 2077), inclusive depois de Alt+Tab.
 - Aparece no monitor onde o jogo está, não só no monitor principal.
+
 
 
 
