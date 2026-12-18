@@ -408,7 +408,7 @@ internal static class AppUpdateSwap
         DateTime launchedAt = DateTime.UtcNow;
         Process? launched = Process.Start(new ProcessStartInfo(
             journal.TargetExe,
-            UpdatedLaunchArgument(journal.ToVersion, journal.Nonce)
+            UpdatedLaunchArgument(journal.ToVersion, journal.Nonce))
         {
             UseShellExecute = false,
             WorkingDirectory = Path.GetDirectoryName(journal.TargetExe)!,
@@ -473,7 +473,7 @@ internal static class AppUpdateSwap
             journal.Phase = "revertido";
             WriteJournal(journal);
             Process.Start(new ProcessStartInfo(
-                journal.TargetExe, RevertedLaunchArgument(journal.ToVersion)
+                journal.TargetExe, RevertedLaunchArgument(journal.ToVersion))
             {
                 UseShellExecute = false,
                 WorkingDirectory = Path.GetDirectoryName(journal.TargetExe)!,
