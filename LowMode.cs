@@ -60,6 +60,44 @@ internal static class LowMode
     /// <summary>Pergunta da tela inicial do Low.</summary>
     internal const string HomeQuestion = "Está tudo bem com o meu PC?";
 
+    /// <summary>Pergunta de perfil da primeira abertura: oferece o
+    /// Low em vez de escondê-lo nas configurações. O padrão é a
+    /// escolha da pessoa, lembrada entre sessões.</summary>
+    internal const string ChoiceQuestion =
+        "Como você prefere usar o RESET EXPLODE?";
+    internal const string ChoiceSimpleLabel = "Modo simples (Low)";
+    internal const string ChoiceFullLabel = "Modo completo";
+
+    /// <summary>
+    /// Catálogo da busca (Ctrl+K) no Low: só as páginas visíveis,
+    /// com o nome simples no lugar do título — página avançada não
+    /// aparece nem por palavra-chave, e o resultado já anuncia o
+    /// nome que a navegação mostra.
+    /// </summary>
+    internal static IReadOnlyList<PageSearchEntry> SearchCatalog { get; } =
+        PageSearch.Catalog
+            .Where(e => IsPageVisible(e.PageTag))
+            .Select(e => e with { Title = SimpleName(e.PageTag)! })
+            .ToList();
+
+    /// <summary>
+    /// Veredito do Low a partir do checklist de saúde do painel:
+    /// sem item lido não afirma nada (Unknown); qualquer item em
+    /// atenção leva o veredito a Attention; todos OK, Good.
+    /// </summary>
+    internal static LowHealth HealthFromChecks(
+        IEnumerable<DashCheck>? checks)
+    {
+        if (checks == null) return LowHealth.Unknown;
+        bool any = false;
+        foreach (DashCheck check in checks)
+        {
+            any = true;
+            if (!check.Ok) return LowHealth.Attention;
+        }
+        return any ? LowHealth.Good : LowHealth.Unknown;
+    }
+
     /// <summary>Veredito de saúde em linguagem comum, sem termo técnico.</summary>
     internal static string HealthText(LowHealth health) => health switch
     {
