@@ -76,7 +76,9 @@ public static class SystemInfoCollector
     /// Codigo conhecido vira nome; codigo hexadecimal fora da tabela
     /// nao e nome e nao vai para a tela como se fosse ("Fabricante:
     /// 80DA") — vira "Não identificado", sem chutar fabricante. Nome
-    /// em texto passa como veio.</summary>
+    /// em texto passa pela caixa canonica de fabricante
+    /// conhecido (a mesma da Q363): "KINGSTON" vira "Kingston";
+    /// desconhecido passa como veio.</summary>
     internal static string RamMakerName(string? maker)
     {
         string t = (maker ?? "").Trim();
@@ -88,7 +90,8 @@ public static class SystemInfoCollector
             "80AD" => "SK hynix",
             "802C" => "Micron",
             "0198" => "Kingston",
-            _ => hex.Length == 4 && hex.All(Uri.IsHexDigit) ? "Não identificado" : t,
+            _ => hex.Length == 4 && hex.All(Uri.IsHexDigit) ? "Não identificado"
+                 : NotebookProfile.KnownMakerCasing.TryGetValue(t, out string? canonical) ? canonical : t,
         };
     }
 
