@@ -125,6 +125,14 @@ public sealed class SensorRowTests : IDisposable
     [InlineData(SensorType.Voltage, 999f)]
     [InlineData(SensorType.Voltage, -999f)]
     [InlineData(SensorType.Current, 99_999f)]
+    [InlineData(SensorType.Factor, -1f)]
+    [InlineData(SensorType.Factor, 99_999f)]
+    [InlineData(SensorType.TimeSpan, -60f)]
+    [InlineData(SensorType.TimeSpan, 2_000_000_000f)]
+    [InlineData(SensorType.Noise, -1f)]
+    [InlineData(SensorType.Noise, 999f)]
+    [InlineData(SensorType.Conductivity, -1f)]
+    [InlineData(SensorType.Conductivity, 2_000_000f)]
     public void Update_LeituraImplausivelViraSemLeitura(SensorType type, float value)
     {
         var row = new SensorRow { Type = type };
@@ -152,6 +160,11 @@ public sealed class SensorRowTests : IDisposable
     [InlineData(SensorType.Energy, 1_000_000_000f)]
     [InlineData(SensorType.Voltage, -12f)]
     [InlineData(SensorType.Current, -50f)]
+    [InlineData(SensorType.Factor, 1.5f)]
+    [InlineData(SensorType.Factor, 0f)]
+    [InlineData(SensorType.TimeSpan, 3600f)]
+    [InlineData(SensorType.Noise, 45f)]
+    [InlineData(SensorType.Conductivity, 500f)]
     public void Update_LeituraPlausivelPermanece(SensorType type, float value)
     {
         var row = new SensorRow { Type = type };

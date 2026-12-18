@@ -107,7 +107,20 @@ public sealed class SensorRow : INotifyPropertyChanged
                 SensorType.Energy => f is >= 0 and <= 1_000_000_000 ? f : null,
                 SensorType.Voltage => f is >= -100 and <= 100 ? f : null,
                 SensorType.Current => f is >= -1_000 and <= 1_000 ? f : null,
-                _ => f,
+                // Tipos restantes do LibreHardwareMonitor, com a
+                // faixa fisica generosa de cada grandeza: fator e
+                // adimensional pequeno, tempo e duracao em segundos,
+                // ruido em dB de ambiente/equipamento e
+                // condutividade de sensor de agua.
+                SensorType.Factor => f is >= 0 and <= 10_000 ? f : null,
+                SensorType.TimeSpan => f is >= 0 and <= 1_000_000_000 ? f : null,
+                SensorType.Noise => f is >= 0 and <= 300 ? f : null,
+                SensorType.Conductivity => f is >= 0 and <= 1_000_000 ? f : null,
+                // Tipo futuro: teto absoluto generoso so corta a
+                // sentinela gigante (perto do limite do float);
+                // leitura comum de tipo novo nao e descartada.
+                _ => f is >= -1_000_000_000_000f
+                    and <= 1_000_000_000_000f ? f : null,
             };
         }
         _value = Clean(value); _min = Clean(min); _max = Clean(max);
