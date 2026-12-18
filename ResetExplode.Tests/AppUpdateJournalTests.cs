@@ -595,6 +595,38 @@ public sealed class AppUpdateJournalTests
             AppUpdateSwap.TempSiblingPath(@"C:\dados\atualizacao\journal.json", "89abcdef"));
     }
 
+    // ---------- C-39 fatia 11: ordem das recusas do Preflight ----------
+
+    [Fact]
+    public void Preflight_SemRecusaQuandoTudoPassa()
+    {
+        Assert.Equal(AppUpdateSwap.PreflightRefusal.None,
+            AppUpdateSwap.DecidePreflightRefusal(
+                true, false, true, false, false, false));
+    }
+
+    [Theory]
+    // Cada conferência sozinha recusa pelo seu motivo.
+    [InlineData(false, false, true, false, false, false, AppUpdateSwap.PreflightRefusal.UnsupportedArchitecture)]
+    [InlineData(true, true, true, false, false, false, AppUpdateSwap.PreflightRefusal.Elevated)]
+    [InlineData(true, false, false, false, false, false, AppUpdateSwap.PreflightRefusal.NoExePath)]
+    [InlineData(true, false, true, true, false, false, AppUpdateSwap.PreflightRefusal.NetworkFolder)]
+    [InlineData(true, false, true, false, true, false, AppUpdateSwap.PreflightRefusal.FolderIsLink)]
+    [InlineData(true, false, true, false, false, true, AppUpdateSwap.PreflightRefusal.PendingJournal)]
+    // Com duas falhas ao mesmo tempo, a primeira da ordem vence.
+    [InlineData(false, true, false, true, true, true, AppUpdateSwap.PreflightRefusal.UnsupportedArchitecture)]
+    [InlineData(true, true, false, true, true, true, AppUpdateSwap.PreflightRefusal.Elevated)]
+    [InlineData(true, false, false, true, true, true, AppUpdateSwap.PreflightRefusal.NoExePath)]
+    [InlineData(true, false, true, true, true, true, AppUpdateSwap.PreflightRefusal.NetworkFolder)]
+    [InlineData(true, false, true, false, true, true, AppUpdateSwap.PreflightRefusal.FolderIsLink)]
+    public void Preflight_PrimeiraRecusaDaOrdemVence(
+        bool arquitetura, bool elevado, bool temExe, bool rede,
+        bool link, bool pendente, AppUpdateSwap.PreflightRefusal esperado)
+    {
+        Assert.Equal(esperado, AppUpdateSwap.DecidePreflightRefusal(
+            arquitetura, elevado, temExe, rede, link, pendente));
+    }
+
     [Fact]
     public void NomeDoTemporario_ConfereComOQueOJournalExige()
     {
@@ -609,4 +641,5 @@ public sealed class AppUpdateJournalTests
         Assert.True(AppUpdateSwap.IsValidJournal(journal));
     }
 }
+
 
