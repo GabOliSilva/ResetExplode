@@ -161,6 +161,25 @@ internal static class ReportComparison
         return rows;
     }
 
+    /// <summary>
+    /// Cabeçalho da comparação. Data e versão do relatório importado são
+    /// opcionais no arquivo (metadado hostil ou ausente vira "" no Parse);
+    /// a ausência é dita com palavras, nunca exibida como buraco no texto
+    /// ("Relatório de  (versão ): ...").
+    /// </summary>
+    internal static string OriginText(ImportedReport other)
+    {
+        bool hasDate = !string.IsNullOrWhiteSpace(other.GeneratedAt);
+        bool hasVersion = !string.IsNullOrWhiteSpace(other.AppVersion);
+        return (hasDate, hasVersion) switch
+        {
+            (true, true) => $"Relatório de {other.GeneratedAt} (versão {other.AppVersion})",
+            (true, false) => $"Relatório de {other.GeneratedAt} (versão não informada no arquivo)",
+            (false, true) => $"Relatório sem data informada no arquivo (versão {other.AppVersion})",
+            _ => "Relatório sem data nem versão informadas no arquivo",
+        };
+    }
+
     /// <summary>Linhas prontas para a lista da tela de Histórico.</summary>
     internal static List<ComparisonRow> Rows(
         IReadOnlyList<ReportCompareRow> rows, CultureInfo? culture = null)
