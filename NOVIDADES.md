@@ -1,7 +1,15 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.133** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.134** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Resolução nativa do monitor não perde mais a taxa por dado malformado**
+- Se a lista de modos que o monitor declara trouxer uma
+  taxa absurda (dado malformado da tela, como 5000 Hz),
+  essa taxa não vence mais a taxa de verdade do modo
+  nativo: a ficha do monitor volta a mostrar a taxa real
+  (por exemplo, "1920x1080 @ 144 Hz") em vez de esconder
+  a taxa por completo.
 
 **Ajuste que o programa não conseguiu ler não aparece mais desligado**
 - Na página de otimização, se o Windows não informar o
