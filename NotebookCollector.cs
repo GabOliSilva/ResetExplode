@@ -153,6 +153,36 @@ internal static class NotebookCollector
     }
 
     /// <summary>
+    /// Só o tipo da máquina (notebook, mesa ou desconhecido) para o
+    /// "My home" da Visão geral: lê as mesmas 3 fontes da identidade
+    /// da coleta completa (sistema, chassis e bateria) em vez das
+    /// ~15 consultas inteiras, porque a Dash só precisa da silhueta.
+    /// Falha de uma fonte vira ausência daquela parte, como na coleta
+    /// completa, e o DetectKind decide sem chute.
+    /// </summary>
+    internal static NotebookKind CollectKind()
+    {
+        int pcSystemType = 0;
+        var chassis = new List<int>();
+        Query("SELECT PCSystemType FROM Win32_ComputerSystem",
+            mo => pcSystemType = SystemInfoCollector.SafeInt(mo["PCSystemType"]));
+        Query("SELECT ChassisTypes FROM Win32_SystemEnclosure", mo =>
+        {
+            if (mo["ChassisTypes"] is Array types)
+                foreach (object type in types)
+                    chassis.Add(SystemInfoCollector.SafeInt(type));
+        });
+        BatterySnapshot? battery = null;
+        try { battery = BatteryInfo.Snapshot(); }
+        catch (Exception ex)
+        {
+            AppLog.WarnOnce("notebook",
+                "Falha ao ler a bateria ao detectar o tipo do computador.", ex);
+        }
+        return NotebookProfile.DetectKind(chassis, pcSystemType, battery != null);
+    }
+
+    /// <summary>
     /// Tela do painel interno: monitores ativos do root\\wmi cuja
     /// tecnologia de saida prova painel interno (NotebookProfile.
     /// IsInternalOutputTechnology), casados pela chave de instancia
