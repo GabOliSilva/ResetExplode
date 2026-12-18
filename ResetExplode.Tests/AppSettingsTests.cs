@@ -230,6 +230,43 @@ public sealed class AppSettingsTests
     }
 
     [Fact]
+    public void Sanitize_CarimboAtualizacaoUsaAncoraInjetada()
+    {
+        // Âncora fixa em 2020: +3 dias está dentro da faixa para o
+        // relógio real (2026), então o carimbo só some se o corte usar
+        // ESTA âncora — se voltar a ler DateTime.UtcNow, fica vermelho.
+        var agora = new DateTime(2020, 6, 1, 12, 0, 0);
+        var settings = new AppSettings
+        {
+            LastUpdateCheckUtc = new DateTime(2020, 6, 4, 12, 0, 0, DateTimeKind.Utc),
+        };
+        settings.Sanitize(agora);
+        Assert.Null(settings.LastUpdateCheckUtc);
+        // Controle: +1 dia em relação à âncora segue dentro da faixa.
+        var dentro = new AppSettings
+        {
+            LastUpdateCheckUtc = new DateTime(2020, 6, 2, 12, 0, 0, DateTimeKind.Utc),
+        };
+        dentro.Sanitize(agora);
+        Assert.NotNull(dentro.LastUpdateCheckUtc);
+    }
+
+    [Fact]
+    public void Sanitize_ExperimentosUsamAncoraInjetada()
+    {
+        // Experimento de 2019: mantido pela âncora de 2020 (janela de
+        // 5 anos do PowerExperiment.Sanitize), descartado pelo relógio
+        // real — só fica se o Sanitize usar a âncora injetada.
+        var agora = new DateTime(2020, 6, 1, 12, 0, 0);
+        var settings = new AppSettings();
+        settings.PowerExperiments.Add(new PowerExperimentRun(
+            "backup", new DateTimeOffset(2019, 6, 1, 12, 0, 0, TimeSpan.Zero),
+            null, ExperimentOutcome.Estavel, "", 0));
+        settings.Sanitize(agora);
+        Assert.Single(settings.PowerExperiments);
+    }
+
+    [Fact]
     public void IsLink_PastaComumNaoEAusenteNaoE()
     {
         string dir = Path.Combine(Path.GetTempPath(),
