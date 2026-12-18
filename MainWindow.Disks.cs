@@ -164,8 +164,8 @@ public partial class MainWindow
         string format = DiskPresentation.ReportFormat(ext);
 
         DisableKeepingFocus(button);
-        button.Content = "GERANDO\u2026";
-        AnnounceImmediate("Gerando o relatório\u2026");
+        button.Content = "GERANDO…";
+        AnnounceImmediate("Gerando o relatório…");
         try
         {
             var data = await BuildReportDataAsync();
