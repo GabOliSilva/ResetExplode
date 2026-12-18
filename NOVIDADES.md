@@ -1,7 +1,19 @@
-﻿## Novidades da v0.17
+## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.115** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.116** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Sensores lidos sem travar a janela**
+- A leitura dos sensores (temperatura, clock, consumo) agora
+  acontece em segundo plano e o resultado chega pronto para a
+  tela, em vez de a janela ficar esperando cada leitura. Na
+  prática, o programa fica mais leve ao navegar enquanto os
+  sensores atualizam a cada segundo.
+- Se uma leitura demorar, a seguinte não fica empilhando por
+  cima: o programa usa a leitura mais recente e descarta a
+  atrasada, e a conferência de temperatura velha para a
+  proteção do teste de stress continua com a mesma régua
+  de sempre (3 segundos).
 
 **Foco do teclado visível nos controles deslizantes**
 - Quem navega pelo teclado (tecla Tab) agora enxerga onde está
