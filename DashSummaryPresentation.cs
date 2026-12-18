@@ -85,7 +85,11 @@ internal static class DashSummaryPresentation
             list.Add(Item(problem == SensorMonitor.CpuSensorProblem.None, "Sensores da CPU",
                           "Temperatura e consumo disponíveis.",
                           FirstSentence(sensorExplanation)));
-        list.Add(Item(errors.Error == null && errors.Total == 0, "Sem erros de hardware",
+        // F03: quando a leitura do registro falha, o título não pode
+        // afirmar "sem erros" — ele nomeia o assunto e o detalhe
+        // explica que não foi possível ler.
+        list.Add(Item(errors.Error == null && errors.Total == 0,
+                      errors.Error == null ? "Sem erros de hardware" : "Erros de hardware (7 dias)",
                       "Nenhum WHEA ou reinício do driver de vídeo em 7 dias.",
                       errors.Error != null
                           ? "Não foi possível ler o registro do Windows."
