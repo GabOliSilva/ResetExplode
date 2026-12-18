@@ -336,6 +336,10 @@ public sealed class QualityGuardTests
         Assert.Contains("_stressStopPendingReason", janela);
         Assert.Contains("generation != _drivesGeneration", janela);
         Assert.Contains("if (_batteryBusy) return;", janela);
+        // Fechamento: ninguém tenta de novo, então a parada não
+        // confirmada vira registro em vez de silêncio (D3).
+        Assert.Contains("Parada do stress não confirmada no fechamento", janela);
+        Assert.Contains("bool gpuStopped = _burn.Stop();", janela);
     }
     [Fact]
     public void PararApps_CancelaInstalacaoAtual()
