@@ -149,6 +149,27 @@ if ($LASTEXITCODE -eq 0) {
 } else { Write-Host "OK sha curto recusa" }
 Remove-Item $p10 -Recurse -Force -ErrorAction SilentlyContinue
 
+# Driver com licenseConcluded NOASSERTION (o estado real dos 4 grupos
+# em licencas.json) avisa com ::warning uma vez por grupo, mas gera o
+# SBOM e sai 0: licenca nao concluida nao e erro de geracao, e fato a
+# sinalizar. O segundo arquivo do mesmo grupo prova a deduplicacao.
+$p11 = Nova-Fixture ""
+$licDriverPath = Join-Path $p11 "scripts/distribuicao/licencas.json"
+(Get-Content $licDriverPath -Raw).Replace('"LicenseRef-Teste"', '"NOASSERTION"') |
+  Out-File $licDriverPath -Encoding utf8
+(("b" * 64) + "  CH340/outro.sys") | Add-Content (Join-Path $p11 "Drivers/SHA256SUMS.txt")
+$saida = & pwsh -NoProfile -File $script -Versao "0.17.0" -Sha ("a" * 40) `
+  -Raiz $p11 -Agora "2026-12-13T00:00:00Z" 2>&1 | Out-String
+$sbomDriver = Get-Content (Join-Path $p11 "sbom.spdx.json") -Raw | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0 -or $saida -notmatch "::warning" -or
+    $saida -notmatch "CH340" -or $saida -notmatch "NOASSERTION" -or
+    ([regex]::Matches($saida, "::warning")).Count -ne 1 -or
+    @($sbomDriver.files)[0].licenseConcluded -ne "NOASSERTION") {
+  Write-Host "::error title=Fixture falhou::driver NOASSERTION sem aviso unico ou sem gerar. Exit: $LASTEXITCODE. Saida: $saida"
+  $falhas++
+} else { Write-Host "OK driver NOASSERTION avisa e gera (exit 0)" }
+Remove-Item $p11 -Recurse -Force -ErrorAction SilentlyContinue
+
 if ($falhas -gt 0) { Write-Host "$falhas fixture(s) falharam."; exit 1 }
 Write-Host "Todas as fixtures de gerar-sbom passaram."
 exit 0
