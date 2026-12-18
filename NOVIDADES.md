@@ -1,7 +1,18 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.161** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.162** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Ordem das recusas antes de atualizar com testes**
+- Por dentro, a decisão que escolhe o motivo quando a atualização
+  automática não pode nem começar ganhou regra com testes automáticos:
+  arquitetura sem suporte, programa aberto como administrador,
+  executável não localizado, pasta de rede, pasta atrás de link e
+  atualização já em andamento — nessa ordem exata, e quando duas
+  coisas falham ao mesmo tempo o aviso continua sendo o da primeira.
+  Nada muda no que você vê: os textos são os mesmos de antes; é a rede
+  de proteção do desenvolvimento cobrindo a ordem das conferências do
+  caminho de recuperação.
 
 **Prova de escrita e arquivos temporários da atualização com testes**
 - Por dentro, mais duas montagens do caminho da atualização automática
@@ -1579,6 +1590,7 @@
 - O overlay agora fica por cima de jogos em janela sem borda que também se marcam como "sempre no topo"
   (ex.: GTA V e Cyberpunk 2077), inclusive depois de Alt+Tab.
 - Aparece no monitor onde o jogo está, não só no monitor principal.
+
 
 
 
