@@ -206,21 +206,28 @@ public static class AppInstaller
             TimeSpan.FromMinutes(30), maxOutputChars: 500_000, ct: ct);
         if (result.TimedOut)
             return (false, ExternalProcess.TimeoutText("O winget", result.KillConfirmed));
-        return InterpretExitCode(result.ExitCode, result.Output + result.Error);
+        var interpreted = InterpretExitCode(result.ExitCode, result.Output + result.Error);
+        if (!interpreted.Ok)
+            // O detalhe técnico (código e última linha da saída, que pode
+            // vir em inglês) fica só no log local; a tela mostra a frase
+            // genérica em português de InterpretExitCode.
+            AppLog.Warn("apps",
+                $"winget encerrou com código 0x{result.ExitCode:X8}: {LastLine(result.Output + result.Error)}");
+        return interpreted;
     }
 
     /// <summary>Argumentos do winget para instalar/atualizar em silêncio.</summary>
     internal static string WingetArgs(string wingetId, bool upgrade) =>
         $"{(upgrade ? "upgrade" : "install")} --id {wingetId} -e --source winget --silent --accept-package-agreements --accept-source-agreements --disable-interactivity";
 
-    /// <summary>Traduz o código de saída do winget em resultado para o usuário.</summary>
+    /// <summary>Traduz o código de saída do winget em resultado para o usuário: código desconhecido vira frase genérica em português, sem código hexadecimal nem linha crua da saída (o detalhe vai só para o log).</summary>
     internal static (bool Ok, string Message) InterpretExitCode(int exitCode, string? output) => exitCode switch
     {
         0 => (true, "Instalado."),
         unchecked((int)0x8A15002B) or unchecked((int)0x8A150061) => (true, "Já estava instalado."),
         unchecked((int)0x8A150014) => (false, "Pacote não encontrado no winget."),
         unchecked((int)0x8A150008) => (false, "Falha no download: confira a internet e tente de novo."),
-        _ => (false, $"Falhou (código 0x{exitCode:X8}). {LastLine(output ?? "")}".Trim()),
+        _ => (false, "Não foi possível instalar. Confira a internet e tente de novo."),
     };
 
     /// <summary>Última linha útil da saída do winget (sem as barras de progresso).</summary>
@@ -231,4 +238,5 @@ public static class AppInstaller
         return line.Length == 0 ? "" : UserErrorText.Sanitize(line);
     }
 }
+
 
