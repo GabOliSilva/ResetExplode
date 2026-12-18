@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO;
 using Xunit;
 
@@ -174,6 +175,31 @@ public sealed class AppUpdateJournalTests
         Assert.False(AppUpdateSwap.ShouldRetryMove(
             new InvalidOperationException(), 0));
     }
+    [Fact]
+    public void PararParaReverter_ProcessoJaSaidoNaoLanca()
+    {
+        using Process process = Process.Start(new ProcessStartInfo(
+            "cmd.exe", "/c exit") { UseShellExecute = false })!;
+        Assert.True(process.WaitForExit(10000));
+        // A corrida do C-3: sair sozinho antes do Kill não pode abortar
+        // a reversão com exceção.
+        Assert.Equal(AppUpdateSwap.StopOutcome.Stopped,
+            AppUpdateSwap.StopProcessForRevert(process,
+                TimeSpan.FromMilliseconds(100), TimeSpan.FromSeconds(5)));
+    }
+
+    [Fact]
+    public void PararParaReverter_ProcessoVivoEhMortoEConfirmado()
+    {
+        using Process process = Process.Start(new ProcessStartInfo(
+            "cmd.exe", "/c ping -n 30 127.0.0.1 > nul")
+        { UseShellExecute = false })!;
+        Assert.Equal(AppUpdateSwap.StopOutcome.Stopped,
+            AppUpdateSwap.StopProcessForRevert(process,
+                TimeSpan.FromMilliseconds(100), TimeSpan.FromSeconds(10)));
+        Assert.True(process.HasExited);
+    }
+
     [Theory]
     [InlineData(false, false, "AbortAndRelaunch")]
     [InlineData(true, false, "Revert")]
@@ -185,3 +211,4 @@ public sealed class AppUpdateJournalTests
             AppUpdateSwap.DecideHelperFailure(swapStarted, lockFailed).ToString());
 
 }
+
