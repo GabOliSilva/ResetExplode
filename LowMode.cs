@@ -54,9 +54,7 @@ internal static class LowMode
 
     /// <summary>Nota exibida na navegação do Low sobre o que ficou fora.</summary>
     internal const string HiddenAreasNote =
-        "Modo Low: só o essencial aparece aqui. As ferramentas avançadas " +
-        "(teste de esforço, overclock, drivers e outras) continuam no modo " +
-        "completo — desligue o Low em Ajustes para voltar a vê-las.";
+        "Modo Low: só o essencial. O resto fica no modo completo.";
 
     /// <summary>Pergunta da tela inicial do Low.</summary>
     internal const string HomeQuestion = "Está tudo bem com o meu PC?";
