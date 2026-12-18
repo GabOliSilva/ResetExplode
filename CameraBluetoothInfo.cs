@@ -146,14 +146,30 @@ public static class CameraBluetoothInfo
         };
     }
 
-    /// <summary>Versão do driver como o Windows a expõe: texto
-    /// limpo e curto; vazio, placeholder ou texto longo demais
-    /// vira ausência — a linha "Driver" só existe com versão de
-    /// verdade. NÃO é a versão da especificação Bluetooth.</summary>
+    /// <summary>Versão do driver como o Windows a expõe: dotted
+    /// numérica com pelo menos uma parte diferente de zero, como
+    /// na régua da frente de rede (NetAdapterInfo). A régua geral
+    /// de texto (NotebookProfile.Clean) NÃO serve aqui: ela
+    /// rejeita versão pura como placeholder de modelo, e versão
+    /// é exatamente o que esta linha mostra. Vazio, texto livre,
+    /// versão zerada ou longa demais vira ausência — a linha
+    /// "Driver" só existe com versão de verdade. NÃO é a versão
+    /// da especificação Bluetooth.</summary>
     internal static string? DriverVersionText(string? version)
     {
-        if (NotebookProfile.Clean(version) is not { } clean) return null;
-        return clean.Length <= 40 ? clean : null;
+        string t = (version ?? "").Trim();
+        if (t.Length == 0 || t.Length > 40) return null;
+        string[] parts = t.Split('.');
+        if (parts.Length < 2) return null;
+        bool anyNonZero = false;
+        foreach (string part in parts)
+        {
+            if (part.Length == 0) return null;
+            foreach (char c in part)
+                if (!char.IsDigit(c)) return null;
+            if (part.TrimStart('0').Length > 0) anyNonZero = true;
+        }
+        return anyNonZero ? t : null;
     }
 
     /// <summary>Chave de deduplicação: o DeviceID PnP distingue a
