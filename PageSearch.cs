@@ -51,13 +51,19 @@ internal static class PageSearch
         bool isK, bool control, bool shift, bool alt, bool windows) =>
         isK && control && !shift && !alt && !windows;
 
-    internal static IReadOnlyList<PageSearchEntry> Filter(string? query, int take = 8)
+    internal static IReadOnlyList<PageSearchEntry> Filter(string? query, int take = 8) =>
+        Filter(query, Catalog, take);
+
+    /// <summary>Mesmo filtro sobre um catálogo dado (o modo Low usa
+    /// o catálogo reduzido dele, sem páginas avançadas).</summary>
+    internal static IReadOnlyList<PageSearchEntry> Filter(
+        string? query, IReadOnlyList<PageSearchEntry> source, int take = 8)
     {
         if (take <= 0) return Array.Empty<PageSearchEntry>();
         string normalized = Normalize(query);
-        if (normalized.Length == 0) return Catalog.Take(take).ToList();
+        if (normalized.Length == 0) return source.Take(take).ToList();
         string[] terms = normalized.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        return Catalog
+        return source
             .Select(entry => (Entry: entry, Score: Score(entry, normalized, terms)))
             .Where(x => x.Score >= 0)
             .OrderByDescending(x => x.Score)
@@ -105,3 +111,4 @@ internal static class PageSearch
             .Split(' ', StringSplitOptions.RemoveEmptyEntries));
     }
 }
+
