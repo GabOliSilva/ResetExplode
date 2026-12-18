@@ -1,7 +1,17 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.103** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.104** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Arquivo da análise de gargalo mais honesto e gráfico inicial que explica o silêncio**
+- No arquivo CSV da análise de gargalo, linha sem leitura
+  completa de placa de vídeo e processador não diz mais
+  que "nada estava no limite": diz "leitura parcial".
+- A primeira coluna desse arquivo agora se chama
+  "amostra" (é a ordem da leitura, não o segundo exato).
+- Quando o gráfico da tela inicial ainda não tem leitura,
+  ele diz se está coletando ou se está sem leitura naquela
+  medida, em vez de mostrar só um traço sem explicação.
 
 **Visão geral e Sistema sem silêncio, e menos trabalho à toa**
 - Quando a placa de vídeo ou a unidade C: não são
