@@ -56,10 +56,10 @@ public sealed class LocalFilesTests : IDisposable
         var settings = new AppSettings
         {
             BenchRuns = Enumerable.Range(0, 150)
-                .Select(i => new BenchRun(DateTime.Now, double.NaN, 1e20, false, new string('c', 500)))
+                .Select(i => new BenchRun(new DateTime(2020, 6, 1), double.NaN, 1e20, false, new string('c', 500)))
                 .ToList(),
             BenchRecords = Enumerable.Range(0, 250)
-                .Select(i => new BenchRecord(DateTime.Now, "gpu", double.PositiveInfinity, "ok"))
+                .Select(i => new BenchRecord(new DateTime(2020, 6, 1), "gpu", double.PositiveInfinity, "ok"))
                 .ToList(),
             CustomGames = Enumerable.Range(0, 600)
                 .Select(i => new CustomGame { Name = "jogo", Exe = "x.exe" }).ToList(),
