@@ -1,7 +1,16 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.147** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.148** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Leituras do Windows com descarte provado por teste**
+- Por dentro, cada consulta de informações do sistema (processador,
+  discos, placa de vídeo e outras) usa objetos do Windows que precisam
+  ser liberados um a um, mesmo quando a leitura para no meio. Esse
+  caminho agora tem testes automáticos que provam: tudo que foi lido é
+  liberado exatamente uma vez, inclusive parando no meio ou com erro
+  na leitura. É o tipo de vazamento silencioso que fazia o programa
+  pesar depois de muito uso — agora ele não volta sem o teste apitar.
 
 **Religar a aceleração do mouse não apaga mais os seus limiares**
 - No ajuste "Desligar aceleração do mouse" da página de
