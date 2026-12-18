@@ -92,9 +92,13 @@ internal static class NotebookCollector
         // do notebook. Sem painel identificado, a reserva so vale
         // com uma unica leitura de video aproveitavel
         // (PickFallbackScreen): com varias saidas, a maior
-        // resolucao atual pode ser a do monitor externo (F06-1).
-        string? screen = NotebookProfile.PickFallbackScreen(screenCandidates);
-        if (PanelScreen() is { } panelScreen) screen = panelScreen;
+        // resolucao atual pode ser a do monitor externo (F06-1);
+        // e num notebook ela nem assim vale, porque a unica
+        // leitura pode ser a do externo de tampa fechada (C-9) —
+        // ResolveScreen decide pela ausencia honesta.
+        string? screen = NotebookProfile.ResolveScreen(
+            identity.Kind, PanelScreen(),
+            NotebookProfile.PickFallbackScreen(screenCandidates));
 
         ulong ramBytes = 0;
         Query("SELECT Capacity FROM Win32_PhysicalMemory", mo =>
