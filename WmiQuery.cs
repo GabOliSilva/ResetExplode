@@ -8,6 +8,8 @@ namespace ResetExplode;
 /// break/return ou ao abandonar a enumeração. Antes, cada consulta vazava
 /// a coleção e todos os objetos até o coletor passar. Quem consome só pode
 /// ler valores durante a iteração — nunca guardar o objeto para depois.
+/// O laço de descarte em si vive em WmiEnumeration, testado sem WMI (C-40);
+/// aqui ficam o timeout e o descarte da coleção.
 /// </summary>
 internal static class WmiQuery
 {
@@ -20,22 +22,10 @@ internal static class WmiQuery
         // todas as consultas; a falha vira exceção já tratada.
         searcher.Options.Timeout = TimeSpan.FromSeconds(10);
         using ManagementObjectCollection results = searcher.Get();
-        ManagementObject? atual = null;
-        try
+        foreach (ManagementObject objeto in WmiEnumeration.WithDisposal(
+                     results.Cast<ManagementObject>(), static o => o.Dispose()))
         {
-            foreach (ManagementObject objeto in results)
-            {
-                atual = objeto;
-                yield return objeto;
-                objeto.Dispose();
-                atual = null;
-            }
-        }
-        finally
-        {
-            // Saída antecipada (break/return/exceção): o objeto da iteração
-            // corrente ainda não passou pelo Dispose do laço.
-            atual?.Dispose();
+            yield return objeto;
         }
     }
 }
