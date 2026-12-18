@@ -335,7 +335,12 @@ public sealed class AppSettings
     /// vira vazia, item nulo sai, texto nulo vira vazio e valores fora da
     /// faixa voltam ao padrão. Sem isto, "BenchRuns":null ou escala
     /// negativa espalhavam NRE/valores absurdos pela interface.</summary>
-    internal AppSettings Sanitize()
+    internal AppSettings Sanitize() => Sanitize(DateTime.Now);
+
+    /// <summary>Mesmo saneamento, com o relógio do corte de bench
+    /// injetado: o teste fixa a âncora e prova futuro/passado sem ler
+    /// o relógio real (padrão do PowerExperiment.Sanitize).</summary>
+    internal AppSettings Sanitize(DateTime agora)
     {
         static string Text(string? value) => Truncate(value ?? "", 4096);
         // Corte sem partir par de surrogates (emoji na fronteira
@@ -351,7 +356,7 @@ public sealed class AppSettings
         // topo para sempre e expulsaria medições reais do corte; fora de
         // ordem, o painel lia nota velha como atual. Ordena do mais
         // recente e descarta futuro além da tolerância de 5 min.
-        DateTime limiteBench = DateTime.Now.AddMinutes(5);
+        DateTime limiteBench = agora.AddMinutes(5);
         BenchRuns = (BenchRuns ?? new()).Where(x => x != null &&
                 x.Date.Year >= 2000 && x.Date <= limiteBench)
             .OrderByDescending(x => x.Date).Take(100)
