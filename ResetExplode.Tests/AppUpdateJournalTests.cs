@@ -382,5 +382,46 @@ public sealed class AppUpdateJournalTests
         Assert.False(AppUpdateSwap.MarkerIsFresh(
             launchedAt.AddMinutes(-5), launchedAt));
     }
+
+    // ---------- C-39 fatia 5: link das pastas, unidade e prazo ----------
+
+    [Theory]
+    [InlineData(false, false, false)] // nenhuma é link: segue
+    [InlineData(true, false, true)]   // pasta de dados é link: recusa
+    [InlineData(false, true, true)]   // subpasta de atualização é link: recusa
+    [InlineData(true, true, true)]
+    public void Pastas_LinkEmQualquerUmaRecusa(
+        bool dataFolderIsLink, bool updateFolderIsLink, bool expected) =>
+        Assert.Equal(expected, AppUpdateSwap.DataOrUpdateFolderIsLink(
+            dataFolderIsLink, updateFolderIsLink));
+
+    [Fact]
+    public void Unidade_NaoProntaNaoBloqueiaNemSemEspaco() =>
+        // Removível fora ou rede caída: não bloqueia, mesmo com zero.
+        Assert.False(AppUpdateSwap.DriveBlocksUpdate(false, 0, 1_000_000));
+
+    [Fact]
+    public void Unidade_ProntaSoBloqueiaAbaixoDoExigido()
+    {
+        long exigido = AppUpdateSwap.RequiredFreeBytes(1_000_000);
+        // Fronteira exata: espaço suficiente, não bloqueia.
+        Assert.False(AppUpdateSwap.DriveBlocksUpdate(true, exigido, 1_000_000));
+        // Um byte a menos: bloqueia.
+        Assert.True(AppUpdateSwap.DriveBlocksUpdate(true, exigido - 1, 1_000_000));
+        Assert.True(AppUpdateSwap.DriveBlocksUpdate(true, 0, 1_000_000));
+    }
+
+    [Fact]
+    public void Confirmacao_PrazoDeNoventaSegundos()
+    {
+        var launchedAt = new DateTime(2026, 12, 18, 12, 0, 0, DateTimeKind.Utc);
+        Assert.Equal(launchedAt.AddSeconds(90),
+            AppUpdateSwap.ConfirmationDeadline(launchedAt));
+        // Um instante antes do prazo a espera continua; no prazo, acabou.
+        Assert.True(launchedAt.AddSeconds(90).AddTicks(-1) <
+                    AppUpdateSwap.ConfirmationDeadline(launchedAt));
+        Assert.False(launchedAt.AddSeconds(90) <
+                     AppUpdateSwap.ConfirmationDeadline(launchedAt));
+    }
 }
 
