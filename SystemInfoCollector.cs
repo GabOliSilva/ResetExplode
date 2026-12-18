@@ -30,9 +30,8 @@ public static class SystemInfoCollector
     /// vira null (ausência), nunca 0 inventado — SafeInt serve
     /// para campos em que 0 é leitura válida conhecida, não para
     /// carga/disponibilidade de nobreak.</summary>
-    private static int? RawInt(ManagementObject mo, string prop)
+    internal static int? RawInt(object? v)
     {
-        object? v = mo[prop];
         // Só tipo numérico de verdade vira número: texto ilegível
         // não pode virar 0 (0 % de carga seria invenção) e valor
         // acima de int (a sentinela uint32 4294967295) estoura a
@@ -71,13 +70,13 @@ public static class SystemInfoCollector
                 collected++;
                 if (UpsInfo.StatusText(S(mo, "Status")) is { } status)
                     dev.Add("Estado", status);
-                if (UpsInfo.AvailabilityText(RawInt(mo, "Availability")) is { } availability)
+                if (UpsInfo.AvailabilityText(RawInt(mo["Availability"])) is { } availability)
                     dev.Add("Disponibilidade", availability);
-                if (UpsInfo.ChargeText(RawInt(mo, "EstimatedChargeRemaining")) is { } charge)
+                if (UpsInfo.ChargeText(RawInt(mo["EstimatedChargeRemaining"])) is { } charge)
                     dev.Add("Carga da bateria", charge);
-                if (UpsInfo.RuntimeText(RawInt(mo, "EstimatedRunTime")) is { } runtime)
+                if (UpsInfo.RuntimeText(RawInt(mo["EstimatedRunTime"])) is { } runtime)
                     dev.Add("Autonomia estimada", runtime);
-                if (UpsInfo.OnBackupText(RawInt(mo, "TimeOnBackup")) is { } onBackup)
+                if (UpsInfo.OnBackupText(RawInt(mo["TimeOnBackup"])) is { } onBackup)
                     dev.Add("Tempo na bateria", onBackup);
             }
         }
