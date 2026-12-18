@@ -1,7 +1,18 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.109** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.110** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Páginas que abrem na hora e painel de sensores mais leve**
+- As páginas Meu notebook, Discos e Energia guardam a
+  leitura por alguns minutos: voltar a uma delas nesse
+  intervalo mostra a leitura já feita na hora, sem esperar
+  a coleta demorada do Windows de novo. O botão ATUALIZAR
+  de cada página continua buscando a leitura do momento.
+- O painel de sensores só avisa a tela quando o valor
+  exibido muda de verdade; antes ele avisava todas as
+  linhas a cada segundo, mesmo sem nada mudar, o que
+  pesava no programa sem necessidade.
 
 **Reversão da atualização mais segura**
 - Se uma atualização precisasse ser desfeita, o programa
@@ -954,6 +965,7 @@
 - O overlay agora fica por cima de jogos em janela sem borda que também se marcam como "sempre no topo"
   (ex.: GTA V e Cyberpunk 2077), inclusive depois de Alt+Tab.
 - Aparece no monitor onde o jogo está, não só no monitor principal.
+
 
 
 
