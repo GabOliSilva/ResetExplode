@@ -1,7 +1,23 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.136** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.137** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Teste de rede fala "variação" em vez de "jitter"**
+- No detalhe de cada alvo do teste de rede, o número que
+  mostra quanto o tempo de resposta oscila agora se chama
+  "variação", em português claro, em vez do termo em inglês
+  "jitter". O aviso de rede local instável usa a mesma
+  palavra. Os números não mudam.
+
+**Por dentro: importar e recuperar sessões não dependem mais do relógio**
+- A importação do arquivo CSV de uma sessão de sensores e
+  a recuperação do diário de gravação aceitam uma data de
+  referência combinada nos testes automáticos: a regra que
+  separa leitura futura de leitura válida (até 5 minutos
+  adiante) agora é provada com data fixa, e o resultado é o
+  mesmo em qualquer dia ou hora. Nada muda na tela nem no
+  uso.
 
 **Título "Eventos recentes" do painel agora é título também para o leitor de tela**
 - Quem navega por títulos com leitor de tela encontra
