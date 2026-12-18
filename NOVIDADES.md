@@ -1,7 +1,19 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.151** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.152** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Atualização automática com decisões provadas por teste**
+- Por dentro, a atualização automática (que troca o programa por uma
+  versão nova e volta atrás se algo falhar) tomava decisões importantes
+  sem teste próprio: quando uma tentativa anterior ainda bloqueia uma
+  nova, quando o sinal de "a versão nova abriu de verdade" é aceito e
+  quando a limpeza da abertura pode apagar arquivos. Essas três
+  decisões agora são regras com testes automáticos da matriz completa,
+  incluindo as fronteiras de tempo (1 hora) e a regra de nunca apagar
+  o backup de uma atualização ainda não confirmada. Nada muda no que
+  você vê: é o caminho de recuperação mais crítico do programa, e esse
+  tipo de defeito silencioso agora não volta sem o teste apitar.
 
 **Busca de páginas não fica aberta ao sair pelo teclado**
 - Na busca de páginas (Ctrl+K), sair da lista de resultados usando
@@ -1456,6 +1468,7 @@
 - O overlay agora fica por cima de jogos em janela sem borda que também se marcam como "sempre no topo"
   (ex.: GTA V e Cyberpunk 2077), inclusive depois de Alt+Tab.
 - Aparece no monitor onde o jogo está, não só no monitor principal.
+
 
 
 
