@@ -180,7 +180,7 @@ public partial class MainWindow : Window
         };
 
         _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-        _timer.Tick += (_, _) =>
+        _timer.Tick += async (_, _) =>
         {
           try
           {
@@ -189,7 +189,7 @@ public partial class MainWindow : Window
             // A supervisão do stress NÃO pausa junto: sem leitura nova,
             // a temperatura conta como ausência e a carência aborta.
             if (_gpuBenchActive) { SuperviseStressGuarded(sensorsPaused: true); _stressWatchdog.Heartbeat(); return; }
-            try { _monitor.Refresh(); _sensorRefreshFailed = false; }
+            try { if (await _monitor.RefreshAsync()) _sensorRefreshFailed = false; }
             catch (Exception ex)
             {
                 _sensorRefreshFailed = true;
@@ -333,7 +333,9 @@ public partial class MainWindow : Window
             try { await _monitor.OpenAsync(); }
             catch (Exception ex) { AppLog.Warn("sensores", "Falha ao abrir os sensores.", ex); if (!_closed) StatusText.Text = $"Sensores indisponíveis: {UserErrorText.From(ex)}"; return; }
             if (_closed) return;
-            _monitor.Refresh();
+            try { await _monitor.RefreshAsync(); }
+            catch (Exception ex) { AppLog.Warn("sensores", "Falha na primeira leitura dos sensores; as próximas tentativas seguem no temporizador.", ex); }
+            if (_closed) return;
             UpdateCpuSensorWarning();
             AddChip("Todos", null, isChecked: true);
             foreach (var c in _monitor.Rows.Select(r => r.Category).Distinct().OrderBy(x => x))
