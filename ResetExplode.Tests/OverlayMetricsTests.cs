@@ -77,6 +77,17 @@ public sealed class OverlayCatalogTests
     }
 
     [Fact]
+    public void Rotulos_TempoPorQuadroEPontoMaisQuenteEmPortugues()
+    {
+        // O mesmo sensor já se chama "Ponto mais quente" na lista de
+        // sensores; o overlay usa os mesmos nomes em português.
+        var byKey = OverlayMetrics.All.ToDictionary(m => m.Key, m => m.Label);
+        Assert.Equal("Tempo por quadro (ms)", byKey["frametime"]);
+        Assert.Equal("Gráfico do tempo por quadro", byKey["graph"]);
+        Assert.Equal("Ponto mais quente", byKey["gpu_hotspot"]);
+    }
+
+    [Fact]
     public void HardwareErrors_PreservaDetalheEErro()
     {
         var errors = new HardwareErrors(1, 2, "detalhe", "falha de leitura");
