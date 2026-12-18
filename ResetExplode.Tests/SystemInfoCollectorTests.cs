@@ -360,4 +360,27 @@ public sealed class SystemInfoEccTests
         Assert.Equal(DiskHealth.FmtSize(256060514304L),
             SystemInfoCollector.DiskCapacity(256060514304L));
     }
+
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(-1, true)]
+    [InlineData(1, false)]
+    [InlineData(3, false)]
+    public void ShouldShowSectionAbsence_SoComZeroOuMenos(int collected, bool expected) =>
+        Assert.Equal(expected, SystemInfoCollector.ShouldShowSectionAbsence(collected));
+
+    [Fact]
+    public void SecoesDoSistema_VaziasExplicamAusencia()
+    {
+        // C-7: CollectOs/CollectCpu/CollectGpu/CollectDisks nao
+        // adicionavam linha de ausencia quando a consulta voltava
+        // vazia (ou so com adaptador virtual, na GPU): a categoria
+        // abria com titulo e cartao vazio.
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string cs = File.ReadAllText(Path.Combine(raiz, "SystemInfoCollector.cs"));
+        Assert.Contains("Sistema operacional não identificado pelo Windows", cs);
+        Assert.Contains("Processador não identificado", cs);
+        Assert.Contains("Nenhuma placa de vídeo identificada", cs);
+        Assert.Contains("Nenhum disco identificado", cs);
+    }
 }

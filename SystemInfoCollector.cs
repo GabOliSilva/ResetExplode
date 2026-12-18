@@ -242,8 +242,10 @@ public static class SystemInfoCollector
 
     private static void CollectOs(InfoNode n)
     {
+        int collected = 0;
         foreach (var os in Query("SELECT * FROM Win32_OperatingSystem"))
         {
+            collected++;
             n.Add("Nome", S(os, "Caption"));
             n.Add("Versão", S(os, "Version"));
             n.Add("Build", S(os, "BuildNumber"));
@@ -251,6 +253,8 @@ public static class SystemInfoCollector
             n.Add("Data de instalação do Windows", WmiDate(os["InstallDate"]?.ToString()));
             n.Add("Nome do computador", Environment.MachineName);
         }
+        if (ShouldShowSectionAbsence(collected))
+            n.Add("Sistema operacional não identificado pelo Windows");
     }
 
     internal static string WmiDate(string? v)
@@ -286,6 +290,11 @@ public static class SystemInfoCollector
            !v.Contains("To be filled", StringComparison.OrdinalIgnoreCase) && !v.Contains("Default string", StringComparison.OrdinalIgnoreCase) &&
            !v.Contains("System Product Name", StringComparison.OrdinalIgnoreCase) && !v.Contains("System Version", StringComparison.OrdinalIgnoreCase) &&
            !v.Equals("None", StringComparison.OrdinalIgnoreCase) && !v.Equals("O.E.M.", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Seção sem nenhuma linha coletada explica a
+    /// ausência dentro da própria seção (padrão da Q361 dos
+    /// monitores), em vez de abrir com título e cartão vazio.</summary>
+    internal static bool ShouldShowSectionAbsence(int collected) => collected <= 0;
 
     private static void CollectBoard(InfoNode n)
     {
@@ -339,8 +348,10 @@ public static class SystemInfoCollector
 
     private static void CollectCpu(InfoNode n)
     {
+        int collected = 0;
         foreach (var c in Query("SELECT * FROM Win32_Processor"))
         {
+            collected++;
             var cpu = n.Add(CpuHeading(S(c, "Name")));
             cpu.Add("Fabricante", CpuMakerName(S(c, "Manufacturer")));
             if (SocketText(S(c, "SocketDesignation")) is { } socket) cpu.Add("Soquete", socket);
@@ -351,6 +362,8 @@ public static class SystemInfoCollector
             cpu.Add("Cache L3", PositiveText(c["L3CacheSize"], "KB"));
             cpu.Add("Virtualização habilitada", S(c, "VirtualizationFirmwareEnabled"));
         }
+        if (ShouldShowSectionAbsence(collected))
+            n.Add("Processador não identificado");
     }
 
     internal static string RamType(object? smbios, object? typeLegacy)
@@ -555,17 +568,21 @@ public static class SystemInfoCollector
 
     private static void CollectGpu(InfoNode n)
     {
+        int collected = 0;
         foreach (var g in Query("SELECT * FROM Win32_VideoController"))
         {
             // Display virtual/indireto (MS Idd Device etc.) não é
             // placa de vídeo: fora da lista e do relatório.
             if (NotebookProfile.IsVirtualAdapter(S(g, "Name"))) continue;
+            collected++;
             var gpu = n.Add(GpuHeading(S(g, "Name")));
             gpu.Add("Versão do driver", S(g, "DriverVersion"));
             // Sem linha de VRAM aqui: o AdapterRAM do WMI tem teto de 4 GB e
             // contradiz o total real (DXGI) da página Placa de vídeo.
             gpu.Add("Resolução atual", ResolutionText(g["CurrentHorizontalResolution"], g["CurrentVerticalResolution"], g["CurrentRefreshRate"]));
         }
+        if (ShouldShowSectionAbsence(collected))
+            n.Add("Nenhuma placa de vídeo identificada");
     }
 
     /// <summary>Monitores ativos pelo WmiMonitorID (EDID):
@@ -637,8 +654,10 @@ public static class SystemInfoCollector
         // Barramento real (MSFT_PhysicalDisk): o InterfaceType do
         // Win32_DiskDrive chama NVMe de "SCSI", que induz a erro.
         var busByIndex = DiskBusTypes();
+        int collected = 0;
         foreach (var d in Query("SELECT * FROM Win32_DiskDrive"))
         {
+            collected++;
             int index = d["Index"] is null ? -1 : SafeInt(d["Index"]);
             var disk = n.Add(DiskHealth.ModelOrFallback(S(d, "Model"), Math.Max(0, index)));
             disk.Add("Capacidade", DiskCapacity(d["Size"]));
@@ -652,6 +671,8 @@ public static class SystemInfoCollector
             if (FirmwareText(S(d, "FirmwareRevision")) is { } firmware)
                 disk.Add("Firmware", firmware);
         }
+        if (ShouldShowSectionAbsence(collected))
+            n.Add("Nenhum disco identificado");
     }
 
     /// <summary>BusType do MSFT_PhysicalDisk por índice do disco
