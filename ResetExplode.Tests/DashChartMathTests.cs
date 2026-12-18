@@ -157,4 +157,13 @@ public sealed class DashChartMathTests
         Assert.Equal((48.0, 0.0), DashChartMath.BubblePos(60, 20, 100, 30, 48, 300));
         Assert.Equal((330.0, 270.0), DashChartMath.BubblePos(440, 400, 100, 30, 48, 300));
     }
+
+    [Fact]
+    public void Y_EscalaDegeneradaCaiNaBaseSemNaN()
+    {
+        // YMax == YMin: 0/0 era NaN; YMax < YMin invertia a coordenada.
+        Assert.Equal(148, DashChartMath.Y(30, new DashChartMath.Scale(30, 30), 8, 140));
+        Assert.Equal(148, DashChartMath.Y(30, new DashChartMath.Scale(90, 20), 8, 140));
+        Assert.Equal(148, DashChartMath.Y(30, new DashChartMath.Scale(double.NaN, 90), 8, 140));
+    }
 }
