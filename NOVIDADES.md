@@ -1,7 +1,23 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.124** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.125** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**O programa agora mostra o chipset e as controladoras da máquina**
+- Na página do sistema (e no relatório) apareceu a seção
+  "Chipset e controladoras": ela mostra o chipset da placa-mãe
+  quando o próprio nome da placa o traz (por exemplo, o A320
+  de uma PRIME A320M-K), marcado como "(referência)" porque
+  vem do nome da placa, e lista as controladoras de disco
+  (SATA e NVMe) e de USB pelo nome, com o fabricante, o estado
+  e a versão do driver de cada uma.
+- É a informação que decide qual driver baixar e o que dá
+  para melhorar na máquina — e que antes não aparecia em
+  lugar nenhum do programa.
+- Se o nome da placa não trouxer o chipset, a seção não
+  inventa um: ela mostra só o que o Windows informou de
+  verdade, e controladora com problema aparece com o problema
+  dito, em vez de sumir da lista.
 
 **O programa agora mostra a segurança da plataforma da máquina**
 - Na página do sistema (e no relatório) apareceu a seção
