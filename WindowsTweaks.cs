@@ -32,8 +32,14 @@ public sealed class Tweak : INotifyPropertyChanged
 
     public void Refresh() => IsOn = ReadState();
 
-    /// <summary>Lê o estado sem tocar na UI (a leitura do plano de energia chama powercfg).</summary>
-    internal bool ReadState() => Read() ?? false;
+    /// <summary>Lê o estado sem tocar na UI (a leitura do plano de energia chama powercfg).
+    /// Leitura desconhecida (null = "não sei", ex.: plano de energia sem
+    /// GUID reconhecível na saída do powercfg) lança, para a tela mostrar
+    /// "Não foi possível ler" em vez de exibir desligado sem aviso —
+    /// null não é ausência (P-25). Todos os chamadores já tratam exceção.</summary>
+    internal bool ReadState() => Read() ??
+        throw new InvalidOperationException(
+            "Não consegui ler o estado atual deste ajuste.");
 
     private void Changed(string p) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(p));
     public event PropertyChangedEventHandler? PropertyChanged;

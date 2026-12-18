@@ -125,9 +125,21 @@ public sealed class WindowsTweaksTests
         Assert.True(tweak.IsOn);
         Assert.Contains(nameof(Tweak.IsOn), notified);
 
-        // Leitura desconhecida (null) vira desligado, nunca exceção.
+        // Leitura conhecida falsa continua desligado, sem exceção.
+        var off = new Tweak { Read = () => false, IsOn = true };
+        off.Refresh();
+        Assert.False(off.IsOn);
+    }
+
+    [Fact]
+    public void Tweak_LeituraDesconhecida_LancaEPreservaEstado()
+    {
+        // P-25: null significa "não sei", não "desligado" — lançar faz a
+        // tela mostrar "Não foi possível ler" em vez de um desligado
+        // silencioso, e o estado anterior não é sobrescrito.
         var unknown = new Tweak { Read = () => null, IsOn = true };
-        unknown.Refresh();
-        Assert.False(unknown.IsOn);
+        Assert.Throws<InvalidOperationException>(() => unknown.Refresh());
+        Assert.True(unknown.IsOn);
+        Assert.Throws<InvalidOperationException>(() => unknown.ReadState());
     }
 }
