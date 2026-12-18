@@ -156,4 +156,28 @@ public sealed class BatteryInfoTests : IDisposable
     [InlineData(null, 100000L, null)]
     public void BoundedOrNull_SentinelaNaoViraLeitura(long? value, long max, long? expected) =>
         Assert.Equal(expected, BatteryInfo.BoundedOrNull(value, max));
+
+    [Fact]
+    public void SnapshotFrom_AplicaAsMesmasReguasDoRead()
+    {
+        // Sentinelas de driver viram ausência nos dois caminhos.
+        var s = BatteryInfo.SnapshotFrom(4294967295L, 50000L, 255L, false);
+        Assert.Null(s.WearPercent);
+        Assert.Null(s.ChargePercent);
+        Assert.False(s.OnAc);
+        var s2 = BatteryInfo.SnapshotFrom(50000L, 4294967295L, -1L, true);
+        Assert.Null(s2.WearPercent);
+        Assert.Null(s2.ChargePercent);
+        Assert.True(s2.OnAc);
+        // Leitura plausível passa intacta: 50.000 -> 25.000 = 50% de desgaste.
+        var ok = BatteryInfo.SnapshotFrom(50000L, 25000L, 80L, false);
+        Assert.Equal(50, ok.WearPercent);
+        Assert.Equal(80L, ok.ChargePercent);
+        // Capacidade acima do projeto (bateria nova) é 0 de desgaste.
+        Assert.Equal(0, BatteryInfo.SnapshotFrom(50000L, 52000L, 100L, true).WearPercent);
+        // Sem dado nenhum: tudo ausente, sem inventar número.
+        var none = BatteryInfo.SnapshotFrom(null, null, null, false);
+        Assert.Null(none.WearPercent);
+        Assert.Null(none.ChargePercent);
+    }
 }
