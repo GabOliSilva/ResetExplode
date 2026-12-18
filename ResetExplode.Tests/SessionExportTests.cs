@@ -77,7 +77,7 @@ public sealed class SessionExportTests
         string[] lines = csv.TrimEnd().Split('\n');
 
         Assert.Equal(13, lines.Length);
-        Assert.StartsWith("segundo,limitador,fps,gpu_pct", lines[0]);
+        Assert.StartsWith("amostra,limitador,fps,gpu_pct", lines[0]);
         Assert.StartsWith("0,Gpu,100,95,40,60,50,55,70,65,0", lines[1].TrimEnd('\r'));
         Assert.StartsWith("2,Cpu,80,50,95,99,60,62,72,70,0", lines[3].TrimEnd('\r'));
         Assert.DoesNotContain("núcleo", csv);
@@ -115,6 +115,24 @@ public sealed class SessionExportTests
         Assert.Contains("0,SemJogo,,10,50", csv);
         Assert.Contains("1,SemSensor,60", csv);
         Assert.DoesNotContain("Capped", csv);
+    }
+
+
+    [Fact]
+    public void Csv_CappedSemCargaGpuCpuViraLeituraParcial()
+    {
+        // C-22/C-23: FPS + só RAM classifica Capped por ausência, mas
+        // SupportsDiagnosis exige GPU+CPU: o CSV não afirma "Capped".
+        // Com carga de GPU e CPU lidas, o Capped legítimo permanece.
+        var parcial = new BottleneckSession { Duration = TimeSpan.FromMinutes(1) };
+        parcial.Add(new LoadSample(null, null, null, null, null, 47, null, null, false, 60));
+        string csvParcial = SessionExport.Csv(parcial);
+        Assert.Contains("0,LeituraParcial,60", csvParcial);
+        Assert.DoesNotContain("Capped", csvParcial);
+
+        var completo = new BottleneckSession { Duration = TimeSpan.FromMinutes(1) };
+        completo.Add(new LoadSample(40, 35, null, null, 20, 47, 60, 55, false, 60));
+        Assert.Contains("0,Capped,60,40,35", SessionExport.Csv(completo));
     }
 
     [Fact]
