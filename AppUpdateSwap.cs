@@ -64,32 +64,42 @@ internal static class AppUpdateSwap
     /// </summary>
     internal static string? Preflight(long exeBytes)
     {
-        if (!AppUpdateService.IsSupportedArchitecture)
-            return "A atualização automática não está disponível nesta arquitetura; " +
-                   "baixe a versão nova na página de releases.";
-        if (Privilege.IsElevated)
-            return "Feche o RESET EXPLODE e abra sem administrador para atualizar: " +
-                   "atualizar elevado deixaria o programa como administrador e " +
-                   "enfraqueceria a segurança da troca.";
         string? exePath = Environment.ProcessPath;
-        if (!HasExePath(exePath) || !File.Exists(exePath!))
-            return "Não foi possível localizar o executável atual para atualizar.";
-        string dir = Path.GetDirectoryName(exePath!)!;
-        if (IsNetworkFolder(dir))
-            return "O programa está numa pasta de rede; atualize manualmente " +
-                   "pela página de releases.";
-        if (DataOrUpdateFolderIsLink(
-                AppSettings.FolderIsLink(), AppSettings.IsLink(UpdateFolder)))
-            return "A pasta de dados (ou a subpasta de atualização) é um link " +
-                   "(junction/symlink); por segurança, a atualização automática " +
-                   "não grava nela. Remova o link e tente de novo.";
-        Journal? pending = ReadJournal();
-        if (PendingJournalBlocks(pending, DateTime.UtcNow))
-            return "Já há uma atualização em andamento; feche e abra o programa " +
-                   "antes de tentar de novo.";
+        bool hasExe = HasExePath(exePath) && File.Exists(exePath!);
+        string? dir = hasExe ? Path.GetDirectoryName(exePath!) : null;
+        PreflightRefusal refusal = DecidePreflightRefusal(
+            AppUpdateService.IsSupportedArchitecture,
+            Privilege.IsElevated,
+            hasExe,
+            dir != null && IsNetworkFolder(dir),
+            DataOrUpdateFolderIsLink(
+                AppSettings.FolderIsLink(), AppSettings.IsLink(UpdateFolder)),
+            PendingJournalBlocks(ReadJournal(), DateTime.UtcNow));
+        switch (refusal)
+        {
+            case PreflightRefusal.UnsupportedArchitecture:
+                return "A atualização automática não está disponível nesta arquitetura; " +
+                       "baixe a versão nova na página de releases.";
+            case PreflightRefusal.Elevated:
+                return "Feche o RESET EXPLODE e abra sem administrador para atualizar: " +
+                       "atualizar elevado deixaria o programa como administrador e " +
+                       "enfraqueceria a segurança da troca.";
+            case PreflightRefusal.NoExePath:
+                return "Não foi possível localizar o executável atual para atualizar.";
+            case PreflightRefusal.NetworkFolder:
+                return "O programa está numa pasta de rede; atualize manualmente " +
+                       "pela página de releases.";
+            case PreflightRefusal.FolderIsLink:
+                return "A pasta de dados (ou a subpasta de atualização) é um link " +
+                       "(junction/symlink); por segurança, a atualização automática " +
+                       "não grava nela. Remova o link e tente de novo.";
+            case PreflightRefusal.PendingJournal:
+                return "Já há uma atualização em andamento; feche e abra o programa " +
+                       "antes de tentar de novo.";
+        }
         try
         {
-            string probe = Path.Combine(dir,
+            string probe = Path.Combine(dir!,
                 ProbeFileName(Guid.NewGuid().ToString("N")[..8]));
             using (new FileStream(probe, FileMode.CreateNew, FileAccess.Write,
                        FileShare.None)) { }
@@ -105,7 +115,7 @@ internal static class AppUpdateSwap
         }
         try
         {
-            foreach (string root in new[] { dir, AppSettings.Folder })
+            foreach (string root in new[] { dir!, AppSettings.Folder })
             {
                 string? driveRoot = Path.GetPathRoot(Path.GetFullPath(root));
                 if (driveRoot == null) continue;
@@ -123,6 +133,30 @@ internal static class AppUpdateSwap
         }
         return null;
     }
+
+    /// <summary>Motivo da recusa do Preflight, na ordem exata das
+    /// conferências: arquitetura, elevação, executável localizado,
+    /// pasta de rede, pasta atrás de link e journal pendente. A
+    /// primeira recusa vence — trocar a ordem mudaria o aviso que a
+    /// pessoa vê quando duas condições falham ao mesmo tempo.</summary>
+    internal enum PreflightRefusal
+    {
+        None, UnsupportedArchitecture, Elevated, NoExePath,
+        NetworkFolder, FolderIsLink, PendingJournal,
+    }
+
+    /// <summary>Decide a recusa do Preflight a partir das conferências
+    /// já feitas, na ordem delas. Puro (C-39 fatia 11).</summary>
+    internal static PreflightRefusal DecidePreflightRefusal(
+        bool supportedArchitecture, bool elevated, bool hasExePath,
+        bool networkFolder, bool folderIsLink, bool pendingJournalBlocks) =>
+        !supportedArchitecture ? PreflightRefusal.UnsupportedArchitecture
+        : elevated ? PreflightRefusal.Elevated
+        : !hasExePath ? PreflightRefusal.NoExePath
+        : networkFolder ? PreflightRefusal.NetworkFolder
+        : folderIsLink ? PreflightRefusal.FolderIsLink
+        : pendingJournalBlocks ? PreflightRefusal.PendingJournal
+        : PreflightRefusal.None;
 
     /// <summary>O caminho do executável atual foi localizado? Só
     /// nulo/vazio recusa; um caminho com espaços segue para a
@@ -1019,6 +1053,7 @@ internal static class AppUpdateSwap
         }
     }
 }
+
 
 
 
