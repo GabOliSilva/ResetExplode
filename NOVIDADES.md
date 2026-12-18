@@ -1,7 +1,18 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.163** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.164** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Plano de arquivos da reversão da atualização com testes**
+- Por dentro, mais duas decisões do caminho da atualização automática
+  ganharam regra com testes automáticos: o plano de arquivos quando a
+  atualização precisa voltar atrás (sem a cópia da versão anterior,
+  nada se move; com ela, a versão que falhou sai primeiro guardada
+  para análise e só então a anterior volta ao lugar) e a volta dos
+  arquivos de configurações e histórico (só voltam se existirem no
+  backup e se o destino não estiver atrás de um link). Nada muda no
+  que você vê; é a rede de proteção do desenvolvimento cobrindo as
+  últimas decisões da troca e da reversão.
 
 **Decisão de entrada do atualizador com testes**
 - Por dentro, a decisão de entrada do ajudante que troca o programa
@@ -1600,6 +1611,7 @@
 - O overlay agora fica por cima de jogos em janela sem borda que também se marcam como "sempre no topo"
   (ex.: GTA V e Cyberpunk 2077), inclusive depois de Alt+Tab.
 - Aparece no monitor onde o jogo está, não só no monitor principal.
+
 
 
 
