@@ -109,6 +109,27 @@ public sealed class StartupManagerTests
         Assert.True(truncado);
     }
 
+    [Theory]
+    [InlineData(false, false, true)]
+    [InlineData(false, true, true)]
+    [InlineData(true, true, true)]
+    [InlineData(true, false, false)]
+    public void FolderRestoreBlockReason_Bloqueios(
+        bool backupExists, bool originalExists, bool blocked) =>
+        Assert.Equal(blocked,
+            StartupManager.FolderRestoreBlockReason(backupExists, originalExists) != null);
+
+    [Fact]
+    public void FolderRestoreBlockReason_DestinoOcupadoExplicaQueBackupFica()
+    {
+        // Atalho recriado pelo programa não pode ser apagado em
+        // silêncio pela restauração (C-14).
+        string? reason = StartupManager.FolderRestoreBlockReason(
+            backupExists: true, originalExists: true);
+        Assert.Contains("Já existe um atalho", reason);
+        Assert.Contains("backup continua guardado", reason);
+    }
+
     [Fact]
     public void CommandText_SoTextoVale()
     {
