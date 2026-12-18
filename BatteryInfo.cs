@@ -163,11 +163,22 @@ public static class BatteryInfo
         long? bstat = L(win[0], "BatteryStatus");
         bool onAc = B(At(live, 0), "PowerOnline") == true
             || bstat is 2 or 3 or 6 or 7 or 8 or 9;
-        return new BatterySnapshot(
-            WearPercent(L(At(stat, 0), "DesignedCapacity"), L(At(full, 0), "FullChargedCapacity")),
-            L(win[0], "EstimatedChargeRemaining"),
-            onAc);
+        return SnapshotFrom(
+            L(At(stat, 0), "DesignedCapacity"), L(At(full, 0), "FullChargedCapacity"),
+            L(win[0], "EstimatedChargeRemaining"), onAc);
     }
+
+    /// <summary>Núcleo puro do Snapshot com as MESMAS réguas do Read:
+    /// capacidades com teto de 1.000.000 (sentinela 0xFFFFFFFF vira
+    /// ausência, não desgaste inventado) e carga só entre 0 e 100
+    /// (sentinela 255 vira ausência, não 255%). Sem isso, alertas,
+    /// histórico e Meu notebook recebiam números que a página de
+    /// Energia não mostra.</summary>
+    internal static BatterySnapshot SnapshotFrom(
+        long? design, long? fullCap, long? charge, bool onAc) =>
+        new(WearPercent(BoundedOrNull(design, 1_000_000),
+                        BoundedOrNull(fullCap, 1_000_000)),
+            ChargePercent(charge), onAc);
 
     public static List<DiskHealthCard> Read(IEnumerable<SensorRow>? sensors = null) =>
         Read(sensors, out _);
