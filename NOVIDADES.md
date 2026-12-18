@@ -1,7 +1,22 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.94** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.95** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Nova página Relatório: tudo para exportar em um lugar só**
+- A navegação ganhou a página Relatório: um botão
+  principal grande exporta o relatório completo do PC,
+  com a explicação simples de enviar o arquivo para quem
+  está te ajudando. O relatório continua anonimizado.
+- "Exportar tudo de uma vez" junta em um arquivo zip só
+  o que já existe (relatório, histórico, sessões,
+  resumo do episódio, preferências e resumo do
+  notebook); o que ainda não existe fica de fora e é
+  avisado no fim — nada de arquivo vazio.
+- Abaixo, os exports um por um abrem a página de cada
+  um; os botões nas páginas de origem continuam lá.
+- No modo Low, a página aparece como "Relatório", entre
+  as principais, e a busca (Ctrl+K) também a encontra.
 
 **Monitor e soquete honestos em máquina antiga (relatório de usuário real)**
 - Se o Windows não entrega os dados do monitor (EDID) numa
@@ -769,6 +784,7 @@
 - O overlay agora fica por cima de jogos em janela sem borda que também se marcam como "sempre no topo"
   (ex.: GTA V e Cyberpunk 2077), inclusive depois de Alt+Tab.
 - Aparece no monitor onde o jogo está, não só no monitor principal.
+
 
 
 
