@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
@@ -122,7 +122,15 @@ public sealed class HistoryStore
             try { if (File.Exists(_filePath + ".bak")) File.Delete(_filePath + ".bak"); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
+                // C-26: a cópia .bak guarda o histórico pré-limpeza e a
+                // carga recupera dela se o principal corromper. Dizer
+                // "apagado" com a cópia viva quebraria a promessa da
+                // confirmação ("não pode ser desfeito"): a limpeza
+                // inteira falha (ClearSafe devolve false e a tela
+                // avisa) para o usuário tentar de novo.
                 AppLog.Warn("historico", "Não foi possível apagar a cópia de segurança do histórico.", ex);
+                throw new IOException(
+                    "Não foi possível apagar a cópia de segurança do histórico.", ex);
             }
         }
     }
@@ -622,4 +630,5 @@ public static class History
         }
     }
 }
+
 
