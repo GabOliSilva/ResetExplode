@@ -1,7 +1,20 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.112** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.113** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Busca em loja só para notebook, restauração protegida e fechamento honesto**
+- Na página Meu notebook, as buscas em lojas só aparecem quando
+  o computador é confirmado como notebook. Antes, um PC de mesa
+  que o Windows não classificava ganhava buscas de "notebook"
+  com o nome da placa-mãe, que levavam a anúncios errados.
+- Restaurar um programa removido da inicialização não apaga
+  mais em silêncio um atalho que o programa recriou depois:
+  se já existir um atalho com o mesmo nome, a restauração
+  para, explica e mantém o backup guardado.
+- Ao fechar durante um teste de stress, se a parada das
+  cargas não for confirmada, isso fica registrado no log do
+  programa em vez de passar em silêncio.
 
 **Programa mais leve a cada segundo e memória de vídeo honesta**
 - A leitura dos discos e da rede, que é a parte mais demorada
