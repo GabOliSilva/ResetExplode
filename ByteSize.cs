@@ -9,10 +9,10 @@ internal static class ByteSize
 {
     private static readonly string[] Units = { "B", "KB", "MB", "GB", "TB", "PB" };
 
-    /// <summary>Escala binária: 1024 B = 1 KB. Zero e negativo viram "0 B"/valor em B.</summary>
+    /// <summary>Escala binária: 1024 B = 1 KB. Zero e negativo viram "0 B".</summary>
     internal static string Binary(long bytes,
         System.Globalization.CultureInfo? culture = null) =>
-        Format(bytes, 1024, culture);
+        Format(Math.Max(bytes, 0), 1024, culture);
 
     /// <summary>Escala decimal: 1000 B = 1 KB. Sem tamanho (≤ 0) vira texto vazio.</summary>
     internal static string Decimal(long bytes,
