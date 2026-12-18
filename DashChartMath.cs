@@ -58,6 +58,12 @@ internal static class DashChartMath
     /// <summary>Y de um valor, limitado à escala; não finito cai na base.</summary>
     internal static double Y(double value, Scale scale, double top, double plotHeight)
     {
+        // Escala degenerada (YMax <= YMin, ou nao finita): sem faixa
+        // nao ha posicao; cai na base como valor nao finito, nunca
+        // coordenada NaN/infinita (0/0) para o desenho.
+        if (!double.IsFinite(scale.YMin) || !double.IsFinite(scale.YMax)
+            || scale.YMax <= scale.YMin)
+            return top + plotHeight;
         double v = double.IsFinite(value) ? Math.Clamp(value, scale.YMin, scale.YMax) : scale.YMin;
         return top + plotHeight * (1 - (v - scale.YMin) / (scale.YMax - scale.YMin));
     }
