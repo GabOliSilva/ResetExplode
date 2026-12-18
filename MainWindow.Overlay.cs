@@ -1,4 +1,5 @@
-﻿using System.Windows;
+﻿using System.Diagnostics;
+using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using LibreHardwareMonitor.Hardware;
@@ -57,10 +58,14 @@ public partial class MainWindow
 
     // ------------------------------------------------------------------ leitura dos sensores
 
-    private float? GpuRowValue(SensorType type, string name, bool startsWith = false) =>
-        _gpus.Count == 0 ? null : DashOverlayRules.PickGpuSensor(
-            _monitor.Rows.Select(r => (r.Hardware, r.Type.ToString(), r.Name, r.RawValue)),
+    private float? GpuRowValue(SensorType type, string name, bool startsWith = false)
+    {
+        if (_gpus.Count == 0) return null;
+        long now = Stopwatch.GetTimestamp();
+        return DashOverlayRules.PickFreshGpuSensor(
+            _monitor.Rows.Select(r => (r.Hardware, r.Type.ToString(), r.Name, r.RawValue, r.IsFresh(now))),
             _gpus[0].Name, type.ToString(), name, startsWith);
+    }
 
     private uint? MainGpuClock(int nvmlType, string lhmName)
     {
@@ -113,3 +118,4 @@ public partial class MainWindow
         return OverlayLines.Build(show, snapshot);
     }
 }
+
