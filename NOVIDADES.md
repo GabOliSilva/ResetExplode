@@ -1,7 +1,16 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.96** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.97** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Máquina antiga mais bem identificada (relatório de usuário real)**
+- Fabricante que a BIOS entrega em caixa alta ("INTEL")
+  aparece na caixa certa ("Intel"), como no resto do
+  programa.
+- Placa de vídeo integrada antiga sem leitura do nível
+  de recurso (caso da HD Graphics do Core i5-2500)
+  mostra o DirectX de referência dela, rotulado
+  "(referência)" — em vez de um traço sem explicação.
 
 **Modo Low mais simples de verdade (a partir da sua avaliação)**
 - A página inicial do Low não é mais o painel completo:
