@@ -1,7 +1,15 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.114** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.115** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Foco do teclado visível nos controles deslizantes**
+- Quem navega pelo teclado (tecla Tab) agora enxerga onde está
+  nos controles deslizantes — os da página Iluminação e o de
+  limite de energia. Antes, esses controles não mostravam
+  nenhum sinal de foco: a pessoa apertava Tab e não sabia em
+  qual controle estava. Agora uma borda acende ao redor do
+  controle e o botão deslizante ganha um anel azul mais grosso.
 
 **Driver embutido conferido antes de instalar e exports com rede de privacidade**
 - Ao instalar um driver serial que vem dentro do programa
