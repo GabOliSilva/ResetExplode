@@ -28,6 +28,17 @@ public sealed class NotebookProfileTests
     public void Clean_PlaceholderDeOemViraAusencia(string? value) =>
         Assert.Null(NotebookProfile.Clean(value));
 
+    [Theory]
+    [InlineData("INTEL", "Intel")]
+    [InlineData("intel", "Intel")]
+    [InlineData("LENOVO", "Lenovo")]
+    [InlineData("Gigabyte Technology Co., Ltd.", "Gigabyte")]
+    [InlineData("ASUSTeK Computer Inc.", "ASUS")]
+    [InlineData("Empresa Desconhecida", "Empresa Desconhecida")]
+    public void DisplayMaker_CaixaCanonicaDeFabricanteConhecido(
+        string maker, string expected) =>
+        Assert.Equal(expected, NotebookProfile.DisplayMaker(maker));
+
     [Fact]
     public void Clean_ModeloRealAparadoEEspacosColapsados() =>
         Assert.Equal("Nitro AN515-57",
@@ -492,3 +503,4 @@ public sealed class NotebookProfileTests
             NotebookProfile.PickInternalScreen(readings));
     }
 }
+
