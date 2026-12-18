@@ -90,7 +90,7 @@ internal static class AppUpdateSwap
         try
         {
             string probe = Path.Combine(dir,
-                ".resetexplode-escrita-" + Guid.NewGuid().ToString("N")[..8]);
+                ProbeFileName(Guid.NewGuid().ToString("N")[..8]));
             using (new FileStream(probe, FileMode.CreateNew, FileAccess.Write,
                        FileShare.None)) { }
             File.Delete(probe);
@@ -534,7 +534,7 @@ internal static class AppUpdateSwap
     internal static void WriteConfirmationMarker(string version, string nonce)
     {
         AppSettings.EnsureSubfolder("atualizacao");
-        string temp = MarkerPath + ".tmp-" + Guid.NewGuid().ToString("N")[..8];
+        string temp = TempSiblingPath(MarkerPath, Guid.NewGuid().ToString("N")[..8]);
         File.WriteAllText(temp, ConfirmationMarkerText(
             nonce, Environment.ProcessId, version));
         File.Move(temp, MarkerPath, overwrite: true);
@@ -584,6 +584,20 @@ internal static class AppUpdateSwap
     /// limpeza da reconciliação procura depois. Puro (C-39 fatia 9).</summary>
     internal static string FailedExePath(string targetExe, string suffix) =>
         targetExe + ".falhou-" + suffix;
+
+    /// <summary>Nome do arquivo de prova de escrita do Preflight:
+    /// prefixo fixo e o sufixo aleatório de 8 — criado e apagado na
+    /// pasta do executável para provar escrita sem pedir
+    /// administrador. Puro (C-39 fatia 10).</summary>
+    internal static string ProbeFileName(string suffix) =>
+        ".resetexplode-escrita-" + suffix;
+
+    /// <summary>Caminho temporário irmão para escrita atômica:
+    /// o caminho final mais ".tmp-" e o sufixo aleatório — usado
+    /// pelo marcador de confirmação e pelo journal, que gravam no
+    /// temporário e movem por cima do destino. Puro (C-39 fatia 10).</summary>
+    internal static string TempSiblingPath(string path, string suffix) =>
+        path + ".tmp-" + suffix;
 
     /// <summary>O ajudante só age sobre journal em "preparado": é a
     /// única fase em que a troca ainda não começou e o executável
@@ -915,7 +929,7 @@ internal static class AppUpdateSwap
     private static void WriteJournal(Journal journal)
     {
         AppSettings.EnsureSubfolder("atualizacao");
-        string temp = JournalPath + ".tmp-" + Guid.NewGuid().ToString("N")[..8];
+        string temp = TempSiblingPath(JournalPath, Guid.NewGuid().ToString("N")[..8]);
         File.WriteAllText(temp, JsonSerializer.Serialize(journal));
         using (var fs = new FileStream(temp, FileMode.Open, FileAccess.ReadWrite))
             fs.Flush(flushToDisk: true);
@@ -1005,6 +1019,7 @@ internal static class AppUpdateSwap
         }
     }
 }
+
 
 
 
