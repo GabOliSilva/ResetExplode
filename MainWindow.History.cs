@@ -210,7 +210,7 @@ public partial class MainWindow
             ReportCompareList.ItemsSource = ReportComparison.Rows(rows);
             int paired = rows.Count(r => r.Local != null && r.Other != null);
             ReportCompareSummary.Text =
-                $"Relatório de {other.GeneratedAt} (versão {other.AppVersion}): " +
+                $"{ReportComparison.OriginText(other)}: " +
                 $"{PluralText.Count(paired, "métrica comparada", "métricas comparadas")} com este PC, " +
                 $"{rows.Count - paired} sem par. Nada foi mesclado no seu histórico.";
             AnnounceTerminal(ReportCompareSummary.Text);
