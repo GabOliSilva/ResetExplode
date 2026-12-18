@@ -1,7 +1,30 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.137** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.138** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**A página do teste de estresse agora tem nome em português em todo lugar**
+- O menu, o título da página, a busca (Ctrl+K), o evento
+  que aparece no painel quando o teste para e o registro
+  no histórico chamam a página de "Teste de estresse",
+  como o restante da página já chamava. Quem buscar por
+  "stress" continua achando a página. Registros antigos
+  do histórico mantêm o nome antigo; só os novos nascem
+  traduzidos.
+
+**Diagnóstico da iluminação: sucesso agora diz "sem erro"**
+- Nas linhas de diagnóstico da página de integração
+  (iCUE, OpenRGB e Razer Chroma), o sucesso aparece
+  como "sem erro", em português, em vez de "ok" em
+  inglês no meio da frase. As mensagens de erro não
+  mudam.
+
+**Por dentro: a leitura do histórico não depende mais do relógio**
+- A carga do histórico aceita uma data de referência
+  combinada nos testes automáticos: a regra que limita
+  evento futuro (até 5 minutos adiante) agora é provada
+  com data fixa, fechando a terceira e última cópia
+  dessa regra. Nada muda na tela nem no uso.
 
 **Teste de rede fala "variação" em vez de "jitter"**
 - No detalhe de cada alvo do teste de rede, o número que
