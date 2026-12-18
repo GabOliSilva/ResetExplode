@@ -1,7 +1,26 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.138** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.139** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**A ficha do sistema agora mostra os periféricos**
+- A página Sistema ganhou a seção "Periféricos": teclado,
+  mouse, touchpad e impressora aparecem com tipo,
+  fabricante, estado e versão do driver, quando o Windows
+  informa. Touchpad só aparece quando o nome realmente
+  afirma touchpad, e impressora de verdade se separa das
+  "impressoras" de software (como a de gerar PDF), que não
+  entram. Periférico que não está ligado no momento também
+  não entra. Quando nada é encontrado, a seção diz "Não
+  identificado", como as outras.
+
+**Relatório: nome da impressora e de periférico Bluetooth ficam fora**
+- No relatório exportado, o nome da impressora (que pode
+  ser um nome dado por você) é substituído por "Impressora",
+  e o periférico ligado por Bluetooth aparece só pelo tipo
+  (por exemplo, "Mouse Bluetooth"). Entram só tipo,
+  fabricante, estado e versão do driver. Na tela do seu PC,
+  os nomes continuam aparecendo normalmente.
 
 **A página do teste de estresse agora tem nome em português em todo lugar**
 - O menu, o título da página, a busca (Ctrl+K), o evento
@@ -1320,6 +1339,7 @@
 - O overlay agora fica por cima de jogos em janela sem borda que também se marcam como "sempre no topo"
   (ex.: GTA V e Cyberpunk 2077), inclusive depois de Alt+Tab.
 - Aparece no monitor onde o jogo está, não só no monitor principal.
+
 
 
 
