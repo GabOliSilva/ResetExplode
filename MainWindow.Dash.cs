@@ -105,6 +105,9 @@ public partial class MainWindow
                 F(_monitor.CpuTemperature, "0", " °C"), F(_monitor.CpuLoad, "0", " %"), F(CpuClockAvg(), "0", " MHz"),
                 F(_monitor.CpuPower, "0", " W"), "PageSensors"),
         };
+        if (_gpus.Count == 0)
+            rows.Add(new("", "Placa de vídeo", "Não identificada neste computador",
+                         "—", "—", "—", "—", "PageGpu"));
         if (_gpus.Count > 0)
         {
             // C-2: clock pelo seletor compartilhado (NVML com
@@ -125,7 +128,10 @@ public partial class MainWindow
                          DashOverlayRules.RamLoadText((long)used, total, culture), "—",
                          DashOverlayRules.RamUsedText((long)used, culture), "PageSystem"));
         }
-        if (_drives.FirstOrDefault(d => (d.Letter.StartsWith('C') || d.Letter.StartsWith('c'))) is { } c0)
+        if (_drives.FirstOrDefault(d => (d.Letter.StartsWith('C') || d.Letter.StartsWith('c'))) is not { } c0)
+            rows.Add(new("", "Disco", "Unidade C: não encontrada",
+                         "—", "—", "—", "—", "PageDisks"));
+        else
             rows.Add(new("", $"Disco {c0.Letter}", DashOverlayRules.DiskModel(c0.Disk, c0.Kind), "—", c0.UsedPercent, "—",
                          $"{DriveCard.Fmt(c0.Free)} livres", "PageDisks"));
         if (!ReferenceEquals(DashComponents.ItemsSource, _dashComponents))
@@ -152,7 +158,7 @@ public partial class MainWindow
         DashScoreDelta.Text = scores.Delta;
         DashScores.ItemsSource = scores.Rows;
         DashCpuName.Text = GameCatalog.ShortCpuName(_cpuName);
-        DashGpuName.Text = _gpus.Count > 0 ? GameCatalog.ShortGpuName(_gpus[0].Name) : "—";
+        DashGpuName.Text = _gpus.Count > 0 ? GameCatalog.ShortGpuName(_gpus[0].Name) : "Não identificada";
     }
 
     // ---------------- gráfico de área ----------------
