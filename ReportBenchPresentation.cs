@@ -51,9 +51,28 @@ internal static class StartupPresentation
 {
     /// <summary>Resumo da lista: total, ativados e desativados.</summary>
     internal static string Summary(int total, int enabled) =>
-        total == 0
-            ? "NENHUM PROGRAMA NA INICIALIZAÇÃO"
-            : $"{total} PROGRAMAS · {enabled} ATIVADOS · {total - enabled} DESATIVADOS";
+        Summary(total, enabled, 0, null);
+
+    /// <summary>Resumo honesto (C-13): item com estado de ativação não
+    /// lido não conta como ativado nem desativado, e fonte que falhou
+    /// ao ler é nomeada — lista parcial não parece completa. Com total
+    /// zero e falha, não afirma que não há programa nenhum.</summary>
+    internal static string Summary(int total, int enabled, int stateUnread,
+        IReadOnlyList<string>? failedSources)
+    {
+        int failed = failedSources?.Count ?? 0;
+        if (total == 0)
+            return failed > 0
+                ? $"NENHUM PROGRAMA LIDO · FALHA AO LER: {string.Join(", ", failedSources!)}"
+                : "NENHUM PROGRAMA NA INICIALIZAÇÃO";
+        int disabled = Math.Max(0, total - enabled - stateUnread);
+        string summary = $"{total} PROGRAMAS · {enabled} ATIVADOS · {disabled} DESATIVADOS";
+        if (stateUnread > 0)
+            summary += $" · {stateUnread} SEM ESTADO LIDO";
+        if (failed > 0)
+            summary += $" · FALHA AO LER: {string.Join(", ", failedSources!)}";
+        return summary;
+    }
 
     /// <summary>Rótulo do botão de restaurar removidos, com a contagem.</summary>
     internal static string RestoreLabel(int removed) =>
