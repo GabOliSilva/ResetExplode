@@ -1,7 +1,17 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.142** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.143** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Os resultados agora explicam os quadros mais lentos**
+- Onde os resultados mostravam só "1% low", agora aparece
+  "Mínimos (1% low)": é a média dos quadros mais lentos, o
+  número que mostra se o jogo engasga mesmo com FPS alto.
+  Vale para a cena de placa de vídeo, a simulação de jogo,
+  o teste de raios (ray tracing), o overlay e a linha do
+  jogo ao vivo na página do gargalo. É só o nome na tela;
+  os testes são os mesmos e os registros antigos guardam
+  o texto antigo.
 
 **Os resultados dos benchmarks agora falam português simples**
 - A cena de placa de vídeo contava "Frames"; agora conta
@@ -1372,6 +1382,7 @@
 - O overlay agora fica por cima de jogos em janela sem borda que também se marcam como "sempre no topo"
   (ex.: GTA V e Cyberpunk 2077), inclusive depois de Alt+Tab.
 - Aparece no monitor onde o jogo está, não só no monitor principal.
+
 
 
 
