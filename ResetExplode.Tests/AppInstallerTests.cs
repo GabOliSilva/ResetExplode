@@ -66,8 +66,9 @@ public sealed class AppInstallerTests
         Assert.Contains("download", AppInstaller.InterpretExitCode(unchecked((int)0x8A150008), "").Message);
         var unknown = AppInstaller.InterpretExitCode(1, "linha útil do erro");
         Assert.False(unknown.Ok);
-        Assert.Contains("0x00000001", unknown.Message);
-        Assert.Contains("linha útil do erro", unknown.Message);
+        Assert.Equal("Não foi possível instalar. Confira a internet e tente de novo.", unknown.Message);
+        Assert.DoesNotContain("0x", unknown.Message);
+        Assert.DoesNotContain("linha útil do erro", unknown.Message);
         Assert.False(AppInstaller.InterpretExitCode(-1, null).Ok);
     }
 
@@ -146,11 +147,16 @@ public sealed class AppInstallerTests
 public sealed class AppInstallerLastLineTests
 {
     [Fact]
-    public void UltimaLinhaDoWinget_SaneadaAntesDaTela()
+    public void UltimaLinhaDoWinget_NaoVaiParaATelaSoParaOLog()
     {
         var r = AppInstaller.InterpretExitCode(1,
             "erro em C:\\Users\\João Silva\\AppData\\Temp\\x.log");
         Assert.DoesNotContain("João Silva", r.Message);
-        Assert.True(r.Message.Length <= 200);
+        Assert.DoesNotContain("x.log", r.Message);
+        // A última linha continua disponível, saneada, para o log local.
+        string line = AppInstaller.LastLine(
+            "erro em C:\\Users\\João Silva\\AppData\\Temp\\x.log");
+        Assert.DoesNotContain("João Silva", line);
     }
 }
+
