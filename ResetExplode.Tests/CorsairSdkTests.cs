@@ -18,7 +18,7 @@ public sealed class CorsairSdkTests
         Assert.Equal(expected, CorsairSdk.StateText(state));
 
     [Theory]
-    [InlineData(0, "ok")]
+    [InlineData(0, "sem erro")]
     [InlineData(1, "não conectado ao iCUE")]
     [InlineData(42, "erro 42")]
     public void ErrorText_Tabela(int error, string expected) =>

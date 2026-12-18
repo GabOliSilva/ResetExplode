@@ -158,6 +158,18 @@ public sealed class LightBackendsTests
         Assert.False(RazerChromaBackend.HeartbeatDue(0, 1000));
     }
 
+    [Fact]
+    public void ErrorText_SucessoEmPortuguesNosDoisBackends()
+    {
+        // Sucesso continua a frase do diagnóstico da página de
+        // integração em português, como todos os outros retornos:
+        // "sem erro", nunca "ok" em inglês no meio da frase.
+        Assert.Equal("sem erro", new OpenRgbBackend().ErrorText(0));
+        Assert.Equal("sem erro", new RazerChromaBackend().ErrorText(0));
+        Assert.Contains("OpenRGB", new OpenRgbBackend().ErrorText(1));
+        Assert.Contains("Razer Chroma", new RazerChromaBackend().ErrorText(1));
+    }
+
     private static LightDevice Dev(OpenRgbBackend b, string id) =>
         new() { Backend = b, Id = id, LedX = new[] { 0.0 } };
 
