@@ -17,10 +17,21 @@ public sealed class DriveCard
     public long Free { get; init; }
     public bool Removable { get; init; }
 
-    public double UsedFraction => Total > 0 ? Math.Clamp((double)(Total - Free) / Total, 0, 1) : 0;
+    /// <summary>Livre preso à faixa [0, Total]: leitura incoerente
+    /// (livre maior que o total, livre negativo) não gera usado
+    /// negativo nem fração fora de 0–1.</summary>
+    private long FreeClamped => Math.Clamp(Free, 0, Math.Max(Total, 0));
+
+    /// <summary>Bytes usados; null quando não há total para medir
+    /// (Total ≤ 0): sem leitura não é "0 B usados".</summary>
+    public long? UsedBytes => Total > 0 ? Total - FreeClamped : null;
+
+    public double UsedFraction => UsedBytes is { } used ? (double)used / Total : 0;
     public string UsedPercent => $"{UsedFraction:P0}";
     public string Title => string.IsNullOrWhiteSpace(Label) ? Letter : $"{Letter}  {Label}";
-    public string Sizes => $"{Fmt(Total - Free)} usados · {Fmt(Free)} livres de {Fmt(Total)}";
+    public string Sizes => UsedBytes is { } used
+        ? $"{Fmt(used)} usados · {Fmt(FreeClamped)} livres de {Fmt(Total)}"
+        : "—";
     public string Meta => string.Join(" · ", new[] { Kind, FileSystem, Disk }.Where(s => !string.IsNullOrEmpty(s)));
 
     /// <summary>Arco do anel (parte usada), em um quadrado de 84×84 com traço centrado no raio 36.</summary>
