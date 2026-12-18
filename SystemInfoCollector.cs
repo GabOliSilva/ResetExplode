@@ -19,6 +19,7 @@ public static class SystemInfoCollector
         Safe(roots, "Placa de vídeo", CollectGpu);
         Safe(roots, "Monitor", CollectMonitors);
         Safe(roots, "Áudio", CollectAudio);
+        Safe(roots, "Câmera e Bluetooth", CollectCameraBluetooth);
         Safe(roots, "Rede", CollectNetwork);
         Safe(roots, "Armazenamento", CollectDisks);
         return roots;
@@ -1031,6 +1032,106 @@ public static class SystemInfoCollector
         }
         if (AudioInfo.ShouldShowAbsence(collected))
             n.Add(AudioInfo.AbsenceText);
+    }
+
+    /// <summary>Câmeras e rádio Bluetooth pelo Win32_PnPEntity
+    /// filtrado por classe (Camera/Image/Bluetooth): nome,
+    /// fabricante, estado pelo ConfigManagerErrorCode e versão do
+    /// driver assinado pareada pelo DeviceID. Bluetooth entra só
+    /// com o rádio físico: enumeradores, serviços virtuais e
+    /// dispositivos pareados ficam fora (CameraBluetoothInfo), e
+    /// a versão da especificação Bluetooth não é exibida porque o
+    /// PnP não a expõe — sem fonte, sem linha. Linha repetida do
+    /// mesmo DeviceID entra uma vez (dedupe). Como no áudio,
+    /// falha da consulta degrada
+    /// para ausência honesta dentro da própria seção, sem virar
+    /// "Erro ao ler"; o detalhe fica no log.</summary>
+    private static void CollectCameraBluetooth(InfoNode n)
+    {
+        int collected = 0;
+        try
+        {
+            var driverByPnp = SignedCameraBluetoothDriverVersions();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var mo in Query(
+                "SELECT Name, Manufacturer, PNPClass, ConfigManagerErrorCode, DeviceID, Service FROM Win32_PnPEntity WHERE PNPClass = 'Camera' OR PNPClass = 'Image' OR PNPClass = 'Bluetooth'"))
+            {
+                string name = S(mo, "Name");
+                string maker = S(mo, "Manufacturer");
+                string pnpClass = S(mo, "PNPClass");
+                string deviceId = S(mo, "DeviceID");
+                bool camera = CameraBluetoothInfo.IsCameraClass(pnpClass)
+                    && CameraBluetoothInfo.IsCameraName(pnpClass, name);
+                bool bluetooth = CameraBluetoothInfo.IsBluetoothClass(pnpClass)
+                    && CameraBluetoothInfo.IsBluetoothRadio(deviceId, name, S(mo, "Service"));
+                if (!camera && !bluetooth)
+                    continue;
+                if (CameraBluetoothInfo.DedupeKey(deviceId, name) is { } key
+                    && !seen.Add(key))
+                    continue;
+                if (CameraBluetoothInfo.DisplayName(name, maker) is not { } display)
+                    continue;
+                var dev = n.Add(display);
+                collected++;
+                dev.Add("Tipo", camera ? "Câmera" : "Bluetooth (adaptador)");
+                if (CameraBluetoothInfo.MakerLine(display, maker) is { } makerLine)
+                    dev.Add("Fabricante", makerLine);
+                // Só número de verdade vira código: SafeInt de valor
+                // ilegível devolveria 0 e inventaria "Funcionando".
+                int errorCode = mo["ConfigManagerErrorCode"] switch
+                {
+                    int i => i,
+                    uint u when u <= int.MaxValue => (int)u,
+                    long l when l is >= 0 and <= int.MaxValue => (int)l,
+                    short s => s,
+                    byte b => b,
+                    _ => -1,
+                };
+                if (CameraBluetoothInfo.StatusText(errorCode) is { } status)
+                    dev.Add("Estado", status);
+                if (NotebookProfile.Clean(deviceId) is { } deviceClean
+                    && driverByPnp.TryGetValue(deviceClean.ToUpperInvariant(), out string? driverVersion))
+                    dev.Add("Driver", driverVersion);
+            }
+        }
+        catch (Exception ex)
+        {
+            AppLog.WarnOnce("sistema", "Falha ao ler câmera e Bluetooth.", ex);
+        }
+        if (CameraBluetoothInfo.ShouldShowAbsence(collected))
+            n.Add(CameraBluetoothInfo.AbsenceText);
+    }
+
+    /// <summary>Versão do driver assinado de câmeras e rádios
+    /// Bluetooth (Win32_PnPSignedDriver), indexada pelo DeviceID
+    /// — que é o DeviceID PnP do dispositivo. Uma consulta por
+    /// classe (CAMERA/IMAGE/BLUETOOTH), cada uma com seu próprio
+    /// try/catch como nas controladoras: a falha de uma classe
+    /// não apaga as outras. Falha total devolve mapa vazio: a
+    /// ficha sai sem a linha do driver, nunca com versão
+    /// inventada.</summary>
+    private static Dictionary<string, string> SignedCameraBluetoothDriverVersions()
+    {
+        var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (string deviceClass in new[] { "CAMERA", "IMAGE", "BLUETOOTH" })
+        {
+            try
+            {
+                foreach (var mo in Query(
+                    $"SELECT DeviceID, DriverVersion FROM Win32_PnPSignedDriver WHERE DeviceClass = '{deviceClass}'"))
+                {
+                    if (NotebookProfile.Clean(S(mo, "DeviceID")) is not { } deviceId)
+                        continue;
+                    if (CameraBluetoothInfo.DriverVersionText(S(mo, "DriverVersion")) is { } version)
+                        map[deviceId.ToUpperInvariant()] = version;
+                }
+            }
+            catch (Exception ex)
+            {
+                AppLog.WarnOnce("sistema", $"Falha ao ler os drivers da classe {deviceClass}.", ex);
+            }
+        }
+        return map;
     }
 
     /// <summary>Adaptadores de rede físicos pelo Win32_NetworkAdapter:
