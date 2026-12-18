@@ -1,7 +1,22 @@
-﻿## Novidades da v0.17
+## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.99** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.100** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Máquina antiga identificada e modo Low sem atalho escondido**
+- A placa de vídeo integrada antiga (HD Graphics dos
+  processadores Sandy Bridge) mostra o DirectX dela
+  também quando o programa do fabricante só diz o nome
+  genérico: a identificação usa o código da placa.
+- Na página inicial, o clock da placa de vídeo aparece
+  também em placas AMD e Intel, não só em NVIDIA: a
+  leitura usa o mesmo caminho do overlay.
+- No modo Low (o simples), a tela inicial não oferece
+  mais o botão que levava à otimização avançada, o
+  aviso de sensor fica só com a explicação (sem botão
+  de corrigir que pede administrador) e a página
+  Relatório não abre nem inclui as áreas avançadas
+  (jogo e overclock) — elas seguem no modo completo.
 
 **Correções de honestidade da auditoria completa (20 frentes)**
 - Com duas placas de vídeo iguais no mesmo PC, a ficha
@@ -824,6 +839,7 @@
 - O overlay agora fica por cima de jogos em janela sem borda que também se marcam como "sempre no topo"
   (ex.: GTA V e Cyberpunk 2077), inclusive depois de Alt+Tab.
 - Aparece no monitor onde o jogo está, não só no monitor principal.
+
 
 
 
