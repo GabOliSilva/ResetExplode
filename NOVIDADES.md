@@ -1,9 +1,17 @@
-## Novidades da v0.17
+﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.98** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.99** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
 
 **Correções de honestidade da auditoria completa (20 frentes)**
+- Com duas placas de vídeo iguais no mesmo PC, a ficha
+  não copia mais a memória e os sensores da primeira
+  para a segunda: sem como saber qual é qual, o campo
+  fica sem leitura em vez de mostrar dado da outra placa.
+- Carga e consumo da placa de vídeo vindos de sensor
+  parado (leitura congelada) não aparecem mais como se
+  estivessem ao vivo: sem leitura nova, viram ausência,
+  igual à temperatura já fazia.
 - O status da página Relatório era lido duas vezes pelo
   Narrador; agora cada exportação anuncia uma vez só.
 - Se algo falhasse ao juntar o pacote "tudo de uma vez"
@@ -816,6 +824,7 @@
 - O overlay agora fica por cima de jogos em janela sem borda que também se marcam como "sempre no topo"
   (ex.: GTA V e Cyberpunk 2077), inclusive depois de Alt+Tab.
 - Aparece no monitor onde o jogo está, não só no monitor principal.
+
 
 
 
