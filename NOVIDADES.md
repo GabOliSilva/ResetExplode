@@ -1,7 +1,16 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.149** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.150** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Publicação protegida contra troca antes da conferência final**
+- Por dentro, o passo que prepara uma publicação oficial não mexe
+  mais numa versão que já está publicada: antes, preparar de novo
+  podia trocar os arquivos da versão pública antes da conferência
+  final de origem, e uma falha no meio deixaria a versão pública
+  trocada sem essa conferência. Agora a preparação recusa e pede
+  conferência manual nesse caso; versão ainda não publicada segue
+  o caminho normal, preparada escondida e conferida antes de aparecer.
 
 **Medição de FPS com regras provadas por teste**
 - Por dentro, a medição de quadros por segundo (FPS) do jogo em tela
