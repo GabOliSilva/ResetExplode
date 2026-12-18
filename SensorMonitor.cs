@@ -61,20 +61,59 @@ public sealed class SensorMonitor : IDisposable
     internal static bool ShouldUpdateOnTick(HardwareType type, long tick) =>
         !IsSlowGroup(type) || tick <= 0 || tick % 5 == 0;
 
+    // O-1 passo 2: coleta e aplicação separadas. A coleta (hw.Update
+    // e a leitura dos sensores) produz um lote imutável e pode rodar
+    // em segundo plano; a aplicação toca Rows/_index/_groups e roda
+    // na thread de quem chama RefreshAsync (a janela), com o carimbo
+    // da COLETA nas linhas — lote vencido é descartado pela guarda.
+    private readonly SensorBatchGate _batchGate = new();
+
+    /// <summary>Refresh síncrono (compatibilidade): coleta e aplica
+    /// na hora, na thread de quem chama, como sempre foi.</summary>
     public void Refresh()
     {
         if (!_open) return;
+        ApplyBatch(CollectBatch(sequence: 0));
+        _snapshot = TakeCpuSnapshot(Rows, Stopwatch.GetTimestamp());
+    }
+
+    /// <summary>Refresh com a coleta em segundo plano: devolve true
+    /// se um lote novo foi aplicado; false se o monitor está fechado,
+    /// se já há coleta em voo (o tick não empilha coleta atrasada)
+    /// ou se o lote chegou vencido. Falha geral da coleta (nenhum
+    /// hardware atualizou) lança, como no Refresh síncrono.</summary>
+    public async Task<bool> RefreshAsync()
+    {
+        if (!_open) return false;
+        if (!_batchGate.TryBegin(out long sequence)) return false;
+        try
+        {
+            SensorBatch batch = await Task.Run(() => CollectBatch(sequence));
+            if (_disposed) return false;
+            if (!_batchGate.MarkApplied(batch)) return false;
+            ApplyBatch(batch);
+            _snapshot = TakeCpuSnapshot(Rows, Stopwatch.GetTimestamp());
+            return true;
+        }
+        finally { _batchGate.EndCollection(); }
+    }
+
+    /// <summary>Coleta pura de hardware: NÃO toca Rows, _index nem
+    /// _groups — só lê o LibreHardwareMonitor e monta o lote.</summary>
+    private SensorBatch CollectBatch(long sequence)
+    {
         long tick = _refreshTick++;
-        long now = Stopwatch.GetTimestamp();
         int total = 0, updated = 0;
         Exception? lastError = null;
+        var readings = new List<SensorReading>();
+        var groups = new List<SensorGroupReading>();
         foreach (var hw in _computer.Hardware)
         {
             if (!ShouldUpdateOnTick(hw.HardwareType, tick)) continue;
             total++;
             // Um hardware que lança no Update não pode cegar os demais
             // (nem abortar o stress com a CPU lendo normalmente).
-            try { Walk(hw, now); updated++; }
+            try { CollectWalk(hw, readings, groups); updated++; }
             catch (Exception ex)
             {
                 lastError = ex;
@@ -87,98 +126,67 @@ public sealed class SensorMonitor : IDisposable
         if (total > 0 && updated == 0 && lastError != null)
             throw new InvalidOperationException(
                 "Nenhum hardware de sensores atualizou.", lastError);
-        // O-2: os agregados da CPU são calculados uma única vez por
-        // Refresh e distribuídos aos consumidores deste tick (painel,
-        // stress, gargalo, alertas e visão geral liam as mesmas linhas
-        // com varreduras LINQ repetidas no mesmo segundo).
-        _snapshot = TakeCpuSnapshot(Rows, Stopwatch.GetTimestamp());
+        return new SensorBatch(sequence, Stopwatch.GetTimestamp(), readings, groups);
     }
 
-    // ---- snapshot dos agregados da CPU por Refresh (O-2) ----
-
-    private CpuSnapshot? _snapshot;
-
-    /// <summary>Linhas que fornecem os agregados da CPU num Refresh:
-    /// temperatura principal, carga total, consumo do pacote e o nome
-    /// do hardware da CPU. Guardar as linhas (e não os valores) mantém
-    /// a regra de frescor viva: linha que para de atualizar expira na
-    /// leitura do snapshot, igual à seleção ao vivo.</summary>
-    internal sealed record CpuSnapshot(
-        SensorRow? TempRow, SensorRow? LoadRow, SensorRow? PowerRow,
-        string? CpuHardware);
-
-    /// <summary>Regra pura: seleciona as linhas dos agregados uma
-    /// única vez, com os mesmos critérios dos getters ao vivo.</summary>
-    internal static CpuSnapshot TakeCpuSnapshot(
-        IEnumerable<SensorRow> rows, long nowTimestamp)
-    {
-        var list = rows as IReadOnlyCollection<SensorRow> ?? rows.ToList();
-        return new CpuSnapshot(
-            SelectCpuTemperatureRow(list, nowTimestamp),
-            list.FirstOrDefault(r => r.HardwareType == HardwareType.Cpu
-                                  && r.Type == SensorType.Load
-                                  && r.Name == "CPU Total"
-                                  && r.IsFresh(nowTimestamp)),
-            list.FirstOrDefault(r => r.HardwareType == HardwareType.Cpu
-                                  && r.Type == SensorType.Power
-                                  && r.Name.Contains("Package", StringComparison.Ordinal)),
-            list.FirstOrDefault(r => r.HardwareType == HardwareType.Cpu)?.Hardware);
-    }
-
-    /// <summary>Regra pura: lê os agregados do snapshot. Temperatura
-    /// e carga exigem linha fresca (igual ao vivo); o consumo segue a
-    /// regra ao vivo, sem filtro de frescor, só cortando zero/ausência
-    /// (sem elevação o sensor devolve 0, que não é leitura).</summary>
-    internal static (float? Temp, float? Load, float? Power)
-        EvaluateCpuSnapshot(CpuSnapshot snap, long nowTimestamp) =>
-        (snap.TempRow is { } t && t.IsFresh(nowTimestamp) ? t.RawValue : null,
-         snap.LoadRow is { } l && l.IsFresh(nowTimestamp) ? l.RawValue : null,
-         snap.PowerRow?.RawValue is float w && w > 0 ? w : null);
-
-    /// <summary>Quando o grupo deste hardware mudou de valor pela
-    /// última vez e quantos sensores ele tem; null se desconhecido.</summary>
-    internal (long ChangedAt, int Count)? GroupState(string? hardwareName) =>
-        hardwareName != null && _groups.TryGetValue(hardwareName, out var g)
-            ? (g.ChangedAt, g.Count) : null;
-
-    private void Walk(IHardware hw, long now)
+    private void CollectWalk(IHardware hw, List<SensorReading> readings,
+                             List<SensorGroupReading> groups)
     {
         hw.Update();
         var values = new List<float?>();
         foreach (var s in hw.Sensors)
         {
-            string id = s.Identifier.ToString();
-            if (!_index.TryGetValue(id, out var row))
-            {
-                row = new SensorRow
-                {
-                    Id = id,
-                    Hardware = hw.Name,
-                    Category = SensorRow.CategoryName(s.SensorType),
-                    Name = s.Name,
-                    Type = s.SensorType,
-                    HardwareType = hw.HardwareType
-                };
-                _index[id] = row;
-                Rows.Add(row);
-            }
-            row.Update(s.Value, s.Min, s.Max, now);
-            values.Add(row.RawValue);
+            readings.Add(new SensorReading(
+                s.Identifier.ToString(), hw.Name,
+                SensorRow.CategoryName(s.SensorType), s.Name,
+                s.SensorType, hw.HardwareType, s.Value, s.Min, s.Max));
+            // Impressão digital sobre o valor LIMPO, igual ao que a
+            // linha guarda (RawValue): a régua é a do SensorRow.
+            values.Add(SensorRow.CleanValue(s.SensorType, s.Value));
         }
-        long fingerprint = SensorFreshness.Fingerprint(values);
-        if (!_groups.TryGetValue(hw.Name, out var group) ||
-            group.Fingerprint != fingerprint)
-            _groups[hw.Name] = (fingerprint, now, values.Count);
-        else
-            _groups[hw.Name] = (fingerprint, group.ChangedAt, values.Count);
+        groups.Add(new SensorGroupReading(hw.Name, values));
         foreach (var sub in hw.SubHardware)
         {
-            try { Walk(sub, now); }
+            try { CollectWalk(sub, readings, groups); }
             catch (Exception ex)
             {
                 AppLog.WarnOnce("sensores",
                     $"Falha ao atualizar o sub-hardware {sub.Name}; os demais seguem.", ex);
             }
+        }
+    }
+
+    /// <summary>Aplica o lote nas linhas e nos grupos: cria a linha
+    /// que falta, atualiza com o carimbo da COLETA e recalcula a
+    /// impressão digital de cada grupo. Roda na thread da janela.</summary>
+    private void ApplyBatch(SensorBatch batch)
+    {
+        foreach (var r in batch.Readings)
+        {
+            if (!_index.TryGetValue(r.Id, out var row))
+            {
+                row = new SensorRow
+                {
+                    Id = r.Id,
+                    Hardware = r.Hardware,
+                    Category = r.Category,
+                    Name = r.Name,
+                    Type = r.Type,
+                    HardwareType = r.HardwareType
+                };
+                _index[r.Id] = row;
+                Rows.Add(row);
+            }
+            row.Update(r.Value, r.Min, r.Max, batch.CollectedAtTimestamp);
+        }
+        foreach (var g in batch.Groups)
+        {
+            long fingerprint = SensorFreshness.Fingerprint(g.Values);
+            if (!_groups.TryGetValue(g.Hardware, out var group) ||
+                group.Fingerprint != fingerprint)
+                _groups[g.Hardware] = (fingerprint, batch.CollectedAtTimestamp, g.Values.Count);
+            else
+                _groups[g.Hardware] = (fingerprint, group.ChangedAt, g.Values.Count);
         }
     }
 
