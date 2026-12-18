@@ -399,6 +399,27 @@
                 <ScrollViewer x:Name="PageDash" VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="20,6,24,20">
 
+                        <!-- Modo Low: pergunta de perfil (primeira abertura) -->
+                        <Border x:Name="LowChoiceCard" Style="{StaticResource GlassCard}" Padding="22,16" Margin="0,0,0,16" Visibility="Collapsed">
+                            <StackPanel>
+                                <TextBlock Text="Como você prefere usar o RESET EXPLODE?" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                <TextBlock Text="O modo simples (Low) mostra só o essencial, com nomes fáceis. O modo completo mostra todas as ferramentas. Você pode trocar depois em Ajustes." Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,6,0,12"/>
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Style="{StaticResource PrimaryButton}" Content="Modo simples (Low)" Padding="18,10" Margin="0,0,10,0" Click="LowChoiceSimple_Click"/>
+                                    <Button Content="Modo completo" Padding="18,10" Click="LowChoiceFull_Click"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Modo Low: cartão inicial "Está tudo bem com o meu PC?" -->
+                        <Border x:Name="LowHomeCard" Style="{StaticResource GlassCard}" Padding="22,16" Margin="0,0,0,16" Visibility="Collapsed">
+                            <StackPanel>
+                                <TextBlock Text="Está tudo bem com o meu PC?" Style="{StaticResource Label}" Margin="0,0,0,4"/>
+                                <TextBlock x:Name="LowHomeHealth" Text="Ainda não consegui ler tudo. Espere um pouco e confira de novo." FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                <TextBlock Text="Comece por aqui: em Saúde você vê se está tudo certo com o armazenamento do PC; em Temperatura, se ele está esquentando demais." Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                            </StackPanel>
+                        </Border>
+
                         <!-- Linha 1: gráfico grande + desempenho -->
                         <Grid Margin="0,0,0,16">
                             <Grid.ColumnDefinitions>
@@ -3466,3 +3487,4 @@
         </Grid>
     </Border>
 </Window>
+
