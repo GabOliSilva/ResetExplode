@@ -66,7 +66,14 @@ internal static class SessionJournal
     internal static string StopLine(DateTimeOffset at) => $"parada;{Instant(at)}";
 
     /// <summary>Recupera o diário; null se não houver início válido.</summary>
-    internal static RecoveredSession? Recover(IEnumerable<string> lines)
+    internal static RecoveredSession? Recover(IEnumerable<string> lines) =>
+        Recover(lines, DateTimeOffset.UtcNow);
+
+    /// <summary>Mesma recuperação com o instante de referência injetado:
+    /// a tolerância de futuro (+5 min) vira determinística em teste,
+    /// no padrão do corte de bench do AppSettings (P-44).</summary>
+    internal static RecoveredSession? Recover(
+        IEnumerable<string> lines, DateTimeOffset nowUtc)
     {
         string? id = null;
         DateTimeOffset? startedAt = null;
@@ -84,12 +91,12 @@ internal static class SessionJournal
             {
                     case "inicio" when parts.Length == 3 && id == null:
                         id = SanitizeId(parts[1]);
-                        startedAt = ParseInstant(parts[2]);
+                        startedAt = ParseInstant(parts[2], nowUtc);
                         break;
                     case "amostra" when (parts.Length == 9 || parts.Length == 17) &&
                         int.TryParse(parts[1], NumberStyles.Integer,
                             CultureInfo.InvariantCulture, out int sequence) &&
-                        sequence >= 0 && ParseInstant(parts[2]) is { } at &&
+                        sequence >= 0 && ParseInstant(parts[2], nowUtc) is { } at &&
                         samples.Count < SensorSessionRecorder.MaxSamples:
                         samples.TryAdd(sequence, new SensorSample(at,
                             ParseCell(parts[3], 0, 130), ParseCell(parts[4], 0, 130),
@@ -105,7 +112,7 @@ internal static class SessionJournal
                             parts.Length == 17 ? ParseCell(parts[16], 0, 4096) : null));
                         break;
                     case "marcador" when parts.Length >= 3 &&
-                        ParseInstant(parts[1]) is { } markerAt &&
+                        ParseInstant(parts[1], nowUtc) is { } markerAt &&
                         markers.Count < SensorSessionRecorder.MaxMarkers:
                     {
                         (SessionMarkerKind kind, string label) =
@@ -114,7 +121,7 @@ internal static class SessionJournal
                         markers.Add(new SessionMarker(markerAt, label, kind));
                         break;
                     }
-                    case "parada" when parts.Length == 2 && ParseInstant(parts[1]) != null:
+                    case "parada" when parts.Length == 2 && ParseInstant(parts[1], nowUtc) != null:
                         stopped = true;
                         break;
             }
@@ -141,10 +148,10 @@ internal static class SessionJournal
     // no parse e derrubava a análise de episódio/correlação com
     // AddSeconds além do limite, fora dos catches da recuperação —
     // repetindo a cada abertura. Fora da faixa, a linha é ignorada.
-    private static DateTimeOffset? ParseInstant(string text) =>
+    private static DateTimeOffset? ParseInstant(string text, DateTimeOffset nowUtc) =>
         DateTimeOffset.TryParseExact(text, "yyyy-MM-ddTHH:mm:ss.fffzzz",
             CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTimeOffset at) &&
-        at.Year >= 2000 && at <= DateTimeOffset.UtcNow.AddMinutes(5)
+        at.Year >= 2000 && at <= nowUtc.AddMinutes(5)
             ? at : null;
 
     private static string Cell(double? value) =>
