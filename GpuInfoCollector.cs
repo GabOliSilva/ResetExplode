@@ -33,7 +33,7 @@ public sealed class GpuInfo
         // inventado na tela (mesma régua dos sensores, Qualidade 99).
         if (Nvml.PState(h) is int p && PStatePlausivel(p)) list.Add(new("Estado de desempenho", $"P{p}"));
         if (Nvml.ThrottleReasons(h) is ulong r) list.Add(new("PerfCap (limitador)", PerfCap(r)));
-        if (Nvml.PowerUsageMw(h) is uint pw && Nvml.PowerLimitMw(h) is uint lim && lim > 0 && pw <= 2UL * lim)
+        if (Nvml.PowerUsageMw(h) is uint pw && PowerMwPlausivel(pw) && Nvml.PowerLimitMw(h) is uint lim && PowerMwPlausivel(lim) && pw <= 2UL * lim)
             list.Add(new("Consumo / limite", $"{pw / 1000.0:0.0} W · {100.0 * pw / lim:0} %"));
         if (Nvml.Util(h) is Nvml.Utilization u && PercentPlausivel(u.Memory)) list.Add(new("Controlador de memória", $"{u.Memory} %"));
         if (Nvml.EncoderUtil(h) is uint enc && PercentPlausivel(enc)) list.Add(new("Encoder (NVENC)", $"{enc} %"));
