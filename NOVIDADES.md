@@ -1,7 +1,22 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.132** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.133** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Ajuste que o programa não conseguiu ler não aparece mais desligado**
+- Na página de otimização, se o Windows não informar o
+  plano de energia atual (a resposta vem sem o código do
+  plano), o ajuste não mostra mais "desligado" como se
+  estivesse tudo certo: a página avisa "Não foi possível
+  ler", que é a verdade — não deu para saber.
+
+**Por dentro: a leitura dos dados do notebook ficou testável**
+- As contas que transformam os dados brutos do notebook
+  (taxa de atualização da tela, identificação dos
+  dispositivos USB e textos das peças) saíram de dentro
+  do coletor para um módulo próprio coberto por testes
+  automáticos. Nada muda na tela: é proteção para esse
+  tipo de defeito não voltar.
 
 **Por dentro: falha de teste no servidor agora é legível de verdade**
 - Quando um teste automático falha na conferência do
