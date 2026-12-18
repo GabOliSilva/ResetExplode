@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Text;
 using Xunit;
 
@@ -172,6 +172,19 @@ public sealed class GpuInfoCollectorTests
         string? name, string? expected) =>
         Assert.Equal(expected, GpuInfoCollector.ReferenceDirectXName(name));
 
+    [Theory]
+    [InlineData("Intel(R) HD Graphics", "8086", "0102", "DirectX 10.1 (referência)")]
+    [InlineData("Intel(R) HD Graphics", "8086", "0112", "DirectX 10.1 (referência)")]
+    [InlineData("Intel(R) HD Graphics", "8086", "0116", "DirectX 10.1 (referência)")]
+    [InlineData("Intel(R) HD Graphics", "8086", "0126", "DirectX 10.1 (referência)")]
+    [InlineData(null, "8086", "010A", "DirectX 10.1 (referência)")]
+    [InlineData("Intel(R) HD Graphics", "8086", "0152", null)]
+    [InlineData("Intel(R) HD Graphics", "1002", "0102", null)]
+    [InlineData("Intel(R) HD Graphics 4000", "8086", "0162", "DirectX 11 (referência)")]
+    public void ReferenceDirectXName_IdPciSandyBridge(
+        string? name, string? ven, string? dev, string? expected) =>
+        Assert.Equal(expected, GpuInfoCollector.ReferenceDirectXName(name, ven, dev));
+
     [Fact]
     public void RegStringEConversoes_Tolerantes()
     {
@@ -255,3 +268,4 @@ public sealed class GpuInfoCollectorTests
     }
 
 }
+

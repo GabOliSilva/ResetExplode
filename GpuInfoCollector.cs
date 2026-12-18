@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Globalization;
 using System.Management;
 using System.Text.RegularExpressions;
@@ -312,7 +312,7 @@ public static class GpuInfoCollector
         string? fl = dx?.FeatureLevel;
         string directX = DirectXName(fl);
         if (directX == "—")
-            directX = ReferenceDirectXName(gpu.Name) ?? "—";
+            directX = ReferenceDirectXName(gpu.Name, ven, dev) ?? "—";
         tech.Add("DirectX", directX);
         var apis = new List<string>();
         if (ven == "10DE" && File.Exists(Path.Combine(Environment.SystemDirectory, "nvcuda.dll"))) apis.Add("CUDA");
@@ -512,8 +512,20 @@ public static class GpuInfoCollector
     /// que saía "—". Nome fora da lista fechada continua "—":
     /// sem prova, não chuta geração.
     /// </summary>
-    internal static string? ReferenceDirectXName(string? gpuName)
+    internal static string? ReferenceDirectXName(string? gpuName) =>
+        ReferenceDirectXName(gpuName, null, null);
+
+    /// <summary>Rota por ID PCI (C-1 da onda de 24 agentes): o
+    /// driver da HD Graphics Sandy Bridge expoe o nome generico
+    /// "Intel(R) HD Graphics", sem o sufixo 2000/3000 que a rota por
+    /// nome exige — a ficha seguia "—" na maquina real do amigo de
+    /// Gabriel. O Device ID PCI da geracao e prova mais forte que o
+    /// nome: IDs Sandy Bridge (GT1/GT2, desktop, movel e servidor)
+    /// sao DirectX 10.1. Fora da lista fechada, nada muda.</summary>
+    internal static string? ReferenceDirectXName(string? gpuName, string? ven, string? dev)
     {
+        if (ven == "8086" && dev is "0102" or "0112" or "0122" or "0106" or "0116" or "0126" or "010A")
+            return "DirectX 10.1 (referência)";
         if (string.IsNullOrWhiteSpace(gpuName)) return null;
         string name = gpuName.ToUpperInvariant();
         if (name.Contains("HD GRAPHICS 2000", StringComparison.Ordinal) ||
@@ -580,6 +592,7 @@ public static class GpuInfoCollector
         return $"{v:0.#} {u[i]}";
     }
 }
+
 
 
 
