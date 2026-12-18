@@ -92,4 +92,17 @@ public sealed class ClockIntegrityTests
         Assert.Contains("EventID=1",
             OcCheck.ClockQuery(Now.UtcDateTime.AddDays(-30)));
     }
+
+    [Fact]
+    public void EventoDeRelogioNoFuturoNaoViraIndicio()
+    {
+        // Salto para tras datado no futuro: contado como evidencia,
+        // fora da conta de saltos (mesma regua dos demais modulos).
+        var events = new[] { Clock(Now.AddDays(2), -2 * 3600) };
+        ClockIntegrityResult r = ClockIntegrity.Analyze(events, Now);
+        Assert.Equal(1, r.FutureDatedEvents);
+        Assert.Equal(0, r.UnexplainedJumps);
+        Assert.Null(r.LargestUnexplainedJump);
+        Assert.False(ClockIntegrity.ShouldWarn(r));
+    }
 }
