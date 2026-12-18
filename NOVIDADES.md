@@ -1,7 +1,24 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.120** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.121** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Nomes, créditos e avisos mais claros**
+- Na tela de sensores, os nomes que ainda apareciam em inglês
+  foram traduzidos: a carga de cada núcleo ("CPU Core") agora
+  aparece como "Núcleo", os núcleos de desempenho e de
+  eficiência dos processadores Intel mais novos ganharam nome
+  em português, e o uso e o total da memória da placa de vídeo
+  também.
+- Na tela do DDU (programa de limpar o driver da placa de
+  vídeo), o aviso de que ele é um programa de outra empresa
+  agora credita também o autor, Ghislain Harvey, e não só a
+  empresa Wagnardsoft.
+- No guia de overclock, o passo que libera os limites de
+  energia da placa-mãe (PBO) agora avisa: em placa simples ou
+  com a parte de energia fraca, liberar tudo pode esquentar a
+  placa em vez de ajudar; nesses casos o guia aponta limites
+  manuais mais leves ou o modo econômico (Eco Mode).
 
 **Comparações honestas na sessão e no disco**
 - Na gravação de sessão, a comparação de carga e consumo da
