@@ -577,6 +577,24 @@ public sealed class AppUpdateJournalTests
             AppUpdateSwap.FailedExePath(@"C:\app\ResetExplode.exe", "89abcdef"));
     }
 
+    // ---------- C-39 fatia 10: prova de escrita e temporários irmãos ----------
+
+    [Fact]
+    public void ArquivoDeProvaDoPreflight_PrefixoExato()
+    {
+        Assert.Equal(".resetexplode-escrita-0123abcd",
+            AppUpdateSwap.ProbeFileName("0123abcd"));
+    }
+
+    [Fact]
+    public void TemporarioIrmao_SufixoExatoNosDoisUsos()
+    {
+        Assert.Equal(@"C:\dados\atualizacao\confirmada.txt.tmp-0123abcd",
+            AppUpdateSwap.TempSiblingPath(@"C:\dados\atualizacao\confirmada.txt", "0123abcd"));
+        Assert.Equal(@"C:\dados\atualizacao\journal.json.tmp-89abcdef",
+            AppUpdateSwap.TempSiblingPath(@"C:\dados\atualizacao\journal.json", "89abcdef"));
+    }
+
     [Fact]
     public void NomeDoTemporario_ConfereComOQueOJournalExige()
     {
@@ -591,3 +609,4 @@ public sealed class AppUpdateJournalTests
         Assert.True(AppUpdateSwap.IsValidJournal(journal));
     }
 }
+
