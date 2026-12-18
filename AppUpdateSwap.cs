@@ -78,7 +78,8 @@ internal static class AppUpdateSwap
         if (IsNetworkFolder(dir))
             return "O programa está numa pasta de rede; atualize manualmente " +
                    "pela página de releases.";
-        if (AppSettings.FolderIsLink() || AppSettings.IsLink(UpdateFolder))
+        if (DataOrUpdateFolderIsLink(
+                AppSettings.FolderIsLink(), AppSettings.IsLink(UpdateFolder)))
             return "A pasta de dados (ou a subpasta de atualização) é um link " +
                    "(junction/symlink); por segurança, a atualização automática " +
                    "não grava nela. Remova o link e tente de novo.";
@@ -109,7 +110,8 @@ internal static class AppUpdateSwap
                 string? driveRoot = Path.GetPathRoot(Path.GetFullPath(root));
                 if (driveRoot == null) continue;
                 var drive = new DriveInfo(driveRoot);
-                if (drive.IsReady && !HasFreeSpace(drive.AvailableFreeSpace, exeBytes))
+                if (DriveBlocksUpdate(
+                        drive.IsReady, drive.AvailableFreeSpace, exeBytes))
                     return "Espaço em disco insuficiente para atualizar com " +
                            "segurança (download, cópia nova e backup da atual).";
             }
@@ -166,6 +168,22 @@ internal static class AppUpdateSwap
     /// Fronteira exata conta como suficiente. Puro (C-39 fatia 2).</summary>
     internal static bool HasFreeSpace(long availableFreeSpace, long exeBytes) =>
         availableFreeSpace >= RequiredFreeBytes(exeBytes);
+
+    /// <summary>A pasta de dados ou a subpasta de atualização é um
+    /// link (junction/symlink)? Qualquer uma das duas recusa: gravar
+    /// atrás de link escreveria no alvo, fora da pasta esperada.
+    /// Puro (C-39 fatia 5).</summary>
+    internal static bool DataOrUpdateFolderIsLink(
+        bool dataFolderIsLink, bool updateFolderIsLink) =>
+        dataFolderIsLink || updateFolderIsLink;
+
+    /// <summary>Esta unidade bloqueia a atualização por falta de
+    /// espaço? Unidade não pronta (removível fora, rede caída) não
+    /// bloqueia nem é lida — só unidade pronta com espaço abaixo do
+    /// exigido recusa. Puro (C-39 fatia 5).</summary>
+    internal static bool DriveBlocksUpdate(
+        bool isReady, long availableFreeSpace, long exeBytes) =>
+        isReady && !HasFreeSpace(availableFreeSpace, exeBytes);
 
     // ---------- preparação (processo atual) ----------
 
@@ -400,7 +418,7 @@ internal static class AppUpdateSwap
 
         // Primeira abertura extrai bibliotecas e passa por antivírus:
         // prazo generoso, conferindo processo vivo e marcador exato.
-        DateTime deadline = launchedAt + TimeSpan.FromSeconds(90);
+        DateTime deadline = ConfirmationDeadline(launchedAt);
         while (DateTime.UtcNow < deadline)
         {
             if (MarkerMatches(journal, launched.Id, launchedAt))
@@ -523,6 +541,14 @@ internal static class AppUpdateSwap
     /// ainda conta como fresco. Puro (C-39 fatia 4).</summary>
     internal static bool MarkerIsFresh(DateTime markerWriteUtc, DateTime launchedAt) =>
         markerWriteUtc >= launchedAt.AddSeconds(-2);
+
+    /// <summary>Prazo para a versão nova confirmar a abertura:
+    /// 90 s após o lançamento — a primeira abertura extrai
+    /// bibliotecas e passa por antivírus. No instante exato do
+    /// prazo a espera já acabou (o laço confere "agora antes do
+    /// prazo"). Puro (C-39 fatia 5).</summary>
+    internal static DateTime ConfirmationDeadline(DateTime launchedAt) =>
+        launchedAt.AddSeconds(90);
 
     private static bool MarkerMatches(Journal journal, int pid, DateTime launchedAt)
     {
