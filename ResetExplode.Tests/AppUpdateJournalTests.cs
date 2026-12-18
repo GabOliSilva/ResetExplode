@@ -496,5 +496,54 @@ public sealed class AppUpdateJournalTests
         Assert.Equal(expected, AppUpdateSwap.RevertBlockedByRunningProcess(
             stillRunning ? AppUpdateSwap.StopOutcome.StillRunning
                          : AppUpdateSwap.StopOutcome.Stopped));
+
+    // ---------- C-39 fatia 8: versão estrita e hexadecimal do journal ----------
+
+    [Theory]
+    [InlineData("0.17.158", "0.17.158")]
+    [InlineData("1.0.0", "1.0.0")]
+    [InlineData("0.0.1", "0.0.1")]
+    [InlineData("10.20.30", "10.20.30")]
+    [InlineData("123456789.0.0", "123456789.0.0")] // 9 dígitos: no teto
+    public void VersaoEstrita_FormatoDaPreparacaoEhAceito(
+        string text, string expected) =>
+        Assert.True(AppUpdateSwap.IsStrictVersion(text, out Version version)
+                    && version.ToString() == expected);
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("0.17")]          // componentes a menos
+    [InlineData("0.17.1.2")]      // componentes a mais
+    [InlineData("01.2.3")]        // zero à esquerda
+    [InlineData("1.02.3")]
+    [InlineData("1..3")]          // componente vazio
+    [InlineData(".1.2")]
+    [InlineData("1.2.")]
+    [InlineData("a.b.c")]
+    [InlineData("-1.2.3")]        // sinal não entra
+    [InlineData("+1.2.3")]
+    [InlineData(" 1.2.3")]        // espaço não entra
+    [InlineData("1.2.3 ")]
+    [InlineData("1234567890.0.0")] // 10 dígitos: acima do teto
+    public void VersaoEstrita_ForaDoFormatoEhRecusada(string? text)
+    {
+        Assert.False(AppUpdateSwap.IsStrictVersion(text, out Version version));
+        // Recusa nunca devolve versão parcial: sai sempre 0.0.0.
+        Assert.Equal(new Version(0, 0, 0), version);
+    }
+
+    [Theory]
+    [InlineData("0123abcd", 8, true)]
+    [InlineData("0123ABCD", 8, false)] // maiúscula não é o formato gravado
+    [InlineData("0123abcg", 8, false)] // fora de 0-9/a-f
+    [InlineData("0123abc", 8, false)]  // curto demais
+    [InlineData("0123abcde", 8, false)] // longo demais
+    [InlineData(null, 8, false)]
+    [InlineData("", 8, false)]
+    [InlineData("", 0, true)] // comprimento zero: nada a recusar (usos reais: 64/32/8)
+    public void HexMinusculo_ComprimentoExato(
+        string? text, int length, bool expected) =>
+        Assert.Equal(expected, AppUpdateSwap.IsLowerHex(text, length));
 }
 
