@@ -574,12 +574,13 @@ internal static class AppUpdateSwap
 
     /// <summary>Os hashes da troca conferem? Comparação exata,
     /// sensível à caixa (hash hexadecimal minúsculo é o formato
-    /// gravado); nulo de qualquer lado nunca confere — antes o
-    /// chamador comparava com Equals direto e um hash ausente
-    /// estouraria em vez de recusar. Usado na cópia preparada e no
+    /// gravado); nulo ou vazio de qualquer lado nunca confere —
+    /// antes o chamador comparava com Equals direto e um hash
+    /// ausente estouraria em vez de recusar (e dois vazios
+    /// conferiam entre si). Usado na cópia preparada e no
     /// executável final já trocado. Puro (C-39 fatia 7).</summary>
     internal static bool HashesMatch(string? actual, string? expected) =>
-        actual != null && expected != null &&
+        !string.IsNullOrEmpty(actual) && !string.IsNullOrEmpty(expected) &&
         string.Equals(actual, expected, StringComparison.Ordinal);
 
     internal enum ConfirmationStep { Confirmed, ProcessExited, KeepWaiting }
