@@ -1,4 +1,4 @@
-﻿name: CI
+name: CI
 
 on:
   pull_request:
@@ -42,6 +42,8 @@ jobs:
           pwsh -NoProfile -File ./scripts/distribuicao/testar-publicar-release.ps1
           if ($LASTEXITCODE -ne 0) { exit 1 }
           pwsh -NoProfile -File ./scripts/distribuicao/testar-publicar-local.ps1
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          pwsh -NoProfile -File ./scripts/distribuicao/testar-relatar-falhas-trx.ps1
           if ($LASTEXITCODE -ne 0) { exit 1 }
       - name: Restore travado pelo lockfile
         shell: pwsh

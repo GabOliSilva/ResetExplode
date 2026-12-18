@@ -1,4 +1,4 @@
-﻿using System.Xml.Linq;
+using System.Xml.Linq;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -281,6 +281,7 @@ public sealed class DistributionTests
         Assert.Contains("Auditoria inconclusiva", auditoria);
         Assert.Contains("testar-auditoria-nuget.ps1", ci);
         Assert.Contains("relatar-falhas-trx.ps1", ci);
+        Assert.Contains("testar-relatar-falhas-trx.ps1", ci);
         Assert.Contains("relatar-falhas-trx.ps1",
             Ler(".github", "workflows", "publicar.yml"));
         string nuget = Ler("nuget.config");
@@ -515,6 +516,7 @@ public sealed class DistributionTests
                      "testar-hashes.ps1", "testar-verificar-pacotes.ps1",
                      "testar-montar-pacotes.ps1", "testar-gerar-sbom.ps1",
                      "testar-publicar-release.ps1", "testar-publicar-local.ps1",
+                     "testar-relatar-falhas-trx.ps1",
                  })
             Assert.Contains(fixture, publicar);
         // Build, job release e simulação verificam pacotes/notas com o
