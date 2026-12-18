@@ -104,6 +104,22 @@ public static class ReportBuilder
     private static string Clean(string? value) =>
         value == null ? "" : HasSensitiveValue(value) ? Omitted : value;
 
+    /// <summary>Rede de anonimização para exports montados como
+    /// texto livre (resumo do notebook, pacote do episódio): cada
+    /// linha com valor sensível vira a marca de omissão e o resto
+    /// do texto sai intacto — nunca bloqueia o export, só omite a
+    /// linha (C-33). Produtor novo com texto livre não vaza por
+    /// construção, porque a régua roda na saída, não na origem.</summary>
+    internal static string RedactSensitiveLines(string? text)
+    {
+        if (string.IsNullOrEmpty(text)) return "";
+        string[] lines = text.Replace("\r\n", "\n").Split('\n');
+        for (int i = 0; i < lines.Length; i++)
+            if (HasSensitiveValue(lines[i]))
+                lines[i] = Omitted;
+        return string.Join(Environment.NewLine, lines);
+    }
+
     private static ReportNode? CleanNode(ReportNode? node, int depth)
     {
         if (node == null || depth > 32 || IsSensitiveTitle(node.Name)) return null;
