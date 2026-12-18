@@ -492,13 +492,26 @@ internal static class AppUpdateSwap
         finally { launched?.Dispose(); }
     }
 
+    /// <summary>A restauração do backup de dados é bloqueada se
+    /// qualquer pasta do caminho for link: pasta de dados, subpasta
+    /// de atualização ou a própria pasta do backup — restaurar atrás
+    /// de link traria arquivo do alvo por cima das configurações.
+    /// Puro (C-39 fatia 6). Nota: o chamador agora avalia as três
+    /// conferências sempre (antes havia curto-circuito no ||); são
+    /// leituras sem efeito colateral e o resultado é idêntico.</summary>
+    internal static bool DataRestoreBlockedByLink(
+        bool dataFolderIsLink, bool updateFolderIsLink,
+        bool backupFolderIsLink) =>
+        dataFolderIsLink || updateFolderIsLink || backupFolderIsLink;
+
     private static void RestoreDataBackup(string fromVersion)
     {
         string dataBackup = Path.Combine(UpdateFolder, "dados-" + fromVersion);
         // Backup atrás de link traria arquivo do alvo por cima das
         // configurações; pasta de dados link idem no destino.
-        if (AppSettings.FolderIsLink() || AppSettings.IsLink(UpdateFolder)
-            || AppSettings.IsLink(dataBackup))
+        if (DataRestoreBlockedByLink(AppSettings.FolderIsLink(),
+                AppSettings.IsLink(UpdateFolder),
+                AppSettings.IsLink(dataBackup)))
             return;
         foreach (string file in new[] { "settings.json", "history.json" })
         {
@@ -521,10 +534,18 @@ internal static class AppUpdateSwap
     {
         AppSettings.EnsureSubfolder("atualizacao");
         string temp = MarkerPath + ".tmp-" + Guid.NewGuid().ToString("N")[..8];
-        File.WriteAllText(temp,
-            $"{nonce}\n{Environment.ProcessId}\n{version}\n");
+        File.WriteAllText(temp, ConfirmationMarkerText(
+            nonce, Environment.ProcessId, version));
         File.Move(temp, MarkerPath, overwrite: true);
     }
+
+    /// <summary>Texto exato do marcador de confirmação: nonce, pid
+    /// (invariante) e versão, um por linha, com quebra final — o
+    /// formato que MarkerTextMatches confere do outro lado. Puro
+    /// (C-39 fatia 6).</summary>
+    internal static string ConfirmationMarkerText(
+        string nonce, int pid, string version) =>
+        $"{nonce}\n{pid.ToString(System.Globalization.CultureInfo.InvariantCulture)}\n{version}\n";
 
     /// <summary>O ajudante só age sobre journal em "preparado": é a
     /// única fase em que a troca ainda não começou e o executável
@@ -603,8 +624,7 @@ internal static class AppUpdateSwap
         // Limpeza só toca arquivos ao lado DESTE executável: journal
         // apontando para outra pasta (adulterado ou de instalação
         // movida) não apaga nada, nem em abertura elevada.
-        if (!string.Equals(journal.TargetExe, Environment.ProcessPath,
-                StringComparison.OrdinalIgnoreCase))
+        if (!JournalTargetsThisExe(journal.TargetExe, Environment.ProcessPath))
             return;
         string current = AppUpdateService.CurrentVersion.ToString(3);
         ReconcileAction action = DecideReconcile(journal, current, justUpdated,
@@ -639,6 +659,18 @@ internal static class AppUpdateSwap
             AppLog.Warn("atualizacao", "Limpeza pós-atualização incompleta.", ex);
         }
     }
+
+    /// <summary>A limpeza da reconciliação só toca arquivos ao lado
+    /// DESTE executável: journal apontando para outra pasta
+    /// (adulterado ou de instalação movida) não apaga nada. A
+    /// comparação ignora caixa, como o caminho do Windows. Puro
+    /// (C-39 fatia 6).</summary>
+    internal static bool JournalTargetsThisExe(
+        string? journalTarget, string? currentExePath) =>
+        !string.IsNullOrEmpty(journalTarget) &&
+        !string.IsNullOrEmpty(currentExePath) &&
+        string.Equals(journalTarget, currentExePath,
+            StringComparison.OrdinalIgnoreCase);
 
     internal enum ReconcileAction
     { None, CleanConfirmed, CleanReverted, CleanStalePrepared }
