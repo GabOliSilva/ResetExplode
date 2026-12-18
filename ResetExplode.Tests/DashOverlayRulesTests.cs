@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -87,6 +87,23 @@ public sealed class DashOverlayRulesTests
     }
 
     [Fact]
+    public void PickFreshGpuSensor_LinhaVelhaNaoViraValorCongelado()
+    {
+        var rows = new[]
+        {
+            ("RTX", "Temperature", "GPU Hot Spot", (float?)91, false),
+            ("RTX", "Temperature", "GPU Hot Spot", (float?)72, true),
+            ("RTX", "Voltage", "GPU Core", (float?)1.1, false),
+        };
+        // A linha velha é pulada e a fresca, com o mesmo nome, é usada.
+        Assert.Equal(72f, DashOverlayRules.PickFreshGpuSensor(
+            rows, "RTX", "Temperature", "GPU Hot Spot"));
+        // Só linha velha = sem leitura, nunca o valor congelado.
+        Assert.Null(DashOverlayRules.PickFreshGpuSensor(
+            rows, "RTX", "Voltage", "GPU Core"));
+    }
+
+    [Fact]
     public void NaoFinitoENegativoViramAusencia()
     {
         var culture = System.Globalization.CultureInfo.InvariantCulture;
@@ -126,3 +143,4 @@ public sealed class DashOverlayRulesTests
         Assert.Equal(1, DashOverlayRules.VramFraction((9, 8))!.Value, precision: 6);
     }
 }
+
