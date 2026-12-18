@@ -1,7 +1,19 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.159** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.160** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Textos e caminhos da troca da atualização com testes**
+- Por dentro, os textos e caminhos que a troca da atualização monta
+  ganharam regra com testes automáticos: o aviso que a versão nova
+  recebe ao abrir (versão e código único da tentativa), o aviso da
+  reversão, a trava que impede duas atualizações ao mesmo tempo, o
+  nome do backup ".anterior", o nome do executável novo temporário e
+  o nome onde a versão que falhou fica guardada para diagnóstico.
+  Os testes conferem o formato exato e a ida e volta com a validação
+  do registro: o que a preparação monta é exatamente o que a
+  conferência aceita. Nada muda no que você vê: é a rede de proteção
+  do desenvolvimento cobrindo as montagens do caminho de recuperação.
 
 **Formato das versões e dos códigos do registro da atualização com testes**
 - Por dentro, as duas últimas conferências de formato do registro da
