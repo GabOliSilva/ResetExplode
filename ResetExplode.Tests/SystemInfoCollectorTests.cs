@@ -129,6 +129,11 @@ public sealed class SystemInfoCollectorTests
     [InlineData("802C", "Micron")]
     [InlineData("0198", "Kingston")]
     [InlineData("Kingston", "Kingston")] // nome pronto nao muda
+    [InlineData("KINGSTON", "Kingston")] // caixa alta da BIOS vira a caixa canonica
+    [InlineData("SAMSUNG", "Samsung")]
+    [InlineData("kingston", "Kingston")]
+    [InlineData("CORSAIR", "Corsair")]
+    [InlineData("Asgard", "Asgard")] // desconhecido passa intacto
     [InlineData("04CD", "Não identificado")] // hex fora da tabela nao e nome
     [InlineData("0x80DA", "Não identificado")]
     [InlineData(null, "—")]
