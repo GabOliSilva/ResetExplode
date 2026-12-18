@@ -161,6 +161,16 @@ public sealed class AppSettings
         lock (_tweakBackupGate) return TweakBackup.ContainsKey(key);
     }
 
+    /// <summary>Algum backup do ajuste (a chave exata ou chave com sufixo,
+    /// como gamedvr.a e mouse.MouseSpeed).</summary>
+    internal bool HasAnyTweakBackupFor(string id)
+    {
+        lock (_tweakBackupGate)
+            return TweakBackup.Keys.Any(k =>
+                string.Equals(k, id, StringComparison.Ordinal)
+                || k.StartsWith(id + ".", StringComparison.Ordinal));
+    }
+
     internal string? GetTweakBackup(string key)
     {
         lock (_tweakBackupGate) return TweakBackup.GetValueOrDefault(key);

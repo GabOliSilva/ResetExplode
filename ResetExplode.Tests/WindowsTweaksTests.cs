@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -74,10 +74,26 @@ public sealed class WindowsTweaksTests
         var result = WindowsTweaks.RestoreAll(tweaks, settings, _ => saved = true);
 
         Assert.True(result.FullSuccess);
-        Assert.Equal(new[] { "a", "b" }, result.Restored);
-        Assert.Equal(new[] { "a", "b" }, restored);
+        // "b" nunca foi alterado (sem backup): não é restaurado nem contado.
+        Assert.Equal(new[] { "a" }, result.Restored);
+        Assert.Equal(new[] { "a" }, restored);
         Assert.Empty(settings.TweakBackup);
         Assert.True(saved);
+    }
+
+    [Fact]
+    public void RestoreAll_BackupComSufixoContaComoAlterado()
+    {
+        var settings = new AppSettings();
+        settings.TweakBackup["gamedvr.a"] = "1";
+        settings.TweakBackup["gamedvr.b"] = "0";
+        var tweaks = new[]
+        {
+            new Tweak { Id = "gamedvr", Title = "Game DVR", Restore = _ => { } },
+        };
+        var result = WindowsTweaks.RestoreAll(tweaks, settings, _ => { });
+        Assert.True(result.FullSuccess);
+        Assert.Equal(new[] { "gamedvr" }, result.Restored);
     }
 
     [Fact]
@@ -85,6 +101,7 @@ public sealed class WindowsTweaksTests
     {
         var settings = new AppSettings();
         settings.TweakBackup["a"] = "1";
+        settings.TweakBackup["b"] = "1";
         var tweaks = new[]
         {
             new Tweak { Id = "a", Title = "Ajuste A", Restore = _ => { } },
