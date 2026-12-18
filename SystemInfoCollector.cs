@@ -183,6 +183,19 @@ public static class SystemInfoCollector
     internal static ulong SaturatingAdd(ulong a, ulong b) =>
         ulong.MaxValue - a < b ? ulong.MaxValue : a + b;
 
+    /// <summary>Capacidade nominal do disco físico na escala decimal
+    /// (a convenção documentada do ByteSize), igual à página Saúde:
+    /// o mesmo SSD de 480 GB não aparece como 480,1 GB numa página e
+    /// 447,13 GB em outra, como se fosse outro disco. A RAM continua
+    /// em Bytes (binária), que é a escala certa para memória.</summary>
+    internal static string DiskCapacity(object? v)
+    {
+        double b = SafeDouble(v);
+        if (!double.IsFinite(b) || b <= 0) return "—";
+        long bytes = b >= long.MaxValue ? long.MaxValue : (long)b;
+        return ByteSize.Decimal(bytes);
+    }
+
     internal static string Bytes(object? v)
     {
         double b = SafeDouble(v);
@@ -625,7 +638,7 @@ public static class SystemInfoCollector
         {
             int index = d["Index"] is null ? -1 : SafeInt(d["Index"]);
             var disk = n.Add(DiskHealth.ModelOrFallback(S(d, "Model"), Math.Max(0, index)));
-            disk.Add("Capacidade", Bytes(d["Size"]));
+            disk.Add("Capacidade", DiskCapacity(d["Size"]));
             int bus = busByIndex.TryGetValue(index, out int b) ? b : 0;
             disk.Add("Interface", DiskHealth.DiskInterfaceName(
                 bus, S(d, "PNPDeviceID"), S(d, "InterfaceType"), S(d, "Model")));

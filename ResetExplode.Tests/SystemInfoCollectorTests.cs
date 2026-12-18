@@ -334,4 +334,25 @@ public sealed class SystemInfoEccTests
         Assert.Contains("MonitorId.ShouldShowAbsence(collected)", cs);
         Assert.Contains("n.Add(MonitorId.AbsenceText)", cs);
     }
+
+    [Theory]
+    [InlineData(null, "—")]
+    [InlineData(0, "—")]
+    [InlineData(-5, "—")]
+    [InlineData("abc", "—")]
+    [InlineData(480103981056L, "480.1 GB")] // SSD nominal de 480 GB (PC de referência)
+    [InlineData(256060514304L, "256.1 GB")]
+    [InlineData(1000204886016L, "1 TB")]
+    public void DiskCapacity_EscalaDecimalDaCapacidadeNominal(object? value, string expected) =>
+        Assert.Equal(expected, SystemInfoCollector.DiskCapacity(value));
+
+    [Fact]
+    public void DiskCapacity_IgualAoFmtSizeDaSaude()
+    {
+        // O mesmo disco, o mesmo texto nas duas páginas.
+        Assert.Equal(DiskHealth.FmtSize(480103981056L),
+            SystemInfoCollector.DiskCapacity(480103981056L));
+        Assert.Equal(DiskHealth.FmtSize(256060514304L),
+            SystemInfoCollector.DiskCapacity(256060514304L));
+    }
 }
