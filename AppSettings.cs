@@ -194,6 +194,15 @@ public sealed class AppSettings
     // Aparência
     public bool LightTheme { get; set; }
 
+    // Modo Low (apresentação simples para quem está começando):
+    // desligado por padrão — o modo completo atual é o padrão.
+    public bool LowModeEnabled { get; set; }
+
+    /// <summary>Verdadeiro depois que a escolha de perfil (Low ou
+    /// completo) foi feita; a pergunta da primeira abertura só
+    /// aparece enquanto isto for falso.</summary>
+    public bool LowModeChoiceMade { get; set; }
+
     // Alertas de temperatura sustentada (CPU/GPU): ligados por padrão.
     public bool ThermalAlertsEnabled { get; set; } = true;
 
