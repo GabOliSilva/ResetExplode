@@ -47,7 +47,7 @@ internal static class DiskScanPresentation
             ("Setores ilegíveis (4 KB)", Math.Max(0, r.BadSectors).ToString("N0", c), BadLocations(r.BadRanges, c)),
             ("Leituras lentas", Math.Max(0, r.SlowReads).ToString("N0", c), "Blocos de 4 MB que demoraram mais de 0,7 s. Poucos são normais em HD."),
             ("Lido", $"{FiniteText.Num(r.ScannedBytes / 1073741824.0, "0.0", c)} GB", r.Cancelled ? "Varredura cancelada: o restante não foi lido." : full ? "Volume inteiro." : "Amostra de cerca de 10% do volume (modo rápido)."),
-            ("Velocidade média", $"{FiniteText.Num(r.AvgMBs, "N0", c)} MB/s", "Quedas fortes no meio da varredura indicam região com problema."),
+            ("Velocidade média", r.ScannedBytes > 0 ? $"{FiniteText.Num(r.AvgMBs, "N0", c)} MB/s" : "— MB/s", r.ScannedBytes > 0 ? "Quedas fortes no meio da varredura indicam região com problema." : "Nada foi lido."),
         };
     }
 
