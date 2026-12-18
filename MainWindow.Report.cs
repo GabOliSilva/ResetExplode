@@ -112,11 +112,17 @@ public partial class MainWindow
                 $" Arquivo: {dlg.FileName}. Envie esse arquivo para quem está te ajudando.";
             AnnounceTerminal(ReportPageStatus.Text);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex)
         {
-            AppLog.Warn("relatorio", "Falha ao gravar o pacote de relatórios.", ex);
+            // Captura ampla de proposito: este handler e async void e
+            // a montagem (relatorio, episodio, notebook, zip) pode
+            // falhar fora de IO/memoria; excecao nao tratada aqui
+            // encerraria o app ou deixaria o botao preso em
+            // "JUNTANDO..." sem veredito. O export principal ja
+            // captura Exception pelo mesmo motivo.
+            AppLog.Warn("relatorio", "Falha ao montar ou gravar o pacote de relatórios.", ex);
             ReportPageStatus.Text =
-                "Não foi possível gravar o pacote: " + UserErrorText.From(ex);
+                "Não foi possível juntar o pacote: " + UserErrorText.From(ex);
             AnnounceTerminal(ReportPageStatus.Text);
         }
         finally
@@ -143,3 +149,4 @@ public partial class MainWindow
         return ms.ToArray();
     }
 }
+
