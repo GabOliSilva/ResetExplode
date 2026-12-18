@@ -381,7 +381,10 @@ public sealed class HistoryStore
         }
     }
 
-    private static List<HistoryEvent> Read(string path)
+    private static List<HistoryEvent> Read(string path) =>
+        Read(path, DateTimeOffset.UtcNow);
+
+    internal static List<HistoryEvent> Read(string path, DateTimeOffset nowUtc)
     {
         HistoryFile? file = JsonSerializer.Deserialize<HistoryFile>(LocalFiles.ReadTextCapped(path, MaxImportChars));
         if (file == null || file.Version != SchemaVersion || file.Events == null)
@@ -394,7 +397,7 @@ public sealed class HistoryStore
         // pode deixar evento futuro no topo para sempre: mesma regra da
         // gravação/importação — futuro além de 5 min é limitado ao agora
         // e ano anterior a 2000 é corrupção, fora da leitura.
-        DateTimeOffset now = DateTimeOffset.UtcNow;
+        DateTimeOffset now = nowUtc;
         return file.Events
             .Where(e => e != null && IsProducedId(e.Id) &&
                         e.TimestampUtc.Year >= 2000)
