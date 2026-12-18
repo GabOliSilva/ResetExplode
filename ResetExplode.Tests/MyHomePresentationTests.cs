@@ -1,3 +1,4 @@
+using System.Xml.Linq;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -51,5 +52,66 @@ public sealed class MyHomePresentationTests
     {
         var parts = MyHomePresentation.BuildParts("  CPU X  ", null, null, null);
         Assert.Equal("CPU X", parts[0].Value);
+    }
+
+    // ---- Passo 2: fiação visual (guarda estática sobre o XAML) ----
+
+    private static readonly XNamespace XNs =
+        "http://schemas.microsoft.com/winfx/2006/xaml";
+
+    private static XDocument LoadMain() => XDocument.Load(Path.Combine(
+        GuardasContencaoTests.RaizPublica(), "MainWindow.xaml"));
+
+    private static XElement ByName(XDocument doc, string name) =>
+        doc.Descendants().Single(
+            e => (string?)e.Attribute(XNs + "Name") == name);
+
+    [Fact]
+    public void Xaml_CartaoMyHomeExisteNaVisaoGeralComNomeFalado()
+    {
+        XDocument main = LoadMain();
+        XElement card = ByName(main, "MyHomeCard");
+        Assert.False(string.IsNullOrWhiteSpace(
+            (string?)card.Attribute("AutomationProperties.Name")));
+        // As três silhuetas existem; quem decide qual aparece é o
+        // núcleo puro (ShapeFor), nunca um chute no XAML.
+        ByName(main, "MyHomeArtNotebook");
+        ByName(main, "MyHomeArtGabinete");
+        ByName(main, "MyHomeArtGenerico");
+        ByName(main, "MyHomeTitle");
+        ByName(main, "MyHomeStatus");
+    }
+
+    [Theory]
+    [InlineData("BtnMyHomeCpu", "PageSensors")]
+    [InlineData("BtnMyHomeGpu", "PageGpu")]
+    [InlineData("BtnMyHomeRam", "PageSystem")]
+    [InlineData("BtnMyHomeDisk", "PageDisks")]
+    public void Xaml_PecasSaoBotoesQueReusamODashGo(string name, string target)
+    {
+        XDocument main = LoadMain();
+        XElement button = ByName(main, name);
+        Assert.Equal("Button", button.Name.LocalName);
+        Assert.Equal(target, (string?)button.Attribute("Tag"));
+        Assert.Equal("DashGo_Click", (string?)button.Attribute("Click"));
+        Assert.False(string.IsNullOrWhiteSpace(
+            (string?)button.Attribute("AutomationProperties.Name")), name);
+    }
+
+    [Fact]
+    public void Xaml_ValoresDasPecasComecamComOTextoDeAusenciaDoNucleo()
+    {
+        // Antes da primeira coleta, a peça já nasce dizendo a
+        // ausência (régua F03-3), com o mesmo texto do núcleo puro.
+        XDocument main = LoadMain();
+        var parts = MyHomePresentation.BuildParts(null, null, null, null);
+        Assert.Equal(parts[0].Value,
+            (string?)ByName(main, "MyHomeCpuValue").Attribute("Text"));
+        Assert.Equal(parts[1].Value,
+            (string?)ByName(main, "MyHomeGpuValue").Attribute("Text"));
+        Assert.Equal(parts[2].Value,
+            (string?)ByName(main, "MyHomeRamValue").Attribute("Text"));
+        Assert.Equal(parts[3].Value,
+            (string?)ByName(main, "MyHomeDiskValue").Attribute("Text"));
     }
 }
