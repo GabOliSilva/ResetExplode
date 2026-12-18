@@ -1,7 +1,14 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.150** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.151** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Busca de páginas não fica aberta ao sair pelo teclado**
+- Na busca de páginas (Ctrl+K), sair da lista de resultados usando
+  só o teclado (tecla Tab) podia deixar a caixinha de resultados
+  aberta sobre a tela, sem ninguém nela. Agora a caixinha fecha
+  sempre que o foco sai da busca — da caixa de texto ou da lista —,
+  do mesmo jeito que já fechava ao clicar fora ou apertar Esc.
 
 **Publicação protegida contra troca antes da conferência final**
 - Por dentro, o passo que prepara uma publicação oficial não mexe
