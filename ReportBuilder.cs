@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using System.Text;
@@ -42,6 +42,7 @@ public static class ReportBuilder
         @"|(?:[0-9A-Fa-f]{0,4}::[0-9A-Fa-f:]*[0-9A-Fa-f]|\b(?:[0-9A-Fa-f]{1,4}:){7}[0-9A-Fa-f]{1,4}\b)" +
         // MAC sem separador (12 hex com letra e dígito, para não pegar
         // número de peça só numérico) e e-mail.
+        @"|\b[0-9A-Fa-f]{4}\.[0-9A-Fa-f]{4}\.[0-9A-Fa-f]{4}\b" +
         @"|\b(?=[0-9A-Fa-f]*[A-Fa-f])(?=[0-9A-Fa-f]*\d)[0-9A-Fa-f]{12}\b" +
         @"|\b[\w.+-]+@[\w-]+\.[\w.-]+\b",
         RegexOptions.Compiled, TimeSpan.FromMilliseconds(100));
@@ -50,7 +51,7 @@ public static class ReportBuilder
     // mesmo sem formato próprio; IP público rotulado idem. Versão de
     // driver (32.0.15.6094) sem rótulo continua comum.
     private static readonly Regex LabeledSensitiveValue = new(
-        @"\b(?:n[ºo°.]?\s*de\s*s[ée]rie|s[ée]rie|serial(?:\s*number)?|hostname|nome\s+do\s+computador|usu[áa]rio|user(?:name)?|ip(?:\s+(?:local|p[úu]blico|externo))?)\s*[:=]\s*\S+",
+        @"\b(?:n[ºo°.]?\s*de\s*s[ée]rie|s[ée]rie|serial(?:\s*number)?|hostname|nome\s+do\s+computador|usu[áa]rio|user(?:name)?|ip(?:\s+(?:local|p[úu]blico|externo))?)(?:\s*[:=]\s*|\s+)\S+",
         RegexOptions.Compiled | RegexOptions.IgnoreCase,
         TimeSpan.FromMilliseconds(100));
 
@@ -421,3 +422,4 @@ footer{margin-top:40px;color:var(--muted);font-size:12px}
 @media print{body{background:#fff;color:#000}.card{break-inside:avoid}}
 ";
 }
+
