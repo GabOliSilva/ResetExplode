@@ -284,6 +284,23 @@ public sealed class MakerDriversTests
     }
 
     [Fact]
+    public void Embutido_SemCatVerificadoBarraInstalacao()
+    {
+        // C-27: a régua pura que InstallBundledAsync aplica antes do
+        // pnputil — qualquer .inf sem .cat conferido barra o pacote.
+        var infs = new[] { "ch341ser.inf", "ftdibus.inf", "silabser.inf" };
+        Assert.Empty(MakerDrivers.BundledInfsWithoutVerifiedCat(
+            infs, _ => true));
+        Assert.Equal(new[] { "ftdibus.inf" },
+            MakerDrivers.BundledInfsWithoutVerifiedCat(
+                infs, p => p != "ftdibus.inf"));
+        Assert.Equal(infs, MakerDrivers.BundledInfsWithoutVerifiedCat(
+            infs, _ => false));
+        Assert.Empty(MakerDrivers.BundledInfsWithoutVerifiedCat(
+            Array.Empty<string>(), _ => false));
+    }
+
+    [Fact]
     public void ManifestoBackup_ConfereAdulteradoNaoRestaura()
     {
         string root = Path.Combine(Path.GetTempPath(), "re-test-" + Guid.NewGuid().ToString("N"));
