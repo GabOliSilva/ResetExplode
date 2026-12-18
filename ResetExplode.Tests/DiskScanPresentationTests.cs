@@ -51,6 +51,18 @@ public sealed class DiskScanPresentationTests : IDisposable
     }
 
     [Fact]
+    public void Rows_CanceladoSemLer_VelocidadeSemLeitura()
+    {
+        // Cancelada antes do primeiro bloco: 0 bytes lidos. A média 0
+        // ali é ausência de leitura, não medição — mostra "—".
+        var r = new SurfaceScanResult("C:\\", true, 0, 4L << 30, 0, 0, 0.0,
+                                      new List<(long, long)>(), true);
+        var rows = DiskScanPresentation.Rows(r, full: true);
+        Assert.Equal("— MB/s", rows[4].Value);
+        Assert.Equal("Nada foi lido.", rows[4].Hint);
+    }
+
+    [Fact]
     public void OpcoesEStatusFinal()
     {
         Assert.Equal("Escolha uma unidade.", DiskScanPresentation.Options(null, "full").Error);
