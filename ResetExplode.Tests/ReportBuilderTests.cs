@@ -113,7 +113,7 @@ public sealed class ReportBuilderTests
                         new ReportNode("Tipo", "Impressora", null),
                         new ReportNode("Fabricante", "HP", null),
                         new ReportNode("Estado", "Funcionando", null),
-                        new ReportNode("Driver", "10.0.0.1", null),
+                        new ReportNode("Driver", "32.0.15.6094", null),
                     }),
                 }),
             },
@@ -123,7 +123,7 @@ public sealed class ReportBuilderTests
         Assert.Equal("Impressora", item.Name);
         Assert.Equal("HP", item.Children![1].Value);
         Assert.Equal("Funcionando", item.Children![2].Value);
-        Assert.Equal("10.0.0.1", item.Children![3].Value);
+        Assert.Equal("32.0.15.6094", item.Children![3].Value);
         Assert.DoesNotContain("Gabriel", item.Name);
         Assert.DoesNotContain("Sala", item.Name);
     }
