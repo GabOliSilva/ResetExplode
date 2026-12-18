@@ -1,7 +1,16 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.141** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.142** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Os resultados dos benchmarks agora falam português simples**
+- A cena de placa de vídeo contava "Frames"; agora conta
+  "Quadros". A simulação de jogo mostrava a "Thread principal"
+  em "ms/frame"; agora é a "Tarefa principal" em "ms/quadro".
+  Nos testes de memória e de CPU, "threads" viraram "tarefas"
+  (inclusive na fase "Vários núcleos · N tarefas" e no rótulo
+  "Tarefas"). É só o nome na tela; os testes são os mesmos e
+  os registros antigos guardam o texto antigo.
 
 **O benchmark de CPU agora fala português simples**
 - Os modos do teste de CPU que apareciam como "Multi-core"
