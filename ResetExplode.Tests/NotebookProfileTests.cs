@@ -305,6 +305,17 @@ public sealed class NotebookProfileTests
             new NotebookIdentity(NotebookKind.Desktop, "Dell Inc.", "Dell G15")));
 
     [Fact]
+    public void StoreSearches_TipoDesconhecidoNenhumaBuscaDeNotebook()
+    {
+        // PC montado com chassis ilegível cai em Unknown: buscar
+        // "notebook <placa-mãe>" em loja seria busca errada (C-10).
+        var identity = new NotebookIdentity(
+            NotebookKind.Unknown, "ASUS", "PRIME A320M-K");
+        Assert.Null(NotebookProfile.SearchTerm(identity));
+        Assert.Empty(NotebookProfile.StoreSearches(identity));
+    }
+
+    [Fact]
     public void ShareText_PcDeMesaNaoSeChamaNotebook()
     {
         var identity = new NotebookIdentity(
