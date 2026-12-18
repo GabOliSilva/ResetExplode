@@ -72,10 +72,10 @@ internal static class AppUpdateSwap
                    "atualizar elevado deixaria o programa como administrador e " +
                    "enfraqueceria a segurança da troca.";
         string? exePath = Environment.ProcessPath;
-        if (string.IsNullOrEmpty(exePath) || !File.Exists(exePath))
+        if (!HasExePath(exePath) || !File.Exists(exePath!))
             return "Não foi possível localizar o executável atual para atualizar.";
-        string dir = Path.GetDirectoryName(exePath)!;
-        if (dir.StartsWith(@"\\", StringComparison.Ordinal))
+        string dir = Path.GetDirectoryName(exePath!)!;
+        if (IsNetworkFolder(dir))
             return "O programa está numa pasta de rede; atualize manualmente " +
                    "pela página de releases.";
         if (AppSettings.FolderIsLink() || AppSettings.IsLink(UpdateFolder))
@@ -121,6 +121,19 @@ internal static class AppUpdateSwap
         }
         return null;
     }
+
+    /// <summary>O caminho do executável atual foi localizado? Só
+    /// nulo/vazio recusa; um caminho com espaços segue para a
+    /// conferência de existência, como antes. Puro (C-39 fatia 3).</summary>
+    internal static bool HasExePath(string? exePath) =>
+        !string.IsNullOrEmpty(exePath);
+
+    /// <summary>A pasta do executável é de rede (UNC, começa com
+    /// duas barras invertidas)? Pasta local, relativa ou com barras
+    /// comuns não é rede. Puro (C-39 fatia 3).</summary>
+    internal static bool IsNetworkFolder(string? folder) =>
+        !string.IsNullOrEmpty(folder) &&
+        folder.StartsWith(@"\\", StringComparison.Ordinal);
 
     /// <summary>Journal pendente que ainda bloqueia nova tentativa:
     /// só as fases em voo (preparado/trocando/aguardando) e com menos
@@ -837,5 +850,6 @@ internal static class AppUpdateSwap
         }
     }
 }
+
 
 
