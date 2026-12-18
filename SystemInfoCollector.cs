@@ -16,6 +16,7 @@ public static class SystemInfoCollector
         Safe(roots, "Placa de vídeo", CollectGpu);
         Safe(roots, "Monitor", CollectMonitors);
         Safe(roots, "Áudio", CollectAudio);
+        Safe(roots, "Rede", CollectNetwork);
         Safe(roots, "Armazenamento", CollectDisks);
         return roots;
     }
@@ -678,6 +679,93 @@ public static class SystemInfoCollector
             n.Add(AudioInfo.AbsenceText);
     }
 
+    /// <summary>Adaptadores de rede físicos pelo Win32_NetworkAdapter:
+    /// todos os físicos, não só o de maior velocidade — Wi-Fi e cabo
+    /// ligados ao mesmo tempo aparecem os dois (dedupe pelo
+    /// PNPDeviceID). Adaptador virtual/de VPN fica fora (não é a
+    /// conexão da pessoa). Fabricante, tipo (Ethernet/Wi-Fi pelo
+    /// AdapterTypeId documentado), velocidade do link e estado da
+    /// conexão só nos valores conhecidos; versão do driver vem do
+    /// Win32_PnPSignedDriver da classe NET pareado pelo PNPDeviceID.
+    /// Endereço MAC não é selecionado nem exibido. Padrão Wi-Fi e
+    /// sinal não são expostos por essa consulta, então não são
+    /// afirmados. Como no áudio, falha da consulta degrada para
+    /// ausência honesta dentro da própria seção, sem virar
+    /// "Erro ao ler"; o detalhe fica no log.</summary>
+    private static void CollectNetwork(InfoNode n)
+    {
+        int collected = 0;
+        try
+        {
+            var driverByPnp = SignedNetDriverVersions();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var mo in Query(
+                "SELECT Name, Manufacturer, AdapterTypeId, Speed, PNPDeviceID, PhysicalAdapter, NetConnectionStatus FROM Win32_NetworkAdapter"))
+            {
+                if (!NetAdapterInfo.ShouldInclude(mo["PhysicalAdapter"]))
+                    continue;
+                string name = S(mo, "Name");
+                string maker = S(mo, "Manufacturer");
+                string pnp = S(mo, "PNPDeviceID");
+                if (NetAdapterInfo.DedupeKey(pnp, name) is { } key
+                    && !seen.Add(key))
+                    continue;
+                if (NetAdapterInfo.DisplayName(name, maker) is not { } display)
+                    continue;
+                var dev = n.Add(display);
+                collected++;
+                if (NetAdapterInfo.MakerLine(display, maker) is { } makerLine)
+                    dev.Add("Fabricante", makerLine);
+                // AdapterTypeId/NetConnectionStatus ausentes não podem
+                // virar 0: 0 é Ethernet e Desconectado de verdade, e
+                // rótulo inventado é pior que a linha faltando.
+                if (mo["AdapterTypeId"] is { } typeRaw
+                    && NetAdapterInfo.KindText(SafeInt(typeRaw)) is { } kind)
+                    dev.Add("Tipo", kind);
+                if (NetAdapterInfo.SpeedText(SafeULong(mo["Speed"])) is { } speed)
+                    dev.Add("Velocidade do link", speed);
+                if (mo["NetConnectionStatus"] is { } statusRaw
+                    && NetAdapterInfo.ConnectionText(SafeInt(statusRaw)) is { } conn)
+                    dev.Add("Estado", conn);
+                if (NotebookProfile.Clean(pnp) is { } pnpClean
+                    && driverByPnp.TryGetValue(pnpClean.ToUpperInvariant(), out string? driverVersion))
+                    dev.Add("Driver", driverVersion);
+            }
+        }
+        catch (Exception ex)
+        {
+            AppLog.WarnOnce("sistema", "Falha ao ler os adaptadores de rede.", ex);
+        }
+        if (NetAdapterInfo.ShouldShowAbsence(collected))
+            n.Add(NetAdapterInfo.AbsenceText);
+    }
+
+    /// <summary>Versão do driver assinado de cada adaptador de rede
+    /// (Win32_PnPSignedDriver, classe NET), indexada pelo DeviceID —
+    /// que é o PNPDeviceID do adaptador. Falha da consulta devolve
+    /// mapa vazio: a ficha sai sem a linha do driver, nunca com
+    /// versão inventada.</summary>
+    private static Dictionary<string, string> SignedNetDriverVersions()
+    {
+        var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            foreach (var mo in Query(
+                "SELECT DeviceID, DriverVersion FROM Win32_PnPSignedDriver WHERE DeviceClass = 'NET'"))
+            {
+                if (NotebookProfile.Clean(S(mo, "DeviceID")) is not { } deviceId)
+                    continue;
+                if (NetAdapterInfo.DriverVersionText(S(mo, "DriverVersion")) is { } version)
+                    map[deviceId.ToUpperInvariant()] = version;
+            }
+        }
+        catch (Exception ex)
+        {
+            AppLog.WarnOnce("sistema", "Falha ao ler os drivers de rede.", ex);
+        }
+        return map;
+    }
+
     /// <summary>Relê os discos físicos (ex.: depois de conectar um pendrive ou HD externo).</summary>
     public static void RefreshDisks(InfoNode n)
     {
@@ -742,6 +830,7 @@ public static class SystemInfoCollector
         return map;
     }
 }
+
 
 
 
