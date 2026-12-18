@@ -1549,6 +1549,18 @@ public sealed class QualityGuardTests
 
 
     [Fact]
+    public void Painel_ClockDaGpuUsaSeletorComReserva()
+    {
+        // C-2: o painel lia o clock so pela NVML; em AMD/Intel o
+        // valor nunca chegava, embora o overlay ja tivesse o
+        // seletor com reserva no sensor.
+        string dash = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.Dash.cs"));
+        Assert.Contains("MainGpuClock(Nvml.ClockGraphics, \"GPU Core\")", dash);
+        Assert.DoesNotContain("Nvml.Clock(_gpus[0].NvmlHandle", dash);
+    }
+
+    [Fact]
     public void Painel_SaudeMostraVerificandoEFalhaExplicada()
     {
         string raiz = GuardasContencaoTests.RaizPublica();
@@ -1602,4 +1614,5 @@ public sealed class QualityGuardTests
         Assert.Contains("Sessão parada:", hist);
     }
 }
+
 
