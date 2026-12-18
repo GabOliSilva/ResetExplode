@@ -35,8 +35,8 @@ public sealed class BenchCpuPresentationTests
         Assert.Equal("21,000", BenchCpuPresentation.ScoreText(21000, Inv));
         string ratio = BenchCpuPresentation.RatioText(21000, 2100, 16, 16, Inv);
         Assert.Contains("Vários núcleos ÷ um núcleo só:", ratio);
-        Assert.Contains("10.0x com 16 threads", ratio);
-        Assert.Contains("teto teórico com 16 threads", ratio);
+        Assert.Contains("10.0x com 16 tarefas", ratio);
+        Assert.Contains("teto teórico com 16 tarefas", ratio);
         Assert.Equal("", BenchCpuPresentation.RatioText(21000, null, 16, 16, Inv));
         Assert.Equal("", BenchCpuPresentation.RatioText(21000, 0, 16, 16, Inv));
         Assert.Equal("21,000 pts", BenchCpuPresentation.EventValue(21000, 2100, Inv));

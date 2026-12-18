@@ -50,7 +50,7 @@ internal static class BenchResultPresentation
         new("FPS médio", Pos(r.AvgFps, "0.0", culture)),
         new("1% low", Pos(r.Low1Fps, "0.0", culture)),
         new("Resolução", $"{r.Width}x{r.Height}"),
-        new("Frames", Num(r.Frames, "N0", culture)),
+        new("Quadros", Num(r.Frames, "N0", culture)),
     };
 
     /// <summary>Resumo da cena de GPU para o histórico.</summary>
@@ -63,7 +63,7 @@ internal static class BenchResultPresentation
 
     /// <summary>Status de conclusão da simulação.</summary>
     internal static string SimCompleted(GameSimResult r, CultureInfo culture) =>
-        $"Concluído · {Num(r.Frames, "N0", culture)} frames em {Num(r.Seconds, "0", culture)} s";
+        $"Concluído · {Num(r.Frames, "N0", culture)} quadros em {Num(r.Seconds, "0", culture)} s";
 
     /// <summary>Linhas do resultado da simulação.</summary>
     internal static List<KeyValuePair<string, string>> SimRows(
@@ -71,8 +71,8 @@ internal static class BenchResultPresentation
     {
         new("FPS médio (nota)", Pos(r.AvgFps, "0", culture)),
         new("1% low", Pos(r.Low1Fps, "0", culture)),
-        new("Thread principal", $"{Num(r.MainThreadMs, "0.00", culture)} ms/frame"),
-        new("Física + IA (paralelo)", $"{Num(r.ParallelMs, "0.00", culture)} ms/frame"),
+        new("Tarefa principal", $"{Num(r.MainThreadMs, "0.00", culture)} ms/quadro"),
+        new("Física + IA (paralelo)", $"{Num(r.ParallelMs, "0.00", culture)} ms/quadro"),
         new("Unidades", Num(entities, "N0", culture)),
     };
 
@@ -91,7 +91,7 @@ internal static class BenchResultPresentation
         double read, double copy, CultureInfo culture) => new()
     {
         ("Banda de leitura da RAM", $"{Num(read, "0.0", culture)} GB/s",
-            "Todas as threads lendo em sequência."),
+            "Todas as tarefas lendo em sequência."),
         ("Banda de cópia da RAM", $"{Num(copy, "0.0", culture)} GB/s", "Leitura + escrita."),
     };
 
@@ -102,7 +102,7 @@ internal static class BenchResultPresentation
         ($"SSD {load.Drive} · leitura sequencial",
             $"{Num(load.SeqReadMBs, "N0", culture)} MB/s", "Pacote de 512 MB, sem cache do Windows."),
         ("Assets pequenos", $"{Num(load.FilesPerSec, "N0", culture)} arq/s",
-            $"Mil arquivos de 64 KB com 8 threads ({Num(load.SmallFilesMBs, "N0", culture)} MB/s), como engines modernas."),
+            $"Mil arquivos de 64 KB com 8 tarefas ({Num(load.SmallFilesMBs, "N0", culture)} MB/s), como engines modernas."),
         ("Carregamento do mapa", $"{Num(load.MapLoadSeconds, "0.00", culture)} s",
             "Pacote + assets: quanto menor, mais rápido o jogo carrega."),
     };

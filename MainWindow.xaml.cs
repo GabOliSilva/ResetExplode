@@ -1313,7 +1313,7 @@ public partial class MainWindow : Window
         {
             if (plan.RunMulti)
             {
-                _benchPhase = $"Vários núcleos · {threads} threads";
+                _benchPhase = $"Vários núcleos · {threads} tarefas";
                 _benchMilestone = 0;
                 _benchPhaseStart = System.Diagnostics.Stopwatch.GetTimestamp();
                 var r = await Task.Run(() => _bench.Run(threads, minDuration, ct), ct);
@@ -1321,7 +1321,7 @@ public partial class MainWindow : Window
             }
             if (!ct.IsCancellationRequested && plan.RunSingle)
             {
-                _benchPhase = "Um núcleo só · 1 thread";
+                _benchPhase = "Um núcleo só · 1 tarefa";
                 _benchMilestone = 0;
                 _benchPhaseStart = System.Diagnostics.Stopwatch.GetTimestamp();
                 var r = await Task.Run(() => _bench.Run(1, minDuration, ct), ct);
