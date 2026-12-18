@@ -459,6 +459,22 @@ internal static class NotebookProfile
         return count == 1 ? only : null;
     }
 
+    /// <summary>
+    /// Tela final do cartão: o painel interno provado sempre
+    /// vence. Sem painel interno provado, a reserva da saída de
+    /// vídeo só vale fora de notebook: num notebook de tampa
+    /// fechada ligado a monitor externo, a única leitura atual
+    /// é a do monitor externo, e publicá-la como "Tela" seria
+    /// afirmar que ela é a tela do notebook (C-9). Notebook sem
+    /// painel provado fica sem "Tela" — ausência honesta.
+    /// </summary>
+    internal static string? ResolveScreen(
+        NotebookKind kind, string? panelScreen, string? fallbackScreen)
+    {
+        if (!string.IsNullOrWhiteSpace(panelScreen)) return panelScreen;
+        return kind == NotebookKind.Notebook ? null : fallbackScreen;
+    }
+
     /// <summary>Só medição positiva e finita conta como evidência.</summary>
     private static double? Positive(double? value) =>
         value is double v && double.IsFinite(v) && v > 0 ? v : null;
