@@ -83,8 +83,7 @@ internal static class AppUpdateSwap
                    "(junction/symlink); por segurança, a atualização automática " +
                    "não grava nela. Remova o link e tente de novo.";
         Journal? pending = ReadJournal();
-        if (pending != null && pending.Phase is "preparado" or "trocando" or "aguardando" &&
-            DateTime.UtcNow - pending.CreatedUtc < TimeSpan.FromHours(1))
+        if (PendingJournalBlocks(pending, DateTime.UtcNow))
             return "Já há uma atualização em andamento; feche e abra o programa " +
                    "antes de tentar de novo.";
         try
@@ -123,6 +122,14 @@ internal static class AppUpdateSwap
         }
         return null;
     }
+
+    /// <summary>Journal pendente que ainda bloqueia nova tentativa:
+    /// só as fases em voo (preparado/trocando/aguardando) e com menos
+    /// de 1 hora — depois disso a reconciliação da abertura trata o
+    /// abandono. Confirmado/revertido nunca bloqueiam. Puro (C-39).</summary>
+    internal static bool PendingJournalBlocks(Journal? pending, DateTime utcNow) =>
+        pending != null && pending.Phase is "preparado" or "trocando" or "aguardando" &&
+        utcNow - pending.CreatedUtc < TimeSpan.FromHours(1);
 
     // ---------- preparação (processo atual) ----------
 
@@ -476,14 +483,8 @@ internal static class AppUpdateSwap
             // arquivo gigante/adulterado na pasta gravável era relido
             // inteiro a cada 500 ms por até 90 s neste laço, prendendo
             // o ajudante e adiando a reversão.
-            string[] lines = LocalFiles.ReadTextCapped(MarkerPath, 4_096)
-                .Split('\n', StringSplitOptions.TrimEntries);
-            return lines.Length >= 3 &&
-                   lines[0].Equals(journal.Nonce, StringComparison.Ordinal) &&
-                   lines[1].Equals(pid.ToString(
-                       System.Globalization.CultureInfo.InvariantCulture),
-                       StringComparison.Ordinal) &&
-                   lines[2].Equals(journal.ToVersion, StringComparison.Ordinal);
+            return MarkerTextMatches(
+                LocalFiles.ReadTextCapped(MarkerPath, 4_096), journal, pid);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException
                                        or InvalidDataException)
@@ -494,6 +495,21 @@ internal static class AppUpdateSwap
                 "Marcador de confirmação da atualização ilegível; aguardando.", ex);
             return false;
         }
+    }
+
+    /// <summary>Conteúdo do marcador: nonce, pid (invariante) e versão
+    /// de destino exatos nas três primeiras linhas — o que
+    /// WriteConfirmationMarker grava. A idade do arquivo é conferida
+    /// pelo chamador antes da leitura. Puro (C-39).</summary>
+    internal static bool MarkerTextMatches(string text, Journal journal, int pid)
+    {
+        string[] lines = text.Split('\n', StringSplitOptions.TrimEntries);
+        return lines.Length >= 3 &&
+               lines[0].Equals(journal.Nonce, StringComparison.Ordinal) &&
+               lines[1].Equals(pid.ToString(
+                   System.Globalization.CultureInfo.InvariantCulture),
+                   StringComparison.Ordinal) &&
+               lines[2].Equals(journal.ToVersion, StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -513,11 +529,11 @@ internal static class AppUpdateSwap
                 StringComparison.OrdinalIgnoreCase))
             return;
         string current = AppUpdateService.CurrentVersion.ToString(3);
+        ReconcileAction action = DecideReconcile(journal, current, justUpdated,
+            DateTime.UtcNow);
         try
         {
-            if (journal.Phase == "confirmado" &&
-                current.Equals(journal.ToVersion, StringComparison.Ordinal) &&
-                !justUpdated)
+            if (action == ReconcileAction.CleanConfirmed)
             {
                 AppUpdateService.TryDelete(journal.BackupExe);
                 AppUpdateService.TryDelete(journal.NewExeTemp);
@@ -525,17 +541,14 @@ internal static class AppUpdateSwap
                 AppUpdateService.TryDelete(JournalPath);
                 AppUpdateService.TryDelete(MarkerPath);
             }
-            else if (journal.Phase == "revertido" &&
-                     current.Equals(journal.FromVersion, StringComparison.Ordinal) &&
-                     !justUpdated)
+            else if (action == ReconcileAction.CleanReverted)
             {
                 CleanFailedLeftovers(journal.TargetExe);
                 AppUpdateService.TryDelete(journal.NewExeTemp);
                 AppUpdateService.TryDelete(JournalPath);
                 AppUpdateService.TryDelete(MarkerPath);
             }
-            else if (journal.Phase == "preparado" &&
-                     DateTime.UtcNow - journal.CreatedUtc > TimeSpan.FromHours(1))
+            else if (action == ReconcileAction.CleanStalePrepared)
             {
                 // Preparação abandonada (app fechou antes do ajudante):
                 // o executável instalado nunca foi tocado.
@@ -548,6 +561,28 @@ internal static class AppUpdateSwap
             AppLog.Warn("atualizacao", "Limpeza pós-atualização incompleta.", ex);
         }
     }
+
+    internal enum ReconcileAction
+    { None, CleanConfirmed, CleanReverted, CleanStalePrepared }
+
+    /// <summary>O que a reconciliação pode limpar nesta abertura:
+    /// confirmado só com a versão atual igual ao destino e fora da
+    /// abertura recém-atualizada; revertido idem com a origem;
+    /// preparado abandonado só com mais de 1 hora. Trocando/aguardando
+    /// nunca limpam: o backup de uma atualização ainda não confirmada
+    /// é intocável. Puro (C-39).</summary>
+    internal static ReconcileAction DecideReconcile(
+        Journal journal, string currentVersion, bool justUpdated, DateTime utcNow) =>
+        journal.Phase == "confirmado" &&
+        currentVersion.Equals(journal.ToVersion, StringComparison.Ordinal) &&
+        !justUpdated ? ReconcileAction.CleanConfirmed
+        : journal.Phase == "revertido" &&
+          currentVersion.Equals(journal.FromVersion, StringComparison.Ordinal) &&
+          !justUpdated ? ReconcileAction.CleanReverted
+        : journal.Phase == "preparado" &&
+          utcNow - journal.CreatedUtc > TimeSpan.FromHours(1)
+            ? ReconcileAction.CleanStalePrepared
+        : ReconcileAction.None;
 
     /// <summary>Teto de sobras ".falhou-*" examinadas por limpeza
     /// (pasta do executável; o normal é zero ou uma).</summary>
@@ -779,4 +814,5 @@ internal static class AppUpdateSwap
         }
     }
 }
+
 
