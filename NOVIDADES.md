@@ -1,7 +1,21 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.125** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.126** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**A ficha de cada monitor ficou completa**
+- Na página do sistema (e no relatório), cada monitor agora
+  mostra, além do nome, do fabricante e do ano, a resolução
+  nativa dele (a maior que o próprio monitor declara, com a
+  taxa, por exemplo 1920x1080 @ 60 Hz), o tamanho da tela em
+  polegadas e a conexão usada (HDMI, DisplayPort, VGA, painel
+  interno do notebook e as demais que o Windows informa).
+- Com dois monitores ligados, cada um mostra a ficha dele:
+  nada de a taxa ou a resolução de um aparecer no outro.
+- Monitor antigo que não declara tudo continua na lista com
+  o que ele informa de verdade; o campo que falta simplesmente
+  não aparece, em vez de mostrar um valor inventado ou um erro.
+
 
 **O programa agora mostra o chipset e as controladoras da máquina**
 - Na página do sistema (e no relatório) apareceu a seção
