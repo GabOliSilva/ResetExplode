@@ -1,7 +1,15 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.131** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.132** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Por dentro: falha de teste no servidor agora é legível de verdade**
+- Quando um teste automático falha na conferência do
+  programa, o relatório de erros agora lê todos os arquivos
+  de resultado (antes lia só o primeiro) e ignora arquivo
+  corrompido em silêncio, sem esconder as falhas dos outros.
+- Nada muda na tela nem no uso: é a rede de proteção do
+  próprio desenvolvimento, para defeito não passar batido.
 
 **Histórico vazio agora explica como criar o primeiro resultado**
 - Nas páginas de teste (processador, placa de vídeo, ray
