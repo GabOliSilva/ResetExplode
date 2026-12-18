@@ -58,6 +58,16 @@ public sealed class GpuInfo
     internal static bool VramTotalPlausivel(ulong bytes) =>
         bytes is >= 1 and <= (1UL << 40);
 
+    /// <summary>Vídeo integrado: Intel (VEN 8086) não tem VRAM própria
+    /// — a reserva DXGI é memória do sistema, nunca "GB GDDR" de placa
+    /// dedicada, mesmo quando a GPU está fora do banco de fábrica
+    /// (C-8). APU de outro fabricante entra pelo tipo de memória do
+    /// banco ("Memória do sistema"). Dedicada de verdade (ex.: AMD
+    /// 1002 com GDDR) não é integrada.</summary>
+    internal static bool IsIntegrated(string? ven, string? memType) =>
+        ven == "8086" ||
+        memType?.StartsWith("Memória do sistema", StringComparison.Ordinal) == true;
+
     /// <summary>ID PCI no formato bruto do PNPDeviceID (fabricante,
     /// dispositivo, subfabricante e subdispositivo), para diagnostico.</summary>
     internal static string PciIdText(string ven, string dev, string subVen, string subDev)
@@ -222,7 +232,7 @@ public static class GpuInfoCollector
         ulong regVram = reg.TryGetValue("HardwareInformation.qwMemorySize", out var q) ? AsULong(q) ?? 0 : 0;
         ulong vram = EscolherVram(nvmlVram, dx?.DedicatedVideo ?? 0, regVram);
         gpu.VramBytes = vram;
-        bool igpu = spec?.MemType?.StartsWith("Memória do sistema", StringComparison.Ordinal) == true;
+        bool igpu = GpuInfo.IsIntegrated(ven, spec?.MemType);
         if (igpu || vram < 1UL << 30) mem.Add(igpu ? "Reservada (dedicada)" : "Tamanho", Bytes(vram));
         else
         {
@@ -592,6 +602,7 @@ public static class GpuInfoCollector
         return $"{v:0.#} {u[i]}";
     }
 }
+
 
 
 
