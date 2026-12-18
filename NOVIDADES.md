@@ -1,7 +1,18 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.160** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.161** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Prova de escrita e arquivos temporários da atualização com testes**
+- Por dentro, mais duas montagens do caminho da atualização automática
+  ganharam regra com testes automáticos: o nome do arquivo que o
+  programa cria e apaga rapidinho para provar que pode escrever na
+  própria pasta antes de atualizar (sem pedir administrador) e o nome
+  do arquivo temporário usado na gravação segura do registro da
+  atualização e do marcador de confirmação — grava no temporário e só
+  depois troca pelo definitivo, para nunca ficar arquivo pela metade.
+  Nada muda no que você vê: é a rede de proteção do desenvolvimento
+  cobrindo as montagens do caminho de recuperação.
 
 **Textos e caminhos da troca da atualização com testes**
 - Por dentro, os textos e caminhos que a troca da atualização monta
@@ -1568,6 +1579,7 @@
 - O overlay agora fica por cima de jogos em janela sem borda que também se marcam como "sempre no topo"
   (ex.: GTA V e Cyberpunk 2077), inclusive depois de Alt+Tab.
 - Aparece no monitor onde o jogo está, não só no monitor principal.
+
 
 
 
