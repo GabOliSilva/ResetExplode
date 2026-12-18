@@ -142,6 +142,21 @@ public sealed class GpuInfoCollectorTests
         Assert.False(GpuInfo.VramTotalPlausivel(0));
         Assert.False(GpuInfo.VramTotalPlausivel((1UL << 40) + 1));
         Assert.False(GpuInfo.VramTotalPlausivel(ulong.MaxValue));
+    }
+
+    [Fact]
+    public void IsIntegrated_IntelSempreIntegradaDedicadaNunca()
+    {
+        // Intel fora do banco (sem MemType): reserva DXGI é do sistema.
+        Assert.True(GpuInfo.IsIntegrated("8086", null));
+        Assert.True(GpuInfo.IsIntegrated("8086", "GDDR5"));
+        // APU pelo tipo de memória do banco.
+        Assert.True(GpuInfo.IsIntegrated("1002", "Memória do sistema (DDR4)"));
+        // Dedicadas: fabricante de placa ou tipo GDDR não viram integrada.
+        Assert.False(GpuInfo.IsIntegrated("1002", "GDDR6"));
+        Assert.False(GpuInfo.IsIntegrated("10DE", "GDDR6X"));
+        Assert.False(GpuInfo.IsIntegrated("10DE", null));
+        Assert.False(GpuInfo.IsIntegrated(null, null));
         Assert.Equal(0UL, GpuInfoCollector.EscolherVram(0, 0, 1UL << 62));
         Assert.Equal(8UL << 30, GpuInfoCollector.EscolherVram(0, ulong.MaxValue, 8UL << 30));
         Assert.Equal(16UL << 30, GpuInfoCollector.EscolherVram(16UL << 30, 8UL << 30, 4UL << 30));
@@ -268,4 +283,5 @@ public sealed class GpuInfoCollectorTests
     }
 
 }
+
 
