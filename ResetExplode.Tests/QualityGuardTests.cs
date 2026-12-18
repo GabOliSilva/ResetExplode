@@ -1632,6 +1632,22 @@ public sealed class QualityGuardTests
         Assert.DoesNotContain("ReadState()", init);
         Assert.Contains("private async Task RefreshTweakStatesAsync()", janela);
     }
+
+    [Fact]
+    public void Gargalo_SoAmostraComPaginaVisivelOuSessao()
+    {
+        // Desempenho (onda de 24 agentes, P-01): UpdateBottleneck
+        // chamava GetForegroundStats + BottleneckAnalyzer.Sample a
+        // cada segundo mesmo com a pagina oculta e sem sessao; o
+        // resultado so era usado com pagina visivel ou sessao ativa.
+        string janela = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.xaml.cs"));
+        int inicio = janela.IndexOf("private void UpdateBottleneck()", StringComparison.Ordinal);
+        int frames = janela.IndexOf("_frames.GetForegroundStats()", inicio, StringComparison.Ordinal);
+        Assert.True(inicio >= 0 && frames > inicio);
+        string metodo = janela[inicio..frames];
+        Assert.Contains("if (!PageBottleneck.IsVisible && _bnSession == null) return;", metodo);
+    }
 }
 
 

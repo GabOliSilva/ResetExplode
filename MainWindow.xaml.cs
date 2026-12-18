@@ -1124,6 +1124,9 @@ public partial class MainWindow : Window
 
     private void UpdateBottleneck()
     {
+        // Pagina oculta e sem sessao: a amostra (ETW + sensores) nao
+        // tem consumidor — nao pagar o custo a cada segundo.
+        if (!PageBottleneck.IsVisible && _bnSession == null) return;
         var frames = _frames.GetForegroundStats();
         var s = BottleneckAnalyzer.Sample(_monitor, _gpus.FirstOrDefault(), frames);
         var lim = s.Classify();
