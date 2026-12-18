@@ -658,8 +658,12 @@ internal static class NotebookProfile
         }
     }
 
-    /// <summary>Termo de busca nas lojas: fabricante + modelo, sem serial.</summary>
+    /// <summary>Termo de busca nas lojas: fabricante + modelo, sem serial.
+    /// Só notebook confirmado tem termo: tipo desconhecido pode ser um
+    /// PC de mesa que o Windows não classificou, e prefixar "notebook"
+    /// mandaria a pessoa para anúncios errados.</summary>
     internal static string? SearchTerm(NotebookIdentity identity) =>
+        identity.Kind == NotebookKind.Notebook &&
         identity.DisplayName is { Length: > 0 } name ? "notebook " + name : null;
 
     /// <summary>
@@ -668,9 +672,9 @@ internal static class NotebookProfile
     /// </summary>
     internal static IReadOnlyList<StoreSearch> StoreSearches(NotebookIdentity identity)
     {
-        // PC de mesa não tem "mesmo modelo" para procurar: a busca é
-        // do notebook, e indicá-la para um gabinete seria enganar.
-        if (identity.Kind == NotebookKind.Desktop)
+        // Só notebook confirmado tem "mesmo modelo" para procurar:
+        // PC de mesa e tipo desconhecido não ganham busca de notebook.
+        if (identity.Kind != NotebookKind.Notebook)
             return Array.Empty<StoreSearch>();
         if (SearchTerm(identity) is not { } term)
             return Array.Empty<StoreSearch>();
