@@ -1625,9 +1625,9 @@ public sealed class QualityGuardTests
         string janela = File.ReadAllText(Path.Combine(
             GuardasContencaoTests.RaizPublica(), "MainWindow.xaml.cs"));
         int inicio = janela.IndexOf("private async Task InitOptimizeAsync()", StringComparison.Ordinal);
-        int fim = janela.IndexOf("private void UpdateRamStatus()", StringComparison.Ordinal);
-        Assert.True(inicio >= 0 && fim > inicio);
-        string init = janela[inicio..fim];
+        int meio = janela.IndexOf("private async Task RefreshTweakStatesAsync()", StringComparison.Ordinal);
+        Assert.True(inicio >= 0 && meio > inicio);
+        string init = janela[inicio..meio];
         Assert.Contains("await RefreshTweakStatesAsync();", init);
         Assert.DoesNotContain("ReadState()", init);
         Assert.Contains("private async Task RefreshTweakStatesAsync()", janela);
