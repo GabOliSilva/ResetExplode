@@ -154,7 +154,7 @@ public static class GpuInfoCollector
         IntPtr h = IntPtr.Zero;
         if (ven == "10DE")
         {
-            uint pciId = (Convert.ToUInt32(dev, 16) | 0x10DE;
+            uint pciId = (Convert.ToUInt32(dev, 16) << 16) | 0x10DE;
             h = PickNvmlHandle(nvDevices, pciId);
         }
 
