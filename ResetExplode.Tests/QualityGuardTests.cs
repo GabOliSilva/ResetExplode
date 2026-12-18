@@ -1648,6 +1648,19 @@ public sealed class QualityGuardTests
         string metodo = janela[inicio..frames];
         Assert.Contains("if (!PageBottleneck.IsVisible && _bnSession == null) return;", metodo);
     }
+
+    [Fact]
+    public void Dash_AusenciasDeGpuEDiscoSaoExplicadas()
+    {
+        // Item 8 da fila / C-5 parcial: GPU ausente sumia da tabela
+        // da Visao geral e o nome virava "—" sem explicacao; disco
+        // sem unidade C: sumia da tabela e dos aneis sem nota.
+        string dash = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.Dash.cs"));
+        Assert.Contains("Não identificada neste computador", dash);
+        Assert.Contains("Unidade C: não encontrada", dash);
+        Assert.Contains(': "Não identificada";', dash);
+    }
 }
 
 
