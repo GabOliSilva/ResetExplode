@@ -67,8 +67,7 @@ internal static class NotebookCollector
         });
 
         var gpus = new List<string>();
-        string? screen = null;
-        long bestPixels = 0;
+        var screenCandidates = new List<string?>();
         Query("SELECT Name, CurrentHorizontalResolution, CurrentVerticalResolution, " +
               "CurrentRefreshRate, ConfigManagerErrorCode FROM Win32_VideoController", mo =>
         {
@@ -86,19 +85,16 @@ internal static class NotebookCollector
             int w = SystemInfoCollector.SafeInt(mo["CurrentHorizontalResolution"]);
             int h = SystemInfoCollector.SafeInt(mo["CurrentVerticalResolution"]);
             int hz = SystemInfoCollector.SafeInt(mo["CurrentRefreshRate"]);
-            if (NotebookProfile.ScreenText(w, h, hz) is { } candidate &&
-                (long)w * h > bestPixels)
-            {
-                bestPixels = (long)w * h;
-                screen = candidate;
-            }
+            screenCandidates.Add(NotebookProfile.ScreenText(w, h, hz));
         });
 
         // Painel interno identificado pela conexao/EDID tem
         // prioridade: a resolucao do monitor externo nao e a tela
-        // do notebook. Sem painel identificado, vale a regra
-        // anterior (maior area entre as placas), sem regressao
-        // em maquina sem essa leitura.
+        // do notebook. Sem painel identificado, a reserva so vale
+        // com uma unica leitura de video aproveitavel
+        // (PickFallbackScreen): com varias saidas, a maior
+        // resolucao atual pode ser a do monitor externo (F06-1).
+        string? screen = NotebookProfile.PickFallbackScreen(screenCandidates);
         if (PanelScreen() is { } panelScreen) screen = panelScreen;
 
         ulong ramBytes = 0;
@@ -402,3 +398,4 @@ internal static class NotebookCollector
             ? $"desgaste de {Math.Clamp(wear, 0, 100).ToString("0", culture)}%"
             : "saúde não informada pelo Windows";
 }
+
