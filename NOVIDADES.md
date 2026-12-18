@@ -1,7 +1,21 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.113** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.114** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Driver embutido conferido antes de instalar e exports com rede de privacidade**
+- Ao instalar um driver serial que vem dentro do programa
+  (página Maker), a assinatura do catálogo de drivers (.cat)
+  agora é conferida contra o fabricante do chip antes de o
+  Windows receber qualquer arquivo — a mesma conferência que
+  a restauração de backup já fazia. Se a assinatura não
+  conferir, nada é instalado e o motivo aparece na tela.
+- O resumo do notebook (o texto copiado para mandar a um
+  amigo) e o resumo do episódio de desligamento passam por
+  uma última conferência de privacidade na saída: qualquer
+  linha com número de série, endereço de rede ou caminho do
+  computador é trocada por um aviso de omissão, e o restante
+  do texto sai normal.
 
 **Busca em loja só para notebook, restauração protegida e fechamento honesto**
 - Na página Meu notebook, as buscas em lojas só aparecem quando
