@@ -123,10 +123,20 @@ public sealed class SensorRow : INotifyPropertyChanged
                     and <= 1_000_000_000_000f ? f : null,
             };
         }
+        // Só notifica o que mudou no texto exibido (O-3): o Refresh
+        // roda a cada segundo e a maioria das linhas repete o mesmo
+        // valor formatado (ex.: clock 2790,4 -> 2790 MHz); notificar
+        // sem mudança fazia a grade reavaliar centenas de bindings
+        // por segundo à toa. O frescor não depende da notificação:
+        // LastSeenTimestamp já foi atualizado acima, em campo próprio.
+        string oldValue = Value, oldMin = Min, oldMax = Max;
         _value = Clean(value); _min = Clean(min); _max = Clean(max);
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Value)));
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Min)));
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Max)));
+        if (Value != oldValue)
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Value)));
+        if (Min != oldMin)
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Min)));
+        if (Max != oldMax)
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Max)));
     }
 
     private string Format(float? v)
@@ -182,3 +192,4 @@ public sealed class SensorRow : INotifyPropertyChanged
 
     public event PropertyChangedEventHandler? PropertyChanged;
 }
+

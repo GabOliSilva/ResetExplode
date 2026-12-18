@@ -68,6 +68,51 @@ public sealed class SensorRowTests : IDisposable
         Assert.Equal(new[] { "Value", "Min", "Max" }, notified);
     }
 
+    [Fact]
+    public void Update_MesmoTextoExibido_NaoNotificaDeNovo()
+    {
+        var row = new SensorRow { Type = SensorType.Clock };
+        row.Update(2790.4f, 1000f, 3000f);
+        var notified = new List<string?>();
+        row.PropertyChanged += (_, e) => notified.Add(e.PropertyName);
+
+        // 2790,2 MHz formata igual a 2790,4 MHz ("2790 MHz"): nada
+        // muda na tela, então nada é notificado (O-3).
+        row.Update(2790.2f, 1000f, 3000f);
+
+        Assert.Empty(notified);
+        Assert.Equal(2790.2f, row.RawValue);
+    }
+
+    [Fact]
+    public void Update_SoUmTextoMuda_NotificaSoEle()
+    {
+        var row = new SensorRow { Type = SensorType.Load };
+        row.Update(80f, 10f, 99f);
+        var notified = new List<string?>();
+        row.PropertyChanged += (_, e) => notified.Add(e.PropertyName);
+
+        row.Update(81f, 10f, 99f);
+
+        Assert.Equal(new[] { "Value" }, notified);
+    }
+
+    [Fact]
+    public void Update_SemLeituraDepoisDeLeitura_NotificaAUmaVez()
+    {
+        var row = new SensorRow { Type = SensorType.Temperature };
+        row.Update(65f, 60f, 70f);
+        var notified = new List<string?>();
+        row.PropertyChanged += (_, e) => notified.Add(e.PropertyName);
+
+        row.Update(null, null, null);
+        Assert.Equal(new[] { "Value", "Min", "Max" }, notified);
+
+        notified.Clear();
+        row.Update(null, null, null);
+        Assert.Empty(notified);
+    }
+
     [Theory]
     [InlineData(SensorType.Clock, 0)]
     [InlineData(SensorType.Temperature, 1)]
@@ -208,3 +253,4 @@ public sealed class SensorRowTests : IDisposable
     }
 
 }
+
