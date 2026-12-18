@@ -332,6 +332,38 @@ public sealed class AccessibilityTests
     }
 
     [Fact]
+    public void Slider_FocoDeTecladoApareceNoModelo()
+    {
+        // C-30: o gatilho de foco do Slider trocava o Background do
+        // controle, mas nenhum elemento do modelo usa esse Background —
+        // o gatilho disparava e nada aparecia. O foco precisa mirar
+        // elementos nomeados do modelo (borda ao redor + anel do botão
+        // deslizante), e a borda do botão precisa vir do modelo dele.
+        XDocument theme = Load("Theme.xaml");
+        XElement slider = theme.Descendants(Xaml + "Style")
+            .Single(e => (string?)e.Attribute("TargetType") == "Slider");
+        // Nenhum gatilho de foco pode voltar a mirar uma propriedade
+        // que o modelo não consome.
+        Assert.DoesNotContain(slider.Descendants(Xaml + "Trigger"),
+            t => (string?)t.Attribute("Property") == "IsKeyboardFocused"
+                 && t.Elements(Xaml + "Setter").Any(s =>
+                     (string?)s.Attribute("Property") == "Background"));
+        var foco = slider.Descendants(Xaml + "Trigger")
+            .Single(t => (string?)t.Attribute("Property") == "IsKeyboardFocused");
+        var alvos = foco.Elements(Xaml + "Setter")
+            .Select(s => (string?)s.Attribute("TargetName")).ToList();
+        Assert.Contains("sliderFocus", alvos);
+        Assert.Contains("sliderThumb", alvos);
+        // O botão deslizante expõe a borda pelo próprio modelo: sem o
+        // TemplateBinding, trocar BorderBrush nele também seria invisível.
+        XElement thumb = theme.Descendants(Xaml + "Style")
+            .Single(e => (string?)e.Attribute(X + "Key") == "SliderThumb");
+        string thumbXaml = thumb.ToString();
+        Assert.Contains("{TemplateBinding BorderBrush}", thumbXaml);
+        Assert.Contains("{TemplateBinding BorderThickness}", thumbXaml);
+    }
+
+    [Fact]
     public void JanelaDeclaraIdiomaPtBr()
     {
         XNamespace xml = "http://www.w3.org/XML/1998/namespace";

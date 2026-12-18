@@ -788,10 +788,15 @@
         <Setter Property="Width" Value="12"/>
         <Setter Property="Height" Value="20"/>
         <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Background" Value="{DynamicResource Fg}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource LineStrong}"/>
+        <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Thumb">
-                    <Border Background="{DynamicResource Fg}"/>
+                    <Border Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"/>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -801,27 +806,39 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Slider">
-                    <Grid x:Name="sliderRoot" Background="Transparent" VerticalAlignment="Center">
-                        <Border Height="4" Background="{DynamicResource Line}" VerticalAlignment="Center"/>
-                        <Track x:Name="PART_Track">
-                            <Track.DecreaseRepeatButton>
-                                <RepeatButton Style="{StaticResource SliderFill}" Command="Slider.DecreaseLarge"/>
-                            </Track.DecreaseRepeatButton>
-                            <Track.Thumb>
-                                <Thumb Style="{StaticResource SliderThumb}"/>
-                            </Track.Thumb>
-                            <Track.IncreaseRepeatButton>
-                                <RepeatButton Style="{StaticResource SliderEmpty}" Command="Slider.IncreaseLarge"/>
-                            </Track.IncreaseRepeatButton>
-                        </Track>
-                    </Grid>
+                    <Border x:Name="sliderFocus" BorderBrush="Transparent" BorderThickness="1" Padding="2,0">
+                        <Grid x:Name="sliderRoot" Background="Transparent" VerticalAlignment="Center">
+                            <Border Height="4" Background="{DynamicResource Line}" VerticalAlignment="Center"/>
+                            <Track x:Name="PART_Track">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton Style="{StaticResource SliderFill}" Command="Slider.DecreaseLarge"/>
+                                </Track.DecreaseRepeatButton>
+                                <Track.Thumb>
+                                    <Thumb x:Name="sliderThumb" Style="{StaticResource SliderThumb}"/>
+                                </Track.Thumb>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Style="{StaticResource SliderEmpty}" Command="Slider.IncreaseLarge"/>
+                                </Track.IncreaseRepeatButton>
+                            </Track>
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <!-- Foco visível de verdade (C-30): o gatilho antigo, no
+                             estilo, trocava o Background do Slider, que o modelo
+                             não usa em nenhum elemento — disparava e nada mudava.
+                             Agora a borda ao redor do controle acende e o botão
+                             deslizante ganha anel Accent mais espesso (Accent,
+                             não Fg: o preenchimento do botão já é Fg). -->
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="sliderFocus" Property="BorderBrush" Value="{DynamicResource Fg}"/>
+                            <Setter TargetName="sliderThumb" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                            <Setter TargetName="sliderThumb" Property="BorderThickness" Value="2"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
         <Style.Triggers>
-            <Trigger Property="IsKeyboardFocused" Value="True">
-                <Setter Property="Background" Value="{DynamicResource Hover}"/>
-            </Trigger>
             <Trigger Property="IsEnabled" Value="False">
                 <Setter Property="Opacity" Value="0.4"/>
             </Trigger>
