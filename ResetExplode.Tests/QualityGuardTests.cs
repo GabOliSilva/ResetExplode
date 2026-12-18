@@ -1659,7 +1659,7 @@ public sealed class QualityGuardTests
             GuardasContencaoTests.RaizPublica(), "MainWindow.Dash.cs"));
         Assert.Contains("Não identificada neste computador", dash);
         Assert.Contains("Unidade C: não encontrada", dash);
-        Assert.Contains(': "Não identificada";', dash);
+        Assert.Contains(": \"Não identificada\";", dash);
     }
 }
 
