@@ -427,7 +427,7 @@
                         </Border>
 
                         <!-- Linha 1: gráfico grande + desempenho -->
-                        <Grid Margin="0,0,0,16">
+                        <Grid x:Name="DashChartRow" Margin="0,0,0,16">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="16"/>
@@ -508,7 +508,7 @@
                         </Grid>
 
                         <!-- Linha 2: tabela de componentes -->
-                        <Border Style="{StaticResource GlassCard}" Padding="22,14,22,8" Margin="0,0,0,16">
+                        <Border x:Name="DashComponentsCard" Style="{StaticResource GlassCard}" Padding="22,14,22,8" Margin="0,0,0,16">
                             <StackPanel>
                                 <Grid Margin="0,4,0,10">
                                     <Grid.ColumnDefinitions>
