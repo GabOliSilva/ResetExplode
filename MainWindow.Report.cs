@@ -24,6 +24,7 @@ public partial class MainWindow
         ReportPageStatus.Text = path != null
             ? $"Relatório salvo em {path}. Envie esse arquivo para quem está te ajudando."
             : "O relatório não foi salvo. Se você cancelou, é só tentar de novo.";
+        AnnounceTerminal(ReportPageStatus.Text);
     }
 
     /// <summary>Abre a página de origem de um export individual
