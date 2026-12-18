@@ -1,7 +1,17 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.110** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.111** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Sensores da CPU lidos uma vez por segundo, sem repetir a mesma conta**
+- A cada segundo, o programa lia a temperatura, a carga e o
+  consumo do processador várias vezes seguidas, uma para cada
+  parte da tela que usa esses números. Agora ele lê uma vez
+  e distribui o mesmo resultado para todas: menos trabalho
+  repetido, com os mesmos números de antes.
+- O consumo da placa de vídeo NVIDIA também era consultado
+  várias vezes no mesmo segundo; agora a mesma leitura vale
+  para todos os lugares da tela naquele instante.
 
 **Páginas que abrem na hora e painel de sensores mais leve**
 - As páginas Meu notebook, Discos e Energia guardam a
