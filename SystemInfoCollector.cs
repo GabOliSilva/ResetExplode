@@ -12,6 +12,7 @@ public static class SystemInfoCollector
         var roots = new List<InfoNode>();
         Safe(roots, "Sistema operacional", CollectOs);
         Safe(roots, "Placa-mãe e BIOS", CollectBoard);
+        Safe(roots, "Chipset e controladoras", CollectControllers);
         Safe(roots, "Segurança da plataforma", CollectPlatformSecurity);
         Safe(roots, "Processador", CollectCpu);
         Safe(roots, "Memória RAM", CollectRam);
@@ -348,6 +349,112 @@ public static class SystemInfoCollector
                 bios.Add("Versão", biosVersion);
             bios.Add("Data", WmiDate(b["ReleaseDate"]?.ToString()));
         }
+    }
+
+    /// <summary>Chipset e controladoras: o chipset sai do nome
+    /// do modelo da placa-mãe casando com a lista fechada de
+    /// códigos do ControllerInfo (marcado "(referência)", porque
+    /// vem do nome que o fabricante deu à placa, não de leitura
+    /// direta do chip; sem casamento, a linha não existe — a
+    /// placa "genérica" não ganha chipset chutado). As
+    /// controladoras de armazenamento vêm do Win32_IDEController
+    /// e do Win32_SCSIController (é nelas que SATA e NVMe se
+    /// apresentam) e as USB do Win32_USBController, nomeadas com
+    /// fabricante, estado e versão do driver assinado pareado
+    /// pelo PNPDeviceID (classes HDC/SCSIAdapter/USB). A mesma
+    /// controladora vista por duas consultas entra uma vez só
+    /// (dedupe pelo PNPDeviceID). Como no áudio e na rede, falha
+    /// da consulta degrada para ausência honesta dentro da
+    /// própria seção, sem virar "Erro ao ler"; o detalhe fica
+    /// no log.</summary>
+    private static void CollectControllers(InfoNode n)
+    {
+        int collected = 0;
+        try
+        {
+            foreach (var b in Query("SELECT Product FROM Win32_BaseBoard"))
+            {
+                if (ControllerInfo.ChipsetText(S(b, "Product")) is { } chipset)
+                {
+                    n.Add("Chipset", chipset);
+                    collected++;
+                }
+                break;
+            }
+            var driverByPnp = SignedControllerDriverVersions();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            CollectControllerQuery(n,
+                "SELECT Name, Manufacturer, Status, PNPDeviceID FROM Win32_SCSIController",
+                driverByPnp, seen, ref collected);
+            CollectControllerQuery(n,
+                "SELECT Name, Manufacturer, Status, PNPDeviceID FROM Win32_IDEController",
+                driverByPnp, seen, ref collected);
+            CollectControllerQuery(n,
+                "SELECT Name, Manufacturer, Status, PNPDeviceID FROM Win32_USBController",
+                driverByPnp, seen, ref collected);
+        }
+        catch (Exception ex)
+        {
+            AppLog.WarnOnce("sistema", "Falha ao ler o chipset e as controladoras.", ex);
+        }
+        if (ControllerInfo.ShouldShowAbsence(collected))
+            n.Add(ControllerInfo.AbsenceText);
+    }
+
+    private static void CollectControllerQuery(InfoNode n, string wql,
+        Dictionary<string, string> driverByPnp, HashSet<string> seen,
+        ref int collected)
+    {
+        foreach (var mo in Query(wql))
+        {
+            string name = S(mo, "Name");
+            string maker = S(mo, "Manufacturer");
+            string pnp = S(mo, "PNPDeviceID");
+            if (ControllerInfo.DedupeKey(pnp, name) is { } key
+                && !seen.Add(key))
+                continue;
+            if (ControllerInfo.DisplayName(name, maker) is not { } display)
+                continue;
+            var dev = n.Add(display);
+            collected++;
+            if (ControllerInfo.MakerLine(display, maker) is { } makerLine)
+                dev.Add("Fabricante", makerLine);
+            if (ControllerInfo.StatusText(S(mo, "Status")) is { } status)
+                dev.Add("Estado", status);
+            if (NotebookProfile.Clean(pnp) is { } pnpClean
+                && driverByPnp.TryGetValue(pnpClean.ToUpperInvariant(), out string? driverVersion))
+                dev.Add("Driver", driverVersion);
+        }
+    }
+
+    /// <summary>Versão do driver assinado de cada controladora
+    /// (Win32_PnPSignedDriver, classes HDC/SCSIAdapter/USB),
+    /// indexada pelo DeviceID — que é o PNPDeviceID da
+    /// controladora. Falha de uma consulta deixa só aquela
+    /// classe sem versão: a ficha sai sem a linha do driver,
+    /// nunca com versão inventada.</summary>
+    private static Dictionary<string, string> SignedControllerDriverVersions()
+    {
+        var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (string deviceClass in new[] { "HDC", "SCSIAdapter", "USB" })
+        {
+            try
+            {
+                foreach (var mo in Query(
+                    $"SELECT DeviceID, DriverVersion FROM Win32_PnPSignedDriver WHERE DeviceClass = '{deviceClass}'"))
+                {
+                    if (NotebookProfile.Clean(S(mo, "DeviceID")) is not { } deviceId)
+                        continue;
+                    if (ControllerInfo.DriverVersionText(S(mo, "DriverVersion")) is { } version)
+                        map[deviceId.ToUpperInvariant()] = version;
+                }
+            }
+            catch (Exception ex)
+            {
+                AppLog.WarnOnce("sistema", "Falha ao ler os drivers das controladoras.", ex);
+            }
+        }
+        return map;
     }
 
     private static void CollectCpu(InfoNode n)
