@@ -1,7 +1,15 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.90** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.91** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Gráfico e discos sem número inventado**
+- Gráfico do painel: escala sem faixa válida não gera
+  mais coordenada inválida (NaN) — o ponto cai na base,
+  como já acontecia com leitura sem valor.
+- Discos: unidade sem total legível mostra "—" também
+  no percentual usado, em vez de "0 %" como se estivesse
+  vazia de verdade.
 
 **Relógio sem acusação de registro do futuro**
 - Evento de relógio datado no futuro (relógio errado ou
