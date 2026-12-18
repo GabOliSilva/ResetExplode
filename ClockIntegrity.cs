@@ -43,13 +43,19 @@ internal static class ClockIntegrity
         IReadOnlyList<WindowsEventSample> events, DateTimeOffset now)
     {
         int future = events.Count(e => e.When > now.AddMinutes(5));
-        var wakesAndBoots = events
+        // Evento datado no futuro (alem da tolerancia de 5 min) e
+        // contado como evidencia acima, mas fica fora das contas de
+        // salto: mesma regua de ShutdownPattern/SleepWakeForensics.
+        // Sem isto, um salto futuro de -2 h gerava indicio de relogio
+        // por um registro que ainda nem aconteceu.
+        var valid = events.Where(e => e.When <= now.AddMinutes(5)).ToList();
+        var wakesAndBoots = valid
             .Where(e => SleepWakeForensics.IsWake(e) || ShutdownPattern.IsBoot(e))
             .Select(e => e.When)
             .ToList();
         int unexplained = 0;
         TimeSpan? largest = null;
-        foreach (WindowsEventSample e in events.Where(IsClockChange))
+        foreach (WindowsEventSample e in valid.Where(IsClockChange))
         {
             if (e.ClockDeltaSeconds is not double seconds
                 || !double.IsFinite(seconds))
