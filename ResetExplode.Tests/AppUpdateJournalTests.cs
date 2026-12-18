@@ -644,6 +644,37 @@ public sealed class AppUpdateJournalTests
             elevado, acionavel).ToString());
     }
 
+    // ---------- C-39 fatia 13: plano de arquivos da reversão e restauração de dados ----------
+
+    [Theory]
+    // Sem backup da anterior, nada se move — nem com executável no caminho.
+    [InlineData(false, false, "Nothing")]
+    [InlineData(false, true, "Nothing")]
+    // Com backup e caminho livre, o backup volta direto.
+    [InlineData(true, false, "RestoreOnly")]
+    // Com backup e executável no caminho, ele sai como ".falhou" antes.
+    [InlineData(true, true, "MoveFailedThenRestore")]
+    public void Reversao_PlanoDeArquivosExigeBackup(
+        bool backupExiste, bool alvoExiste, string esperado)
+    {
+        Assert.Equal(esperado, AppUpdateSwap.DecideRevertFilePlan(
+            backupExiste, alvoExiste).ToString());
+    }
+
+    [Theory]
+    // Destino atrás de link nunca recebe o arquivo, mesmo com fonte presente.
+    [InlineData(true, true, false)]
+    [InlineData(true, false, false)]
+    // Sem fonte, nada volta; só fonte presente e destino limpo restauram.
+    [InlineData(false, false, false)]
+    [InlineData(false, true, true)]
+    public void RestauracaoDeDados_SoComFonteEDestinoForaDeLink(
+        bool destinoEhLink, bool fonteExiste, bool esperado)
+    {
+        Assert.Equal(esperado, AppUpdateSwap.DataFileShouldRestore(
+            destinoEhLink, fonteExiste));
+    }
+
     [Fact]
     public void NomeDoTemporario_ConfereComOQueOJournalExige()
     {
@@ -658,5 +689,6 @@ public sealed class AppUpdateJournalTests
         Assert.True(AppUpdateSwap.IsValidJournal(journal));
     }
 }
+
 
 
