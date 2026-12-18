@@ -115,4 +115,18 @@ public sealed class DriveMapTests : IDisposable
         string fonte = File.ReadAllText(Path.Combine(raiz, "DriveMap.cs"));
         Assert.Contains("DiskHealth.DiskDisplayName(disk.Model)", fonte);
     }
+
+    [Fact]
+    public void Sizes_LeituraIncoerenteNaoMostraUsadoNegativo()
+    {
+        // Livre maior que o total: usado 0, livre exibido preso ao total.
+        Assert.Equal("0 B usados · 100 B livres de 100 B", Card(100, 150).Sizes);
+        Assert.Equal(0L, Card(100, 150).UsedBytes);
+        // Livre negativo: usado é o total inteiro.
+        Assert.Equal("100 B usados · 0 B livres de 100 B", Card(100, -10).Sizes);
+        Assert.Equal(100L, Card(100, -10).UsedBytes);
+        // Sem total não há medição: "—", nunca "0 B usados".
+        Assert.Equal("—", Card(0, 0).Sizes);
+        Assert.Null(Card(0, 0).UsedBytes);
+    }
 }
