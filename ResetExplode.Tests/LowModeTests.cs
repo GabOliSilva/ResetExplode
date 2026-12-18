@@ -1,0 +1,100 @@
+using Xunit;
+
+namespace ResetExplode.Tests;
+
+/// <summary>
+/// Modo Low: o mapa de páginas é fechado e pequeno (o leigo não se
+/// perde), as áreas avançadas ficam fora, os nomes são simples, o
+/// veredito de saúde é linguagem comum e o glossário explica o termo
+/// inevitável sem inventar explicação para termo desconhecido.
+/// </summary>
+public sealed class LowModeTests
+{
+    [Fact]
+    public void PaginasDoLow_SaoPoucasESubconjuntoDasReais()
+    {
+        Assert.Equal(10, LowMode.Pages.Length);
+        Assert.Equal(LowMode.Pages.Length, LowMode.Pages.Distinct().Count());
+        Assert.All(LowMode.Pages,
+            p => Assert.Contains(p, NavigationRules.Pages));
+        Assert.All(LowMode.Pages,
+            p => Assert.False(string.IsNullOrWhiteSpace(LowMode.SimpleName(p))));
+    }
+
+    [Theory]
+    [InlineData("PageOc")]
+    [InlineData("PageStress")]
+    [InlineData("PageBench")]
+    [InlineData("PageDriver")]
+    [InlineData("PageOptimize")]
+    [InlineData("PageBottleneck")]
+    [InlineData("PageOverlay")]
+    [InlineData("PageLauncher")]
+    [InlineData("PageStartup")]
+    [InlineData("PageApps")]
+    [InlineData("PageInteg")]
+    [InlineData("PageMakerPorts")]
+    [InlineData("PageMakerDrv")]
+    public void AreasAvancadas_FicamForaDoLow(string page)
+    {
+        Assert.Null(LowMode.SimpleName(page));
+        Assert.False(LowMode.IsPageVisible(page));
+    }
+
+    [Fact]
+    public void NomesSimples_SemTermoTecnicoSolto()
+    {
+        Assert.Equal("Minha máquina", LowMode.SimpleName("PageDash"));
+        Assert.Equal("Temperatura", LowMode.SimpleName("PageSensors"));
+        Assert.Equal("Jogos", LowMode.SimpleName("PageGames"));
+        Assert.Equal("Saúde", LowMode.SimpleName("PageDisks"));
+        Assert.Equal("Ajustes", LowMode.SimpleName("PageHistory"));
+        Assert.Null(LowMode.SimpleName("PageInexistente"));
+        Assert.Null(LowMode.SimpleName(null));
+        Assert.False(LowMode.IsPageVisible(null));
+    }
+
+    [Fact]
+    public void VereditoDeSaude_EmLinguagemComum()
+    {
+        Assert.Equal("Está tudo bem com o seu PC.",
+            LowMode.HealthText(LowHealth.Good));
+        Assert.Contains("merece atenção",
+            LowMode.HealthText(LowHealth.Attention));
+        Assert.Contains("não consegui ler",
+            LowMode.HealthText(LowHealth.Unknown).ToLowerInvariant());
+    }
+
+    [Fact]
+    public void Glossario_ExplicaTermoInevitavelSemAcentoNemCaixa()
+    {
+        Assert.Contains("cérebro", LowMode.Explain("cpu"));
+        Assert.Contains("cérebro", LowMode.Explain(" CPU "));
+        Assert.Contains("placa de vídeo", LowMode.Explain("GPU"));
+        Assert.Contains("por segundo", LowMode.Explain("fps"));
+        Assert.Contains("conversar", LowMode.Explain("Driver"));
+        Assert.Null(LowMode.Explain("termo-que-nao-existe"));
+        Assert.Null(LowMode.Explain(""));
+        Assert.Null(LowMode.Explain(null));
+    }
+
+    [Fact]
+    public void Configuracao_LowDesligadoPorPadraoEIdaEVolta()
+    {
+        var padrao = new AppSettings();
+        Assert.False(padrao.LowModeEnabled);
+        Assert.False(padrao.LowModeChoiceMade);
+
+        var settings = new AppSettings
+        {
+            LowModeEnabled = true,
+            LowModeChoiceMade = true,
+        };
+        var restored = System.Text.Json.JsonSerializer
+            .Deserialize<AppSettings>(
+                System.Text.Json.JsonSerializer.Serialize(settings));
+        Assert.NotNull(restored);
+        Assert.True(restored!.LowModeEnabled);
+        Assert.True(restored.LowModeChoiceMade);
+    }
+}
