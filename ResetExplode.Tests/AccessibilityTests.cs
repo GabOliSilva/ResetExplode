@@ -81,7 +81,7 @@ public sealed class AccessibilityTests
                      "HistorySummary", "ReportCompareSummary",
                      "NotebookStatus", "GuidedDiagnosisSummary",
                      "SessionStatus", "TitlePage", "PowerExperimentSummary",
-                     "StressLog",
+                     "StressLog", "ReportPageStatus",
                  })
             Assert.Null(ByName(main, status)
                 .Attribute("AutomationProperties.LiveSetting"));
