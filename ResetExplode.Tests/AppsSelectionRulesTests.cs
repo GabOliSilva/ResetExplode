@@ -22,7 +22,7 @@ public sealed class AppsSelectionRulesTests
 
     [Theory]
     [InlineData(true, false, true)]
-    [InlineData(false, true, true)]
+    [InlineData(false, true, false)]
     [InlineData(true, true, false)]
     [InlineData(false, false, false)]
     public void InQueue_MarcadoENaoInstalado(bool sel, bool inst, bool expected) =>
