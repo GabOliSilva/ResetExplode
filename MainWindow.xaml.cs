@@ -1408,7 +1408,11 @@ public partial class MainWindow : Window
 
     // ---------------- RESET OTIMIZA ----------------
 
-    /// <summary>Carrega a página RESET OTIMIZA quando ela é aberta (os ajustes do Windows só na primeira vez).</summary>
+    /// <summary>Carrega a página RESET OTIMIZA quando ela é aberta.
+    /// Os ajustes do Windows são RELIDOS a cada abertura (C-16):
+    /// mudança feita fora do programa com ele aberto não pode deixar
+    /// o interruptor mostrando o estado antigo, nem um clique gravar
+    /// backup do valor errado.</summary>
     private async Task InitOptimizeAsync()
     {
         // Chamado com _ = : falha na leitura não pode sumir.
@@ -1416,35 +1420,49 @@ public partial class MainWindow : Window
         catch (Exception ex) { AppLog.Warn("otimizacao", "Falha ao listar aplicativos instalados.", ex); }
         try { UpdateRamStatus(); }
         catch (Exception ex) { AppLog.Warn("otimizacao", "Falha ao atualizar o estado da RAM.", ex); }
-        if (!_optInit)
+        await RefreshTweakStatesAsync();
+    }
+
+    /// <summary>Relê o estado real de cada ajuste e atualiza os
+    /// interruptores. A lista já nasce interativa, mas a leitura leva
+    /// até ~5 s: a trava (_optLoading) impede aplicar um ajuste nesse
+    /// intervalo e ser sobrescrito pelo estado pré-clique ao fim da
+    /// leitura; a primeira leitura também mostra "Lendo os ajustes…"
+    /// (sem isto, os ajustes apareceriam "desligados" pelo IsOn
+    /// padrão como se fosse o estado real). Ler o plano de energia
+    /// chama powercfg (até 5 s): fora da thread da janela, senão
+    /// abrir a página congela a UI. Leitura já em andamento ou ajuste
+    /// sendo aplicado/restaurado: não sobrescreve no meio da
+    /// operação. Erro de leitura antigo some quando a releitura
+    /// consegue ler.</summary>
+    private async Task RefreshTweakStatesAsync()
+    {
+        if (_optLoading || _tweakBusy) return;
+        bool primeira = !_optInit;
+        _optInit = true;
+        _optLoading = true;
+        if (primeira)
         {
-            _optInit = true;
-            // A lista já nasce interativa, mas a leitura inicial leva até
-            // 5 s: sem a trava, aplicar um ajuste nesse intervalo era
-            // sobrescrito na tela pelo estado pré-clique ao fim da leitura.
-            _optLoading = true;
-            // Estado visual da leitura: sem isto, por ate ~5 s os
-            // ajustes apareciam "desligados" (o IsOn padrao) como se
-            // fosse o estado real, e a trava so aparecia ao clicar.
             OptResult.Text = "Lendo os ajustes…";
             OptTweaks.ItemsSource = _tweaks;
-            // Ler o plano de energia chama powercfg (até 5 s): fora da
-            // thread da janela, senão abrir a página congela a UI.
-            try
-            {
-                var estados = await Task.Run(() => _tweaks
-                    .Select(t => { try { return (On: t.ReadState(), Erro: (string?)null); }
-                                   catch (Exception ex) { return (On: false, Erro: (string?)UserErrorText.From(ex)); } })
-                    .ToList());
-                for (int i = 0; i < _tweaks.Count; i++)
-                {
-                    _tweaks[i].IsOn = estados[i].On;
-                    if (estados[i].Erro is { } erro) _tweaks[i].Status = $"Não foi possível ler: {erro}";
-                }
-            }
-            catch (Exception ex) { AppLog.Warn("otimizacao", "Falha ao ler os ajustes do Windows.", ex); }
-            finally { _optLoading = false; if (OptResult.Text == "Lendo os ajustes…") OptResult.Text = ""; }
         }
+        try
+        {
+            var estados = await Task.Run(() => _tweaks
+                .Select(t => { try { return (On: t.ReadState(), Erro: (string?)null); }
+                               catch (Exception ex) { return (On: false, Erro: (string?)UserErrorText.From(ex)); } })
+                .ToList());
+            if (_closed) return;
+            for (int i = 0; i < _tweaks.Count; i++)
+            {
+                _tweaks[i].IsOn = estados[i].On;
+                if (estados[i].Erro is { } erro) _tweaks[i].Status = $"Não foi possível ler: {erro}";
+                else if (_tweaks[i].Status.StartsWith("Não foi possível ler:", StringComparison.Ordinal))
+                    _tweaks[i].Status = "";
+            }
+        }
+        catch (Exception ex) { AppLog.Warn("otimizacao", "Falha ao ler os ajustes do Windows.", ex); }
+        finally { _optLoading = false; if (OptResult.Text == "Lendo os ajustes…") OptResult.Text = ""; }
     }
 
     private void UpdateRamStatus()
