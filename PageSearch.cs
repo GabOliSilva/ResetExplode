@@ -26,6 +26,7 @@ internal static class PageSearch
         new PageSearchEntry("Energia", "PageEnergy", "NavEnergy", "bateria plano consumo"),
         new PageSearchEntry("Meu notebook", "PageNotebook", "NavNotebook", "notebook modelo limites capacidades comprar recomendar bateria laptop usb usb-c conectores portas thunderbolt type-c"),
         new PageSearchEntry("Rede", "PageNet", "NavNet", "internet ping dns download upload latencia"),
+        new PageSearchEntry("Relatório", "PageReport", "NavReport", "relatorio exportar enviar ajuda pacote tudo arquivo"),
         new PageSearchEntry("Histórico", "PageHistory", "NavHistory", "eventos recomendacoes antes depois importar exportar preferencias"),
         new PageSearchEntry("Biblioteca", "PageLauncher", "NavLauncher", "jogos steam epic gog ubisoft perfis"),
         new PageSearchEntry("FPS estimado", "PageGames", "NavGames", "jogos desempenho fps catalogo"),
@@ -111,4 +112,5 @@ internal static class PageSearch
             .Split(' ', StringSplitOptions.RemoveEmptyEntries));
     }
 }
+
 
