@@ -76,6 +76,29 @@ public sealed class SessionJournalTests
     }
 
     [Fact]
+    public void ToleranciaDeFuturo_UsaInstanteInjetado()
+    {
+        // Âncora fixa em 2030: com o relógio real (2026), início,
+        // amostra e marcador seriam todos futuros e descartados; com
+        // o instante injetado, a amostra de +4 min é recuperada e o
+        // marcador de +6 min (além da tolerância de +5) é descartado.
+        var agoraFixo = new DateTimeOffset(2030, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var lines = new[]
+        {
+            SessionJournal.StartLine("futuro", agoraFixo),
+            SessionJournal.SampleLine(0, new SensorSample(
+                agoraFixo.AddMinutes(4), 55, 65, 30, 90, 40, 120)),
+            SessionJournal.MarkerLine(new SessionMarker(
+                agoraFixo.AddMinutes(6), "tarde demais")),
+        };
+        RecoveredSession recovered = Assert.IsType<RecoveredSession>(
+            SessionJournal.Recover(lines, agoraFixo));
+        Assert.Equal(agoraFixo, recovered.StartedAt);
+        Assert.Single(recovered.Samples);
+        Assert.Empty(recovered.Markers);
+    }
+
+    [Fact]
     public void InstanteExtremo_LinhaIgnoradaSemDerrubarRecuperacao()
     {
         // Amostra em 0001 e marcador em 9999 derrubavam a análise com
