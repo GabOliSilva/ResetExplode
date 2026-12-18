@@ -84,6 +84,7 @@ public sealed class DashSummaryPresentationTests
             new HardwareErrors(0, 0, null, null), true, true, 0);
         Assert.Equal(5, list.Count);
         Assert.All(list, item => Assert.True(item.Ok));
+        Assert.Equal("Sem erros de hardware", list[1].Title);
     }
 
     [Fact]
@@ -108,6 +109,20 @@ public sealed class DashSummaryPresentationTests
             null, null, new HardwareErrors(0, 0, null, "falhou"), null, null, null);
         var only = Assert.Single(partial);
         Assert.False(only.Ok);
+        Assert.Equal("Não foi possível ler o registro do Windows.", only.Detail);
+    }
+
+    [Fact]
+    public void BuildHealth_ErroDeLeituraNaoAfirmaSemErrosNoTitulo()
+    {
+        // F03: com a leitura do registro falhando, o detalhe já dizia
+        // que não foi possível ler, mas o título afirmava "Sem erros
+        // de hardware" — título e detalhe se contradiziam.
+        var list = DashSummaryPresentation.BuildHealth(
+            null, null, new HardwareErrors(0, 0, null, "falhou"), null, null, null);
+        var only = Assert.Single(list);
+        Assert.False(only.Ok);
+        Assert.Equal("Erros de hardware (7 dias)", only.Title);
         Assert.Equal("Não foi possível ler o registro do Windows.", only.Detail);
     }
 
