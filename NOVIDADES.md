@@ -1,7 +1,20 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.104** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.105** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Números impossíveis não aparecem mais, e proteções novas nos bastidores**
+- Tamanho negativo de arquivo não aparece mais como
+  número negativo: vira "0 B". Contagem de erros de
+  hardware negativa (valor impossível) vira 0.
+- Alerta de disco crítico com título faltando não
+  corre mais o risco de travar: usa "disco sem nome".
+- A barrinha de progresso da instalação de programas
+  fica sempre entre 0% e 100%, mesmo se a conta passar.
+- Os argumentos extras de lançamento de jogos (como
+  -novid e +fps_max) ganharam testes completos: um
+  argumento parecido não é confundido com o certo, e
+  o texto que a pessoa digitou nunca é reescrito.
 
 **Arquivo da análise de gargalo mais honesto e gráfico inicial que explica o silêncio**
 - No arquivo CSV da análise de gargalo, linha sem leitura
