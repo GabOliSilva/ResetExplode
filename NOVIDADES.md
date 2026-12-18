@@ -1,7 +1,18 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.128** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.129** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**O nobreak (UPS), quando a máquina tem um, ganhou ficha própria**
+- Na página do sistema (e no relatório) aparece a seção
+  "Nobreak (UPS)" com nome, estado, carga da bateria,
+  autonomia estimada e tempo rodando na bateria, tudo como
+  o Windows relata.
+- A seção só aparece quando há um nobreak de verdade:
+  computador sem nobreak não ganha seção vazia. E número
+  que o driver não sabe (carga ou autonomia fora da faixa
+  possível) não é exibido, em vez de virar um valor
+  inventado.
 
 **A câmera e o Bluetooth da máquina ganharam ficha própria**
 - Na página do sistema (e no relatório) apareceu a seção
@@ -1201,6 +1212,7 @@
 - O overlay agora fica por cima de jogos em janela sem borda que também se marcam como "sempre no topo"
   (ex.: GTA V e Cyberpunk 2077), inclusive depois de Alt+Tab.
 - Aparece no monitor onde o jogo está, não só no monitor principal.
+
 
 
 
