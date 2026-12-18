@@ -531,4 +531,40 @@ public sealed class NotebookProfileTests
         Assert.Equal("1366x768",
             NotebookProfile.PickFallbackScreen(new string?[] { null, "1366x768" }));
     }
+
+    [Fact]
+    public void Tela_final_painel_provado_vence_em_qualquer_tipo()
+    {
+        Assert.Equal("1920x1080 @ 60 Hz", NotebookProfile.ResolveScreen(
+            NotebookKind.Notebook, "1920x1080 @ 60 Hz", "3840x2160"));
+        Assert.Equal("1920x1080 @ 60 Hz", NotebookProfile.ResolveScreen(
+            NotebookKind.Desktop, "1920x1080 @ 60 Hz", "3840x2160"));
+        Assert.Equal("1920x1080 @ 60 Hz", NotebookProfile.ResolveScreen(
+            NotebookKind.Unknown, "1920x1080 @ 60 Hz", null));
+    }
+
+    [Fact]
+    public void Tela_final_notebook_sem_painel_provado_e_ausencia()
+    {
+        // C-9: notebook de tampa fechada em monitor externo tem
+        // uma unica leitura de video — a do externo. Sem painel
+        // interno provado, ela nao pode virar "Tela".
+        Assert.Null(NotebookProfile.ResolveScreen(
+            NotebookKind.Notebook, null, "3840x2160 @ 60 Hz"));
+        Assert.Null(NotebookProfile.ResolveScreen(
+            NotebookKind.Notebook, " ", "1920x1080"));
+        Assert.Null(NotebookProfile.ResolveScreen(
+            NotebookKind.Notebook, null, null));
+    }
+
+    [Fact]
+    public void Tela_final_fora_de_notebook_reserva_continua_valendo()
+    {
+        Assert.Equal("1920x1080", NotebookProfile.ResolveScreen(
+            NotebookKind.Desktop, null, "1920x1080"));
+        Assert.Equal("1920x1080", NotebookProfile.ResolveScreen(
+            NotebookKind.Unknown, null, "1920x1080"));
+        Assert.Null(NotebookProfile.ResolveScreen(
+            NotebookKind.Desktop, null, null));
+    }
 }
