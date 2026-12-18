@@ -97,4 +97,57 @@ public sealed class LowModeTests
         Assert.True(restored!.LowModeEnabled);
         Assert.True(restored.LowModeChoiceMade);
     }
+
+    [Fact]
+    public void BuscaDoLow_SoPaginasVisiveisComNomeSimples()
+    {
+        Assert.Equal(LowMode.Pages.Length, LowMode.SearchCatalog.Count);
+        Assert.All(LowMode.SearchCatalog,
+            e => Assert.True(LowMode.IsPageVisible(e.PageTag)));
+        Assert.All(LowMode.SearchCatalog,
+            e => Assert.Equal(LowMode.SimpleName(e.PageTag), e.Title));
+
+        var jogos = PageSearch.Filter("jogos", LowMode.SearchCatalog);
+        Assert.Contains(jogos, e => e.PageTag == "PageGames");
+        Assert.DoesNotContain(PageSearch.Filter("overclock", LowMode.SearchCatalog),
+            e => true);
+        Assert.Empty(PageSearch.Filter("driver", LowMode.SearchCatalog)
+            .Where(e => e.PageTag == "PageDriver"));
+        // Busca vazia no Low lista só o essencial, nunca o catálogo todo.
+        Assert.Equal(LowMode.SearchCatalog.Count,
+            PageSearch.Filter("", LowMode.SearchCatalog, take: 50).Count);
+        Assert.True(PageSearch.Filter("", LowMode.SearchCatalog, take: 50).Count
+            < PageSearch.Catalog.Count);
+    }
+
+    [Fact]
+    public void VereditoDoLow_VemDoChecklistDeSaude()
+    {
+        Assert.Equal(LowHealth.Unknown, LowMode.HealthFromChecks(null));
+        Assert.Equal(LowHealth.Unknown,
+            LowMode.HealthFromChecks(Array.Empty<DashCheck>()));
+        Assert.Equal(LowHealth.Good, LowMode.HealthFromChecks(new[]
+        {
+            new DashCheck("Sensores", "ok", true),
+            new DashCheck("Erros", "ok", true),
+        }));
+        Assert.Equal(LowHealth.Attention, LowMode.HealthFromChecks(new[]
+        {
+            new DashCheck("Sensores", "ok", true),
+            new DashCheck("Erros", "atenção", false),
+        }));
+        Assert.Equal("Está tudo bem com o seu PC.",
+            LowMode.HealthText(LowMode.HealthFromChecks(new[]
+            {
+                new DashCheck("Sensores", "ok", true),
+            })));
+    }
+
+    [Fact]
+    public void PerguntaDePerfil_TemAsDuasEscolhas()
+    {
+        Assert.Contains("prefere", LowMode.ChoiceQuestion);
+        Assert.Contains("Low", LowMode.ChoiceSimpleLabel);
+        Assert.Contains("completo", LowMode.ChoiceFullLabel);
+    }
 }
