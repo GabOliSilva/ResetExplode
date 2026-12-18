@@ -292,6 +292,20 @@ public static class StartupManager
         Environment.GetFolderPath(Environment.SpecialFolder.Startup),
         Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup));
 
+    /// <summary>Motivo que impede restaurar um atalho da pasta
+    /// Inicializar, ou nulo quando pode restaurar. Destino já ocupado
+    /// bloqueia: o programa pode ter recriado o atalho depois da
+    /// remoção, e sobrescrever apagaria o atalho novo em silêncio —
+    /// o backup fica guardado para a pessoa decidir (C-14).</summary>
+    internal static string? FolderRestoreBlockReason(
+        bool backupExists, bool originalExists) =>
+        !backupExists
+            ? "Arquivo de backup não encontrado; nada foi restaurado."
+            : originalExists
+                ? "Já existe um atalho com esse nome na pasta Inicializar; " +
+                  "nada foi restaurado e o backup continua guardado."
+                : null;
+
     public static void Restore(StartupBackup b)
     {
         if (!IsRestorable(b))
@@ -299,11 +313,14 @@ public static class StartupManager
                 "Backup de inicialização fora do formato esperado; nada foi restaurado.");
         if (b.Kind == "Folder")
         {
-            if (b.Backup == null || b.Original == null || !File.Exists(b.Backup))
+            if (b.Backup == null || b.Original == null)
                 throw new InvalidOperationException(
                     "Arquivo de backup não encontrado; nada foi restaurado.");
+            if (FolderRestoreBlockReason(
+                    File.Exists(b.Backup), File.Exists(b.Original)) is { } block)
+                throw new InvalidOperationException(block);
             Directory.CreateDirectory(Path.GetDirectoryName(b.Original)!);
-            File.Move(b.Backup, b.Original, overwrite: true);
+            File.Move(b.Backup, b.Original, overwrite: false);
             return;
         }
         using var baseKey = RegistryKey.OpenBaseKey(b.Machine ? RegistryHive.LocalMachine : RegistryHive.CurrentUser,
