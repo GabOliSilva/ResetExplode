@@ -1,7 +1,18 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.100** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.101** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Bateria e disco com números consistentes entre as páginas**
+- A leitura resumida da bateria (alertas, histórico e
+  Meu notebook) usa as mesmas réguas da página de
+  Energia: valor de sensor impossível (capacidade
+  gigante ou carga de 255%) vira "sem leitura", não
+  desgaste inventado nem carga impossível.
+- A capacidade do disco é a mesma em todas as páginas:
+  o tamanho de fábrica (480 GB, por exemplo) aparece
+  igual em Sistema, Saúde e Meu notebook, em vez de um
+  número menor que parecia outro disco.
 
 **Máquina antiga identificada e modo Low sem atalho escondido**
 - A placa de vídeo integrada antiga (HD Graphics dos
