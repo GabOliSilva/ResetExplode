@@ -91,6 +91,21 @@ public sealed class HistoryStoreTests : IDisposable
     }
 
     [Fact]
+    public void Limpar_ComBackupPreso_FalhaEmVezDeDizerQueApagou()
+    {
+        // C-26: com a cópia .bak presa (aberta sem compartilhamento
+        // de exclusão), a limpeza não pode se declarar feita: o
+        // histórico "apagado" seguiria recuperável da cópia.
+        var store = new HistoryStore(FilePath);
+        store.Append("benchmark", "Teste", "ok");
+        store.Append("benchmark", "Teste 2", "ok");
+        Assert.True(File.Exists(FilePath + ".bak"));
+        using var preso = new FileStream(FilePath + ".bak",
+            FileMode.Open, FileAccess.Read, FileShare.None);
+        Assert.ThrowsAny<IOException>(() => store.Clear());
+    }
+
+    [Fact]
     public void CopiasCorrompidas_MantemSoAsTresMaisRecentes()
     {
         Directory.CreateDirectory(_folder);
@@ -148,3 +163,4 @@ public sealed class HistoryStoreTests : IDisposable
         Assert.DoesNotContain(events, e => e.Title == "Antigo");
     }
 }
+
