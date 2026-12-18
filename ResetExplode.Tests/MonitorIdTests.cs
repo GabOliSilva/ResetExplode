@@ -106,4 +106,14 @@ public sealed class MonitorIdTests
     [InlineData(null, null)]
     public void YearText_AnoPlausivel(object? year, string? expected) =>
         Assert.Equal(expected, MonitorId.YearText(year));
+
+
+    [Fact]
+    public void Ausencia_SoQuandoNadaFoiColetado()
+    {
+        Assert.True(MonitorId.ShouldShowAbsence(0));
+        Assert.True(MonitorId.ShouldShowAbsence(-1));
+        Assert.False(MonitorId.ShouldShowAbsence(1));
+        Assert.Equal("Não identificado", MonitorId.AbsenceText);
+    }
 }
