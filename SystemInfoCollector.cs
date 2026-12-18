@@ -15,6 +15,7 @@ public static class SystemInfoCollector
         Safe(roots, "Memória RAM", CollectRam);
         Safe(roots, "Placa de vídeo", CollectGpu);
         Safe(roots, "Monitor", CollectMonitors);
+        Safe(roots, "Áudio", CollectAudio);
         Safe(roots, "Armazenamento", CollectDisks);
         return roots;
     }
@@ -637,6 +638,46 @@ public static class SystemInfoCollector
             yield return mo;
     }
 
+    /// <summary>Dispositivos de som pelo Win32_SoundDevice: nome,
+    /// fabricante e estado que o Windows relata. O chip da placa
+    /// (ex.: Realtek) e a saída HDMI da placa de vídeo coexistem —
+    /// a deduplicação é pelo PNPDeviceID, nunca pelo nome, para
+    /// nenhum dos dois sumir. Dispositivo com erro aparece com o
+    /// estado, não como ausência. Como nos monitores, falha da
+    /// consulta degrada para ausência honesta dentro da própria
+    /// seção, sem virar "Erro ao ler"; o detalhe fica no log.</summary>
+    private static void CollectAudio(InfoNode n)
+    {
+        int collected = 0;
+        try
+        {
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var mo in Query(
+                "SELECT Name, Manufacturer, Status, PNPDeviceID FROM Win32_SoundDevice"))
+            {
+                string name = S(mo, "Name");
+                string maker = S(mo, "Manufacturer");
+                if (AudioInfo.DedupeKey(S(mo, "PNPDeviceID"), name) is { } key
+                    && !seen.Add(key))
+                    continue;
+                if (AudioInfo.DisplayName(name, maker) is not { } display)
+                    continue;
+                var dev = n.Add(display);
+                collected++;
+                if (AudioInfo.MakerLine(display, maker) is { } makerLine)
+                    dev.Add("Fabricante", makerLine);
+                if (AudioInfo.StatusText(S(mo, "Status")) is { } status)
+                    dev.Add("Estado", status);
+            }
+        }
+        catch (Exception ex)
+        {
+            AppLog.WarnOnce("sistema", "Falha ao ler os dispositivos de som.", ex);
+        }
+        if (AudioInfo.ShouldShowAbsence(collected))
+            n.Add(AudioInfo.AbsenceText);
+    }
+
     /// <summary>Relê os discos físicos (ex.: depois de conectar um pendrive ou HD externo).</summary>
     public static void RefreshDisks(InfoNode n)
     {
@@ -701,6 +742,7 @@ public static class SystemInfoCollector
         return map;
     }
 }
+
 
 
 
