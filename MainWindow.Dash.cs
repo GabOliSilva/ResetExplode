@@ -182,7 +182,9 @@ public partial class MainWindow
         DashChartLabel.Text = header.Label;
         DashChartValue.Text = header.CpuValue;
         DashChartValue2.Text = header.GpuValue;
-        DashChartDelta.Text = header.Delta;
+        // C-5: sem leitura, a linha da variação mostra o motivo
+        // (coletando/sem leitura) em vez de um "—" sem explicação.
+        DashChartDelta.Text = header.Note.Length > 0 ? header.Note : header.Delta;
 
         var all = data.SelectMany(s => new[] { cpu(s), gpu(s) }).Where(v => v != null).Select(v => (double)v!.Value).ToList();
         var scale = DashChartMath.ScaleFor(metric, all);

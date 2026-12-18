@@ -142,6 +142,25 @@ public sealed class DashChartMathTests
         Assert.Equal("98 %", load.GpuValue);
     }
 
+
+    [Fact]
+    public void Header_SemLeituraDistingueColetandoDeSemLeitura()
+    {
+        var inv = CultureInfo.InvariantCulture;
+        var coletando = DashChartMath.Header(
+            Array.Empty<float?>(), Array.Empty<float?>(), "temp", 60, inv);
+        Assert.Equal("Coletando leituras…", coletando.Note);
+
+        var semLeitura = DashChartMath.Header(
+            new float?[] { null, null }, new float?[] { null }, "temp", 60, inv);
+        Assert.Equal("Sem leitura nesta métrica por enquanto", semLeitura.Note);
+        Assert.Equal("—", semLeitura.CpuValue);
+
+        var comLeitura = DashChartMath.Header(
+            new float?[] { 55f }, new float?[] { null }, "temp", 60, inv);
+        Assert.Equal("", comLeitura.Note);
+    }
+
     [Fact]
     public void GridLabelEPosicoes()
     {

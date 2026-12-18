@@ -123,7 +123,7 @@ internal static class DashChartMath
 
     /// <summary>Cabeçalho do gráfico: rótulo, valor atual da CPU/GPU e variação.</summary>
     internal sealed record ChartHeader(string Label, string CpuValue,
-        string GpuValue, string Delta);
+        string GpuValue, string Delta, string Note);
 
     /// <summary>
     /// Cabeçalho a partir das séries já projetadas na métrica: valor atual
@@ -143,11 +143,20 @@ internal static class DashChartMath
         // (1 amostra/s), não a faixa selecionada: app aberto há 20 s
         // com faixa de 15 min dizia "+5 °C em 15 min".
         int span = firstIndex >= 0 ? Math.Max(0, cpu.Count - 1 - firstIndex) : 0;
+        // C-5: sem nenhuma leitura válida, o cabeçalho explica o
+        // estado em vez de só "—": nenhuma amostra ainda = coletando;
+        // amostras existem mas todas sem leitura nesta métrica =
+        // sem leitura (sensor indisponível/sem elevação).
+        bool anyValid = cpu.Concat(gpu).Any(v => v is { } x && float.IsFinite(x));
+        bool anySample = cpu.Count + gpu.Count > 0;
+        string note = anyValid ? ""
+            : anySample ? "Sem leitura nesta métrica por enquanto"
+            : "Coletando leituras…";
         return new ChartHeader(
             $"CPU · {Name(metric)}",
             cNow is float cv && float.IsFinite(cv) ? $"{cv.ToString("0.#", culture)}{unit}" : "—",
             gNow is float gv && float.IsFinite(gv) ? $"{gv.ToString("0.#", culture)}{unit}" : "—",
-            DeltaText(cNow, firstC, metric, span, culture));
+            DeltaText(cNow, firstC, metric, span, culture), note);
     }
 
     /// <summary>Rótulo da grade: valor inteiro com a unidade sem espaço.</summary>
