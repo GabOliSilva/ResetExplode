@@ -319,4 +319,15 @@ public sealed class SystemInfoEccTests
     [InlineData(60, "1920x1080 @ 60 Hz")]
     public void ResolutionText_TaxaSentinelaNaoViraMedicao(int hz, string expected) =>
         Assert.Equal(expected, SystemInfoCollector.ResolutionText(1920, 1080, hz));
+
+
+    [Fact]
+    public void SecaoMonitor_FalhaDoEdidDegradaParaAusenciaSemErro()
+    {
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string cs = File.ReadAllText(Path.Combine(raiz, "SystemInfoCollector.cs"));
+        Assert.Contains("Falha ao ler os monitores (EDID)", cs);
+        Assert.Contains("MonitorId.ShouldShowAbsence(collected)", cs);
+        Assert.Contains("n.Add(MonitorId.AbsenceText)", cs);
+    }
 }
