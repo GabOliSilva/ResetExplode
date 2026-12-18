@@ -337,9 +337,10 @@ public sealed class AppSettings
     /// negativa espalhavam NRE/valores absurdos pela interface.</summary>
     internal AppSettings Sanitize() => Sanitize(DateTime.Now);
 
-    /// <summary>Mesmo saneamento, com o relógio do corte de bench
-    /// injetado: o teste fixa a âncora e prova futuro/passado sem ler
-    /// o relógio real (padrão do PowerExperiment.Sanitize).</summary>
+    /// <summary>Mesmo saneamento, com o relógio injetado: o teste fixa
+    /// a âncora e prova futuro/passado sem ler o relógio real — vale
+    /// para o corte de bench, a janela dos experimentos de energia e
+    /// o corte de futuro do carimbo de atualização.</summary>
     internal AppSettings Sanitize(DateTime agora)
     {
         static string Text(string? value) => Truncate(value ?? "", 4096);
@@ -429,7 +430,7 @@ public sealed class AppSettings
                 helper.Args = Text(helper.Args);
             }
         }
-        PowerExperiments = PowerExperiment.Sanitize(PowerExperiments, DateTimeOffset.Now);
+        PowerExperiments = PowerExperiment.Sanitize(PowerExperiments, new DateTimeOffset(agora));
         if (SchemaVersion < 0) SchemaVersion = 0;
         if (SchemaVersion > CurrentSchemaVersion)
             LoadWarning ??= "As configurações vieram de uma versão mais nova do RESET EXPLODE; " +
@@ -449,7 +450,7 @@ public sealed class AppSettings
         HighestSeenVersion = AppUpdate.TryParseVersion(HighestSeenVersion, out _)
             ? HighestSeenVersion : null;
         if (LastUpdateCheckUtc is { } lastCheck &&
-            (lastCheck.Year < 2000 || lastCheck > DateTime.UtcNow.AddDays(2)))
+            (lastCheck.Year < 2000 || lastCheck > agora.ToUniversalTime().AddDays(2)))
             LastUpdateCheckUtc = null;
 
         return this;
