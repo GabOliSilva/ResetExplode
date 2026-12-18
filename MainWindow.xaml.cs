@@ -503,6 +503,12 @@ public partial class MainWindow : Window
         foreach (var group in new[] { GrpExplode, GrpGames, GrpPerf, GrpTools, GrpMaker })
             group.Visibility = low ? Visibility.Collapsed : Visibility.Visible;
         SideSensorsCard.Visibility = low ? Visibility.Collapsed : Visibility.Visible;
+        // C-18/C-20: no Low, nada clicavel leva para fora do mapa
+        // simples — o botao RESET OTIMIZA da home some e o aviso de
+        // sensor da CPU fica so com a frase comum, sem o CORRIGIR
+        // que convida a elevar e instalar driver.
+        BtnDashOptimize.Visibility = low ? Visibility.Collapsed : Visibility.Visible;
+        BtnFixCpuSensors.Visibility = low ? Visibility.Collapsed : Visibility.Visible;
         DashChartRow.Visibility = low ? Visibility.Collapsed : Visibility.Visible;
         DashComponentsCard.Visibility = low ? Visibility.Collapsed : Visibility.Visible;
         LowModeNote.Text = LowMode.HiddenAreasNote;
@@ -2889,5 +2895,6 @@ public partial class MainWindow : Window
         Series(layout.Cpu, Fg, fill: true);
     }
 }
+
 
 
