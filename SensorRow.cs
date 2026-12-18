@@ -77,7 +77,29 @@ public sealed class SensorRow : INotifyPropertyChanged
         // alertas térmicos e do disco), percentual fora de 0-100 e
         // ventoinha negativa são sensor divergente. Limpar aqui, e não
         // só no Format, protege também RawValue (gargalo, histórico).
-        float? Clean(float? v)
+        float? Clean(float? v) => CleanValue(Type, v);
+        // Só notifica o que mudou no texto exibido (O-3): o Refresh
+        // roda a cada segundo e a maioria das linhas repete o mesmo
+        // valor formatado (ex.: clock 2790,4 -> 2790 MHz); notificar
+        // sem mudança fazia a grade reavaliar centenas de bindings
+        // por segundo à toa. O frescor não depende da notificação:
+        // LastSeenTimestamp já foi atualizado acima, em campo próprio.
+        string oldValue = Value, oldMin = Min, oldMax = Max;
+        _value = Clean(value); _min = Clean(min); _max = Clean(max);
+        if (Value != oldValue)
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Value)));
+        if (Min != oldMin)
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Min)));
+        if (Max != oldMax)
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Max)));
+    }
+
+    /// <summary>Limpeza pura compartilhada (extraída de Update):
+    /// a coleta em segundo plano usa a mesma régua para a impressão
+    /// digital do grupo, sem duplicar a tabela de faixas.</summary>
+    internal static float? CleanValue(SensorType type, float? v) => CleanImpl(type, v);
+
+    private static float? CleanImpl(SensorType type, float? v)
         {
             if (v is not { } f || !float.IsFinite(f)) return null;
             // Faixas generosas alinhadas às réguas já usadas no app
@@ -87,7 +109,7 @@ public sealed class SensorRow : INotifyPropertyChanged
             // que antes passavam e contaminavam gargalo e médias.
             // Tensão/corrente aceitam trilho negativo legítimo, mas com
             // teto generoso: sentinela gigante não é medição.
-            return Type switch
+            return type switch
             {
                 SensorType.Temperature => f is > 0 and <= 130 ? f : null,
                 SensorType.Load or SensorType.Control
@@ -123,21 +145,6 @@ public sealed class SensorRow : INotifyPropertyChanged
                     and <= 1_000_000_000_000f ? f : null,
             };
         }
-        // Só notifica o que mudou no texto exibido (O-3): o Refresh
-        // roda a cada segundo e a maioria das linhas repete o mesmo
-        // valor formatado (ex.: clock 2790,4 -> 2790 MHz); notificar
-        // sem mudança fazia a grade reavaliar centenas de bindings
-        // por segundo à toa. O frescor não depende da notificação:
-        // LastSeenTimestamp já foi atualizado acima, em campo próprio.
-        string oldValue = Value, oldMin = Min, oldMax = Max;
-        _value = Clean(value); _min = Clean(min); _max = Clean(max);
-        if (Value != oldValue)
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Value)));
-        if (Min != oldMin)
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Min)));
-        if (Max != oldMax)
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Max)));
-    }
 
     private string Format(float? v)
     {
