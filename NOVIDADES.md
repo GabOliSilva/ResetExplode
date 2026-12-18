@@ -1,7 +1,18 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.91** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.92** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Modo Low (começo): apresentação simples para quem está começando**
+- Novo modo Low (em Ajustes, na página de Histórico): para
+  quem está no primeiro PC, a navegação mostra só o
+  essencial, com nomes fáceis — Minha máquina, Meu
+  computador, Temperatura, Saúde, Jogos — e as ferramentas
+  avançadas (teste de esforço, overclock, drivers e
+  outras) ficam no modo completo, com aviso na lateral.
+- Desligado por padrão e lembrado entre sessões; o modo
+  completo continua sendo o padrão. É só apresentação:
+  coleta e leituras não mudam.
 
 **Gráfico e discos sem número inventado**
 - Gráfico do painel: escala sem faixa válida não gera
