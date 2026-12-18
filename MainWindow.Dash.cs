@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
@@ -107,7 +107,11 @@ public partial class MainWindow
         };
         if (_gpus.Count > 0)
         {
-            uint? clk = _gpus[0].NvmlHandle != IntPtr.Zero ? Nvml.Clock(_gpus[0].NvmlHandle, Nvml.ClockGraphics) : null;
+            // C-2: clock pelo seletor compartilhado (NVML com
+            // reserva no sensor "GPU Core"), como o overlay ja fazia;
+            // NVML direto deixava AMD/Intel — a RX 570 de Gabriel —
+            // com "—" para sempre na pagina inicial.
+            uint? clk = MainGpuClock(Nvml.ClockGraphics, "GPU Core");
             rows.Add(new("", "Placa de vídeo", GameCatalog.ShortGpuName(_gpus[0].Name),
                          F(MainGpuTemp(), "0", " °C"), F(MainGpuLoad(), "0", " %"), clk is uint c ? $"{c} MHz" : "—",
                          F(MainGpuPower(), "0", " W"), "PageGpu"));
@@ -361,4 +365,5 @@ public partial class MainWindow
         DashHealthStatus.Text = "";
     }
 }
+
 
