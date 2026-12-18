@@ -40,7 +40,9 @@ public partial class MainWindow
     private void UpdatePageSearchResults()
     {
         if (_searchClearing || PageSearchResults == null) return;
-        var results = PageSearch.Filter(PageSearchBox.Text);
+        var results = _settings.LowModeEnabled
+            ? PageSearch.Filter(PageSearchBox.Text, LowMode.SearchCatalog)
+            : PageSearch.Filter(PageSearchBox.Text);
         PageSearchResults.ItemsSource = results;
         PageSearchResults.SelectedIndex = results.Count > 0 ? 0 : -1;
         PageSearchPanel.Visibility = PageSearchBox.IsKeyboardFocusWithin
@@ -170,3 +172,4 @@ public partial class MainWindow
         Focus();
     }
 }
+
