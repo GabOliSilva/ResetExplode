@@ -128,12 +128,23 @@ public partial class MainWindow
     }
 
     private void PageSearchBox_LostKeyboardFocus(object sender,
-        KeyboardFocusChangedEventArgs e)
+        KeyboardFocusChangedEventArgs e) =>
+        HideSearchPanelOnFocusLeave(e.NewFocus as DependencyObject);
+
+    private void PageSearchResults_LostKeyboardFocus(object sender,
+        KeyboardFocusChangedEventArgs e) =>
+        HideSearchPanelOnFocusLeave(e.NewFocus as DependencyObject);
+
+    // Tab ou clique fora fecha o painel (antes ficava aberto sobre o
+    // conteúdo); foco indo para dentro da busca mantém. A lista de
+    // resultados precisa da mesma regra da caixa (C-31): tabular dela
+    // para a barra superior não disparava o tratador da caixa, que já
+    // tinha perdido o foco para a lista, e o painel ficava órfão.
+    private void HideSearchPanelOnFocusLeave(DependencyObject? next)
     {
-        // Tab ou clique fora fecha o painel (antes ficava aberto
-        // sobre o conteúdo); foco indo para os resultados mantém.
-        if (e.NewFocus is DependencyObject next &&
-            (next == PageSearchResults || IsDescendantOf(next, PageSearchPanel)))
+        if (next != null &&
+            (next == PageSearchBox || next == PageSearchResults ||
+             IsDescendantOf(next, PageSearchPanel)))
             return;
         PageSearchPanel.Visibility = Visibility.Collapsed;
         // Saiu da busca sem Esc: o destino antigo não vale para a
