@@ -330,10 +330,10 @@
                                     <TextBlock Text="Benchmark" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </RadioButton>
-                            <RadioButton x:Name="NavStress" Style="{StaticResource NavItem}" Tag="PageStress" Checked="Nav_Checked" AutomationProperties.Name="Stress test">
+                            <RadioButton x:Name="NavStress" Style="{StaticResource NavItem}" Tag="PageStress" Checked="Nav_Checked" AutomationProperties.Name="Teste de estresse">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="&#xE945;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
-                                    <TextBlock Text="Stress test" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Teste de estresse" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </RadioButton>
                             <RadioButton x:Name="NavOc" Style="{StaticResource NavItem}" Tag="PageOc" Checked="Nav_Checked" AutomationProperties.Name="Overclock">
@@ -3424,7 +3424,7 @@
                     </Grid.RowDefinitions>
 
                     <StackPanel Margin="0,0,0,20">
-                        <TextBlock Text="Stress test" Style="{StaticResource H1}"/>
+                        <TextBlock Text="Teste de estresse" Style="{StaticResource H1}"/>
                         <TextBlock Text="Carga máxima com corte automático por temperatura" Style="{StaticResource Sub}"/>
                     </StackPanel>
 
