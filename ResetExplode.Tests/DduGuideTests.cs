@@ -174,6 +174,9 @@ public sealed class DduGuideTests
     {
         Assert.Contains("não vem", DduGuide.NotOurs, StringComparison.Ordinal);
         Assert.Contains("não baixa o DDU", DduGuide.NotOurs, StringComparison.Ordinal);
+        // Crédito completo ao autor na tela: empresa e pessoa.
+        Assert.Contains("Ghislain Harvey", DduGuide.NotOurs, StringComparison.Ordinal);
+        Assert.Contains("Wagnardsoft", DduGuide.NotOurs, StringComparison.Ordinal);
         Assert.Contains("atualização comum", DduGuide.WhenToUse, StringComparison.Ordinal);
     }
 
