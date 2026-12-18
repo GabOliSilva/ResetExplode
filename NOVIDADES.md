@@ -1,7 +1,20 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.155** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.156** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Mais três decisões da atualização automática com testes próprios**
+- Por dentro, três decisões da atualização automática ganharam regra
+  com testes automáticos: o programa não atualiza se a pasta de dados
+  ou a pasta da atualização for um link (atalho de pasta que aponta
+  para outro lugar — gravar ali escreveria fora do esperado); a
+  conferência de espaço só recusa em unidade pronta e com espaço de
+  verdade abaixo do necessário (pen drive fora ou unidade caída não
+  travam nada, e o espaço exato no limite conta como suficiente); e
+  o prazo para a versão nova confirmar que abriu continua sendo de
+  90 segundos, agora com a fronteira exata coberta por teste. Nada
+  muda no que você vê: é a rede de proteção do desenvolvimento
+  cobrindo mais decisões do caminho de recuperação do programa.
 
 **Portão do ajudante e sinal de confirmação com testes próprios**
 - Por dentro, mais duas decisões da atualização automática ganharam
