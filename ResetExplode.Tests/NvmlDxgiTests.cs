@@ -1,4 +1,4 @@
-using System.Runtime.InteropServices;
+﻿using System.Runtime.InteropServices;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -17,6 +17,22 @@ public sealed class NvmlDxgiTests
     [InlineData(-1, "0.0")]
     public void FormatCudaVersion_PorMilhar(int v, string expected) =>
         Assert.Equal(expected, Nvml.FormatCudaVersion(v));
+
+    [Fact]
+    public void PowerCacheFresh_JanelaDeMeioSegundo()
+    {
+        const long freq = 10_000_000; // 1 s em ticks de Stopwatch
+        // Sem leitura anterior: nunca fresco.
+        Assert.False(Nvml.PowerCacheFresh(-1, 1_000_000, freq));
+        // Dentro da janela (até quase meio segundo): fresco.
+        Assert.True(Nvml.PowerCacheFresh(1_000_000, 1_000_000, freq));
+        Assert.True(Nvml.PowerCacheFresh(1_000_000, 1_000_000 + freq / 2 - 1, freq));
+        // No limite exato ou depois: consulta de novo.
+        Assert.False(Nvml.PowerCacheFresh(1_000_000, 1_000_000 + freq / 2, freq));
+        Assert.False(Nvml.PowerCacheFresh(1_000_000, 1_000_000 + freq * 2, freq));
+        // Relógio voltando atrás: consulta de novo.
+        Assert.False(Nvml.PowerCacheFresh(2_000_000, 1_000_000, freq));
+    }
 
     [Fact]
     public void FormatComputeCapability_NuncaNegativa()
