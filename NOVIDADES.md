@@ -1,7 +1,14 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.129** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.130** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Comparar com relatório de outro PC ficou honesto quando falta dado**
+- Se o arquivo do relatório não traz a data ou a versão do
+  programa que o gerou, o resumo da comparação agora diz
+  isso com palavras ("sem data informada no arquivo",
+  "versão não informada no arquivo"), em vez de mostrar a
+  frase com buracos: "Relatório de  (versão ):".
 
 **O nobreak (UPS), quando a máquina tem um, ganhou ficha própria**
 - Na página do sistema (e no relatório) aparece a seção
