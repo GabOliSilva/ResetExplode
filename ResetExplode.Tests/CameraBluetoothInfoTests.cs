@@ -167,8 +167,11 @@ public sealed class CameraBluetoothInfoTests
     public void DriverVersionText_VersaoRealPassaELixoViraAusencia()
     {
         Assert.Equal("10.0.22621.1", CameraBluetoothInfo.DriverVersionText("10.0.22621.1"));
-        Assert.Equal(new string('1', 40), CameraBluetoothInfo.DriverVersionText(new string('1', 40)));
-        Assert.Null(CameraBluetoothInfo.DriverVersionText(new string('1', 41)));
+        Assert.Equal("1234567890.1234567890.1234567890.1234567",
+            CameraBluetoothInfo.DriverVersionText("1234567890.1234567890.1234567890.1234567"));
+        Assert.Null(CameraBluetoothInfo.DriverVersionText("1234567890.1234567890.1234567890.12345678"));
+        Assert.Null(CameraBluetoothInfo.DriverVersionText("0.0.0.0"));
+        Assert.Null(CameraBluetoothInfo.DriverVersionText("10"));
         Assert.Null(CameraBluetoothInfo.DriverVersionText(null));
         Assert.Null(CameraBluetoothInfo.DriverVersionText("Unknown"));
     }
