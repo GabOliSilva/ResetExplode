@@ -114,8 +114,9 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            // Captura ampla de proposito: este handler e async void e
-            // a montagem (relatorio, episodio, notebook, zip) pode
+            // Captura ampla de proposito: este handler e um
+            // manipulador de evento e a montagem (relatorio,
+            // episodio, notebook, zip) pode
             // falhar fora de IO/memoria; excecao nao tratada aqui
             // encerraria o app ou deixaria o botao preso em
             // "JUNTANDO..." sem veredito. O export principal ja
