@@ -313,6 +313,19 @@ internal static class AppUpdateSwap
         : swapStarted ? HelperFailure.Revert
         : HelperFailure.AbortAndRelaunch;
 
+    /// <summary>O que o ajudante faz ao entrar: elevado recusa sem
+    /// tocar em nada (e sem nem ler o journal); sem journal acionável
+    /// (ausente ou fora da fase "preparado") não há nada a fazer; só
+    /// journal acionável sem elevação segue para a troca. A elevação
+    /// vence mesmo com journal acionável. Puro (C-39 fatia 12).</summary>
+    internal enum HelperEntry { Proceed, RefuseElevated, NothingToDo }
+
+    internal static HelperEntry DecideHelperEntry(
+        bool elevated, bool hasActionableJournal) =>
+        elevated ? HelperEntry.RefuseElevated
+        : !hasActionableJournal ? HelperEntry.NothingToDo
+        : HelperEntry.Proceed;
+
     // ---------- ajudante (cópia do executável anterior) ----------
 
     /// <summary>
@@ -321,17 +334,25 @@ internal static class AppUpdateSwap
     /// </summary>
     internal static int RunHelper()
     {
-        // O ajudante nunca roda elevado: journal mora em pasta gravável
-        // pelo usuário e não pode virar troca/execução como administrador.
-        if (Privilege.IsElevated)
+        bool elevated = Privilege.IsElevated;
+        // Elevado nem lê o journal: ReadJournal descarta journal fora
+        // do formato, e o ajudante elevado não pode tocar em nada.
+        Journal? journal = elevated ? null : ReadJournal();
+        switch (DecideHelperEntry(elevated, HelperActsOn(journal)))
         {
-            AppLog.Warn("atualizacao",
-                "Atualizador recusado em processo elevado; nada foi alterado.", null);
-            return 3;
+            case HelperEntry.RefuseElevated:
+                // O ajudante nunca roda elevado: journal mora em pasta
+                // gravável pelo usuário e não pode virar
+                // troca/execução como administrador.
+                AppLog.Warn("atualizacao",
+                    "Atualizador recusado em processo elevado; nada foi alterado.", null);
+                return 3;
+            case HelperEntry.NothingToDo:
+                return 3;
         }
-        Journal? journal = ReadJournal();
-        if (journal == null || !HelperActsOn(journal))
-            return 3;
+        // Proceed só existe com journal acionável (não nulo); a guarda
+        // explicita isso para o compilador e para quem lê.
+        if (journal == null) return 3;
         bool swapStarted = false;
         bool lockFailed = false;
         try
