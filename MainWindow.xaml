@@ -900,6 +900,16 @@
                                         Padding="20,12" Margin="0,12,0,0" HorizontalAlignment="Left" Click="BtnReportMain_Click"/>
                             </StackPanel>
                         </Border>
+                        <Border Style="{StaticResource GlassCard}" Margin="0,16,0,0" Padding="18">
+                            <StackPanel>
+                                <TextBlock Text="TUDO DE UMA VEZ" Style="{StaticResource Label}"/>
+                                <TextBlock Text="Junta tudo o que já existe em um arquivo só, para mandar sem procurar aba por aba. O que ainda não existe fica de fora e é avisado no fim."
+                                           Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
+                                <Button x:Name="BtnReportBundle" Style="{StaticResource OutlineButton}" Content="EXPORTAR TUDO DE UMA VEZ"
+                                        AutomationProperties.Name="Exportar tudo de uma vez em um arquivo só"
+                                        Padding="20,12" Margin="0,12,0,0" HorizontalAlignment="Left" Click="BtnReportBundle_Click"/>
+                            </StackPanel>
+                        </Border>
                         <TextBlock x:Name="ReportPageStatus" Foreground="{DynamicResource Muted}" FontSize="13"
                                    TextWrapping="Wrap" Margin="0,12,0,0"
                                    AutomationProperties.LiveSetting="Polite"
@@ -917,8 +927,8 @@
                             <Button Style="{StaticResource OutlineButton}" Content="SESSÃO DE JOGO" Tag="PageBottleneck"
                                     AutomationProperties.Name="Abrir a página de gargalo para exportar a sessão de jogo"
                                     Padding="16,8" Margin="0,0,8,8" Click="BtnReportGoto_Click"/>
-                            <Button Style="{StaticResource OutlineButton}" Content="RESUMO DO OVERCLOCK" Tag="PageOc"
-                                    AutomationProperties.Name="Abrir a página de overclock para exportar o resumo"
+                            <Button Style="{StaticResource OutlineButton}" Content="RESUMO DO EPISÓDIO" Tag="PageOc"
+                                    AutomationProperties.Name="Abrir a página de overclock para exportar o resumo do episódio"
                                     Padding="16,8" Margin="0,0,8,8" Click="BtnReportGoto_Click"/>
                             <Button Style="{StaticResource OutlineButton}" Content="PREFERÊNCIAS" Tag="PageHistory"
                                     AutomationProperties.Name="Abrir a página do histórico para exportar as preferências"
