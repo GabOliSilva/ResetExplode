@@ -607,24 +607,24 @@ public sealed class AppUpdateJournalTests
 
     [Theory]
     // Cada conferência sozinha recusa pelo seu motivo.
-    [InlineData(false, false, true, false, false, false, AppUpdateSwap.PreflightRefusal.UnsupportedArchitecture)]
-    [InlineData(true, true, true, false, false, false, AppUpdateSwap.PreflightRefusal.Elevated)]
-    [InlineData(true, false, false, false, false, false, AppUpdateSwap.PreflightRefusal.NoExePath)]
-    [InlineData(true, false, true, true, false, false, AppUpdateSwap.PreflightRefusal.NetworkFolder)]
-    [InlineData(true, false, true, false, true, false, AppUpdateSwap.PreflightRefusal.FolderIsLink)]
-    [InlineData(true, false, true, false, false, true, AppUpdateSwap.PreflightRefusal.PendingJournal)]
+    [InlineData(false, false, true, false, false, false, "UnsupportedArchitecture")]
+    [InlineData(true, true, true, false, false, false, "Elevated")]
+    [InlineData(true, false, false, false, false, false, "NoExePath")]
+    [InlineData(true, false, true, true, false, false, "NetworkFolder")]
+    [InlineData(true, false, true, false, true, false, "FolderIsLink")]
+    [InlineData(true, false, true, false, false, true, "PendingJournal")]
     // Com duas falhas ao mesmo tempo, a primeira da ordem vence.
-    [InlineData(false, true, false, true, true, true, AppUpdateSwap.PreflightRefusal.UnsupportedArchitecture)]
-    [InlineData(true, true, false, true, true, true, AppUpdateSwap.PreflightRefusal.Elevated)]
-    [InlineData(true, false, false, true, true, true, AppUpdateSwap.PreflightRefusal.NoExePath)]
-    [InlineData(true, false, true, true, true, true, AppUpdateSwap.PreflightRefusal.NetworkFolder)]
-    [InlineData(true, false, true, false, true, true, AppUpdateSwap.PreflightRefusal.FolderIsLink)]
+    [InlineData(false, true, false, true, true, true, "UnsupportedArchitecture")]
+    [InlineData(true, true, false, true, true, true, "Elevated")]
+    [InlineData(true, false, false, true, true, true, "NoExePath")]
+    [InlineData(true, false, true, true, true, true, "NetworkFolder")]
+    [InlineData(true, false, true, false, true, true, "FolderIsLink")]
     public void Preflight_PrimeiraRecusaDaOrdemVence(
         bool arquitetura, bool elevado, bool temExe, bool rede,
-        bool link, bool pendente, AppUpdateSwap.PreflightRefusal esperado)
+        bool link, bool pendente, string esperado)
     {
         Assert.Equal(esperado, AppUpdateSwap.DecidePreflightRefusal(
-            arquitetura, elevado, temExe, rede, link, pendente));
+            arquitetura, elevado, temExe, rede, link, pendente).ToString());
     }
 
     [Fact]
