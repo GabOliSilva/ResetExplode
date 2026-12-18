@@ -170,6 +170,7 @@
                              ItemContainerStyle="{StaticResource SearchItem}"
                              AutomationProperties.Name="Resultados da busca de páginas"
                              MouseLeftButtonUp="PageSearchResults_MouseLeftButtonUp"
+                             LostKeyboardFocus="PageSearchResults_LostKeyboardFocus"
                              KeyDown="PageSearchResults_KeyDown">
                         <ListBox.ItemTemplate>
                             <DataTemplate>
