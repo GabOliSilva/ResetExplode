@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text;
 using Xunit;
 
@@ -225,5 +225,33 @@ public sealed class GpuInfoCollectorTests
     [InlineData(null, "—")]
     public void RevisionText_HexComRotuloTecnico(string? rev, string expected) =>
         Assert.Equal(expected, GpuInfoCollector.RevisionText(rev));
-}
 
+    [Fact]
+    public void PickDxgiAdapter_UnicoCasaDuplicadoAmbiguidadeHonesta()
+    {
+        var a1 = new Dxgi.Adapter("GPU A", 0x10DE, 0x2786, 8UL << 30, 0, 0, "12_0");
+        var a2 = new Dxgi.Adapter("GPU B", 0x10DE, 0x2786, 12UL << 30, 0, 0, "12_0");
+        var amd = new Dxgi.Adapter("GPU C", 0x1002, 0x73FF, 16UL << 30, 0, 0, "12_0");
+        Assert.Same(a1, GpuInfoCollector.PickDxgiAdapter(new() { a1, amd }, "10DE", "2786"));
+        // Duas GPUs iguais: nunca as duas fichas com a VRAM da primeira.
+        Assert.Null(GpuInfoCollector.PickDxgiAdapter(new() { a1, a2 }, "10DE", "2786"));
+        Assert.Null(GpuInfoCollector.PickDxgiAdapter(new() { amd }, "10DE", "2786"));
+        Assert.Null(GpuInfoCollector.PickDxgiAdapter(new(), "10DE", "2786"));
+        Assert.Null(GpuInfoCollector.PickDxgiAdapter(new() { a1 }, null, null));
+    }
+
+    [Fact]
+    public void PickNvmlHandle_UnicoCasaDuplicadoAmbiguidadeHonesta()
+    {
+        var d1 = ((IntPtr)111, new Nvml.PciInfo { PciDeviceId = 0x278610DE });
+        var d2 = ((IntPtr)222, new Nvml.PciInfo { PciDeviceId = 0x278610DE });
+        var other = ((IntPtr)333, new Nvml.PciInfo { PciDeviceId = 0x220410DE });
+        var list = new List<(IntPtr, Nvml.PciInfo)> { d1, other };
+        Assert.Equal((IntPtr)111, GpuInfoCollector.PickNvmlHandle(list, 0x278610DE));
+        Assert.Equal(IntPtr.Zero, GpuInfoCollector.PickNvmlHandle(
+            new List<(IntPtr, Nvml.PciInfo)> { d1, d2 }, 0x278610DE));
+        Assert.Equal(IntPtr.Zero, GpuInfoCollector.PickNvmlHandle(list, 0x999910DE));
+        Assert.Equal(IntPtr.Zero, GpuInfoCollector.PickNvmlHandle(new(), 0x278610DE));
+    }
+
+}
