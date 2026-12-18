@@ -1,7 +1,22 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.122** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.123** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**O programa agora mostra as placas de rede do seu computador**
+- Na página do sistema (e no relatório) apareceu a seção
+  "Rede": ela mostra cada placa de rede de verdade da máquina
+  — por exemplo, a placa do cabo e a do Wi-Fi, as duas ao
+  mesmo tempo quando as duas existem — com o fabricante, o
+  tipo (cabo ou Wi-Fi), a velocidade da conexão, se está
+  conectada e a versão do driver.
+- Adaptador virtual (de VPN ou de máquina virtual) não entra
+  na lista: ele não é a conexão da pessoa e só confundia.
+- O endereço que identifica a placa na rede (endereço MAC)
+  não é mostrado nem vai para o relatório, como manda a
+  regra de privacidade do programa.
+- Se o Windows não conseguir informar a rede, a seção mostra
+  "Não identificado", sem inventar modelo.
 
 **O programa agora mostra o som do seu computador**
 - Na página do sistema (e no relatório) apareceu a seção
@@ -1110,6 +1125,7 @@
 - O overlay agora fica por cima de jogos em janela sem borda que também se marcam como "sempre no topo"
   (ex.: GTA V e Cyberpunk 2077), inclusive depois de Alt+Tab.
 - Aparece no monitor onde o jogo está, não só no monitor principal.
+
 
 
 
