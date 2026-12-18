@@ -1,7 +1,14 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.130** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.131** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Histórico vazio agora explica como criar o primeiro resultado**
+- Nas páginas de teste (processador, placa de vídeo, ray
+  tracing, simulação de jogo, memória e disco), quando
+  ainda não há nenhum resultado, o histórico não mostra
+  mais só "Nenhum resultado ainda.": ele diz qual teste
+  falta rodar e que é só apertar INICIAR na própria página.
 
 **Comparar com relatório de outro PC ficou honesto quando falta dado**
 - Se o arquivo do relatório não traz a data ou a versão do
