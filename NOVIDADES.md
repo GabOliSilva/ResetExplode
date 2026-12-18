@@ -1,7 +1,25 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.123** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.124** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**O programa agora mostra a segurança da plataforma da máquina**
+- Na página do sistema (e no relatório) apareceu a seção
+  "Segurança da plataforma": ela mostra se a máquina tem TPM
+  (o chip de segurança) e qual a versão dele (2.0 ou 1.2), se
+  ele está habilitado e ativado, se o Secure Boot (a proteção
+  da inicialização) está ligado ou desligado e se o computador
+  usa o modo novo de inicialização (UEFI) ou o antigo
+  (BIOS Legacy/CSM).
+- É a resposta direta para a pergunta "por que este computador
+  não instala o Windows 11?": a seção mostra os fatos um por
+  um, sem prometer nada — ter TPM, por exemplo, não garante
+  sozinho que o Windows 11 seja aceito, porque o processador
+  também precisa estar na lista oficial da Microsoft, e isso
+  a seção não julga.
+- Se o Windows não enxergar um TPM, a seção diz isso com
+  todas as letras, em vez de esconder a linha; e Secure Boot
+  desligado aparece como fato, não como defeito.
 
 **O programa agora mostra as placas de rede do seu computador**
 - Na página do sistema (e no relatório) apareceu a seção
