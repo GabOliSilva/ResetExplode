@@ -1,7 +1,20 @@
-## Novidades da v0.17
+﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.105** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.106** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Recomendação que não some mais, limitadores em português e restauração honesta**
+- Se o aviso mais recente era da mesma área de um erro
+  recente, a recomendação de aviso sumia inteira — mesmo
+  havendo outro aviso, de outra área, para revisar. Agora
+  o aviso de outra área aparece normalmente.
+- Os limitadores de desempenho da placa de vídeo que
+  apareciam em inglês (nos detalhes da GPU, no overlay e
+  no painel) agora estão em português.
+- O botão "Restaurar originais" da otimização anunciava
+  todos os ajustes como restaurados, até os que nunca
+  foram alterados. Agora só conta o que foi de fato
+  alterado e restaurado.
 
 **Números impossíveis não aparecem mais, e proteções novas nos bastidores**
 - Tamanho negativo de arquivo não aparece mais como
