@@ -71,6 +71,16 @@ public sealed class AppLogTests
     }
 
     [Fact]
+    public void RedactSensitive_MacCiscoERotuloComEspaco()
+    {
+        string mac = AppLog.FormatLine(When, "WARN", "rede", "placa aabb.ccdd.eeff caiu", null);
+        Assert.DoesNotContain("aabb.ccdd.eeff", mac);
+        string serial = AppLog.FormatLine(When, "WARN", "disco", "serial ABC123XYZ ilegível", null);
+        Assert.DoesNotContain("ABC123XYZ", serial);
+        Assert.Contains("[omitido]", serial);
+    }
+
+    [Fact]
     public void FormatLine_CarimboGregorianoEmQualquerCultura()
     {
         var previous = System.Globalization.CultureInfo.CurrentCulture;
@@ -169,3 +179,4 @@ public sealed class AppLogTests
         Assert.Contains("8.8.8.8", line);
     }
 }
+
