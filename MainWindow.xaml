@@ -679,7 +679,7 @@
                             <!-- Eventos recentes (como "Transactions") -->
                             <Border Grid.Column="2" Style="{StaticResource GlassCard}" Padding="22,20">
                                 <StackPanel>
-                                    <TextBlock Text="Eventos recentes" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                                    <TextBlock Text="Eventos recentes" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,10" AutomationProperties.HeadingLevel="Level2"/>
                                     <TextBlock x:Name="DashEventsEmpty" Text="Nada ainda. Benchmarks, testes e dispositivos conectados aparecem aqui."
                                                Foreground="{DynamicResource Faint}" TextWrapping="Wrap" FontSize="12"/>
                                     <ItemsControl x:Name="DashEvents" AutomationProperties.Name="Eventos recentes do painel">

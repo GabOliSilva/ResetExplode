@@ -60,6 +60,9 @@
         <Setter Property="Margin" Value="0,0,0,8"/>
     </Style>
     <Style x:Key="H2" TargetType="TextBlock">
+        <!-- Título de seção também para o leitor de tela: nasce em
+             nível 2, como os títulos de seção do painel. -->
+        <Setter Property="AutomationProperties.HeadingLevel" Value="Level2"/>
         <Setter Property="FontSize" Value="18"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
