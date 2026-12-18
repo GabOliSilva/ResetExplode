@@ -1613,6 +1613,25 @@ public sealed class QualityGuardTests
         Assert.Contains("UpdateSessionButtons();", hist);
         Assert.Contains("Sessão parada:", hist);
     }
+
+    [Fact]
+    public void Otimiza_ReleAjustesACadaAbertura()
+    {
+        // C-16: a leitura dos ajustes morava dentro de if (!_optInit)
+        // em InitOptimizeAsync — mudança externa com o programa
+        // aberto deixava o interruptor mentindo e um clique podia
+        // gravar backup do valor errado. A leitura mora em
+        // RefreshTweakStatesAsync, chamada a cada abertura.
+        string janela = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.xaml.cs"));
+        int inicio = janela.IndexOf("private async Task InitOptimizeAsync()", StringComparison.Ordinal);
+        int fim = janela.IndexOf("private void UpdateRamStatus()", StringComparison.Ordinal);
+        Assert.True(inicio >= 0 && fim > inicio);
+        string init = janela[inicio..fim];
+        Assert.Contains("await RefreshTweakStatesAsync();", init);
+        Assert.DoesNotContain("ReadState()", init);
+        Assert.Contains("private async Task RefreshTweakStatesAsync()", janela);
+    }
 }
 
 
