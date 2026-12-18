@@ -76,6 +76,9 @@ public static class MonitorDetail
     /// conexão não é afirmada sem prova.</summary>
     internal static string? ConnectionText(object? technology)
     {
+        // Ausência de leitura não é o valor 0: 0 é VGA documentado,
+        // então null precisa sair antes da conversão numérica.
+        if (technology is null) return null;
         long raw = SystemInfoCollector.SafeInt(technology);
         uint bits = unchecked((uint)raw);
         uint subtype = bits & 0x7FFF_FFFFu;
