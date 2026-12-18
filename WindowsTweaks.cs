@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Globalization;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
@@ -181,6 +181,12 @@ public static class WindowsTweaks
         var failed = new List<string>();
         foreach (Tweak tweak in tweaks)
         {
+            // Sem backup, o ajuste nunca foi alterado pelo app: nada foi
+            // restaurado e ele não entra na contagem anunciada (antes todos
+            // os ajustes do catálogo eram anunciados como restaurados,
+            // mesmo os nunca tocados). As chaves de backup de um ajuste
+            // podem ser o próprio Id ou Id + sufixo (gamedvr.a, mouse.*).
+            if (!s.HasAnyTweakBackupFor(tweak.Id)) continue;
             try
             {
                 tweak.Restore(s);
