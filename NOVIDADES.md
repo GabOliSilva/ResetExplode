@@ -1,7 +1,20 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.121** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.122** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**O programa agora mostra o som do seu computador**
+- Na página do sistema (e no relatório) apareceu a seção
+  "Áudio": ela mostra cada dispositivo de som que o Windows
+  enxerga — por exemplo, o chip de som da placa (Realtek) e a
+  saída de som do cabo HDMI da placa de vídeo, os dois ao mesmo
+  tempo — com o fabricante e o estado de cada um.
+- Se um dispositivo estiver com problema, a seção diz isso com
+  todas as letras ("Com problema (o Windows relatou erro)"),
+  em vez de esconder o dispositivo: é justamente essa a pista
+  de quando o computador fica sem som.
+- Se o Windows não conseguir informar o som, a seção mostra
+  "Não identificado", sem inventar modelo.
 
 **Nomes, créditos e avisos mais claros**
 - Na tela de sensores, os nomes que ainda apareciam em inglês
@@ -1097,6 +1110,7 @@
 - O overlay agora fica por cima de jogos em janela sem borda que também se marcam como "sempre no topo"
   (ex.: GTA V e Cyberpunk 2077), inclusive depois de Alt+Tab.
 - Aparece no monitor onde o jogo está, não só no monitor principal.
+
 
 
 
