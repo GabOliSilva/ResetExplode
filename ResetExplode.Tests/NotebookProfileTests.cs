@@ -25,6 +25,9 @@ public sealed class NotebookProfileTests
     [InlineData("")]
     [InlineData("  ")]
     [InlineData(null)]
+    public void Clean_PlaceholderDeOemViraAusencia(string? value) =>
+        Assert.Null(NotebookProfile.Clean(value));
+
     [Theory]
     [InlineData("INTEL", "Intel")]
     [InlineData("intel", "Intel")]
@@ -35,9 +38,6 @@ public sealed class NotebookProfileTests
     public void DisplayMaker_CaixaCanonicaDeFabricanteConhecido(
         string maker, string expected) =>
         Assert.Equal(expected, NotebookProfile.DisplayMaker(maker));
-
-    public void Clean_PlaceholderDeOemViraAusencia(string? value) =>
-        Assert.Null(NotebookProfile.Clean(value));
 
     [Fact]
     public void Clean_ModeloRealAparadoEEspacosColapsados() =>
