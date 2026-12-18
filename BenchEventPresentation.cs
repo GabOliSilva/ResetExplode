@@ -47,7 +47,7 @@ internal static class BenchEventPresentation
     }
 
     /// <summary>
-    /// Eventos de sessões anteriores: render multi-core vence o single-core
+    /// Eventos de sessões anteriores: render com vários núcleos vence o de um núcleo só
     /// do mesmo registro; registro sem nota não vira evento.
     /// </summary>
     internal static List<DashEvent> Saved(
@@ -57,10 +57,10 @@ internal static class BenchEventPresentation
         foreach (var r in runs)
         {
             if (FiniteText.IsScore(r.Multi))
-                events.Add(new DashEvent("\ue8b9", "RESET BENCH", "Render · multi-core",
+                events.Add(new DashEvent("\ue8b9", "RESET BENCH", "Render · vários núcleos",
                                          $"{FiniteText.Score(r.Multi, "N0", culture)} pts", r.Date));
             else if (FiniteText.IsScore(r.Single))
-                events.Add(new DashEvent("\ue8b9", "RESET BENCH", "Render · single-core",
+                events.Add(new DashEvent("\ue8b9", "RESET BENCH", "Render · um núcleo só",
                                          $"{FiniteText.Score(r.Single, "N0", culture)} pts", r.Date));
         }
         foreach (var r in records)

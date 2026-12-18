@@ -20,10 +20,10 @@ public sealed class ReportBenchPresentationTests
     [Fact]
     public void RunSummary_Partes()
     {
-        Assert.Equal("multi-core 20,000 pts · single-core 2,000 pts · sustentado · Ryzen 7",
+        Assert.Equal("vários núcleos 20,000 pts · um núcleo só 2,000 pts · sustentado · Ryzen 7",
                      ReportBenchPresentation.RunSummary(
                          new BenchRun(Day, 20000, 2000, true, "Ryzen 7"), Inv));
-        Assert.Equal("single-core 2,000 pts",
+        Assert.Equal("um núcleo só 2,000 pts",
                      ReportBenchPresentation.RunSummary(
                          new BenchRun(Day, null, 2000, false, ""), Inv));
         // Sem nota, só a CPU: sem separador sobrando no início.

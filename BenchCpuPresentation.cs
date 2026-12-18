@@ -57,7 +57,7 @@ internal static class BenchCpuPresentation
         double? multi, double? single, int threads, int processorCount, CultureInfo culture) =>
         IsScore(multi) && IsScore(single) && single is double s && s > 0 &&
         multi is double m && double.IsFinite(m / s)
-            ? $"Multi ÷ single: {(m / s).ToString("0.0", culture)}x com {threads} threads" +
+            ? $"Vários núcleos ÷ um núcleo só: {(m / s).ToString("0.0", culture)}x com {threads} threads" +
               // Sem saber os núcleos físicos, não inventar SMT: CPU
               // 8c/8t lia "4 núcleos com SMT rendem 8–12x".
               (processorCount > 0

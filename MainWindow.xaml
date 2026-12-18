@@ -484,7 +484,7 @@
                                             <TextBlock x:Name="DashScoreDelta" Foreground="{DynamicResource Muted}" FontSize="12"
                                                        HorizontalAlignment="Right" VerticalAlignment="Center"/>
                                         </Grid>
-                                        <TextBlock x:Name="DashScoreSub" Text="multi-core · nenhum teste ainda" Foreground="{DynamicResource Faint}" FontSize="11" Margin="0,2,0,0"/>
+                                        <TextBlock x:Name="DashScoreSub" Text="vários núcleos · nenhum teste ainda" Foreground="{DynamicResource Faint}" FontSize="11" Margin="0,2,0,0"/>
                                         <Border Height="1" Background="{DynamicResource Line}" Margin="0,16"/>
                                         <ItemsControl x:Name="DashScores" AutomationProperties.Name="Notas do painel" ItemTemplate="{StaticResource KeyValueRow}"/>
                                         <!-- Caixa interna, como o widget de troca da referência -->
@@ -2262,8 +2262,8 @@
                                     <StackPanel>
                                         <TextBlock Text="TESTE" Style="{StaticResource Label}"/>
                                         <WrapPanel x:Name="BenchModePanel">
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="BenchMode" Content="Multi-core" AutomationProperties.Name="Multi-core (modo do benchmark de CPU)" Tag="mt"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="BenchMode" Content="Single-core" AutomationProperties.Name="Single-core (modo do benchmark de CPU)" Tag="st"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="BenchMode" Content="Vários núcleos" AutomationProperties.Name="Vários núcleos (modo do benchmark de CPU)" Tag="mt"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="BenchMode" Content="Um núcleo só" AutomationProperties.Name="Um núcleo só (modo do benchmark de CPU)" Tag="st"/>
                                             <RadioButton Style="{StaticResource Chip}" GroupName="BenchMode" Content="Ambos" AutomationProperties.Name="Ambos (modo do benchmark de CPU)" Tag="both" IsChecked="True"/>
                                         </WrapPanel>
                                         <TextBlock Text="DURAÇÃO" Style="{StaticResource Label}" Margin="0,10,0,8"/>
@@ -2280,14 +2280,14 @@
                                     <StackPanel>
                                         <TextBlock Text="RESULTADO" Style="{StaticResource Label}"/>
                                         <Grid>
-                                            <TextBlock Text="Multi-core" Foreground="{DynamicResource Muted}" VerticalAlignment="Bottom" Margin="0,0,0,5"/>
+                                            <TextBlock Text="Vários núcleos" Foreground="{DynamicResource Muted}" VerticalAlignment="Bottom" Margin="0,0,0,5"/>
                                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                                                 <TextBlock x:Name="BenchMt" Text="—" FontFamily="{StaticResource Mono}" FontSize="30"/>
                                                 <TextBlock Text=" pts" Foreground="{DynamicResource Muted}" VerticalAlignment="Bottom" Margin="0,0,0,6"/>
                                             </StackPanel>
                                         </Grid>
                                         <Grid Margin="0,6,0,0">
-                                            <TextBlock Text="Single-core" Foreground="{DynamicResource Muted}" VerticalAlignment="Bottom" Margin="0,0,0,5"/>
+                                            <TextBlock Text="Um núcleo só" Foreground="{DynamicResource Muted}" VerticalAlignment="Bottom" Margin="0,0,0,5"/>
                                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                                                 <TextBlock x:Name="BenchSt" Text="—" FontFamily="{StaticResource Mono}" FontSize="30"/>
                                                 <TextBlock Text=" pts" Foreground="{DynamicResource Muted}" VerticalAlignment="Bottom" Margin="0,0,0,6"/>

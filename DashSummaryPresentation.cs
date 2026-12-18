@@ -21,8 +21,8 @@ internal static class DashSummaryPresentation
         IReadOnlyList<KeyValuePair<string, string>> Rows);
 
     /// <summary>
-    /// Nota principal = render multi-core mais recente, com variação para o
-    /// anterior; linhas com single-core e últimos resultados de GPU/simulação.
+    /// Nota principal = render com vários núcleos mais recente, com variação para o
+    /// anterior; linhas com um núcleo só e últimos resultados de GPU/simulação.
     /// </summary>
     internal static Scores BuildScores(
         IReadOnlyList<BenchRun> runs, IReadOnlyList<BenchRecord> records, CultureInfo culture)
@@ -32,7 +32,7 @@ internal static class DashSummaryPresentation
         if (multi.Count > 0)
         {
             score = multi[0].Multi!.Value.ToString("N0", culture);
-            subtitle = $"pts · render multi-core · {multi[0].Date.ToString("dd/MM HH:mm", culture)}";
+            subtitle = $"pts · render com vários núcleos · {multi[0].Date.ToString("dd/MM HH:mm", culture)}";
             if (multi.Count > 1)
             {
                 double d = multi[0].Multi!.Value - multi[1].Multi!.Value;
@@ -61,7 +61,7 @@ internal static class DashSummaryPresentation
         var rows = new[]
         {
             new KeyValuePair<string, string>(
-                "Render single-core",
+                "Render com um núcleo só",
                 FiniteText.IsScore(single) ? $"{FiniteText.Score(single, "N0", culture)} pts" : "—"),
             new KeyValuePair<string, string>("Cena de jogo (GPU)", Last("gpu")),
             new KeyValuePair<string, string>("Simulação de jogo", Last("sim")),
