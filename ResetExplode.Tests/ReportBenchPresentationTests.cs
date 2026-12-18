@@ -115,4 +115,42 @@ public sealed class ReportBenchPresentationTests
             StartupPresentation.EntryKey("App", "Registro", "a.exe"),
             StartupPresentation.EntryKey("App", "Pasta", "a.exe"));
     }
+
+    [Fact]
+    public void Startup_HistoricoResumosSemComando()
+    {
+        Assert.Equal("App foi ativado na inicialização do Windows.",
+            StartupPresentation.HistoryToggle("App", true));
+        Assert.Equal("App foi desativado na inicialização do Windows.",
+            StartupPresentation.HistoryToggle("App", false));
+        Assert.Equal("App foi removido da inicialização do Windows.",
+            StartupPresentation.HistoryRemove("App"));
+        Assert.Equal("1 programa restaurado na inicialização do Windows.",
+            StartupPresentation.HistoryRestore(1, 0));
+        Assert.Equal("3 programas restaurados na inicialização do Windows.",
+            StartupPresentation.HistoryRestore(3, 0));
+        Assert.Equal("2 programas restaurados na inicialização do Windows; " +
+                     "1 não pôde ser restaurado.",
+            StartupPresentation.HistoryRestore(2, 1));
+        Assert.Equal("0 programas restaurados na inicialização do Windows; " +
+                     "2 não puderam ser restaurados.",
+            StartupPresentation.HistoryRestore(0, 2));
+    }
+
+    [Fact]
+    public void Startup_HistoricoRegistradoNosTresHandlers()
+    {
+        string ui = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.Startup.cs"));
+        int registros = ui.Split(
+            "History.RecordSafe(\"sistema\", \"Inicialização\"").Length - 1;
+        Assert.Equal(3, registros);
+        // Nenhum registro da aba carrega o comando do programa.
+        foreach (string linha in ui.Split('\n'))
+            if (linha.Contains("RecordSafe", StringComparison.Ordinal))
+                Assert.DoesNotContain("Command", linha);
+        Assert.Contains("StartupPresentation.HistoryToggle(item.Name, turnOn)", ui);
+        Assert.Contains("StartupPresentation.HistoryRemove(item.Name)", ui);
+        Assert.Contains("StartupPresentation.HistoryRestore(restoredCount, failed.Count)", ui);
+    }
 }
