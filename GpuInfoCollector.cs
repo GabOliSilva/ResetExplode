@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Globalization;
 using System.Management;
 using System.Text.RegularExpressions;
@@ -71,10 +71,10 @@ public sealed class GpuInfo
         var parts = new List<string>();
         if ((r & 0x4) != 0) parts.Add("Energia");
         if ((r & 0x60) != 0) parts.Add("Térmico");
-        if ((r & 0x8) != 0) parts.Add("HW slowdown");
-        if ((r & 0x80) != 0) parts.Add("Power brake");
+        if ((r & 0x8) != 0) parts.Add("Redução de velocidade por hardware");
+        if ((r & 0x80) != 0) parts.Add("Freio de energia");
         if ((r & 0x2) != 0) parts.Add("Ajuste de clock do aplicativo");
-        if ((r & 0x10) != 0) parts.Add("Sync Boost");
+        if ((r & 0x10) != 0) parts.Add("Boost sincronizado");
         if ((r & 0x100) != 0) parts.Add("Ajuste de clock de display");
         ulong unknown = r & ~0x1FFUL;
         // Bit fora da tabela (driver futuro): a tela diz so "outro
