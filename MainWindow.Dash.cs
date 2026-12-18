@@ -146,6 +146,7 @@ public partial class MainWindow
             _dashComponents.Clear();
             foreach (DashComponent row in rows) _dashComponents.Add(row);
         }
+        UpdateMyHome();
     }
 
     private void UpdateDashScores()
@@ -319,6 +320,111 @@ public partial class MainWindow
         var g = new PathGeometry(new[] { fig });
         g.Freeze();
         return g;
+    }
+
+    // ---------------- My home (passo 2: fiação visual) ----------------
+
+    private NotebookKind? _myHomeKind;
+    private DateTimeOffset? _myHomeKindAt;
+    private DateTimeOffset? _myHomeKindFailedAt;
+    private bool _myHomeKindBusy;
+    private readonly string[] _myHomeValues = { "", "", "", "" };
+
+    /// <summary>
+    /// Cartão My home: peças com os mesmos valores da tabela de
+    /// componentes (montados pelo núcleo puro, com ausência dita em
+    /// vez de peça que some) e silhueta pelo tipo detectado. Os
+    /// botões são fixos do XAML e só o texto muda quando o valor
+    /// muda — nada é reconstruído a cada segundo, para não roubar
+    /// o foco de quem está com o teclado em uma peça.
+    /// </summary>
+    private void UpdateMyHome()
+    {
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+        var (total, _) = Optimizer.MemoryStatus();
+        var c0 = _drives.FirstOrDefault(
+            d => d.Letter.StartsWith('C') || d.Letter.StartsWith('c'));
+        var parts = MyHomePresentation.BuildParts(
+            GameCatalog.ShortCpuName(_cpuName),
+            _gpus.Count > 0 ? GameCatalog.ShortGpuName(_gpus[0].Name) : null,
+            total > 0 ? DashOverlayRules.RamModel(total, culture) : null,
+            c0 != null ? DashOverlayRules.DiskModel(c0.Disk, c0.Kind) : null);
+        var values = new[]
+        {
+            MyHomeCpuValue, MyHomeGpuValue, MyHomeRamValue, MyHomeDiskValue,
+        };
+        var buttons = new[]
+        {
+            BtnMyHomeCpu, BtnMyHomeGpu, BtnMyHomeRam, BtnMyHomeDisk,
+        };
+        for (int i = 0; i < parts.Count; i++)
+        {
+            if (_myHomeValues[i] == parts[i].Value) continue;
+            _myHomeValues[i] = parts[i].Value;
+            values[i].Text = parts[i].Value;
+            System.Windows.Automation.AutomationProperties.SetName(
+                buttons[i], $"{parts[i].Title}: {parts[i].Value}. Abrir detalhes.");
+        }
+
+        // Tipo da máquina: coleta leve fora da UI, uma vez, com o
+        // cache de 5 min das páginas quase estáticas; falha espera
+        // a mesma validade para tentar de novo, sem martelar o WMI
+        // a cada segundo, e a silhueta fica genérica (sem chute).
+        bool kindDue = _myHomeKind == null ||
+            !StaticPageCache.IsFresh(_myHomeKindAt, false, DateTimeOffset.Now);
+        bool retryDue = _myHomeKindFailedAt == null ||
+            DateTimeOffset.Now - _myHomeKindFailedAt.Value >= StaticPageCache.MaxAge;
+        if (kindDue && retryDue)
+            _ = LoadMyHomeKindContidoAsync();
+    }
+
+    private async Task LoadMyHomeKindContidoAsync()
+    {
+        if (_myHomeKindBusy) return;
+        _myHomeKindBusy = true;
+        try
+        {
+            NotebookKind kind = await Task.Run(NotebookCollector.CollectKind);
+            if (_closed) return;
+            _myHomeKind = kind;
+            _myHomeKindAt = DateTimeOffset.Now;
+            _myHomeKindFailedAt = null;
+            ApplyMyHomeShape();
+        }
+        catch (Exception ex)
+        {
+            AppLog.WarnOnce("interface",
+                "Falha ao detectar o tipo do computador para o My home.", ex);
+            if (_closed) return;
+            _myHomeKindFailedAt = DateTimeOffset.Now;
+            MyHomeStatus.Text =
+                "Não deu para confirmar o tipo do computador; a figura é genérica.";
+        }
+        finally
+        {
+            _myHomeKindBusy = false;
+        }
+    }
+
+    private void ApplyMyHomeShape()
+    {
+        MyHomeShape shape = MyHomePresentation.ShapeFor(
+            _myHomeKind ?? NotebookKind.Unknown);
+        MyHomeTitle.Text = MyHomePresentation.TitleFor(shape);
+        MyHomeArtNotebook.Visibility =
+            shape == MyHomeShape.Notebook ? Visibility.Visible : Visibility.Collapsed;
+        MyHomeArtGabinete.Visibility =
+            shape == MyHomeShape.Gabinete ? Visibility.Visible : Visibility.Collapsed;
+        MyHomeArtGenerico.Visibility =
+            shape == MyHomeShape.Generico ? Visibility.Visible : Visibility.Collapsed;
+        System.Windows.Automation.AutomationProperties.SetName(
+            MyHomeCard, $"My home: {MyHomeTitle.Text}");
+        MyHomeStatus.Text = _myHomeKind switch
+        {
+            NotebookKind.Notebook => "Notebook detectado neste computador.",
+            NotebookKind.Desktop => "Computador de mesa (gabinete) detectado.",
+            _ => "Não deu para confirmar o tipo do computador; a figura é genérica.",
+        };
     }
 
     // ---------------- saúde do PC ----------------
