@@ -6,14 +6,16 @@ namespace ResetExplode.Tests;
 public sealed class MyHomePresentationTests
 {
     [Theory]
-    [InlineData(NotebookKind.Notebook, MyHomeShape.Notebook, "Meu notebook")]
-    [InlineData(NotebookKind.Desktop, MyHomeShape.Gabinete, "Meu gabinete")]
-    [InlineData(NotebookKind.Unknown, MyHomeShape.Generico, "Meu computador")]
+    [InlineData(NotebookKind.Notebook, "Notebook", "Meu notebook")]
+    [InlineData(NotebookKind.Desktop, "Gabinete", "Meu gabinete")]
+    [InlineData(NotebookKind.Unknown, "Generico", "Meu computador")]
     public void ShapeFor_CadaTipoTemSuaSilhuetaSemChute(
-        NotebookKind kind, MyHomeShape expected, string title)
+        NotebookKind kind, string expected, string title)
     {
+        // Nome como texto: o enum é interno do núcleo e o método de
+        // teste público não pode expô-lo na assinatura (CS0051).
         MyHomeShape shape = MyHomePresentation.ShapeFor(kind);
-        Assert.Equal(expected, shape);
+        Assert.Equal(expected, shape.ToString());
         Assert.Equal(title, MyHomePresentation.TitleFor(shape));
     }
 
