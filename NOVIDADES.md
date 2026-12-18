@@ -1,7 +1,19 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.152** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.153** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Conferência de espaço da atualização automática à prova de estouro**
+- Por dentro, antes de baixar uma atualização, o programa confere se
+  há espaço livre para guardar três cópias do executável (a nova, a
+  cópia de trabalho e o backup da atual) mais uma margem de segurança.
+  Esse cálculo agora é uma regra com testes automáticos próprios —
+  incluindo os casos extremos: tamanho zero ou inválido conta só a
+  margem, e um tamanho gigante não estoura mais a conta por dentro
+  (antes, um número grande demais podia virar negativo e a
+  conferência liberar a atualização sem espaço de verdade). Nada
+  muda no que você vê: é o tipo de defeito silencioso que agora não
+  volta sem o teste apitar.
 
 **Atualização automática com decisões provadas por teste**
 - Por dentro, a atualização automática (que troca o programa por uma
