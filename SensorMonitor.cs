@@ -129,7 +129,7 @@ public sealed class SensorMonitor : IDisposable
         return new SensorBatch(sequence, Stopwatch.GetTimestamp(), readings, groups);
     }
 
-    private void CollectWalk(IHardware hw, List<SensorReading> readings,
+    private static void CollectWalk(IHardware hw, List<SensorReading> readings,
                              List<SensorGroupReading> groups)
     {
         hw.Update();
