@@ -676,6 +676,38 @@ public sealed class AppUpdateJournalTests
     }
 
     [Fact]
+    public void PastaDeBackupDeDados_NomeExatoDaVersao()
+    {
+        Assert.Equal("dados-0.17.5",
+            AppUpdateSwap.DataBackupFolderName("0.17.5"));
+        Assert.Equal("dados-",
+            AppUpdateSwap.DataBackupFolderName(""));
+    }
+
+    [Fact]
+    public void JournalPreparado_MontagemExataEValida()
+    {
+        var esperado = Valid();
+        var journal = AppUpdateSwap.CreatePreparedJournal(
+            esperado.TargetExe, esperado.NewExeTemp, esperado.BackupExe,
+            esperado.FromVersion, esperado.ToVersion, esperado.Sha256,
+            esperado.Nonce, esperado.MainPid, esperado.CreatedUtc);
+        Assert.Equal("preparado", journal.Phase);
+        Assert.Equal(esperado.TargetExe, journal.TargetExe);
+        Assert.Equal(esperado.NewExeTemp, journal.NewExeTemp);
+        Assert.Equal(esperado.BackupExe, journal.BackupExe);
+        Assert.Equal(esperado.FromVersion, journal.FromVersion);
+        Assert.Equal(esperado.ToVersion, journal.ToVersion);
+        Assert.Equal(esperado.Sha256, journal.Sha256);
+        Assert.Equal(esperado.Nonce, journal.Nonce);
+        Assert.Equal(esperado.MainPid, journal.MainPid);
+        Assert.Equal(esperado.CreatedUtc, journal.CreatedUtc);
+        // A montagem da preparação passa na conferência fechada que
+        // a abertura faz do outro lado.
+        Assert.True(AppUpdateSwap.IsValidJournal(journal));
+    }
+
+    [Fact]
     public void NomeDoTemporario_ConfereComOQueOJournalExige()
     {
         // Ida e volta: o nome que a preparação monta tem de passar na
