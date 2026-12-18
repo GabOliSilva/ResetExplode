@@ -1,7 +1,19 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.102** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.103** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Visão geral e Sistema sem silêncio, e menos trabalho à toa**
+- Quando a placa de vídeo ou a unidade C: não são
+  encontradas, a tela inicial diz isso na linha do
+  componente, em vez de a linha simplesmente sumir.
+- Na página Sistema, seção que o Windows não conseguiu
+  informar (sistema, processador, placa de vídeo ou
+  disco) mostra a explicação dentro da própria seção,
+  em vez de abrir vazia.
+- A análise de gargalo não gasta leitura a cada segundo
+  quando a página está fechada e nenhuma análise está
+  rodando: o programa fica mais leve nas outras telas.
 
 **Fabricante da memória e ajustes sempre atuais**
 - O fabricante da memória aparece com a escrita certa
