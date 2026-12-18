@@ -711,6 +711,13 @@ public static class SystemInfoCollector
         // (evidencia: relatorio Win10 de 2026-12-17, secao Monitor
         // em erro numa maquina sem EDID legivel). O detalhe fica no
         // log local, como nas demais secoes.
+        // Ficha detalhada (I-10): modos declarados, tamanho fisico
+        // e conexao sao consultados antes e casados pela chave de
+        // instancia; cada consulta degrada sozinha para o mapa
+        // vazio, entao o campo dela some sem afetar os demais.
+        var modes = QueryMonitorModes();
+        var sizes = QueryMonitorSizes();
+        var connections = QueryMonitorConnections();
         int collected = 0;
         try
         {
@@ -728,6 +735,16 @@ public static class SystemInfoCollector
                     mon.Add("Fabricante", maker);
                 if (MonitorId.YearText(m["YearOfManufacture"]) is { } year)
                     mon.Add("Ano de fabricação", year);
+                string? key = NotebookProfile.MonitorInstanceKey(S(m, "InstanceName"));
+                if (key is not null && modes.TryGetValue(key, out var list) &&
+                    MonitorDetail.NativeModeText(list) is { } native)
+                    mon.Add("Resolução nativa", native);
+                if (key is not null && sizes.TryGetValue(key, out var size) &&
+                    MonitorDetail.SizeText(size.H, size.V) is { } sizeText)
+                    mon.Add("Tamanho", sizeText);
+                if (key is not null && connections.TryGetValue(key, out var tech) &&
+                    MonitorDetail.ConnectionText(tech) is { } conn)
+                    mon.Add("Conexão", conn);
             }
         }
         catch (Exception ex)
@@ -736,6 +753,104 @@ public static class SystemInfoCollector
         }
         if (MonitorId.ShouldShowAbsence(collected))
             n.Add(MonitorId.AbsenceText);
+    }
+
+    /// <summary>Modos de vídeo que cada monitor declara aceitar
+    /// (WmiMonitorListedSupportedSourceModes, root\wmi): o maior
+    /// modo é a resolução nativa do EDID. Falha da consulta vira
+    /// mapa vazio — só a linha da resolução some.</summary>
+    private static Dictionary<string, List<MonitorDetail.SourceMode>> QueryMonitorModes()
+    {
+        var map = new Dictionary<string, List<MonitorDetail.SourceMode>>(
+            StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            var scope = new ManagementScope(@"\\.\root\wmi");
+            scope.Connect();
+            using var searcher = new ManagementObjectSearcher(scope,
+                new ObjectQuery("SELECT InstanceName, MonitorSourceModes FROM WmiMonitorListedSupportedSourceModes"));
+            foreach (ManagementObject mo in WmiQuery.Objects(searcher))
+            {
+                if (NotebookProfile.MonitorInstanceKey(S(mo, "InstanceName")) is not { } key)
+                    continue;
+                var list = new List<MonitorDetail.SourceMode>();
+                if (mo["MonitorSourceModes"] is Array modes)
+                    foreach (object item in modes)
+                    {
+                        if (item is not ManagementBaseObject mode) continue;
+                        int hz = 0;
+                        if (mode["VerticalRefreshRate"] is ManagementBaseObject r)
+                        {
+                            int num = SafeInt(r["Numerator"]), den = SafeInt(r["Denominator"]);
+                            if (num > 0 && den > 0) hz = (int)Math.Round((double)num / den);
+                        }
+                        list.Add(new MonitorDetail.SourceMode(
+                            SafeInt(mode["HorizontalActivePixels"]),
+                            SafeInt(mode["VerticalActivePixels"]), hz));
+                    }
+                if (list.Count > 0) map[key] = list;
+            }
+        }
+        catch (Exception ex)
+        {
+            AppLog.WarnOnce("sistema", "Falha ao ler os modos dos monitores.", ex);
+        }
+        return map;
+    }
+
+    /// <summary>Tamanho físico declarado por monitor
+    /// (WmiMonitorBasicDisplayParams, root\wmi, centímetros).
+    /// Falha vira mapa vazio — só a linha do tamanho some.</summary>
+    private static Dictionary<string, (object? H, object? V)> QueryMonitorSizes()
+    {
+        var map = new Dictionary<string, (object? H, object? V)>(
+            StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            var scope = new ManagementScope(@"\\.\root\wmi");
+            scope.Connect();
+            using var searcher = new ManagementObjectSearcher(scope,
+                new ObjectQuery("SELECT InstanceName, MaxHorizontalImageSize, MaxVerticalImageSize FROM WmiMonitorBasicDisplayParams"));
+            foreach (ManagementObject mo in WmiQuery.Objects(searcher))
+            {
+                if (NotebookProfile.MonitorInstanceKey(S(mo, "InstanceName")) is not { } key)
+                    continue;
+                map[key] = (mo["MaxHorizontalImageSize"], mo["MaxVerticalImageSize"]);
+            }
+        }
+        catch (Exception ex)
+        {
+            AppLog.WarnOnce("sistema", "Falha ao ler o tamanho dos monitores.", ex);
+        }
+        return map;
+    }
+
+    /// <summary>Conexão de cada monitor ativo
+    /// (WmiMonitorConnectionParams, root\wmi — a mesma classe
+    /// que o Meu notebook usa para achar o painel interno).
+    /// Falha vira mapa vazio — só a linha da conexão some.</summary>
+    private static Dictionary<string, object?> QueryMonitorConnections()
+    {
+        var map = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            var scope = new ManagementScope(@"\\.\root\wmi");
+            scope.Connect();
+            using var searcher = new ManagementObjectSearcher(scope,
+                new ObjectQuery("SELECT InstanceName, VideoOutputTechnology, Active FROM WmiMonitorConnectionParams"));
+            foreach (ManagementObject mo in WmiQuery.Objects(searcher))
+            {
+                if (mo["Active"] is not true) continue;
+                if (NotebookProfile.MonitorInstanceKey(S(mo, "InstanceName")) is not { } key)
+                    continue;
+                map[key] = mo["VideoOutputTechnology"];
+            }
+        }
+        catch (Exception ex)
+        {
+            AppLog.WarnOnce("sistema", "Falha ao ler as conexões dos monitores.", ex);
+        }
+        return map;
     }
 
     private static IEnumerable<ManagementObject> QueryMonitors()
