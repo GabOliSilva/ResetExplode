@@ -1,7 +1,24 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.106** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.107** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Overlay sem valor congelado, instalação sem texto cru e privacidade reforçada**
+- Se um sensor da placa de vídeo parava de atualizar, o
+  overlay podia mostrar o valor congelado para sempre.
+  Agora ele só usa leitura recente; sem leitura recente,
+  mostra ausência, como o restante do programa.
+- Quando a instalação de um programa falhava por um
+  motivo desconhecido, a tela mostrava um código estranho
+  e uma frase crua em inglês da ferramenta do Windows.
+  Agora mostra uma frase simples em português; o detalhe
+  técnico fica só no registro interno do programa.
+- O filtro que protege o relatório e o registro interno
+  de dados pessoais cobria dois formatos a menos: o
+  endereço de rede escrito com pontos (formato de
+  equipamentos de rede) e o número de série escrito com
+  espaço depois da palavra "serial". Os dois agora são
+  omitidos como os demais.
 
 **Recomendação que não some mais, limitadores em português e restauração honesta**
 - Se o aviso mais recente era da mesma área de um erro
@@ -908,6 +925,7 @@
 - O overlay agora fica por cima de jogos em janela sem borda que também se marcam como "sempre no topo"
   (ex.: GTA V e Cyberpunk 2077), inclusive depois de Alt+Tab.
 - Aparece no monitor onde o jogo está, não só no monitor principal.
+
 
 
 
