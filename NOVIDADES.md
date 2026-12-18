@@ -1,7 +1,17 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.88** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.89** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Sensores e discos sem número incoerente**
+- Sensores: os tipos restantes (fator, tempo, ruído e
+  condutividade) ganharam a mesma régua de plausibilidade
+  dos demais — valor absurdo do sensor vira ausência,
+  não número na tela nem no histórico.
+- Discos: unidade com leitura incoerente (livre maior que
+  o total) não mostra mais espaço usado negativo, e
+  unidade sem total legível mostra "—" em vez de
+  "0 B usados" como se estivesse vazia de verdade.
 
 **Tela do notebook certa e leituras sem número inventado**
 - Meu notebook: a "Tela" agora vem do painel interno da
