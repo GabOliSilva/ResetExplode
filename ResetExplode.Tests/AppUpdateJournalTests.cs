@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.IO;
 using Xunit;
 
@@ -210,5 +210,76 @@ public sealed class AppUpdateJournalTests
         Assert.Equal(expected,
             AppUpdateSwap.DecideHelperFailure(swapStarted, lockFailed).ToString());
 
-}
+    // ---------- C-39 fatia 1: decisões puras do AppUpdateSwap ----------
 
+    private static readonly DateTime NowUtc =
+        new(2026, 12, 18, 12, 0, 0, DateTimeKind.Utc);
+
+    [Theory]
+    [InlineData("preparado", 0, true)]
+    [InlineData("trocando", 30, true)]
+    [InlineData("aguardando", 59, true)]
+    [InlineData("preparado", 60, false)] // exatamente 1h: não bloqueia mais
+    [InlineData("aguardando", 120, false)]
+    [InlineData("confirmado", 0, false)]
+    [InlineData("revertido", 0, false)]
+    public void JournalPendente_BloqueiaSoEmVooERecente(
+        string phase, int ageMinutes, bool expected)
+    {
+        var journal = Valid();
+        journal.Phase = phase;
+        journal.CreatedUtc = NowUtc.AddMinutes(-ageMinutes);
+        Assert.Equal(expected,
+            AppUpdateSwap.PendingJournalBlocks(journal, NowUtc));
+        Assert.False(AppUpdateSwap.PendingJournalBlocks(null, NowUtc));
+    }
+
+    [Fact]
+    public void Marcador_ExigeNoncePidEVersaoExatos()
+    {
+        var journal = Valid();
+        string texto = $"{journal.Nonce}\n1234\n{journal.ToVersion}\n";
+        Assert.True(AppUpdateSwap.MarkerTextMatches(texto, journal, 1234));
+        Assert.False(AppUpdateSwap.MarkerTextMatches(
+            $"{new string('c', 32)}\n1234\n{journal.ToVersion}\n", journal, 1234));
+        Assert.False(AppUpdateSwap.MarkerTextMatches(
+            $"{journal.Nonce}\n9999\n{journal.ToVersion}\n", journal, 1234));
+        Assert.False(AppUpdateSwap.MarkerTextMatches(
+            $"{journal.Nonce}\n1234\n0.17.9\n", journal, 1234));
+        Assert.False(AppUpdateSwap.MarkerTextMatches(
+            $"{journal.Nonce}\n1234\n", journal, 1234));
+        Assert.False(AppUpdateSwap.MarkerTextMatches("", journal, 1234));
+    }
+
+    [Theory]
+    [InlineData("confirmado", "0.17.6", false, "CleanConfirmed")]
+    [InlineData("confirmado", "0.17.6", true, "None")] // abertura recém-atualizada não limpa
+    [InlineData("confirmado", "0.17.5", false, "None")] // versão atual não é o destino
+    [InlineData("revertido", "0.17.5", false, "CleanReverted")]
+    [InlineData("revertido", "0.17.5", true, "None")]
+    [InlineData("revertido", "0.17.6", false, "None")]
+    [InlineData("trocando", "0.17.6", false, "None")] // em voo: backup intocável
+    [InlineData("aguardando", "0.17.6", false, "None")]
+    public void Reconciliacao_MatrizDeLimpeza(
+        string phase, string current, bool justUpdated, string expected)
+    {
+        var journal = Valid();
+        journal.Phase = phase;
+        journal.CreatedUtc = NowUtc.AddHours(-3);
+        Assert.Equal(expected, AppUpdateSwap.DecideReconcile(
+            journal, current, justUpdated, NowUtc).ToString());
+    }
+
+    [Fact]
+    public void Reconciliacao_PreparadoSoLimpaDepoisDeUmaHora()
+    {
+        var journal = Valid();
+        journal.Phase = "preparado";
+        journal.CreatedUtc = NowUtc.AddHours(-1);
+        Assert.Equal(AppUpdateSwap.ReconcileAction.None,
+            AppUpdateSwap.DecideReconcile(journal, "0.17.5", false, NowUtc));
+        journal.CreatedUtc = NowUtc.AddHours(-1).AddSeconds(-1);
+        Assert.Equal(AppUpdateSwap.ReconcileAction.CleanStalePrepared,
+            AppUpdateSwap.DecideReconcile(journal, "0.17.5", false, NowUtc));
+    }
+}
