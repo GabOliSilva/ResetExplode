@@ -1,7 +1,17 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.145** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.146** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**A aba Inicialização não mostra mais estado que não conseguiu ler**
+- Se o programa não conseguir ler se um item está ativado ou
+  desativado, ele aparece como NÃO LIDO, em vez de aparecer
+  como ATIVADO sem certeza. E se alguma fonte da lista (o
+  registro do Windows ou a pasta Inicializar) falhar na
+  leitura, o resumo no topo da aba avisa qual fonte falhou,
+  em vez de mostrar a lista incompleta como se estivesse
+  completa. É melhor avisar que não leu do que mostrar um
+  estado inventado.
 
 **A aba Inicialização agora entra no Histórico**
 - Quando você ativa, desativa, remove ou restaura um programa
