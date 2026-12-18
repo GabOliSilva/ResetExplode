@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Diagnostics;
 using LibreHardwareMonitor.Hardware;
 
@@ -70,7 +70,53 @@ public sealed class SensorMonitor : IDisposable
         if (total > 0 && updated == 0 && lastError != null)
             throw new InvalidOperationException(
                 "Nenhum hardware de sensores atualizou.", lastError);
+        // O-2: os agregados da CPU são calculados uma única vez por
+        // Refresh e distribuídos aos consumidores deste tick (painel,
+        // stress, gargalo, alertas e visão geral liam as mesmas linhas
+        // com varreduras LINQ repetidas no mesmo segundo).
+        _snapshot = TakeCpuSnapshot(Rows, Stopwatch.GetTimestamp());
     }
+
+    // ---- snapshot dos agregados da CPU por Refresh (O-2) ----
+
+    private CpuSnapshot? _snapshot;
+
+    /// <summary>Linhas que fornecem os agregados da CPU num Refresh:
+    /// temperatura principal, carga total, consumo do pacote e o nome
+    /// do hardware da CPU. Guardar as linhas (e não os valores) mantém
+    /// a regra de frescor viva: linha que para de atualizar expira na
+    /// leitura do snapshot, igual à seleção ao vivo.</summary>
+    internal sealed record CpuSnapshot(
+        SensorRow? TempRow, SensorRow? LoadRow, SensorRow? PowerRow,
+        string? CpuHardware);
+
+    /// <summary>Regra pura: seleciona as linhas dos agregados uma
+    /// única vez, com os mesmos critérios dos getters ao vivo.</summary>
+    internal static CpuSnapshot TakeCpuSnapshot(
+        IEnumerable<SensorRow> rows, long nowTimestamp)
+    {
+        var list = rows as IReadOnlyCollection<SensorRow> ?? rows.ToList();
+        return new CpuSnapshot(
+            SelectCpuTemperatureRow(list, nowTimestamp),
+            list.FirstOrDefault(r => r.HardwareType == HardwareType.Cpu
+                                  && r.Type == SensorType.Load
+                                  && r.Name == "CPU Total"
+                                  && r.IsFresh(nowTimestamp)),
+            list.FirstOrDefault(r => r.HardwareType == HardwareType.Cpu
+                                  && r.Type == SensorType.Power
+                                  && r.Name.Contains("Package", StringComparison.Ordinal)),
+            list.FirstOrDefault(r => r.HardwareType == HardwareType.Cpu)?.Hardware);
+    }
+
+    /// <summary>Regra pura: lê os agregados do snapshot. Temperatura
+    /// e carga exigem linha fresca (igual ao vivo); o consumo segue a
+    /// regra ao vivo, sem filtro de frescor, só cortando zero/ausência
+    /// (sem elevação o sensor devolve 0, que não é leitura).</summary>
+    internal static (float? Temp, float? Load, float? Power)
+        EvaluateCpuSnapshot(CpuSnapshot snap, long nowTimestamp) =>
+        (snap.TempRow is { } t && t.IsFresh(nowTimestamp) ? t.RawValue : null,
+         snap.LoadRow is { } l && l.IsFresh(nowTimestamp) ? l.RawValue : null,
+         snap.PowerRow?.RawValue is float w && w > 0 ? w : null);
 
     /// <summary>Quando o grupo deste hardware mudou de valor pela
     /// última vez e quantos sensores ele tem; null se desconhecido.</summary>
@@ -122,15 +168,19 @@ public sealed class SensorMonitor : IDisposable
     /// <summary>Temperatura principal da CPU fresca: Package (Intel) /
     /// Tctl-Tdie (AMD), senão a maior entre os núcleos. Linha velha
     /// (sumiu ou parou de atualizar) não vence núcleo vivo.</summary>
-    public float? CpuTemperature => SelectCpuTemperature(Rows, Stopwatch.GetTimestamp());
+    public float? CpuTemperature => _snapshot is { } snap
+        ? EvaluateCpuSnapshot(snap, Stopwatch.GetTimestamp()).Temp
+        : SelectCpuTemperature(Rows, Stopwatch.GetTimestamp());
 
     /// <summary>Nome do hardware da CPU (para o estado do grupo).</summary>
-    internal string? CpuHardwareName =>
-        Rows.FirstOrDefault(r => r.HardwareType == HardwareType.Cpu)?.Hardware;
+    internal string? CpuHardwareName => _snapshot is { } snap
+        ? snap.CpuHardware
+        : Rows.FirstOrDefault(r => r.HardwareType == HardwareType.Cpu)?.Hardware;
 
     /// <summary>Carimbo da linha que fornece a temperatura da CPU.</summary>
-    internal long CpuTempLastSeen =>
-        SelectCpuTemperatureRow(Rows, Stopwatch.GetTimestamp())?.LastSeenTimestamp ?? 0;
+    internal long CpuTempLastSeen => _snapshot is { } snap
+        ? snap.TempRow?.LastSeenTimestamp ?? 0
+        : SelectCpuTemperatureRow(Rows, Stopwatch.GetTimestamp())?.LastSeenTimestamp ?? 0;
 
     internal static SensorRow? SelectCpuTemperatureRow(
         IEnumerable<SensorRow> rows, long nowTimestamp)
@@ -166,16 +216,19 @@ public sealed class SensorMonitor : IDisposable
 
     /// <summary>Carga total da CPU em % (só leitura fresca: valor
     /// congelado de hardware que parou de atualizar não é medição).</summary>
-    public float? CpuLoad => SelectCpuSensor(
-        Rows.Where(r => r.IsFresh(Stopwatch.GetTimestamp())),
-        SensorType.Load, "CPU Total", exact: true);
+    public float? CpuLoad => _snapshot is { } snap
+        ? EvaluateCpuSnapshot(snap, Stopwatch.GetTimestamp()).Load
+        : SelectCpuSensor(
+            Rows.Where(r => r.IsFresh(Stopwatch.GetTimestamp())),
+            SensorType.Load, "CPU Total", exact: true);
 
     /// <summary>
     /// Consumo do pacote da CPU em W. Sem elevação/PawnIO o sensor devolve 0,
     /// que não é leitura: vira "sem leitura" como temperatura e clock.
     /// </summary>
-    public float? CpuPower =>
-        SelectCpuSensor(Rows, SensorType.Power, "Package") is float w && w > 0 ? w : null;
+    public float? CpuPower => _snapshot is { } snap
+        ? EvaluateCpuSnapshot(snap, Stopwatch.GetTimestamp()).Power
+        : SelectCpuSensor(Rows, SensorType.Power, "Package") is float w && w > 0 ? w : null;
 
     /// <summary>
     /// Driver PawnIO (necessário para temperatura/consumo da CPU via MSR/SMN).

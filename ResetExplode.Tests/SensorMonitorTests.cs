@@ -1,4 +1,4 @@
-using LibreHardwareMonitor.Hardware;
+﻿using LibreHardwareMonitor.Hardware;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -84,6 +84,79 @@ public sealed class SensorMonitorTests
         Assert.Equal(42f, SensorMonitor.SelectCpuSensor(rows, SensorType.Load, "CPU Total", exact: true));
         Assert.Equal(95f, SensorMonitor.SelectCpuSensor(rows, SensorType.Power, "Package"));
         Assert.Null(SensorMonitor.SelectCpuSensor(rows, SensorType.Fan, "CPU"));
+    }
+
+    private static SensorRow RowAt(HardwareType hw, SensorType type, string name, float? value, long at)
+    {
+        var row = new SensorRow { HardwareType = hw, Type = type, Name = name, Hardware = "CPU de teste" };
+        row.Update(value, null, null, at);
+        return row;
+    }
+
+    [Fact]
+    public void Snapshot_SelecionaAgregadosDaCpuUmaVez()
+    {
+        long now = System.Diagnostics.Stopwatch.GetTimestamp();
+        var rows = new[]
+        {
+            RowAt(HardwareType.Cpu, SensorType.Temperature, "CPU Core #1", 90, now),
+            RowAt(HardwareType.Cpu, SensorType.Temperature, "CPU Package", 70, now),
+            RowAt(HardwareType.Cpu, SensorType.Load, "CPU Total", 42, now),
+            RowAt(HardwareType.Cpu, SensorType.Power, "CPU Package", 95, now),
+            RowAt(HardwareType.GpuNvidia, SensorType.Temperature, "GPU Core", 99, now),
+            RowAt(HardwareType.GpuNvidia, SensorType.Power, "GPU Package", 200, now),
+        };
+        var snap = SensorMonitor.TakeCpuSnapshot(rows, now);
+        Assert.Equal("CPU Package", snap.TempRow?.Name);
+        Assert.Equal("CPU de teste", snap.CpuHardware);
+        var (temp, load, power) = SensorMonitor.EvaluateCpuSnapshot(snap, now);
+        Assert.Equal(70f, temp);
+        Assert.Equal(42f, load);
+        Assert.Equal(95f, power);
+    }
+
+    [Fact]
+    public void Snapshot_LinhaVelhaExpiraTemperaturaECarga_MasConsumoSegueRegraAoVivo()
+    {
+        long now = System.Diagnostics.Stopwatch.GetTimestamp();
+        long velho = now - System.Diagnostics.Stopwatch.Frequency * 10;
+        var rows = new[]
+        {
+            RowAt(HardwareType.Cpu, SensorType.Temperature, "CPU Package", 70, velho),
+            RowAt(HardwareType.Cpu, SensorType.Load, "CPU Total", 42, velho),
+            RowAt(HardwareType.Cpu, SensorType.Power, "CPU Package", 95, velho),
+        };
+        var snap = SensorMonitor.TakeCpuSnapshot(rows, now);
+        // Temperatura e carga nem entram no snapshot (a seleção exige
+        // frescor); consumo não tem filtro de frescor nem ao vivo,
+        // então o valor do snapshot é o da linha.
+        var (temp, load, power) = SensorMonitor.EvaluateCpuSnapshot(snap, now);
+        Assert.Null(temp);
+        Assert.Null(load);
+        Assert.Equal(95f, power);
+        // E com o tempo passando, um snapshot fresco também expira:
+        var snapFresco = SensorMonitor.TakeCpuSnapshot(new[]
+        {
+            RowAt(HardwareType.Cpu, SensorType.Temperature, "CPU Package", 70, now),
+            RowAt(HardwareType.Cpu, SensorType.Load, "CPU Total", 42, now),
+        }, now);
+        var depois = SensorMonitor.EvaluateCpuSnapshot(
+            snapFresco, now + System.Diagnostics.Stopwatch.Frequency * 10);
+        Assert.Null(depois.Temp);
+        Assert.Null(depois.Load);
+    }
+
+    [Fact]
+    public void Snapshot_SemCpu_TudoSemLeitura()
+    {
+        long now = System.Diagnostics.Stopwatch.GetTimestamp();
+        var snap = SensorMonitor.TakeCpuSnapshot(Array.Empty<SensorRow>(), now);
+        Assert.Null(snap.TempRow);
+        Assert.Null(snap.CpuHardware);
+        var (temp, load, power) = SensorMonitor.EvaluateCpuSnapshot(snap, now);
+        Assert.Null(temp);
+        Assert.Null(load);
+        Assert.Null(power);
     }
 
     [Theory]
