@@ -132,6 +132,57 @@ public sealed class WindowsTweaksTests
     }
 
     [Fact]
+    public void MouseValues_Ligado_SempreZero()
+    {
+        Assert.Equal(new[] { "0", "0", "0" },
+            WindowsTweaks.MouseValues(true, new string?[] { "1", "3", "7" }));
+        Assert.Equal(new[] { "0", "0", "0" },
+            WindowsTweaks.MouseValues(true, Array.Empty<string?>()));
+    }
+
+    [Fact]
+    public void MouseValues_Desligado_ReaplicaLimiaresDoUsuario()
+    {
+        // C-12: quem tinha limiares próprios não os perde para o padrão
+        // do Windows (1/6/10) ao religar a aceleração pelo interruptor.
+        Assert.Equal(new[] { "1", "3", "7" },
+            WindowsTweaks.MouseValues(false, new string?[] { "1", "3", "7" }));
+        Assert.Equal(new[] { "2", "4", "9" },
+            WindowsTweaks.MouseValues(false, new string?[] { "2", "4", "9" }));
+    }
+
+    [Fact]
+    public void MouseValues_Desligado_SemBackup_UsaPadraoDoWindows()
+    {
+        Assert.Equal(new[] { "1", "6", "10" },
+            WindowsTweaks.MouseValues(false, Array.Empty<string?>()));
+        Assert.Equal(new[] { "1", "6", "10" },
+            WindowsTweaks.MouseValues(false, new string?[] { null, null, null }));
+        // Backup parcial: o padrão só preenche o que falta.
+        Assert.Equal(new[] { "1", "3", "10" },
+            WindowsTweaks.MouseValues(false, new string?[] { null, "3", null }));
+    }
+
+    [Fact]
+    public void MouseValues_Desligado_VelocidadeZeroGuardada_NaoMantemDesligado()
+    {
+        // Backup gravado com a aceleração já desligada (MouseSpeed 0):
+        // religar precisa de velocidade diferente de zero, mantendo os
+        // limiares guardados do usuário.
+        Assert.Equal(new[] { "1", "3", "7" },
+            WindowsTweaks.MouseValues(false, new string?[] { "0", "3", "7" }));
+    }
+
+    [Fact]
+    public void Mouse_WriteUsaValoresDoBackupAnterior()
+    {
+        string fonte = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "WindowsTweaks.cs"));
+        Assert.Contains("ApplyMouse(MouseValues(on, anteriores))", fonte);
+        Assert.DoesNotContain("var v = on ? MouseOff : MouseOn;", fonte);
+    }
+
+    [Fact]
     public void Tweak_LeituraDesconhecida_LancaEPreservaEstado()
     {
         // P-25: null significa "não sei", não "desligado" — lançar faz a

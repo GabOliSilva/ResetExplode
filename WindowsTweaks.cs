@@ -157,10 +157,14 @@ public static class WindowsTweaks
             Read = () => ReadString(Registry.CurrentUser, @"Control Panel\Mouse", "MouseSpeed") == "0",
             Write = (on, s) =>
             {
+                // Backup de ciclos anteriores é lido ANTES de guardar o
+                // atual: religar a aceleração reaplica os limiares do
+                // próprio usuário, não o padrão do Windows (C-12).
+                var anteriores = MouseNames
+                    .Select(n => s.GetTweakBackup($"mouse.{n}")).ToArray();
                 foreach (var n in MouseNames)
                     if (!s.HasTweakBackup($"mouse.{n}")) s.SetTweakBackup($"mouse.{n}", ReadString(Registry.CurrentUser, @"Control Panel\Mouse", n));
-                var v = on ? MouseOff : MouseOn;
-                ApplyMouse(v);
+                ApplyMouse(MouseValues(on, anteriores));
             },
             Restore = s =>
             {
@@ -268,6 +272,23 @@ public static class WindowsTweaks
             if (kv.Length == 2) d[kv[0].Trim()] = kv[1].Trim();
         }
         return d;
+    }
+
+    /// <summary>Valores do mouse para o estado pedido do ajuste (C-12).
+    /// Ligado (aceleração desligada): sempre 0/0/0. Desligado (aceleração
+    /// de volta): os valores guardados no backup de ciclos anteriores —
+    /// limiares próprios do usuário não são trocados pelo padrão do
+    /// Windows; o padrão só preenche o que nunca foi guardado. Um
+    /// MouseSpeed guardado como "0" não religa a aceleração, então a
+    /// velocidade volta ao padrão "1" mantendo os limiares guardados.</summary>
+    internal static string[] MouseValues(bool on, IReadOnlyList<string?> backup)
+    {
+        if (on) return (string[])MouseOff.Clone();
+        string Guardado(int i) =>
+            backup.Count > i && backup[i] is { } v && v.Length > 0 ? v : MouseOn[i];
+        string speed = Guardado(0);
+        if (speed == "0") speed = MouseOn[0];
+        return new[] { speed, Guardado(1), Guardado(2) };
     }
 
     private static void ApplyMouse(string[] v)
