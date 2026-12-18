@@ -111,6 +111,14 @@ public static class SystemInfoCollector
             t.Equals("Unknown", StringComparison.OrdinalIgnoreCase) ||
             t.Equals("CPU", StringComparison.OrdinalIgnoreCase) ||
             t.Equals("CPU 1", StringComparison.OrdinalIgnoreCase)) return null;
+        // "SOCKET 0"/"SOCKET 12"/"SOCKET" puro e a designacao
+        // generica da BIOS (o soquete real seria LGA1155, AM4...):
+        // sem o nome do soquete, a linha some em vez de mostrar o
+        // placeholder (evidencia: relatorio Win10 de 2026-12-17).
+        string upper = t.ToUpperInvariant();
+        if (upper == "SOCKET" ||
+            (upper.StartsWith("SOCKET ", StringComparison.Ordinal) &&
+             upper[7..].All(char.IsDigit))) return null;
         return t.ToUpperInvariant() switch
         {
             "U3E1" or "FP5" or "FP6" or "FP7" or "FP7R2" or "FT5" => "Soldado na placa (BGA)",
