@@ -383,14 +383,17 @@ internal static class AppUpdateSwap
     {
         try
         {
-            if (launched is { HasExited: false })
+            if (launched != null &&
+                StopProcessForRevert(launched,
+                    TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(10))
+                == StopOutcome.StillRunning)
             {
-                try { launched.CloseMainWindow(); } catch (InvalidOperationException) { }
-                if (!launched.WaitForExit(5000))
-                {
-                    launched.Kill(entireProcessTree: true);
-                    launched.WaitForExit(10000);
-                }
+                // Mover arquivos sob o processo vivo da versão que
+                // falhou corromperia a restauração: adia sem tocar em
+                // nada; o journal fica para a reconciliação seguinte.
+                AppLog.Error("atualizacao",
+                    "A versão nova continua rodando; reversão adiada sem mover arquivos.", null);
+                return 2;
             }
             // Tira a versão que falhou do caminho (fica como .falhou para
             // diagnóstico, apagada na próxima abertura) e restaura a anterior.
@@ -724,6 +727,44 @@ internal static class AppUpdateSwap
     internal static bool ShouldRetryMove(Exception ex, int attempt) =>
         attempt < 10 && ex is IOException or UnauthorizedAccessException;
 
+    internal enum StopOutcome { Stopped, StillRunning }
+
+    /// <summary>Para o processo da versão nova antes da reversão, sem
+    /// deixar a corrida virar aborto: se ele sair sozinho entre a
+    /// espera graciosa e o Kill, o Kill lança InvalidOperationException
+    /// — isso é o estado desejado, não falha (C-3; mesmo padrão do
+    /// KillConfirmed do ExternalProcess). E a espera pós-Kill é
+    /// conferida: quem continua vivo devolve StillRunning e a
+    /// reversão não move arquivo nenhum sob processo rodando.</summary>
+    internal static StopOutcome StopProcessForRevert(
+        Process process, TimeSpan grace, TimeSpan killWait)
+    {
+        bool exited;
+        try
+        {
+            if (process.HasExited) return StopOutcome.Stopped;
+            try { process.CloseMainWindow(); }
+            catch (InvalidOperationException) { return StopOutcome.Stopped; }
+            exited = process.WaitForExit(
+                (int)Math.Max(0, grace.TotalMilliseconds));
+        }
+        catch (InvalidOperationException) { return StopOutcome.Stopped; }
+        if (exited) return StopOutcome.Stopped;
+        try { process.Kill(entireProcessTree: true); }
+        catch (InvalidOperationException)
+        {
+            // Saiu sozinho entre a espera e o Kill: estado desejado.
+            return StopOutcome.Stopped;
+        }
+        try
+        {
+            return process.WaitForExit(
+                (int)Math.Max(0, killWait.TotalMilliseconds))
+                ? StopOutcome.Stopped : StopOutcome.StillRunning;
+        }
+        catch (InvalidOperationException) { return StopOutcome.Stopped; }
+    }
+
     private static bool WaitForExit(int pid, TimeSpan timeout)
     {
         try
@@ -738,3 +779,4 @@ internal static class AppUpdateSwap
         }
     }
 }
+
