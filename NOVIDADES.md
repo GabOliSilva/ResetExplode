@@ -1,7 +1,18 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.95** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.96** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Modo Low mais simples de verdade (a partir da sua avaliação)**
+- A página inicial do Low não é mais o painel completo:
+  somem o gráfico de temperatura, o painel de
+  desempenho e a tabela técnica de componentes. Ficam
+  a pergunta "Está tudo bem com o meu PC?", a resposta
+  e a verificação de saúde.
+- O aviso do Low na barra lateral virou uma frase
+  curta, sem quebrar palavra por palavra.
+- Os mini-sensores do rodapé da lateral (CPU/GPU e
+  "teste parado") não aparecem no Low.
 
 **Nova página Relatório: tudo para exportar em um lugar só**
 - A navegação ganhou a página Relatório: um botão
