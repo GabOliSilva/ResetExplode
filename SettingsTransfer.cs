@@ -26,6 +26,7 @@ internal static class SettingsTransfer
     internal sealed class Parsed
     {
         internal required bool LightTheme { get; init; }
+        internal required bool LowModeEnabled { get; init; }
         internal required bool ThermalAlertsEnabled { get; init; }
         internal required bool BatteryAlertsEnabled { get; init; }
         internal required bool ResourceAlertsEnabled { get; init; }
@@ -58,6 +59,7 @@ internal static class SettingsTransfer
         {
             var localKeys = new HashSet<string>(target.GameProfiles.Keys);
             bool oldLightTheme = target.LightTheme;
+            bool oldLowMode = target.LowModeEnabled;
             bool oldThermalAlerts = target.ThermalAlertsEnabled;
             bool oldBatteryAlerts = target.BatteryAlertsEnabled;
             bool oldResourceAlerts = target.ResourceAlertsEnabled;
@@ -69,6 +71,7 @@ internal static class SettingsTransfer
             var oldProfiles = new Dictionary<string, GameProfile>(target.GameProfiles);
 
             target.LightTheme = LightTheme;
+            target.LowModeEnabled = LowModeEnabled;
             target.ThermalAlertsEnabled = ThermalAlertsEnabled;
             target.BatteryAlertsEnabled = BatteryAlertsEnabled;
             target.ResourceAlertsEnabled = ResourceAlertsEnabled;
@@ -121,6 +124,7 @@ internal static class SettingsTransfer
             return () =>
             {
                 target.LightTheme = oldLightTheme;
+                target.LowModeEnabled = oldLowMode;
                 target.ThermalAlertsEnabled = oldThermalAlerts;
                 target.BatteryAlertsEnabled = oldBatteryAlerts;
                 target.ResourceAlertsEnabled = oldResourceAlerts;
@@ -179,6 +183,7 @@ internal static class SettingsTransfer
             preferencias = new
             {
                 temaClaro = safe.LightTheme,
+                modoLow = safe.LowModeEnabled,
                 alertasTemperatura = safe.ThermalAlertsEnabled,
                 alertasBateria = safe.BatteryAlertsEnabled,
                 alertasRecurso = safe.ResourceAlertsEnabled,
@@ -271,6 +276,16 @@ internal static class SettingsTransfer
                 return false;
             }
 
+            // Modo Low: arquivo antigo sem o campo vale desligado
+            // (o padrão); se vier, precisa ser booleano.
+            bool lowMode = false;
+            if (prefs.TryGetProperty("modoLow", out _) &&
+                !TryGetBool(prefs, "modoLow", out lowMode))
+            {
+                error = "As preferências do arquivo estão incompletas ou em formato inválido.";
+                return false;
+            }
+
             var profiles = new Dictionary<string, GameProfile>(StringComparer.Ordinal);
             foreach (JsonProperty property in profilesElement.EnumerateObject())
             {
@@ -301,6 +316,7 @@ internal static class SettingsTransfer
             parsed = new Parsed
             {
                 LightTheme = lightTheme,
+                LowModeEnabled = lowMode,
                 ThermalAlertsEnabled = thermalAlerts,
                 BatteryAlertsEnabled = batteryAlerts,
                 ResourceAlertsEnabled = resourceAlerts,
