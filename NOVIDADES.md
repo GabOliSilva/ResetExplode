@@ -1,7 +1,17 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.101** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.102** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Fabricante da memória e ajustes sempre atuais**
+- O fabricante da memória aparece com a escrita certa
+  da marca (Kingston, Samsung, Corsair) mesmo quando a
+  placa-mãe entrega o nome todo em letras maiúsculas —
+  a mesma correção que a placa-mãe já tinha recebido.
+- A página de otimização relê o estado dos ajustes do
+  Windows toda vez que é aberta: se algo mudou por fora
+  com o programa aberto, o interruptor mostra o estado
+  verdadeiro, em vez do estado da primeira abertura.
 
 **Bateria e disco com números consistentes entre as páginas**
 - A leitura resumida da bateria (alertas, histórico e
