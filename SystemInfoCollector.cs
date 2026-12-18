@@ -1,5 +1,6 @@
 using System.Management;
 using System.Globalization;
+using Microsoft.Win32;
 
 namespace ResetExplode;
 
@@ -11,6 +12,7 @@ public static class SystemInfoCollector
         var roots = new List<InfoNode>();
         Safe(roots, "Sistema operacional", CollectOs);
         Safe(roots, "Placa-mãe e BIOS", CollectBoard);
+        Safe(roots, "Segurança da plataforma", CollectPlatformSecurity);
         Safe(roots, "Processador", CollectCpu);
         Safe(roots, "Memória RAM", CollectRam);
         Safe(roots, "Placa de vídeo", CollectGpu);
@@ -637,6 +639,136 @@ public static class SystemInfoCollector
             new ObjectQuery("SELECT ManufacturerID, ProductCodeID, UserFriendlyName, YearOfManufacture, Active, InstanceName FROM WmiMonitorID"));
         foreach (ManagementObject mo in WmiQuery.Objects(searcher))
             yield return mo;
+    }
+
+    /// <summary>Segurança da plataforma: TPM pelo Win32_Tpm (no
+    /// namespace próprio dele), Secure Boot pelo estado que o
+    /// Windows guarda no registro e modo de firmware pela sonda
+    /// GetFirmwareEnvironmentVariable (só responde em UEFI).
+    /// Cada fato sai sozinho, com a ressalva dele: nada aqui monta
+    /// veredito de aptidão ao Windows 11 (a lista oficial de
+    /// processadores é outra barreira, fora desta seção), TPM
+    /// presente não promete sistema novo e Secure Boot desligado
+    /// não é defeito. Falha de uma leitura degrada só a linha dela
+    /// para ausência honesta, sem virar "Erro ao ler"; o detalhe
+    /// fica no log.</summary>
+    private static void CollectPlatformSecurity(InfoNode n)
+    {
+        int collected = 0;
+
+        var tpm = n.Add("TPM");
+        bool tpmFound = false;
+        try
+        {
+            foreach (var mo in QueryTpm())
+            {
+                tpmFound = true;
+                collected++;
+                if (PlatformSecurityInfo.TpmVersionText(S(mo, "SpecVersion")) is { } version)
+                    tpm.Add("Versão", version);
+                if (PlatformSecurityInfo.FlagText(mo["IsEnabled_InitialValue"]) is { } enabled)
+                    tpm.Add("Habilitado", enabled);
+                if (PlatformSecurityInfo.FlagText(mo["IsActivated_InitialValue"]) is { } activated)
+                    tpm.Add("Ativado", activated);
+            }
+        }
+        catch (Exception ex)
+        {
+            AppLog.WarnOnce("sistema", "Falha ao ler o TPM.", ex);
+        }
+        if (!tpmFound)
+        {
+            tpm.Add(PlatformSecurityInfo.TpmAbsentText);
+            collected++;
+        }
+
+        var boot = n.Add("Inicialização");
+        try
+        {
+            if (PlatformSecurityInfo.SecureBootText(SecureBootState()) is { } secureBoot)
+            {
+                boot.Add("Secure Boot", secureBoot);
+                collected++;
+            }
+        }
+        catch (Exception ex)
+        {
+            AppLog.WarnOnce("sistema", "Falha ao ler o Secure Boot.", ex);
+        }
+        try
+        {
+            if (PlatformSecurityInfo.FirmwareModeText(FirmwareType()) is { } firmware)
+            {
+                boot.Add("Modo de firmware", firmware);
+                collected++;
+            }
+        }
+        catch (Exception ex)
+        {
+            AppLog.WarnOnce("sistema", "Falha ao ler o modo de firmware.", ex);
+        }
+        if (boot.Children.Count == 0)
+            boot.Add(PlatformSecurityInfo.AbsenceText);
+
+        if (PlatformSecurityInfo.ShouldShowAbsence(collected))
+            n.Add(PlatformSecurityInfo.AbsenceText);
+    }
+
+    /// <summary>TPM pelo Win32_Tpm, que mora no namespace
+    /// root\CIMV2\Security\MicrosoftTpm (fora do padrão das demais
+    /// consultas). Sem instância, a máquina não expõe TPM ao
+    /// Windows — o chamador diz isso como fato da leitura.</summary>
+    private static IEnumerable<ManagementObject> QueryTpm()
+    {
+        var scope = new ManagementScope(@"\\.\root\CIMV2\Security\MicrosoftTpm");
+        scope.Connect();
+        using var searcher = new ManagementObjectSearcher(scope,
+            new ObjectQuery("SELECT SpecVersion, IsEnabled_InitialValue, IsActivated_InitialValue FROM Win32_Tpm"));
+        foreach (ManagementObject mo in WmiQuery.Objects(searcher))
+            yield return mo;
+    }
+
+    /// <summary>Estado do Secure Boot que o próprio Windows guarda
+    /// (UEFISecureBootEnabled): 1 ligado, 0 desligado. Chave ou
+    /// valor ausente (BIOS antiga não os tem) devolve null —
+    /// ausência, nunca "desligado" chutado.</summary>
+    private static int? SecureBootState()
+    {
+        using RegistryKey? key = Registry.LocalMachine.OpenSubKey(
+            @"SYSTEM\CurrentControlSet\Control\SecureBoot\State");
+        if (key?.GetValue("UEFISecureBootEnabled") is int value)
+            return value;
+        return null;
+    }
+
+    /// <summary>Modo de firmware pela variável de ambiente de
+    /// firmware do Windows: a consulta a uma variável inexistente
+    /// só responde em UEFI; em BIOS antiga a chamada falha com
+    /// função inválida. Qualquer outro desfecho é ausência (null),
+    /// nunca modo chutado.</summary>
+    private static int? FirmwareType()
+    {
+        // GetFirmwareEnvironmentVariable com nome vazio: em UEFI
+        // devolve erro de variável inexistente (203) ou sucesso;
+        // em BIOS antiga, ERROR_INVALID_FUNCTION (1).
+        int error = FirmwareProbe();
+        return error switch
+        {
+            1 => 1,
+            0 or 203 => 2,
+            _ => null,
+        };
+    }
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true, CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private static extern uint GetFirmwareEnvironmentVariable(
+        string lpName, string lpGuid, IntPtr pBuffer, uint nSize);
+
+    private static int FirmwareProbe()
+    {
+        _ = GetFirmwareEnvironmentVariable(
+            "", "{00000000-0000-0000-0000-000000000000}", IntPtr.Zero, 0);
+        return System.Runtime.InteropServices.Marshal.GetLastWin32Error();
     }
 
     /// <summary>Dispositivos de som pelo Win32_SoundDevice: nome,
