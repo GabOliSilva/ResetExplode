@@ -8,7 +8,7 @@ public sealed class NavigationRulesTests
     [Fact]
     public void PaginasUnicasEVisibilidade()
     {
-        Assert.Equal(23, NavigationRules.Pages.Length);
+        Assert.Equal(24, NavigationRules.Pages.Length);
         Assert.Equal(NavigationRules.Pages.Length,
             NavigationRules.Pages.Distinct().Count());
         Assert.True(NavigationRules.IsVisible("PageDash", "PageDash"));
@@ -48,3 +48,4 @@ public sealed class NavigationRulesTests
                 Assert.Contains(action, used);
     }
 }
+

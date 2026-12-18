@@ -1,0 +1,91 @@
+using Xunit;
+
+namespace ResetExplode.Tests;
+
+public class ReportPageTests
+{
+    [Fact]
+    public void Catalogo_tem_titulos_unicos_e_nomes_de_pacote_unicos()
+    {
+        Assert.Equal(ReportPage.Catalog.Length,
+            ReportPage.Catalog.Select(i => i.Kind).Distinct().Count());
+        Assert.Equal(ReportPage.Catalog.Length,
+            ReportPage.Catalog.Select(i => i.BundleFileName).Distinct().Count());
+        Assert.All(ReportPage.Catalog, i =>
+        {
+            Assert.False(string.IsNullOrWhiteSpace(i.Title));
+            Assert.False(string.IsNullOrWhiteSpace(i.Description));
+            Assert.False(i.BundleFileName.Contains(' '));
+        });
+    }
+
+    [Fact]
+    public void Nome_do_pacote_tem_data_invariante()
+    {
+        Assert.Equal("reset-explode-relatorios-2026-12-17-2204.zip",
+            ReportPage.BundleFileName(new DateTime(2026, 12, 17, 22, 4, 0)));
+    }
+
+    [Fact]
+    public void Plano_so_inclui_disponiveis_na_ordem_do_catalogo()
+    {
+        var available = new Dictionary<ReportExportKind, bool>
+        {
+            [ReportExportKind.Preferences] = true,
+            [ReportExportKind.MainReport] = true,
+            [ReportExportKind.HistoryJson] = false,
+        };
+        var plan = ReportPage.BundlePlan(available);
+        Assert.Equal(
+            new[] { ReportExportKind.MainReport, ReportExportKind.Preferences },
+            plan.Select(i => i.Kind).ToArray());
+        Assert.Contains(ReportPage.BundleSkipped(available),
+            i => i.Kind == ReportExportKind.HistoryJson);
+    }
+
+    [Fact]
+    public void Plano_sem_mapa_e_vazio_e_tudo_fica_de_fora()
+    {
+        Assert.Empty(ReportPage.BundlePlan(null));
+        Assert.Equal(ReportPage.Catalog.Length,
+            ReportPage.BundleSkipped(null).Count);
+    }
+
+    [Fact]
+    public void Resumo_diz_quantos_entraram_e_quem_ficou_de_fora()
+    {
+        var included = ReportPage.BundlePlan(
+            new Dictionary<ReportExportKind, bool>
+            {
+                [ReportExportKind.MainReport] = true,
+            });
+        string text = ReportPage.BundleSummary(
+            included, ReportPage.BundleSkipped(
+                new Dictionary<ReportExportKind, bool>
+                {
+                    [ReportExportKind.MainReport] = true,
+                }));
+        Assert.Contains("1 arquivo", text);
+        Assert.Contains("Histórico", text);
+    }
+
+    [Fact]
+    public void Resumo_sem_nada_nao_promete_pacote()
+    {
+        string text = ReportPage.BundleSummary(
+            Array.Empty<ReportExportItem>(), ReportPage.Catalog);
+        Assert.Contains("Nada para juntar", text);
+    }
+
+    [Fact]
+    public void Pagina_relatorio_aparece_no_low_com_nome_simples()
+    {
+        Assert.Contains("PageReport", LowMode.Pages);
+        Assert.Equal("Relatório", LowMode.SimpleName("PageReport"));
+        Assert.Contains(NavigationRules.Pages, p => p == "PageReport");
+        Assert.Contains(PageSearch.Catalog,
+            e => e.PageTag == "PageReport" && e.NavName == "NavReport");
+        Assert.Contains(LowMode.SearchCatalog,
+            e => e.PageTag == "PageReport" && e.Title == "Relatório");
+    }
+}
