@@ -545,5 +545,49 @@ public sealed class AppUpdateJournalTests
     public void HexMinusculo_ComprimentoExato(
         string? text, int length, bool expected) =>
         Assert.Equal(expected, AppUpdateSwap.IsLowerHex(text, length));
-}
 
+    // ---------- C-39 fatia 9: argumentos de lançamento e caminhos derivados da troca ----------
+
+    [Fact]
+    public void ArgumentoPosAtualizacao_FormatoQueAAberturaReconhece()
+    {
+        string arg = AppUpdateSwap.UpdatedLaunchArgument("0.17.160", "0123abcd");
+        Assert.Equal("--apos-atualizacao=0.17.160:0123abcd", arg);
+        Assert.StartsWith(AppUpdateSwap.UpdatedArgumentPrefix, arg);
+    }
+
+    [Fact]
+    public void ArgumentoPosReversao_FormatoQueAAberturaReconhece()
+    {
+        string arg = AppUpdateSwap.RevertedLaunchArgument("0.17.160");
+        Assert.Equal("--apos-reversao=0.17.160", arg);
+        Assert.StartsWith(AppUpdateSwap.RevertedArgumentPrefix, arg);
+    }
+
+    [Fact]
+    public void CaminhosDerivados_SufixosExatosDaTroca()
+    {
+        Assert.Equal(@"C:\app\ResetExplode.exe.atualizando",
+            AppUpdateSwap.HelperLockPath(@"C:\app\ResetExplode.exe"));
+        Assert.Equal("ResetExplode.exe.anterior",
+            AppUpdateSwap.BackupExeName("ResetExplode.exe"));
+        Assert.Equal(".ResetExplode.exe.novo-0123abcd",
+            AppUpdateSwap.NewExeTempName("ResetExplode.exe", "0123abcd"));
+        Assert.Equal(@"C:\app\ResetExplode.exe.falhou-89abcdef",
+            AppUpdateSwap.FailedExePath(@"C:\app\ResetExplode.exe", "89abcdef"));
+    }
+
+    [Fact]
+    public void NomeDoTemporario_ConfereComOQueOJournalExige()
+    {
+        // Ida e volta: o nome que a preparação monta tem de passar na
+        // validação fechada do journal (prefixo + sufixo hex de 8).
+        var journal = Valid();
+        journal.NewExeTemp = @"C:\Users\Gabriel\Documentos\" + AppUpdateSwap.NewExeTempName(
+            "ResetExplode.exe", "0123abcd");
+        Assert.True(AppUpdateSwap.IsValidJournal(journal));
+        journal.BackupExe = @"C:\Users\Gabriel\Documentos\" + AppUpdateSwap.BackupExeName(
+            "ResetExplode.exe");
+        Assert.True(AppUpdateSwap.IsValidJournal(journal));
+    }
+}
