@@ -133,7 +133,34 @@ internal static class Nvml
     public static uint? CurPcieWidth(IntPtr h) => U(h, nvmlDeviceGetCurrPcieLinkWidth);
     public static uint? PowerDefaultMw(IntPtr h) => U(h, nvmlDeviceGetPowerManagementDefaultLimit);
     public static uint? PowerLimitMw(IntPtr h) => U(h, nvmlDeviceGetEnforcedPowerLimit);
-    public static uint? PowerUsageMw(IntPtr h) => U(h, nvmlDeviceGetPowerUsage);
+    // O-2: consumo NVML era consultado 3x no mesmo tick (amostra da
+    // visão geral, componentes e painel do stress), cada consulta
+    // cruzando para o driver. A leitura vale por meio segundo — os
+    // consumidores do mesmo tick compartilham a mesma medição e
+    // nenhum uso é controle de segurança (a parada do stress é por
+    // temperatura). Cache por handle; leitura nova fora da janela.
+    private static readonly Dictionary<IntPtr, (long At, uint? Value)> _powerCache = new();
+    private static readonly object _powerCacheGate = new();
+
+    /// <summary>Regra pura da janela do cache de consumo: sem leitura
+    /// anterior (carimbo negativo), relógio voltando atrás ou idade de
+    /// meio segundo ou mais, consulta de novo.</summary>
+    internal static bool PowerCacheFresh(long cachedAt, long now, long frequency) =>
+        cachedAt >= 0 && now >= cachedAt && now - cachedAt < frequency / 2;
+
+    public static uint? PowerUsageMw(IntPtr h)
+    {
+        long now = System.Diagnostics.Stopwatch.GetTimestamp();
+        lock (_powerCacheGate)
+        {
+            if (_powerCache.TryGetValue(h, out var c) &&
+                PowerCacheFresh(c.At, now, System.Diagnostics.Stopwatch.Frequency))
+                return c.Value;
+        }
+        uint? value = U(h, nvmlDeviceGetPowerUsage);
+        lock (_powerCacheGate) _powerCache[h] = (now, value);
+        return value;
+    }
 
     public static uint? MaxClock(IntPtr h, int type) { uint v = 0; return Call(() => nvmlDeviceGetMaxClockInfo(h, type, out v)) ? v : null; }
     public static uint? Clock(IntPtr h, int type) { uint v = 0; return Call(() => nvmlDeviceGetClockInfo(h, type, out v)) ? v : null; }
