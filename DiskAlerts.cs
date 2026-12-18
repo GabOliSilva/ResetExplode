@@ -8,7 +8,9 @@ namespace ResetExplode;
 /// </summary>
 internal static class DiskAlerts
 {
-    internal static string TitleFor(string cardTitle) => "Disco crítico: " + cardTitle.Trim();
+    internal static string TitleFor(string? cardTitle) =>
+        "Disco crítico: " + (string.IsNullOrWhiteSpace(cardTitle)
+            ? "disco sem nome" : cardTitle.Trim());
 
     internal static bool ShouldRecord(
         IReadOnlyList<HistoryEvent> events, string cardTitle, DateTimeOffset nowUtc)
