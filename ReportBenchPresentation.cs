@@ -144,4 +144,24 @@ internal static class StartupPresentation
     internal static string RestoreResult(IReadOnlyList<string> failed) =>
         failed.Count == 0 ? "Programas restaurados."
                           : $"Não restaurados: {string.Join("; ", failed)}";
+
+    /// <summary>Resumo de ativar/desativar para o Histórico (C-15):
+    /// só o nome do programa e a ação — nunca o comando/caminho
+    /// completo, que pode conter dados pessoais.</summary>
+    internal static string HistoryToggle(string name, bool turnOn) =>
+        $"{name} foi {(turnOn ? "ativado" : "desativado")} na inicialização do Windows.";
+
+    /// <summary>Resumo de remoção para o Histórico (C-15): nome e
+    /// ação, sem o comando completo do programa.</summary>
+    internal static string HistoryRemove(string name) =>
+        $"{name} foi removido da inicialização do Windows.";
+
+    /// <summary>Resumo de restauração para o Histórico (C-15): só
+    /// contagens, como o resumo de otimização — sem nomes nem
+    /// comandos de programas.</summary>
+    internal static string HistoryRestore(int restored, int failed) =>
+        failed == 0
+            ? $"{PluralText.Count(restored, "programa restaurado", "programas restaurados")} na inicialização do Windows."
+            : $"{PluralText.Count(restored, "programa restaurado", "programas restaurados")} na inicialização do Windows; " +
+              $"{PluralText.Count(failed, "não pôde ser restaurado", "não puderam ser restaurados")}.";
 }
