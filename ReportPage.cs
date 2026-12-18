@@ -128,7 +128,19 @@ internal static class ReportPage
         return text;
     }
 
+    /// <summary>O export aparece no modo Low? Sessao de jogo e
+    /// resumo do episodio apontam para paginas fora do mapa do Low
+    /// (gargalo e overclock): no Low, o item individual nao navega
+    /// para fora e o pacote nao inclui esses arquivos.</summary>
+    internal static bool ExportVisibleInLow(ReportExportKind kind) => kind switch
+    {
+        ReportExportKind.BottleneckCsv => LowMode.IsPageVisible("PageBottleneck"),
+        ReportExportKind.EpisodeSummary => LowMode.IsPageVisible("PageOc"),
+        _ => true,
+    };
+
     /// <summary>Texto de estado de um export individual na lista.</summary>
     internal static string ItemStateText(bool available) =>
         available ? "" : "Ainda não existe — use a página dele primeiro.";
 }
+
