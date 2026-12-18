@@ -1,7 +1,21 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.119** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.120** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Comparações honestas na sessão e no disco**
+- Na gravação de sessão, a comparação de carga e consumo da
+  placa de vídeo em volta de um marcador (travamento, tela
+  apagada) agora só sai quando há leituras de verdade da
+  placa dos dois lados do marcador. Antes, linhas gravadas
+  sustentadas por outra leitura (por exemplo, só a
+  temperatura do processador) contavam como se fossem
+  leitura da placa, e a comparação podia sair apoiada em
+  uma leitura só.
+- Na verificação de superfície do disco, cancelar antes de
+  ler qualquer parte agora mostra "—" na velocidade média,
+  em vez de "0 MB/s": sem nada lido, não há velocidade
+  para mostrar.
 
 **"My home" chegou à tela inicial**
 - A tela inicial ganhou o cartão "My home": uma figura
