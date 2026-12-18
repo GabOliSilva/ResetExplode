@@ -1,7 +1,14 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.89** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.90** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Relógio sem acusação de registro do futuro**
+- Evento de relógio datado no futuro (relógio errado ou
+  arquivo editado) agora é só contado como evidência e
+  fica fora da conta de saltos: não gera mais indício de
+  problema de relógio por um registro que ainda nem
+  aconteceu, na mesma régua dos demais diagnósticos.
 
 **Sensores e discos sem número incoerente**
 - Sensores: os tipos restantes (fator, tempo, ruído e
