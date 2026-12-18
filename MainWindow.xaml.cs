@@ -439,6 +439,23 @@ public partial class MainWindow : Window
         => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
 
+    private void LowChoiceSimple_Click(object sender, RoutedEventArgs e) =>
+        ChooseLowMode(true);
+
+    private void LowChoiceFull_Click(object sender, RoutedEventArgs e) =>
+        ChooseLowMode(false);
+
+    /// <summary>Resposta à pergunta de perfil da primeira abertura:
+    /// grava a escolha (lembrada entre sessões) e aplica na hora.</summary>
+    private void ChooseLowMode(bool simple)
+    {
+        _settings.LowModeEnabled = simple;
+        _settings.LowModeChoiceMade = true;
+        _settings.Save();
+        ChkLowMode.IsChecked = simple;
+        ApplyLowMode();
+    }
+
     private void LowMode_Changed(object sender, RoutedEventArgs e)
     {
         _settings.LowModeEnabled = ChkLowMode.IsChecked == true;
@@ -487,6 +504,9 @@ public partial class MainWindow : Window
             group.Visibility = low ? Visibility.Collapsed : Visibility.Visible;
         LowModeNote.Text = LowMode.HiddenAreasNote;
         LowModeNote.Visibility = low ? Visibility.Visible : Visibility.Collapsed;
+        LowHomeCard.Visibility = low ? Visibility.Visible : Visibility.Collapsed;
+        LowChoiceCard.Visibility = _settings.LowModeChoiceMade
+            ? Visibility.Collapsed : Visibility.Visible;
         if (low && navs.FirstOrDefault(rb => rb.IsChecked == true) is { } atual
             && atual.Visibility != Visibility.Visible)
             NavDash.IsChecked = true;
@@ -2866,3 +2886,4 @@ public partial class MainWindow : Window
         Series(layout.Cpu, Fg, fill: true);
     }
 }
+
