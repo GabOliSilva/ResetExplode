@@ -183,16 +183,20 @@ public static class RecommendationEngine
                         && Recent(e, 14))
             .OrderByDescending(e => e.TimestampUtc)
             .ToList();
-        HistoryEvent? recentWarning = warnings.FirstOrDefault();
-        // Aviso da mesma área do erro já está coberto por ele; aviso de outra
-        // área continua visível.
-        if (recentWarning != null
-            && !(interruptedSession != null
-                 && recentWarning.TimestampUtc == interruptedSession.TimestampUtc
-                 && recentWarning.Title == interruptedSession.Title)
+        // Aviso da mesma área do erro já está coberto por ele; o aviso
+        // avaliado é o mais recente de OUTRA área (antes só o primeiro da
+        // lista era olhado e, sendo da área do erro, um segundo aviso de
+        // outra área nunca virava recomendação). O aviso que é a própria
+        // sessão interrompida também é pulado: ele já tem recomendação
+        // própria acima.
+        HistoryEvent? recentWarning = warnings.FirstOrDefault(w =>
+            !(interruptedSession != null
+              && w.TimestampUtc == interruptedSession.TimestampUtc
+              && w.Title == interruptedSession.Title)
             && (recentError == null
-                || !string.Equals(recentWarning.Category, recentError.Category,
-                    StringComparison.OrdinalIgnoreCase)))
+                || !string.Equals(w.Category, recentError.Category,
+                    StringComparison.OrdinalIgnoreCase)));
+        if (recentWarning != null)
         {
             string repeat = warnings.Count > 1
                 ? $"{warnings.Count} avisos nos últimos 14 dias. Mais recente: "

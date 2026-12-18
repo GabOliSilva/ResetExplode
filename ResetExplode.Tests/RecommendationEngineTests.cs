@@ -106,6 +106,22 @@ public sealed class RecommendationEngineTests
     }
 
     [Fact]
+    public void AvisoDaMesmaAreaDoErro_NaoEscondeAvisoDeOutraArea()
+    {
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        var events = new[]
+        {
+            Event("diagnostico", "erro", now.AddHours(-1), "Erro do diagnóstico"),
+            Event("diagnostico", "aviso", now.AddMinutes(-30), "Aviso do diagnóstico"),
+            Event("disco", "aviso", now.AddHours(-2), "Disco quase cheio"),
+        };
+        IReadOnlyList<Recommendation> result = RecommendationEngine.Build(events, now);
+        Recommendation rec = Assert.Single(result,
+            r => r.Title == "Revisar aviso recente");
+        Assert.Contains("Disco quase cheio", rec.Detail);
+    }
+
+    [Fact]
     public void SessaoInterrompida_ApontaParaHistoricoSemDuplicarAviso()
     {
         DateTimeOffset now = DateTimeOffset.UtcNow;
