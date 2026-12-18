@@ -1,7 +1,14 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.140** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.141** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**O benchmark de CPU agora fala português simples**
+- Os modos do teste de CPU que apareciam como "Multi-core"
+  e "Single-core" agora são "Vários núcleos" e "Um núcleo
+  só": nos botões de escolha, nos rótulos do resultado, na
+  tela inicial, nos eventos recentes e no relatório
+  exportado. É só o nome na tela; o teste é o mesmo.
 
 **O overlay agora fala português nos itens de desempenho**
 - Os itens do overlay que mostravam o tempo de cada quadro
