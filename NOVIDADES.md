@@ -1,7 +1,21 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.87** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.88** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Tela do notebook certa e leituras sem número inventado**
+- Meu notebook: a "Tela" agora vem do painel interno da
+  máquina (identificado pela conexão/EDID), com a resolução
+  nativa dele — a resolução do monitor externo ligado não
+  aparece mais como se fosse a tela do notebook. Sem essa
+  identificação, vale a leitura anterior.
+- Otimizador: programa cuja memória o Windows não deixou
+  ler (processo elevado ou de outro usuário) mostra "—"
+  em vez de "0 MB" como se não usasse nada.
+- Placa de vídeo (NVIDIA): consumo e limite de energia dos
+  extras ao vivo passam pela mesma régua de plausibilidade
+  do restante da ficha — valor absurdo do driver vira
+  ausência, não número na tela.
 
 **Identificação e nomes fiéis ao que a tela mostra**
 - Página Sistema: a resolução não inventa mais taxa de
