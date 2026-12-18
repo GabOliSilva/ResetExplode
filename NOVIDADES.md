@@ -1,7 +1,23 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.107** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.108** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Checklist honesto no teto, rede sem nome no relatório e limpeza que não finge**
+- Quando a contagem de erros de hardware batia no limite
+  de leitura (1.000), a lista de verificação da tela
+  inicial mostrava o número como se fosse exato. Agora
+  mostra "1000+", deixando claro que pode haver mais.
+- O relatório exportado não leva mais o nome do
+  adaptador de rede (aquele nome que dá para renomear no
+  Windows e pode identificar a pessoa ou a casa): fica só
+  o tipo da conexão e a velocidade. Na tela do programa,
+  o nome continua aparecendo normalmente.
+- Ao limpar o histórico, se a cópia de segurança interna
+  não pudesse ser apagada, o programa dizia que limpou
+  mesmo assim — e os dados apagados continuavam
+  recuperáveis dessa cópia. Agora a limpeza avisa que
+  não foi possível concluir, para tentar de novo.
 
 **Overlay sem valor congelado, instalação sem texto cru e privacidade reforçada**
 - Se um sensor da placa de vídeo parava de atualizar, o
@@ -925,6 +941,7 @@
 - O overlay agora fica por cima de jogos em janela sem borda que também se marcam como "sempre no topo"
   (ex.: GTA V e Cyberpunk 2077), inclusive depois de Alt+Tab.
 - Aparece no monitor onde o jogo está, não só no monitor principal.
+
 
 
 
