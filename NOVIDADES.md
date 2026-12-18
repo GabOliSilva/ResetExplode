@@ -1,7 +1,19 @@
-## Novidades da v0.17
+﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.148** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.149** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Medição de FPS com regras provadas por teste**
+- Por dentro, a medição de quadros por segundo (FPS) do jogo em tela
+  guarda os instantes de cada quadro de até 512 programas ao mesmo
+  tempo. As decisões desse guarda — quando aceitar um programa novo,
+  quando limpar os que fecharam e quando a leitura está velha demais
+  para valer — agora são regras com testes automáticos próprios, em
+  vez de trechos soltos dentro da coleta. Se um programa parou de
+  mostrar quadros há mais de 2 segundos, a leitura some (sem número
+  velho na tela); e a lista de programas medidos não cresce sem fim
+  em sessões longas. Nada muda no que você vê: é o tipo de defeito
+  silencioso que agora não volta sem o teste apitar.
 
 **Leituras do Windows com descarte provado por teste**
 - Por dentro, cada consulta de informações do sistema (processador,
