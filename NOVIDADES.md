@@ -1,7 +1,17 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.162** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.163** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Decisão de entrada do atualizador com testes**
+- Por dentro, a decisão de entrada do ajudante que troca o programa
+  na atualização automática ganhou regra com testes automáticos:
+  aberto como administrador, ele recusa sem tocar em nada (e sem nem
+  ler o arquivo de controle); sem atualização preparada, não há nada
+  a fazer; só com atualização preparada e sem administrador é que a
+  troca segue. Nada muda no que você vê; é a rede de proteção do
+  desenvolvimento cobrindo a porta de entrada do caminho de
+  recuperação.
 
 **Ordem das recusas antes de atualizar com testes**
 - Por dentro, a decisão que escolhe o motivo quando a atualização
