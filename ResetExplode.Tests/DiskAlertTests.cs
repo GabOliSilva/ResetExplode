@@ -34,4 +34,32 @@ public sealed class DiskAlertTests
         Assert.True(DiskAlerts.ShouldRecord(
             new[] { Ev("Disco crítico: SSD X", now.AddHours(-2)) }, "HD Y", now));
     }
+
+    [Fact]
+    public void ShouldRecord_FronteirasDaJanelaDe24Horas()
+    {
+        var now = new DateTimeOffset(2026, 12, 13, 12, 0, 0, TimeSpan.Zero);
+        // Exatamente 24 h atrás ainda está dentro da janela: não repete.
+        Assert.False(DiskAlerts.ShouldRecord(
+            new[] { Ev("Disco crítico: SSD X", now.AddHours(-24)) }, "SSD X", now));
+        // Um segundo antes da janela: registra de novo.
+        Assert.True(DiskAlerts.ShouldRecord(
+            new[] { Ev("Disco crítico: SSD X", now.AddHours(-24).AddSeconds(-1)) }, "SSD X", now));
+        // Até 5 min no futuro (relógio adiantado) ainda conta como registrado.
+        Assert.False(DiskAlerts.ShouldRecord(
+            new[] { Ev("Disco crítico: SSD X", now.AddMinutes(5)) }, "SSD X", now));
+        Assert.True(DiskAlerts.ShouldRecord(
+            new[] { Ev("Disco crítico: SSD X", now.AddMinutes(5).AddSeconds(1)) }, "SSD X", now));
+        // A caixa do título não muda o casamento.
+        Assert.False(DiskAlerts.ShouldRecord(
+            new[] { Ev("DISCO CRÍTICO: ssd x", now.AddHours(-1)) }, "SSD X", now));
+    }
+
+    [Fact]
+    public void TitleFor_TituloAusenteNaoQuebra()
+    {
+        Assert.Equal("Disco crítico: disco sem nome", DiskAlerts.TitleFor(null));
+        Assert.Equal("Disco crítico: disco sem nome", DiskAlerts.TitleFor("  "));
+        Assert.Equal("Disco crítico: SSD X", DiskAlerts.TitleFor(" SSD X "));
+    }
 }
