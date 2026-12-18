@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Diagnostics;
 using LibreHardwareMonitor.Hardware;
 
@@ -52,7 +52,7 @@ public sealed class SensorRow : INotifyPropertyChanged
 
     /// <summary>Leitura ainda fresca neste instante monotônico?</summary>
     internal bool IsFresh(long nowTimestamp) =>
-        SensorFreshness.IsFresh(LastSeenTimestamp, nowTimestamp);
+        SensorFreshness.IsFresh(LastSeenTimestamp, nowTimestamp, HardwareType);
 
     /// <summary>Ordem de exibição por tipo (clocks e temperaturas primeiro, como no GPU-Z).</summary>
     public int Order => Type switch
@@ -192,4 +192,5 @@ public sealed class SensorRow : INotifyPropertyChanged
 
     public event PropertyChangedEventHandler? PropertyChanged;
 }
+
 

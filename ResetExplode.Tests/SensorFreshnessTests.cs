@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using LibreHardwareMonitor.Hardware;
 using Xunit;
 
@@ -38,6 +38,43 @@ public sealed class SensorFreshnessTests
     }
 
     [Fact]
+    public void IsFresh_GrupoLentoUsaJanelaDaCadencia()
+    {
+        long now = Sec(100);
+        // Disco/rede: frescos dentro da cadência de 5 s + folga.
+        Assert.True(SensorFreshness.IsFresh(now - Sec(5), now, HardwareType.Storage));
+        Assert.True(SensorFreshness.IsFresh(now - Sec(7), now, HardwareType.Network));
+        Assert.False(SensorFreshness.IsFresh(now - Sec(7.1), now, HardwareType.Storage));
+        // Grupo rápido NÃO ganha folga: 5 s segue velho (supervisão da CPU intacta).
+        Assert.False(SensorFreshness.IsFresh(now - Sec(5), now, HardwareType.Cpu));
+        Assert.True(SensorFreshness.IsFresh(now - Sec(3), now, HardwareType.Cpu));
+        Assert.False(SensorFreshness.IsFresh(0, now, HardwareType.Storage));
+    }
+
+    [Fact]
+    public void LinhaDeDisco_SegueFrescaEntreCadencias()
+    {
+        long now = Stopwatch.GetTimestamp();
+        var disk = new SensorRow { HardwareType = HardwareType.Storage, Type = SensorType.Temperature, Name = "Drive Temperature" };
+        disk.Update(40f, null, null, now - Sec(5));
+        Assert.True(disk.IsFresh(now));
+        disk.Update(40f, null, null, now - Sec(8));
+        Assert.False(disk.IsFresh(now));
+    }
+
+    [Fact]
+    public void Cadencia_GrupoLentoACadaCincoRapidoSempre()
+    {
+        for (long t = 0; t < 12; t++)
+            Assert.True(SensorMonitor.ShouldUpdateOnTick(HardwareType.Cpu, t));
+        Assert.True(SensorMonitor.ShouldUpdateOnTick(HardwareType.Storage, 0));
+        Assert.False(SensorMonitor.ShouldUpdateOnTick(HardwareType.Storage, 1));
+        Assert.False(SensorMonitor.ShouldUpdateOnTick(HardwareType.Network, 4));
+        Assert.True(SensorMonitor.ShouldUpdateOnTick(HardwareType.Network, 5));
+        Assert.True(SensorMonitor.ShouldUpdateOnTick(HardwareType.Storage, 10));
+    }
+
+    [Fact]
     public void Fingerprint_MudaComQualquerValor()
     {
         long a = SensorFreshness.Fingerprint(new float?[] { 70f, 50f, null });
@@ -72,3 +109,4 @@ public sealed class SensorFreshnessTests
         Assert.Equal(80f, MainGpuSensorRules.Temp(new[] { core, hot }, "RX", now));
     }
 }
+

@@ -46,14 +46,31 @@ public sealed class SensorMonitor : IDisposable
         }
     });
 
+    // O-1: contador de Refresh para a cadência dos grupos lentos.
+    private long _refreshTick;
+
+    /// <summary>Grupos cuja leitura é a mais lenta do LibreHardwareMonitor
+    /// (SMART de disco e adaptadores de rede) e cujo dado muda devagar.</summary>
+    internal static bool IsSlowGroup(HardwareType type) =>
+        type is HardwareType.Storage or HardwareType.Network;
+
+    /// <summary>Regra pura da cadência: grupo rápido atualiza em todo
+    /// Refresh (1 s); grupo lento, no primeiro Refresh e a cada 5 —
+    /// a janela de frescor dele (SensorFreshness.SlowMaxReadingAge)
+    /// cobre o intervalo com folga, então nada vira "sem leitura".</summary>
+    internal static bool ShouldUpdateOnTick(HardwareType type, long tick) =>
+        !IsSlowGroup(type) || tick <= 0 || tick % 5 == 0;
+
     public void Refresh()
     {
         if (!_open) return;
+        long tick = _refreshTick++;
         long now = Stopwatch.GetTimestamp();
         int total = 0, updated = 0;
         Exception? lastError = null;
         foreach (var hw in _computer.Hardware)
         {
+            if (!ShouldUpdateOnTick(hw.HardwareType, tick)) continue;
             total++;
             // Um hardware que lança no Update não pode cegar os demais
             // (nem abortar o stress com a CPU lendo normalmente).
@@ -287,4 +304,5 @@ public sealed class SensorMonitor : IDisposable
         }
     }
 }
+
 
