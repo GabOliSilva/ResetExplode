@@ -110,13 +110,26 @@ public static class ReportBuilder
     /// do texto sai intacto — nunca bloqueia o export, só omite a
     /// linha (C-33). Produtor novo com texto livre não vaza por
     /// construção, porque a régua roda na saída, não na origem.</summary>
+    private static readonly Regex UrlToken = new(
+        @"https?://\S+", RegexOptions.Compiled,
+        TimeSpan.FromMilliseconds(100));
+
     internal static string RedactSensitiveLines(string? text)
     {
         if (string.IsNullOrEmpty(text)) return "";
         string[] lines = text.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n');
         for (int i = 0; i < lines.Length; i++)
-            if (HasSensitiveValue(lines[i]))
+        {
+            // Link intencional do próprio texto (busca de loja) não
+            // dispara a régua: HasSensitiveValue lê o "s:/" de
+            // https:// como caminho local. O restante da linha
+            // continua conferido normalmente.
+            string probe;
+            try { probe = UrlToken.Replace(lines[i], ""); }
+            catch (RegexMatchTimeoutException) { probe = lines[i]; }
+            if (HasSensitiveValue(probe))
                 lines[i] = Omitted;
+        }
         return string.Join(Environment.NewLine, lines);
     }
 
