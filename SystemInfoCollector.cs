@@ -22,7 +22,70 @@ public static class SystemInfoCollector
         Safe(roots, "Câmera e Bluetooth", CollectCameraBluetooth);
         Safe(roots, "Rede", CollectNetwork);
         Safe(roots, "Armazenamento", CollectDisks);
+        CollectUpsSection(roots);
         return roots;
+    }
+
+    /// <summary>Número cru do WMI como int?: ausente ou ilegível
+    /// vira null (ausência), nunca 0 inventado — SafeInt serve
+    /// para campos em que 0 é leitura válida conhecida, não para
+    /// carga/disponibilidade de nobreak.</summary>
+    internal static int? RawInt(object? v)
+    {
+        // Só tipo numérico de verdade vira número: texto ilegível
+        // não pode virar 0 (0 % de carga seria invenção) e valor
+        // acima de int (a sentinela uint32 4294967295) estoura a
+        // conversão e vira ausência, nunca número negativo.
+        if (v is not (byte or sbyte or short or ushort or int or uint or long or ulong))
+            return null;
+        try { return Convert.ToInt32(v, CultureInfo.InvariantCulture); }
+        catch { return null; }
+    }
+
+    /// <summary>Nobreak (UPS) pelo Win32_UninterruptiblePowerSupply.
+    /// Diferente das outras seções, esta só entra na ficha quando
+    /// há um nobreak de verdade (UpsInfo.ShouldShowSection): a
+    /// maioria dos computadores não tem um, e seção vazia com
+    /// "Não identificado" ensinaria ausência onde o certo é a
+    /// seção nem existir. Falha da consulta também não cria
+    /// seção — sem leitura não se afirma nem presença nem
+    /// ausência; o detalhe fica no log local.</summary>
+    private static void CollectUpsSection(List<InfoNode> roots)
+    {
+        int collected = 0;
+        var node = new InfoNode { Header = UpsInfo.SectionTitle };
+        try
+        {
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var mo in Query(
+                "SELECT Name, Description, Status, Availability, EstimatedChargeRemaining, EstimatedRunTime, TimeOnBackup, PNPDeviceID FROM Win32_UninterruptiblePowerSupply"))
+            {
+                string name = S(mo, "Name");
+                if (UpsInfo.DedupeKey(S(mo, "PNPDeviceID"), name) is { } key
+                    && !seen.Add(key))
+                    continue;
+                if (UpsInfo.DisplayName(name, S(mo, "Description")) is not { } display)
+                    continue;
+                var dev = node.Add(display);
+                collected++;
+                if (UpsInfo.StatusText(S(mo, "Status")) is { } status)
+                    dev.Add("Estado", status);
+                if (UpsInfo.AvailabilityText(RawInt(mo["Availability"])) is { } availability)
+                    dev.Add("Disponibilidade", availability);
+                if (UpsInfo.ChargeText(RawInt(mo["EstimatedChargeRemaining"])) is { } charge)
+                    dev.Add("Carga da bateria", charge);
+                if (UpsInfo.RuntimeText(RawInt(mo["EstimatedRunTime"])) is { } runtime)
+                    dev.Add("Autonomia estimada", runtime);
+                if (UpsInfo.OnBackupText(RawInt(mo["TimeOnBackup"])) is { } onBackup)
+                    dev.Add("Tempo na bateria", onBackup);
+            }
+        }
+        catch (Exception ex)
+        {
+            AppLog.WarnOnce("sistema", "Falha ao ler o nobreak (UPS).", ex);
+        }
+        if (UpsInfo.ShouldShowSection(collected))
+            roots.Add(node);
     }
 
     private static void Safe(List<InfoNode> roots, string title, Action<InfoNode> fill)
@@ -1285,6 +1348,7 @@ public static class SystemInfoCollector
         return map;
     }
 }
+
 
 
 
