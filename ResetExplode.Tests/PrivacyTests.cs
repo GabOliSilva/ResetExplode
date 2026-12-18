@@ -83,6 +83,9 @@ public sealed class PrivacyTests
         Assert.DoesNotContain("AA:BB", text);
         Assert.Contains("[omitido por privacidade]", text);
         Assert.Contains("RX 570", text);
+        // O link de busca da loja é conteúdo intencional do
+        // resumo e não pode ser engolido pela régua.
+        Assert.Contains("mercadolivre.com.br", text);
     }
 
     [Fact]
@@ -107,7 +110,9 @@ public sealed class PrivacyTests
         Assert.DoesNotContain("segredo", pack);
         Assert.Contains("[omitido por privacidade]", pack);
         Assert.Contains("Padrão temporal", pack);
-        Assert.Contains("Evidência com dado plantado", pack);
+        // Título e evidência dividem a linha do achado: a linha
+        // inteira é omitida, e a linha do próximo passo sobrevive.
+        Assert.Contains("Faça backup já.", pack);
     }
 
     [Fact]
