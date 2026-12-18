@@ -502,5 +502,22 @@ public sealed class NotebookProfileTests
         Assert.Equal("2560x1440 @ 165 Hz",
             NotebookProfile.PickInternalScreen(readings));
     }
-}
 
+    [Fact]
+    public void Tela_reserva_so_com_uma_leitura_aproveitavel()
+    {
+        // F06-1: com duas saidas, a maior resolucao atual pode ser a
+        // do monitor externo; a reserva nao pode virar "Tela".
+        Assert.Equal("1920x1080 @ 60 Hz",
+            NotebookProfile.PickFallbackScreen(new string?[] { "1920x1080 @ 60 Hz" }));
+        Assert.Null(NotebookProfile.PickFallbackScreen(
+            new string?[] { "1920x1080", "3840x2160" }));
+        Assert.Null(NotebookProfile.PickFallbackScreen(
+            new string?[] { "1920x1080", "1920x1080" }));
+        Assert.Null(NotebookProfile.PickFallbackScreen(null));
+        Assert.Null(NotebookProfile.PickFallbackScreen(
+            new string?[] { null, " " }));
+        Assert.Equal("1366x768",
+            NotebookProfile.PickFallbackScreen(new string?[] { null, "1366x768" }));
+    }
+}

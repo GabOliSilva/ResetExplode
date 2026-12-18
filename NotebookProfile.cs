@@ -436,6 +436,29 @@ internal static class NotebookProfile
         return best;
     }
 
+    /// <summary>
+    /// Reserva da "Tela" quando o painel interno nao foi provado:
+    /// so vale com UMA unica leitura de video aproveitavel. Com
+    /// duas ou mais placas saidas, a maior resolucao atual pode ser
+    /// a do monitor externo ligado na GPU dedicada — publicar isso
+    /// como tela do notebook seria afirmar o que nao se sabe
+    /// (F06-1). Sem leitura ou com ambiguidade, ausencia honesta.
+    /// </summary>
+    internal static string? PickFallbackScreen(
+        IEnumerable<string?>? candidates)
+    {
+        string? only = null;
+        int count = 0;
+        foreach (string? c in candidates ?? Enumerable.Empty<string?>())
+        {
+            if (string.IsNullOrWhiteSpace(c)) continue;
+            count++;
+            if (count > 1) return null;
+            only = c;
+        }
+        return count == 1 ? only : null;
+    }
+
     /// <summary>Só medição positiva e finita conta como evidência.</summary>
     private static double? Positive(double? value) =>
         value is double v && double.IsFinite(v) && v > 0 ? v : null;
@@ -734,5 +757,6 @@ internal static class NotebookProfile
         return sb.ToString().TrimEnd();
     }
 }
+
 
 
