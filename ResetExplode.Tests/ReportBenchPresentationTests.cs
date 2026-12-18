@@ -60,6 +60,39 @@ public sealed class ReportBenchPresentationTests
     }
 
     [Fact]
+    public void Startup_ResumoComFalhaESemEstadoLido()
+    {
+        // C-13: parcial não parece completo; não lido não conta
+        // nem como ativado nem como desativado.
+        Assert.Equal(
+            "10 PROGRAMAS · 3 ATIVADOS · 5 DESATIVADOS · 2 SEM ESTADO LIDO · FALHA AO LER: Registro · usuário",
+            StartupPresentation.Summary(10, 3, 2,
+                new[] { "Registro · usuário" }));
+        Assert.Equal("4 PROGRAMAS · 4 ATIVADOS · 0 DESATIVADOS",
+            StartupPresentation.Summary(4, 4, 0, null));
+        Assert.Equal(
+            "NENHUM PROGRAMA LIDO · FALHA AO LER: Pasta Inicializar · usuário",
+            StartupPresentation.Summary(0, 0, 0,
+                new[] { "Pasta Inicializar · usuário" }));
+        Assert.Equal("NENHUM PROGRAMA NA INICIALIZAÇÃO",
+            StartupPresentation.Summary(0, 0, 0, null));
+    }
+
+    [Fact]
+    public void Startup_ResumoHonestoLigadoNaTela()
+    {
+        string ui = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.Startup.cs"));
+        Assert.Contains("StartupManager.List(out failedSources)", ui);
+        Assert.Contains(
+            "StartupPresentation.Summary(list.Count, on, stateUnread, failedSources)", ui);
+        string manager = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "StartupManager.cs"));
+        Assert.DoesNotContain("assumido ativado", manager);
+        Assert.Contains("ApprovalUnreadable", manager);
+    }
+
+    [Fact]
     public void Startup_AdminConfirmacoesEResultados()
     {
         Assert.True(StartupPresentation.NeedsAdmin(true));
