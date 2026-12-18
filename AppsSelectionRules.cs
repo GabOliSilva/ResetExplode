@@ -60,5 +60,5 @@ internal static class AppsSelectionRules
 
     /// <summary>Fração de progresso da fila.</summary>
     internal static double ProgressFraction(int done, int total) =>
-        total > 0 ? (double)done / total : 0;
+        total > 0 ? Math.Clamp((double)done / total, 0, 1) : 0;
 }
