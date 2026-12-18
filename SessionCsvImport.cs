@@ -26,7 +26,13 @@ internal static class SessionCsvImport
         "placa_ventoinha1_rpm;placa_ventoinha2_rpm;ram_carga_pct;ram_usada_gb;marcador";
     internal const int MaxChars = 2_000_000;
 
-    internal static ImportedSession? Parse(string? text)
+    internal static ImportedSession? Parse(string? text) =>
+        Parse(text, DateTimeOffset.UtcNow);
+
+    /// <summary>Mesma importação com o instante de referência injetado:
+    /// a tolerância de futuro (+5 min) vira determinística em teste,
+    /// no padrão do corte de bench do AppSettings (P-44).</summary>
+    internal static ImportedSession? Parse(string? text, DateTimeOffset nowUtc)
     {
         if (string.IsNullOrWhiteSpace(text) || text.Length > MaxChars) return null;
         string[] lines = text.Replace("\r\n", "\n", StringComparison.Ordinal)
@@ -56,7 +62,7 @@ internal static class SessionCsvImport
                 !DateTimeOffset.TryParseExact(parts[0].Trim(),
                     "yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture,
                     DateTimeStyles.None, out DateTimeOffset at) ||
-                at.Year < 2000 || at > DateTimeOffset.UtcNow.AddMinutes(5))
+                at.Year < 2000 || at > nowUtc.AddMinutes(5))
             {
                 ignored++;
                 continue;
