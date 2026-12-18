@@ -844,10 +844,7 @@ public static class SystemInfoCollector
                         if (item is not ManagementBaseObject mode) continue;
                         int hz = 0;
                         if (mode["VerticalRefreshRate"] is ManagementBaseObject r)
-                        {
-                            int num = SafeInt(r["Numerator"]), den = SafeInt(r["Denominator"]);
-                            if (num > 0 && den > 0) hz = (int)Math.Round((double)num / den);
-                        }
+                            hz = NotebookParsing.RefreshHz(r["Numerator"], r["Denominator"]);
                         list.Add(new MonitorDetail.SourceMode(
                             SafeInt(mode["HorizontalActivePixels"]),
                             SafeInt(mode["VerticalActivePixels"]), hz));
@@ -1348,6 +1345,7 @@ public static class SystemInfoCollector
         return map;
     }
 }
+
 
 
 
