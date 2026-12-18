@@ -20,6 +20,7 @@ public static class SystemInfoCollector
         Safe(roots, "Monitor", CollectMonitors);
         Safe(roots, "Áudio", CollectAudio);
         Safe(roots, "Câmera e Bluetooth", CollectCameraBluetooth);
+        Safe(roots, "Periféricos", CollectPeripherals);
         Safe(roots, "Rede", CollectNetwork);
         Safe(roots, "Armazenamento", CollectDisks);
         CollectUpsSection(roots);
@@ -1194,6 +1195,138 @@ public static class SystemInfoCollector
         return map;
     }
 
+    /// <summary>Periféricos (restante do I-13) pelo Win32_PnPEntity
+    /// filtrado por classe (Keyboard/Mouse/HIDClass/Printer): tipo,
+    /// nome, fabricante, estado pelo ConfigManagerErrorCode e
+    /// versão do driver assinado pareada pelo DeviceID. A régua de
+    /// entrada é do PeripheralInfo: virtuais de VM/acesso remoto/
+    /// streaming fora, touchpad só com prova no nome, impressora
+    /// só na classe Printer (a classe de filas nem é consultada) e
+    /// virtuais de software fora, código 45 (não conectado) fora.
+    /// Genérico de composto HID sem irmão nomeado no mesmo pai
+    /// entra uma vez; com irmão nomeado, é fantasma e fica fora.
+    /// Periférico Bluetooth entra com o nome na tela e ganha a
+    /// linha "Conexão: Bluetooth" — é ela que o relatório usa para
+    /// trocar o nome pelo tipo genérico (privacidade, C-36).
+    /// Campos de impressora que identificam a pessoa/casa
+    /// (servidor, compartilhamento, porta, localização) não são
+    /// selecionados. Como no I-12, falha da consulta degrada para
+    /// ausência honesta dentro da própria seção, sem virar
+    /// "Erro ao ler"; o detalhe fica no log.</summary>
+    private static void CollectPeripherals(InfoNode n)
+    {
+        var candidates = new List<(string Display, string Kind, string? Maker,
+            int ErrorCode, string DeviceId, string? Driver)>();
+        try
+        {
+            var driverByPnp = SignedPeripheralDriverVersions();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var mo in Query(
+                "SELECT Name, Manufacturer, PNPClass, ConfigManagerErrorCode, DeviceID, Service FROM Win32_PnPEntity WHERE PNPClass = 'Keyboard' OR PNPClass = 'Mouse' OR PNPClass = 'HIDClass' OR PNPClass = 'Printer'"))
+            {
+                string name = S(mo, "Name");
+                string maker = S(mo, "Manufacturer");
+                string deviceId = S(mo, "DeviceID");
+                if (PeripheralInfo.KindText(S(mo, "PNPClass"), deviceId, name,
+                        S(mo, "Service")) is not { } kind)
+                    continue;
+                // Só número de verdade vira código: valor ilegível
+                // devolveria 0 e inventaria "Funcionando".
+                int errorCode = mo["ConfigManagerErrorCode"] switch
+                {
+                    int i => i,
+                    uint u when u <= int.MaxValue => (int)u,
+                    long l when l is >= 0 and <= int.MaxValue => (int)l,
+                    short sh => sh,
+                    byte b => b,
+                    _ => -1,
+                };
+                if (PeripheralInfo.IsDisconnected(errorCode))
+                    continue;
+                if (PeripheralInfo.DedupeKey(deviceId, name) is { } key
+                    && !seen.Add(key))
+                    continue;
+                if (PeripheralInfo.DisplayName(name, maker) is not { } display)
+                    continue;
+                string? driver = null;
+                if (NotebookProfile.Clean(deviceId) is { } deviceClean
+                    && driverByPnp.TryGetValue(deviceClean.ToUpperInvariant(),
+                        out string? version))
+                    driver = version;
+                candidates.Add((display, kind,
+                    PeripheralInfo.MakerLine(display, maker), errorCode,
+                    deviceId, driver));
+            }
+        }
+        catch (Exception ex)
+        {
+            AppLog.WarnOnce("sistema", "Falha ao ler os periféricos.", ex);
+        }
+        // Fantasma de composto: genérico com irmão nomeado no
+        // mesmo pai não ganha linha; sem irmão nomeado, entra.
+        var namedParents = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var c in candidates)
+            if (!PeripheralInfo.IsGenericName(c.Display)
+                && PeripheralInfo.ParentKey(c.DeviceId) is { } parent)
+                namedParents.Add(parent);
+        int collected = 0;
+        var genericSeen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var c in candidates)
+        {
+            if (PeripheralInfo.IsGenericName(c.Display))
+            {
+                string parent = PeripheralInfo.ParentKey(c.DeviceId)
+                    ?? "nome:" + c.Display.ToUpperInvariant();
+                if (namedParents.Contains(parent) || !genericSeen.Add(parent))
+                    continue;
+            }
+            var dev = n.Add(c.Display);
+            collected++;
+            dev.Add("Tipo", c.Kind);
+            if (PeripheralInfo.IsBluetoothBus(c.DeviceId))
+                dev.Add("Conexão", "Bluetooth");
+            if (c.Maker is { } makerLine)
+                dev.Add("Fabricante", makerLine);
+            if (PeripheralInfo.StatusText(c.ErrorCode) is { } status)
+                dev.Add("Estado", status);
+            if (c.Driver is { } driver)
+                dev.Add("Driver", driver);
+        }
+        if (PeripheralInfo.ShouldShowAbsence(collected))
+            n.Add(PeripheralInfo.AbsenceText);
+    }
+
+    /// <summary>Versão do driver assinado dos periféricos
+    /// (Win32_PnPSignedDriver), indexada pelo DeviceID — uma
+    /// consulta por classe (KEYBOARD/MOUSE/HIDCLASS/PRINTER), cada
+    /// uma com seu próprio try/catch como no I-12: a falha de uma
+    /// classe não apaga as outras. Falha total devolve mapa vazio:
+    /// a ficha sai sem a linha do driver, nunca com versão
+    /// inventada.</summary>
+    private static Dictionary<string, string> SignedPeripheralDriverVersions()
+    {
+        var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (string deviceClass in new[] { "KEYBOARD", "MOUSE", "HIDCLASS", "PRINTER" })
+        {
+            try
+            {
+                foreach (var mo in Query(
+                    $"SELECT DeviceID, DriverVersion FROM Win32_PnPSignedDriver WHERE DeviceClass = '{deviceClass}'"))
+                {
+                    if (NotebookProfile.Clean(S(mo, "DeviceID")) is not { } deviceId)
+                        continue;
+                    if (PeripheralInfo.DriverVersionText(S(mo, "DriverVersion")) is { } version)
+                        map[deviceId.ToUpperInvariant()] = version;
+                }
+            }
+            catch (Exception ex)
+            {
+                AppLog.WarnOnce("sistema", $"Falha ao ler os drivers da classe {deviceClass}.", ex);
+            }
+        }
+        return map;
+    }
+
     /// <summary>Adaptadores de rede físicos pelo Win32_NetworkAdapter:
     /// todos os físicos, não só o de maior velocidade — Wi-Fi e cabo
     /// ligados ao mesmo tempo aparecem os dois (dedupe pelo
@@ -1345,6 +1478,7 @@ public static class SystemInfoCollector
         return map;
     }
 }
+
 
 
 
