@@ -42,8 +42,6 @@ public partial class MainWindow
         var recomendacoes = RecommendationEngine.Build(
             all, powerRuns: _settings.PowerExperiments);
         RecommendationList.ItemsSource = recomendacoes;
-        RecommendationEmpty.Visibility = recomendacoes.Count == 0
-            ? Visibility.Visible : Visibility.Collapsed;
         var comparacoes = HistoryPresentation.ComparisonRows(
             HistoryComparison.CompareAll(all, DateTimeOffset.UtcNow));
         ComparisonList.ItemsSource = comparacoes;
