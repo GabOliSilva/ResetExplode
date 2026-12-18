@@ -301,32 +301,9 @@ public partial class MainWindow
         if (dlg.ShowDialog(this) != true) return;
         _episodePackBusy = true;
         DisableKeepingFocus(BtnEpisodePack);
-        // Snapshot antes da tarefa: a gravação pode seguir na UI e a
-        // lista viva não pode ser lida de outra thread.
-        SensorSample[] sessionSamples = _session.Samples.ToArray();
-        SessionMarker[] sessionMarkers = _session.Markers.ToArray();
         try
         {
-            string pack = await Task.Run(() =>
-            {
-                var events = OcCheck.ShutdownEvents(
-                    DateTime.Now.AddDays(-GuidedDiagnosis.DefaultWindowDays));
-                DateTimeOffset now = DateTimeOffset.Now;
-                return EpisodeSupportPack.Build(
-                    GuidedDiagnosis.Analyze(events, now),
-                    ShutdownPattern.Analyze(events, now),
-                    _settings.PowerExperiments,
-                    sessionSamples.Length > 0
-                        ? SessionEpisodeAnalysis.Analyze(sessionSamples) : null,
-                    now,
-                    SessionMarkerCorrelation.Correlate(
-                        sessionSamples, sessionMarkers),
-                    EpisodeTimeline.Build(events,
-                        _settings.PowerExperiments, sessionMarkers, now),
-                    ShutdownContext.Analyze(events, now),
-                    PowerAudit.Read(),
-                    CrashEvidenceAudit.Read());
-            });
+            string pack = await BuildEpisodePackAsync();
             await Task.Run(() => AtomicFile.WriteText(dlg.FileName, pack));
             History.RecordSafe("relatorio", "Resumo do episódio exportado",
                 "Pacote de suporte anonimizado do episódio de desligamento exportado.",
@@ -343,6 +320,36 @@ public partial class MainWindow
             _episodePackBusy = false;
             EnableRestoringFocus(BtnEpisodePack);
         }
+    }
+
+    /// <summary>Monta o pacote de suporte do episódio (usado pelo
+    /// botão da página de overclock e pelo pacote "tudo de uma vez"
+    /// da página Relatório). Snapshot das listas vivas aqui, na
+    /// thread da tela; a montagem roda em segundo plano.</summary>
+    private async Task<string> BuildEpisodePackAsync()
+    {
+        SensorSample[] sessionSamples = _session.Samples.ToArray();
+        SessionMarker[] sessionMarkers = _session.Markers.ToArray();
+        return await Task.Run(() =>
+        {
+            var events = OcCheck.ShutdownEvents(
+                DateTime.Now.AddDays(-GuidedDiagnosis.DefaultWindowDays));
+            DateTimeOffset now = DateTimeOffset.Now;
+            return EpisodeSupportPack.Build(
+                GuidedDiagnosis.Analyze(events, now),
+                ShutdownPattern.Analyze(events, now),
+                _settings.PowerExperiments,
+                sessionSamples.Length > 0
+                    ? SessionEpisodeAnalysis.Analyze(sessionSamples) : null,
+                now,
+                SessionMarkerCorrelation.Correlate(
+                    sessionSamples, sessionMarkers),
+                EpisodeTimeline.Build(events,
+                    _settings.PowerExperiments, sessionMarkers, now),
+                ShutdownContext.Analyze(events, now),
+                PowerAudit.Read(),
+                CrashEvidenceAudit.Read());
+        });
     }
 
     private bool _ocRunning;
@@ -697,3 +704,4 @@ public partial class MainWindow
         OcGuide.ItemsSource = guide.Steps;
     }
 }
+
