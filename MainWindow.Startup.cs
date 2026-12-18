@@ -12,12 +12,14 @@ public partial class MainWindow
         string? focusKey = null, int focusIndex = -1)
     {
         List<StartupEntry> list;
-        try { list = StartupManager.List(); }
+        IReadOnlyList<string> failedSources;
+        try { list = StartupManager.List(out failedSources); }
         catch (Exception ex) { AppLog.Warn("inicializacao", "Falha ao listar programas de inicialização.", ex); StartupResult.Text = $"Não foi possível listar: {UserErrorText.From(ex)}"; if (anunciar) AnnounceTerminal(StartupResult.Text); return; }
 
         StartupList.ItemsSource = list;
-        int on = list.Count(e => e.Enabled);
-        StartupSummary.Text = StartupPresentation.Summary(list.Count, on);
+        int on = list.Count(e => e.Enabled && !e.ApprovalUnreadable);
+        int stateUnread = list.Count(e => e.ApprovalUnreadable);
+        StartupSummary.Text = StartupPresentation.Summary(list.Count, on, stateUnread, failedSources);
         bool restoreHadFocus = BtnStartupRestore.IsKeyboardFocusWithin;
         SetEnabledKeepingFocus(BtnStartupRestore, _settings.StartupRemoved.Count > 0);
         if (restoreHadFocus && !BtnStartupRestore.IsEnabled)
