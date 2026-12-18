@@ -253,7 +253,7 @@ internal static class AppUpdateSwap
         // Backup de configurações/histórico: se a versão nova migrar o
         // formato e precisar voltar, a anterior lê o que ela mesma gravou.
         string dataBackup = AppSettings.EnsureSubfolder("atualizacao",
-            "dados-" + AppUpdateService.CurrentVersion.ToString(3));
+            DataBackupFolderName(AppUpdateService.CurrentVersion.ToString(3)));
         foreach (string file in new[] { "settings.json", "history.json" })
         {
             string source = Path.Combine(AppSettings.Folder, file);
@@ -268,19 +268,12 @@ internal static class AppUpdateSwap
         string helperExe = Path.Combine(HelperFolder, "ResetExplode-atualizador.exe");
         CopyNew(exePath, helperExe, overwrite: true);
 
-        var journal = new Journal
-        {
-            Phase = "preparado",
-            TargetExe = exePath,
-            NewExeTemp = newTemp,
-            BackupExe = backup,
-            FromVersion = AppUpdateService.CurrentVersion.ToString(3),
-            ToVersion = staged.Release.VersionText,
-            Sha256 = staged.Sha256,
-            Nonce = Guid.NewGuid().ToString("N"),
-            MainPid = Environment.ProcessId,
-            CreatedUtc = DateTime.UtcNow,
-        };
+        var journal = CreatePreparedJournal(
+            exePath, newTemp, backup,
+            AppUpdateService.CurrentVersion.ToString(3),
+            staged.Release.VersionText, staged.Sha256,
+            Guid.NewGuid().ToString("N"), Environment.ProcessId,
+            DateTime.UtcNow);
         WriteJournal(journal);
         AppUpdateService.TryDelete(MarkerPath);
 
@@ -573,7 +566,8 @@ internal static class AppUpdateSwap
 
     private static void RestoreDataBackup(string fromVersion)
     {
-        string dataBackup = Path.Combine(UpdateFolder, "dados-" + fromVersion);
+        string dataBackup = Path.Combine(UpdateFolder,
+            DataBackupFolderName(fromVersion));
         // Backup atrás de link traria arquivo do alvo por cima das
         // configurações; pasta de dados link idem no destino.
         if (DataRestoreBlockedByLink(AppSettings.FolderIsLink(),
@@ -664,6 +658,37 @@ internal static class AppUpdateSwap
     /// temporário e movem por cima do destino. Puro (C-39 fatia 10).</summary>
     internal static string TempSiblingPath(string path, string suffix) =>
         path + ".tmp-" + suffix;
+
+    /// <summary>Nome da pasta do backup de dados de uma versão:
+    /// "dados-" e a versão de origem — é onde a preparação guarda
+    /// configurações/histórico antes da troca e onde a reversão
+    /// procura para devolver. Puro (C-39 fatia 14).</summary>
+    internal static string DataBackupFolderName(string fromVersion) =>
+        "dados-" + fromVersion;
+
+    /// <summary>Journal montado pela preparação, na fase inicial
+    /// "preparado" e com exatamente os campos que a chamada recebeu:
+    /// é o registro que o ajudante lê para trocar e que
+    /// IsValidJournal confere do outro lado. Puro (C-39 fatia 14):
+    /// montar aqui, sem arquivo nem processo, deixa a montagem sob
+    /// teste direto — antes ela só existia inline na preparação,
+    /// entre cópias de arquivo.</summary>
+    internal static Journal CreatePreparedJournal(
+        string targetExe, string newExeTemp, string backupExe,
+        string fromVersion, string toVersion, string sha256,
+        string nonce, int mainPid, DateTime createdUtc) => new()
+        {
+            Phase = "preparado",
+            TargetExe = targetExe,
+            NewExeTemp = newExeTemp,
+            BackupExe = backupExe,
+            FromVersion = fromVersion,
+            ToVersion = toVersion,
+            Sha256 = sha256,
+            Nonce = nonce,
+            MainPid = mainPid,
+            CreatedUtc = createdUtc,
+        };
 
     /// <summary>O ajudante só age sobre journal em "preparado": é a
     /// única fase em que a troca ainda não começou e o executável
