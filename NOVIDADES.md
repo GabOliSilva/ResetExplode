@@ -1,7 +1,15 @@
-## Novidades da v0.17
+﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.116** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.117** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Título honesto na saúde do PC**
+- Na tela inicial, o item que confere erros de hardware dos
+  últimos 7 dias não diz mais "Sem erros de hardware" quando o
+  programa não conseguiu ler o registro do Windows. Nesse caso o
+  título passa a ser "Erros de hardware (7 dias)" e a explicação
+  embaixo continua dizendo que a leitura não foi possível — sem
+  afirmar que está tudo bem quando não deu para conferir.
 
 **Sensores lidos sem travar a janela**
 - A leitura dos sensores (temperatura, clock, consumo) agora
