@@ -356,7 +356,9 @@ public partial class MainWindow
 
         _health = DashSummaryPresentation.BuildHealth(
             sensorProblem, sensorExplanation, errs, gm?.IsOn, dvr?.IsOn, stuckCom);
+        LowHomeHealth.Text = LowMode.HealthText(LowMode.HealthFromChecks(_health));
         DashHealth.ItemsSource = _health;
         DashHealthStatus.Text = "";
     }
 }
+
