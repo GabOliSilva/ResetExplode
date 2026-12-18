@@ -180,7 +180,7 @@ internal static class NotebookProfile
             ? canonical : clean;
     }
 
-    private static readonly Dictionary<string, string> KnownMakerCasing =
+    internal static readonly Dictionary<string, string> KnownMakerCasing =
         new(StringComparer.OrdinalIgnoreCase)
         {
             ["INTEL"] = "Intel",
