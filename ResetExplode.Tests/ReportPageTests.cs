@@ -88,4 +88,21 @@ public class ReportPageTests
         Assert.Contains(LowMode.SearchCatalog,
             e => e.PageTag == "PageReport" && e.Title == "Relatório");
     }
+
+    [Fact]
+    public void Pacote_captura_qualquer_falha_da_montagem()
+    {
+        // F08-1: o handler do pacote e async void e so capturava
+        // IOException/UnauthorizedAccessException; falha de montagem
+        // (relatorio/episodio/notebook/zip/memoria) escapava e podia
+        // encerrar o app. A guarda exige a captura ampla, como no
+        // export principal.
+        string fonte = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.Report.cs"));
+        Assert.Contains("catch (Exception ex)", fonte);
+        Assert.DoesNotContain(
+            "catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)",
+            fonte);
+        Assert.Contains("Não foi possível juntar o pacote: ", fonte);
+    }
 }
