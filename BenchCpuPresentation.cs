@@ -57,11 +57,11 @@ internal static class BenchCpuPresentation
         double? multi, double? single, int threads, int processorCount, CultureInfo culture) =>
         IsScore(multi) && IsScore(single) && single is double s && s > 0 &&
         multi is double m && double.IsFinite(m / s)
-            ? $"Vários núcleos ÷ um núcleo só: {(m / s).ToString("0.0", culture)}x com {threads} threads" +
+            ? $"Vários núcleos ÷ um núcleo só: {(m / s).ToString("0.0", culture)}x com {threads} tarefas" +
               // Sem saber os núcleos físicos, não inventar SMT: CPU
               // 8c/8t lia "4 núcleos com SMT rendem 8–12x".
               (processorCount > 0
-                  ? $" (o teto teórico com {processorCount} threads é ~{processorCount}x; na prática rende menos)."
+                  ? $" (o teto teórico com {processorCount} tarefas é ~{processorCount}x; na prática rende menos)."
                   : ".")
             : "";
 
@@ -82,7 +82,7 @@ internal static class BenchCpuPresentation
         CultureInfo culture) => new()
     {
         new("CPU", cpuShortName),
-        new("Threads", processorCount.ToString(culture)),
+        new("Tarefas", processorCount.ToString(culture)),
         new("Temperatura", temperature is float t && float.IsFinite(t) ? $"{t.ToString("0.#", culture)} °C" : "—"),
         new("Clock (núcleos ativos)", clockActive is float ca && float.IsFinite(ca) && ca >= 0 ? $"{ca.ToString("0", culture)} MHz" : "—"),
         new("Consumo", power is float p && float.IsFinite(p) && p >= 0 ? $"{p.ToString("0.#", culture)} W" : "—"),
