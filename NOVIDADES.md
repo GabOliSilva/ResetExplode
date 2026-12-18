@@ -1,7 +1,19 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.97** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.98** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Correções de honestidade da auditoria completa (20 frentes)**
+- O status da página Relatório era lido duas vezes pelo
+  Narrador; agora cada exportação anuncia uma vez só.
+- Se algo falhasse ao juntar o pacote "tudo de uma vez"
+  (não só erro de gravação), o programa podia fechar ou
+  ficar sem resposta; agora ele explica a falha na tela
+  e continua aberto.
+- A "Tela" do Meu notebook não usa mais a maior
+  resolução ligada quando há mais de uma saída de vídeo:
+  ela podia ser a do monitor externo. Sem prova da tela
+  interna, o campo fica sem leitura em vez de errado.
 
 **Máquina antiga mais bem identificada (relatório de usuário real)**
 - Fabricante que a BIOS entrega em caixa alta ("INTEL")
@@ -804,6 +816,7 @@
 - O overlay agora fica por cima de jogos em janela sem borda que também se marcam como "sempre no topo"
   (ex.: GTA V e Cyberpunk 2077), inclusive depois de Alt+Tab.
 - Aparece no monitor onde o jogo está, não só no monitor principal.
+
 
 
 
