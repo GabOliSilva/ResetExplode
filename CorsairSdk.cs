@@ -96,7 +96,7 @@ public sealed unsafe class CorsairSdk : IDisposable
 
     public static string ErrorText(int e) => e switch
     {
-        0 => "ok", 1 => "não conectado ao iCUE", 2 => "sem controle do dispositivo (outro programa o controla)",
+        0 => "sem erro", 1 => "não conectado ao iCUE", 2 => "sem controle do dispositivo (outro programa o controla)",
         3 => "versão do SDK incompatível com o iCUE", 4 => "argumentos inválidos", 5 => "operação inválida",
         6 => "dispositivo não encontrado", 7 => "o iCUE não permitiu (SDK desativado nas configurações?)", _ => $"erro {e}"
     };
