@@ -64,7 +64,7 @@ public static class CameraBluetoothInfo
             return true;
         string lower = " " + clean.ToLowerInvariant() + " ";
         foreach (string hint in new[] { "webcam", "camera", "uvc", "usb video", " cam " })
-            if (lower.Contains(hint)) return true;
+            if (lower.Contains(hint, StringComparison.Ordinal)) return true;
         return false;
     }
 
@@ -96,7 +96,7 @@ public static class CameraBluetoothInfo
                      "generic attribute", "device information service",
                      "bluetooth le device", "bluetooth low energy",
                  })
-            if (lower.Contains(blocked)) return false;
+            if (lower.Contains(blocked, StringComparison.Ordinal)) return false;
         if (NotebookProfile.Clean(service) is { } svc
             && !svc.Equals("BTHUSB", StringComparison.OrdinalIgnoreCase)
             && !svc.Equals("BthHci", StringComparison.OrdinalIgnoreCase))
