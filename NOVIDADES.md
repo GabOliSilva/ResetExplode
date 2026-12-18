@@ -1,7 +1,20 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.108** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.109** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Reversão da atualização mais segura**
+- Se uma atualização precisasse ser desfeita, o programa
+  parava a versão nova para restaurar a anterior. Se a
+  versão nova fechasse sozinha bem nessa hora, a reversão
+  podia abortar no meio do caminho. Agora esse fechamento
+  é tratado como o resultado esperado, e a restauração
+  segue normalmente.
+- E se a versão nova continuasse rodando mesmo depois do
+  pedido de parada, a reversão agora espera e não mexe em
+  nenhum arquivo enquanto ela estiver aberta — tenta de
+  novo numa próxima abertura, sem risco de misturar as
+  versões.
 
 **Checklist honesto no teto, rede sem nome no relatório e limpeza que não finge**
 - Quando a contagem de erros de hardware batia no limite
@@ -941,6 +954,7 @@
 - O overlay agora fica por cima de jogos em janela sem borda que também se marcam como "sempre no topo"
   (ex.: GTA V e Cyberpunk 2077), inclusive depois de Alt+Tab.
 - Aparece no monitor onde o jogo está, não só no monitor principal.
+
 
 
 
