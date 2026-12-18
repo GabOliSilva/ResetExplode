@@ -168,30 +168,7 @@ public partial class MainWindow
         AnnounceImmediate("Gerando o relatório…");
         try
         {
-            // Dados que vivem na interface são copiados aqui (thread da tela); a leitura dos discos roda em segundo plano.
-            var sensorsSnapshot = _monitor.Rows.ToList();
-            var data = new ReportData
-            {
-                Date = DateTime.Now,
-                Machine = "Computador",
-                AppVersion = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "",
-                LogoBase64 = LoadLogoBase64(),
-                System = (InfoCategories.ItemsSource as IEnumerable<InfoNode> ?? Enumerable.Empty<InfoNode>())
-                         .Select(ReportBuilder.ToNode).Where(n => n != null).Cast<ReportNode>().ToList(),
-                Gpus = _gpus.Select(g => new ReportGpu(g.Name, g.Subtitle,
-                         g.Sections.Select(ReportBuilder.ToNode).Where(n => n != null).Cast<ReportNode>().ToList())).ToList(),
-                Sensors = sensorsSnapshot.Select(s => new ReportSensor(s.Hardware, s.Category, s.Name, s.Value, s.Min, s.Max)).ToList(),
-                Benchmarks = BuildBenchList(),
-                Comparisons = HistoryComparison.CompareAll(
-                    History.QuerySafe(take: HistoryStore.MaxEvents),
-                    DateTimeOffset.UtcNow).ToList(),
-            };
-            var disks = await Task.Run(() => DiskHealth.Read(sensorsSnapshot));
-            data.Disks.AddRange(disks.Select(d => new ReportDisk(d.Title, d.Meta, d.VerdictText, d.Reasons, d.Metrics)));
-            var power = await Task.Run(() => BatteryInfo.Read(sensorsSnapshot));
-            data.Power.AddRange(power.Select(d => new ReportDisk(d.Title, d.Meta, d.VerdictText, d.Reasons, d.Metrics)));
-            if (_lastNet != null)
-                data.Network.AddRange(_lastNet.Select(d => new ReportDisk(d.Title, d.Meta, d.VerdictText, d.Reasons, d.Metrics)));
+            var data = await BuildReportDataAsync();
 
             // Fechar a janela no meio cancela o restante: nada de
             // gravar/abrir relatório nem registrar histórico depois.
@@ -217,6 +194,38 @@ public partial class MainWindow
             button.Content = "EXPORTAR RELATÓRIO";
             EnableRestoringFocus(button);
         }
+    }
+
+    /// <summary>Monta os dados do relatório (usado pelo exportar
+    /// simples e pelo pacote "tudo de uma vez" da página Relatório):
+    /// o que vive na interface é copiado aqui, na thread da tela; a
+    /// leitura dos discos e da bateria roda em segundo plano.</summary>
+    private async Task<ReportData> BuildReportDataAsync()
+    {
+        var sensorsSnapshot = _monitor.Rows.ToList();
+        var data = new ReportData
+        {
+            Date = DateTime.Now,
+            Machine = "Computador",
+            AppVersion = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "",
+            LogoBase64 = LoadLogoBase64(),
+            System = (InfoCategories.ItemsSource as IEnumerable<InfoNode> ?? Enumerable.Empty<InfoNode>())
+                     .Select(ReportBuilder.ToNode).Where(n => n != null).Cast<ReportNode>().ToList(),
+            Gpus = _gpus.Select(g => new ReportGpu(g.Name, g.Subtitle,
+                     g.Sections.Select(ReportBuilder.ToNode).Where(n => n != null).Cast<ReportNode>().ToList())).ToList(),
+            Sensors = sensorsSnapshot.Select(s => new ReportSensor(s.Hardware, s.Category, s.Name, s.Value, s.Min, s.Max)).ToList(),
+            Benchmarks = BuildBenchList(),
+            Comparisons = HistoryComparison.CompareAll(
+                History.QuerySafe(take: HistoryStore.MaxEvents),
+                DateTimeOffset.UtcNow).ToList(),
+        };
+        var disks = await Task.Run(() => DiskHealth.Read(sensorsSnapshot));
+        data.Disks.AddRange(disks.Select(d => new ReportDisk(d.Title, d.Meta, d.VerdictText, d.Reasons, d.Metrics)));
+        var power = await Task.Run(() => BatteryInfo.Read(sensorsSnapshot));
+        data.Power.AddRange(power.Select(d => new ReportDisk(d.Title, d.Meta, d.VerdictText, d.Reasons, d.Metrics)));
+        if (_lastNet != null)
+            data.Network.AddRange(_lastNet.Select(d => new ReportDisk(d.Title, d.Meta, d.VerdictText, d.Reasons, d.Metrics)));
+        return data;
     }
 
     private List<ReportBench> BuildBenchList() =>
