@@ -21,7 +21,7 @@ public static class NetworkTest
         public double LossPct => Sent == 0 ? 0 : 100.0 * Lost / Sent;
         public bool Answered => Sent - Lost > 0;
         public string Text => !Answered ? "não responde"
-            : $"média {Avg:0.#} ms · mín {Min:0.#} · máx {Max:0.#} · jitter {Jitter:0.#} ms · perda {LossPct:0.#}%";
+            : $"média {Avg:0.#} ms · mín {Min:0.#} · máx {Max:0.#} · variação {Jitter:0.#} ms · perda {LossPct:0.#}%";
     }
 
     internal static PingStat Stat(string? name, string? address, List<double>? rtts, int sent)
@@ -231,7 +231,7 @@ public static class NetworkTest
         static double Shown(double v, int casas = 0) =>
             Math.Round(v, casas, MidpointRounding.AwayFromZero);
         bool lanBad = gwS.Answered && (Shown(gwS.LossPct, 1) > 2 || Shown(gwS.Avg) > 30 || Shown(gwS.Jitter) > 15);
-        if (lanBad) warn.Add($"A rede local está instável (roteador: {gwS.Avg:0} ms, perda {gwS.LossPct:0.#}%, jitter {gwS.Jitter:0} ms). Se for Wi-Fi, aproxime-se do roteador ou use cabo.");
+        if (lanBad) warn.Add($"A rede local está instável (roteador: {gwS.Avg:0} ms, perda {gwS.LossPct:0.#}%, variação {gwS.Jitter:0} ms). Se for Wi-Fi, aproxime-se do roteador ou use cabo.");
         if (!gwS.Answered) warn.Add("O roteador não responde a ping (alguns modelos bloqueiam). Isso por si só não é problema.");
         if (net.Count == 0) { bad = true; warn.Add("Nenhum dos servidores da internet respondeu: sem acesso à internet ou ping bloqueado pela rede."); }
         else
