@@ -23,6 +23,14 @@ public sealed class SensorRow : INotifyPropertyChanged
         string n = name.Trim();
         var core = System.Text.RegularExpressions.Regex.Match(n, @"^Core #(\d+)$");
         if (core.Success) return $"Núcleo {core.Groups[1].Value}";
+        // Carga por núcleo vem como "CPU Core #3": mesmo núcleo do clock
+        // ("Core #3" -> "Núcleo 3"), não pode aparecer em inglês ao lado.
+        var cpuCore = System.Text.RegularExpressions.Regex.Match(n, @"^CPU Core #(\d+)$");
+        if (cpuCore.Success) return $"Núcleo {cpuCore.Groups[1].Value}";
+        var pCore = System.Text.RegularExpressions.Regex.Match(n, @"^P-Core #(\d+)$");
+        if (pCore.Success) return $"Núcleo de desempenho {pCore.Groups[1].Value}";
+        var eCore = System.Text.RegularExpressions.Regex.Match(n, @"^E-Core #(\d+)$");
+        if (eCore.Success) return $"Núcleo de eficiência {eCore.Groups[1].Value}";
         var fan = System.Text.RegularExpressions.Regex.Match(n, @"^Fan #(\d+)$");
         if (fan.Success) return $"Ventoinha {fan.Groups[1].Value}";
         return n switch
@@ -33,6 +41,8 @@ public sealed class SensorRow : INotifyPropertyChanged
             "GPU Fan" => "Ventoinha da GPU",
             "GPU Core" => "Núcleo da GPU",
             "GPU Memory" => "Memória da GPU",
+            "GPU Memory Used" => "Memória da GPU usada",
+            "GPU Memory Total" => "Memória total da GPU",
             "Memory Used" => "Memória usada",
             "Memory Available" => "Memória disponível",
             "Bus Speed" => "Clock do barramento",
