@@ -233,7 +233,8 @@ if ($Modo -eq "latest") {
 
 # Modo tag: draft-first nas duas fases. Preparar cria/repara o draft e
 # confere o digest; finalizar reconfere e publica. Release ja publicada
-# e reparada em publico (comportamento anterior) e conferida. O titulo
+# NAO e mutada na fase preparar (C-38: mutacao publica antes da
+# atestacao); o reparo em publico segue so na fase completa. O titulo
 # segue o formato oficial que a atualizacao automatica reconhece
 # ("RESET EXPLODE <versao completa> (versao <tag>)") e a release de tag
 # publicada vira a "latest" do GitHub: e ela que releases/latest
@@ -259,6 +260,16 @@ if ($Fase -ne "finalizar") {
   $anterior = Consultar-Release $RefName "Release da versao"
   if ($null -ne $anterior) {
     $eraDraft = [bool]$anterior.isDraft
+    if ($Fase -eq "preparar" -and -not $eraDraft) {
+      # C-38: release de tag JA PUBLICADA nao e mutada na fase preparar:
+      # remover/enviar assets e editar em publico aconteceria ANTES da
+      # atestacao do workflow, e uma falha nela deixaria assets novos
+      # publicos sem atestacao. O reparo de release publicada segue
+      # possivel na fase completa (execucao manual unica, sem etapa de
+      # atestacao no meio); no fluxo em fases, inspecione manualmente.
+      Write-Host "::error title=Release da versao::Release $RefName ja esta publicada; a fase preparar nao altera release publica (C-38). Inspecione e ajuste manualmente se necessario."
+      exit 1
+    }
     Write-Host "Release $RefName ja existe (draft=$eraDraft); completando os assets."
     Remover-AssetsEstranhos $RefName $anterior "Release da versao"
     Enviar-Assets $RefName "Release da versao"
