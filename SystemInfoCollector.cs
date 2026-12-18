@@ -553,20 +553,37 @@ public static class SystemInfoCollector
     /// monitor não é selecionado nem exibido.</summary>
     private static void CollectMonitors(InfoNode n)
     {
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var m in QueryMonitors())
+        // Falha da consulta EDID (classe ausente/sem suporte em
+        // maquina legada) degrada para ausencia honesta dentro da
+        // propria secao, sem virar "Erro ao ler" na tela/relatorio
+        // (evidencia: relatorio Win10 de 2026-12-17, secao Monitor
+        // em erro numa maquina sem EDID legivel). O detalhe fica no
+        // log local, como nas demais secoes.
+        int collected = 0;
+        try
         {
-            if (m["Active"] is not true) continue;
-            if (!seen.Add(S(m, "InstanceName"))) continue;
-            string? name = MonitorId.DisplayName(
-                m["ManufacturerID"], m["ProductCodeID"], m["UserFriendlyName"]);
-            if (name is null) continue;
-            var mon = n.Add(name);
-            if (MonitorId.MakerName(m["ManufacturerID"]) is { } maker)
-                mon.Add("Fabricante", maker);
-            if (MonitorId.YearText(m["YearOfManufacture"]) is { } year)
-                mon.Add("Ano de fabricação", year);
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var m in QueryMonitors())
+            {
+                if (m["Active"] is not true) continue;
+                if (!seen.Add(S(m, "InstanceName"))) continue;
+                string? name = MonitorId.DisplayName(
+                    m["ManufacturerID"], m["ProductCodeID"], m["UserFriendlyName"]);
+                if (name is null) continue;
+                var mon = n.Add(name);
+                collected++;
+                if (MonitorId.MakerName(m["ManufacturerID"]) is { } maker)
+                    mon.Add("Fabricante", maker);
+                if (MonitorId.YearText(m["YearOfManufacture"]) is { } year)
+                    mon.Add("Ano de fabricação", year);
+            }
         }
+        catch (Exception ex)
+        {
+            AppLog.WarnOnce("sistema", "Falha ao ler os monitores (EDID).", ex);
+        }
+        if (MonitorId.ShouldShowAbsence(collected))
+            n.Add(MonitorId.AbsenceText);
     }
 
     private static IEnumerable<ManagementObject> QueryMonitors()
@@ -639,5 +656,6 @@ public static class SystemInfoCollector
         return map;
     }
 }
+
 
 
