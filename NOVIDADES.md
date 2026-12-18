@@ -1,7 +1,20 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.156** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.157** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Alvo da limpeza, restauração protegida e sinal de confirmação com testes próprios**
+- Por dentro, mais três decisões da atualização automática ganharam regra
+  com testes automáticos: a limpeza depois de uma atualização só mexe
+  nos arquivos ao lado do programa que está rodando de verdade (um
+  registro apontando para outra pasta não apaga nada); a restauração
+  das suas configurações e do histórico é recusada se qualquer pasta
+  do caminho for um link (atalho de pasta que aponta para outro
+  lugar); e o sinal de "a versão nova abriu de verdade" ganhou o
+  formato exato conferido nos dois lados — o que grava e o que
+  confere usam a mesma regra, testada na ida e na volta. Nada muda
+  no que você vê: é a rede de proteção do desenvolvimento cobrindo
+  mais decisões do caminho de recuperação do programa.
 
 **Mais três decisões da atualização automática com testes próprios**
 - Por dentro, três decisões da atualização automática ganharam regra
