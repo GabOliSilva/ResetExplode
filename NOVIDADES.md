@@ -1,7 +1,16 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.146** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.147** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Religar a aceleração do mouse não apaga mais os seus limiares**
+- No ajuste "Desligar aceleração do mouse" da página de
+  otimização, religar a aceleração pelo interruptor aplicava
+  os valores padrão do Windows. Se você tinha limiares
+  próprios, eles eram trocados sem aviso (só voltavam pelo
+  "Restaurar originais"). Agora religar reaplica os valores
+  que estavam guardados de antes; o padrão do Windows só
+  entra quando nada foi guardado.
 
 **A aba Inicialização não mostra mais estado que não conseguiu ler**
 - Se o programa não conseguir ler se um item está ativado ou
