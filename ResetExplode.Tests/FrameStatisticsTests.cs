@@ -135,6 +135,34 @@ public sealed class FrameStatisticsTests
         Assert.Equal(0, stats!.Low1Fps);
     }
 
+    // Decisão como número (0=Admit, 1=PruneThenAdmit, 2=Reject): Theory
+    // com enum aninhado já quebrou o CI neste projeto; int não quebra.
+    [Theory]
+    [InlineData(0, 0, 512, 0)]
+    [InlineData(511, 0, 512, 0)]
+    [InlineData(512, 0, 512, 2)]
+    [InlineData(512, 1, 512, 1)]
+    [InlineData(600, 100, 512, 1)]
+    [InlineData(600, 88, 512, 2)]
+    [InlineData(512, -5, 512, 2)]
+    [InlineData(512, 9999, 512, 1)]
+    [InlineData(0, 0, 0, 2)]
+    [InlineData(0, 0, -1, 2)]
+    public void DecideNewPid_TetoPodaERecusa(int tracked, int stale, int max, int expected) =>
+        Assert.Equal(expected, (int)FrameStatistics.DecideNewPid(tracked, stale, max));
+
+    [Theory]
+    [InlineData(3, 0.0, true)]
+    [InlineData(3, 2.0, true)]
+    [InlineData(100, 1.5, true)]
+    [InlineData(2, 0.0, false)]
+    [InlineData(0, 0.0, false)]
+    [InlineData(3, 2.01, false)]
+    [InlineData(3, double.NaN, false)]
+    [InlineData(3, double.PositiveInfinity, false)]
+    public void HasFreshStats_BaseMinimaEFrameRecente(int count, double ageSeconds, bool expected) =>
+        Assert.Equal(expected, FrameStatistics.HasFreshStats(count, ageSeconds));
+
     [Fact]
     public void EnqueueCapped_JanelaETetoSemCrescerSemFim()
     {

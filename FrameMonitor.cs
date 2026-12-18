@@ -19,6 +19,7 @@ public sealed class FrameMonitor : IDisposable
     private const int DxgiPresentStart = 42, D3D9PresentStart = 1;
     private const double HistoryMs = 10_000; // janela para o 1% low
     private const int MaxTrackedPids = 512;  // teto de processos rastreados
+    private const double StalePidSeconds = 10; // sem frame há tanto: fila podada
 
     private volatile bool _disposed;
     private TraceEventSession? _session;
@@ -102,13 +103,18 @@ public sealed class FrameMonitor : IDisposable
                 {
                     // Cheio: poda processo morto antes de recusar o novo;
                     // persistindo cheio, ignora o novo em vez de crescer.
-                    foreach (int stale in FrameStatistics.StalePids(
-                                 _lastSeen, ts0 => Stopwatch.GetElapsedTime(ts0).TotalSeconds, 10))
-                    {
-                        _presents.Remove(stale);
-                        _lastSeen.Remove(stale);
-                    }
-                    if (_presents.Count >= MaxTrackedPids) return;
+                    // A decisão é regra pura testada (FrameStatistics).
+                    var stale = FrameStatistics.StalePids(
+                        _lastSeen, ts0 => Stopwatch.GetElapsedTime(ts0).TotalSeconds, StalePidSeconds);
+                    var decision = FrameStatistics.DecideNewPid(
+                        _presents.Count, stale.Count, MaxTrackedPids);
+                    if (decision == FrameStatistics.NewPidDecision.Reject) return;
+                    if (decision == FrameStatistics.NewPidDecision.PruneThenAdmit)
+                        foreach (int stalePid in stale)
+                        {
+                            _presents.Remove(stalePid);
+                            _lastSeen.Remove(stalePid);
+                        }
                 }
                 _presents[e.ProcessID] = q = new Queue<double>();
             }
@@ -126,13 +132,14 @@ public sealed class FrameMonitor : IDisposable
             // Poda processo morto/sem frame há 10 s: sem isto as filas
             // cresciam para sempre numa sessão longa de overlay.
             foreach (int stale in FrameStatistics.StalePids(
-                         _lastSeen, ts0 => Stopwatch.GetElapsedTime(ts0).TotalSeconds, 10))
+                         _lastSeen, ts0 => Stopwatch.GetElapsedTime(ts0).TotalSeconds, StalePidSeconds))
             {
                 _presents.Remove(stale);
                 _lastSeen.Remove(stale);
             }
-            if (!_presents.TryGetValue(pid, out var q) || q.Count < 3) return null;
-            if (Stopwatch.GetElapsedTime(_lastSeen[pid]).TotalSeconds > 2) return null;
+            if (!_presents.TryGetValue(pid, out var q)) return null;
+            if (!FrameStatistics.HasFreshStats(q.Count,
+                    Stopwatch.GetElapsedTime(_lastSeen[pid]).TotalSeconds)) return null;
             ts = q.ToArray();
         }
 

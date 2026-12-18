@@ -36,7 +36,7 @@ public static class FrameStatistics
             if (double.IsFinite(t) && (clean.Count == 0 || t >= clean[^1]))
                 clean.Add(t);
         presentTimestampsMs = clean;
-        if (presentTimestampsMs.Count < 3) return null;
+        if (presentTimestampsMs.Count < MinPresentsForStats) return null;
 
         var frameTimes = new List<double>(presentTimestampsMs.Count - 1);
         for (int i = 1; i < presentTimestampsMs.Count; i++)
@@ -91,4 +91,38 @@ public static class FrameStatistics
         IReadOnlyDictionary<int, long> lastSeen, Func<long, double> elapsedSeconds, double maxAgeSeconds) =>
         lastSeen.Where(kv => elapsedSeconds(kv.Value) > maxAgeSeconds)
                 .Select(kv => kv.Key).ToList();
+
+    /// <summary>Mínimo de apresentações para publicar estatística de um
+    /// processo: abaixo disso é sem leitura, não número inventado.</summary>
+    internal const int MinPresentsForStats = 3;
+
+    /// <summary>Idade máxima (s) do último frame para a estatística ser
+    /// atual: processo que parou de apresentar é sem leitura, mesmo com
+    /// fila cheia de frames antigos.</summary>
+    internal const double FreshStatsMaxAgeSeconds = 2;
+
+    /// <summary>A estatística de um processo só é atual com base mínima
+    /// de apresentações e frame recente. Idade não finita (relógio
+    /// ilegível) é sem leitura: falha fechada, nunca número velho.</summary>
+    internal static bool HasFreshStats(int presentCount, double secondsSinceLastPresent) =>
+        presentCount >= MinPresentsForStats
+        && double.IsFinite(secondsSinceLastPresent)
+        && secondsSinceLastPresent <= FreshStatsMaxAgeSeconds;
+
+    /// <summary>O que fazer quando um processo novo apresenta frame e o
+    /// rastreio já está no teto: admitir direto, podar os mortos antes ou
+    /// recusar o novo (sessão longa não cresce sem fim).</summary>
+    internal enum NewPidDecision { Admit, PruneThenAdmit, Reject }
+
+    /// <summary>Decisão de admissão de processo novo no rastreio de
+    /// frames. Teto inválido (zero/negativo) recusa: falha fechada.
+    /// Contagem de mortos negativa é tratada como zero.</summary>
+    internal static NewPidDecision DecideNewPid(int trackedCount, int staleCount, int maxTracked)
+    {
+        if (maxTracked <= 0) return NewPidDecision.Reject;
+        if (trackedCount < maxTracked) return NewPidDecision.Admit;
+        return trackedCount - Math.Max(0, staleCount) < maxTracked
+            ? NewPidDecision.PruneThenAdmit
+            : NewPidDecision.Reject;
+    }
 }
