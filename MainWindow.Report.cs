@@ -1,3 +1,7 @@
+using System.Globalization;
+using System.IO;
+using System.IO.Compression;
+using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 
@@ -7,8 +11,10 @@ namespace ResetExplode;
 /// Página Relatório: o lugar único para exportar (pedido de
 /// Gabriel em 2026-12-17). O botão principal gera o mesmo relatório
 /// da página Sistema pelo núcleo compartilhado; os itens individuais
-/// abrem a página de origem, onde o botão de cada export continua.
-/// O pacote "exportar tudo de uma vez" entra em frente própria.
+/// abrem a página de origem, onde o botão de cada export continua;
+/// e o pacote "tudo de uma vez" junta em um zip só o que já existe,
+/// avisando o que ficou de fora — nunca arquivo vazio fingindo ser
+/// export. Tudo segue anonimizado, como nas exportações de origem.
 /// </summary>
 public partial class MainWindow
 {
@@ -29,5 +35,110 @@ public partial class MainWindow
         if (HistoryPresentation.NavNameFor(page) is { } navName
             && FindName(navName) is RadioButton nav)
             nav.IsChecked = true;
+    }
+
+    private async void BtnReportBundle_Click(object sender, RoutedEventArgs e)
+    {
+        string? historyJson = History.ExportJsonSafe();
+        var available = new Dictionary<ReportExportKind, bool>
+        {
+            [ReportExportKind.MainReport] = true,
+            [ReportExportKind.HistoryJson] = historyJson != null,
+            [ReportExportKind.SessionSensorsCsv] = _session.Samples.Count > 0,
+            [ReportExportKind.BottleneckCsv] = _lastBnSession != null,
+            [ReportExportKind.EpisodeSummary] = true,
+            [ReportExportKind.Preferences] = true,
+            [ReportExportKind.NotebookSummary] =
+                _notebook != null && _notebookVerdict != null,
+        };
+        var plan = ReportPage.BundlePlan(available);
+        var skipped = ReportPage.BundleSkipped(available);
+        if (plan.Count == 0)
+        {
+            ReportPageStatus.Text = ReportPage.BundleSummary(plan, skipped);
+            AnnounceTerminal(ReportPageStatus.Text);
+            return;
+        }
+
+        var dlg = new Microsoft.Win32.SaveFileDialog
+        {
+            Title = "Exportar tudo de uma vez",
+            Filter = "Pacote ZIP (*.zip)|*.zip",
+            DefaultExt = ".zip",
+            FileName = ReportPage.BundleFileName(DateTime.Now),
+        };
+        if (dlg.ShowDialog(this) != true) return;
+
+        DisableKeepingFocus(BtnReportBundle);
+        BtnReportBundle.Content = "JUNTANDO…";
+        AnnounceImmediate("Juntando os relatórios em um arquivo só…");
+        try
+        {
+            var contents = new Dictionary<string, string>();
+            foreach (ReportExportItem item in plan)
+            {
+                string? text = item.Kind switch
+                {
+                    ReportExportKind.MainReport => ReportBuilder.Render(
+                        DiskPresentation.ReportFormat(".html"),
+                        await BuildReportDataAsync()),
+                    ReportExportKind.HistoryJson => historyJson,
+                    ReportExportKind.SessionSensorsCsv => _session.ToCsv(),
+                    ReportExportKind.BottleneckCsv =>
+                        SessionExport.Csv(_lastBnSession!),
+                    ReportExportKind.EpisodeSummary =>
+                        await BuildEpisodePackAsync(),
+                    ReportExportKind.Preferences =>
+                        SettingsTransfer.Export(_settings),
+                    ReportExportKind.NotebookSummary => NotebookProfile.ShareText(
+                        _notebook!.Identity, _notebook.Specs, _notebookVerdict!,
+                        CultureInfo.CurrentCulture, _notebook.Usb),
+                    _ => null,
+                };
+                if (text != null) contents[item.BundleFileName] = text;
+            }
+            if (_closed) return;
+            var included = plan
+                .Where(i => contents.ContainsKey(i.BundleFileName)).ToList();
+            var allSkipped = skipped.Concat(plan
+                .Where(i => !contents.ContainsKey(i.BundleFileName))).ToList();
+            byte[] zip = BuildBundleZip(contents);
+            await Task.Run(() => AtomicFile.WriteBytes(dlg.FileName, zip));
+            string summary = ReportPage.BundleSummary(included, allSkipped);
+            History.RecordSafe("relatorio", "Pacote de relatórios exportado",
+                summary, "sucesso");
+            ReportPageStatus.Text = summary +
+                $" Arquivo: {dlg.FileName}. Envie esse arquivo para quem está te ajudando.";
+            AnnounceTerminal(ReportPageStatus.Text);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            AppLog.Warn("relatorio", "Falha ao gravar o pacote de relatórios.", ex);
+            ReportPageStatus.Text =
+                "Não foi possível gravar o pacote: " + UserErrorText.From(ex);
+            AnnounceTerminal(ReportPageStatus.Text);
+        }
+        finally
+        {
+            BtnReportBundle.Content = ReportPage.BundleButtonText;
+            EnableRestoringFocus(BtnReportBundle);
+        }
+    }
+
+    /// <summary>Zip em memória com os textos do pacote (UTF-8).</summary>
+    private static byte[] BuildBundleZip(Dictionary<string, string> contents)
+    {
+        using var ms = new MemoryStream();
+        using (var zip = new ZipArchive(ms, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            foreach (var (name, text) in contents)
+            {
+                var entry = zip.CreateEntry(name, CompressionLevel.Fastest);
+                using var writer = new StreamWriter(
+                    entry.Open(), new UTF8Encoding(true));
+                writer.Write(text);
+            }
+        }
+        return ms.ToArray();
     }
 }
