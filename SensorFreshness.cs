@@ -1,4 +1,5 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
+using LibreHardwareMonitor.Hardware;
 
 namespace ResetExplode;
 
@@ -18,6 +19,23 @@ internal static class SensorFreshness
     /// Somado à carência de 5 s da supervisão, o aborto vem ~8 s
     /// após a última visita.</summary>
     internal static readonly TimeSpan MaxReadingAge = TimeSpan.FromSeconds(3);
+
+    /// <summary>Grupos lentos (disco/SMART e rede) atualizam a cada
+    /// 5 s no Refresh (O-1): a janela de frescor deles acompanha a
+    /// cadência, com a mesma folga de 2 ticks dos demais (5 + 2).
+    /// Grupo rápido segue em 3 s — a supervisão térmica da CPU não
+    /// ganha folga nenhuma com esta mudança.</summary>
+    internal static readonly TimeSpan SlowMaxReadingAge = TimeSpan.FromSeconds(7);
+
+    /// <summary>Janela de frescor conforme a cadência do grupo.</summary>
+    internal static TimeSpan MaxAgeFor(HardwareType type) =>
+        type is HardwareType.Storage or HardwareType.Network
+            ? SlowMaxReadingAge : MaxReadingAge;
+
+    /// <summary>Frescor com a janela do grupo do hardware.</summary>
+    internal static bool IsFresh(long lastSeenTimestamp, long nowTimestamp, HardwareType type) =>
+        lastSeenTimestamp > 0 && nowTimestamp >= lastSeenTimestamp &&
+        Stopwatch.GetElapsedTime(lastSeenTimestamp, nowTimestamp) <= MaxAgeFor(type);
 
     /// <summary>Grupo de hardware sem nenhuma mudança de valor por
     /// este tempo, durante teste de carga, conta como congelado.
@@ -67,3 +85,4 @@ internal static class SensorFreshness
         }
     }
 }
+
