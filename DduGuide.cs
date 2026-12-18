@@ -43,7 +43,8 @@ internal static class DduGuide
         "painel da placa (cor, taxa de atualização, SLI/CrossFire).";
 
     internal const string NotOurs =
-        "O DDU é um programa de terceiros, da Wagnardsoft. Ele não vem " +
+        "O DDU é um programa de terceiros, criado por Ghislain Harvey " +
+        "(Wagnardsoft). Ele não vem " +
         "dentro do RESET EXPLODE e este programa não baixa o DDU por você: " +
         "baixe somente da página oficial, extraia numa pasta local " +
         "(por exemplo na Área de Trabalho) e volte aqui para localizar o " +
