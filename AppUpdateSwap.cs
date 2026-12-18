@@ -514,16 +514,16 @@ internal static class AppUpdateSwap
             }
             // Tira a versão que falhou do caminho (fica como .falhou para
             // diagnóstico, apagada na próxima abertura) e restaura a anterior.
-            if (File.Exists(journal.BackupExe))
+            RevertFilePlan filePlan = DecideRevertFilePlan(
+                File.Exists(journal.BackupExe), File.Exists(journal.TargetExe));
+            if (filePlan == RevertFilePlan.MoveFailedThenRestore)
             {
-                if (File.Exists(journal.TargetExe))
-                {
-                    string failed = FailedExePath(journal.TargetExe,
-                        Guid.NewGuid().ToString("N")[..8]);
-                    MoveWithRetry(journal.TargetExe, failed);
-                }
-                MoveWithRetry(journal.BackupExe, journal.TargetExe);
+                string failed = FailedExePath(journal.TargetExe,
+                    Guid.NewGuid().ToString("N")[..8]);
+                MoveWithRetry(journal.TargetExe, failed);
             }
+            if (filePlan != RevertFilePlan.Nothing)
+                MoveWithRetry(journal.BackupExe, journal.TargetExe);
             RestoreDataBackup(journal.FromVersion);
             journal.Phase = "revertido";
             WriteJournal(journal);
@@ -560,6 +560,17 @@ internal static class AppUpdateSwap
         bool backupFolderIsLink) =>
         dataFolderIsLink || updateFolderIsLink || backupFolderIsLink;
 
+    /// <summary>Um arquivo do backup de dados volta na reversão?
+    /// Só com fonte presente e destino fora de link: destino atrás de
+    /// link escreveria no alvo, fora da pasta de dados, e fonte
+    /// ausente não inventa arquivo. Puro (C-39 fatia 13). Nota: o
+    /// chamador agora confere a existência da fonte sempre (antes só
+    /// conferia com destino fora de link); é leitura sem efeito
+    /// colateral e o resultado é idêntico.</summary>
+    internal static bool DataFileShouldRestore(
+        bool destinationIsLink, bool sourceExists) =>
+        !destinationIsLink && sourceExists;
+
     private static void RestoreDataBackup(string fromVersion)
     {
         string dataBackup = Path.Combine(UpdateFolder, "dados-" + fromVersion);
@@ -573,8 +584,8 @@ internal static class AppUpdateSwap
         {
             string source = Path.Combine(dataBackup, file);
             string destination = Path.Combine(AppSettings.Folder, file);
-            if (AppSettings.IsLink(destination)) continue;
-            if (File.Exists(source))
+            if (DataFileShouldRestore(AppSettings.IsLink(destination),
+                    File.Exists(source)))
                 File.Copy(source, destination, overwrite: true);
         }
     }
@@ -712,6 +723,22 @@ internal static class AppUpdateSwap
     /// libera a reversão. Puro (C-39 fatia 7).</summary>
     internal static bool RevertBlockedByRunningProcess(
         StopOutcome outcome) => outcome == StopOutcome.StillRunning;
+
+    internal enum RevertFilePlan { Nothing, RestoreOnly, MoveFailedThenRestore }
+
+    /// <summary>Plano de arquivos da reversão: sem backup da anterior,
+    /// nada se move (a versão que falhou fica onde está e o journal
+    /// fica para a reconciliação); com backup e executável no caminho,
+    /// a versão que falhou sai primeiro como ".falhou" e só então o
+    /// backup volta; com backup e caminho livre, o backup volta direto.
+    /// Puro (C-39 fatia 13). Nota: o chamador agora lê a existência do
+    /// executável alvo sempre (antes só lia com backup presente); são
+    /// leituras sem efeito colateral e o resultado é idêntico.</summary>
+    internal static RevertFilePlan DecideRevertFilePlan(
+        bool backupExists, bool targetExists) =>
+        !backupExists ? RevertFilePlan.Nothing
+        : targetExists ? RevertFilePlan.MoveFailedThenRestore
+        : RevertFilePlan.RestoreOnly;
 
     private static bool MarkerMatches(Journal journal, int pid, DateTime launchedAt)
     {
@@ -1074,6 +1101,7 @@ internal static class AppUpdateSwap
         }
     }
 }
+
 
 
 
