@@ -288,6 +288,12 @@
                                     <TextBlock Text="Histórico" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </RadioButton>
+                            <RadioButton x:Name="NavReport" Style="{StaticResource NavItem}" Tag="PageReport" Checked="Nav_Checked" AutomationProperties.Name="Relatório">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE8A5;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Relatório" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </RadioButton>
                             </StackPanel>
                             <ToggleButton x:Name="GrpGames" Style="{StaticResource NavGroup}" Content="RESET JOGOS"/>
                             <StackPanel x:Name="GrpGamesItems" Margin="10,0,0,4" Visibility="{Binding IsChecked, ElementName=GrpGames, Converter={StaticResource BoolVis}}">
@@ -879,6 +885,50 @@
                     </StackPanel>
                 </ScrollViewer>
 
+                <ScrollViewer x:Name="PageReport" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="36,30,36,30">
+                        <TextBlock Text="RELATÓRIO" Style="{StaticResource H1}"/>
+                        <TextBlock Text="Salve o relatório do seu PC e envie o arquivo para quem está te ajudando. Ele não tem dado pessoal."
+                                   Style="{StaticResource Sub}" TextWrapping="Wrap"/>
+                        <Border Style="{StaticResource GlassCard}" Margin="0,16,0,0" Padding="18">
+                            <StackPanel>
+                                <TextBlock Text="RELATÓRIO DO PC" Style="{StaticResource Label}"/>
+                                <TextBlock Text="O relatório completo: peças, temperaturas e saúde do PC, no formato que você escolher (HTML, JSON ou CSV)."
+                                           Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
+                                <Button x:Name="BtnReportMain" Style="{StaticResource PrimaryButton}" Content="EXPORTAR RELATÓRIO"
+                                        AutomationProperties.Name="Exportar relatório do PC"
+                                        Padding="20,12" Margin="0,12,0,0" HorizontalAlignment="Left" Click="BtnReportMain_Click"/>
+                            </StackPanel>
+                        </Border>
+                        <TextBlock x:Name="ReportPageStatus" Foreground="{DynamicResource Muted}" FontSize="13"
+                                   TextWrapping="Wrap" Margin="0,12,0,0"
+                                   AutomationProperties.LiveSetting="Polite"
+                                   Text="Os arquivos de cada página também continuam nas páginas deles, abaixo."/>
+                        <TextBlock Text="EXPORTAR UM POR UM" Style="{StaticResource Label}" Margin="0,20,0,0"/>
+                        <TextBlock Text="Cada item abre a página onde ele é gerado — o botão de exportar continua lá."
+                                   Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
+                        <WrapPanel Margin="0,10,0,0">
+                            <Button Style="{StaticResource OutlineButton}" Content="HISTÓRICO" Tag="PageHistory"
+                                    AutomationProperties.Name="Abrir a página do histórico para exportar o histórico"
+                                    Padding="16,8" Margin="0,0,8,8" Click="BtnReportGoto_Click"/>
+                            <Button Style="{StaticResource OutlineButton}" Content="SESSÃO DE SENSORES" Tag="PageHistory"
+                                    AutomationProperties.Name="Abrir a página do histórico para exportar a sessão de sensores"
+                                    Padding="16,8" Margin="0,0,8,8" Click="BtnReportGoto_Click"/>
+                            <Button Style="{StaticResource OutlineButton}" Content="SESSÃO DE JOGO" Tag="PageBottleneck"
+                                    AutomationProperties.Name="Abrir a página de gargalo para exportar a sessão de jogo"
+                                    Padding="16,8" Margin="0,0,8,8" Click="BtnReportGoto_Click"/>
+                            <Button Style="{StaticResource OutlineButton}" Content="RESUMO DO OVERCLOCK" Tag="PageOc"
+                                    AutomationProperties.Name="Abrir a página de overclock para exportar o resumo"
+                                    Padding="16,8" Margin="0,0,8,8" Click="BtnReportGoto_Click"/>
+                            <Button Style="{StaticResource OutlineButton}" Content="PREFERÊNCIAS" Tag="PageHistory"
+                                    AutomationProperties.Name="Abrir a página do histórico para exportar as preferências"
+                                    Padding="16,8" Margin="0,0,8,8" Click="BtnReportGoto_Click"/>
+                            <Button Style="{StaticResource OutlineButton}" Content="RESUMO DO NOTEBOOK" Tag="PageNotebook"
+                                    AutomationProperties.Name="Abrir a página Meu notebook para salvar o resumo"
+                                    Padding="16,8" Margin="0,0,8,8" Click="BtnReportGoto_Click"/>
+                        </WrapPanel>
+                    </StackPanel>
+                </ScrollViewer>
                 <Grid x:Name="PageSystem" Margin="36,30,36,30" Visibility="Collapsed">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -3487,4 +3537,5 @@
         </Grid>
     </Border>
 </Window>
+
 
