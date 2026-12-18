@@ -1,7 +1,24 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.139** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.140** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**O overlay agora fala português nos itens de desempenho**
+- Os itens do overlay que mostravam o tempo de cada quadro
+  chamavam esse tempo de "Frametime (ms)" e o gráfico dele de
+  "Gráfico de frametime"; agora são "Tempo por quadro (ms)" e
+  "Gráfico do tempo por quadro". O item do sensor mais quente
+  da placa de vídeo, que aparecia como "Hotspot", agora é
+  "Ponto mais quente", o mesmo nome que a lista de sensores
+  já usa. A sua seleção de itens do overlay não muda.
+
+**Por dentro: as configurações usam um relógio só ao serem conferidas**
+- Ao conferir as configurações salvas, o programa usava o
+  relógio da máquina em dois cortes que deveriam seguir o
+  mesmo instante dos demais (a janela dos experimentos de
+  energia e o prazo do carimbo da última verificação de
+  atualização). Agora todos os cortes usam o mesmo instante,
+  com testes que provam cada um sem depender da data real.
 
 **A ficha do sistema agora mostra os periféricos**
 - A página Sistema ganhou a seção "Periféricos": teclado,
