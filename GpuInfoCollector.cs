@@ -493,17 +493,17 @@ public static class GpuInfoCollector
     {
         if (string.IsNullOrWhiteSpace(gpuName)) return null;
         string name = gpuName.ToUpperInvariant();
-        if (name.Contains("HD GRAPHICS 2000") ||
-            name.Contains("HD GRAPHICS 3000"))
+        if (name.Contains("HD GRAPHICS 2000", StringComparison.Ordinal) ||
+            name.Contains("HD GRAPHICS 3000", StringComparison.Ordinal))
             return "DirectX 10.1 (referência)";
-        if (name.Contains("HD GRAPHICS 2500") ||
-            name.Contains("HD GRAPHICS 4000"))
+        if (name.Contains("HD GRAPHICS 2500", StringComparison.Ordinal) ||
+            name.Contains("HD GRAPHICS 4000", StringComparison.Ordinal))
             return "DirectX 11 (referência)";
-        if (name.Contains("HD GRAPHICS 4200") ||
-            name.Contains("HD GRAPHICS 4400") ||
-            name.Contains("HD GRAPHICS 4600") ||
-            name.Contains("HD GRAPHICS 5000") ||
-            name.Contains("HD GRAPHICS P4600"))
+        if (name.Contains("HD GRAPHICS 4200", StringComparison.Ordinal) ||
+            name.Contains("HD GRAPHICS 4400", StringComparison.Ordinal) ||
+            name.Contains("HD GRAPHICS 4600", StringComparison.Ordinal) ||
+            name.Contains("HD GRAPHICS 5000", StringComparison.Ordinal) ||
+            name.Contains("HD GRAPHICS P4600", StringComparison.Ordinal))
             return "DirectX 11.1 (referência)";
         return null;
     }
