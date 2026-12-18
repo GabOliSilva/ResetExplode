@@ -20,6 +20,15 @@ public sealed class ByteSizeTests
             System.Globalization.CultureInfo.InvariantCulture));
 
     [Theory]
+    [InlineData(-1, "0 B")]
+    [InlineData(-1024, "0 B")]
+    [InlineData(long.MinValue, "0 B")]
+    [InlineData(long.MaxValue, "8192 PB")] // satura na maior unidade
+    public void Binaria_Bordas(long bytes, string expected) =>
+        Assert.Equal(expected, ByteSize.Binary(bytes,
+            System.Globalization.CultureInfo.InvariantCulture));
+
+    [Theory]
     [InlineData(0, "")]
     [InlineData(-5, "")]
     [InlineData(999, "999 B")]
