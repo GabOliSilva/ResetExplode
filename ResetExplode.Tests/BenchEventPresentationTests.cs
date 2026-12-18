@@ -20,9 +20,9 @@ public sealed class BenchEventPresentationTests
         };
         var events = BenchEventPresentation.Saved(runs, new List<BenchRecord>(), Inv);
         Assert.Equal(2, events.Count);
-        Assert.Equal(("RESET BENCH", "Render · multi-core", "20,000 pts"),
+        Assert.Equal(("RESET BENCH", "Render · vários núcleos", "20,000 pts"),
                      (events[0].Title, events[0].Detail, events[0].Value));
-        Assert.Equal(("Render · single-core", "1,800 pts"), (events[1].Detail, events[1].Value));
+        Assert.Equal(("Render · um núcleo só", "1,800 pts"), (events[1].Detail, events[1].Value));
     }
 
     [Fact]
