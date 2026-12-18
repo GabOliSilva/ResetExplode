@@ -158,6 +158,10 @@ public sealed class SystemInfoCollectorTests
     [InlineData("None", null)]
     [InlineData("Other", null)]
     [InlineData("CPU 1", null)]
+    [InlineData("SOCKET 0", null)] // placeholder generico da BIOS (relatorio Win10 2026-12-17)
+    [InlineData("Socket 12", null)]
+    [InlineData("SOCKET", null)]
+    [InlineData("LGA1155", "LGA1155")] // soquete real da plataforma passa
     [InlineData(null, null)]
     [InlineData("", null)]
     public void SocketText_GenericoSomeSoldadoExplica(string? value, string? expected) =>
