@@ -221,13 +221,18 @@ public static class PeripheralInfo
         return false;
     }
 
-    /// <summary>Chave do dispositivo pai: o DeviceID até o último
-    /// separador (o composto USB agrupa os filhos sob o mesmo
-    /// prefixo). Sem DeviceID ou sem separador, null.</summary>
+    /// <summary>Chave do dispositivo pai: o DeviceID sem o
+    /// último trecho do segmento de instância (depois do último
+    /// '&', ou depois da última barra quando não há '&') — os
+    /// filhos de um composto USB só diferem nesse trecho final,
+    /// então irmãos dividem a chave e aparelhos iguais em portas
+    /// diferentes não. Sem DeviceID ou sem separador, null.</summary>
     internal static string? ParentKey(string? deviceId)
     {
         if (NotebookProfile.Clean(deviceId) is not { } id) return null;
-        int cut = id.LastIndexOf('\\');
+        int barra = id.LastIndexOf('\\');
+        int eComercial = id.LastIndexOf('&');
+        int cut = eComercial > barra ? eComercial : barra;
         return cut > 0 ? "pai:" + id[..cut].ToUpperInvariant() : null;
     }
 
