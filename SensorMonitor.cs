@@ -190,6 +190,53 @@ public sealed class SensorMonitor : IDisposable
         }
     }
 
+    // ---- snapshot dos agregados da CPU por Refresh (O-2) ----
+
+    private CpuSnapshot? _snapshot;
+
+    /// <summary>Linhas que fornecem os agregados da CPU num Refresh:
+    /// temperatura principal, carga total, consumo do pacote e o nome
+    /// do hardware da CPU. Guardar as linhas (e não os valores) mantém
+    /// a regra de frescor viva: linha que para de atualizar expira na
+    /// leitura do snapshot, igual à seleção ao vivo.</summary>
+    internal sealed record CpuSnapshot(
+        SensorRow? TempRow, SensorRow? LoadRow, SensorRow? PowerRow,
+        string? CpuHardware);
+
+    /// <summary>Regra pura: seleciona as linhas dos agregados uma
+    /// única vez, com os mesmos critérios dos getters ao vivo.</summary>
+    internal static CpuSnapshot TakeCpuSnapshot(
+        IEnumerable<SensorRow> rows, long nowTimestamp)
+    {
+        var list = rows as IReadOnlyCollection<SensorRow> ?? rows.ToList();
+        return new CpuSnapshot(
+            SelectCpuTemperatureRow(list, nowTimestamp),
+            list.FirstOrDefault(r => r.HardwareType == HardwareType.Cpu
+                                  && r.Type == SensorType.Load
+                                  && r.Name == "CPU Total"
+                                  && r.IsFresh(nowTimestamp)),
+            list.FirstOrDefault(r => r.HardwareType == HardwareType.Cpu
+                                  && r.Type == SensorType.Power
+                                  && r.Name.Contains("Package", StringComparison.Ordinal)),
+            list.FirstOrDefault(r => r.HardwareType == HardwareType.Cpu)?.Hardware);
+    }
+
+    /// <summary>Regra pura: lê os agregados do snapshot. Temperatura
+    /// e carga exigem linha fresca (igual ao vivo); o consumo segue a
+    /// regra ao vivo, sem filtro de frescor, só cortando zero/ausência
+    /// (sem elevação o sensor devolve 0, que não é leitura).</summary>
+    internal static (float? Temp, float? Load, float? Power)
+        EvaluateCpuSnapshot(CpuSnapshot snap, long nowTimestamp) =>
+        (snap.TempRow is { } t && t.IsFresh(nowTimestamp) ? t.RawValue : null,
+         snap.LoadRow is { } l && l.IsFresh(nowTimestamp) ? l.RawValue : null,
+         snap.PowerRow?.RawValue is float w && w > 0 ? w : null);
+
+    /// <summary>Quando o grupo deste hardware mudou de valor pela
+    /// última vez e quantos sensores ele tem; null se desconhecido.</summary>
+    internal (long ChangedAt, int Count)? GroupState(string? hardwareName) =>
+        hardwareName != null && _groups.TryGetValue(hardwareName, out var g)
+            ? (g.ChangedAt, g.Count) : null;
+
     /// <summary>Temperatura principal da CPU fresca: Package (Intel) /
     /// Tctl-Tdie (AMD), senão a maior entre os núcleos. Linha velha
     /// (sumiu ou parou de atualizar) não vence núcleo vivo.</summary>
