@@ -287,7 +287,10 @@ public static class GpuInfoCollector
         // ---------- Tecnologias ----------
         var tech = Section(gpu, "TECNOLOGIAS");
         string? fl = dx?.FeatureLevel;
-        tech.Add("DirectX", DirectXName(fl));
+        string directX = DirectXName(fl);
+        if (directX == "—")
+            directX = ReferenceDirectXName(gpu.Name) ?? "—";
+        tech.Add("DirectX", directX);
         var apis = new List<string>();
         if (ven == "10DE" && File.Exists(Path.Combine(Environment.SystemDirectory, "nvcuda.dll"))) apis.Add("CUDA");
         if (File.Exists(Path.Combine(Environment.SystemDirectory, "OpenCL.dll"))) apis.Add("OpenCL");
@@ -478,6 +481,33 @@ public static class GpuInfoCollector
     internal static string RevisionText(string? rev) =>
         string.IsNullOrEmpty(rev) ? "—" : $"{rev} (código PCI, técnico)";
 
+    /// <summary>
+    /// DirectX de referência (rótulo "(referência)", como as demais
+    /// linhas do banco) para iGPU legada conhecida cujo nível de
+    /// recurso a sonda não leu — caso real da HD Graphics do
+    /// i5-2500 (Sandy Bridge, DX 10.1) no relatório da v0.17.89,
+    /// que saía "—". Nome fora da lista fechada continua "—":
+    /// sem prova, não chuta geração.
+    /// </summary>
+    internal static string? ReferenceDirectXName(string? gpuName)
+    {
+        if (string.IsNullOrWhiteSpace(gpuName)) return null;
+        string name = gpuName.ToUpperInvariant();
+        if (name.Contains("HD GRAPHICS 2000") ||
+            name.Contains("HD GRAPHICS 3000"))
+            return "DirectX 10.1 (referência)";
+        if (name.Contains("HD GRAPHICS 2500") ||
+            name.Contains("HD GRAPHICS 4000"))
+            return "DirectX 11 (referência)";
+        if (name.Contains("HD GRAPHICS 4200") ||
+            name.Contains("HD GRAPHICS 4400") ||
+            name.Contains("HD GRAPHICS 4600") ||
+            name.Contains("HD GRAPHICS 5000") ||
+            name.Contains("HD GRAPHICS P4600"))
+            return "DirectX 11.1 (referência)";
+        return null;
+    }
+
     internal static string DirectXName(string? featureLevel) => featureLevel switch
     {
         "12_2" => "DirectX 12 Ultimate (12_2)",
@@ -527,4 +557,5 @@ public static class GpuInfoCollector
         return $"{v:0.#} {u[i]}";
     }
 }
+
 
