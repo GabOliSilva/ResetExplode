@@ -131,15 +131,24 @@ internal static class SessionMarkerCorrelation
         double? loadAfter = Average(after.Select(s => Plausible(s.GpuLoad, 0, 100)));
         double? powerBefore = Max(before.Select(s => Plausible(s.GpuPower, 0, 2000)));
         double? powerAfter = Max(after.Select(s => Plausible(s.GpuPower, 0, 2000)));
-        bool enough = before.Count >= MinSamplesForDelta &&
-                      after.Count >= MinSamplesForDelta;
+        // A suficiência é por métrica e conta leituras válidas, não linhas:
+        // uma linha sustentada por outra leitura (ex.: temperatura da CPU)
+        // com carga/potência da GPU ausentes não é amostra dessa métrica.
+        int loadBeforeN = before.Count(s => Plausible(s.GpuLoad, 0, 100) != null);
+        int loadAfterN = after.Count(s => Plausible(s.GpuLoad, 0, 100) != null);
+        int powerBeforeN = before.Count(s => Plausible(s.GpuPower, 0, 2000) != null);
+        int powerAfterN = after.Count(s => Plausible(s.GpuPower, 0, 2000) != null);
+        bool enoughLoad = loadBeforeN >= MinSamplesForDelta &&
+                          loadAfterN >= MinSamplesForDelta;
+        bool enoughPower = powerBeforeN >= MinSamplesForDelta &&
+                           powerAfterN >= MinSamplesForDelta;
         return new MarkerCorrelation(
             marker, before.Count, after.Count,
             loadBefore, loadAfter,
-            enough && loadBefore != null && loadAfter != null
+            enoughLoad && loadBefore != null && loadAfter != null
                 ? loadAfter.Value - loadBefore.Value : null,
             powerBefore, powerAfter,
-            enough && powerBefore != null && powerAfter != null
+            enoughPower && powerBefore != null && powerAfter != null
                 ? powerAfter.Value - powerBefore.Value : null,
             Max(before.Select(s => Plausible(s.GpuTemperature, 0, 130))),
             Max(after.Select(s => Plausible(s.GpuTemperature, 0, 130))),
