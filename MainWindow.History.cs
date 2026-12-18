@@ -30,6 +30,7 @@ public partial class MainWindow
         ChkResourceAlerts.IsChecked = _settings.ResourceAlertsEnabled;
         ChkSentinel.IsChecked = _settings.SentinelEnabled;
         ChkAutoUpdate.IsChecked = _settings.AutoUpdateEnabled;
+        ChkLowMode.IsChecked = _settings.LowModeEnabled;
         HistorySummary.Text = HistoryPresentation.Summary(
             all.Count, shown.Count, _historyCategory, History.LoadWarningSafe);
         // So filtro/atualizar explicitos anunciam: abrir a pagina e o
