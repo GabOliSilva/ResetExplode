@@ -50,7 +50,7 @@ public sealed class NetworkTestTests : IDisposable
         Assert.Equal(11, stat.Avg);
         Assert.Equal(12, stat.Max);
         Assert.Equal(1.5, stat.Jitter);
-        Assert.Equal("média 11 ms · mín 10 · máx 12 · jitter 1.5 ms · perda 40%", stat.Text);
+        Assert.Equal("média 11 ms · mín 10 · máx 12 · variação 1.5 ms · perda 40%", stat.Text);
 
         var single = NetworkTest.Stat("Internet", "1.1.1.1", new List<double> { 7 }, sent: 1);
         Assert.Equal(0, single.Jitter);
