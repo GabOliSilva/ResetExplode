@@ -1,7 +1,19 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.158** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.159** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Formato das versões e dos códigos do registro da atualização com testes**
+- Por dentro, as duas últimas conferências de formato do registro da
+  atualização automática ganharam testes automáticos próprios: a versão
+  gravada no registro só vale no formato exato de três números, sem zero
+  à esquerda, sem sinal e sem exagero de dígitos — qualquer desvio é
+  recusado sem aproveitar pedaço nenhum; e os códigos de conferência
+  (o hash, resumo digital do arquivo, e o código único de cada
+  tentativa) só valem em letras minúsculas e números, no comprimento
+  exato esperado. Nada muda no que você vê: é a rede de proteção do
+  desenvolvimento cobrindo as últimas decisões de formato do caminho
+  de recuperação do programa.
 
 **Hash da troca, espera da confirmação e reversão protegida com testes**
 - Por dentro, mais três decisões da atualização automática ganharam
