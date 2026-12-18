@@ -104,13 +104,12 @@ internal static class AppUpdateSwap
         }
         try
         {
-            long needed = exeBytes * 3 + 64L * 1024 * 1024;
             foreach (string root in new[] { dir, AppSettings.Folder })
             {
                 string? driveRoot = Path.GetPathRoot(Path.GetFullPath(root));
                 if (driveRoot == null) continue;
                 var drive = new DriveInfo(driveRoot);
-                if (drive.IsReady && drive.AvailableFreeSpace < needed)
+                if (drive.IsReady && !HasFreeSpace(drive.AvailableFreeSpace, exeBytes))
                     return "Espaço em disco insuficiente para atualizar com " +
                            "segurança (download, cópia nova e backup da atual).";
             }
@@ -130,6 +129,30 @@ internal static class AppUpdateSwap
     internal static bool PendingJournalBlocks(Journal? pending, DateTime utcNow) =>
         pending != null && pending.Phase is "preparado" or "trocando" or "aguardando" &&
         utcNow - pending.CreatedUtc < TimeSpan.FromHours(1);
+
+    /// <summary>Margem fixa de segurança do cálculo de espaço livre:
+    /// além das 3 cópias do executável (download, cópia nova e backup).</summary>
+    internal const long FreeSpaceMarginBytes = 64L * 1024 * 1024;
+
+    /// <summary>Espaço livre exigido para atualizar com segurança:
+    /// 3x o tamanho do executável + a margem. Saturado: tamanho
+    /// implausível (zero/negativo) cai só na margem e tamanho gigante
+    /// satura em long.MaxValue em vez de estourar e virar negativo —
+    /// sem a saturação, o cálculo antigo (exeBytes * 3 + margem)
+    /// transbordava e a conferência de espaço liberava a atualização
+    /// sem espaço (falha aberta). Puro (C-39 fatia 2).</summary>
+    internal static long RequiredFreeBytes(long exeBytes)
+    {
+        if (exeBytes <= 0) return FreeSpaceMarginBytes;
+        if (exeBytes > (long.MaxValue - FreeSpaceMarginBytes) / 3)
+            return long.MaxValue;
+        return exeBytes * 3 + FreeSpaceMarginBytes;
+    }
+
+    /// <summary>Há espaço livre suficiente para a atualização?
+    /// Fronteira exata conta como suficiente. Puro (C-39 fatia 2).</summary>
+    internal static bool HasFreeSpace(long availableFreeSpace, long exeBytes) =>
+        availableFreeSpace >= RequiredFreeBytes(exeBytes);
 
     // ---------- preparação (processo atual) ----------
 
