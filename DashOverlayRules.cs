@@ -95,6 +95,25 @@ internal static class DashOverlayRules
         return null;
     }
 
+    /// <summary>
+    /// Igual a PickGpuSensor, mas só aceita linha fresca: sensor que
+    /// parou de atualizar (hardware travado/removido) não pode mostrar
+    /// valor congelado para sempre no overlay/histórico — a régua é a
+    /// mesma do gargalo (BottleneckAnalyzer.Sample filtra por IsFresh).
+    /// </summary>
+    internal static float? PickFreshGpuSensor(
+        IEnumerable<(string Hardware, string Type, string Name, float? Value, bool Fresh)> rows,
+        string gpuName, string type, string name, bool startsWith = false)
+    {
+        foreach (var r in rows)
+        {
+            if (!r.Fresh || r.Hardware != gpuName || r.Type != type ||
+                r.Value is not float value || !float.IsFinite(value)) continue;
+            if (startsWith ? r.Name.StartsWith(name, StringComparison.Ordinal) : r.Name == name) return r.Value;
+        }
+        return null;
+    }
+
     /// <summary>Clock da GPU: NVML plausível primeiro; senão LHM positivo truncado.</summary>
     internal static uint? ClockFallback(uint? nvmlClock, float? lhmClock) =>
         nvmlClock is uint n && GpuInfo.ClockPlausivel(n) ? n
@@ -126,3 +145,4 @@ internal static class DashOverlayRules
         totalBytes > 0 && availableBytes >= 0 && availableBytes <= totalBytes
             ? (totalBytes - availableBytes) / 1073741824.0 : null;
 }
+
