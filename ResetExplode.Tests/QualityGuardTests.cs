@@ -1067,7 +1067,7 @@ public sealed class QualityGuardTests
         Assert.Contains("lock (_gate)", processo);
         string discos = File.ReadAllText(Path.Combine(
             GuardasContencaoTests.RaizPublica(), "MainWindow.Disks.cs"));
-        Assert.Contains("if (_closed) return;", discos);
+        Assert.Contains("if (_closed) return null;", discos);
     }
 
     [Fact]
@@ -1602,3 +1602,4 @@ public sealed class QualityGuardTests
         Assert.Contains("Sessão parada:", hist);
     }
 }
+
