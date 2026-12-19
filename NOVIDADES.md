@@ -1,7 +1,17 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.174** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.175** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Gravação de sessão agora mora em Sensores**
+- Sexta frente da repaginação aprovada: a gravação de sessão de
+  sensores saiu do Histórico e foi para a página Sensores, onde as
+  leituras nascem. É lá que ficam o botão GRAVAR SESSÃO, os tipos
+  de marcador, o PARAR e os botões de exportar e comparar o CSV.
+  Nada mudou no que é gravado nem no arquivo gerado: só o endereço.
+  O botão SESSÃO DE SENSORES da página Relatório também passou a
+  abrir a página certa, e abrir Sensores já mostra o estado atual
+  da gravação, sem esperar.
 
 **Ajustes em página própria**
 - Quinta frente da repaginação aprovada: os Ajustes saíram de dentro
