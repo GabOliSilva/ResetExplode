@@ -5,7 +5,7 @@
         xml:lang="pt-BR" Title="RESET EXPLODE" Icon="Assets/app.ico" Width="1320" Height="840" MinWidth="1120" MinHeight="660"
         WindowStartupLocation="CenterScreen" WindowStyle="None" ResizeMode="CanResize"
         Background="{DynamicResource Bg}" Foreground="{DynamicResource Fg}"
-        FontFamily="{StaticResource Text}" FontSize="13"
+        FontFamily="{StaticResource Text}" FontSize="14"
         UseLayoutRounding="True" TextOptions.TextFormattingMode="Display"
         PreviewKeyDown="Window_PreviewKeyDown"
         PreviewMouseWheel="Window_PreviewMouseWheel">
@@ -46,7 +46,7 @@
         <DataTemplate x:Key="GpuTile">
             <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="0,10,18,10">
                 <StackPanel>
-                    <TextBlock Text="{Binding Header}" Foreground="{DynamicResource Muted}" FontSize="11"/>
+                    <TextBlock Text="{Binding Header}" Foreground="{DynamicResource Muted}" FontSize="12"/>
                     <TextBlock Text="{Binding Value}" FontSize="14" TextWrapping="Wrap" Margin="0,3,0,0"/>
                 </StackPanel>
             </Border>
@@ -892,7 +892,7 @@
                                                     Click="RecommendationAction_Click"/>
                                             <StackPanel>
                                                 <TextBlock Text="{Binding PriorityLabel}" Foreground="{DynamicResource Muted}"
-                                                           FontSize="10.5" FontWeight="Bold"/>
+                                                           FontSize="12" FontWeight="Bold"/>
                                                 <TextBlock Text="{Binding Title}" Foreground="{DynamicResource Fg}"
                                                            FontSize="16" FontWeight="SemiBold" Margin="0,4,0,4"/>
                                                 <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Muted}"
@@ -916,7 +916,7 @@
                                     <Border Style="{StaticResource GlassCard}" Margin="0,0,0,10" Padding="18">
                                         <StackPanel>
                                             <TextBlock Text="{Binding Direction}" Foreground="{DynamicResource Muted}"
-                                                       FontSize="10.5" FontWeight="Bold"/>
+                                                       FontSize="12" FontWeight="Bold"/>
                                             <TextBlock Text="{Binding Title}" Foreground="{DynamicResource Fg}"
                                                        FontSize="15" FontWeight="SemiBold" Margin="0,4,0,4"/>
                                             <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Muted}"
@@ -937,7 +937,7 @@
                                     <Border Style="{StaticResource GlassCard}" Margin="0,0,0,10" Padding="18">
                                         <StackPanel>
                                             <TextBlock Text="{Binding Direction}" Foreground="{DynamicResource Muted}"
-                                                       FontSize="10.5" FontWeight="Bold"/>
+                                                       FontSize="12" FontWeight="Bold"/>
                                             <TextBlock Text="{Binding Title}" Foreground="{DynamicResource Fg}"
                                                        FontSize="15" FontWeight="SemiBold" Margin="0,4,0,4"/>
                                             <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Muted}"
@@ -955,13 +955,13 @@
                                     <Border Style="{StaticResource GlassCard}" Margin="0,0,0,10" Padding="18">
                                         <StackPanel>
                                             <TextBlock Text="{Binding Headline}" Foreground="{DynamicResource Muted}"
-                                                       FontSize="10.5" FontWeight="Bold"/>
+                                                       FontSize="12" FontWeight="Bold"/>
                                             <TextBlock Text="{Binding Title}" Foreground="{DynamicResource Fg}"
                                                        FontSize="15" FontWeight="SemiBold" Margin="0,4,0,4"/>
                                             <TextBlock Text="{Binding Summary}" Foreground="{DynamicResource Muted}"
                                                        FontSize="13" TextWrapping="Wrap"/>
                                             <TextBlock Text="{Binding Metrics}" Foreground="{DynamicResource Faint}"
-                                                       FontFamily="{StaticResource Mono}" FontSize="11.5"
+                                                       FontFamily="{StaticResource Mono}" FontSize="12"
                                                        TextWrapping="Wrap" Margin="0,4,0,0"/>
                                         </StackPanel>
                                     </Border>
@@ -1105,7 +1105,7 @@
                                         <DataTemplate>
                                             <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,8,16,8">
                                                 <StackPanel>
-                                                    <TextBlock Text="{Binding Key}" Foreground="{DynamicResource Muted}" FontSize="11"/>
+                                                    <TextBlock Text="{Binding Key}" Foreground="{DynamicResource Muted}" FontSize="12"/>
                                                     <TextBlock Text="{Binding Value}" FontFamily="{StaticResource Mono}" TextWrapping="Wrap" Margin="0,2,0,0"/>
                                                 </StackPanel>
                                             </Border>
@@ -1253,7 +1253,7 @@
                                                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                                                 <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                                                                 <TextBlock Text="{Binding Sizes}" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap"/>
-                                                                <TextBlock Text="{Binding Meta}" Foreground="{DynamicResource Faint}" FontSize="11" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                                                                <TextBlock Text="{Binding Meta}" Foreground="{DynamicResource Faint}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap"/>
                                                             </StackPanel>
                                                         </Grid>
                                                     </Border>
@@ -1283,7 +1283,7 @@
                                     HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnEnergyRefresh_Click"/>
                         </Grid>
                         <ItemsControl x:Name="EnergyCards" AutomationProperties.Name="Energia e bateria" ItemTemplate="{StaticResource CardTemplate}"/>
-                        <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap">
+                        <TextBlock Foreground="{DynamicResource Faint}" FontSize="12" TextWrapping="Wrap">
                             Os dados vêm do Windows (WMI). Alguns notebooks não informam ciclos de carga ou a capacidade de projeto.
                             O consumo mostrado vem dos sensores de CPU e GPU, não da fonte (PSU) do PC.
                         </TextBlock>
@@ -1329,7 +1329,7 @@
                                     <Button x:Name="BtnDrvInstall" Style="{StaticResource PrimaryButton}" Content="BAIXAR E INSTALAR" Padding="18,8" Margin="0,0,10,8" Click="BtnDrvInstall_Click" IsEnabled="False"/>
                                     <Button x:Name="BtnDrvGpuPage" Style="{StaticResource OutlineButton}" Content="ABRIR PÁGINA OFICIAL" Padding="18,8" Margin="0,0,10,8" Click="BtnDrvGpuPage_Click"/>
                                 </WrapPanel>
-                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap">
+                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="12" TextWrapping="Wrap">
                                     NVIDIA: o instalador é baixado do servidor oficial, a assinatura digital é conferida e um ponto de restauração é criado antes de abrir.
                                     AMD: o programa procura o instalador na página oficial do seu modelo (RX 400/500, RX Vega e RX série 5000 a 9000); se o site bloquear, use ABRIR PÁGINA OFICIAL. Intel: só a página oficial.
                                 </TextBlock>
@@ -1362,7 +1362,7 @@
                                     <Button x:Name="BtnDduOpen" Style="{StaticResource PrimaryButton}" Content="ABRIR DDU" AutomationProperties.Name="ABRIR DDU localizado com preparo completo" Padding="18,8" Margin="0,0,10,8" Click="BtnDduOpen_Click" IsEnabled="False"/>
                                     <Button x:Name="BtnDduVerify" Style="{StaticResource OutlineButton}" Content="CONFERIR DRIVER AGORA" AutomationProperties.Name="CONFERIR DRIVER AGORA depois da limpeza e reinstalação" Padding="18,8" Margin="0,0,10,8" Click="BtnDduVerify_Click"/>
                                 </WrapPanel>
-                                <TextBlock x:Name="DduSteps" Margin="0,6,0,0" TextWrapping="Wrap" Foreground="{DynamicResource Faint}" FontSize="11"/>
+                                <TextBlock x:Name="DduSteps" Margin="0,6,0,0" TextWrapping="Wrap" Foreground="{DynamicResource Faint}" FontSize="12"/>
                             </StackPanel>
                         </Border>
 
@@ -1372,7 +1372,7 @@
                                 <TextBlock x:Name="DrvBoard" Margin="0,10,0,0" TextWrapping="Wrap"/>
                                 <Button x:Name="BtnDrvBoardPage" Style="{StaticResource OutlineButton}" Content="ABRIR SUPORTE DO FABRICANTE" Padding="18,8" Margin="0,14,0,8"
                                         HorizontalAlignment="Left" Click="BtnDrvBoardPage_Click" IsEnabled="False"/>
-                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap">
+                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="12" TextWrapping="Wrap">
                                     ASUS, MSI, Gigabyte e outros não têm API pública de versões. Abrimos o suporte oficial do fabricante detectado
                                     (chipset, áudio, rede, BIOS). Se a página não abrir no seu modelo, digite o modelo mostrado acima na busca do site.
                                 </TextBlock>
@@ -1414,11 +1414,11 @@
                                                 </Grid.ColumnDefinitions>
                                                 <StackPanel>
                                                     <TextBlock Text="{Binding Device}" TextWrapping="Wrap"/>
-                                                    <TextBlock Foreground="{DynamicResource Muted}" FontSize="11">
+                                                    <TextBlock Foreground="{DynamicResource Muted}" FontSize="12">
                                                         <Run Text="{Binding Class, Mode=OneWay}"/><Run Text=" · "/><Run Text="{Binding Vendor, Mode=OneWay}"/>
                                                     </TextBlock>
                                                 </StackPanel>
-                                                <TextBlock Grid.Column="1" Foreground="{DynamicResource Muted}" FontSize="11" TextAlignment="Right" Margin="12,0,0,0">
+                                                <TextBlock Grid.Column="1" Foreground="{DynamicResource Muted}" FontSize="12" TextAlignment="Right" Margin="12,0,0,0">
                                                     <Run Text="{Binding Version, Mode=OneWay}"/><LineBreak/><Run Text="{Binding Date, Mode=OneWay}"/><Run Text=" · "/><Run Text="{Binding SignedText, Mode=OneWay}"/>
                                                 </TextBlock>
                                             </Grid>
@@ -1450,7 +1450,7 @@
                                 <TextBlock x:Name="LightStatus" Text="Aguardando…" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"/>
                                 <Button x:Name="BtnLightSdk" Style="{StaticResource OutlineButton}" Content="BAIXAR O SDK DA CORSAIR" Visibility="Collapsed"
                                         HorizontalAlignment="Left" Padding="20,9" Margin="0,10,0,0" Click="BtnLightSdk_Click"/>
-                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0">
+                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0">
                                     Requer o iCUE aberto com o SDK ativado nas configurações (manual, dentro do iCUE). A DLL do SDK é baixada pelo botão acima.
                                 </TextBlock>
 
@@ -1460,7 +1460,7 @@
                                         <TextBlock x:Name="OrgbStatus" Text="Aguardando…" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"/>
                                         <Button x:Name="BtnOrgbOpen" Style="{StaticResource OutlineButton}" Content="ABRIR O OPENRGB"
                                                 HorizontalAlignment="Left" Padding="20,9" Margin="0,10,0,0" Click="BtnOrgbOpen_Click"/>
-                                        <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0">
+                                        <TextBlock Foreground="{DynamicResource Faint}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0">
                                             A MSI, a Gigabyte e a ASUS não oferecem SDK público; o OpenRGB (gratuito, openrgb.org) conversa com os controladores delas.
                                             Ele precisa estar aberto com o servidor SDK ligado, e o MSI Center, o Armoury Crate e o RGB Fusion devem estar fechados.
                                         </TextBlock>
@@ -1471,7 +1471,7 @@
                                     <StackPanel>
                                         <TextBlock Text="Razer Chroma" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,2"/>
                                         <TextBlock x:Name="RazerStatus" Text="Aguardando…" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"/>
-                                        <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0">
+                                        <TextBlock Foreground="{DynamicResource Faint}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0">
                                             Requer o Razer Synapse instalado e aberto. Controla cada categoria (teclado, mouse, headset...) com uma cor só.
                                         </TextBlock>
                                     </StackPanel>
@@ -1491,7 +1491,7 @@
                                                     <CheckBox IsChecked="{Binding Selected}" AutomationProperties.Name="{Binding Name, StringFormat=Selecionar dispositivo {0}}" VerticalAlignment="Center" Margin="0,0,14,0"/>
                                                     <StackPanel VerticalAlignment="Center">
                                                         <TextBlock Text="{Binding Name}" FontSize="14"/>
-                                                        <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Muted}" FontSize="11"/>
+                                                        <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Muted}" FontSize="12"/>
                                                     </StackPanel>
                                                 </StackPanel>
                                             </Border>
@@ -1513,7 +1513,7 @@
                                     <RadioButton Style="{StaticResource Chip}" GroupName="LightFx" Content="Carga da CPU" AutomationProperties.Name="Carga da CPU (efeito de iluminação)" Tag="load" Checked="LightFx_Checked"/>
                                     <RadioButton Style="{StaticResource Chip}" GroupName="LightFx" Content="Apagar" AutomationProperties.Name="Apagar (efeito de iluminação)" Tag="off" Checked="LightFx_Checked"/>
                                 </WrapPanel>
-                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,16">
+                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,16">
                                     Temperatura e carga mudam a cor sozinhas (azul = frio/ocioso, verde, amarelo, vermelho = quente/carga alta).
                                     Cor fixa e Respiração usam a cor escolhida abaixo.
                                 </TextBlock>
@@ -1555,9 +1555,9 @@
                         <Border Style="{StaticResource GlassCard}" Margin="0,0,0,14">
                             <StackPanel>
                                 <TextBlock Text="DIAGNÓSTICO" Style="{StaticResource Label}"/>
-                                <TextBox x:Name="LightDiag" AutomationProperties.Name="Diagnóstico da iluminação" IsReadOnly="True" FontFamily="{StaticResource Mono}" FontSize="11" TextWrapping="Wrap"
+                                <TextBox x:Name="LightDiag" AutomationProperties.Name="Diagnóstico da iluminação" IsReadOnly="True" FontFamily="{StaticResource Mono}" FontSize="12" TextWrapping="Wrap"
                                          MinHeight="90" MaxHeight="260" VerticalScrollBarVisibility="Auto" AcceptsReturn="True" VerticalContentAlignment="Top"/>
-                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap" Margin="0,6,0,0">
+                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0">
                                     Se as luzes não mudarem, copie este quadro e me envie.
                                 </TextBlock>
                             </StackPanel>
@@ -1596,7 +1596,7 @@
                                 <DataTemplate>
                                     <StackPanel>
                                         <TextBlock Text="{Binding Name}" FontSize="14" TextTrimming="CharacterEllipsis"/>
-                                        <TextBlock Text="{Binding Subtitle}" FontSize="11" Opacity="0.6"/>
+                                        <TextBlock Text="{Binding Subtitle}" FontSize="12" Opacity="0.6"/>
                                     </StackPanel>
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
@@ -1630,12 +1630,12 @@
                                     <CheckBox x:Name="LChkPlan" Content="Plano de energia Alto desempenho enquanto joga (volta ao normal depois)" Margin="0,0,0,10" Click="LProfile_Changed"/>
                                     <CheckBox x:Name="LChkGpu" Content="Forçar a placa de vídeo dedicada (configuração gráfica do Windows)" Margin="0,0,0,10" Click="LProfile_Changed"/>
                                     <CheckBox x:Name="LChkFso" Content="Desativar otimizações de tela cheia do Windows" Margin="0,0,0,12" Click="LProfile_Changed"/>
-                                    <TextBlock x:Name="LExeText" Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                                    <TextBlock x:Name="LExeText" Foreground="{DynamicResource Faint}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,8"/>
                                     <WrapPanel>
                                         <Button Style="{StaticResource OutlineButton}" Content="ESCOLHER O .EXE" Padding="14,8" Margin="0,0,8,0" Click="BtnPickExe_Click"/>
                                         <Button Style="{StaticResource OutlineButton}" Content="PERFIL PARA MAIS FPS" Padding="14,8" Click="BtnRecommended_Click"/>
                                     </WrapPanel>
-                                    <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap" Margin="0,8,0,0">
+                                    <TextBlock Foreground="{DynamicResource Faint}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0">
                                         Prioridade e plano de energia valem só durante o jogo. As opções de GPU e tela cheia são gravadas para o .exe do jogo no Windows
                                         (o programa descobre o .exe sozinho; se errar, escolha o certo).
                                     </TextBlock>
@@ -1686,7 +1686,7 @@
                                         <Button x:Name="BtnSteamApply" Style="{StaticResource PrimaryButton}" Content="APLICAR NAS OPÇÕES DA STEAM"
                                                 HorizontalAlignment="Left" Padding="20,9" Click="BtnSteamApply_Click"/>
                                     </StackPanel>
-                                    <TextBlock x:Name="LGfxNote" Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                                    <TextBlock x:Name="LGfxNote" Foreground="{DynamicResource Faint}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"/>
                                 </StackPanel>
                             </Border>
 
@@ -1703,7 +1703,7 @@
                                             <DataTemplate>
                                                 <Grid Margin="0,0,0,6">
                                                     <TextBlock Text="{Binding Display}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,90,0"/>
-                                                    <Button Style="{StaticResource OutlineButton}" Content="REMOVER" AutomationProperties.Name="{Binding Display, StringFormat=REMOVER {0}}" Padding="10,4" FontSize="11" Tag="{Binding}"
+                                                    <Button Style="{StaticResource OutlineButton}" Content="REMOVER" AutomationProperties.Name="{Binding Display, StringFormat=REMOVER {0}}" Padding="10,4" FontSize="12" Tag="{Binding}"
                                                             HorizontalAlignment="Right" Click="BtnRemoveHelper_Click"/>
                                                 </Grid>
                                             </DataTemplate>
@@ -1924,7 +1924,7 @@
                                                             </Style.Triggers>
                                                         </Style>
                                                     </Border.Style>
-                                                    <TextBlock Text="{Binding VerdictText}" FontSize="11" FontWeight="SemiBold">
+                                                    <TextBlock Text="{Binding VerdictText}" FontSize="12" FontWeight="SemiBold">
                                                         <TextBlock.Style>
                                                             <Style TargetType="TextBlock">
                                                                 <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
@@ -1949,7 +1949,7 @@
                                                     <DataTemplate>
                                                         <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,8,16,8">
                                                             <StackPanel>
-                                                                <TextBlock Text="{Binding Key}" Foreground="{DynamicResource Muted}" FontSize="11"/>
+                                                                <TextBlock Text="{Binding Key}" Foreground="{DynamicResource Muted}" FontSize="12"/>
                                                                 <TextBlock Text="{Binding Value}" FontFamily="{StaticResource Mono}" TextWrapping="Wrap" Margin="0,2,0,0"/>
                                                             </StackPanel>
                                                         </Border>
@@ -1962,7 +1962,7 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
 
-                        <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap">
+                        <TextBlock Foreground="{DynamicResource Faint}" FontSize="12" TextWrapping="Wrap">
                             Os dados vêm do Windows (S.M.A.R.T. e API de armazenamento) e dos sensores do disco. Pendrives e alguns HDs externos
                             não informam saúde. O veredito é uma estimativa: faça backup de qualquer disco com aviso, não só dos críticos.
                         </TextBlock>
@@ -1981,7 +1981,7 @@
                                      Minimum="0" Maximum="100" Value="0" AutomationProperties.Name="Progresso do teste de rede"/>
                         <TextBlock x:Name="NetStatus" Text="Pronto. O teste leva cerca de 30 segundos." Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,16"/>
                         <ItemsControl x:Name="NetCards" AutomationProperties.Name="Cartões de rede" ItemTemplate="{StaticResource CardTemplate}"/>
-                        <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap">
+                        <TextBlock Foreground="{DynamicResource Faint}" FontSize="12" TextWrapping="Wrap">
                             O teste envia pacotes de ping ao roteador e aos DNS públicos 1.1.1.1 e 8.8.8.8 e baixa/envia dados de teste do servidor público
                             speed.cloudflare.com (cerca de 100 MB no total). Feche downloads, streaming e jogos antes para um resultado fiel.
                         </TextBlock>
@@ -2253,12 +2253,12 @@
                                 <Grid>
                                     <TextBlock Text="O QUE MOSTRAR" Style="{StaticResource Label}"/>
                                     <WrapPanel HorizontalAlignment="Right" VerticalAlignment="Top">
-                                        <Button Style="{StaticResource OutlineButton}" Content="SÓ FPS" Tag="min" Padding="10,4" FontSize="11" Margin="0,0,6,0" Click="OvPreset_Click"/>
-                                        <Button Style="{StaticResource OutlineButton}" Content="PADRÃO" Tag="default" Padding="10,4" FontSize="11" Margin="0,0,6,0" Click="OvPreset_Click"/>
-                                        <Button Style="{StaticResource OutlineButton}" Content="TUDO" Tag="all" Padding="10,4" FontSize="11" Click="OvPreset_Click"/>
+                                        <Button Style="{StaticResource OutlineButton}" Content="SÓ FPS" Tag="min" Padding="10,4" FontSize="12" Margin="0,0,6,0" Click="OvPreset_Click"/>
+                                        <Button Style="{StaticResource OutlineButton}" Content="PADRÃO" Tag="default" Padding="10,4" FontSize="12" Margin="0,0,6,0" Click="OvPreset_Click"/>
+                                        <Button Style="{StaticResource OutlineButton}" Content="TUDO" Tag="all" Padding="10,4" FontSize="12" Click="OvPreset_Click"/>
                                     </WrapPanel>
                                 </Grid>
-                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0">
+                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0">
                                     Marque o que quer ver por cima do jogo; a mudança vale na hora e fica salva. Cada componente vira uma linha
                                     (GPU, VRAM, CPU, RAM) só com os itens escolhidos. Clock da memória, hotspot e ventoinha dependem da placa;
                                     o limitador (PerfCap) é só NVIDIA. Clock e temperatura da CPU precisam do app como administrador.
@@ -2535,7 +2535,7 @@
                                             <RadioButton Style="{StaticResource Chip}" GroupName="RtPreset" Content="Alta" AutomationProperties.Name="Alta (qualidade do benchmark de ray tracing)" Tag="alta" IsChecked="True"/>
                                             <RadioButton Style="{StaticResource Chip}" GroupName="RtPreset" Content="Extrema" AutomationProperties.Name="Extrema (qualidade do benchmark de ray tracing)" Tag="extrema"/>
                                         </WrapPanel>
-                                        <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0">
+                                        <TextBlock Foreground="{DynamicResource Faint}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0">
                                             Normal: 2 amostras e 2 rebatidas por pixel · Alta: 4 e 3 · Extrema: 8 e 4.
                                         </TextBlock>
                                         <TextBlock Text="MODO" Style="{StaticResource Label}" Margin="0,10,0,8"/>
@@ -2641,7 +2641,7 @@
                                                 <Grid>
                                                     <StackPanel>
                                                         <TextBlock Text="{Binding Label}" FontSize="14"/>
-                                                        <TextBlock Text="{Binding Hint}" Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap" Margin="0,2,140,0"/>
+                                                        <TextBlock Text="{Binding Hint}" Foreground="{DynamicResource Faint}" FontSize="12" TextWrapping="Wrap" Margin="0,2,140,0"/>
                                                     </StackPanel>
                                                     <TextBlock Text="{Binding Value}" FontFamily="{StaticResource Mono}" FontSize="20" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                                                 </Grid>
@@ -2694,7 +2694,7 @@
                                                 <Grid>
                                                     <StackPanel>
                                                         <TextBlock Text="{Binding Label}" FontSize="14"/>
-                                                        <TextBlock Text="{Binding Hint}" Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap" Margin="0,2,170,0"/>
+                                                        <TextBlock Text="{Binding Hint}" Foreground="{DynamicResource Faint}" FontSize="12" TextWrapping="Wrap" Margin="0,2,170,0"/>
                                                     </StackPanel>
                                                     <TextBlock Text="{Binding Value}" FontFamily="{StaticResource Mono}" FontSize="20" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                                                 </Grid>
@@ -2929,10 +2929,10 @@
                             <StackPanel>
                                 <Grid Margin="0,0,0,6">
                                     <TextBlock x:Name="StartupSummary" Text="PROGRAMAS DE INICIALIZAÇÃO" Style="{StaticResource Label}"/>
-                                    <Button x:Name="BtnStartupRestore" Style="{StaticResource OutlineButton}" Content="RESTAURAR REMOVIDOS" AutomationProperties.Name="RESTAURAR REMOVIDOS da inicialização" Padding="10,4" FontSize="11"
+                                    <Button x:Name="BtnStartupRestore" Style="{StaticResource OutlineButton}" Content="RESTAURAR REMOVIDOS" AutomationProperties.Name="RESTAURAR REMOVIDOS da inicialização" Padding="10,4" FontSize="12"
                                             HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnStartupRestore_Click"/>
                                 </Grid>
-                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,10">
+                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10">
                                     O interruptor ativa ou desativa na hora, do mesmo jeito que o Gerenciador de Tarefas (a entrada continua
                                     lá e pode ser religada). REMOVER apaga a entrada da inicialização; o programa continua instalado e
                                     dá para desfazer em "Restaurar removidos". Vale na próxima vez que o Windows iniciar.
@@ -2952,15 +2952,15 @@
                                                     <StackPanel Grid.Column="1">
                                                         <Grid>
                                                             <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,0,150,0"/>
-                                                            <TextBlock Text="{Binding State}" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource Muted}"
+                                                            <TextBlock Text="{Binding State}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource Muted}"
                                                                        HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,3,0,0"/>
                                                         </Grid>
                                                         <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Muted}" FontSize="12" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
-                                                        <TextBlock Text="{Binding Command}" Foreground="{DynamicResource Faint}" FontSize="10.5" TextTrimming="CharacterEllipsis"
+                                                        <TextBlock Text="{Binding Command}" Foreground="{DynamicResource Faint}" FontSize="12" TextTrimming="CharacterEllipsis"
                                                                    ToolTip="{Binding Command}" Margin="0,2,0,0"/>
-                                                        <TextBlock Text="{Binding Source}" Foreground="{DynamicResource Faint}" FontSize="10.5" Margin="0,1,0,0"/>
+                                                        <TextBlock Text="{Binding Source}" Foreground="{DynamicResource Faint}" FontSize="12" Margin="0,1,0,0"/>
                                                     </StackPanel>
-                                                    <Button Grid.Column="2" Style="{StaticResource OutlineButton}" Content="REMOVER" AutomationProperties.Name="{Binding Name, StringFormat=REMOVER {0} da inicialização}" Padding="12,5" FontSize="11"
+                                                    <Button Grid.Column="2" Style="{StaticResource OutlineButton}" Content="REMOVER" AutomationProperties.Name="{Binding Name, StringFormat=REMOVER {0} da inicialização}" Padding="12,5" FontSize="12"
                                                             Tag="{Binding}" Click="StartupRemove_Click" VerticalAlignment="Center" Margin="14,0,0,0"/>
                                                 </Grid>
                                             </Border>
@@ -2993,11 +2993,11 @@
                                 <Grid Margin="0,0,0,6">
                                     <TextBlock Text="APPS" Style="{StaticResource Label}"/>
                                     <WrapPanel HorizontalAlignment="Right" VerticalAlignment="Top">
-                                        <Button x:Name="BtnAppsAll" Style="{StaticResource OutlineButton}" Content="MARCAR TODOS" Padding="10,4" FontSize="11" Margin="0,0,8,0" Click="BtnAppsAll_Click"/>
-                                        <Button x:Name="BtnAppsNone" Style="{StaticResource OutlineButton}" Content="DESMARCAR" Padding="10,4" FontSize="11" Click="BtnAppsNone_Click"/>
+                                        <Button x:Name="BtnAppsAll" Style="{StaticResource OutlineButton}" Content="MARCAR TODOS" Padding="10,4" FontSize="12" Margin="0,0,8,0" Click="BtnAppsAll_Click"/>
+                                        <Button x:Name="BtnAppsNone" Style="{StaticResource OutlineButton}" Content="DESMARCAR" Padding="10,4" FontSize="12" Click="BtnAppsNone_Click"/>
                                     </WrapPanel>
                                 </Grid>
-                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,10">
+                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10">
                                     Usa o winget, o instalador de pacotes da Microsoft que já vem no Windows 10/11: baixa do site oficial de
                                     cada fabricante e confere o arquivo antes de instalar. Os apps são instalados um de cada vez, sem janelas.
                                     O que já está instalado aparece marcado como INSTALADO.
@@ -3016,9 +3016,9 @@
                                                     <StackPanel Grid.Column="1">
                                                         <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
                                                         <TextBlock Text="{Binding Description}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
-                                                        <TextBlock Text="{Binding Status}" FontSize="11" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                                        <TextBlock Text="{Binding Status}" FontSize="12" TextWrapping="Wrap" Margin="0,3,0,0"/>
                                                     </StackPanel>
-                                                    <TextBlock Grid.Column="2" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource Muted}"
+                                                    <TextBlock Grid.Column="2" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource Muted}"
                                                                VerticalAlignment="Top" Margin="14,3,0,0">
                                                         <TextBlock.Style>
                                                             <Style TargetType="TextBlock">
@@ -3054,10 +3054,10 @@
                             <StackPanel>
                                 <Grid Margin="0,0,0,6">
                                     <TextBlock Text="USB E PORTAS COM (ARDUINO, ESP32, CONVERSORES SERIAIS)" Style="{StaticResource Label}"/>
-                                    <Button Style="{StaticResource OutlineButton}" Content="PROCURAR" AutomationProperties.Name="PROCURAR dispositivos USB ausentes" Padding="10,4" FontSize="11"
+                                    <Button Style="{StaticResource OutlineButton}" Content="PROCURAR" AutomationProperties.Name="PROCURAR dispositivos USB ausentes" Padding="10,4" FontSize="12"
                                             HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnUsbScan_Click"/>
                                 </Grid>
-                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,12">
+                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,12">
                                     Cada placa plugada numa porta USB diferente vira um registro novo e prende um número COM. Os registros
                                     de dispositivos que não estão conectados ("fantasmas") confundem a IDE do Arduino e empurram a porta
                                     para COM20+. Remover um fantasma é seguro: ao plugar de novo, o Windows reinstala na hora.
@@ -3142,20 +3142,20 @@
                                                     <StackPanel>
                                                         <Grid>
                                                             <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,0,110,0"/>
-                                                            <TextBlock Text="{Binding State}" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource Muted}"
+                                                            <TextBlock Text="{Binding State}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource Muted}"
                                                                        HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,3,0,0"/>
                                                         </Grid>
                                                         <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,2,0,0"/>
-                                                        <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" Margin="0,1,0,0">
+                                                        <TextBlock Foreground="{DynamicResource Faint}" FontSize="12" Margin="0,1,0,0">
                                                             <Run Text="Driver: "/><Run Text="{Binding Driver, Mode=OneWay}"/>
                                                         </TextBlock>
                                                         <TextBlock Text="{Binding Verdict}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,0"/>
                                                         <TextBlock Text="{Binding Advice}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
                                                     </StackPanel>
                                                     <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Top">
-                                                        <Button Style="{StaticResource OutlineButton}" Content="REINSTALAR" AutomationProperties.Name="{Binding Name, StringFormat=REINSTALAR {0}}" Padding="12,5" FontSize="11" Margin="0,0,0,6"
+                                                        <Button Style="{StaticResource OutlineButton}" Content="REINSTALAR" AutomationProperties.Name="{Binding Name, StringFormat=REINSTALAR {0}}" Padding="12,5" FontSize="12" Margin="0,0,0,6"
                                                                 Tag="{Binding}" Click="MakerReinstall_Click"/>
-                                                        <Button Style="{StaticResource OutlineButton}" Content="PÁGINA OFICIAL" AutomationProperties.Name="{Binding Name, StringFormat=PÁGINA OFICIAL de {0}}" Padding="12,5" FontSize="11"
+                                                        <Button Style="{StaticResource OutlineButton}" Content="PÁGINA OFICIAL" AutomationProperties.Name="{Binding Name, StringFormat=PÁGINA OFICIAL de {0}}" Padding="12,5" FontSize="12"
                                                                 Tag="{Binding Chip}" Click="MakerOfficial_Click"/>
                                                     </StackPanel>
                                                 </Grid>
@@ -3163,7 +3163,7 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap" Margin="0,12,0,0">
+                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="12" TextWrapping="Wrap" Margin="0,12,0,0">
                                     REINSTALAR remove o dispositivo e pede ao Windows para detectar de novo, com o melhor driver disponível
                                     (resolve a maioria dos códigos 10 e 43). Placa que não aparece nenhuma vez: troque o cabo, muitos são só de carga.
                                 </TextBlock>
@@ -3175,10 +3175,10 @@
                             <StackPanel>
                                 <Grid Margin="0,0,0,6">
                                     <TextBlock Text="DRIVERS INCLUÍDOS" Style="{StaticResource Label}"/>
-                                    <Button x:Name="BtnMakerBundleAll" Style="{StaticResource OutlineButton}" Content="INSTALAR TODOS" AutomationProperties.Name="INSTALAR TODOS os drivers seriais incluídos" Padding="10,4" FontSize="11"
+                                    <Button x:Name="BtnMakerBundleAll" Style="{StaticResource OutlineButton}" Content="INSTALAR TODOS" AutomationProperties.Name="INSTALAR TODOS os drivers seriais incluídos" Padding="10,4" FontSize="12"
                                             HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnMakerBundleAll_Click"/>
                                 </Grid>
-                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,10">
+                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10">
                                     Drivers oficiais de cada fabricante que já vêm dentro do RESET EXPLODE: instalam sem internet, ideal logo depois
                                     de formatar. Pode instalar com a placa desconectada; o Windows usa o driver quando ela for plugada.
                                     Os drivers Arduino são assinados pela Arduino (não pela Microsoft): o Windows pode pedir confirmação.
@@ -3195,12 +3195,12 @@
                                                     <StackPanel>
                                                         <Grid>
                                                             <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Margin="0,0,100,0"/>
-                                                            <TextBlock Text="{Binding State}" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource Muted}"
+                                                            <TextBlock Text="{Binding State}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource Muted}"
                                                                        HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,3,0,0"/>
                                                         </Grid>
-                                                        <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Faint}" FontSize="11"/>
+                                                        <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Faint}" FontSize="12"/>
                                                     </StackPanel>
-                                                    <Button Grid.Column="1" Style="{StaticResource OutlineButton}" Content="INSTALAR" AutomationProperties.Name="{Binding Title, StringFormat=INSTALAR {0}}" Padding="12,5" FontSize="11"
+                                                    <Button Grid.Column="1" Style="{StaticResource OutlineButton}" Content="INSTALAR" AutomationProperties.Name="{Binding Title, StringFormat=INSTALAR {0}}" Padding="12,5" FontSize="12"
                                                             Tag="{Binding}" Click="MakerInstallBundled_Click" VerticalAlignment="Center" Margin="14,0,0,0"/>
                                                 </Grid>
                                             </Border>
@@ -3215,10 +3215,10 @@
                             <StackPanel>
                                 <Grid Margin="0,0,0,6">
                                     <TextBlock Text="DRIVERS INSTALADOS NO WINDOWS" Style="{StaticResource Label}"/>
-                                    <Button x:Name="BtnMakerRestore" Style="{StaticResource OutlineButton}" Content="RESTAURAR REMOVIDOS" AutomationProperties.Name="RESTAURAR REMOVIDOS do RESET MAKER" Padding="10,4" FontSize="11"
+                                    <Button x:Name="BtnMakerRestore" Style="{StaticResource OutlineButton}" Content="RESTAURAR REMOVIDOS" AutomationProperties.Name="RESTAURAR REMOVIDOS do RESET MAKER" Padding="10,4" FontSize="12"
                                             HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnMakerRestore_Click"/>
                                 </Grid>
-                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,10">
+                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10">
                                     Versões guardadas no Windows para cada chip, da mais nova para a mais antiga. Quando a versão nova não funciona
                                     com a sua placa (clones de CH340, FTDI ou PL2303 falsificados), remova-a: o Windows passa a usar a anterior.
                                     Para desinstalar o driver de vez, remova todas as versões daquele chip. Cada remoção faz backup antes.
@@ -3236,9 +3236,9 @@
                                                     </Grid.ColumnDefinitions>
                                                     <StackPanel>
                                                         <TextBlock Text="{Binding Title}" FontWeight="SemiBold"/>
-                                                        <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Faint}" FontSize="11"/>
+                                                        <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Faint}" FontSize="12"/>
                                                     </StackPanel>
-                                                    <Button Grid.Column="1" Style="{StaticResource OutlineButton}" Content="REMOVER" AutomationProperties.Name="{Binding Title, StringFormat=REMOVER {0}}" Padding="12,5" FontSize="11"
+                                                    <Button Grid.Column="1" Style="{StaticResource OutlineButton}" Content="REMOVER" AutomationProperties.Name="{Binding Title, StringFormat=REMOVER {0}}" Padding="12,5" FontSize="12"
                                                             Tag="{Binding}" Click="MakerRemovePackage_Click" VerticalAlignment="Center" Margin="14,0,0,0"/>
                                                 </Grid>
                                             </Border>
@@ -3262,7 +3262,7 @@
                                     <Button x:Name="BtnMakerCache" Style="{StaticResource OutlineButton}" Content="LIMPAR CACHE DA IDE"
                                             Padding="18,9" Margin="0,0,10,8" Click="BtnMakerCache_Click"/>
                                 </WrapPanel>
-                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap">
+                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="12" TextWrapping="Wrap">
                                     "Porta ocupada" / "Access denied" no upload: outro programa está com a porta aberta (monitor serial,
                                     Cura, PuTTY...). IDE travada em "Downloading index" ou erro ao instalar placas: limpe o cache (as placas e
                                     bibliotecas instaladas continuam). A instalação da IDE também instala os drivers das placas Arduino oficiais.
@@ -3293,13 +3293,13 @@
                                 </Grid>
                                 <Slider x:Name="OcPower" AutomationProperties.Name="Limite de energia da GPU em watts" Minimum="175" Maximum="300" Value="175" TickFrequency="5" IsEnabled="False"
                                         IsSnapToTickEnabled="True" ValueChanged="OcPower_Changed"/>
-                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap" Margin="0,6,0,16">
+                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,16">
                                     Mais energia = clocks mais altos sustentados (e mais calor). Menos energia = PC mais frio e silencioso.
                                 </TextBlock>
 
                                 <TextBlock Text="TETO DE CLOCK (UNDERVOLT)" Style="{StaticResource Label}"/>
                                 <WrapPanel x:Name="OcClockPanel" Margin="0,4,0,0"/>
-                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap" Margin="0,8,0,16">
+                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,16">
                                     Limitar o clock máximo faz a placa usar menos tensão: costuma perder 1–3% de FPS e economizar bastante
                                     energia e calor. "Sem teto" é o comportamento normal.
                                 </TextBlock>
@@ -3311,7 +3311,7 @@
                                             Padding="20,9" Margin="0,0,10,8" Click="BtnOcReset_Click"/>
                                 </WrapPanel>
                                 <TextBlock x:Name="OcGpuResult" TextWrapping="Wrap"/>
-                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap" Margin="0,8,0,0">
+                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0">
                                     Nesta fase nada é aplicado: os controles acima são só leitura do estado atual da placa.
                                     Offset de clock/memória não é liberado pelos controles oficiais do driver NVIDIA (NVML) no Windows.
                                 </TextBlock>
@@ -3502,7 +3502,7 @@
                                                 </Border>
                                                 <StackPanel Grid.Column="1">
                                                     <TextBlock Text="{Binding Title}" FontWeight="SemiBold"/>
-                                                    <TextBlock Text="{Binding Where}" FontFamily="{StaticResource Mono}" FontSize="11.5"
+                                                    <TextBlock Text="{Binding Where}" FontFamily="{StaticResource Mono}" FontSize="12"
                                                                Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,3,0,0"/>
                                                     <TextBlock Text="{Binding Text}" FontSize="12.5" TextWrapping="Wrap" Margin="0,5,0,0"/>
                                                 </StackPanel>
@@ -3695,11 +3695,11 @@
                                 <TextBlock Text="TEMPERATURAS — ÚLTIMOS 5 MIN" Style="{StaticResource Label}" Margin="0"/>
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                                     <Rectangle Width="14" Height="2" Fill="{DynamicResource Fg}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                    <TextBlock Text="CPU" Foreground="{DynamicResource Muted}" FontSize="11" Margin="0,0,16,0"/>
+                                    <TextBlock Text="CPU" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,0,16,0"/>
                                     <Rectangle Width="14" Height="2" Fill="{DynamicResource Muted}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                    <TextBlock Text="GPU" Foreground="{DynamicResource Muted}" FontSize="11" Margin="0,0,16,0"/>
+                                    <TextBlock Text="GPU" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,0,16,0"/>
                                     <Line X1="0" X2="14" Stroke="{DynamicResource Muted}" StrokeDashArray="3 2" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                    <TextBlock Text="limites" Foreground="{DynamicResource Muted}" FontSize="11"/>
+                                    <TextBlock Text="limites" Foreground="{DynamicResource Muted}" FontSize="12"/>
                                 </StackPanel>
                             </Grid>
                             <Canvas x:Name="TempChart" ClipToBounds="True" SizeChanged="TempChart_SizeChanged" AutomationProperties.Name="Gráfico de temperatura do teste de estresse" AutomationProperties.HelpText="O registro abaixo traz os valores e o resultado do teste."/>

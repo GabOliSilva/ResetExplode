@@ -3185,7 +3185,7 @@ public partial class MainWindow : Window
         foreach (var (v, y) in layout.Ticks)
         {
             TempChart.Children.Add(new Line { X1 = left, X2 = w, Y1 = y, Y2 = y, Stroke = gridBrush });
-            var lbl = new TextBlock { Text = $"{v:0}°", FontSize = 10, Foreground = (Brush)FindResource("Faint"),
+            var lbl = new TextBlock { Text = $"{v:0}°", FontSize = 12, Foreground = (Brush)FindResource("Faint"),
                                       FontFamily = (FontFamily)FindResource("Mono") };
             Canvas.SetLeft(lbl, 0); Canvas.SetTop(lbl, y - 7);
             TempChart.Children.Add(lbl);

@@ -279,7 +279,7 @@ public partial class MainWindow
         {
             double v = DashChartMath.GridValue(scale, k), y = Y(v);
             DashChart.Children.Add(new Line { X1 = left, X2 = w, Y1 = y, Y2 = y, Stroke = (Brush)FindResource("Line"), StrokeDashArray = new DoubleCollection { 5, 5 } });
-            var lbl = new TextBlock { Text = DashChartMath.GridLabel(v, metric, System.Globalization.CultureInfo.CurrentCulture), FontSize = 11, Foreground = faint, FontFamily = mono };
+            var lbl = new TextBlock { Text = DashChartMath.GridLabel(v, metric, System.Globalization.CultureInfo.CurrentCulture), FontSize = 12, Foreground = faint, FontFamily = mono };
             Canvas.SetLeft(lbl, 0); Canvas.SetTop(lbl, y - 8);
             DashChart.Children.Add(lbl);
         }
@@ -287,7 +287,7 @@ public partial class MainWindow
         string[] xs = DashChartMath.TimeLabels(range);
         for (int k = 0; k < 3; k++)
         {
-            var t = new TextBlock { Text = xs[k], FontSize = 11, Foreground = faint };
+            var t = new TextBlock { Text = xs[k], FontSize = 12, Foreground = faint };
             t.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
             Canvas.SetLeft(t, DashChartMath.TimeLabelLeft(left, plotW, k, t.DesiredSize.Width, w));
             Canvas.SetTop(t, h - 16);
