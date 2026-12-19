@@ -1,7 +1,16 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.190** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.191** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Tendência da saúde não confunde menos uso com melhora**
+- A tendência da saúde comparava só quantos problemas apareceram
+  nos últimos 7 dias com os 7 dias anteriores. Se você usou menos
+  o programa ou fez menos diagnósticos, apareciam menos problemas
+  e ele dizia "melhorando" sem base. Agora ele também conta quanto
+  diagnóstico foi feito: se os problemas caíram mas os diagnósticos
+  também caíram, ele diz que não dá para concluir, em vez de
+  afirmar uma melhora que pode não existir.
 
 **Histórico apagado não volta mais pela cópia de segurança**
 - Ao limpar o histórico, o programa guardava sem querer uma cópia
