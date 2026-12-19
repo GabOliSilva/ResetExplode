@@ -6,12 +6,15 @@ namespace ResetExplode.Tests;
 /// <summary>
 /// Faixa 2 da Visão geral (repaginação "Azul Sinal" aprovada por
 /// Gabriel em 2026-12-18, files/design-elite/03-proposta-por-tela.md
-/// §01): logo abaixo do cartão-herói do veredito, o My home resumido
-/// (2/3) fica ao lado do Desempenho (1/3). São os mesmos cartões que
-/// já existiam — MyHomeCard e o placar do RESET BENCH com o botão
-/// RODAR BENCHMARK — mudando de endereço, não de dado nem de
-/// comportamento. O gráfico ao vivo fica com a largura inteira.
-/// No Low, o Desempenho some e o My home fica.
+/// §01): logo abaixo do cartão-herói do veredito ficava o My home
+/// resumido (2/3) ao lado do Desempenho (1/3). Em 2026-12-19, na
+/// onda Interface do Zero, Gabriel ordenou remover o cartão My home
+/// ("Meu gabinete") da Visão geral — ele volta como página própria.
+/// A faixa 2 guarda agora só o Desempenho (placar do RESET BENCH
+/// com o botão RODAR BENCHMARK), e estes testes viraram também a
+/// guarda da remoção: o cartão não pode voltar a esta tela sem
+/// decisão nova dele. O gráfico ao vivo fica com a largura inteira.
+/// No Low, o Desempenho some.
 /// </summary>
 public sealed class HomeFaixa2Tests
 {
@@ -35,16 +38,17 @@ public sealed class HomeFaixa2Tests
         File.ReadAllText(Path.Combine(Raiz, arquivo));
 
     [Fact]
-    public void Dash_TemFaixa2ComMyHomeEDesempenho()
+    public void Dash_TemFaixa2SoComDesempenho()
     {
         var pagina = PaginaDash(Janela());
         var faixa = PorNome(pagina, "DashHomeRow");
-        // My home em 2/3 e Desempenho em 1/3, na mesma grade.
+        // A grade da faixa segue de três colunas e o Desempenho
+        // continua na coluna 2; a coluna 0, do antigo My home, fica
+        // vazia — o cartão saiu da tela (ordem de Gabriel, 2026-12-19).
         Assert.Contains("2*", faixa.ToString());
-        Assert.Equal("0", PorNome(faixa, "MyHomeCard")
-            .Attribute("Grid.Column")?.Value);
         Assert.Equal("2", PorNome(faixa, "DashScoreCard")
             .Attribute("Grid.Column")?.Value);
+        Assert.DoesNotContain("MyHomeCard", faixa.ToString());
     }
 
     [Fact]
@@ -59,35 +63,33 @@ public sealed class HomeFaixa2Tests
     }
 
     [Fact]
-    public void Dash_CartoesDaFaixa2SaoOsMesmosDeAntes()
+    public void Dash_CartaoMyHomeNaoExisteMaisNaJanela()
     {
         string xaml = Janela().ToString();
-        // Um My home só e um placar só no arquivo inteiro: a frente
-        // moveu os cartões, não duplicou.
-        Assert.Equal(1, xaml.Split("x:Name=\"MyHomeCard\"").Length - 1);
+        // Guarda da remoção ordenada por Gabriel (2026-12-19): nem o
+        // cartão nem as quatro peças clicáveis dele podem existir no
+        // XAML; o placar do Desempenho segue único no arquivo inteiro.
+        Assert.Equal(0, xaml.Split("x:Name=\"MyHomeCard\"").Length - 1);
         Assert.Equal(1, xaml.Split("x:Name=\"DashScore\"").Length - 1);
+        Assert.DoesNotContain("BtnMyHome", xaml);
         var faixa = PorNome(PaginaDash(Janela()), "DashHomeRow").ToString();
-        // O Desempenho carrega o placar e a ação de rodar benchmark;
-        // o My home carrega as quatro peças clicáveis.
+        // O Desempenho carrega o placar e a ação de rodar benchmark.
         Assert.Contains("DashBench_Click", faixa);
-        Assert.Contains("BtnMyHomeCpu", faixa);
-        Assert.Contains("BtnMyHomeGpu", faixa);
-        Assert.Contains("BtnMyHomeRam", faixa);
-        Assert.Contains("BtnMyHomeDisk", faixa);
         // O gráfico ao vivo não divide mais a linha com o placar.
         var grafico = PorNome(PaginaDash(Janela()), "DashChartRow").ToString();
         Assert.DoesNotContain("DashScore", grafico);
     }
 
     [Fact]
-    public void Low_EscondeDesempenhoEMantemMyHome()
+    public void Low_EscondeDesempenho()
     {
         string janela = Codigo("MainWindow.xaml.cs");
         Assert.Contains(
             "DashScoreCard.Visibility = low ? Visibility.Collapsed : Visibility.Visible",
             janela);
-        // O My home não entra na lista do que o Low esconde: ele é a
-        // ficha simples da máquina e continua visível no Low.
+        // O cartão My home saiu da tela por inteiro (remoção de
+        // 2026-12-19): não há mais visibilidade dele para o Low
+        // controlar, nem no modo completo nem no Low.
         Assert.DoesNotContain("MyHomeCard.Visibility = low", janela);
     }
 }
