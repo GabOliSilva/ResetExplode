@@ -1,7 +1,20 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.198** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.199** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Fundação do novo visual (design system v2): preparação, sem mudança na tela**
+- Começou a remodelação completa da interface com o Linear e o
+  Raycast como referências: o programa ganhou os alicerces do novo
+  visual — superfícies de vidro em três degraus, cantos mais
+  generosos, escala de respiro entre os elementos e animações
+  curtas de 120 a 180 ms, tudo guardado como medidas oficiais
+  com teste que impede desvio em silêncio.
+- Nesta versão nada muda na tela ainda: é a fundação. As telas
+  passam a usar o novo visual nas próximas versões, uma por vez,
+  e cada uma só é dada como pronta depois da conferência visual.
+- Os pisos de leitura continuam os mesmos: texto do corpo em
+  14 e nada abaixo de 12.
 
 **Perfil "Antes de jogar" na Otimização: um clique, com desfazer**
 - A página Otimização ganhou o cartão PERFIL: ANTES DE JOGAR.
