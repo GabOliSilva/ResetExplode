@@ -144,6 +144,24 @@ public sealed class DashSummaryPresentationTests
     }
 
     [Fact]
+    public void StatusText_SemLeituraEhTerceiroEstado()
+    {
+        // Passo 3 da ordem de 2026-12-19 16:29: item ilegível não é
+        // ATENÇÃO (problema lido) — é leitura que faltou, na forma
+        // única SEM LEITURA, mesmo se Ok viesse marcado por engano.
+        Assert.Equal("SEM LEITURA", new DashCheck("t", "d", false,
+            Unreadable: true).StatusText);
+        Assert.Equal("SEM LEITURA", new DashCheck("t", "d", true,
+            Unreadable: true).StatusText);
+        Assert.Equal(DashCheck.NoReadingText, new DashCheck("t", "d", false,
+            Unreadable: true).StatusText);
+        // O item real de erros com registro ilegível usa o terceiro estado.
+        var list = DashSummaryPresentation.BuildHealth(
+            null, null, new HardwareErrors(0, 0, null, "falhou"), null, null, null);
+        Assert.Equal("SEM LEITURA", Assert.Single(list).StatusText);
+    }
+
+    [Fact]
     public void StatusText_PalavraDeEstado()
     {
         Assert.Equal("OK", new DashCheck("t", "d", true).StatusText);
