@@ -653,6 +653,42 @@
 
                         </Grid>
 
+                        <!-- Visão geral, faixa 4 (repaginação Azul Sinal,
+                             03-proposta-por-tela.md §01): atalhos vivos —
+                             Jogos, Histórico e Cuidados, cada cartão com
+                             o dado real da sua área (último teste de jogo
+                             salvo, evento mais recente, disco C:). A
+                             régua é a da proposta: cartão sem conteúdo
+                             real não entra, e sem nenhum cartão a faixa
+                             inteira some (Visibility controlada no
+                             código, via HomeShortcutsPresentation). -->
+                        <UniformGrid x:Name="DashShortcutsRow" Columns="3" Margin="0,0,0,16" Visibility="Collapsed">
+                            <Button x:Name="DashShortcutGames" Tag="PageGames" Click="DashShortcut_Click" Padding="18,14" Margin="0,0,8,0"
+                                    HorizontalContentAlignment="Left" Visibility="Collapsed"
+                                    AutomationProperties.Name="Jogos: abrir FPS estimado">
+                                <StackPanel>
+                                    <TextBlock Text="JOGOS" Style="{StaticResource Label}" Margin="0,0,0,4"/>
+                                    <TextBlock x:Name="DashShortcutGamesText" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="DashShortcutHistory" Tag="PageHistory" Click="DashShortcut_Click" Padding="18,14" Margin="4,0,4,0"
+                                    HorizontalContentAlignment="Left" Visibility="Collapsed"
+                                    AutomationProperties.Name="Histórico: abrir o histórico">
+                                <StackPanel>
+                                    <TextBlock Text="HISTÓRICO" Style="{StaticResource Label}" Margin="0,0,0,4"/>
+                                    <TextBlock x:Name="DashShortcutHistoryText" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="DashShortcutCare" Tag="PageDisks" Click="DashShortcut_Click" Padding="18,14" Margin="8,0,0,0"
+                                    HorizontalContentAlignment="Left" Visibility="Collapsed"
+                                    AutomationProperties.Name="Cuidados: abrir os discos">
+                                <StackPanel>
+                                    <TextBlock Text="CUIDADOS" Style="{StaticResource Label}" Margin="0,0,0,4"/>
+                                    <TextBlock x:Name="DashShortcutCareText" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </Button>
+                        </UniformGrid>
+
                         <!-- Linha 2: tabela de componentes -->
                         <Border x:Name="DashComponentsCard" Style="{StaticResource GlassCard}" Padding="22,14,22,8" Margin="0,0,0,16">
                             <StackPanel>

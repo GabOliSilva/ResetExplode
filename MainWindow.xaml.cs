@@ -541,6 +541,10 @@ public partial class MainWindow : Window
         // benchmark) some; o My home ao lado dele fica, pois é a
         // ficha simples da máquina.
         DashScoreCard.Visibility = low ? Visibility.Collapsed : Visibility.Visible;
+        // Faixa 4 da Visão geral (atalhos vivos): no Low some; no
+        // completo só aparece quando há cartão com dado real
+        // (UpdateDashShortcuts mantém _shortcutsVisible).
+        DashShortcutsRow.Visibility = low || !_shortcutsVisible ? Visibility.Collapsed : Visibility.Visible;
         DashComponentsCard.Visibility = low ? Visibility.Collapsed : Visibility.Visible;
         LowModeNote.Text = LowMode.HiddenAreasNote;
         LowModeNote.Visibility = low ? Visibility.Visible : Visibility.Collapsed;
@@ -2949,6 +2953,7 @@ public partial class MainWindow : Window
         Series(layout.Cpu, Fg, fill: true);
     }
 }
+
 
 
 
