@@ -501,27 +501,6 @@ public partial class MainWindow
             NotebookKind.Desktop => "Computador de mesa (gabinete) detectado.",
             _ => "Não deu para confirmar o tipo do computador; a figura é genérica.",
         };
-        ApplyMachineFormNav();
-    }
-
-    /// <summary>
-    /// Regra de formato na lateral: mesa comprovada recolhe o item
-    /// "Meu notebook" (a busca obedece à mesma regra, via
-    /// PageSearch.VisibleEntries). Se a página do notebook estiver
-    /// aberta quando a mesa for confirmada, volta para a Visão geral
-    /// — o destino deixou de existir nesta máquina, como no Low
-    /// quando a página aberta sai do mapa. Notebook ou formato
-    /// desconhecido não escondem nada.
-    /// </summary>
-    private void ApplyMachineFormNav()
-    {
-        if (NavNotebook == null) return;
-        bool visivel = NavigationRules.NotebookEntryVisible(_myHomeKind) &&
-            (!_settings.LowModeEnabled || LowMode.IsPageVisible("PageNotebook"));
-        NavNotebook.Visibility = visivel
-            ? Visibility.Visible : Visibility.Collapsed;
-        if (!visivel && NavNotebook.IsChecked == true)
-            NavDash.IsChecked = true;
     }
 
     // ---------------- saúde do PC ----------------

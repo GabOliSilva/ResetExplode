@@ -37,23 +37,12 @@ internal static class NavigationRules
         "PageGames", "PageBottleneck", "PageOverlay", "PageBench",
         "PageOptimize", "PageOc", "PageInteg", "PageLauncher", "PageDriver",
         "PageStartup", "PageApps", "PageMakerPorts", "PageMakerDrv",
-        "PageDisks", "PageEnergy", "PageNotebook", "PageNet", "PageStress",
+        "PageDisks", "PageEnergy", "PageNet", "PageStress",
     };
 
     /// <summary>Só a página escolhida fica visível.</summary>
     internal static bool IsVisible(string pageName, string? selected) =>
         pageName == selected;
-
-    /// <summary>
-    /// Regra de formato da máquina (decisão de Gabriel em 2026-12-18,
-    /// proposta em files/design-elite/03-proposta-por-tela.md §1):
-    /// mesa comprovada faz o destino "Meu notebook" deixar de existir
-    /// — na lateral e na busca. Notebook e formato desconhecido
-    /// mantêm o destino: sem prova de mesa, nada some (nunca um chute).
-    /// A detecção é a mesma do My home (NotebookCollector.CollectKind).
-    /// </summary>
-    internal static bool NotebookEntryVisible(NotebookKind? kind) =>
-        kind != NotebookKind.Desktop;
 
     /// <summary>Ações de abertura da página (vazio: nada a carregar).</summary>
     internal static PageOpenAction[] OnOpen(string? page) => page switch
@@ -63,7 +52,7 @@ internal static class NavigationRules
         "PageSensors" => new[] { PageOpenAction.SensorsSession },
         "PageDisks" => new[] { PageOpenAction.DiskHealth },
         "PageEnergy" => new[] { PageOpenAction.Energy },
-        "PageNotebook" => new[] { PageOpenAction.Notebook },
+        "PageSystem" => new[] { PageOpenAction.Notebook },
         "PageOc" => new[] { PageOpenAction.OcGpuState, PageOpenAction.RecentErrors },
         "PageInteg" => new[] { PageOpenAction.Integ },
         "PageLauncher" => new[] { PageOpenAction.Launcher },

@@ -497,7 +497,7 @@ public partial class MainWindow : Window
         var navs = new[]
         {
             NavDash, NavSettings, NavSystem, NavSensors, NavGpu, NavDisks, NavEnergy,
-            NavNotebook, NavNet, NavHistory, NavLauncher, NavGames,
+            NavNet, NavHistory, NavLauncher, NavGames,
             NavBottleneck, NavOverlay, NavBench, NavStress, NavOc,
             NavOptimize, NavStartup, NavApps, NavDriver, NavInteg,
             NavMakerPorts, NavMakerDrv, NavReport,
@@ -516,9 +516,7 @@ public partial class MainWindow : Window
                 label.Text = text;
                 System.Windows.Automation.AutomationProperties.SetName(rb, text);
             }
-            bool visivel = (!low || LowMode.IsPageVisible(page)) &&
-                (page != "PageNotebook" ||
-                 NavigationRules.NotebookEntryVisible(_myHomeKind));
+            bool visivel = !low || LowMode.IsPageVisible(page);
             rb.Visibility = visivel
                 ? Visibility.Visible : Visibility.Collapsed;
         }
@@ -604,7 +602,7 @@ public partial class MainWindow : Window
 
     private void ShowPage(string name)
     {
-        foreach (var p in new FrameworkElement[] { PageDash, PageSettings, PageHistory, PageSystem, PageSensors, PageGpu, PageGames, PageBottleneck, PageOverlay, PageBench, PageOptimize, PageOc, PageInteg, PageLauncher, PageDriver, PageStartup, PageApps, PageMakerPorts, PageMakerDrv, PageDisks, PageEnergy, PageNotebook, PageNet, PageStress, PageReport })
+        foreach (var p in new FrameworkElement[] { PageDash, PageSettings, PageHistory, PageSystem, PageSensors, PageGpu, PageGames, PageBottleneck, PageOverlay, PageBench, PageOptimize, PageOc, PageInteg, PageLauncher, PageDriver, PageStartup, PageApps, PageMakerPorts, PageMakerDrv, PageDisks, PageEnergy, PageNet, PageStress, PageReport })
             p.Visibility = NavigationRules.IsVisible(p.Name, name)
                 ? Visibility.Visible : Visibility.Collapsed;
         // Se o foco estava na página que fechou, ele cairia na janela e o

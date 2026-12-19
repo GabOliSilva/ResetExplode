@@ -29,7 +29,7 @@ internal static class LowMode
     internal static readonly string[] Pages =
     {
         "PageDash", "PageSettings", "PageReport", "PageSystem", "PageSensors", "PageGpu", "PageDisks",
-        "PageEnergy", "PageNotebook", "PageNet", "PageHistory", "PageGames",
+        "PageEnergy", "PageNet", "PageHistory", "PageGames",
     };
 
     /// <summary>Nome simples da página no Low; null = fora do Low.</summary>
@@ -42,7 +42,6 @@ internal static class LowMode
         "PageGpu" => "Placa de vídeo",
         "PageDisks" => "Saúde",
         "PageEnergy" => "Energia e bateria",
-        "PageNotebook" => "Meu notebook",
         "PageNet" => "Internet",
         "PageHistory" => "Histórico",
         "PageSettings" => "Ajustes",

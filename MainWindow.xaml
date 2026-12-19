@@ -247,16 +247,10 @@
                             </RadioButton>
                             <ToggleButton x:Name="GrpExplode" Style="{StaticResource NavGroup}" Content="MEU PC"/>
                             <StackPanel x:Name="GrpExplodeItems" Margin="10,0,0,4" Visibility="{Binding IsChecked, ElementName=GrpExplode, Converter={StaticResource BoolVis}}">
-                            <RadioButton x:Name="NavSystem" Style="{StaticResource NavItem}" Tag="PageSystem" Checked="Nav_Checked" AutomationProperties.Name="Sistema">
+                            <RadioButton x:Name="NavSystem" Style="{StaticResource NavItem}" Tag="PageSystem" Checked="Nav_Checked" AutomationProperties.Name="Minha máquina">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="&#xE7F8;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
-                                    <TextBlock Text="Sistema" VerticalAlignment="Center"/>
-                                </StackPanel>
-                            </RadioButton>
-                            <RadioButton x:Name="NavNotebook" Style="{StaticResource NavItem}" Tag="PageNotebook" Checked="Nav_Checked" AutomationProperties.Name="Meu notebook">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE7F8;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
-                                    <TextBlock Text="Meu notebook" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Minha máquina" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </RadioButton>
                             <RadioButton x:Name="NavSensors" Style="{StaticResource NavItem}" Tag="PageSensors" Checked="Nav_Checked" AutomationProperties.Name="Sensores">
@@ -1084,204 +1078,29 @@
                             <Button Style="{StaticResource OutlineButton}" Content="PREFERÊNCIAS" Tag="PageSettings"
                                     AutomationProperties.Name="Abrir a página de ajustes para exportar as preferências"
                                     Padding="16,8" Margin="0,0,8,8" Click="BtnReportGoto_Click"/>
-                            <Button Style="{StaticResource OutlineButton}" Content="RESUMO DO NOTEBOOK" Tag="PageNotebook"
-                                    AutomationProperties.Name="Abrir a página Meu notebook para salvar o resumo"
+                            <Button Style="{StaticResource OutlineButton}" Content="RESUMO DA MÁQUINA" Tag="PageSystem"
+                                    AutomationProperties.Name="Abrir a página Minha máquina para salvar o resumo"
                                     Padding="16,8" Margin="0,0,8,8" Click="BtnReportGoto_Click"/>
                         </WrapPanel>
                     </StackPanel>
                 </ScrollViewer>
-                <Grid x:Name="PageSystem" Margin="36,30,36,30" Visibility="Collapsed">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
-                    </Grid.RowDefinitions>
+                <ScrollViewer x:Name="PageSystem" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="36,30,36,30">
                     <Grid Margin="0,0,0,24">
                         <StackPanel Margin="0,0,200,0">
-                            <TextBlock Text="Sistema" Style="{StaticResource H1}"/>
+                            <TextBlock Text="Minha máquina" Style="{StaticResource H1}"/>
                             <TextBlock x:Name="SystemSub" Text="Detectando o hardware e o software…" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
                         </StackPanel>
                         <Button x:Name="BtnReport" Style="{StaticResource OutlineButton}" Content="EXPORTAR RELATÓRIO" Padding="16,9"
                                 HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnReport_Click"
                                 ToolTip="Salva um relatório (HTML ou JSON) com sistema, RAM, discos, GPU, sensores e benchmarks. Números de série são omitidos."/>
                     </Grid>
-                    <Grid Grid.Row="1">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="220"/>
-                            <ColumnDefinition Width="24"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-                        <ListBox x:Name="InfoCategories" AutomationProperties.Name="Categorias de informações do sistema" AutomationProperties.HelpText="Use as setas para escolher a categoria" ItemContainerStyle="{StaticResource ListNavItem}"
-                                 SelectionChanged="InfoCategories_Changed">
-                            <ListBox.ItemTemplate>
-                                <DataTemplate>
-                                    <TextBlock Text="{Binding Header}"/>
-                                </DataTemplate>
-                            </ListBox.ItemTemplate>
-                        </ListBox>
-                        <Border Grid.Column="2" Style="{StaticResource GlassCard}" Padding="26,8,26,22">
-                            <ScrollViewer VerticalScrollBarVisibility="Auto">
-                                <StackPanel>
-                                    <TextBlock x:Name="InfoTitle" FontSize="20" FontWeight="SemiBold" Margin="0,16,0,8"/>
-                                    <TextBlock x:Name="InfoEmpty" Text="Detectando o hardware e o software…" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,4,0,8"/>
-
-                                    <!-- Unidades (só em Armazenamento): anel de cheio/vazio por letra -->
-                                    <StackPanel x:Name="DrivesPanel" Visibility="Collapsed" Margin="0,4,0,8">
-                                        <Grid Margin="0,0,0,10">
-                                            <TextBlock Text="UNIDADES" Style="{StaticResource Label}" Margin="0"/>
-                                            <TextBlock x:Name="DrivesSummary" Foreground="{DynamicResource Muted}" FontSize="12" HorizontalAlignment="Right"/>
-                                        </Grid>
-                                        <ItemsControl x:Name="DriveCards" AutomationProperties.Name="Unidades de armazenamento">
-                                            <ItemsControl.ItemsPanel>
-                                                <ItemsPanelTemplate>
-                                                    <UniformGrid Columns="2"/>
-                                                </ItemsPanelTemplate>
-                                            </ItemsControl.ItemsPanel>
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate>
-                                                    <Border BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="4" Padding="16,14" Margin="0,0,10,10"
-                                                            Background="{DynamicResource Bg}">
-                                                        <Grid>
-                                                            <Grid.ColumnDefinitions>
-                                                                <ColumnDefinition Width="Auto"/>
-                                                                <ColumnDefinition Width="*"/>
-                                                            </Grid.ColumnDefinitions>
-                                                            <!-- Anel: trilha cinza = vazio, arco branco = usado -->
-                                                            <Grid Width="84" Height="84" Margin="0,0,16,0" VerticalAlignment="Center">
-                                                                <Ellipse Width="72" Height="72" Stroke="{DynamicResource Line}" StrokeThickness="8"/>
-                                                                <Path Data="{Binding UsedArc}" Stroke="{DynamicResource Fg}" StrokeThickness="8" StrokeStartLineCap="Flat" StrokeEndLineCap="Flat"/>
-                                                                <TextBlock Text="{Binding UsedPercent}" FontFamily="{StaticResource Mono}" FontSize="15"
-                                                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                                            </Grid>
-                                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                                <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                                                                <TextBlock Text="{Binding Sizes}" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap"/>
-                                                                <TextBlock Text="{Binding Meta}" Foreground="{DynamicResource Faint}" FontSize="11" Margin="0,4,0,0" TextWrapping="Wrap"/>
-                                                            </StackPanel>
-                                                        </Grid>
-                                                    </Border>
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-                                        <TextBlock Text="DISCOS FÍSICOS" Style="{StaticResource Label}" Margin="0,14,0,0"/>
-                                    </StackPanel>
-
-                                    <ItemsControl x:Name="InfoDetails" AutomationProperties.Name="Detalhes da categoria de sistema"/>
-                                </StackPanel>
-                            </ScrollViewer>
-                        </Border>
+                    <Grid Margin="0,0,0,10">
+                        <TextBlock Text="FICHA DA MÁQUINA" Style="{StaticResource Label}" Margin="0" VerticalAlignment="Center"/>
+                        <Button x:Name="BtnNotebookRefresh" Style="{StaticResource OutlineButton}" Content="ATUALIZAR" AutomationProperties.Name="ATUALIZAR leitura da máquina" Padding="18,9"
+                                HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnNotebookRefresh_Click"/>
                     </Grid>
-                </Grid>
-
-                <!-- ===== DISCOS (saúde) ===== -->
-                <ScrollViewer x:Name="PageDisks" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-                    <StackPanel Margin="36,30,36,30">
-                        <Grid Margin="0,0,0,20">
-                            <StackPanel Margin="0,0,160,0">
-                                <TextBlock Text="Discos" Style="{StaticResource H1}"/>
-                                <TextBlock x:Name="DiskHealthStatus" Text="Saúde, desgaste e temperatura de cada disco" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
-                            </StackPanel>
-                            <Button x:Name="BtnDiskRefresh" Style="{StaticResource OutlineButton}" Content="ATUALIZAR" AutomationProperties.Name="ATUALIZAR discos" Padding="18,9"
-                                    HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnDiskRefresh_Click"/>
-                        </Grid>
-
-                        <ItemsControl x:Name="DiskCards" AutomationProperties.Name="Cartões de discos">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border Style="{StaticResource GlassCard}" Margin="0,0,0,14">
-                                        <StackPanel>
-                                            <Grid>
-                                                <StackPanel Margin="0,0,130,0">
-                                                    <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                                                    <TextBlock Text="{Binding Meta}" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,3,0,0" TextWrapping="Wrap"/>
-                                                </StackPanel>
-                                                <Border HorizontalAlignment="Right" VerticalAlignment="Top" BorderBrush="{DynamicResource Fg}" BorderThickness="1" Padding="12,4">
-                                                    <Border.Style>
-                                                        <Style TargetType="Border">
-                                                            <Setter Property="Background" Value="Transparent"/>
-                                                            <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding IsAlert}" Value="True">
-                                                                    <Setter Property="Background" Value="{DynamicResource Fg}"/>
-                                                                </DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </Border.Style>
-                                                    <TextBlock Text="{Binding VerdictText}" FontSize="11" FontWeight="SemiBold">
-                                                        <TextBlock.Style>
-                                                            <Style TargetType="TextBlock">
-                                                                <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
-                                                                <Style.Triggers>
-                                                                    <DataTrigger Binding="{Binding IsAlert}" Value="True">
-                                                                        <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
-                                                                    </DataTrigger>
-                                                                </Style.Triggers>
-                                                            </Style>
-                                                        </TextBlock.Style>
-                                                    </TextBlock>
-                                                </Border>
-                                            </Grid>
-                                            <TextBlock Text="{Binding Reasons}" TextWrapping="Wrap" Margin="0,12,0,12"/>
-                                            <ItemsControl ItemsSource="{Binding Metrics}">
-                                                <ItemsControl.ItemsPanel>
-                                                    <ItemsPanelTemplate>
-                                                        <UniformGrid Columns="2"/>
-                                                    </ItemsPanelTemplate>
-                                                </ItemsControl.ItemsPanel>
-                                                <ItemsControl.ItemTemplate>
-                                                    <DataTemplate>
-                                                        <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,8,16,8">
-                                                            <StackPanel>
-                                                                <TextBlock Text="{Binding Key}" Foreground="{DynamicResource Muted}" FontSize="11"/>
-                                                                <TextBlock Text="{Binding Value}" FontFamily="{StaticResource Mono}" TextWrapping="Wrap" Margin="0,2,0,0"/>
-                                                            </StackPanel>
-                                                        </Border>
-                                                    </DataTemplate>
-                                                </ItemsControl.ItemTemplate>
-                                            </ItemsControl>
-                                        </StackPanel>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-
-                        <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap">
-                            Os dados vêm do Windows (S.M.A.R.T. e API de armazenamento) e dos sensores do disco. Pendrives e alguns HDs externos
-                            não informam saúde. O veredito é uma estimativa: faça backup de qualquer disco com aviso, não só dos críticos.
-                        </TextBlock>
-                    </StackPanel>
-                </ScrollViewer>
-
-                <!-- ===== ENERGIA (bateria e fonte) ===== -->
-                <ScrollViewer x:Name="PageEnergy" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-                    <StackPanel Margin="36,30,36,30">
-                        <Grid Margin="0,0,0,20">
-                            <StackPanel Margin="0,0,160,0">
-                                <TextBlock Text="Energia" Style="{StaticResource H1}"/>
-                                <TextBlock x:Name="EnergyStatus" Text="Bateria, fonte de energia e consumo" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
-                            </StackPanel>
-                            <Button x:Name="BtnEnergyRefresh" Style="{StaticResource OutlineButton}" Content="ATUALIZAR" AutomationProperties.Name="ATUALIZAR energia e bateria" Padding="18,9"
-                                    HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnEnergyRefresh_Click"/>
-                        </Grid>
-                        <ItemsControl x:Name="EnergyCards" AutomationProperties.Name="Energia e bateria" ItemTemplate="{StaticResource CardTemplate}"/>
-                        <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap">
-                            Os dados vêm do Windows (WMI). Alguns notebooks não informam ciclos de carga ou a capacidade de projeto.
-                            O consumo mostrado vem dos sensores de CPU e GPU, não da fonte (PSU) do PC.
-                        </TextBlock>
-                    </StackPanel>
-                </ScrollViewer>
-
-
-                <!-- ===== MEU NOTEBOOK (modelo, limites, capacidades e onde comprar) ===== -->
-                <ScrollViewer x:Name="PageNotebook" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-                    <StackPanel Margin="36,30,36,30">
-                        <Grid Margin="0,0,0,20">
-                            <StackPanel Margin="0,0,160,0">
-                                <TextBlock Text="Meu notebook" Style="{StaticResource H1}"/>
-                                <TextBlock Text="Modelo, limites e capacidades pelos testes do Reset, e onde procurar o mesmo modelo" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
-                            </StackPanel>
-                            <Button x:Name="BtnNotebookRefresh" Style="{StaticResource OutlineButton}" Content="ATUALIZAR" AutomationProperties.Name="ATUALIZAR leitura do notebook" Padding="18,9"
-                                    HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnNotebookRefresh_Click"/>
-                        </Grid>
-                        <TextBlock x:Name="NotebookStatus" Text="Abrindo a leitura do notebook…" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,16"
+<TextBlock x:Name="NotebookStatus" Text="Abrindo a leitura da máquina…" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,16"
                                   />
 
                         <Border x:Name="NotebookCard" Style="{StaticResource GlassCard}" Margin="0,0,0,14">
@@ -1394,9 +1213,176 @@
                             Sem o modelo identificado pelo Windows, a busca de compra fica desligada para não indicar o notebook errado.
                             O nome costuma estar numa etiqueta embaixo do notebook.
                         </TextBlock>
+                    
+                    <TextBlock Text="DETALHES DO SISTEMA" Style="{StaticResource Label}" Margin="0,26,0,10"/>
+                    <Grid Height="540">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="220"/>
+                            <ColumnDefinition Width="24"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <ListBox x:Name="InfoCategories" AutomationProperties.Name="Categorias de informações do sistema" AutomationProperties.HelpText="Use as setas para escolher a categoria" ItemContainerStyle="{StaticResource ListNavItem}"
+                                 SelectionChanged="InfoCategories_Changed">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Header}"/>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <Border Grid.Column="2" Style="{StaticResource GlassCard}" Padding="26,8,26,22">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <StackPanel>
+                                    <TextBlock x:Name="InfoTitle" FontSize="20" FontWeight="SemiBold" Margin="0,16,0,8"/>
+                                    <TextBlock x:Name="InfoEmpty" Text="Detectando o hardware e o software…" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,4,0,8"/>
+
+                                    <!-- Unidades (só em Armazenamento): anel de cheio/vazio por letra -->
+                                    <StackPanel x:Name="DrivesPanel" Visibility="Collapsed" Margin="0,4,0,8">
+                                        <Grid Margin="0,0,0,10">
+                                            <TextBlock Text="UNIDADES" Style="{StaticResource Label}" Margin="0"/>
+                                            <TextBlock x:Name="DrivesSummary" Foreground="{DynamicResource Muted}" FontSize="12" HorizontalAlignment="Right"/>
+                                        </Grid>
+                                        <ItemsControl x:Name="DriveCards" AutomationProperties.Name="Unidades de armazenamento">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <UniformGrid Columns="2"/>
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="4" Padding="16,14" Margin="0,0,10,10"
+                                                            Background="{DynamicResource Bg}">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="Auto"/>
+                                                                <ColumnDefinition Width="*"/>
+                                                            </Grid.ColumnDefinitions>
+                                                            <!-- Anel: trilha cinza = vazio, arco branco = usado -->
+                                                            <Grid Width="84" Height="84" Margin="0,0,16,0" VerticalAlignment="Center">
+                                                                <Ellipse Width="72" Height="72" Stroke="{DynamicResource Line}" StrokeThickness="8"/>
+                                                                <Path Data="{Binding UsedArc}" Stroke="{DynamicResource Fg}" StrokeThickness="8" StrokeStartLineCap="Flat" StrokeEndLineCap="Flat"/>
+                                                                <TextBlock Text="{Binding UsedPercent}" FontFamily="{StaticResource Mono}" FontSize="15"
+                                                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                            </Grid>
+                                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                                                <TextBlock Text="{Binding Sizes}" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                                                                <TextBlock Text="{Binding Meta}" Foreground="{DynamicResource Faint}" FontSize="11" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                                                            </StackPanel>
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <TextBlock Text="DISCOS FÍSICOS" Style="{StaticResource Label}" Margin="0,14,0,0"/>
+                                    </StackPanel>
+
+                                    <ItemsControl x:Name="InfoDetails" AutomationProperties.Name="Detalhes da categoria de sistema"/>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Border>
+                    </Grid>
                     </StackPanel>
                 </ScrollViewer>
 
+                <!-- ===== DISCOS (saúde) ===== -->
+                <ScrollViewer x:Name="PageDisks" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="36,30,36,30">
+                        <Grid Margin="0,0,0,20">
+                            <StackPanel Margin="0,0,160,0">
+                                <TextBlock Text="Discos" Style="{StaticResource H1}"/>
+                                <TextBlock x:Name="DiskHealthStatus" Text="Saúde, desgaste e temperatura de cada disco" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <Button x:Name="BtnDiskRefresh" Style="{StaticResource OutlineButton}" Content="ATUALIZAR" AutomationProperties.Name="ATUALIZAR discos" Padding="18,9"
+                                    HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnDiskRefresh_Click"/>
+                        </Grid>
+
+                        <ItemsControl x:Name="DiskCards" AutomationProperties.Name="Cartões de discos">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource GlassCard}" Margin="0,0,0,14">
+                                        <StackPanel>
+                                            <Grid>
+                                                <StackPanel Margin="0,0,130,0">
+                                                    <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                                    <TextBlock Text="{Binding Meta}" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,3,0,0" TextWrapping="Wrap"/>
+                                                </StackPanel>
+                                                <Border HorizontalAlignment="Right" VerticalAlignment="Top" BorderBrush="{DynamicResource Fg}" BorderThickness="1" Padding="12,4">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border">
+                                                            <Setter Property="Background" Value="Transparent"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsAlert}" Value="True">
+                                                                    <Setter Property="Background" Value="{DynamicResource Fg}"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
+                                                    <TextBlock Text="{Binding VerdictText}" FontSize="11" FontWeight="SemiBold">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsAlert}" Value="True">
+                                                                        <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </Border>
+                                            </Grid>
+                                            <TextBlock Text="{Binding Reasons}" TextWrapping="Wrap" Margin="0,12,0,12"/>
+                                            <ItemsControl ItemsSource="{Binding Metrics}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <UniformGrid Columns="2"/>
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,8,16,8">
+                                                            <StackPanel>
+                                                                <TextBlock Text="{Binding Key}" Foreground="{DynamicResource Muted}" FontSize="11"/>
+                                                                <TextBlock Text="{Binding Value}" FontFamily="{StaticResource Mono}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                                            </StackPanel>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap">
+                            Os dados vêm do Windows (S.M.A.R.T. e API de armazenamento) e dos sensores do disco. Pendrives e alguns HDs externos
+                            não informam saúde. O veredito é uma estimativa: faça backup de qualquer disco com aviso, não só dos críticos.
+                        </TextBlock>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- ===== ENERGIA (bateria e fonte) ===== -->
+                <ScrollViewer x:Name="PageEnergy" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="36,30,36,30">
+                        <Grid Margin="0,0,0,20">
+                            <StackPanel Margin="0,0,160,0">
+                                <TextBlock Text="Energia" Style="{StaticResource H1}"/>
+                                <TextBlock x:Name="EnergyStatus" Text="Bateria, fonte de energia e consumo" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <Button x:Name="BtnEnergyRefresh" Style="{StaticResource OutlineButton}" Content="ATUALIZAR" AutomationProperties.Name="ATUALIZAR energia e bateria" Padding="18,9"
+                                    HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnEnergyRefresh_Click"/>
+                        </Grid>
+                        <ItemsControl x:Name="EnergyCards" AutomationProperties.Name="Energia e bateria" ItemTemplate="{StaticResource CardTemplate}"/>
+                        <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap">
+                            Os dados vêm do Windows (WMI). Alguns notebooks não informam ciclos de carga ou a capacidade de projeto.
+                            O consumo mostrado vem dos sensores de CPU e GPU, não da fonte (PSU) do PC.
+                        </TextBlock>
+                    </StackPanel>
+                </ScrollViewer>
+
+
+                <!-- ===== MEU NOTEBOOK (modelo, limites, capacidades e onde comprar) ===== -->
                 <!-- ===== REDE (diagnóstico de lag) ===== -->
                 <ScrollViewer x:Name="PageNet" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="36,30,36,30">

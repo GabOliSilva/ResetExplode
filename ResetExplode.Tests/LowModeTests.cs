@@ -13,7 +13,7 @@ public sealed class LowModeTests
     [Fact]
     public void PaginasDoLow_SaoPoucasESubconjuntoDasReais()
     {
-        Assert.Equal(12, LowMode.Pages.Length);
+        Assert.Equal(11, LowMode.Pages.Length);
         Assert.Equal(LowMode.Pages.Length, LowMode.Pages.Distinct().Count());
         Assert.All(LowMode.Pages,
             p => Assert.Contains(p, NavigationRules.Pages));

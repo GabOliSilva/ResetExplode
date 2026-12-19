@@ -8,10 +8,13 @@ using System.Windows.Media.Imaging;
 namespace ResetExplode;
 
 /// <summary>
-/// Página "Meu notebook": modelo detectado, configuração, limites e
-/// capacidades a partir dos testes já feitos no Reset, busca do mesmo
-/// modelo nas lojas (sem afiliado) e resumo para recomendar a um amigo.
-/// Em PC de mesa mostra estado honesto, sem quebrar nada.
+/// Ficha da máquina, na página "Minha máquina" (fusão de Sistema com
+/// Meu notebook na repaginação aprovada por Gabriel em 2026-12-18,
+/// files/design-elite/03-proposta-por-tela.md §02/§07): modelo
+/// detectado, configuração, limites e capacidades a partir dos testes
+/// já feitos no Reset, busca do mesmo modelo nas lojas (sem afiliado)
+/// e resumo para recomendar a um amigo. Em PC de mesa, as seções
+/// próprias de notebook somem e a ficha mostra a mesa, sem quebrar nada.
 /// </summary>
 public partial class MainWindow
 {
@@ -34,7 +37,7 @@ public partial class MainWindow
         DisableKeepingFocus(BtnNotebookRefresh);
         // Durante a leitura, copiar/PNG/lojas não agem sobre dado velho.
         SetNotebookActionsEnabled(false);
-        NotebookStatus.Text = "Lendo o notebook…";
+        NotebookStatus.Text = "Lendo a ficha da máquina…";
         if (anunciar) AnnounceImmediate(NotebookStatus.Text);
         try
         {
@@ -56,7 +59,7 @@ public partial class MainWindow
             {
                 NotebookKind.Notebook => "Notebook detectado.",
                 NotebookKind.Desktop =>
-                    "Este PC é de mesa: a visualização é para notebooks.",
+                    "PC de mesa detectado.",
                 _ => "Não deu para confirmar se este PC é um notebook.",
             };
             if (anunciar) AnnounceTerminal(NotebookStatus.Text);
@@ -95,8 +98,7 @@ public partial class MainWindow
         {
             NotebookKind.Notebook => "Notebook detectado pelo Windows",
             NotebookKind.Desktop =>
-                "PC de mesa detectado: esta visualização foi feita para notebooks, " +
-                "mas a configuração e os testes abaixo continuam valendo.",
+                "PC de mesa detectado pelo Windows.",
             _ => "O Windows não confirmou se é notebook ou PC de mesa.",
         };
 
