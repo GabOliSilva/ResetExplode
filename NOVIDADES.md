@@ -1,7 +1,15 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.171** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.172** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Letras maiores e mais fáceis de ler**
+- Terceira frente da repaginação aprovada: os textos do programa
+  cresceram para os tamanhos do novo desenho — o texto comum passou
+  a 14, e os rótulos e textos miúdos, que chegavam a 10, agora têm
+  no mínimo 12. Vale para os botões, o menu lateral, as caixas de
+  texto, as tabelas e os cartões. As telas continuam ganhando o
+  restante do desenho frente a frente.
 
 **Letras novas da repaginação Azul Sinal**
 - Segunda frente da repaginação aprovada: o programa agora traz as
