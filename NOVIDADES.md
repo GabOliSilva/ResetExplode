@@ -1,7 +1,15 @@
-## Novidades da v0.17
+﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.169** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.170** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Nova cara do modo escuro: paleta Azul Sinal**
+- Começou a repaginação completa da interface que você aprovou: o
+  modo escuro trocou o preto puro por tons de azul-marinho (fundo,
+  cartões e lateral), o azul de destaque ficou no tom aprovado e as
+  cores de "tudo certo" e "atenção" ganharam os tons novos. É a
+  fundação da nova direção visual; as telas ganham o restante do
+  desenho frente a frente, e o modo claro continua como estava.
 
 **Texto da bateria do notebook com testes**
 - Por dentro, a frase que mostra o desgaste da bateria do notebook
