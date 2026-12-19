@@ -1,7 +1,15 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.185** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.186** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Pacote de relatórios completo de novo no modo normal**
+- Correção: o pacote "exportar tudo de uma vez" da página Relatório
+  tinha parado de incluir a sessão de jogo e o resumo do episódio
+  até no modo completo (um ajuste feito para o modo simples tinha
+  escondido os dois em todo lugar). Agora, fora do modo simples,
+  os dois arquivos voltam a entrar no pacote quando existem; no
+  modo simples eles continuam de fora, como foi combinado.
 
 **Placa de vídeo, Discos e Rede viraram uma tela só: Componentes**
 - Frente da repaginação aprovada: as três telas que mostravam as
