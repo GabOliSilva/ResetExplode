@@ -2785,6 +2785,8 @@
                                     O programa só olha e aponta: não muda configuração, não mexe em BIOS e não apaga nada.
                                 </TextBlock>
                                 <TextBlock x:Name="OptChecksText" Text="Lendo as checagens…" TextWrapping="Wrap" AutomationProperties.Name="Checagens rápidas da otimização"/>
+                                <TextBlock x:Name="OptHeavyText" Text="Medindo quem está pesando…" TextWrapping="Wrap" Margin="0,12,0,0" AutomationProperties.Name="Quem está pesando agora"/>
+                                <TextBlock x:Name="OptStartupText" Text="Lendo a inicialização…" TextWrapping="Wrap" Margin="0,8,0,0" AutomationProperties.Name="Resumo da inicialização"/>
                             </StackPanel>
                         </Border>
 
