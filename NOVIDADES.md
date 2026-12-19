@@ -1,7 +1,16 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.172** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.173** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Menu lateral reorganizado**
+- Quarta frente da repaginação aprovada: os grupos do menu lateral
+  ganharam nomes curtos e claros — Meu PC, Jogos, Desempenho,
+  Cuidados e Avançado — sem repetir o nome do programa em cada um.
+  Otimização e Inicialização foram para Desempenho; Relatório,
+  Histórico, Drivers e Instalar apps para Cuidados; Integração
+  para Avançado, junto das portas. Nenhuma tela mudou de lugar
+  por dentro: é o mesmo programa, com o menu mais fácil de achar.
 
 **Letras maiores e mais fáceis de ler**
 - Terceira frente da repaginação aprovada: os textos do programa
