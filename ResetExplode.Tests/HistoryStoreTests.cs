@@ -106,6 +106,103 @@ public sealed class HistoryStoreTests : IDisposable
     }
 
     [Fact]
+    public void Limpar_BackupLivreParaApagarMasPresoParaEscrita_LimpaSemRecriarBackup()
+    {
+        // F11.1 (regressão): a cópia .bak aberta para leitura com
+        // partilha de exclusão pode ser apagada, mas não pode receber
+        // escrita por cima. Na ordem antiga, a limpeza primeiro
+        // SALVAVA o estado vazio pelo File.Replace comum — que
+        // depositava o histórico inteiro pré-limpeza justamente
+        // nesse .bak — e só depois tentava apagá-lo: a escrita na
+        // cópia presa derrubava a limpeza inteira, e uma exclusão
+        // que falhasse deixava o histórico "apagado" recuperável
+        // da cópia. Apagando a cópia antes e salvando sem gerar
+        // cópia nova, a limpeza conclui e nenhum .bak volta.
+        var store = new HistoryStore(FilePath);
+        store.Append("benchmark", "Teste", "ok");
+        store.Append("benchmark", "Teste 2", "ok");
+        Assert.True(File.Exists(FilePath + ".bak"));
+        using (var preso = new FileStream(FilePath + ".bak",
+            FileMode.Open, FileAccess.Read, FileShare.Delete))
+        {
+            store.Clear();
+            Assert.Empty(store.Query());
+            Assert.Empty(new HistoryStore(FilePath).Query());
+        }
+        Assert.False(File.Exists(FilePath + ".bak"));
+    }
+
+    [Fact]
+    public void Limpar_ComBackupTotalmentePreso_FalhaENadaMuda()
+    {
+        // F11.1: falhando o PRIMEIRO passo (apagar a cópia), a
+        // limpeza não deixa estado pela metade: memória, arquivo
+        // principal e cópia seguem com o histórico intacto para a
+        // nova tentativa. Na ordem antiga, a falha podia chegar
+        // depois de o salvamento já ter mexido no principal e na
+        // cópia, com a memória esvaziada sem reposição.
+        var store = new HistoryStore(FilePath);
+        store.Append("benchmark", "Teste", "ok");
+        store.Append("benchmark", "Teste 2", "ok");
+        string principalAntes = File.ReadAllText(FilePath);
+        using var preso = new FileStream(FilePath + ".bak",
+            FileMode.Open, FileAccess.Read, FileShare.None);
+        Assert.ThrowsAny<IOException>(() => store.Clear());
+        Assert.Equal(2, store.Query().Count);
+        Assert.Equal(principalAntes, File.ReadAllText(FilePath));
+        Assert.Equal(2, new HistoryStore(FilePath).Query().Count);
+    }
+
+    [Fact]
+    public void Limpar_SemBackupPrevio_NaoCriaBackupENadaRessuscita()
+    {
+        // F11.1, borda sem cópia: com um único evento ainda não
+        // existe .bak (a primeira gravação não gera cópia). A
+        // limpeza não pode criar um com o evento apagado nem deixar
+        // nada recuperável — nem se o principal corromper logo
+        // depois da limpeza.
+        var store = new HistoryStore(FilePath);
+        store.Append("benchmark", "Teste", "ok");
+        Assert.False(File.Exists(FilePath + ".bak"));
+        store.Clear();
+        Assert.Empty(store.Query());
+        Assert.False(File.Exists(FilePath + ".bak"));
+        File.WriteAllText(FilePath, "{ corrompido");
+        Assert.Empty(new HistoryStore(FilePath).Query());
+    }
+
+    [Fact]
+    public void Limpar_SemHistoricoNemArquivo_NaoLanca()
+    {
+        // Borda degenerada: limpar sem nada gravado (sem arquivo,
+        // sem cópia, memória vazia) é um não-evento, não um erro,
+        // e não cria cópia nenhuma.
+        var store = new HistoryStore(FilePath);
+        store.Clear();
+        Assert.Empty(store.Query());
+        Assert.False(File.Exists(FilePath + ".bak"));
+        Assert.Empty(new HistoryStore(FilePath).Query());
+    }
+
+    [Fact]
+    public void Limpar_GravarDepoisECorromperPrincipal_NaoTrazApagadosDeVolta()
+    {
+        // F11.1: depois da limpeza, a primeira gravação volta a
+        // gerar .bak — mas do estado VAZIO pós-limpeza. Se o
+        // principal corromper, a recuperação lê essa cópia e os
+        // eventos apagados não voltam.
+        var store = new HistoryStore(FilePath);
+        store.Append("benchmark", "Apagado 1", "ok");
+        store.Append("benchmark", "Apagado 2", "ok");
+        store.Clear();
+        store.Append("benchmark", "Novo", "ok");
+        File.WriteAllText(FilePath, "{ corrompido");
+        var recovered = new HistoryStore(FilePath);
+        Assert.NotNull(recovered.LoadWarning);
+        Assert.Empty(recovered.Query());
+    }
+
+    [Fact]
     public void CopiasCorrompidas_MantemSoAsTresMaisRecentes()
     {
         Directory.CreateDirectory(_folder);
@@ -186,4 +283,5 @@ public sealed class HistoryStoreTests : IDisposable
         Assert.DoesNotContain(events, e => e.Title == "Antigo");
     }
 }
+
 
