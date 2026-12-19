@@ -537,6 +537,10 @@ public partial class MainWindow : Window
         DashChartRow.Visibility = low ? Visibility.Collapsed : Visibility.Visible;
         // No Low, quem responde "está tudo bem?" é o LowHomeCard.
         DashVerdictCard.Visibility = low ? Visibility.Collapsed : Visibility.Visible;
+        // Faixa 2 da Visão geral: no Low o Desempenho (placar do
+        // benchmark) some; o My home ao lado dele fica, pois é a
+        // ficha simples da máquina.
+        DashScoreCard.Visibility = low ? Visibility.Collapsed : Visibility.Visible;
         DashComponentsCard.Visibility = low ? Visibility.Collapsed : Visibility.Visible;
         LowModeNote.Text = LowMode.HiddenAreasNote;
         LowModeNote.Visibility = low ? Visibility.Visible : Visibility.Collapsed;
