@@ -339,6 +339,65 @@ public sealed class AppUpdateJournalTests
             AppUpdateSwap.DecideReconcile(journal, "0.17.5", false, NowUtc));
     }
 
+    // ---------- C-39 fatia 16: plano de limpeza da reconciliação ----------
+
+    [Fact]
+    public void PlanoDeLimpeza_ConfirmadoApagaTudoNaOrdem()
+    {
+        Assert.Equal(new[]
+        {
+            AppUpdateSwap.ReconcileCleanupItem.BackupExe,
+            AppUpdateSwap.ReconcileCleanupItem.NewExeTemp,
+            AppUpdateSwap.ReconcileCleanupItem.FailedLeftovers,
+            AppUpdateSwap.ReconcileCleanupItem.JournalFile,
+            AppUpdateSwap.ReconcileCleanupItem.MarkerFile,
+        }, AppUpdateSwap.DecideReconcileCleanup(
+            AppUpdateSwap.ReconcileAction.CleanConfirmed));
+    }
+
+    [Fact]
+    public void PlanoDeLimpeza_RevertidoNaoApagaBackup()
+    {
+        var plan = AppUpdateSwap.DecideReconcileCleanup(
+            AppUpdateSwap.ReconcileAction.CleanReverted);
+        Assert.Equal(new[]
+        {
+            AppUpdateSwap.ReconcileCleanupItem.FailedLeftovers,
+            AppUpdateSwap.ReconcileCleanupItem.NewExeTemp,
+            AppUpdateSwap.ReconcileCleanupItem.JournalFile,
+            AppUpdateSwap.ReconcileCleanupItem.MarkerFile,
+        }, plan);
+        Assert.DoesNotContain(
+            AppUpdateSwap.ReconcileCleanupItem.BackupExe, plan);
+    }
+
+    [Fact]
+    public void PlanoDeLimpeza_PreparadoAbandonadoSoTempEJournal()
+    {
+        // Preparação abandonada nunca apaga backup nem marcador:
+        // o executável instalado nunca foi tocado.
+        var plan = AppUpdateSwap.DecideReconcileCleanup(
+            AppUpdateSwap.ReconcileAction.CleanStalePrepared);
+        Assert.Equal(new[]
+        {
+            AppUpdateSwap.ReconcileCleanupItem.NewExeTemp,
+            AppUpdateSwap.ReconcileCleanupItem.JournalFile,
+        }, plan);
+        Assert.DoesNotContain(
+            AppUpdateSwap.ReconcileCleanupItem.BackupExe, plan);
+        Assert.DoesNotContain(
+            AppUpdateSwap.ReconcileCleanupItem.MarkerFile, plan);
+    }
+
+    [Fact]
+    public void PlanoDeLimpeza_NenhumaAcaoOuValorForaDoEnumEVazio()
+    {
+        Assert.Empty(AppUpdateSwap.DecideReconcileCleanup(
+            AppUpdateSwap.ReconcileAction.None));
+        Assert.Empty(AppUpdateSwap.DecideReconcileCleanup(
+            (AppUpdateSwap.ReconcileAction)999));
+    }
+
     // ---------- C-39 fatia 4: portão do ajudante e frescor do marcador ----------
 
     [Fact]
