@@ -70,6 +70,7 @@ public partial class MainWindow
     private void DashOption_Checked(object sender, RoutedEventArgs e) { if (DashChart != null) DrawDashChart(); }
     private void DashChart_SizeChanged(object sender, SizeChangedEventArgs e) => DrawDashChart();
     private void DashBench_Click(object sender, RoutedEventArgs e) => NavBench.IsChecked = true;
+    private void DashReport_Click(object sender, RoutedEventArgs e) => NavReport.IsChecked = true;
     private void DashOptimize_Click(object sender, RoutedEventArgs e) => NavOptimize.IsChecked = true;
 
     private void DashGo_Click(object sender, RoutedEventArgs e)
@@ -457,7 +458,14 @@ public partial class MainWindow
         {
             AppLog.Warn("interface", "Falha ao atualizar a saúde do painel.", ex);
             // Falha não pode deixar o cartão mudo: a tela explica.
-            if (!_closed) DashHealthStatus.Text = "Não foi possível verificar a saúde agora.";
+            if (!_closed)
+            {
+                DashHealthStatus.Text = "Não foi possível verificar a saúde agora.";
+                // O cartão-herói também não fica mudo na falha.
+                DashVerdictHeadline.Text = "Não foi possível verificar a saúde agora.";
+                DashVerdictReasons.ItemsSource = null;
+                DashVerdictMore.Visibility = Visibility.Collapsed;
+            }
         }
     }
 
@@ -495,6 +503,22 @@ public partial class MainWindow
 
         _health = DashSummaryPresentation.BuildHealth(
             sensorProblem, sensorExplanation, errs, gm?.IsOn, dvr?.IsOn, stuckCom);
+        // Cartão-herói da Visão geral nova: a frase sai da régua
+        // testada (BuildVerdict). O que tentamos ler e não entrou no
+        // checklist (sensores sem diagnóstico, varredura COM que
+        // falhou) conta como esperado: sem isso, leitura faltando
+        // poderia virar "está tudo bem".
+        int esperado = _health.Count
+            + (sensorProblem == null ? 1 : 0)
+            + (stuckCom == null ? 1 : 0);
+        var verdict = DashSummaryPresentation.BuildVerdict(_health, esperado);
+        DashVerdictHeadline.Text = verdict.Headline;
+        DashVerdictReasons.ItemsSource = verdict.Reasons;
+        DashVerdictMore.Text = verdict.HiddenReasons > 0
+            ? $"E mais {verdict.HiddenReasons} {(verdict.HiddenReasons == 1 ? "motivo" : "motivos")} na lista de saúde abaixo."
+            : "";
+        DashVerdictMore.Visibility = verdict.HiddenReasons > 0
+            ? Visibility.Visible : Visibility.Collapsed;
         LowHomeHealth.Text = LowMode.HealthText(LowMode.HealthFromChecks(_health));
         DashHealth.ItemsSource = _health;
         DashHealthStatus.Text = "";
