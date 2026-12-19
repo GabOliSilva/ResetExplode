@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -60,6 +60,11 @@ public partial class MainWindow : Window
     private BottleneckSession? _bnSession;
     private BottleneckSession? _lastBnSession;
     private int _bnMilestone;
+    // Checagens só leitura coletadas em segundo plano durante a
+    // sessão do Gargalo: os fatos de RAM derivados delas alimentam
+    // o Assistente de upgrade no fim da sessão. Coleta pendente ou
+    // com falha no fim = fatos null (sem leitura, sem afirmação).
+    private Task<ReadOnlyChecks.Data>? _bnCheckData;
     // Sem índice ainda: o padrão 0 é inválido e o marcador some
     // (nascer em 1 desenhava 'equilibrado' inventado no centro).
     private double _balanceRatio;
@@ -1205,6 +1210,7 @@ public partial class MainWindow : Window
         if (_bnSession != null)
         {
             _bnSession = null;
+            _bnCheckData = null;
             SetActionState(BtnBnSession, false, "INICIAR ANÁLISE", "INICIAR ANÁLISE de gargalo", "CANCELAR", "CANCELAR análise de gargalo");
             BtnBnSession.Style = (Style)FindResource("PrimaryButton");
             BnSessionStatus.Text = "Análise cancelada.";
@@ -1214,6 +1220,7 @@ public partial class MainWindow : Window
         int minutes = UiTagParsing.IntOr(CheckedTag(BnDurationPanel), 1);
         _bnSession = new BottleneckSession { Duration = TimeSpan.FromMinutes(minutes) };
         _bnMilestone = 0;
+        _bnCheckData = Task.Run(SystemInfoCollector.CollectCheckData);
         BnResult.Visibility = Visibility.Collapsed;
         SetActionState(BtnBnSession, true, "INICIAR ANÁLISE", "INICIAR ANÁLISE de gargalo", "CANCELAR", "CANCELAR análise de gargalo");
         BtnBnSession.Style = (Style)FindResource("OutlineButton");
@@ -1244,14 +1251,18 @@ public partial class MainWindow : Window
             : "Sem amostras com FPS de jogo nesta sessão. " + coverage + ".";
         BnDistribution.ItemsSource = BottleneckPresentation.DistributionMeters(sess.Distribution());
         BnResultAdvice.Text = resultAdvice;
-        // Assistente de upgrade v1: a leitura estruturada de canais e
-        // de perfil da RAM ainda não chega a esta página (as checagens
-        // da RAM são o item 3 da fila de Otimização/Upgrade aprovada),
-        // por isso os dois últimos argumentos são null — sem leitura,
-        // o assistente não afirma nada sobre a RAM nesta versão.
+        // Assistente de upgrade v1: os fatos de RAM vêm das checagens
+        // só leitura coletadas em segundo plano no início da sessão.
+        // Coleta ainda pendente ou com falha = fatos null — sem
+        // leitura, o assistente não afirma nada sobre a RAM.
+        (bool? ramSingleChannel, bool? ramBelowProfile) = (null, null);
+        if (_bnCheckData is { IsCompletedSuccessfully: true } checkTask)
+            (ramSingleChannel, ramBelowProfile) =
+                ReadOnlyChecks.RamUpgradeFacts(checkTask.Result);
+        _bnCheckData = null;
         BnUpgradeText.Text = BottleneckPresentation.UpgradeText(
             sess.SawGame, sess.DiagnosticCount, sess.Distribution(),
-            _balanceRatio, null, null);
+            _balanceRatio, ramSingleChannel, ramBelowProfile);
         BnResult.Visibility = Visibility.Visible;
         _lastBnSession = sess;
         var history = SessionExport.Build(sess, CultureInfo.CurrentCulture);
