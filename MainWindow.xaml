@@ -389,12 +389,14 @@
 
                 <!-- ===== VISÃO GERAL (painel) ===== -->
                 <ScrollViewer x:Name="PageDash" VerticalScrollBarVisibility="Auto">
-                    <StackPanel Margin="20,6,24,20">
+                    <StackPanel Margin="36,30,36,30">
+                        <TextBlock Text="Visão geral" Style="{StaticResource H1}"/>
+                        <TextBlock Text="Saúde do PC, desempenho e os componentes da sua máquina em um só lugar." Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,4,0,24"/>
 
                         <!-- Modo Low: pergunta de perfil (primeira abertura) -->
-                        <Border x:Name="LowChoiceCard" Style="{StaticResource GlassCard}" Padding="22,16" Margin="0,0,0,16" Visibility="Collapsed">
+                        <Border x:Name="LowChoiceCard" Style="{StaticResource GlassCard}" Padding="24,16" Margin="0,0,0,24" Visibility="Collapsed">
                             <StackPanel>
-                                <TextBlock Text="Como você prefere usar o RESET EXPLODE?" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                <TextBlock Text="Como você prefere usar o RESET EXPLODE?" Style="{StaticResource H2}" TextWrapping="Wrap"/>
                                 <TextBlock Text="O modo simples (Low) mostra só o essencial, com nomes fáceis. O modo completo mostra todas as ferramentas. Você pode trocar depois em Ajustes." Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,6,0,12"/>
                                 <StackPanel Orientation="Horizontal">
                                     <Button Style="{StaticResource PrimaryButton}" Content="Modo simples (Low)" Padding="18,10" Margin="0,0,10,0" Click="LowChoiceSimple_Click"/>
@@ -404,7 +406,7 @@
                         </Border>
 
                         <!-- Modo Low: cartão inicial "Está tudo bem com o meu PC?" -->
-                        <Border x:Name="LowHomeCard" Style="{StaticResource GlassCard}" Padding="22,16" Margin="0,0,0,16" Visibility="Collapsed">
+                        <Border x:Name="LowHomeCard" Style="{StaticResource GlassCard}" Padding="24,16" Margin="0,0,0,24" Visibility="Collapsed">
                             <StackPanel>
                                 <TextBlock Text="Está tudo bem com o meu PC?" Style="{StaticResource Label}" Margin="0,0,0,4"/>
                                 <TextBlock x:Name="LowHomeHealth" Text="Ainda não consegui ler tudo. Espere um pouco e confira de novo." FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/>
@@ -418,7 +420,7 @@
                              confirmado primeiro; leitura que faltou nunca
                              vira "está tudo bem". Os motivos são os itens
                              do checklist de saúde, no máximo 3. -->
-                        <Border x:Name="DashVerdictCard" Style="{StaticResource GlassCard}" Padding="24,20" Margin="0,0,0,16">
+                        <Border x:Name="DashVerdictCard" Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,24">
                             <StackPanel>
                                 <TextBlock Text="SAÚDE DO PC" Style="{StaticResource Label}" Margin="0,0,0,4"/>
                                 <TextBlock x:Name="DashVerdictHeadline" Text="Ainda não consegui verificar a saúde do PC." Style="{StaticResource Hero}" TextWrapping="Wrap"
@@ -450,19 +452,19 @@
                              existiam (MyHomeCard e o placar do RESET
                              BENCH): muda o endereço, não o dado. No Low,
                              o Desempenho some e o My home fica. -->
-                        <Grid x:Name="DashHomeRow" Margin="0,0,0,16">
+                        <Grid x:Name="DashHomeRow" Margin="0,0,0,24">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="2*"/>
                                 <ColumnDefinition Width="16"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
                         <!-- My home: a máquina do usuário em figura simples, com peças clicáveis -->
-                        <Border x:Name="MyHomeCard" Grid.Column="0" Style="{StaticResource GlassCard}" Padding="22,16"
+                        <Border x:Name="MyHomeCard" Grid.Column="0" Style="{StaticResource GlassCard}" Padding="24,16"
                                 AutomationProperties.Name="My home: Meu computador">
                             <StackPanel>
-                                <TextBlock x:Name="MyHomeTitle" Text="Meu computador" FontSize="20" FontWeight="SemiBold"
+                                <TextBlock x:Name="MyHomeTitle" Text="Meu computador" Style="{StaticResource H2}"
                                            AutomationProperties.HeadingLevel="Level2"/>
-                                <TextBlock x:Name="MyHomeStatus" Text="Lendo o tipo do computador…" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,12"/>
+                                <TextBlock x:Name="MyHomeStatus" Text="Lendo o tipo do computador…" Style="{StaticResource Caption}" Margin="0,2,0,12"/>
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto"/>
@@ -533,9 +535,9 @@
                             </StackPanel>
                         </Border>
                             <!-- Desempenho (como o "Total Balance" da referência) -->
-                            <Border x:Name="DashScoreCard" Grid.Column="2" Style="{StaticResource GlassCard}" Padding="22,20">
+                            <Border x:Name="DashScoreCard" Grid.Column="2" Style="{StaticResource GlassCard}" Padding="24">
                                 <DockPanel>
-                                    <Button DockPanel.Dock="Bottom" Style="{StaticResource PrimaryButton}" Content="RODAR BENCHMARK" Margin="0,14,0,0"
+                                    <Button DockPanel.Dock="Bottom" Style="{StaticResource PrimaryButton}" Content="RODAR BENCHMARK" Margin="0,16,0,0"
                                             Padding="20,13" Click="DashBench_Click"/>
                                     <StackPanel>
                                         <TextBlock Text="DESEMPENHO · RESET BENCH" Style="{StaticResource Label}" Margin="0,0,0,4"/>
@@ -544,12 +546,12 @@
                                             <TextBlock x:Name="DashScoreDelta" Foreground="{DynamicResource Muted}" FontSize="12"
                                                        HorizontalAlignment="Right" VerticalAlignment="Center"/>
                                         </Grid>
-                                        <TextBlock x:Name="DashScoreSub" Text="vários núcleos · nenhum teste ainda" Foreground="{DynamicResource Faint}" FontSize="11" Margin="0,2,0,0"/>
+                                        <TextBlock x:Name="DashScoreSub" Text="vários núcleos · nenhum teste ainda" Style="{StaticResource Caption}" Margin="0,2,0,0"/>
                                         <Border Height="1" Background="{DynamicResource Line}" Margin="0,16"/>
                                         <ItemsControl x:Name="DashScores" AutomationProperties.Name="Notas do painel" ItemTemplate="{StaticResource KeyValueRow}"/>
                                         <!-- Caixa interna, como o widget de troca da referência -->
-                                        <Border Background="{DynamicResource Bg}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="14"
-                                                Padding="14,4" Margin="0,14,0,0">
+                                        <Border Background="{StaticResource GlassSurface2}" BorderBrush="{StaticResource GlassLine}" BorderThickness="1" CornerRadius="{StaticResource RadiusCard}"
+                                                Padding="16,4" Margin="0,16,0,0">
                                             <StackPanel>
                                                 <Grid Margin="0,10">
                                                     <TextBlock Text="CPU" Foreground="{DynamicResource Muted}"/>
@@ -569,14 +571,14 @@
 
                         <!-- Linha ao vivo: gráfico grande em largura cheia -->
                         <!-- (o Desempenho subiu para a faixa 2, ao lado do My home) -->
-                        <Grid x:Name="DashChartRow" Margin="0,0,0,16">
+                        <Grid x:Name="DashChartRow" Margin="0,0,0,24">
 
-                            <Border Style="{StaticResource GlassCard}" Padding="24,20">
+                            <Border Style="{StaticResource GlassCard}" Padding="24">
                                 <StackPanel>
                                     <Grid>
                                         <StackPanel>
                                             <TextBlock x:Name="DashChartLabel" Text="CPU · TEMPERATURA" Style="{StaticResource Label}" Margin="0,0,0,4"/>
-                                            <TextBlock x:Name="DashChartDelta" Foreground="{DynamicResource Muted}" FontSize="12"/>
+                                            <TextBlock x:Name="DashChartDelta" Style="{StaticResource Caption}"/>
                                             <TextBlock x:Name="DashChartValue" Text="—" Style="{StaticResource Hero}" FontFamily="{StaticResource Mono}" Margin="0,6,0,0"/>
                                         </StackPanel>
                                         <StackPanel HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,0,6">
@@ -602,9 +604,9 @@
                                             AutomationProperties.HelpText="Os valores atuais e a variação estão nos textos acima do gráfico."/>
                                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                                         <Rectangle Width="14" Height="2" Fill="{DynamicResource Fg}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                        <TextBlock Text="CPU" Foreground="{DynamicResource Muted}" FontSize="11" Margin="0,0,16,0"/>
+                                        <TextBlock Text="CPU" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,0,16,0"/>
                                         <Line X1="0" X2="14" Stroke="{DynamicResource Muted}" StrokeDashArray="3 2" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                        <TextBlock Text="GPU" Foreground="{DynamicResource Muted}" FontSize="11"/>
+                                        <TextBlock Text="GPU" Foreground="{DynamicResource Muted}" FontSize="12"/>
                                     </StackPanel>
                                     <!-- Faixa 3 da Visão geral (repaginação Azul
                                          Sinal, 03-proposta-por-tela.md §01): com o
@@ -641,7 +643,7 @@
                              real não entra, e sem nenhum cartão a faixa
                              inteira some (Visibility controlada no
                              código, via HomeShortcutsPresentation). -->
-                        <UniformGrid x:Name="DashShortcutsRow" Columns="3" Margin="0,0,0,16" Visibility="Collapsed">
+                        <UniformGrid x:Name="DashShortcutsRow" Columns="3" Margin="0,0,0,24" Visibility="Collapsed">
                             <Button x:Name="DashShortcutGames" Tag="PageGames" Click="DashShortcut_Click" Padding="18,14" Margin="0,0,8,0"
                                     HorizontalContentAlignment="Left" Visibility="Collapsed"
                                     AutomationProperties.Name="Jogos: abrir FPS estimado">
@@ -669,7 +671,7 @@
                         </UniformGrid>
 
                         <!-- Linha 2: tabela de componentes -->
-                        <Border x:Name="DashComponentsCard" Style="{StaticResource GlassCard}" Padding="22,14,22,8" Margin="0,0,0,16">
+                        <Border x:Name="DashComponentsCard" Style="{StaticResource GlassCard}" Padding="24,16,24,12" Margin="0,0,0,24">
                             <StackPanel>
                                 <Grid Margin="0,4,0,10">
                                     <Grid.ColumnDefinitions>
@@ -701,13 +703,13 @@
                                                         <ColumnDefinition Width="56"/>
                                                     </Grid.ColumnDefinitions>
                                                     <StackPanel Orientation="Horizontal">
-                                                        <Border Width="28" Height="28" CornerRadius="8" Background="{DynamicResource Hover}" Margin="0,0,12,0">
+                                                        <Border Width="28" Height="28" CornerRadius="8" Background="{StaticResource GlassSurface2}" BorderBrush="{StaticResource GlassLine}" BorderThickness="1" Margin="0,0,12,0">
                                                             <TextBlock Text="{Binding Icon}" FontFamily="{StaticResource Icons}" FontSize="13"
                                                                        HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                                         </Border>
                                                         <StackPanel VerticalAlignment="Center">
-                                                            <TextBlock Text="{Binding Name}" FontSize="13"/>
-                                                            <TextBlock Text="{Binding Model}" Foreground="{DynamicResource Faint}" FontSize="11" TextTrimming="CharacterEllipsis"/>
+                                                            <TextBlock Text="{Binding Name}" FontSize="14"/>
+                                                            <TextBlock Text="{Binding Model}" Foreground="{DynamicResource Faint}" FontSize="12" TextTrimming="CharacterEllipsis"/>
                                                         </StackPanel>
                                                     </StackPanel>
                                                     <TextBlock Grid.Column="1" Text="{Binding Temp}" FontFamily="{StaticResource Mono}" VerticalAlignment="Center"/>
@@ -737,11 +739,11 @@
                             </Grid.ColumnDefinitions>
 
                             <!-- Anéis concêntricos (como o "Annual Profit" da referência) -->
-                            <Border Style="{StaticResource GlassCard}" Padding="22,20">
+                            <Border Style="{StaticResource GlassCard}" Padding="24">
                                 <StackPanel>
                                     <TextBlock Text="MEMÓRIA E DISCO" Style="{StaticResource Label}" Margin="0,0,0,4"/>
                                     <TextBlock x:Name="DashMemHero" Text="—" Style="{StaticResource Hero}" FontFamily="{StaticResource Mono}" FontSize="28"/>
-                                    <TextBlock x:Name="DashMemSub" Foreground="{DynamicResource Faint}" FontSize="11" Margin="0,2,0,8"/>
+                                    <TextBlock x:Name="DashMemSub" Style="{StaticResource Caption}" Margin="0,2,0,8"/>
                                     <Canvas x:Name="DashRings" Width="190" Height="190" HorizontalAlignment="Center" Margin="0,4,0,8"
                                             AutomationProperties.Name="Anéis de uso de memória e disco"
                                             AutomationProperties.HelpText="Os percentuais estão na legenda abaixo dos anéis."/>
@@ -762,11 +764,11 @@
                             </Border>
 
                             <!-- Eventos recentes (como "Transactions") -->
-                            <Border Grid.Column="2" Style="{StaticResource GlassCard}" Padding="22,20">
+                            <Border Grid.Column="2" Style="{StaticResource GlassCard}" Padding="24">
                                 <StackPanel>
-                                    <TextBlock Text="Eventos recentes" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,10" AutomationProperties.HeadingLevel="Level2"/>
+                                    <TextBlock Text="Eventos recentes" Style="{StaticResource H2}" Margin="0,0,0,10" AutomationProperties.HeadingLevel="Level2"/>
                                     <TextBlock x:Name="DashEventsEmpty" Text="Nada ainda. Benchmarks, testes e dispositivos conectados aparecem aqui."
-                                               Foreground="{DynamicResource Faint}" TextWrapping="Wrap" FontSize="12"/>
+                                               Style="{StaticResource Caption}"/>
                                     <ItemsControl x:Name="DashEvents" AutomationProperties.Name="Eventos recentes do painel">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
@@ -787,7 +789,7 @@
                                                         </StackPanel>
                                                         <StackPanel Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="10,0,0,0">
                                                             <TextBlock Text="{Binding Value}" FontFamily="{StaticResource Mono}" FontWeight="SemiBold" HorizontalAlignment="Right"/>
-                                                            <TextBlock Text="{Binding When}" Foreground="{DynamicResource Muted}" FontSize="11" HorizontalAlignment="Right"/>
+                                                            <TextBlock Text="{Binding When}" Foreground="{DynamicResource Muted}" FontSize="12" HorizontalAlignment="Right"/>
                                                         </StackPanel>
                                                     </Grid>
                                                 </Border>
@@ -798,12 +800,12 @@
                             </Border>
 
                             <!-- Saúde do PC (como "Rewards"): lista de verificação + ação -->
-                            <Border Grid.Column="4" Style="{StaticResource GlassCard}" Padding="22,20">
+                            <Border Grid.Column="4" Style="{StaticResource GlassCard}" Padding="24">
                                 <DockPanel>
                                     <Button x:Name="BtnDashOptimize" DockPanel.Dock="Bottom" Style="{StaticResource PrimaryButton}" Content="RESET OTIMIZA" AutomationProperties.Name="RESET OTIMIZA (abrir otimização)" Padding="20,13"
-                                            Margin="0,14,0,0" Click="DashOptimize_Click"/>
+                                            Margin="0,16,0,0" Click="DashOptimize_Click"/>
                                     <StackPanel>
-                                        <TextBlock Text="Saúde do PC" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,10" AutomationProperties.HeadingLevel="Level2"/>
+                                        <TextBlock Text="Saúde do PC" Style="{StaticResource H2}" Margin="0,0,0,10" AutomationProperties.HeadingLevel="Level2"/>
                                         <TextBlock x:Name="DashHealthStatus" Text="Verificando a saúde do PC…" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,6"/>
                                         <ItemsControl x:Name="DashHealth" AutomationProperties.Name="Lista de verificação da saúde do PC">
                                             <ItemsControl.ItemTemplate>
