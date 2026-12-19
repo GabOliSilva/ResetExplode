@@ -1,5 +1,6 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
 
     <!-- ===== Paleta Azul Sinal (direção de arte aprovada em 2026-12-18) ===== -->
     <SolidColorBrush x:Key="Bg" Color="#070B14"/>
@@ -28,6 +29,33 @@
     <Color x:Key="GlassTopColor">#182238</Color>
     <Color x:Key="GlassBottomColor">#0D1526</Color>
     <Color x:Key="GlowColor">#2E5EA8FF</Color>
+
+    <!-- ===== Design system v2 — Linear x Raycast (ordem de Gabriel, 2026-12-19) =====
+         Tokens aditivos: nenhum estilo existente muda nesta frente.
+         As telas passam a consumir estes tokens nas frentes seguintes.
+         Espelho testável em DesignTokens.cs (DesignTokensTests). -->
+    <!-- Superfícies de vidro em 3 degraus: base, cartão e flutuante.
+         O alfa faz o degrau; a cor base segue a paleta vigente. -->
+    <SolidColorBrush x:Key="GlassSurface1" Color="#A60B1120"/>
+    <SolidColorBrush x:Key="GlassSurface2" Color="#B8111A2E"/>
+    <SolidColorBrush x:Key="GlassFloating" Color="#D9182238"/>
+    <SolidColorBrush x:Key="GlassLine" Color="#26FFFFFF"/>
+    <!-- Raios: cartões 12–16, modais/paleta 16–20, pílula total. -->
+    <CornerRadius x:Key="RadiusCard">14</CornerRadius>
+    <CornerRadius x:Key="RadiusPanel">12</CornerRadius>
+    <CornerRadius x:Key="RadiusModal">18</CornerRadius>
+    <CornerRadius x:Key="RadiusPill">999</CornerRadius>
+    <!-- Escala de respiro: 4/8/12/16/24/32. -->
+    <sys:Double x:Key="SpaceXs">4</sys:Double>
+    <sys:Double x:Key="SpaceS">8</sys:Double>
+    <sys:Double x:Key="SpaceM">12</sys:Double>
+    <sys:Double x:Key="SpaceL">16</sys:Double>
+    <sys:Double x:Key="SpaceXl">24</sys:Double>
+    <sys:Double x:Key="SpaceXxl">32</sys:Double>
+    <!-- Movimento curto e físico: 120–180 ms, sem animação decorativa longa. -->
+    <Duration x:Key="MotionFast">0:0:0.12</Duration>
+    <Duration x:Key="MotionBase">0:0:0.15</Duration>
+    <Duration x:Key="MotionSlow">0:0:0.18</Duration>
 
     <FontFamily x:Key="Display">./Fonts/#Sora, Segoe UI</FontFamily>
     <FontFamily x:Key="Text">./Fonts/#Inter, Segoe UI</FontFamily>
