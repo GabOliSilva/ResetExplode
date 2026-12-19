@@ -1,7 +1,18 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.180** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.181** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**A tela inicial ganhou a quarta faixa: atalhos vivos com o dado de cada área**
+- Décima segunda frente da repaginação aprovada: abaixo dos
+  números ao vivo, a Visão geral agora mostra até três atalhos —
+  Jogos, Histórico e Cuidados — e cada um já diz o dado real da
+  sua área antes do clique: o último teste de jogo salvo, o evento
+  mais recente e como está o disco C: (quanto está usado e quanto
+  está livre). Cartão sem dado real não aparece: se ainda não há
+  teste de jogo salvo, por exemplo, o atalho de Jogos fica fora
+  até existir um — nada de cartão vazio só para enfeitar. No modo
+  simples (Low), a faixa some.
 
 **A tela inicial ganhou a terceira faixa: gráfico menor e três números grandes**
 - Décima primeira frente da repaginação aprovada: o gráfico ao
@@ -1761,6 +1772,7 @@
 - O overlay agora fica por cima de jogos em janela sem borda que também se marcam como "sempre no topo"
   (ex.: GTA V e Cyberpunk 2077), inclusive depois de Alt+Tab.
 - Aparece no monitor onde o jogo está, não só no monitor principal.
+
 
 
 
