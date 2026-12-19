@@ -1,7 +1,15 @@
-﻿## Novidades da v0.17
+## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.170** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.171** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Letras novas da repaginação Azul Sinal**
+- Segunda frente da repaginação aprovada: o programa agora traz as
+  próprias letras embutidas — uma para os títulos, uma para os textos
+  e uma de largura fixa para os números (temperatura, uso e relógio
+  não ficam "dançando" quando o valor muda de largura). A mesma cara
+  aparece em qualquer computador, mesmo sem essas fontes instaladas.
+  São fontes gratuitas de licença aberta, incluídas no programa.
 
 **Nova cara do modo escuro: paleta Azul Sinal**
 - Começou a repaginação completa da interface que você aprovou: o
@@ -1666,6 +1674,7 @@
 - O overlay agora fica por cima de jogos em janela sem borda que também se marcam como "sempre no topo"
   (ex.: GTA V e Cyberpunk 2077), inclusive depois de Alt+Tab.
 - Aparece no monitor onde o jogo está, não só no monitor principal.
+
 
 
 
