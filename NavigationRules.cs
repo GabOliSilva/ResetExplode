@@ -21,6 +21,7 @@ internal enum PageOpenAction
     Optimize,
     StressHardware,
     GamesFps,
+    SensorsSession,
 }
 
 /// <summary>
@@ -48,6 +49,7 @@ internal static class NavigationRules
     {
         "PageDash" => new[] { PageOpenAction.Dashboard },
         "PageHistory" => new[] { PageOpenAction.History },
+        "PageSensors" => new[] { PageOpenAction.SensorsSession },
         "PageDisks" => new[] { PageOpenAction.DiskHealth },
         "PageEnergy" => new[] { PageOpenAction.Energy },
         "PageNotebook" => new[] { PageOpenAction.Notebook },

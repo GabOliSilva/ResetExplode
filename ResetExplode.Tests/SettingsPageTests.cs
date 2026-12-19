@@ -10,7 +10,7 @@ namespace ResetExplode.Tests;
 /// dentro do Histórico e ganham a página PageSettings, aberta pelo item
 /// fixo da lateral (engrenagem, fora dos grupos, como a Visão geral) e
 /// pela busca Ctrl+K. O Histórico fica só com eventos, recomendações e
-/// a gravação de sessão (a ida dela para Sensores é frente própria).
+/// a gravação de sessão (que foi para Sensores na Interface 19).
 /// </summary>
 public sealed class SettingsPageTests
 {
@@ -51,14 +51,15 @@ public sealed class SettingsPageTests
     }
 
     [Fact]
-    public void Historico_NaoTemMaisOsAjustes_NemPerdeuASessao()
+    public void Historico_NaoTemMaisOsAjustes()
     {
         var nomes = Nomes(Pagina(Janela(), "PageHistory"));
         Assert.DoesNotContain("ChkLowMode", nomes);
         Assert.DoesNotContain("ChkAutoUpdate", nomes);
         Assert.DoesNotContain("BtnCheckUpdate", nomes);
-        // A gravação de sessão continua no Histórico nesta frente.
-        Assert.Contains("BtnSessionStart", nomes);
+        // A gravação de sessão saiu do Histórico na Interface 19
+        // (foi para Sensores, onde o dado nasce).
+        Assert.DoesNotContain("BtnSessionStart", nomes);
     }
 
     [Fact]
