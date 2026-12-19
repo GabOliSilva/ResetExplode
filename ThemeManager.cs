@@ -48,6 +48,13 @@ public static class ThemeManager
         ("OverlayLine", "#40FFFFFF", "#40FFFFFF"),
         ("GlassTop", "#182238", "#FFFFFF"),
         ("GlassBottom", "#0D1526", "#F4F7FC"),
+        // Vidro v2 (Linear x Raycast): translúcido nos dois modos normais
+        // (escuro sobre fundo escuro; branco sobre fundo claro); no alto
+        // contraste vira superfície opaca do sistema (ver Resolve).
+        ("GlassSurface1", "#A60B1120", "#A6FFFFFF"),
+        ("GlassSurface2", "#B8111A2E", "#B8F4F7FC"),
+        ("GlassFloating", "#D9182238", "#D9FFFFFF"),
+        ("GlassLine", "#26FFFFFF", "#33000000"),
         (SystemColors.ControlBrushKey, "#070B14", "#FFFFFF"),
         (SystemColors.HighlightBrushKey, "#182940", "#E4E4E4"),
         (SystemColors.InactiveSelectionHighlightBrushKey, "#182940", "#E4E4E4"),
@@ -80,6 +87,8 @@ public static class ThemeManager
             ("Accent", text), ("AccentInk", surface),
             ("Success", text), ("Warning", text),
             ("GlassTop", surface), ("GlassBottom", surface),
+            ("GlassSurface1", surface), ("GlassSurface2", surface),
+            ("GlassFloating", surface), ("GlassLine", system.GrayText),
             ("OverlayBg", surface), ("OverlayFg", text),
             ("OverlayMuted", text), ("OverlayLine", text),
             (SystemColors.ControlBrushKey, surface),
