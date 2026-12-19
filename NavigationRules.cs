@@ -36,7 +36,7 @@ internal static class NavigationRules
         "PageDash", "PageSettings", "PageHistory", "PageReport", "PageSystem", "PageSensors", "PageGpu",
         "PageGames", "PageBottleneck", "PageOverlay", "PageBench",
         "PageOptimize", "PageOc", "PageInteg", "PageLauncher", "PageDriver",
-        "PageStartup", "PageApps", "PageMakerPorts", "PageMakerDrv",
+        "PageStartup", "PageApps", "PageMakerPorts",
         "PageDisks", "PageEnergy", "PageNet", "PageStress",
     };
 
@@ -59,8 +59,7 @@ internal static class NavigationRules
         "PageDriver" => new[] { PageOpenAction.Driver },
         "PageStartup" => new[] { PageOpenAction.Startup },
         "PageApps" => new[] { PageOpenAction.Apps },
-        "PageMakerPorts" => new[] { PageOpenAction.UsbScan },
-        "PageMakerDrv" => new[] { PageOpenAction.MakerDrivers },
+        "PageMakerPorts" => new[] { PageOpenAction.UsbScan, PageOpenAction.MakerDrivers },
         "PageOptimize" => new[] { PageOpenAction.Optimize },
         "PageStress" => new[] { PageOpenAction.StressHardware },
         "PageGames" => new[] { PageOpenAction.GamesFps },
