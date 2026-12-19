@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -39,6 +39,10 @@
     <Resource Include="Assets\app.ico" />
     <Resource Include="Assets\logo-badge.png" />
     <Resource Include="Assets\logo-dark.png" />
+    <!-- Fontes da direção Azul Sinal (Sora/Inter/JetBrains Mono, SIL OFL 1.1;
+         licenças em Fonts\*-OFL.txt): embutidas para o app ter a mesma cara
+         em qualquer PC, sem depender de fonte instalada. -->
+    <Resource Include="Fonts\*.ttf" />
   </ItemGroup>
 
   <!-- Drivers seriais oficiais embutidos (RESET MAKER): cada pasta Drivers\<chip> vira recurso e é extraída na hora de instalar.
@@ -72,6 +76,7 @@
   </ItemGroup>
 
 </Project>
+
 
 
 
