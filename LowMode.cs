@@ -52,6 +52,16 @@ internal static class LowMode
     /// <summary>A página aparece na navegação do Low?</summary>
     internal static bool IsPageVisible(string? page) => SimpleName(page) != null;
 
+    /// <summary>Título da barra superior: no Low, só o nome simples
+    /// da página — a categoria técnica do grupo ("RESET EXPLODE ·",
+    /// "RESET JOGOS ·") é justamente o que o Low esconde, e os grupos
+    /// ficam recolhidos (P-20). Fora do Low, o título completo com a
+    /// categoria, como antes. Puro.</summary>
+    internal static string TitleText(
+        bool low, string? groupContent, string? pageName) =>
+        low ? pageName ?? ""
+            : ShellPresentation.TitleText(groupContent, pageName);
+
     /// <summary>Nota exibida na navegação do Low sobre o que ficou fora.</summary>
     internal const string HiddenAreasNote =
         "Modo Low: só o essencial. O resto fica no modo completo.";
@@ -137,4 +147,5 @@ internal static class LowMode
         return null;
     }
 }
+
 
