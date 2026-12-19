@@ -207,4 +207,156 @@ public sealed class ReadOnlyChecksTests
         Assert.DoesNotContain("R$", all);
         Assert.DoesNotContain("compre", all, StringComparison.OrdinalIgnoreCase);
     }
+
+    // ---- Derivação dos fatos de RAM do Assistente de upgrade ----
+    // Sem a derivação (RamUpgradeFacts), estes testes nem compilam;
+    // com uma derivação que chute (null virando afirmação, ou o
+    // contrário), as bordas abaixo falham.
+
+    [Fact]
+    public void Fatos_SemNenhumaLeitura_TudoNull()
+    {
+        var (single, below) = ReadOnlyChecks.RamUpgradeFacts(
+            Data(modules: 0, channels: null, configured: 0, target: 0));
+        Assert.Null(single);
+        Assert.Null(below);
+    }
+
+    [Fact]
+    public void Fatos_UmModulo_CanalUnicoTrue()
+    {
+        var (single, _) = ReadOnlyChecks.RamUpgradeFacts(
+            Data(modules: 1, channels: 1));
+        Assert.True(single);
+    }
+
+    [Fact]
+    public void Fatos_DoisModulosMesmoCanal_CanalUnicoTrue()
+    {
+        var (single, _) = ReadOnlyChecks.RamUpgradeFacts(
+            Data(modules: 2, channels: 1));
+        Assert.True(single);
+    }
+
+    [Fact]
+    public void Fatos_DoisCanais_CanalUnicoFalse()
+    {
+        var (single, _) = ReadOnlyChecks.RamUpgradeFacts(
+            Data(modules: 2, channels: 2));
+        Assert.False(single);
+    }
+
+    [Fact]
+    public void Fatos_CanaisNaoIdentificados_CanalUnicoNull()
+    {
+        var (single, _) = ReadOnlyChecks.RamUpgradeFacts(
+            Data(modules: 2, channels: null));
+        Assert.Null(single);
+    }
+
+    [Fact]
+    public void Fatos_AbaixoDoPerfil_BelowProfileTrue()
+    {
+        var (_, below) = ReadOnlyChecks.RamUpgradeFacts(
+            Data(configured: 2400, target: 3200));
+        Assert.True(below);
+    }
+
+    [Fact]
+    public void Fatos_NoPerfil_BelowProfileFalse()
+    {
+        var (_, below) = ReadOnlyChecks.RamUpgradeFacts(
+            Data(configured: 3200, target: 3200));
+        Assert.False(below);
+    }
+
+    [Fact]
+    public void Fatos_MargemDeCincoPorCento_EspelhaAReguaDoPerfil()
+    {
+        // 3040 é exatamente 95% de 3200: dentro da margem, false.
+        var (_, dentro) = ReadOnlyChecks.RamUpgradeFacts(
+            Data(configured: 3040, target: 3200));
+        Assert.False(dentro);
+        var (_, fora) = ReadOnlyChecks.RamUpgradeFacts(
+            Data(configured: 3039, target: 3200));
+        Assert.True(fora);
+    }
+
+    [Theory]
+    [InlineData(0, 3200)]
+    [InlineData(3200, 0)]
+    public void Fatos_SemVelocidadeOuSemAlvo_BelowProfileNull(
+        int configured, int target)
+    {
+        var (_, below) = ReadOnlyChecks.RamUpgradeFacts(
+            Data(configured: configured, target: target));
+        Assert.Null(below);
+    }
+
+    // ---- Ponta a ponta: Data -> fatos -> Assistente de upgrade ----
+
+    private static UpgradeFacts FatosDoAssistente(
+        ReadOnlyChecks.Data data, Limiter main)
+    {
+        var (single, below) = ReadOnlyChecks.RamUpgradeFacts(data);
+        return new UpgradeFacts(
+            true, 30,
+            new List<(Limiter, double)> { (main, 80) },
+            1.0, single, below);
+    }
+
+    [Fact]
+    public void PontaAPonta_CpuLimitadorECanalUnico_PassoDoSegundoPente()
+    {
+        var advice = UpgradeAdvisor.Advise(FatosDoAssistente(
+            Data(modules: 1, channels: 1), Limiter.Cpu));
+        string all = advice.Title + "\n" + string.Join("\n", advice.Steps);
+        Assert.Contains("segundo pente", all);
+        Assert.Contains("canal único", all);
+    }
+
+    [Fact]
+    public void PontaAPonta_CpuLimitadorEAbaixoDoPerfil_PassoDoXmpExpo()
+    {
+        var advice = UpgradeAdvisor.Advise(FatosDoAssistente(
+            Data(configured: 2400, target: 3200), Limiter.Cpu));
+        string all = advice.Title + "\n" + string.Join("\n", advice.Steps);
+        Assert.Contains("XMP/EXPO", all);
+    }
+
+    [Fact]
+    public void PontaAPonta_TextoDaPagina_CpuECanalUnico_TrazOSegundoPente()
+    {
+        var (single, below) = ReadOnlyChecks.RamUpgradeFacts(
+            Data(modules: 2, channels: 1));
+        string text = BottleneckPresentation.UpgradeText(
+            true, 30,
+            new List<(Limiter, double)> { (Limiter.Cpu, 80) },
+            1.0, single, below);
+        Assert.Contains("segundo pente", text);
+    }
+
+    [Fact]
+    public void PontaAPonta_SemLeitura_NenhumaAfirmacaoDeRam()
+    {
+        var advice = UpgradeAdvisor.Advise(FatosDoAssistente(
+            Data(modules: 0, channels: null, configured: 0, target: 0),
+            Limiter.Cpu));
+        string all = advice.Title + "\n" + string.Join("\n", advice.Steps);
+        Assert.DoesNotContain("segundo pente", all);
+        Assert.DoesNotContain("canal único", all);
+        Assert.DoesNotContain("XMP/EXPO", all);
+    }
+
+    [Fact]
+    public void PontaAPonta_RamLimitadoraSemLeitura_PassoDeCapacidadeSemCanalUnico()
+    {
+        var advice = UpgradeAdvisor.Advise(FatosDoAssistente(
+            Data(modules: 0, channels: null, configured: 0, target: 0),
+            Limiter.Ram));
+        string all = advice.Title + "\n" + string.Join("\n", advice.Steps);
+        Assert.Contains("aumente a quantidade de RAM", all);
+        Assert.DoesNotContain("segundo pente", all);
+        Assert.DoesNotContain("canal único", all);
+    }
 }

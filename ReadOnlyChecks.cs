@@ -28,6 +28,24 @@ internal static class ReadOnlyChecks
         int RamConfigured, int RamTarget,
         long? DiskFreeBytes, long? DiskTotalBytes);
 
+    /// <summary>Fatos de RAM do Assistente de upgrade, derivados
+    /// dos mesmos dados crus das checagens, com a mesma régua de
+    /// RamChannels/RamProfile: SemLeitura (Unknown) vira null —
+    /// sem leitura, o assistente não afirma nada sobre a RAM;
+    /// Atenção vira true; Ok vira false (lido e sem problema).
+    /// Derivação pura: nenhuma coleta acontece aqui.</summary>
+    internal static (bool? SingleChannel, bool? BelowProfile) RamUpgradeFacts(Data d)
+    {
+        bool? FromState(State state) => state switch
+        {
+            State.Attention => true,
+            State.Ok => false,
+            _ => null,
+        };
+        return (FromState(RamChannels(d.RamModules, d.RamDistinctChannels).State),
+                FromState(RamProfile(d.RamConfigured, d.RamTarget).State));
+    }
+
     internal static IReadOnlyList<Check> Evaluate(Data d)
     {
         return new[]
