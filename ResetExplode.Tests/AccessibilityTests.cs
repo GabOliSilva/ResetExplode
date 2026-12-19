@@ -1,4 +1,4 @@
-using System.Xml.Linq;
+﻿using System.Xml.Linq;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -315,10 +315,13 @@ public sealed class AccessibilityTests
                 t => (string?)t.Attribute("Property") == "IsKeyboardFocused");
         }
         // Interruptor, campo de texto, senha e slider são estilos implícitos.
+        // O implícito é o sem x:Key: estilos nomeados do mesmo tipo (ex.:
+        // SearchBox, TextBox nomeado do tema v2) não contam aqui.
         foreach (string target in new[] { "CheckBox", "TextBox", "PasswordBox", "Slider" })
         {
             XElement style = doc.Descendants(Xaml + "Style")
-                .Single(e => (string?)e.Attribute("TargetType") == target);
+                .Single(e => (string?)e.Attribute("TargetType") == target
+                             && e.Attribute(X + "Key") is null);
             Assert.Contains(style.Descendants(Xaml + "Trigger"),
                 t => (string?)t.Attribute("Property") == "IsKeyboardFocused");
         }
