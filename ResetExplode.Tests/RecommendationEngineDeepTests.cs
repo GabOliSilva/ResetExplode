@@ -52,7 +52,7 @@ public sealed class RecommendationEngineDeepTests
     {
         IReadOnlyList<Recommendation> result = RecommendationEngine.Build(Array.Empty<HistoryEvent>(), Now);
         Assert.Equal(new[] { 55, 45, 40 }, result.Select(r => r.Priority).ToArray());
-        Assert.Equal(new[] { "PageBench", "PageDisks", "PageBottleneck" },
+        Assert.Equal(new[] { "PageBench", "PageComponents", "PageBottleneck" },
             result.Select(r => r.PageTag).ToArray());
     }
 
@@ -108,7 +108,7 @@ public sealed class RecommendationEngineDeepTests
     [InlineData("benchmark", "PageBench")]
     [InlineData("jogo", "PageBottleneck")]
     [InlineData("otimizacao", "PageOptimize")]
-    [InlineData("relatorio", "PageDisks")]
+    [InlineData("relatorio", "PageComponents")]
     [InlineData("diagnostico", "PageBottleneck")]
     [InlineData("sistema", "PageDash")]
     [InlineData("categoria-nova", "PageDash")]

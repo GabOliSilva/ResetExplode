@@ -76,14 +76,14 @@ public partial class MainWindow
     private void DashShortcut_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not FrameworkElement { Tag: string page }) return;
-        var nav = new RadioButton[] { NavGames, NavHistory, NavDisks }.FirstOrDefault(n => (string)n.Tag == page);
+        var nav = new RadioButton[] { NavGames, NavHistory, NavComponents }.FirstOrDefault(n => (string)n.Tag == page);
         if (nav != null) nav.IsChecked = true;
     }
 
     private void DashGo_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not FrameworkElement { Tag: string page }) return;
-        var nav = new RadioButton[] { NavSensors, NavGpu, NavSystem, NavDisks }.FirstOrDefault(n => (string)n.Tag == page);
+        var nav = new RadioButton[] { NavSensors, NavComponents, NavSystem }.FirstOrDefault(n => (string)n.Tag == page);
         if (nav != null) nav.IsChecked = true;
     }
 
@@ -116,7 +116,7 @@ public partial class MainWindow
         };
         if (_gpus.Count == 0)
             rows.Add(new("", "Placa de vídeo", "Não identificada neste computador",
-                         "—", "—", "—", "—", "PageGpu"));
+                         "—", "—", "—", "—", "PageComponents"));
         if (_gpus.Count > 0)
         {
             // C-2: clock pelo seletor compartilhado (NVML com
@@ -126,7 +126,7 @@ public partial class MainWindow
             uint? clk = MainGpuClock(Nvml.ClockGraphics, "GPU Core");
             rows.Add(new("", "Placa de vídeo", GameCatalog.ShortGpuName(_gpus[0].Name),
                          F(MainGpuTemp(), "0", " °C"), F(MainGpuLoad(), "0", " %"), clk is uint c ? $"{c} MHz" : "—",
-                         F(MainGpuPower(), "0", " W"), "PageGpu"));
+                         F(MainGpuPower(), "0", " W"), "PageComponents"));
         }
         var (total, avail) = Optimizer.MemoryStatus();
         if (total > 0)
@@ -139,10 +139,10 @@ public partial class MainWindow
         }
         if (_drives.FirstOrDefault(d => (d.Letter.StartsWith('C') || d.Letter.StartsWith('c'))) is not { } c0)
             rows.Add(new("", "Disco", "Unidade C: não encontrada",
-                         "—", "—", "—", "—", "PageDisks"));
+                         "—", "—", "—", "—", "PageComponents"));
         else
             rows.Add(new("", $"Disco {c0.Letter}", DashOverlayRules.DiskModel(c0.Disk, c0.Kind), "—", c0.UsedPercent, "—",
-                         $"{DriveCard.Fmt(c0.Free)} livres", "PageDisks"));
+                         $"{DriveCard.Fmt(c0.Free)} livres", "PageComponents"));
         if (!ReferenceEquals(DashComponents.ItemsSource, _dashComponents))
             DashComponents.ItemsSource = _dashComponents;
         if (DashComponent.SameStructure(_dashComponents, rows))

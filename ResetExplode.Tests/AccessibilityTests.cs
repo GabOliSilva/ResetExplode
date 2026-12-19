@@ -191,13 +191,13 @@ public sealed class AccessibilityTests
         // (inversão de alerta em código guardada abaixo).
         foreach (string pagina in new[]
                  {
-                     "PageHistory", "PageDisks", "PageDriver", "PageInteg",
+                     "PageHistory", "PageComponents", "PageDriver", "PageInteg",
                      "PageOverlay", "PageOptimize", "PageStartup",
                      "PageApps", "PageMakerPorts",
                      // Páginas Grid (rolagem interna): Sistema, Launcher,
-                     // Sensores, GPU e Jogos também no vidro.
+                     // Sensores e Jogos também no vidro.
                      "PageSystem", "PageLauncher", "PageSensors",
-                     "PageGpu", "PageGames", "PageBench", "PageOc",
+                     "PageGames", "PageBench", "PageOc",
                      "PageStress",
                  })
         {
@@ -208,7 +208,8 @@ public sealed class AccessibilityTests
             Assert.DoesNotContain("CardBorder", trecho);
             Assert.Contains("GlassCard", trecho);
         }
-        // Energia e Rede usam o CardTemplate do tema: vidro nele também.
+        // Energia e a seção Rede de Componentes usam o CardTemplate
+        // do tema: vidro nele também.
         string theme = File.ReadAllText(Path.Combine(
             GuardasContencaoTests.RaizPublica(), "Theme.xaml"));
         int template = theme.IndexOf("x:Key=\"CardTemplate\"", StringComparison.Ordinal);

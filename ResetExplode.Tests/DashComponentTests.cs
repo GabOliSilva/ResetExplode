@@ -35,12 +35,12 @@ public sealed class DashComponentTests
         var current = new[]
         {
             Row("Processador", "50 °C", "PageSensors"),
-            Row("Placa de vídeo", "40 °C", "PageGpu"),
+            Row("Placa de vídeo", "40 °C", "PageComponents"),
         };
         Assert.True(DashComponent.SameStructure(current, new[]
         {
             Row("Processador", "51 °C", "PageSensors"),
-            Row("Placa de vídeo", "41 °C", "PageGpu"),
+            Row("Placa de vídeo", "41 °C", "PageComponents"),
         }));
         Assert.False(DashComponent.SameStructure(current, new[]
         {
@@ -48,7 +48,7 @@ public sealed class DashComponentTests
         }));
         Assert.False(DashComponent.SameStructure(current, new[]
         {
-            Row("Placa de vídeo", "41 °C", "PageGpu"),
+            Row("Placa de vídeo", "41 °C", "PageComponents"),
             Row("Processador", "51 °C", "PageSensors"),
         }));
         Assert.False(DashComponent.SameStructure(

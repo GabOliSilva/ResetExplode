@@ -9,13 +9,13 @@ public sealed class PageSearchTests
     {
         Assert.Equal("PageHistory", PageSearch.Filter("HISTORICO")[0].PageTag);
         Assert.Equal("PageOptimize", PageSearch.Filter("otimizacao")[0].PageTag);
-        Assert.Equal("PageGpu", PageSearch.Filter("placa de video")[0].PageTag);
+        Assert.Equal("PageComponents", PageSearch.Filter("placa de video")[0].PageTag);
     }
 
     [Fact]
     public void Filter_PalavraChaveETermos()
     {
-        Assert.Contains(PageSearch.Filter("ping"), e => e.PageTag == "PageNet");
+        Assert.Contains(PageSearch.Filter("ping"), e => e.PageTag == "PageComponents");
         Assert.Contains(PageSearch.Filter("driver gpu"), e => e.PageTag == "PageDriver");
         Assert.Contains(PageSearch.Filter("usb"), e => e.PageTag == "PageSystem");
         Assert.Contains(PageSearch.Filter("usb-c"), e => e.PageTag == "PageSystem");
@@ -47,9 +47,9 @@ public sealed class PageSearchTests
     [Fact]
     public void Catalogo_CobrePaginasSemDuplicar()
     {
-        Assert.Equal(22, PageSearch.Catalog.Count);
-        Assert.Equal(22, PageSearch.Catalog.Select(e => e.PageTag).Distinct().Count());
-        Assert.Equal(22, PageSearch.Catalog.Select(e => e.NavName).Distinct().Count());
+        Assert.Equal(20, PageSearch.Catalog.Count);
+        Assert.Equal(20, PageSearch.Catalog.Select(e => e.PageTag).Distinct().Count());
+        Assert.Equal(20, PageSearch.Catalog.Select(e => e.NavName).Distinct().Count());
         Assert.All(PageSearch.Catalog, e =>
         {
             Assert.StartsWith("Page", e.PageTag);

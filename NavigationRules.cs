@@ -33,11 +33,11 @@ internal static class NavigationRules
     /// <summary>Todas as páginas da janela, na ordem do menu.</summary>
     internal static readonly string[] Pages =
     {
-        "PageDash", "PageSettings", "PageHistory", "PageReport", "PageSystem", "PageSensors", "PageGpu",
+        "PageDash", "PageSettings", "PageHistory", "PageReport", "PageSystem", "PageSensors", "PageComponents",
         "PageGames", "PageOverlay", "PageBench",
         "PageOptimize", "PageOc", "PageInteg", "PageLauncher", "PageDriver",
         "PageStartup", "PageApps", "PageMakerPorts",
-        "PageDisks", "PageEnergy", "PageNet", "PageStress",
+        "PageEnergy", "PageStress",
     };
 
     /// <summary>Só a página escolhida fica visível.</summary>
@@ -50,7 +50,7 @@ internal static class NavigationRules
         "PageDash" => new[] { PageOpenAction.Dashboard },
         "PageHistory" => new[] { PageOpenAction.History },
         "PageSensors" => new[] { PageOpenAction.SensorsSession },
-        "PageDisks" => new[] { PageOpenAction.DiskHealth },
+        "PageComponents" => new[] { PageOpenAction.DiskHealth },
         "PageEnergy" => new[] { PageOpenAction.Energy },
         "PageSystem" => new[] { PageOpenAction.Notebook },
         "PageOc" => new[] { PageOpenAction.OcGpuState, PageOpenAction.RecentErrors },

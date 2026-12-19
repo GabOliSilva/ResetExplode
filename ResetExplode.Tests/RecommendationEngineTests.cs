@@ -30,7 +30,7 @@ public sealed class RecommendationEngineTests
         IReadOnlyList<Recommendation> result =
             RecommendationEngine.Build(Array.Empty<HistoryEvent>(), DateTimeOffset.UtcNow);
         Assert.Contains(result, r => r.PageTag == "PageBench");
-        Assert.Contains(result, r => r.PageTag == "PageDisks");
+        Assert.Contains(result, r => r.PageTag == "PageComponents");
         Assert.True(result[0].Priority >= result[^1].Priority);
     }
 

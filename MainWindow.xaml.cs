@@ -496,8 +496,8 @@ public partial class MainWindow : Window
         bool low = _settings.LowModeEnabled;
         var navs = new[]
         {
-            NavDash, NavSettings, NavSystem, NavSensors, NavGpu, NavDisks, NavEnergy,
-            NavNet, NavHistory, NavLauncher, NavGames,
+            NavDash, NavSettings, NavSystem, NavSensors, NavComponents, NavEnergy,
+            NavHistory, NavLauncher, NavGames,
             NavOverlay, NavBench, NavStress, NavOc,
             NavOptimize, NavStartup, NavApps, NavDriver, NavInteg,
             NavMakerPorts, NavReport,
@@ -602,7 +602,7 @@ public partial class MainWindow : Window
 
     private void ShowPage(string name)
     {
-        foreach (var p in new FrameworkElement[] { PageDash, PageSettings, PageHistory, PageSystem, PageSensors, PageGpu, PageGames, PageOverlay, PageBench, PageOptimize, PageOc, PageInteg, PageLauncher, PageDriver, PageStartup, PageApps, PageMakerPorts, PageDisks, PageEnergy, PageNet, PageStress, PageReport })
+        foreach (var p in new FrameworkElement[] { PageDash, PageSettings, PageHistory, PageSystem, PageSensors, PageComponents, PageGames, PageOverlay, PageBench, PageOptimize, PageOc, PageInteg, PageLauncher, PageDriver, PageStartup, PageApps, PageMakerPorts, PageEnergy, PageStress, PageReport })
             p.Visibility = NavigationRules.IsVisible(p.Name, name)
                 ? Visibility.Visible : Visibility.Collapsed;
         // Se o foco estava na página que fechou, ele cairia na janela e o
@@ -965,7 +965,7 @@ public partial class MainWindow : Window
                 MainGpuTemp(), MainGpuSensorRules.CoreLoad(_monitor.Rows, _gpus[0].Name),
                 CultureInfo.CurrentCulture);
         }
-        if (_gpu != null && PageGpu.IsVisible) GpuExtras.ItemsSource = _gpu.LiveExtras();
+        if (_gpu != null && PageComponents.IsVisible) GpuExtras.ItemsSource = _gpu.LiveExtras();
     }
 
     // ---------------- Jogos ----------------
