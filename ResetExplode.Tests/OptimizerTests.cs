@@ -83,6 +83,8 @@ public sealed class OptimizerTests
         Assert.Equal(1024, cleanup.FreedBytes);
         Assert.Equal(3, cleanup.Trimmed);
         Assert.True(cleanup.StandbyPurged);
+        Assert.Equal(0, cleanup.Skipped);
+        Assert.Equal(5, new CleanupResult(1024, 3, true, null, 5).Skipped);
 
         var close = new CloseResult(new List<string> { "A" }, new List<string> { "B" });
         Assert.Equal(new[] { "A" }, close.Closed);
@@ -139,5 +141,27 @@ public sealed class OptimizerTests
         Assert.Equal(0L, Optimizer.SumReadings(new long?[] { 0 }));
         Assert.Equal(long.MaxValue, Optimizer.SumReadings(
             new long?[] { long.MaxValue - 1, 10 }));
+    }
+
+    [Theory]
+    [InlineData("chrome", false, true)]
+    [InlineData("Discord", false, true)]
+    [InlineData("explorer", false, false)]
+    [InlineData("MsMpEng", false, false)]
+    [InlineData("ResetExplode", false, false)]
+    [InlineData("chrome", true, false)]
+    [InlineData("jogo", true, false)]
+    [InlineData("", false, false)]
+    [InlineData(null, false, false)]
+    public void ShouldTrim_SoSegundoPlanoComum(string? name, bool foreground, bool expected) =>
+        Assert.Equal(expected, Optimizer.ShouldTrim(name, foreground));
+
+    [Fact]
+    public void CleanMemory_PulaProtegidosEPrimeiroPlano()
+    {
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string optimizer = File.ReadAllText(Path.Combine(raiz, "Optimizer.cs"));
+        Assert.Contains("ShouldTrim(p.ProcessName, p.Id == foreground)", optimizer);
+        Assert.Contains("GetForegroundWindow", optimizer);
     }
 }

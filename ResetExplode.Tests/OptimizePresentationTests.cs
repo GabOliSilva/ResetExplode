@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -44,15 +44,48 @@ public sealed class OptimizePresentationTests
     public void ResultText_Partes()
     {
         var ok = OptimizePresentation.ResultText(
-            new CleanupResult(512L * 1048576, 3, true, null),
-            new CloseResult(new() { "Chrome" }, new()), Inv);
-        Assert.Equal("Memória liberada: 512 MB · memória em espera limpa · fechados: Chrome.", ok);
+            new CleanupResult(512L * 1048576, 3, true, null, 2),
+            new CloseResult(new() { "Chrome" }, new()), Inv,
+            256L * 1048576);
+        Assert.Contains("Programas fechados: Chrome", ok);
+        Assert.Contains("cerca de 256 MB", ok);
+        Assert.Contains("volta quando reabrirem", ok);
+        Assert.Contains("RAM disponível subiu 512 MB agora", ok);
+        Assert.Contains("efeito temporário", ok);
+        Assert.Contains("memória em espera limpa", ok);
+        Assert.Contains("3 programas enxugados", ok);
+        Assert.Contains("2 pulados (protegido ou em primeiro plano)", ok);
+        // O texto antigo que misturava tudo num número só não pode voltar.
+        Assert.DoesNotContain("Memória liberada:", ok);
         var parcial = OptimizePresentation.ResultText(
             new CleanupResult(0, 0, false, "sem privilégio"),
             new CloseResult(new(), new() { "Editor" }), Inv);
         Assert.Contains("não limpa (sem privilégio)", parcial);
         Assert.Contains("não fecharam", parcial);
         Assert.Contains("Editor", parcial);
+        Assert.Contains("0 programas enxugados", parcial);
+        Assert.DoesNotContain("pulados", parcial);
+    }
+
+    [Fact]
+    public void ConfirmText_AvisaLimpezaTemporariaEQuemFicaDeFora()
+    {
+        string text = OptimizePresentation.ConfirmText(new[] { "Chrome" });
+        Assert.Contains("ficam de fora", text);
+        Assert.Contains("temporário", text);
+    }
+
+    [Fact]
+    public void HistorySummary_SeparaTemporarioDeFechamento()
+    {
+        string s = OptimizePresentation.HistorySummary(
+            new CleanupResult(100L * 1048576, 4, true, null, 1),
+            new CloseResult(new() { "A", "B" }, new() { "C" }), Inv);
+        Assert.Contains("subiu 100 MB na limpeza (efeito temporário)", s);
+        Assert.Contains("2 programas fechados", s);
+        Assert.Contains("4 programas enxugados", s);
+        Assert.Contains("1 pulado", s);
+        Assert.DoesNotContain("Memória liberada:", s);
     }
 
     [Fact]

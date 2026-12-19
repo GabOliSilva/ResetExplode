@@ -34,7 +34,7 @@ public sealed class BackgroundApp : INotifyPropertyChanged
     public event PropertyChangedEventHandler? PropertyChanged;
 }
 
-public sealed record CleanupResult(long FreedBytes, int Trimmed, bool StandbyPurged, string? StandbyError);
+public sealed record CleanupResult(long FreedBytes, int Trimmed, bool StandbyPurged, string? StandbyError, int Skipped = 0);
 public sealed record CloseResult(List<string> Closed, List<string> NotClosed);
 
 /// <summary>Limpeza de memória e fechamento de programas em segundo plano.</summary>
@@ -76,6 +76,36 @@ public static class Optimizer
     /// <summary>Processo do sistema/segurança/drivers (ou o próprio app): nunca entra na lista de fechamento.</summary>
     internal static bool IsProtected(string? processName) =>
         !string.IsNullOrEmpty(processName) && Protected.Contains(processName);
+
+    /// <summary>
+    /// A limpeza de memória pode enxugar este processo? Só segundo
+    /// plano comum: processo protegido (sistema, segurança, drivers,
+    /// o próprio app), o programa em primeiro plano (o que a pessoa
+    /// está usando agora, inclusive o jogo aberto) e nome ilegível
+    /// ficam de fora. Puro para teste; PID do próprio app e PID de
+    /// sistema (≤ 4) são barrados por quem chama, por PID.
+    /// </summary>
+    internal static bool ShouldTrim(string? processName, bool isForeground) =>
+        !isForeground && !string.IsNullOrEmpty(processName) && !IsProtected(processName);
+
+    /// <summary>PID do processo da janela em primeiro plano; 0 sem leitura.</summary>
+    private static int ForegroundPid()
+    {
+        try
+        {
+            IntPtr hwnd = GetForegroundWindow();
+            if (hwnd == IntPtr.Zero) return 0;
+            uint thread = GetWindowThreadProcessId(hwnd, out uint pid);
+            if (thread == 0) return 0;
+            return pid is > 0 and <= int.MaxValue ? (int)pid : 0;
+        }
+        catch (Exception ex)
+        {
+            // Sem leitura do primeiro plano: a lista de protegidos continua valendo.
+            AppLog.WarnOnce("otimizacao", "Janela em primeiro plano ilegível na limpeza de memória.", ex);
+            return 0;
+        }
+    }
 
     /// <summary>Descrição quando o programa é seguro de fechar durante o jogo; nulo caso contrário.</summary>
     internal static string? SuggestedDetail(string? processName) =>
@@ -244,7 +274,7 @@ public static class Optimizer
     }
 
     /// <summary>
-    /// Esvazia a lista de espera (standby) da RAM, como o ISLC, e enxuga o working set dos processos.
+    /// Esvazia a lista de espera (standby) da RAM, como o ISLC, e enxuga o working set só dos processos de segundo plano comuns (protegidos e o de primeiro plano ficam de fora).
     /// A lista de espera é cache que o Windows libera sozinho quando precisa; esvaziá-la antes de jogar
     /// ajuda quando a RAM está quase cheia e o jogo engasga ao carregar áreas novas.
     /// </summary>
@@ -253,12 +283,15 @@ public static class Optimizer
         ct.ThrowIfCancellationRequested();
         long before = AvailableBytes();
         int trimmed = 0;
+        int skipped = 0;
         int self = Environment.ProcessId;
+        int foreground = ForegroundPid();
         foreach (var p in Process.GetProcesses())
         {
             try
             {
-                if (p.Id == self || p.Id <= 4) continue;
+                if (p.Id == self || p.Id <= 4) { skipped++; continue; }
+                if (!ShouldTrim(p.ProcessName, p.Id == foreground)) { skipped++; continue; }
                 if (EmptyWorkingSet(p.Handle)) trimmed++;
             }
             catch { } // EmptyWorkingSet sem admin em processo alheio: o contador trimmed é o resultado
@@ -279,7 +312,7 @@ public static class Optimizer
         catch (Exception ex) { error = UserErrorText.From(ex); }
 
         Thread.Sleep(300);
-        return new CleanupResult(Math.Max(0, AvailableBytes() - before), trimmed, purged, error);
+        return new CleanupResult(Math.Max(0, AvailableBytes() - before), trimmed, purged, error, skipped);
     }
 
     public static (long Total, long Available) MemoryStatus()
@@ -315,6 +348,8 @@ public static class Optimizer
     private struct TOKEN_PRIVILEGES { public uint PrivilegeCount; public long Luid; public uint Attributes; }
 
     [DllImport("psapi.dll")] private static extern bool EmptyWorkingSet(IntPtr hProcess);
+    [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
     [DllImport("ntdll.dll")] private static extern int NtSetSystemInformation(int infoClass, ref int info, int length);
     [DllImport("kernel32.dll")] private static extern bool GlobalMemoryStatusEx(ref MEMORYSTATUSEX m);
     [DllImport("kernel32.dll")] private static extern bool CloseHandle(IntPtr h);
