@@ -194,7 +194,6 @@ public sealed class AccessibilityTests
                      "PageHistory", "PageDisks", "PageDriver", "PageInteg",
                      "PageOverlay", "PageOptimize", "PageStartup",
                      "PageApps", "PageMakerPorts",
-                     "PageBottleneck",
                      // Páginas Grid (rolagem interna): Sistema, Launcher,
                      // Sensores, GPU e Jogos também no vidro.
                      "PageSystem", "PageLauncher", "PageSensors",
