@@ -1,7 +1,20 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.182** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.183** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Portas COM e Drivers seriais viraram uma tela só: Portas e dispositivos seriais**
+- Frente da repaginação aprovada: as duas telas do público que usa
+  Arduino, ESP32 e conversores seriais viraram o destino único
+  Portas e dispositivos seriais, no grupo Avançado da lateral e
+  na busca. No topo fica a parte das portas — o que está conectado
+  agora, os números COM reservados, os registros fantasmas para
+  remover e liberar números presos — e, logo abaixo, a parte dos
+  drivers seriais, com o diagnóstico das placas, os drivers
+  incluídos, os pacotes instalados e as ferramentas da IDE do
+  Arduino. Nada se perdeu: mudou o endereço, não o dado. Buscar
+  por "portas com", "drivers seriais" ou "arduino" leva ao mesmo
+  lugar, e abrir a tela já carrega as duas partes.
 
 **Sistema e Meu notebook viraram uma tela só: Minha máquina**
 - Frente da repaginação aprovada: as duas telas que mostravam a
