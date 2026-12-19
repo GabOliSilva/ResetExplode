@@ -217,6 +217,34 @@ public sealed class LowModeTests
     }
 
     [Fact]
+    public void NotaDoLow_DeclaradaAntesDaNavegacaoNoDockPanel()
+    {
+        // Regressao do print de Gabriel em 2026-12-19 (v0.17.201,
+        // pagina Ajustes com o Low ligado): a nota tinha
+        // DockPanel.Dock="Bottom", mas era declarada DEPOIS do
+        // ScrollViewer da navegacao. No DockPanel a ancoragem segue a
+        // ordem de declaracao e um filho sem Dock ocupa a esquerda
+        // (padrao); a nota ancorava entao apenas na faixa que sobrava
+        // ao lado da navegacao. No Low, o ApplyLowMode recolhe os
+        // grupos e os itens fora do mapa, a navegacao encolhe para os
+        // itens curtos visiveis e a faixa restante vira uma coluna de
+        // uma letra por linha. A guarda antiga
+        // (NotaDoLow_OcupaALarguraDaLateralNaoAColunaRestante) so
+        // conferia o Dock=Bottom presente e nao pegava a ordem.
+        // Declarada antes da navegacao, a nota ancora na largura
+        // inteira da lateral e a navegacao, ultima filha do
+        // DockPanel, preenche o espaco restante.
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string xaml = File.ReadAllText(Path.Combine(raiz, "MainWindow.xaml"));
+        int nota = xaml.IndexOf("x:Name=\"LowModeNote\"", StringComparison.Ordinal);
+        int navegacao = xaml.IndexOf("x:Name=\"NavScroll\"", StringComparison.Ordinal);
+        Assert.True(nota >= 0);
+        Assert.True(navegacao >= 0);
+        Assert.True(nota < navegacao,
+            "LowModeNote precisa ser declarada antes do NavScroll no DockPanel da lateral.");
+    }
+
+    [Fact]
     public void Low_MantemOCaminhoDeElevacaoDosSensoresDaCpu()
     {
         // Gabriel em 2026-12-18 21:22: no Low nao havia como dar
