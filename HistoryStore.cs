@@ -112,26 +112,33 @@ public sealed class HistoryStore
     {
         lock (_gate)
         {
+            // F11.1: a cópia .bak é apagada ANTES de esvaziar, e o
+            // salvamento da limpeza não gera cópia nova. Na ordem
+            // anterior, salvar o histórico vazio passava pelo
+            // File.Replace comum, que depositava o histórico inteiro
+            // pré-limpeza no .bak; só depois a limpeza tentava apagar
+            // essa cópia — se a exclusão falhasse (ou o processo
+            // caísse entre os dois passos), o histórico "apagado"
+            // seguia vivo no .bak e ressuscitava na carga seguinte
+            // que recuperasse da cópia. Apagando primeiro, uma falha
+            // aqui não muda nada: memória, arquivo principal e a
+            // própria cópia seguem como estavam, a limpeza inteira
+            // falha (C-26: ClearSafe devolve false e a tela avisa)
+            // e o usuário tenta de novo.
+            try { if (File.Exists(_filePath + ".bak")) File.Delete(_filePath + ".bak"); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                AppLog.Warn("historico", "Não foi possível apagar a cópia de segurança do histórico.", ex);
+                throw new IOException(
+                    "Não foi possível apagar a cópia de segurança do histórico.", ex);
+            }
             // Limpeza que falhou ao salvar não pode esvaziar a memória:
             // o próximo evento gravado apagaria o histórico antigo
             // apesar de a tela ter dito que a limpeza falhou.
             var previous = _events;
             _events = new List<HistoryEvent>();
-            try { SaveLocked(); }
+            try { SaveLocked(createBackup: false); }
             catch { _events = previous; throw; }
-            try { if (File.Exists(_filePath + ".bak")) File.Delete(_filePath + ".bak"); }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                // C-26: a cópia .bak guarda o histórico pré-limpeza e a
-                // carga recupera dela se o principal corromper. Dizer
-                // "apagado" com a cópia viva quebraria a promessa da
-                // confirmação ("não pode ser desfeito"): a limpeza
-                // inteira falha (ClearSafe devolve false e a tela
-                // avisa) para o usuário tentar de novo.
-                AppLog.Warn("historico", "Não foi possível apagar a cópia de segurança do histórico.", ex);
-                throw new IOException(
-                    "Não foi possível apagar a cópia de segurança do histórico.", ex);
-            }
         }
     }
 
@@ -411,7 +418,13 @@ public sealed class HistoryStore
             .OrderBy(e => e.TimestampUtc).ToList();
     }
 
-    private void SaveLocked()
+    /// <summary>Grava o estado atual. Com createBackup, a substituição
+    /// do arquivo principal deposita o conteúdo anterior no .bak (a
+    /// recuperação de arquivo corrompido lê dele). Sem createBackup —
+    /// só a limpeza (Clear) — a substituição não gera cópia: gerar
+    /// depositaria justamente o histórico que o usuário mandou
+    /// apagar (F11.1).</summary>
+    private void SaveLocked(bool createBackup = true)
     {
         string? folder = Path.GetDirectoryName(_filePath);
         if (!string.IsNullOrEmpty(folder))
@@ -437,7 +450,9 @@ public sealed class HistoryStore
                 stream.Flush(flushToDisk: true);
             }
             if (File.Exists(_filePath))
-                File.Replace(temp, _filePath, _filePath + ".bak", ignoreMetadataErrors: true);
+                File.Replace(temp, _filePath,
+                    createBackup ? _filePath + ".bak" : null,
+                    ignoreMetadataErrors: true);
             else
                 File.Move(temp, _filePath);
         }
@@ -633,5 +648,6 @@ public static class History
         }
     }
 }
+
 
 
