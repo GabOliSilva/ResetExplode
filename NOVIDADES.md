@@ -1,7 +1,16 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.187** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.188** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Leitura do registro de atualização com regra testada**
+- Por dentro: quando o registro de uma atualização em andamento
+  não pode ser usado, o programa decide por uma regra única com
+  testes o que fazer: registro fora do formato ou grande demais
+  é descartado; registro só ilegível no momento (arquivo em uso
+  ou sem permissão) é mantido, porque a falha pode passar e ele
+  é a pista da troca em andamento. O comportamento é o mesmo de
+  antes.
 
 **Limpeza depois da atualização com regra testada**
 - Por dentro: a lista do que o programa apaga ao confirmar ou
