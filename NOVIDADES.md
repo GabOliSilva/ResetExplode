@@ -1,7 +1,18 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.184** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.185** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Placa de vídeo, Discos e Rede viraram uma tela só: Componentes**
+- Frente da repaginação aprovada: as três telas que mostravam as
+  peças da máquina viraram o destino único Componentes, no grupo
+  Meu PC da lateral e na busca. A página abre com a placa de vídeo
+  completa (especificações e sensores em tempo real), continua com
+  o armazenamento (saúde, desgaste e temperatura de cada disco, com
+  o botão de atualizar) e termina com a rede (adaptadores e o teste
+  de conexão). Nada se perdeu: mudou o endereço, não o dado. Buscar
+  por "placa de vídeo", "discos" ou "rede" leva ao mesmo lugar, e os
+  atalhos da tela inicial e do Meu gabinete abrem a tela nova.
 
 **FPS estimado e Gargalo viraram uma tela só: FPS e gargalo**
 - Frente da repaginação aprovada: as duas telas que respondiam à
