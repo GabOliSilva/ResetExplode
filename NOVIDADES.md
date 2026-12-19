@@ -1,7 +1,19 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.177** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.178** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**A tela inicial agora abre com a resposta: está tudo bem?**
+- Nona frente da repaginação aprovada: a Visão geral ganhou um
+  cartão grande no topo com o veredito da saúde do PC — "Está tudo
+  bem", "Merece atenção" ou "Tem um problema que merece cuidado" —
+  seguido de até 3 motivos (os mesmos itens da lista de saúde) e
+  dos botões PEDIR AJUDA (abre o Relatório) e OTIMIZAR. A frase
+  segue a régua testada da frente anterior: se alguma leitura não
+  pôde ser feita, o cartão diz "quase tudo bem — não consegui
+  verificar tudo" em vez de afirmar que está tudo bem; se a
+  verificação falhar, o cartão avisa em vez de ficar mudo. No modo
+  simples (Low), quem responde continua sendo o cartão do Low.
 
 **A frase de saúde da tela inicial ganhou uma régua**
 - Oitava frente da repaginação aprovada: antes de desenhar a tela
