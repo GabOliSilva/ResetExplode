@@ -1,7 +1,19 @@
-﻿## Novidades da v0.17
+## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.166** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.167** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Modo simples (Low): texto da lateral legível e botão de administrador de volta**
+- No modo simples, o texto que explica o modo na lateral do programa
+  aparecia espremido numa coluna estreita, quebrando palavra por
+  palavra. Agora ele ocupa a largura normal da lateral e dá para ler
+  inteiro.
+- No modo simples, quando faltava permissão de administrador para ler
+  a temperatura e o consumo do processador, o aviso só mostrava a
+  frase, sem botão. Agora o botão CORRIGIR aparece também no modo
+  simples, igual ao modo completo: ele oferece reabrir o programa
+  como administrador, e se você cancelar o programa continua aberto
+  e utilizável, como sempre.
 
 **Prefixo do arquivo novo e padrão das sobras da atualização com testes**
 - Por dentro, mais duas montagens do caminho da atualização automática
