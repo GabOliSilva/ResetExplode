@@ -409,9 +409,10 @@ public sealed class AccessibilityTests
     public void TitulosDeSecao_SaoNivel2()
     {
         // Título de seção sem HeadingLevel some da navegação por
-        // títulos: o estilo H2 nasce em nível 2 e os três títulos de
-        // seção do painel (Meu computador, Saúde do PC e Eventos
-        // recentes) declaram o mesmo nível.
+        // títulos: o estilo H2 nasce em nível 2 e os dois títulos de
+        // seção do painel (Saúde do PC e Eventos recentes) declaram
+        // o mesmo nível. (O terceiro, "Meu computador", era o título
+        // do cartão My home, removido da Visão geral em 2026-12-19.)
         XDocument theme = Load("Theme.xaml");
         XElement h2 = theme.Descendants(Xaml + "Style")
             .Single(e => (string?)e.Attribute(X + "Key") == "H2");
@@ -419,7 +420,7 @@ public sealed class AccessibilityTests
             (string?)e.Attribute("Property") == "AutomationProperties.HeadingLevel"
             && (string?)e.Attribute("Value") == "Level2");
         XDocument main = Load("MainWindow.xaml");
-        foreach (string titulo in new[] { "Meu computador", "Saúde do PC", "Eventos recentes" })
+        foreach (string titulo in new[] { "Saúde do PC", "Eventos recentes" })
         {
             XElement el = main.Descendants(Xaml + "TextBlock")
                 .Single(e => (string?)e.Attribute("Text") == titulo);

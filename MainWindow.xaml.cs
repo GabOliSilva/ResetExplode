@@ -541,13 +541,9 @@ public partial class MainWindow : Window
         // No Low, quem responde "está tudo bem?" é o LowHomeCard.
         DashVerdictCard.Visibility = low ? Visibility.Collapsed : Visibility.Visible;
         // Faixa 2 da Visão geral: no Low o Desempenho (placar do
-        // benchmark) some; o My home ao lado dele fica, pois é a
-        // ficha simples da máquina.
+        // benchmark) some. (O cartão My home que ficava ao lado dele
+        // foi removido da Visão geral na onda Interface do Zero.)
         DashScoreCard.Visibility = low ? Visibility.Collapsed : Visibility.Visible;
-        // Faixa 4 da Visão geral (atalhos vivos): no Low some; no
-        // completo só aparece quando há cartão com dado real
-        // (UpdateDashShortcuts mantém _shortcutsVisible).
-        DashShortcutsRow.Visibility = low || !_shortcutsVisible ? Visibility.Collapsed : Visibility.Visible;
         DashComponentsCard.Visibility = low ? Visibility.Collapsed : Visibility.Visible;
         LowModeNote.Text = LowMode.HiddenAreasNote;
         LowModeNote.Visibility = low ? Visibility.Visible : Visibility.Collapsed;

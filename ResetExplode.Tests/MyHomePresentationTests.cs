@@ -1,9 +1,16 @@
-using System.Xml.Linq;
 using Xunit;
 
 namespace ResetExplode.Tests;
 
-/// <summary>My home (F03-6/I-1): silhueta pelo tipo detectado e peças honestas.</summary>
+/// <summary>
+/// My home (F03-6/I-1): silhueta pelo tipo detectado e peças
+/// honestas. O núcleo puro MyHomePresentation é a semente da futura
+/// página própria do My Home. O cartão que o desenhava na Visão
+/// geral foi removido por ordem expressa de Gabriel em 2026-12-19
+/// (onda Interface do Zero); os testes do núcleo continuam, e a
+/// guarda de ausência abaixo impede o cartão de voltar a esta tela
+/// sem decisão nova dele.
+/// </summary>
 public sealed class MyHomePresentationTests
 {
     [Theory]
@@ -54,64 +61,26 @@ public sealed class MyHomePresentationTests
         Assert.Equal("CPU X", parts[0].Value);
     }
 
-    // ---- Passo 2: fiação visual (guarda estática sobre o XAML) ----
-
-    private static readonly XNamespace XNs =
-        "http://schemas.microsoft.com/winfx/2006/xaml";
-
-    private static XDocument LoadMain() => XDocument.Load(Path.Combine(
-        GuardasContencaoTests.RaizPublica(), "MainWindow.xaml"));
-
-    private static XElement ByName(XDocument doc, string name) =>
-        doc.Descendants().Single(
-            e => (string?)e.Attribute(XNs + "Name") == name);
+    // ---- Guarda da remoção do cartão (2026-12-19) ----
 
     [Fact]
-    public void Xaml_CartaoMyHomeExisteNaVisaoGeralComNomeFalado()
+    public void Xaml_CartaoMyHomeNaoExisteMaisNaVisaoGeral()
     {
-        XDocument main = LoadMain();
-        XElement card = ByName(main, "MyHomeCard");
-        Assert.False(string.IsNullOrWhiteSpace(
-            (string?)card.Attribute("AutomationProperties.Name")));
-        // As três silhuetas existem; quem decide qual aparece é o
-        // núcleo puro (ShapeFor), nunca um chute no XAML.
-        ByName(main, "MyHomeArtNotebook");
-        ByName(main, "MyHomeArtGabinete");
-        ByName(main, "MyHomeArtGenerico");
-        ByName(main, "MyHomeTitle");
-        ByName(main, "MyHomeStatus");
-    }
-
-    [Theory]
-    [InlineData("BtnMyHomeCpu", "PageSensors")]
-    [InlineData("BtnMyHomeGpu", "PageComponents")]
-    [InlineData("BtnMyHomeRam", "PageSystem")]
-    [InlineData("BtnMyHomeDisk", "PageComponents")]
-    public void Xaml_PecasSaoBotoesQueReusamODashGo(string name, string target)
-    {
-        XDocument main = LoadMain();
-        XElement button = ByName(main, name);
-        Assert.Equal("Button", button.Name.LocalName);
-        Assert.Equal(target, (string?)button.Attribute("Tag"));
-        Assert.Equal("DashGo_Click", (string?)button.Attribute("Click"));
-        Assert.False(string.IsNullOrWhiteSpace(
-            (string?)button.Attribute("AutomationProperties.Name")), name);
-    }
-
-    [Fact]
-    public void Xaml_ValoresDasPecasComecamComOTextoDeAusenciaDoNucleo()
-    {
-        // Antes da primeira coleta, a peça já nasce dizendo a
-        // ausência (régua F03-3), com o mesmo texto do núcleo puro.
-        XDocument main = LoadMain();
-        var parts = MyHomePresentation.BuildParts(null, null, null, null);
-        Assert.Equal(parts[0].Value,
-            (string?)ByName(main, "MyHomeCpuValue").Attribute("Text"));
-        Assert.Equal(parts[1].Value,
-            (string?)ByName(main, "MyHomeGpuValue").Attribute("Text"));
-        Assert.Equal(parts[2].Value,
-            (string?)ByName(main, "MyHomeRamValue").Attribute("Text"));
-        Assert.Equal(parts[3].Value,
-            (string?)ByName(main, "MyHomeDiskValue").Attribute("Text"));
+        // O cartão "Meu gabinete" e tudo o que só existia para ele
+        // (silhuetas, título, estado e as quatro peças clicáveis)
+        // saíram do MainWindow.xaml por ordem de Gabriel; o My Home
+        // volta como página própria em frente futura, desenhada do
+        // zero — não como este cartão de volta à Visão geral.
+        string xaml = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.xaml"));
+        Assert.DoesNotContain("MyHomeCard", xaml);
+        Assert.DoesNotContain("BtnMyHome", xaml);
+        Assert.DoesNotContain("MyHomeArt", xaml);
+        Assert.DoesNotContain("MyHomeTitle", xaml);
+        Assert.DoesNotContain("MyHomeStatus", xaml);
+        Assert.DoesNotContain("MyHomeCpuValue", xaml);
+        Assert.DoesNotContain("MyHomeGpuValue", xaml);
+        Assert.DoesNotContain("MyHomeRamValue", xaml);
+        Assert.DoesNotContain("MyHomeDiskValue", xaml);
     }
 }

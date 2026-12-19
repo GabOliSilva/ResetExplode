@@ -7,10 +7,13 @@ namespace ResetExplode.Tests;
 /// Faixa 4 da Visão geral (repaginação "Azul Sinal" aprovada por
 /// Gabriel em 2026-12-18, files/design-elite/03-proposta-por-tela.md
 /// §01): atalhos vivos para Jogos, Histórico e Cuidados, cada um com
-/// o dado real da sua área. A régua da proposta é dura: cartão sem
-/// conteúdo real não entra — e sem nenhum cartão, a faixa some.
-/// Nenhuma coleta nova nasce na home: os textos vêm do que o painel
-/// já lê (testes de jogo salvos, evento mais recente, disco C:).
+/// o dado real da sua área. Em 2026-12-19, na onda Interface do
+/// Zero, Gabriel ordenou remover a faixa da Visão geral: a faixa e a
+/// fiação dela (UpdateDashShortcuts) saíram da tela, e estes testes
+/// viraram a guarda da remoção — a faixa não pode voltar sem
+/// decisão nova dele. A régua pura HomeShortcutsPresentation
+/// permanece no núcleo, sem uso na tela, e os testes da lógica dela
+/// continuam valendo para o núcleo.
 /// </summary>
 public sealed class HomeFaixa4Tests
 {
@@ -25,10 +28,6 @@ public sealed class HomeFaixa4Tests
     private static XElement PaginaDash(XDocument janela) =>
         janela.Descendants(Xaml + "ScrollViewer")
             .Single(e => e.Attribute(X + "Name")?.Value == "PageDash");
-
-    private static XElement PorNome(XElement raiz, string nome) =>
-        raiz.Descendants()
-            .Single(e => e.Attribute(X + "Name")?.Value == nome);
 
     private static string Codigo(string arquivo) =>
         File.ReadAllText(Path.Combine(Raiz, arquivo));
@@ -63,30 +62,25 @@ public sealed class HomeFaixa4Tests
     }
 
     [Fact]
-    public void Dash_TemFaixaDeAtalhosDepoisDaFaixaAoVivo()
+    public void Dash_NaoTemMaisFaixaDeAtalhos()
     {
-        var pagina = PaginaDash(Janela());
-        var faixa = PorNome(pagina, "DashShortcutsRow");
-        Assert.Equal("3", faixa.Attribute("Columns")?.Value);
-        string faixaTexto = faixa.ToString();
-        Assert.Contains("DashShortcutGames", faixaTexto);
-        Assert.Contains("DashShortcutHistory", faixaTexto);
-        Assert.Contains("DashShortcutCare", faixaTexto);
-        string xaml = pagina.ToString();
-        int aoVivo = xaml.IndexOf("DashLiveRow", StringComparison.Ordinal);
-        int atalhos = xaml.IndexOf("DashShortcutsRow", StringComparison.Ordinal);
-        Assert.True(aoVivo >= 0 && atalhos > aoVivo,
-            "ordem esperada: faixa ao vivo (3), depois os atalhos vivos (4)");
+        // Guarda da remoção ordenada por Gabriel (2026-12-19): nem a
+        // faixa nem os três cartões dela existem mais na Visão geral.
+        string xaml = PaginaDash(Janela()).ToString();
+        Assert.DoesNotContain("DashShortcutsRow", xaml);
+        Assert.DoesNotContain("DashShortcutGames", xaml);
+        Assert.DoesNotContain("DashShortcutHistory", xaml);
+        Assert.DoesNotContain("DashShortcutCare", xaml);
     }
 
     [Fact]
-    public void Dash_AtalhosUsamDadosQueOPainelJaLe_SemColetaNova()
+    public void Dash_SemFiacaoDosAtalhos()
     {
+        // A fiação saiu junto com a faixa: nada no painel monta nem
+        // atualiza atalhos vivos na Visão geral.
         string codigo = Codigo("MainWindow.Dash.cs");
-        Assert.Contains("UpdateDashShortcuts", codigo);
-        Assert.Contains("HomeShortcutsPresentation.Build(jogos, historico, cuidados)", codigo);
-        Assert.Contains("BenchEventPresentation.Saved(", codigo);
-        Assert.Contains("c0.UsedPercent", codigo);
-        Assert.Contains("DriveCard.Fmt(c0.Free)", codigo);
+        Assert.DoesNotContain("UpdateDashShortcuts", codigo);
+        Assert.DoesNotContain("HomeShortcutsPresentation.Build(", codigo);
+        Assert.DoesNotContain("DashShortcut_Click", codigo);
     }
 }
