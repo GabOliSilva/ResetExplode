@@ -1,7 +1,14 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.186** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.187** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Limpeza depois da atualização com regra testada**
+- Por dentro: a lista do que o programa apaga ao confirmar ou
+  desfazer uma atualização (cópia de segurança, arquivos
+  temporários e registros) virou uma regra única com testes. O
+  comportamento é o mesmo de antes; a preparação abandonada
+  continua sem apagar a cópia de segurança.
 
 **Pacote de relatórios completo de novo no modo normal**
 - Correção: o pacote "exportar tudo de uma vez" da página Relatório
