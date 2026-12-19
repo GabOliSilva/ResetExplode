@@ -846,8 +846,56 @@ public sealed class AppUpdateJournalTests
             "Journal de atualização fora do formato esperado; descartado.",
             AppUpdateSwap.JournalReadFailureLogText(failure));
     }
+    // ---------- C-39 fatia 18: falhas tardias do Preflight ----------
+
+    [Fact]
+    public void FalhaTardiaDoPreflight_ProvaDeEscritaRecusaComTextosExatos()
+    {
+        var failure = AppUpdateSwap.PreflightLateFailure.WriteProbe;
+        Assert.True(AppUpdateSwap.PreflightLateFailureBlocks(failure));
+        Assert.Equal("Pasta do executável sem escrita para atualizar.",
+            AppUpdateSwap.PreflightLateFailureLogText(failure));
+        Assert.Equal(
+            "A pasta do programa não permite substituir o executável " +
+            "(sem pedir administrador só para atualizar). Baixe a versão " +
+            "nova na página de releases ou mova o programa para uma " +
+            "pasta sua, como Documentos.",
+            AppUpdateSwap.PreflightLateFailureRefusalText(failure));
+    }
+
+    [Fact]
+    public void FalhaTardiaDoPreflight_EspacoEmDiscoSoAvisaENuncaRecusa()
+    {
+        var failure = AppUpdateSwap.PreflightLateFailure.DiskSpaceCheck;
+        Assert.False(AppUpdateSwap.PreflightLateFailureBlocks(failure));
+        Assert.Equal("Não foi possível conferir o espaço em disco.",
+            AppUpdateSwap.PreflightLateFailureLogText(failure));
+        Assert.Null(AppUpdateSwap.PreflightLateFailureRefusalText(failure));
+    }
+
+    [Fact]
+    public void FalhaTardiaDoPreflight_ExcecoesTratadasPorConferencia()
+    {
+        var escrita = AppUpdateSwap.PreflightLateFailure.WriteProbe;
+        var espaco = AppUpdateSwap.PreflightLateFailure.DiskSpaceCheck;
+        // Erro de arquivo e de permissão: as duas conferências tratam.
+        foreach (Exception ex in new Exception[]
+                 {
+                     new IOException("em uso"),
+                     new UnauthorizedAccessException("sem permissão"),
+                 })
+        {
+            Assert.True(AppUpdateSwap.PreflightLateFailureIsHandled(escrita, ex));
+            Assert.True(AppUpdateSwap.PreflightLateFailureIsHandled(espaco, ex));
+        }
+        // Argumento inválido (raiz malformada): só a conferência de
+        // espaço trata; na prova de escrita a exceção segue subindo.
+        var argumento = new ArgumentException("raiz inválida");
+        Assert.False(AppUpdateSwap.PreflightLateFailureIsHandled(escrita, argumento));
+        Assert.True(AppUpdateSwap.PreflightLateFailureIsHandled(espaco, argumento));
+        // Qualquer outra exceção não é tratada por nenhuma das duas.
+        var outra = new InvalidOperationException("inesperado");
+        Assert.False(AppUpdateSwap.PreflightLateFailureIsHandled(escrita, outra));
+        Assert.False(AppUpdateSwap.PreflightLateFailureIsHandled(espaco, outra));
+    }
 }
-
-
-
-
