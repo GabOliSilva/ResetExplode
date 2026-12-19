@@ -1,7 +1,23 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.199** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.200** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Remodelação Linear x Raycast: primeiras peças do novo visual no lugar**
+- A remodelação completa da interface, com o Linear e o Raycast como
+  referências, começou a entrar: as guardas automáticas do design
+  system v2 estão ativas, os vidros do novo visual entraram na
+  paleta do gerenciador de temas (valendo também no modo claro e no
+  alto contraste) e o overlay e o aviso já usam o vidro flutuante
+  novo, com as fontes nos pisos de leitura.
+- Tema e componentes, a casca e a paleta Ctrl+K seguem em ajuste:
+  os testes de guarda que protegem o comportamento atual barraram
+  a primeira tentativa dessas frentes, e cada uma está sendo
+  corrigida para entrar de novo, uma por vez, com testes verdes.
+  Nada é integrado por cima de teste vermelho.
+- As telas principais (Visão geral, Otimização, Gargalo e as
+  demais) entram nas próximas versões, uma por vez, e cada uma só
+  é dada como pronta depois da conferência visual.
 
 **Fundação do novo visual (design system v2): preparação, sem mudança na tela**
 - Começou a remodelação completa da interface com o Linear e o
