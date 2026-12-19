@@ -44,6 +44,17 @@ internal static class NavigationRules
     internal static bool IsVisible(string pageName, string? selected) =>
         pageName == selected;
 
+    /// <summary>
+    /// Regra de formato da máquina (decisão de Gabriel em 2026-12-18,
+    /// proposta em files/design-elite/03-proposta-por-tela.md §1):
+    /// mesa comprovada faz o destino "Meu notebook" deixar de existir
+    /// — na lateral e na busca. Notebook e formato desconhecido
+    /// mantêm o destino: sem prova de mesa, nada some (nunca um chute).
+    /// A detecção é a mesma do My home (NotebookCollector.CollectKind).
+    /// </summary>
+    internal static bool NotebookEntryVisible(NotebookKind? kind) =>
+        kind != NotebookKind.Desktop;
+
     /// <summary>Ações de abertura da página (vazio: nada a carregar).</summary>
     internal static PageOpenAction[] OnOpen(string? page) => page switch
     {
