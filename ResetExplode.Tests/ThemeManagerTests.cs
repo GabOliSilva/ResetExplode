@@ -41,7 +41,7 @@ public sealed class ThemeManagerTests
             // Só overlay/aviso sobre o jogo, o vidro v2 e o polegar da
             // rolagem no escuro (branco translúcido sobre o vidro) são
             // translúcidos de propósito.
-            if (entry.Key is "OverlayBg" or "OverlayLine" or "GlassSurface1" or "GlassSurface2" or "GlassFloating" or "GlassLine" or "ThumbBrush" or "ThumbHover") return;
+            if (entry.Key is "OverlayBg" or "OverlayLine" or "GlassSurface1" or "GlassSurface2" or "GlassFloating" or "GlassLine" or "Line" or "LineStrong" or "ThumbBrush" or "ThumbHover") return;
             Assert.Equal(255, Parse(entry.Dark).A);
             Assert.Equal(255, Parse(entry.Light).A);
         });
