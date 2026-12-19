@@ -1000,7 +1000,7 @@
                                        VerticalAlignment="Center" Margin="12,0,0,0" MaxWidth="640"
                                        Text="Sem script: a atualização é oferecida aqui quando houver publicação oficial."/>
                         </StackPanel>
-                        <Border Style="{StaticResource GlassCard}" Margin="0,16,0,0" Padding="18">
+                        <Border Style="{StaticResource GlassCard}" Margin="0,16,0,0" Padding="24">
                             <StackPanel>
                                 <TextBlock Text="PREFERÊNCIAS TRANSFERÍVEIS" Style="{StaticResource Label}"/>
                                 <TextBlock Text="Leve tema, alertas, overlay e opções dos perfis de jogo para outra instalação. A chave da API, backups de restauração, caminhos de executáveis, programas auxiliares e argumentos extras nunca entram no arquivo."
@@ -1023,7 +1023,7 @@
                         <TextBlock Text="RELATÓRIO" Style="{StaticResource H1}"/>
                         <TextBlock Text="Salve o relatório do seu PC e envie o arquivo para quem está te ajudando. Ele não tem dado pessoal."
                                    Style="{StaticResource Sub}" TextWrapping="Wrap"/>
-                        <Border Style="{StaticResource GlassCard}" Margin="0,16,0,0" Padding="18">
+                        <Border Style="{StaticResource GlassCard}" Margin="0,16,0,0" Padding="24">
                             <StackPanel>
                                 <TextBlock Text="RELATÓRIO DO PC" Style="{StaticResource Label}"/>
                                 <TextBlock Text="O relatório completo: peças, temperaturas e saúde do PC, no formato que você escolher (HTML, JSON ou CSV)."
@@ -1033,7 +1033,7 @@
                                         Padding="20,12" Margin="0,12,0,0" HorizontalAlignment="Left" Click="BtnReportMain_Click"/>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource GlassCard}" Margin="0,16,0,0" Padding="18">
+                        <Border Style="{StaticResource GlassCard}" Margin="0,16,0,0" Padding="24">
                             <StackPanel>
                                 <TextBlock Text="TUDO DE UMA VEZ" Style="{StaticResource Label}"/>
                                 <TextBlock Text="Junta tudo o que já existe em um arquivo só, para mandar sem procurar aba por aba. O que ainda não existe fica de fora e é avisado no fim."
@@ -1307,7 +1307,7 @@
                         <Button x:Name="BtnDrvStop" Style="{StaticResource OutlineButton}" Content="PARAR" AutomationProperties.Name="PARAR a tarefa de drivers em andamento"
                                 Padding="18,8" Margin="0,0,0,16" HorizontalAlignment="Left" Visibility="Collapsed" Click="BtnDrvStop_Click"/>
 
-                        <Border Style="{StaticResource GlassCard}" Margin="0,0,0,14">
+                        <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,14">
                             <StackPanel>
                                 <TextBlock Text="PLACA DE VÍDEO" Style="{StaticResource Label}"/>
                                 <ItemsControl x:Name="DrvGpus" AutomationProperties.Name="Placas de vídeo para driver">
@@ -1336,7 +1336,7 @@
                             </StackPanel>
                         </Border>
 
-                        <Border Style="{StaticResource GlassCard}" Margin="0,0,0,14">
+                        <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,14">
                             <StackPanel>
                                 <TextBlock Text="LIMPEZA PROFUNDA COM DDU (GUIADO)" Style="{StaticResource Label}"/>
                                 <TextBlock x:Name="DduWhen" Margin="0,10,0,0" TextWrapping="Wrap"/>
@@ -1366,7 +1366,7 @@
                             </StackPanel>
                         </Border>
 
-                        <Border Style="{StaticResource GlassCard}" Margin="0,0,0,14">
+                        <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,14">
                             <StackPanel>
                                 <TextBlock Text="PLACA-MÃE / FABRICANTE" Style="{StaticResource Label}"/>
                                 <TextBlock x:Name="DrvBoard" Margin="0,10,0,0" TextWrapping="Wrap"/>
@@ -1379,7 +1379,7 @@
                             </StackPanel>
                         </Border>
 
-                        <Border Style="{StaticResource GlassCard}" Margin="0,0,0,14">
+                        <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,14">
                             <StackPanel>
                                 <TextBlock Text="WINDOWS UPDATE (DRIVERS CERTIFICADOS)" Style="{StaticResource Label}"/>
                                 <TextBlock x:Name="DrvWuList" Margin="0,10,0,0" TextWrapping="Wrap" Text="Ainda não pesquisado."/>
@@ -1390,7 +1390,7 @@
                             </StackPanel>
                         </Border>
 
-                        <Border Style="{StaticResource GlassCard}" Margin="0,0,0,14">
+                        <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,14">
                             <StackPanel>
                                 <TextBlock Text="BACKUP DOS DRIVERS" Style="{StaticResource Label}"/>
                                 <TextBlock Margin="0,10,0,0" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"
@@ -1400,7 +1400,7 @@
                             </StackPanel>
                         </Border>
 
-                        <Border Style="{StaticResource GlassCard}" Margin="0,0,0,14">
+                        <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,14">
                             <StackPanel>
                                 <TextBlock Text="DRIVERS INSTALADOS" Style="{StaticResource Label}"/>
                                 <TextBlock x:Name="DrvListEmpty" Text="Nenhum driver de terceiros encontrado neste PC." Foreground="{DynamicResource Faint}" Margin="0,10,0,0" Visibility="Collapsed"/>
@@ -1442,7 +1442,7 @@
                                     HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnLightConnect_Click"/>
                         </Grid>
 
-                        <Border Style="{StaticResource GlassCard}" Margin="0,0,0,14">
+                        <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,14">
                             <StackPanel>
                                 <TextBlock Text="INTEGRAÇÕES" Style="{StaticResource Label}"/>
 
@@ -1454,7 +1454,7 @@
                                     Requer o iCUE aberto com o SDK ativado nas configurações (manual, dentro do iCUE). A DLL do SDK é baixada pelo botão acima.
                                 </TextBlock>
 
-                                <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Margin="0,14,0,0" Padding="0,12,0,0">
+                                <Border BorderBrush="{DynamicResource GlassLine}" BorderThickness="0,1,0,0" Margin="0,14,0,0" Padding="0,12,0,0">
                                     <StackPanel>
                                         <TextBlock Text="OpenRGB · MSI Mystic Light, Gigabyte RGB Fusion, ASUS Aura, RAM, Razer, Logitech e outras" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,2"/>
                                         <TextBlock x:Name="OrgbStatus" Text="Aguardando…" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"/>
@@ -1467,7 +1467,7 @@
                                     </StackPanel>
                                 </Border>
 
-                                <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Margin="0,14,0,0" Padding="0,12,0,0">
+                                <Border BorderBrush="{DynamicResource GlassLine}" BorderThickness="0,1,0,0" Margin="0,14,0,0" Padding="0,12,0,0">
                                     <StackPanel>
                                         <TextBlock Text="Razer Chroma" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,2"/>
                                         <TextBlock x:Name="RazerStatus" Text="Aguardando…" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"/>
@@ -1479,14 +1479,14 @@
                             </StackPanel>
                         </Border>
 
-                        <Border Style="{StaticResource GlassCard}" Margin="0,0,0,14">
+                        <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,14">
                             <StackPanel>
                                 <TextBlock Text="DISPOSITIVOS" Style="{StaticResource Label}"/>
                                 <TextBlock x:Name="LightDevicesHint" Text="Procurando dispositivos de iluminação…" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,8"/>
                                 <ItemsControl x:Name="LightDevices" AutomationProperties.Name="Dispositivos de iluminação">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,10">
+                                            <Border BorderBrush="{DynamicResource GlassLine}" BorderThickness="0,1,0,0" Padding="0,10">
                                                 <StackPanel Orientation="Horizontal">
                                                     <CheckBox IsChecked="{Binding Selected}" AutomationProperties.Name="{Binding Name, StringFormat=Selecionar dispositivo {0}}" VerticalAlignment="Center" Margin="0,0,14,0"/>
                                                     <StackPanel VerticalAlignment="Center">
@@ -1501,7 +1501,7 @@
                             </StackPanel>
                         </Border>
 
-                        <Border Style="{StaticResource GlassCard}" Margin="0,0,0,14">
+                        <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,14">
                             <StackPanel>
                                 <TextBlock Text="EFEITO" Style="{StaticResource Label}"/>
                                 <WrapPanel x:Name="LightFxPanel" Margin="0,4,0,12">
@@ -1552,7 +1552,7 @@
                             </StackPanel>
                         </Border>
 
-                        <Border Style="{StaticResource GlassCard}" Margin="0,0,0,14">
+                        <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,14">
                             <StackPanel>
                                 <TextBlock Text="DIAGNÓSTICO" Style="{StaticResource Label}"/>
                                 <TextBox x:Name="LightDiag" AutomationProperties.Name="Diagnóstico da iluminação" IsReadOnly="True" FontFamily="{StaticResource Mono}" FontSize="12" TextWrapping="Wrap"
@@ -1618,7 +1618,7 @@
                             <TextBlock x:Name="LStatus" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,16"/>
 
                             <!-- Desempenho -->
-                            <Border Style="{StaticResource GlassCard}" Margin="0,0,0,14">
+                            <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,14">
                                 <StackPanel>
                                     <TextBlock Text="DESEMPENHO" Style="{StaticResource Label}"/>
                                     <TextBlock Text="Prioridade do processo" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,8,0,0"/>
@@ -1643,7 +1643,7 @@
                             </Border>
 
                             <!-- Gráficos -->
-                            <Border Style="{StaticResource GlassCard}" Margin="0,0,0,14">
+                            <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,14">
                                 <StackPanel>
                                     <TextBlock Text="GRÁFICOS (ARGUMENTOS DE INICIALIZAÇÃO)" Style="{StaticResource Label}"/>
                                     <TextBlock Text="Modo de janela" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,8,0,0"/>
@@ -1691,7 +1691,7 @@
                             </Border>
 
                             <!-- Programas auxiliares -->
-                            <Border Style="{StaticResource GlassCard}" Margin="0,0,0,14">
+                            <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,14">
                                 <StackPanel>
                                     <TextBlock Text="PROGRAMAS AUXILIARES" Style="{StaticResource Label}"/>
                                     <TextBlock Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,10">
@@ -2217,7 +2217,7 @@
                             <TextBlock Text="FPS, frametime e sensores por cima do jogo" Style="{StaticResource Sub}"/>
                         </StackPanel>
 
-                        <Border Style="{StaticResource GlassCard}" Margin="0,0,0,14">
+                        <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,14">
                             <Grid>
                                 <StackPanel>
                                     <CheckBox x:Name="ChkOverlay" Content="Mostrar overlay" FontSize="15" Checked="ChkOverlay_Changed" Unchecked="ChkOverlay_Changed"/>
@@ -2228,7 +2228,7 @@
                             </Grid>
                         </Border>
 
-                        <Border Style="{StaticResource GlassCard}" Margin="0,0,0,14">
+                        <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,14">
                             <WrapPanel>
                                 <StackPanel Margin="0,0,36,0">
                                     <TextBlock Text="POSIÇÃO" Style="{StaticResource Label}"/>
@@ -2250,7 +2250,7 @@
                             </WrapPanel>
                         </Border>
 
-                        <Border Style="{StaticResource GlassCard}" Margin="0,0,0,14">
+                        <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,14">
                             <StackPanel>
                                 <Grid>
                                     <TextBlock Text="O QUE MOSTRAR" Style="{StaticResource Label}"/>
@@ -2269,7 +2269,7 @@
                             </StackPanel>
                         </Border>
 
-                        <Border Style="{StaticResource GlassCard}">
+                        <Border Style="{StaticResource GlassCard}" Padding="24">
                             <StackPanel>
                                 <TextBlock Text="DETECÇÃO DE FPS" Style="{StaticResource Label}"/>
                                 <TextBlock x:Name="OvStatus" FontSize="15"/>
@@ -2338,7 +2338,7 @@
                         <!-- Painel lateral -->
                         <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
                             <StackPanel>
-                                <Border Style="{StaticResource GlassCard}" Margin="0,0,0,12">
+                                <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,12">
                                     <StackPanel>
                                         <TextBlock Text="TESTE" Style="{StaticResource Label}"/>
                                         <WrapPanel x:Name="BenchModePanel">
@@ -2356,7 +2356,7 @@
                                     </StackPanel>
                                 </Border>
 
-                                <Border Style="{StaticResource GlassCard}" Margin="0,0,0,12">
+                                <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,12">
                                     <StackPanel>
                                         <TextBlock Text="RESULTADO" Style="{StaticResource Label}"/>
                                         <Grid>
@@ -2377,7 +2377,7 @@
                                     </StackPanel>
                                 </Border>
 
-                                <Border Style="{StaticResource GlassCard}" Margin="0,0,0,12">
+                                <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,12">
                                     <StackPanel>
                                         <TextBlock Text="DURANTE O TESTE" Style="{StaticResource Label}"/>
                                         <ItemsControl x:Name="BenchLive" AutomationProperties.Name="Leituras ao vivo do benchmark">
@@ -2393,7 +2393,7 @@
                                     </StackPanel>
                                 </Border>
 
-                                <Border Style="{StaticResource GlassCard}">
+                                <Border Style="{StaticResource GlassCard}" Padding="24">
                                     <StackPanel>
                                         <TextBlock Text="HISTÓRICO" Style="{StaticResource Label}"/>
                                         <TextBlock x:Name="BenchHistoryEmpty" Text="Nenhum teste do processador registrado ainda. Aperte INICIAR nesta página para criar o primeiro resultado." Foreground="{DynamicResource Faint}" TextWrapping="Wrap"/>
@@ -2437,7 +2437,7 @@
                         </Border>
                         <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
                             <StackPanel>
-                                <Border Style="{StaticResource GlassCard}" Margin="0,0,0,12">
+                                <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,12">
                                     <StackPanel>
                                         <TextBlock Text="RESOLUÇÃO" Style="{StaticResource Label}"/>
                                         <WrapPanel x:Name="GbResPanel">
@@ -2453,13 +2453,13 @@
                                         <Button x:Name="BtnGpuBench" Style="{StaticResource PrimaryButton}" Content="INICIAR" AutomationProperties.Name="INICIAR benchmark de GPU" Margin="0,12,0,0" Click="BtnGpuBench_Click"/>
                                     </StackPanel>
                                 </Border>
-                                <Border Style="{StaticResource GlassCard}" Margin="0,0,0,12">
+                                <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,12">
                                     <StackPanel>
                                         <TextBlock Text="RESULTADO" Style="{StaticResource Label}"/>
                                         <ItemsControl x:Name="GbResult" AutomationProperties.Name="Resultado do benchmark de GPU" ItemTemplate="{StaticResource KeyValueRow}"/>
                                     </StackPanel>
                                 </Border>
-                                <Border Style="{StaticResource GlassCard}">
+                                <Border Style="{StaticResource GlassCard}" Padding="24">
                                     <StackPanel>
                                         <TextBlock Text="HISTÓRICO" Style="{StaticResource Label}"/>
                                         <TextBlock x:Name="GbHistoryEmpty" Text="Nenhum teste da placa de vídeo registrado ainda. Aperte INICIAR nesta página para criar o primeiro resultado." Foreground="{DynamicResource Faint}" TextWrapping="Wrap"/>
@@ -2523,7 +2523,7 @@
                         </ScrollViewer>
                         <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
                             <StackPanel>
-                                <Border Style="{StaticResource GlassCard}" Margin="0,0,0,12">
+                                <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,12">
                                     <StackPanel>
                                         <TextBlock Text="RESOLUÇÃO" Style="{StaticResource Label}"/>
                                         <WrapPanel x:Name="RtResPanel">
@@ -2550,14 +2550,14 @@
                                         <Button x:Name="BtnRtBench" Style="{StaticResource PrimaryButton}" Content="INICIAR" AutomationProperties.Name="INICIAR benchmark de ray tracing" Margin="0,12,0,0" Click="BtnRtBench_Click"/>
                                     </StackPanel>
                                 </Border>
-                                <Border Style="{StaticResource GlassCard}" Margin="0,0,0,12">
+                                <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,12">
                                     <StackPanel>
                                         <TextBlock Text="RESULTADO" Style="{StaticResource Label}"/>
                                         <TextBlock x:Name="RtVerdict" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,6"/>
                                         <ItemsControl x:Name="RtResult" AutomationProperties.Name="Resultado do benchmark de ray tracing" ItemTemplate="{StaticResource KeyValueRow}"/>
                                     </StackPanel>
                                 </Border>
-                                <Border Style="{StaticResource GlassCard}">
+                                <Border Style="{StaticResource GlassCard}" Padding="24">
                                     <StackPanel>
                                         <TextBlock Text="HISTÓRICO" Style="{StaticResource Label}"/>
                                         <TextBlock x:Name="RtHistoryEmpty" Text="Nenhum teste de ray tracing registrado ainda. Aperte INICIAR nesta página para criar o primeiro resultado." Foreground="{DynamicResource Faint}" TextWrapping="Wrap"/>
@@ -2594,7 +2594,7 @@
                         </Border>
                         <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
                             <StackPanel>
-                                <Border Style="{StaticResource GlassCard}" Margin="0,0,0,12">
+                                <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,12">
                                     <StackPanel>
                                         <TextBlock Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10">
                                             Simula o trabalho de CPU de um jogo: a thread principal monta a grade espacial, roda a lógica
@@ -2609,13 +2609,13 @@
                                         <Button x:Name="BtnSimBench" Style="{StaticResource PrimaryButton}" Content="INICIAR" AutomationProperties.Name="INICIAR simulação de jogo" Margin="0,12,0,0" Click="BtnSimBench_Click"/>
                                     </StackPanel>
                                 </Border>
-                                <Border Style="{StaticResource GlassCard}" Margin="0,0,0,12">
+                                <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,12">
                                     <StackPanel>
                                         <TextBlock Text="RESULTADO" Style="{StaticResource Label}"/>
                                         <ItemsControl x:Name="SimResult" AutomationProperties.Name="Resultado da simulação de jogo" ItemTemplate="{StaticResource KeyValueRow}"/>
                                     </StackPanel>
                                 </Border>
-                                <Border Style="{StaticResource GlassCard}">
+                                <Border Style="{StaticResource GlassCard}" Padding="24">
                                     <StackPanel>
                                         <TextBlock Text="HISTÓRICO" Style="{StaticResource Label}"/>
                                         <TextBlock x:Name="SimHistoryEmpty" Text="Nenhuma simulação de jogo registrada ainda. Aperte INICIAR nesta página para criar o primeiro resultado." Foreground="{DynamicResource Faint}" TextWrapping="Wrap"/>
@@ -2639,7 +2639,7 @@
                                 <ItemsControl x:Name="MemResult" AutomationProperties.Name="Resultado do benchmark de memória" Margin="0,4,0,0">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="0,12">
+                                            <Border BorderBrush="{DynamicResource GlassLine}" BorderThickness="0,0,0,1" Padding="0,12">
                                                 <Grid>
                                                     <StackPanel>
                                                         <TextBlock Text="{Binding Label}" FontSize="14"/>
@@ -2658,7 +2658,7 @@
                         </Border>
                         <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
                             <StackPanel>
-                                <Border Style="{StaticResource GlassCard}" Margin="0,0,0,12">
+                                <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,12">
                                     <StackPanel>
                                         <TextBlock Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,12">
                                             Mede a latência e a banda da RAM e simula o carregamento de um mapa: um pacote de 512 MB e
@@ -2668,7 +2668,7 @@
                                         <Button x:Name="BtnMemBench" Style="{StaticResource PrimaryButton}" Content="INICIAR" AutomationProperties.Name="INICIAR benchmark de memória" Click="BtnMemBench_Click"/>
                                     </StackPanel>
                                 </Border>
-                                <Border Style="{StaticResource GlassCard}">
+                                <Border Style="{StaticResource GlassCard}" Padding="24">
                                     <StackPanel>
                                         <TextBlock Text="HISTÓRICO" Style="{StaticResource Label}"/>
                                         <TextBlock x:Name="MemHistoryEmpty" Text="Nenhum teste de memória registrado ainda. Aperte INICIAR nesta página para criar o primeiro resultado." Foreground="{DynamicResource Faint}" TextWrapping="Wrap"/>
@@ -2692,7 +2692,7 @@
                                 <ItemsControl x:Name="DiskResult" AutomationProperties.Name="Resultado do benchmark de disco" Margin="0,4,0,0">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="0,12">
+                                            <Border BorderBrush="{DynamicResource GlassLine}" BorderThickness="0,0,0,1" Padding="0,12">
                                                 <Grid>
                                                     <StackPanel>
                                                         <TextBlock Text="{Binding Label}" FontSize="14"/>
@@ -2711,7 +2711,7 @@
                         </Border>
                         <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
                             <StackPanel>
-                                <Border Style="{StaticResource GlassCard}" Margin="0,0,0,12">
+                                <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,12">
                                     <StackPanel>
                                         <TextBlock Text="UNIDADE" Style="{StaticResource Label}"/>
                                         <WrapPanel x:Name="DiskDrivePanel"/>
@@ -2728,7 +2728,7 @@
                                         <Button x:Name="BtnDiskBench" Style="{StaticResource PrimaryButton}" Content="INICIAR" AutomationProperties.Name="INICIAR benchmark de disco" Click="BtnDiskBench_Click"/>
                                     </StackPanel>
                                 </Border>
-                                <Border Style="{StaticResource GlassCard}" Margin="0,0,0,12">
+                                <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,12">
                                     <StackPanel>
                                         <TextBlock Text="SETORES DEFEITUOSOS" Style="{StaticResource Label}"/>
                                         <WrapPanel x:Name="DiskScanPanel" Margin="0,0,0,0">
@@ -2742,7 +2742,7 @@
                                         <Button x:Name="BtnDiskScan" Style="{StaticResource PrimaryButton}" Content="VERIFICAR" AutomationProperties.Name="VERIFICAR superfície do disco" Click="BtnDiskScan_Click"/>
                                     </StackPanel>
                                 </Border>
-                                <Border Style="{StaticResource GlassCard}">
+                                <Border Style="{StaticResource GlassCard}" Padding="24">
                                     <StackPanel>
                                         <TextBlock Text="HISTÓRICO" Style="{StaticResource Label}"/>
                                         <TextBlock x:Name="DiskHistoryEmpty" Text="Nenhum teste de disco registrado ainda. Aperte INICIAR nesta página para criar o primeiro resultado." Foreground="{DynamicResource Faint}" TextWrapping="Wrap"/>
@@ -2927,7 +2927,7 @@
                                     HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnStartupScan_Click"/>
                         </Grid>
 
-                        <Border Style="{StaticResource GlassCard}">
+                        <Border Style="{StaticResource GlassCard}" Padding="24">
                             <StackPanel>
                                 <Grid Margin="0,0,0,6">
                                     <TextBlock x:Name="StartupSummary" Text="PROGRAMAS DE INICIALIZAÇÃO" Style="{StaticResource Label}"/>
@@ -2942,7 +2942,7 @@
                                 <ItemsControl x:Name="StartupList" AutomationProperties.Name="Programas de inicialização">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,10">
+                                            <Border BorderBrush="{DynamicResource GlassLine}" BorderThickness="0,1,0,0" Padding="0,10">
                                                 <Grid>
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="Auto"/>
@@ -2990,7 +2990,7 @@
                                      Minimum="0" Maximum="100" Value="0" AutomationProperties.Name="Progresso da instalação de aplicativos"/>
                         <TextBlock x:Name="AppsStatus" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,16"/>
 
-                        <Border Style="{StaticResource GlassCard}">
+                        <Border Style="{StaticResource GlassCard}" Padding="24">
                             <StackPanel>
                                 <Grid Margin="0,0,0,6">
                                     <TextBlock Text="APPS" Style="{StaticResource Label}"/>
@@ -3007,7 +3007,7 @@
                                 <ItemsControl x:Name="AppsList" AutomationProperties.Name="Aplicativos para instalar">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,10">
+                                            <Border BorderBrush="{DynamicResource GlassLine}" BorderThickness="0,1,0,0" Padding="0,10">
                                                 <Grid>
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="Auto"/>
@@ -3052,7 +3052,7 @@
                             <TextBlock Text="PORTAS E DISPOSITIVOS SERIAIS" Style="{StaticResource H1}"/>
                             <TextBlock Text="Arduino, ESP32 e conversores seriais · remova dispositivos fantasmas, libere números COM presos e cuide dos drivers seriais" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
                         </StackPanel>
-                        <Border Style="{StaticResource GlassCard}">
+                        <Border Style="{StaticResource GlassCard}" Padding="24">
                             <StackPanel>
                                 <Grid Margin="0,0,0,6">
                                     <TextBlock Text="USB E PORTAS COM (ARDUINO, ESP32, CONVERSORES SERIAIS)" Style="{StaticResource Label}"/>
@@ -3082,7 +3082,7 @@
                                 <ItemsControl x:Name="UsbList" AutomationProperties.Name="Dispositivos USB e portas COM">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,7">
+                                            <Border BorderBrush="{DynamicResource GlassLine}" BorderThickness="0,1,0,0" Padding="0,7">
                                                 <Grid>
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="Auto"/>
@@ -3127,7 +3127,7 @@
                                 Padding="18,8" Margin="0,0,0,16" HorizontalAlignment="Left" Visibility="Collapsed" Click="BtnMakerStop_Click"/>
 
                         <!-- Conectados agora -->
-                        <Border Style="{StaticResource GlassCard}" Margin="0,0,0,14">
+                        <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,14">
                             <StackPanel>
                                 <TextBlock Text="PLACAS E CONVERSORES CONECTADOS" Style="{StaticResource Label}" Margin="0,0,0,6"/>
                                 <TextBlock x:Name="MakerNoDevices" Text="Nenhuma placa ou conversor serial conectado. Plugue a placa e clique em VERIFICAR."
@@ -3135,7 +3135,7 @@
                                 <ItemsControl x:Name="MakerDevices" AutomationProperties.Name="Placas e conversores seriais conectados">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,10">
+                                            <Border BorderBrush="{DynamicResource GlassLine}" BorderThickness="0,1,0,0" Padding="0,10">
                                                 <Grid>
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="*"/>
@@ -3173,7 +3173,7 @@
                         </Border>
 
                         <!-- Drivers oficiais embutidos no app -->
-                        <Border Style="{StaticResource GlassCard}" Margin="0,0,0,14">
+                        <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,14">
                             <StackPanel>
                                 <Grid Margin="0,0,0,6">
                                     <TextBlock Text="DRIVERS INCLUÍDOS" Style="{StaticResource Label}"/>
@@ -3188,7 +3188,7 @@
                                 <ItemsControl x:Name="MakerBundled" AutomationProperties.Name="Drivers seriais incluídos">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,8">
+                                            <Border BorderBrush="{DynamicResource GlassLine}" BorderThickness="0,1,0,0" Padding="0,8">
                                                 <Grid>
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="*"/>
@@ -3213,7 +3213,7 @@
                         </Border>
 
                         <!-- Pacotes de driver -->
-                        <Border Style="{StaticResource GlassCard}" Margin="0,0,0,14">
+                        <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,14">
                             <StackPanel>
                                 <Grid Margin="0,0,0,6">
                                     <TextBlock Text="DRIVERS INSTALADOS NO WINDOWS" Style="{StaticResource Label}"/>
@@ -3230,7 +3230,7 @@
                                 <ItemsControl x:Name="MakerPackages" AutomationProperties.Name="Pacotes de driver serial instalados no Windows">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,8">
+                                            <Border BorderBrush="{DynamicResource GlassLine}" BorderThickness="0,1,0,0" Padding="0,8">
                                                 <Grid>
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="*"/>
@@ -3251,7 +3251,7 @@
                         </Border>
 
                         <!-- Arduino IDE -->
-                        <Border Style="{StaticResource GlassCard}">
+                        <Border Style="{StaticResource GlassCard}" Padding="24">
                             <StackPanel>
                                 <TextBlock Text="ARDUINO IDE" Style="{StaticResource Label}" Margin="0,0,0,6"/>
                                 <TextBlock x:Name="MakerIde" TextWrapping="Wrap" Margin="0,0,0,4"/>
@@ -3284,7 +3284,7 @@
                         </StackPanel>
 
                         <!-- GPU: limite de energia e teto de clock -->
-                        <Border Style="{StaticResource GlassCard}" Margin="0,0,0,14">
+                        <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,14">
                             <StackPanel>
                                 <TextBlock x:Name="OcGpuTitle" Style="{StaticResource Label}"/>
                                 <TextBlock x:Name="OcGpuState" Text="Detectando a placa de vídeo…" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,16"/>
@@ -3321,7 +3321,7 @@
                         </Border>
 
                         <!-- Verificador de estabilidade -->
-                        <Border Style="{StaticResource GlassCard}" Margin="0,0,0,14">
+                        <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,14">
                             <StackPanel>
                                 <TextBlock Text="VERIFICADOR DE ESTABILIDADE" Style="{StaticResource Label}"/>
                                 <TextBlock Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,12">
@@ -3391,7 +3391,7 @@
                         </Border>
 
                         <!-- Diagnóstico guiado: desligando / travando -->
-                        <Border Style="{StaticResource GlassCard}" Margin="0,0,0,14">
+                        <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,14">
                             <StackPanel>
                                 <TextBlock Text="DIAGNÓSTICO GUIADO · DESLIGANDO OU TRAVANDO" Style="{StaticResource Label}"/>
                                 <TextBlock Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,12">
@@ -3432,7 +3432,7 @@
                         </Border>
 
                         <!-- Checklist experimental de energia -->
-                        <Border Style="{StaticResource GlassCard}" Margin="0,0,0,14">
+                        <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,14">
                             <StackPanel>
                                 <TextBlock Text="CHECKLIST EXPERIMENTAL · ENERGIA" Style="{StaticResource Label}"/>
                                 <TextBlock Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,12">
@@ -3485,7 +3485,7 @@
                         </Border>
 
                         <!-- Guia de overclock na BIOS -->
-                        <Border Style="{StaticResource GlassCard}">
+                        <Border Style="{StaticResource GlassCard}" Padding="24">
                             <StackPanel>
                                 <TextBlock x:Name="OcGuideTitle" Text="GUIA: OVERCLOCK NA BIOS" Style="{StaticResource Label}"/>
                                 <TextBlock x:Name="OcGuideIntro" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,10"/>
@@ -3534,7 +3534,7 @@
                     </StackPanel>
 
                     <!-- Configuração -->
-                    <Border Grid.Row="1" Style="{StaticResource GlassCard}" Margin="0,0,0,14">
+                    <Border Grid.Row="1" Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,14">
                         <Grid>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto"/>
@@ -3578,7 +3578,7 @@
                             </WrapPanel>
 
                             <!-- Linha 2: GPU (estilo FurMark) -->
-                            <Border Grid.Row="1" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Margin="0,16,0,0" Padding="0,14,0,0">
+                            <Border Grid.Row="1" BorderBrush="{DynamicResource GlassLine}" BorderThickness="0,1,0,0" Margin="0,16,0,0" Padding="0,14,0,0">
                                 <WrapPanel x:Name="GpuOptions" IsEnabled="False">
                                     <StackPanel Margin="0,0,24,0">
                                         <TextBlock Text="GPU · RESOLUÇÃO" Style="{StaticResource Label}"/>
@@ -3629,7 +3629,7 @@
                             </Style>
                             <Style x:Key="StatSub" TargetType="TextBlock">
                                 <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
-                                <Setter Property="FontSize" Value="11"/>
+                                <Setter Property="FontSize" Value="12"/>
                                 <Setter Property="Margin" Value="0,4,0,0"/>
                                 <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
                             </Style>
