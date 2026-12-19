@@ -31,7 +31,7 @@ public sealed class MyHomePresentationTests
         Assert.Equal("16 GB", parts[2].Value);
         Assert.Equal("SSD 480 GB", parts[3].Value);
         Assert.Equal(
-            new[] { "PageSensors", "PageGpu", "PageSystem", "PageDisks" },
+            new[] { "PageSensors", "PageComponents", "PageSystem", "PageComponents" },
             parts.Select(p => p.Target).ToArray());
     }
 
@@ -84,9 +84,9 @@ public sealed class MyHomePresentationTests
 
     [Theory]
     [InlineData("BtnMyHomeCpu", "PageSensors")]
-    [InlineData("BtnMyHomeGpu", "PageGpu")]
+    [InlineData("BtnMyHomeGpu", "PageComponents")]
     [InlineData("BtnMyHomeRam", "PageSystem")]
-    [InlineData("BtnMyHomeDisk", "PageDisks")]
+    [InlineData("BtnMyHomeDisk", "PageComponents")]
     public void Xaml_PecasSaoBotoesQueReusamODashGo(string name, string target)
     {
         XDocument main = LoadMain();
