@@ -228,7 +228,7 @@ public static class RecommendationEngine
                 "Exportar um relatório anonimizado",
                 "Nenhum relatório foi registrado nos últimos 30 dias. O relatório ajuda a comparar o PC ao longo do tempo sem expor nome da máquina ou séries.",
                 "Abrir Discos e relatório",
-                "PageDisks"));
+                "PageComponents"));
         }
 
         if (!events.Any(e => string.Equals(e.Category, "diagnostico", StringComparison.OrdinalIgnoreCase)
@@ -263,7 +263,7 @@ public static class RecommendationEngine
         "benchmark" => "PageBench",
         "jogo" => "PageBottleneck",
         "otimizacao" => "PageOptimize",
-        "relatorio" => "PageDisks",
+        "relatorio" => "PageComponents",
         "diagnostico" => "PageBottleneck",
         _ => "PageDash",
     };
