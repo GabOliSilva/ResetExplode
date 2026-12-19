@@ -1465,7 +1465,22 @@ public partial class MainWindow : Window
         catch (Exception ex) { AppLog.Warn("otimizacao", "Falha ao listar aplicativos instalados.", ex); }
         try { UpdateRamStatus(); }
         catch (Exception ex) { AppLog.Warn("otimizacao", "Falha ao atualizar o estado da RAM.", ex); }
+        try { await RefreshChecksAsync(); }
+        catch (Exception ex) { AppLog.Warn("otimizacao", "Falha ao fazer as checagens rápidas.", ex); }
         await RefreshTweakStatesAsync();
+    }
+
+    /// <summary>Checagens só leitura da página (item 3 da fila de
+    /// Otimização): coleta WMI/DriveInfo fora da UI e mostra o
+    /// veredito do ReadOnlyChecks. Falha da coleta mostra a
+    /// ausência honesta no lugar das checagens, sem travar a
+    /// página nem virar erro genérico.</summary>
+    private async Task RefreshChecksAsync()
+    {
+        var data = await Task.Run(SystemInfoCollector.CollectCheckData);
+        if (_closed) return;
+        OptChecksText.Text = ReadOnlyChecks.ChecksText(
+            ReadOnlyChecks.Evaluate(data));
     }
 
     /// <summary>Relê o estado real de cada ajuste e atualiza os
