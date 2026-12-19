@@ -2777,6 +2777,17 @@
                             </Grid>
                         </Border>
 
+                        <!-- Checagens só leitura -->
+                        <Border Style="{StaticResource GlassCard}" Margin="0,0,0,14" Padding="24,20">
+                            <StackPanel>
+                                <TextBlock Text="CHECAGENS RÁPIDAS (SÓ LEITURA)" Style="{StaticResource Label}" Margin="0,0,0,8"/>
+                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,10">
+                                    O programa só olha e aponta: não muda configuração, não mexe em BIOS e não apaga nada.
+                                </TextBlock>
+                                <TextBlock x:Name="OptChecksText" Text="Lendo as checagens…" TextWrapping="Wrap" AutomationProperties.Name="Checagens rápidas da otimização"/>
+                            </StackPanel>
+                        </Border>
+
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
