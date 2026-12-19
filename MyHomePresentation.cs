@@ -53,11 +53,11 @@ internal static class MyHomePresentation
             new Part("cpu", "Processador",
                 Value(cpu, "Não identificado"), "PageSensors"),
             new Part("gpu", "Placa de vídeo",
-                Value(gpu, "Não identificada neste computador"), "PageGpu"),
+                Value(gpu, "Não identificada neste computador"), "PageComponents"),
             new Part("ram", "Memória RAM",
                 Value(ram, "Sem leitura"), "PageSystem"),
             new Part("disco", "Disco C:",
-                Value(disk, "Unidade C: não encontrada"), "PageDisks"),
+                Value(disk, "Unidade C: não encontrada"), "PageComponents"),
         };
     }
 }
