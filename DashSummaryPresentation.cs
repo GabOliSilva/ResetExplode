@@ -2,12 +2,47 @@
 
 namespace ResetExplode;
 
+/// <summary>Gravidade de um item de saúde que não está OK.</summary>
+public enum DashCheckSeverity
+{
+    /// <summary>Merece atenção, mas não é um problema confirmado da máquina.</summary>
+    Attention,
+    /// <summary>Problema confirmado (ex.: erros de hardware registrados).</summary>
+    Problem,
+}
+
 /// <summary>Item da lista de verificação de saúde do PC no painel.</summary>
-public sealed record DashCheck(string Title, string Detail, bool Ok)
+public sealed record DashCheck(
+    string Title, string Detail, bool Ok,
+    DashCheckSeverity Severity = DashCheckSeverity.Attention,
+    bool Unreadable = false)
 {
     /// <summary>Estado em palavra: glifo e cor sozinhos não chegam ao leitor de tela nem a quem não distingue as cores.</summary>
     public string StatusText => Ok ? "OK" : "ATENÇÃO";
 }
+
+/// <summary>Veredito possível da página inicial (régua da Visão geral nova).</summary>
+public enum HomeVerdictKind
+{
+    /// <summary>Nenhum item foi lido ainda: nada a afirmar.</summary>
+    Unknown,
+    /// <summary>Tudo o que foi verificado está bem e a verificação está completa.</summary>
+    AllOk,
+    /// <summary>Algo merece atenção, sem problema confirmado.</summary>
+    Attention,
+    /// <summary>Há problema confirmado (erro de hardware registrado).</summary>
+    Problem,
+    /// <summary>O que foi lido está bem, mas falta verificar parte da saúde.</summary>
+    Incomplete,
+}
+
+/// <summary>
+/// Veredito da página inicial: a frase principal, os motivos (no máximo
+/// 3, problemas primeiro) e quantos motivos ficaram fora da exibição.
+/// </summary>
+public sealed record HomeVerdict(
+    HomeVerdictKind Kind, string Headline,
+    IReadOnlyList<DashCheck> Reasons, int HiddenReasons);
 
 /// <summary>
 /// Apresentação pura dos blocos de nota e de saúde do painel. Sem UI: a
@@ -87,13 +122,22 @@ internal static class DashSummaryPresentation
                           FirstSentence(sensorExplanation)));
         // F03: quando a leitura do registro falha, o título não pode
         // afirmar "sem erros" — ele nomeia o assunto e o detalhe
-        // explica que não foi possível ler.
-        list.Add(Item(errors.Error == null && errors.Total == 0,
-                      errors.Error == null ? "Sem erros de hardware" : "Erros de hardware (7 dias)",
-                      "Nenhum WHEA ou reinício do driver de vídeo em 7 dias.",
-                      errors.Error != null
-                          ? "Não foi possível ler o registro do Windows."
-                          : $"{HardwareErrors.CountText(errors.Whea, errors.WheaCapped)} WHEA · {HardwareErrors.CountText(errors.GpuResets, errors.GpuCapped)} {PluralText.WordCapped(errors.GpuResets, errors.GpuCapped, "reinício", "reinícios")} do driver em 7 dias."));
+        // explica que não foi possível ler. Para a régua do veredito:
+        // erro registrado de verdade é problema confirmado; registro
+        // ilegível é leitura que faltou (Unreadable), não problema.
+        bool errorsOk = errors.Error == null && errors.Total == 0;
+        list.Add(new DashCheck(
+            errors.Error == null ? "Sem erros de hardware" : "Erros de hardware (7 dias)",
+            errorsOk
+                ? "Nenhum WHEA ou reinício do driver de vídeo em 7 dias."
+                : errors.Error != null
+                    ? "Não foi possível ler o registro do Windows."
+                    : $"{HardwareErrors.CountText(errors.Whea, errors.WheaCapped)} WHEA · {HardwareErrors.CountText(errors.GpuResets, errors.GpuCapped)} {PluralText.WordCapped(errors.GpuResets, errors.GpuCapped, "reinício", "reinícios")} do driver em 7 dias.",
+            errorsOk,
+            errors.Error == null && errors.Total > 0
+                ? DashCheckSeverity.Problem
+                : DashCheckSeverity.Attention,
+            Unreadable: errors.Error != null));
         if (gameModeOn is bool gm)
             list.Add(Item(gm, "Modo de Jogo ligado",
                           "O Windows prioriza o jogo.", "Desligado: ligue em RESET OTIMIZA."));
@@ -106,6 +150,72 @@ internal static class DashSummaryPresentation
                           "Nenhum número COM preso.",
                           $"{PluralText.Count(stuck, "número preso", "números presos")} por dispositivos antigos."));
         return list;
+    }
+
+    /// <summary>
+    /// Régua do veredito da página inicial (especificação prévia à
+    /// Visão geral nova, proposta aprovada em 2026-12-18): a frase
+    /// principal sai só do checklist de saúde, nesta ordem —
+    /// 1) problema confirmado vence tudo;
+    /// 2) item em atenção (sem problema) leva a "merece atenção";
+    /// 3) sem problema nem atenção, mas com leitura faltando (item
+    ///    ilegível ou checklist mais curto que o esperado), o veredito
+    ///    é honesto: "quase tudo bem", nunca "está tudo bem";
+    /// 4) tudo OK e completo: "está tudo bem";
+    /// 5) nenhum item lido: nada a afirmar.
+    /// Motivos: no máximo 3, problemas primeiro; o restante conta em
+    /// HiddenReasons para a tela poder dizer "e mais N".
+    /// expectedCount &lt;= 0 significa "o checklist presente é o completo".
+    /// </summary>
+    internal static HomeVerdict BuildVerdict(
+        IReadOnlyList<DashCheck>? checks, int expectedCount)
+    {
+        if (checks == null || checks.Count == 0)
+            return new HomeVerdict(HomeVerdictKind.Unknown,
+                "Ainda não consegui verificar a saúde do PC.",
+                Array.Empty<DashCheck>(), 0);
+
+        var failing = checks.Where(c => !c.Ok).ToList();
+        var unreadable = checks.Where(c => c.Unreadable).ToList();
+        bool incomplete = unreadable.Count > 0
+            || (expectedCount > 0 && checks.Count < expectedCount);
+
+        static HomeVerdict Pick(HomeVerdictKind kind, string headline,
+                                List<DashCheck> ordered)
+        {
+            var shown = ordered.Take(3).ToList();
+            return new HomeVerdict(kind, headline, shown,
+                                   ordered.Count - shown.Count);
+        }
+
+        var problems = failing
+            .Where(c => c.Severity == DashCheckSeverity.Problem).ToList();
+        if (problems.Count > 0)
+        {
+            var ordered = problems
+                .Concat(failing.Where(c => c.Severity != DashCheckSeverity.Problem))
+                .ToList();
+            return Pick(HomeVerdictKind.Problem,
+                        "Tem um problema que merece cuidado.", ordered);
+        }
+
+        var attention = failing.Where(c => !c.Unreadable).ToList();
+        if (attention.Count > 0)
+        {
+            var ordered = attention.Concat(unreadable).ToList();
+            return Pick(HomeVerdictKind.Attention,
+                incomplete
+                    ? "Merece atenção — e nem tudo pôde ser verificado."
+                    : "Merece atenção.", ordered);
+        }
+
+        if (incomplete)
+            return Pick(HomeVerdictKind.Incomplete,
+                        "Quase tudo bem — não consegui verificar tudo.",
+                        unreadable);
+
+        return new HomeVerdict(HomeVerdictKind.AllOk, "Está tudo bem.",
+                               Array.Empty<DashCheck>(), 0);
     }
 
     /// <summary>
