@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -516,7 +516,10 @@ public partial class MainWindow : Window
                 label.Text = text;
                 System.Windows.Automation.AutomationProperties.SetName(rb, text);
             }
-            rb.Visibility = !low || LowMode.IsPageVisible(page)
+            bool visivel = (!low || LowMode.IsPageVisible(page)) &&
+                (page != "PageNotebook" ||
+                 NavigationRules.NotebookEntryVisible(_myHomeKind));
+            rb.Visibility = visivel
                 ? Visibility.Visible : Visibility.Collapsed;
         }
         foreach (var group in new[] { GrpExplode, GrpGames, GrpPerf, GrpTools, GrpMaker })
