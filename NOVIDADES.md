@@ -1,7 +1,19 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.193** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.194** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Limpeza de memória mais segura e com resultado honesto**
+- A limpeza de memória do RESET OTIMIZA não mexe mais em todo
+  mundo: programas protegidos (sistema, segurança e drivers), o
+  programa que você está usando na hora e o próprio RESET ficam
+  de fora. Só o segundo plano comum é enxugado.
+- O resultado agora vem separado, sem prometer demais: de um
+  lado, os programas fechados e a memória deles (que volta quando
+  você reabrir); do outro, quanto a disponibilidade subiu na hora
+  com a limpeza — efeito temporário, porque o Windows traz as
+  páginas de volta quando o programa volta a usar a memória.
+  Antes os dois efeitos se misturavam num número só.
 
 **Placa de vídeo antiga agora tem o DirectX medido de verdade**
 - Em computadores antigos, a ficha da placa de vídeo só media o
