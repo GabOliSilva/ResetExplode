@@ -139,6 +139,16 @@ internal static class ReportPage
         _ => true,
     };
 
+    /// <summary>O export entra no pacote "exportar tudo"? Precisa
+    /// existir conteudo e, so no modo Low, ser visivel nele. Fora do
+    /// Low, sessao de jogo e resumo do episodio entram quando existem
+    /// (a correcao do C-19 condicionava ao Low sem querer e os dois
+    /// nunca entravam, nem no modo completo).</summary>
+    internal static bool ExportIncludedInBundle(
+        ReportExportKind kind, bool lowModeEnabled, bool contentAvailable) =>
+        contentAvailable &&
+        (!lowModeEnabled || ExportVisibleInLow(kind));
+
     /// <summary>Texto de estado de um export individual na lista.</summary>
     internal static string ItemStateText(bool available) =>
         available ? "" : "Ainda não existe — use a página dele primeiro.";
