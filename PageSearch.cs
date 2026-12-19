@@ -40,8 +40,7 @@ internal static class PageSearch
         new PageSearchEntry("Instalar apps", "PageApps", "NavApps", "programas aplicativos winget"),
         new PageSearchEntry("Drivers", "PageDriver", "NavDriver", "atualizar gpu chipset rede audio ddu limpeza desinstalar driver video wagnardsoft"),
         new PageSearchEntry("Integração", "PageInteg", "NavInteg", "rgb luz dispositivos"),
-        new PageSearchEntry("Portas COM", "PageMakerPorts", "NavMakerPorts", "serial usb maker"),
-        new PageSearchEntry("Drivers seriais", "PageMakerDrv", "NavMakerDrv", "serial usb maker com"),
+        new PageSearchEntry("Portas e dispositivos seriais", "PageMakerPorts", "NavMakerPorts", "serial usb maker com drivers arduino esp32 portas"),
     };
 
     /// <summary>
