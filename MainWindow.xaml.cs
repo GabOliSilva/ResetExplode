@@ -500,7 +500,7 @@ public partial class MainWindow : Window
             NavNet, NavHistory, NavLauncher, NavGames,
             NavBottleneck, NavOverlay, NavBench, NavStress, NavOc,
             NavOptimize, NavStartup, NavApps, NavDriver, NavInteg,
-            NavMakerPorts, NavMakerDrv, NavReport,
+            NavMakerPorts, NavReport,
         };
         foreach (RadioButton rb in navs)
         {
@@ -602,7 +602,7 @@ public partial class MainWindow : Window
 
     private void ShowPage(string name)
     {
-        foreach (var p in new FrameworkElement[] { PageDash, PageSettings, PageHistory, PageSystem, PageSensors, PageGpu, PageGames, PageBottleneck, PageOverlay, PageBench, PageOptimize, PageOc, PageInteg, PageLauncher, PageDriver, PageStartup, PageApps, PageMakerPorts, PageMakerDrv, PageDisks, PageEnergy, PageNet, PageStress, PageReport })
+        foreach (var p in new FrameworkElement[] { PageDash, PageSettings, PageHistory, PageSystem, PageSensors, PageGpu, PageGames, PageBottleneck, PageOverlay, PageBench, PageOptimize, PageOc, PageInteg, PageLauncher, PageDriver, PageStartup, PageApps, PageMakerPorts, PageDisks, PageEnergy, PageNet, PageStress, PageReport })
             p.Visibility = NavigationRules.IsVisible(p.Name, name)
                 ? Visibility.Visible : Visibility.Collapsed;
         // Se o foco estava na página que fechou, ele cairia na janela e o
@@ -928,8 +928,7 @@ public partial class MainWindow : Window
             if (gen != _usbPresentGen) return; // diff velho não avisa nem regride o mapa
             var diff = UsbChangeDiff.Diff(_usbPresent, list, DateTime.Now, _lastVolumeEvent);
             _usbPresent = diff.Present;
-            if (PageMakerPorts.IsVisible) ScanUsb();
-            if (PageMakerDrv.IsVisible) RefreshMakerDevices(); // placa plugada/removida: atualiza o diagnóstico
+            if (PageMakerPorts.IsVisible) { ScanUsb(); RefreshMakerDevices(); } // página única: portas e diagnóstico de drivers
             if (diff.ToastTitle != null && diff.ToastText != null)
                 Toast(diff.ToastTitle, diff.ToastText, "");
         }
