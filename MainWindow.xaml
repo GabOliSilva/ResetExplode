@@ -618,7 +618,7 @@
                                             <RadioButton Style="{StaticResource Chip}" GroupName="DashMetric" Content="Consumo" AutomationProperties.Name="Consumo (métrica do gráfico do painel)" Tag="power" Checked="DashOption_Checked"/>
                                         </StackPanel>
                                     </Grid>
-                                    <Canvas x:Name="DashChart" Height="210" ClipToBounds="True" SizeChanged="DashChart_SizeChanged"
+                                    <Canvas x:Name="DashChart" Height="140" ClipToBounds="True" SizeChanged="DashChart_SizeChanged"
                                             AutomationProperties.Name="Gráfico de temperatura, carga ou consumo da CPU e da GPU"
                                             AutomationProperties.HelpText="Os valores atuais e a variação estão nos textos acima do gráfico."/>
                                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
@@ -627,6 +627,27 @@
                                         <Line X1="0" X2="14" Stroke="{DynamicResource Muted}" StrokeDashArray="3 2" VerticalAlignment="Center" Margin="0,0,6,0"/>
                                         <TextBlock Text="GPU" Foreground="{DynamicResource Muted}" FontSize="11"/>
                                     </StackPanel>
+                                    <!-- Faixa 3 da Visão geral (repaginação Azul
+                                         Sinal, 03-proposta-por-tela.md §01): com o
+                                         gráfico menor, os três números que importam
+                                         ganham tamanho de herói logo abaixo dele —
+                                         temperatura da placa de vídeo, carga do
+                                         processador e uso da memória. Sem leitura,
+                                         mostram "—", nunca um zero inventado. -->
+                                    <UniformGrid x:Name="DashLiveRow" Columns="3" Margin="0,16,0,0">
+                                        <StackPanel>
+                                            <TextBlock Text="GPU · TEMPERATURA" Style="{StaticResource Label}" Margin="0,0,0,2"/>
+                                            <TextBlock x:Name="DashLiveGpuTemp" Text="—" Style="{StaticResource Hero}" FontFamily="{StaticResource Mono}" FontSize="28"/>
+                                        </StackPanel>
+                                        <StackPanel>
+                                            <TextBlock Text="CPU · CARGA" Style="{StaticResource Label}" Margin="0,0,0,2"/>
+                                            <TextBlock x:Name="DashLiveCpuLoad" Text="—" Style="{StaticResource Hero}" FontFamily="{StaticResource Mono}" FontSize="28"/>
+                                        </StackPanel>
+                                        <StackPanel>
+                                            <TextBlock Text="MEMÓRIA RAM · USO" Style="{StaticResource Label}" Margin="0,0,0,2"/>
+                                            <TextBlock x:Name="DashLiveRam" Text="—" Style="{StaticResource Hero}" FontFamily="{StaticResource Mono}" FontSize="28"/>
+                                        </StackPanel>
+                                    </UniformGrid>
                                 </StackPanel>
                             </Border>
 
