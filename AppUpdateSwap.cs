@@ -978,10 +978,11 @@ internal static class AppUpdateSwap
                 // descartado sem tocar em nenhum caminho que ele cite:
                 // ele mora em pasta gravável pelo usuário e a limpeza
                 // roda também em abertura elevada.
+                JournalReadFailure failure = JournalReadFailure.InvalidFormat;
                 AppLog.Warn("atualizacao",
-                    "Journal de atualização fora do formato esperado; descartado.",
-                    null);
-                AppUpdateService.TryDelete(JournalPath);
+                    JournalReadFailureLogText(failure), null);
+                if (JournalReadFailureDiscardsFile(failure))
+                    AppUpdateService.TryDelete(JournalPath);
                 return null;
             }
             return journal;
@@ -990,18 +991,60 @@ internal static class AppUpdateSwap
         {
             // Grande demais para ser journal legítimo: descarta como o
             // formato inválido, senão toda abertura relê e avisa de novo.
+            JournalReadFailure failure = ClassifyJournalReadFailure(ex);
             AppLog.Warn("atualizacao",
-                "Journal de atualização grande demais; descartado.", ex);
-            AppUpdateService.TryDelete(JournalPath);
+                JournalReadFailureLogText(failure), ex);
+            if (JournalReadFailureDiscardsFile(failure))
+                AppUpdateService.TryDelete(JournalPath);
             return null;
         }
         catch (Exception ex) when (ex is IOException or JsonException
                                        or UnauthorizedAccessException)
         {
-            AppLog.Warn("atualizacao", "Journal de atualização ilegível.", ex);
+            AppLog.Warn("atualizacao",
+                JournalReadFailureLogText(ClassifyJournalReadFailure(ex)), ex);
             return null;
         }
     }
+
+    /// <summary>Classe da falha de leitura do journal: formato fora
+    /// do esperado e arquivo grande demais são descartados (senão toda
+    /// abertura relê e avisa de novo); journal apenas ilegível no
+    /// momento (arquivo em uso, JSON quebrado, sem permissão) é
+    /// mantido — a falha pode ser passageira e apagar perderia a
+    /// única pista da troca em andamento. Puro (C-39 fatia 17).</summary>
+    internal enum JournalReadFailure
+    {
+        InvalidFormat, TooLarge, Unreadable,
+    }
+
+    /// <summary>Classifica a exceção da leitura do journal: o teto
+    /// de leitura estourado (InvalidDataException do ReadTextCapped)
+    /// é TooLarge; erro de arquivo, de JSON ou de permissão é
+    /// Unreadable. Puro (C-39 fatia 17).</summary>
+    internal static JournalReadFailure ClassifyJournalReadFailure(Exception ex) =>
+        ex is InvalidDataException ? JournalReadFailure.TooLarge
+        : JournalReadFailure.Unreadable;
+
+    /// <summary>A falha manda apagar o arquivo do journal? Só
+    /// formato inválido e grande demais — ilegível, nunca. Puro
+    /// (C-39 fatia 17).</summary>
+    internal static bool JournalReadFailureDiscardsFile(
+        JournalReadFailure failure) =>
+        failure is JournalReadFailure.InvalidFormat
+            or JournalReadFailure.TooLarge;
+
+    /// <summary>Texto exato do aviso de cada classe de falha, como
+    /// sempre foi gravado no registro. Puro (C-39 fatia 17).</summary>
+    internal static string JournalReadFailureLogText(
+        JournalReadFailure failure) => failure switch
+    {
+        JournalReadFailure.InvalidFormat =>
+            "Journal de atualização fora do formato esperado; descartado.",
+        JournalReadFailure.TooLarge =>
+            "Journal de atualização grande demais; descartado.",
+        _ => "Journal de atualização ilegível.",
+    };
 
     /// <summary>
     /// Formato fechado do journal: só o que PrepareAndLaunchHelper
