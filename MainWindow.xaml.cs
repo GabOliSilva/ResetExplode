@@ -535,6 +535,8 @@ public partial class MainWindow : Window
         // reabrir elevado e cancelar mantem o programa aberto.
         BtnDashOptimize.Visibility = low ? Visibility.Collapsed : Visibility.Visible;
         DashChartRow.Visibility = low ? Visibility.Collapsed : Visibility.Visible;
+        // No Low, quem responde "está tudo bem?" é o LowHomeCard.
+        DashVerdictCard.Visibility = low ? Visibility.Collapsed : Visibility.Visible;
         DashComponentsCard.Visibility = low ? Visibility.Collapsed : Visibility.Visible;
         LowModeNote.Text = LowMode.HiddenAreasNote;
         LowModeNote.Visibility = low ? Visibility.Visible : Visibility.Collapsed;

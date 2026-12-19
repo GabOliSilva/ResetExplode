@@ -1,4 +1,4 @@
-<Window x:Class="ResetExplode.MainWindow"
+﻿<Window x:Class="ResetExplode.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:ResetExplode"
@@ -430,6 +430,37 @@
                                 <TextBlock Text="Está tudo bem com o meu PC?" Style="{StaticResource Label}" Margin="0,0,0,4"/>
                                 <TextBlock x:Name="LowHomeHealth" Text="Ainda não consegui ler tudo. Espere um pouco e confira de novo." FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/>
                                 <TextBlock Text="Comece por aqui: em Saúde você vê se está tudo certo com o armazenamento do PC; em Temperatura, se ele está esquentando demais." Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Visão geral nova, faixa 1: veredito (cartão-herói).
+                             A frase vem da régua testada de
+                             DashSummaryPresentation.BuildVerdict: problema
+                             confirmado primeiro; leitura que faltou nunca
+                             vira "está tudo bem". Os motivos são os itens
+                             do checklist de saúde, no máximo 3. -->
+                        <Border x:Name="DashVerdictCard" Style="{StaticResource GlassCard}" Padding="24,20" Margin="0,0,0,16">
+                            <StackPanel>
+                                <TextBlock Text="SAÚDE DO PC" Style="{StaticResource Label}" Margin="0,0,0,4"/>
+                                <TextBlock x:Name="DashVerdictHeadline" Text="Ainda não consegui verificar a saúde do PC." Style="{StaticResource Hero}" TextWrapping="Wrap"
+                                           AutomationProperties.Name="Veredito da saúde do PC" AutomationProperties.LiveSetting="Polite"/>
+                                <ItemsControl x:Name="DashVerdictReasons" Margin="0,10,0,0" AutomationProperties.Name="Motivos do veredito da saúde do PC">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="0,0,0,6">
+                                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                                <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock x:Name="DashVerdictMore" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Visibility="Collapsed"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                    <Button Style="{StaticResource PrimaryButton}" Content="PEDIR AJUDA" Padding="18,10" Margin="0,0,10,0"
+                                            AutomationProperties.Name="PEDIR AJUDA (abrir o Relatório)" Click="DashReport_Click"/>
+                                    <Button Content="OTIMIZAR" Padding="18,10"
+                                            AutomationProperties.Name="OTIMIZAR (abrir otimização)" Click="DashOptimize_Click"/>
+                                </StackPanel>
                             </StackPanel>
                         </Border>
 
