@@ -1,7 +1,21 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.196** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.197** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Quem está pesando agora e o peso da inicialização, na Otimização**
+- O cartão de checagens rápidas da página Otimização agora também
+  mostra, numa amostra deste momento, quais programas estão
+  pesando na CPU e no disco — com o número que o Windows está
+  medindo na hora (não é média desde que o programa abriu).
+- Embaixo, um resumo da inicialização: quantos programas abrem
+  junto com o Windows, quantos estão ativos (esses pesam na
+  entrada), quantos estão desativados ou sem arquivo (não pesam)
+  e os nomes dos ativos. Programa que o programa não conseguiu
+  ler aparece como "sem leitura", sem chute.
+- Tudo continua só leitura: desativar, remover ou restaurar
+  programas da inicialização segue na página Inicialização, com
+  a restauração guardada como sempre foi.
 
 **Checagens rápidas na Otimização: só olhar e apontar**
 - A página Otimização ganhou um cartão de checagens rápidas que
