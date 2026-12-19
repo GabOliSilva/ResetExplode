@@ -573,7 +573,7 @@ public partial class MainWindow
             : "";
         DashVerdictMore.Visibility = verdict.HiddenReasons > 0
             ? Visibility.Visible : Visibility.Collapsed;
-        LowHomeHealth.Text = LowMode.HealthText(LowMode.HealthFromChecks(_health));
+        LowHomeHealth.Text = LowMode.HealthText(LowMode.HealthFromChecks(_health, esperado));
         DashHealth.ItemsSource = _health;
         DashHealthStatus.Text = "";
     }
