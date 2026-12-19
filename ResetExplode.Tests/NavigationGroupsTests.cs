@@ -61,7 +61,7 @@ public sealed class NavigationGroupsTests
                     "NavDisks", "NavEnergy", "NavNet" },
             grupos["MEU PC"]);
         Assert.Equal(
-            new[] { "NavLauncher", "NavGames", "NavBottleneck", "NavOverlay" },
+            new[] { "NavLauncher", "NavGames", "NavOverlay" },
             grupos["JOGOS"]);
         Assert.Equal(
             new[] { "NavBench", "NavStress", "NavOc", "NavOptimize", "NavStartup" },
@@ -79,7 +79,7 @@ public sealed class NavigationGroupsTests
     {
         var grupos = Grupos(Janela());
         var todos = grupos.Values.SelectMany(v => v).ToList();
-        Assert.Equal(21, todos.Count);
+        Assert.Equal(20, todos.Count);
         Assert.Equal(todos.Count, todos.Distinct().Count());
         // A Visão geral continua fixa fora dos grupos, como aprovada.
         var dash = Janela().Descendants(Xaml + "RadioButton")
