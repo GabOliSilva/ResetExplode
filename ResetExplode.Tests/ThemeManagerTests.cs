@@ -38,8 +38,8 @@ public sealed class ThemeManagerTests
         Assert.Equal(keys.Length, keys.Distinct().Count());
         Assert.All(ThemeManager.Palette, entry =>
         {
-            // Só overlay/aviso sobre o jogo é translúcido de propósito.
-            if (entry.Key is "OverlayBg" or "OverlayLine") return;
+            // Só overlay/aviso sobre o jogo e o vidro v2 são translúcidos de propósito.
+            if (entry.Key is "OverlayBg" or "OverlayLine" or "GlassSurface1" or "GlassSurface2" or "GlassFloating" or "GlassLine") return;
             Assert.Equal(255, Parse(entry.Dark).A);
             Assert.Equal(255, Parse(entry.Light).A);
         });
@@ -158,6 +158,8 @@ public sealed class ThemeManagerTests
             .ToDictionary(p => (string)p.Key, p => p.Hex);
         Assert.Equal(window, resolved["Bg"]);
         Assert.Equal(window, resolved["GlassTop"]);
+        Assert.Equal(window, resolved["GlassSurface1"]);
+        Assert.Equal(window, resolved["GlassFloating"]);
         Assert.Equal(windowText, resolved["Fg"]);
         Assert.Equal(windowText, resolved["Muted"]);
         Assert.True(Contrast(Parse(resolved["Fg"]), Parse(resolved["Bg"])) >= 4.5);
@@ -190,7 +192,12 @@ public sealed class ThemeManagerTests
             string xaml = File.ReadAllText(Path.Combine(raiz, arquivo));
             Assert.DoesNotContain("Foreground=\"#", xaml);
             Assert.DoesNotContain("Background=\"#", xaml);
-            Assert.Contains("DynamicResource OverlayBg", xaml);
+            // Superfície gerida pela paleta: a de overlay ou o vidro
+            // flutuante v2 — as duas são substituídas por Apply/Resolve,
+            // inclusive no alto contraste (provado abaixo).
+            Assert.True(
+                xaml.Contains("DynamicResource OverlayBg") || xaml.Contains("DynamicResource GlassFloating"),
+                arquivo);
         }
         var system = new ThemeManager.SystemPalette(
             "#FFFFFF", "#000000", "#000000", "#FFFFFF", "#000000", "#000000");
@@ -199,5 +206,7 @@ public sealed class ThemeManagerTests
             .ToDictionary(p => (string)p.Key, p => p.Hex);
         Assert.Equal("#FFFFFF", resolved["OverlayBg"]);
         Assert.Equal("#000000", resolved["OverlayFg"]);
+        Assert.Equal("#FFFFFF", resolved["GlassFloating"]);
+        Assert.Equal("#FFFFFF", resolved["GlassSurface1"]);
     }
 }
