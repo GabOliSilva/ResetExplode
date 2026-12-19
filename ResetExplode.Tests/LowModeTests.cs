@@ -161,6 +161,44 @@ public sealed class LowModeTests
     }
 
     [Fact]
+    public void VereditoDoLow_ChecklistIncompletoNuncaDizTudoBem()
+    {
+        var ok = new[] { new DashCheck("Sensores", "ok", true) };
+        // Checklist mais curto que o esperado: leitura faltando.
+        Assert.Equal(LowHealth.Incomplete,
+            LowMode.HealthFromChecks(ok, expectedCount: 2));
+        Assert.Equal(LowHealth.Good,
+            LowMode.HealthFromChecks(ok, expectedCount: 1));
+        Assert.Equal(LowHealth.Good,
+            LowMode.HealthFromChecks(ok, expectedCount: 0));
+        Assert.Equal(LowHealth.Good,
+            LowMode.HealthFromChecks(ok, expectedCount: -1));
+        // Item ilegível é leitura que faltou, não atenção nem tudo bem.
+        var ilegivel = new[]
+        {
+            new DashCheck("Sensores", "ok", true),
+            new DashCheck("Erros", "sem leitura", false,
+                DashCheckSeverity.Attention, Unreadable: true),
+        };
+        Assert.Equal(LowHealth.Incomplete, LowMode.HealthFromChecks(ilegivel));
+        Assert.Equal(LowHealth.Incomplete,
+            LowMode.HealthFromChecks(ilegivel, expectedCount: 2));
+        // Atenção real vence o incompleto.
+        var atencao = new[]
+        {
+            new DashCheck("Sensores", "atenção", false),
+            new DashCheck("Erros", "sem leitura", false,
+                DashCheckSeverity.Attention, Unreadable: true),
+        };
+        Assert.Equal(LowHealth.Attention,
+            LowMode.HealthFromChecks(atencao, expectedCount: 5));
+        // O texto do incompleto nunca afirma que está tudo bem.
+        string texto = LowMode.HealthText(LowHealth.Incomplete);
+        Assert.Contains("Quase tudo bem", texto);
+        Assert.DoesNotContain("Está tudo bem", texto);
+    }
+
+    [Fact]
     public void NotaDoLow_OcupaALarguraDaLateralNaoAColunaRestante()
     {
         // Defeito validado no PC de Gabriel (v0.17.93 e de novo na
