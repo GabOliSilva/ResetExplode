@@ -38,8 +38,10 @@ public sealed class ThemeManagerTests
         Assert.Equal(keys.Length, keys.Distinct().Count());
         Assert.All(ThemeManager.Palette, entry =>
         {
-            // Só overlay/aviso sobre o jogo e o vidro v2 são translúcidos de propósito.
-            if (entry.Key is "OverlayBg" or "OverlayLine" or "GlassSurface1" or "GlassSurface2" or "GlassFloating" or "GlassLine") return;
+            // Só overlay/aviso sobre o jogo, o vidro v2 e o polegar da
+            // rolagem no escuro (branco translúcido sobre o vidro) são
+            // translúcidos de propósito.
+            if (entry.Key is "OverlayBg" or "OverlayLine" or "GlassSurface1" or "GlassSurface2" or "GlassFloating" or "GlassLine" or "ThumbBrush" or "ThumbHover") return;
             Assert.Equal(255, Parse(entry.Dark).A);
             Assert.Equal(255, Parse(entry.Light).A);
         });
