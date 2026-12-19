@@ -1,7 +1,16 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.179** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.180** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**A tela inicial ganhou a terceira faixa: gráfico menor e três números grandes**
+- Décima primeira frente da repaginação aprovada: o gráfico ao
+  vivo da Visão geral ficou menor (mais enxuto) e, logo abaixo
+  dele, três números grandes mostram de relance a temperatura da
+  placa de vídeo, a carga do processador e o uso da memória RAM.
+  São as mesmas leituras que a tabela de componentes já mostrava,
+  atualizadas a cada segundo; quando alguma leitura não está
+  disponível, o número mostra "—" em vez de um zero inventado.
 
 **A tela inicial ganhou a segunda faixa: sua máquina ao lado do desempenho**
 - Décima frente da repaginação aprovada: logo abaixo do veredito
