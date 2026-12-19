@@ -13,8 +13,10 @@
     <SolidColorBrush x:Key="Muted" Color="#B9C4DC"/>
     <SolidColorBrush x:Key="Faint" Color="#8494B3"/>
     <SolidColorBrush x:Key="Ink" Color="#000000"/>
-    <SolidColorBrush x:Key="ThumbBrush" Color="#24304D"/>
-    <SolidColorBrush x:Key="ThumbHover" Color="#3D5A8F"/>
+    <!-- Rolagem alinhada ao vidro v2: polegar branco translúcido e
+         discreto; no arraste, o acento único assume. -->
+    <SolidColorBrush x:Key="ThumbBrush" Color="#33FFFFFF"/>
+    <SolidColorBrush x:Key="ThumbHover" Color="#59FFFFFF"/>
     <SolidColorBrush x:Key="ThumbDrag" Color="#5EA8FF"/>
     <SolidColorBrush x:Key="Accent" Color="#5EA8FF"/>
     <SolidColorBrush x:Key="AccentInk" Color="#06101F"/>
@@ -153,26 +155,30 @@
     </Style>
 
     <!-- ===== Cartão ===== -->
+    <!-- Cartão v2 (Linear x Raycast): degrau de vidro GlassSurface2,
+         borda de 1px em GlassLine e raio pelo token RadiusCard. -->
     <Style x:Key="CardBorder" TargetType="Border">
-        <Setter Property="Background" Value="{DynamicResource Card}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
+        <Setter Property="Background" Value="{DynamicResource GlassSurface2}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource GlassLine}"/>
         <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="16"/>
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusCard}"/>
         <Setter Property="Padding" Value="20"/>
     </Style>
 
-    <!-- Vidro simulado com superfícies opacas em camadas: sem blur de
-         fundo, sem AllowsTransparency e sem sombra em todos os cards. -->
+    <!-- Vidro em degrau de superfície: sem blur de fundo, sem
+         AllowsTransparency e sem sombra em todos os cards. O GlassCard
+         herda o cartão v2 e sobe um degrau com um gradiente translúcido
+         coerente com o vidro (GlassSurface2 para GlassFloating). -->
     <Style x:Key="GlassCard" TargetType="Border" BasedOn="{StaticResource CardBorder}">
         <Setter Property="Background">
             <Setter.Value>
                 <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                    <GradientStop Offset="0" Color="{DynamicResource GlassTopColor}"/>
-                    <GradientStop Offset="1" Color="{DynamicResource GlassBottomColor}"/>
+                    <GradientStop Offset="0" Color="#D9182238"/>
+                    <GradientStop Offset="1" Color="#B8111A2E"/>
                 </LinearGradientBrush>
             </Setter.Value>
         </Setter>
-        <Setter Property="BorderBrush" Value="{DynamicResource LineStrong}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource GlassLine}"/>
     </Style>
 
     <!-- ===== Botões ===== -->
@@ -189,7 +195,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="10" Padding="{TemplateBinding Padding}">
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{StaticResource RadiusPanel}" Padding="{TemplateBinding Padding}">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -216,10 +222,38 @@
         </Setter>
     </Style>
 
+    <!-- Botão secundário v2: transparente, borda GlassLine; o hover
+         acende um degrau de vidro (GlassSurface1) em vez de só baixar a
+         opacidade herdada do botão primário — por isso o modelo é próprio. -->
     <Style x:Key="OutlineButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource Fg}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource GlassLine}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{StaticResource RadiusPanel}" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="b" Property="Background" Value="{DynamicResource GlassSurface1}"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="b" Property="Background" Value="{DynamicResource GlassSurface2}"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Fg}"/>
+                            <Setter TargetName="b" Property="BorderThickness" Value="2"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="b" Property="Opacity" Value="0.3"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 
     <Style x:Key="CaptionButton" TargetType="Button">
@@ -288,22 +322,22 @@
                     <!-- "Pílula" arredondada no item selecionado, como no painel de referência;
                          a barrinha Accent distingue selecionado de apenas hover
                          (antes os dois usavam o mesmo fundo Hover). -->
-                    <Border x:Name="bg" Background="Transparent" Height="38" CornerRadius="12">
+                    <Border x:Name="bg" Background="Transparent" Height="38" CornerRadius="{StaticResource RadiusPanel}">
                         <Grid>
                             <Border x:Name="bar" Width="3" Height="18" CornerRadius="2"
                                     Background="{DynamicResource Accent}"
                                     HorizontalAlignment="Left" VerticalAlignment="Center"
                                     Margin="6,0,0,0" Visibility="Collapsed"/>
-                            <ContentPresenter Margin="14,0,10,0" VerticalAlignment="Center"/>
+                            <ContentPresenter Margin="16,0,12,0" VerticalAlignment="Center"/>
                         </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="bg" Property="Background" Value="{DynamicResource Hover}"/>
+                            <Setter TargetName="bg" Property="Background" Value="{DynamicResource GlassSurface1}"/>
                             <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="bg" Property="Background" Value="{DynamicResource Hover}"/>
+                            <Setter TargetName="bg" Property="Background" Value="{DynamicResource GlassSurface2}"/>
                             <Setter TargetName="bar" Property="Visibility" Value="Visible"/>
                             <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
                             <Setter Property="FontWeight" Value="SemiBold"/>
@@ -339,7 +373,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ToggleButton">
-                    <Border x:Name="bg" Background="Transparent" Height="36" CornerRadius="12">
+                    <Border x:Name="bg" Background="Transparent" Height="36" CornerRadius="{StaticResource RadiusPanel}">
                         <DockPanel Margin="14,0,12,0">
                             <TextBlock x:Name="chev" DockPanel.Dock="Right" Text="&#xE70D;" FontFamily="{StaticResource Icons}" FontSize="10"
                                        VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
@@ -419,7 +453,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
-                    <Border x:Name="b" BorderBrush="{DynamicResource LineStrong}" BorderThickness="1" CornerRadius="14"
+                    <Border x:Name="b" BorderBrush="{DynamicResource GlassLine}" BorderThickness="1" CornerRadius="{StaticResource RadiusPill}"
                             Padding="13,5" Background="Transparent">
                         <ContentPresenter VerticalAlignment="Center"/>
                     </Border>
@@ -506,7 +540,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="TextBox">
                     <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="10">
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{StaticResource RadiusPanel}">
                         <Grid>
                             <TextBlock x:Name="ph" Text="{TemplateBinding Tag}" Foreground="{DynamicResource Faint}"
                                        Margin="{TemplateBinding Padding}" Padding="2,0,0,0" Visibility="Collapsed"
@@ -551,12 +585,53 @@
             <Setter.Value>
                 <ControlTemplate TargetType="PasswordBox">
                     <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="10">
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{StaticResource RadiusPanel}">
                         <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="Stretch" Focusable="False"/>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Fg}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ===== Caixa de busca v2 (estilo novo e aditivo, 2026-12-19) =====
+         Nenhuma tela aplica este estilo ainda: ele fica disponível para a
+         busca global e para as frentes seguintes. Herda o comportamento do
+         TextBox padrão (inclusive o placeholder via Tag) e troca a casca:
+         fundo GlassSurface1, borda GlassLine, raio RadiusPanel, fonte
+         Text em 14 e respiro de SpaceM/SpaceS no preenchimento. -->
+    <Style x:Key="SearchBox" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+        <Setter Property="Background" Value="{DynamicResource GlassSurface1}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource GlassLine}"/>
+        <Setter Property="FontFamily" Value="{StaticResource Text}"/>
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="Padding" Value="12,8"/>
+        <Setter Property="MinHeight" Value="38"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TextBox">
+                    <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{StaticResource RadiusPanel}">
+                        <Grid>
+                            <TextBlock x:Name="ph" Text="{TemplateBinding Tag}" Foreground="{DynamicResource Faint}"
+                                       Margin="{TemplateBinding Padding}" Padding="2,0,0,0" Visibility="Collapsed"
+                                       VerticalAlignment="Center" IsHitTestVisible="False"/>
+                            <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="Stretch" Focusable="False"/>
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Text" Value="">
+                            <Setter TargetName="ph" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="b" Property="Opacity" Value="0.35"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -681,15 +756,15 @@
             <Setter.Value>
                 <ControlTemplate TargetType="ListBoxItem">
                     <Border x:Name="b" Background="Transparent" BorderBrush="Transparent"
-                            BorderThickness="1" CornerRadius="10" Margin="0,0,0,2">
+                            BorderThickness="1" CornerRadius="{StaticResource RadiusPanel}" Margin="0,0,0,2">
                         <ContentPresenter/>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="b" Property="Background" Value="{DynamicResource Hover}"/>
+                            <Setter TargetName="b" Property="Background" Value="{DynamicResource GlassSurface1}"/>
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="b" Property="Background" Value="{DynamicResource Hover}"/>
+                            <Setter TargetName="b" Property="Background" Value="{DynamicResource GlassSurface2}"/>
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Fg}"/>
@@ -706,17 +781,17 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ListBoxItem">
-                    <Border x:Name="b" Background="Transparent" Padding="14,10" CornerRadius="10" Margin="0,0,0,2">
+                    <Border x:Name="b" Background="Transparent" Padding="14,10" CornerRadius="{StaticResource RadiusPanel}" Margin="0,0,0,2">
                         <ContentPresenter/>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="b" Property="Background" Value="{DynamicResource Hover}"/>
+                            <Setter TargetName="b" Property="Background" Value="{DynamicResource GlassSurface1}"/>
                             <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="b" Property="Background" Value="{DynamicResource Fg}"/>
-                            <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+                            <Setter TargetName="b" Property="Background" Value="{DynamicResource GlassSurface2}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Fg}"/>
