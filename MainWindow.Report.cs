@@ -57,9 +57,13 @@ public partial class MainWindow
             [ReportExportKind.HistoryJson] = historyJson != null,
             [ReportExportKind.SessionSensorsCsv] = _session.Samples.Count > 0,
             [ReportExportKind.BottleneckCsv] =
-                ReportPage.ExportVisibleInLow(ReportExportKind.BottleneckCsv) && _lastBnSession != null,
+                ReportPage.ExportIncludedInBundle(
+                    ReportExportKind.BottleneckCsv,
+                    _settings.LowModeEnabled, _lastBnSession != null),
             [ReportExportKind.EpisodeSummary] =
-                ReportPage.ExportVisibleInLow(ReportExportKind.EpisodeSummary),
+                ReportPage.ExportIncludedInBundle(
+                    ReportExportKind.EpisodeSummary,
+                    _settings.LowModeEnabled, true),
             [ReportExportKind.Preferences] = true,
             [ReportExportKind.NotebookSummary] =
                 _notebook != null && _notebookVerdict != null,
