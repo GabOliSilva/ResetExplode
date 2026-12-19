@@ -1,7 +1,20 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.183** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.184** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**FPS estimado e Gargalo viraram uma tela só: FPS e gargalo**
+- Frente da repaginação aprovada: as duas telas que respondiam à
+  mesma pergunta — "o jogo roda bem? e o que está limitando?" —
+  viraram o destino único FPS e gargalo, no grupo Jogos da lateral
+  e na busca. No topo fica a estimativa como era: escolhe o jogo, a
+  resolução e a qualidade gráfica e vê quantos FPS esperar no seu
+  PC. Logo abaixo fica o detector de gargalo: o equilíbrio entre
+  processador e placa de vídeo, o veredito ao vivo com o jogo
+  aberto, as leituras e a análise de sessão para exportar. Nada se
+  perdeu: mudou o endereço, não o dado. Buscar por "fps estimado",
+  "gargalo" ou "limitador" leva ao mesmo lugar, e o botão de sessão
+  de jogo do Relatório abre a tela nova.
 
 **Portas COM e Drivers seriais viraram uma tela só: Portas e dispositivos seriais**
 - Frente da repaginação aprovada: as duas telas do público que usa
