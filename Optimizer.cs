@@ -95,7 +95,8 @@ public static class Optimizer
         {
             IntPtr hwnd = GetForegroundWindow();
             if (hwnd == IntPtr.Zero) return 0;
-            GetWindowThreadProcessId(hwnd, out uint pid);
+            uint thread = GetWindowThreadProcessId(hwnd, out uint pid);
+            if (thread == 0) return 0;
             return pid is > 0 and <= int.MaxValue ? (int)pid : 0;
         }
         catch (Exception ex)
