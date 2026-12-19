@@ -577,6 +577,29 @@ public sealed class AppUpdateJournalTests
             AppUpdateSwap.FailedExePath(@"C:\app\ResetExplode.exe", "89abcdef"));
     }
 
+    // ---------- C-39 fatia 15: prefixo do temporário e padrão das sobras ----------
+
+    [Fact]
+    public void PrefixoDoTemporarioNovo_FormatoExatoECasaComONomeCompleto()
+    {
+        Assert.Equal(".ResetExplode.exe.novo-",
+            AppUpdateSwap.NewExeTempPrefix("ResetExplode.exe"));
+        Assert.StartsWith(AppUpdateSwap.NewExeTempPrefix("ResetExplode.exe"),
+            AppUpdateSwap.NewExeTempName("ResetExplode.exe", "0123abcd"));
+    }
+
+    [Fact]
+    public void PadraoDasSobras_FormatoExatoECasaComOCaminhoDaFalha()
+    {
+        Assert.Equal("ResetExplode.exe.falhou-*",
+            AppUpdateSwap.FailedLeftoverPattern("ResetExplode.exe"));
+        string failed = System.IO.Path.GetFileName(
+            AppUpdateSwap.FailedExePath(@"C:\app\ResetExplode.exe", "89abcdef"));
+        Assert.Equal("ResetExplode.exe.falhou-89abcdef", failed);
+        Assert.StartsWith(
+            AppUpdateSwap.FailedLeftoverPattern("ResetExplode.exe")[..^1], failed);
+    }
+
     // ---------- C-39 fatia 10: prova de escrita e temporários irmãos ----------
 
     [Fact]
@@ -721,6 +744,7 @@ public sealed class AppUpdateJournalTests
         Assert.True(AppUpdateSwap.IsValidJournal(journal));
     }
 }
+
 
 
 
