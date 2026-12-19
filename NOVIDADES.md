@@ -1,7 +1,24 @@
-﻿## Novidades da v0.17
+## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.197** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.198** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Perfil "Antes de jogar" na Otimização: um clique, com desfazer**
+- A página Otimização ganhou o cartão PERFIL: ANTES DE JOGAR.
+  Um clique liga os ajustes de jogo (plano de energia de alto
+  desempenho, Modo de Jogo, Game DVR desligado, otimizações para
+  jogos em janela e aceleração do mouse desligada), fecha os
+  programas sugeridos e limpa a memória — o mesmo trabalho do
+  botão RESET OTIMIZA, agora junto com os ajustes.
+- O ajuste de agendamento da GPU (HAGS) ficou de fora do perfil:
+  ele pede administrador e só vale depois de reiniciar o PC,
+  então não ajuda na hora de jogar.
+- Antes de aplicar, o programa guarda como cada ajuste estava.
+  RESTAURAR PERFIL devolve tudo ao estado anterior ao perfil —
+  sem desfazer ajuste que você já tinha ligado por conta própria
+  e sem apagar os valores originais do botão RESTAURAR ORIGINAIS.
+- Aviso honesto, também escrito na tela: programa fechado pelo
+  perfil não reabre sozinho depois; é preciso abrir de novo.
 
 **Quem está pesando agora e o peso da inicialização, na Otimização**
 - O cartão de checagens rápidas da página Otimização agora também
