@@ -1,7 +1,16 @@
-## Novidades da v0.17
+﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.175** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.176** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Menu que respeita o formato da sua máquina**
+- Sétima frente da repaginação aprovada: quando o programa comprova
+  que o computador é de mesa (gabinete), o item "Meu notebook" some
+  do menu lateral e da busca (Ctrl+K) — não faz sentido oferecer uma
+  página de notebook para quem não tem um. Em notebook, ou enquanto
+  o formato ainda não foi confirmado, tudo continua como estava:
+  sem certeza, nada some. É a mesma detecção que já escolhe o
+  desenho do My home na tela inicial.
 
 **Gravação de sessão agora mora em Sensores**
 - Sexta frente da repaginação aprovada: a gravação de sessão de
