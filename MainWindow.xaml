@@ -2777,6 +2777,21 @@
                             </Grid>
                         </Border>
 
+                        <!-- Perfil Antes de jogar -->
+                        <Border Style="{StaticResource GlassCard}" Margin="0,0,0,14" Padding="24,20">
+                            <StackPanel>
+                                <TextBlock Text="PERFIL: ANTES DE JOGAR" Style="{StaticResource Label}" Margin="0,0,0,8"/>
+                                <TextBlock x:Name="OptProfileText" Text="Lendo o estado do perfil…" TextWrapping="Wrap" AutomationProperties.Name="Estado do perfil Antes de jogar"/>
+                                <TextBlock x:Name="OptProfileResult" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                    <Button x:Name="BtnProfileGame" Style="{StaticResource PrimaryButton}" Content="ANTES DE JOGAR" AutomationProperties.Name="ANTES DE JOGAR (aplicar perfil de jogo)"
+                                            Padding="20,10" Click="BtnProfileGame_Click"/>
+                                    <Button x:Name="BtnProfileRestore" Style="{StaticResource OutlineButton}" Content="RESTAURAR PERFIL" AutomationProperties.Name="RESTAURAR PERFIL (desfazer o perfil Antes de jogar)"
+                                            Padding="20,10" Margin="12,0,0,0" Click="BtnProfileRestore_Click"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
                         <!-- Checagens só leitura -->
                         <Border Style="{StaticResource GlassCard}" Margin="0,0,0,14" Padding="24,20">
                             <StackPanel>
