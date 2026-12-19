@@ -394,8 +394,8 @@
                             </StackPanel>
                         </StackPanel>
                     </ScrollViewer>
-                    <TextBlock x:Name="LowModeNote" Visibility="Collapsed" TextWrapping="Wrap"
-                               Margin="2,8,6,0" FontSize="12" Foreground="{DynamicResource Muted}"/>
+                    <TextBlock x:Name="LowModeNote" DockPanel.Dock="Bottom" Visibility="Collapsed" TextWrapping="Wrap"
+                               Margin="16,8,16,0" FontSize="12" Foreground="{DynamicResource Muted}"/>
                 </DockPanel>
             </Border>
 

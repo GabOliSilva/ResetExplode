@@ -106,7 +106,11 @@ public class ReportPageTests
     public void Low_nao_navega_para_fora_nem_mostra_convite_tecnico()
     {
         // C-18/C-19/C-20: guardas de fonte do recorte do Low na
-        // pagina Relatorio e na home.
+        // pagina Relatorio e na home. Excecao registrada: o CORRIGIR
+        // dos sensores da CPU NAO entra mais no recorte — Gabriel
+        // reclamou em 2026-12-18 21:22 que no Low nao havia como dar
+        // permissao de administrador, entao o botao fica visivel nos
+        // dois modos (guarda propria em LowModeTests).
         string raiz = GuardasContencaoTests.RaizPublica();
         string relatorio = File.ReadAllText(
             Path.Combine(raiz, "MainWindow.Report.cs"));
@@ -116,7 +120,7 @@ public class ReportPageTests
         string janela = File.ReadAllText(
             Path.Combine(raiz, "MainWindow.xaml.cs"));
         Assert.Contains("BtnDashOptimize.Visibility = low", janela);
-        Assert.Contains("BtnFixCpuSensors.Visibility = low", janela);
+        Assert.DoesNotContain("BtnFixCpuSensors.Visibility = low", janela);
     }
 
     [Fact]

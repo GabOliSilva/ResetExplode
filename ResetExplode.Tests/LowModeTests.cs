@@ -144,6 +144,40 @@ public sealed class LowModeTests
     }
 
     [Fact]
+    public void NotaDoLow_OcupaALarguraDaLateralNaoAColunaRestante()
+    {
+        // Defeito validado no PC de Gabriel (v0.17.93 e de novo na
+        // v0.17.165): a nota do Low era o ultimo filho do DockPanel da
+        // lateral sem Dock definido, entao ocupava so a faixa que
+        // sobrava ao lado da navegacao e o texto quebrava palavra por
+        // palavra, partindo palavras no meio. Ancorada embaixo
+        // (Dock=Bottom), ela usa a largura inteira da lateral.
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string xaml = File.ReadAllText(Path.Combine(raiz, "MainWindow.xaml"));
+        int nota = xaml.IndexOf("x:Name=\"LowModeNote\"", StringComparison.Ordinal);
+        Assert.True(nota >= 0);
+        int fim = xaml.IndexOf("/>", nota, StringComparison.Ordinal);
+        string bloco = xaml[nota..fim];
+        Assert.Contains("DockPanel.Dock=\"Bottom\"", bloco);
+    }
+
+    [Fact]
+    public void Low_MantemOCaminhoDeElevacaoDosSensoresDaCpu()
+    {
+        // Gabriel em 2026-12-18 21:22: no Low nao havia como dar
+        // permissao de administrador — o aviso de sensores mostrava
+        // so a frase, sem o botao CORRIGIR que no modo completo
+        // oferece reabrir elevado (cancelar mantem o programa
+        // aberto). O ApplyLowMode nao pode esconder esse botao.
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string janela = File.ReadAllText(Path.Combine(raiz, "MainWindow.xaml.cs"));
+        Assert.DoesNotContain("BtnFixCpuSensors.Visibility", janela);
+        string xaml = File.ReadAllText(Path.Combine(raiz, "MainWindow.xaml"));
+        Assert.Contains("x:Name=\"BtnFixCpuSensors\"", xaml);
+        Assert.Contains("Click=\"BtnFixCpuSensors_Click\"", xaml);
+    }
+
+    [Fact]
     public void PerguntaDePerfil_TemAsDuasEscolhas()
     {
         Assert.Contains("prefere", LowMode.ChoiceQuestion);
