@@ -1,7 +1,17 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.188** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.189** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Últimas conferências da atualização automática com regra testada**
+- Por dentro: as duas últimas conferências antes de baixar uma
+  atualização (provar que a pasta do programa aceita escrita e
+  conferir o espaço livre em disco) viraram uma regra única com
+  testes, deixando explícita a diferença entre elas: sem escrita
+  a atualização é recusada com o aviso de sempre; se só não der
+  para medir o espaço, o programa avisa no registro e segue, sem
+  travar a atualização por uma unidade instável. O comportamento
+  é o mesmo de antes.
 
 **Leitura do registro de atualização com regra testada**
 - Por dentro: quando o registro de uma atualização em andamento
@@ -1846,6 +1856,7 @@
 - O overlay agora fica por cima de jogos em janela sem borda que também se marcam como "sempre no topo"
   (ex.: GTA V e Cyberpunk 2077), inclusive depois de Alt+Tab.
 - Aparece no monitor onde o jogo está, não só no monitor principal.
+
 
 
 
