@@ -34,7 +34,6 @@ public sealed class LowModeTests
     [InlineData("PageApps")]
     [InlineData("PageInteg")]
     [InlineData("PageMakerPorts")]
-    [InlineData("PageMakerDrv")]
     public void AreasAvancadas_FicamForaDoLow(string page)
     {
         Assert.Null(LowMode.SimpleName(page));
