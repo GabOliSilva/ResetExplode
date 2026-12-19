@@ -1583,7 +1583,12 @@ public partial class MainWindow : Window
             System.Windows.Automation.AutomationProperties.SetName(BtnOptimize, "RESET OTIMIZA (executar otimização)");
         }
 
-        OptResult.Text = OptimizePresentation.ResultText(mem, closeResult, CultureInfo.CurrentCulture);
+        // RAM estimada dos programas que fecharam de verdade (a da
+        // listagem): parte separada e honesta do resultado (P-26).
+        var closedTitles = new HashSet<string>(closeResult.Closed, StringComparer.OrdinalIgnoreCase);
+        long? closedBytes = Optimizer.SumReadings(
+            toClose.Where(a => closedTitles.Contains(a.Title)).Select(a => a.MemoryBytes));
+        OptResult.Text = OptimizePresentation.ResultText(mem, closeResult, CultureInfo.CurrentCulture, closedBytes);
         AnnounceTerminal("Otimização concluída. " + OptResult.Text);
         History.RecordSafe("otimizacao", "Otimização executada",
             OptimizePresentation.HistorySummary(mem, closeResult, CultureInfo.CurrentCulture),
