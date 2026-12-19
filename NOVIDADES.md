@@ -1,7 +1,16 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.168** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.169** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Texto da bateria do notebook com testes**
+- Por dentro, a frase que mostra o desgaste da bateria do notebook
+  ganhou testes automáticos: desgaste válido aparece como percentual
+  inteiro, nunca abaixo de 0% nem acima de 100%; quando o Windows
+  não informa a saúde da bateria, a tela mostra a frase honesta de
+  que a saúde não foi informada, em vez de um número inventado.
+  Nada muda no que você vê; é a rede de proteção cobrindo uma regra
+  que antes só era conferida na mão.
 
 **Modo simples (Low): título da tela sem a categoria técnica**
 - No modo simples, o título no topo da tela mostrava a categoria do
@@ -1649,6 +1658,7 @@
 - O overlay agora fica por cima de jogos em janela sem borda que também se marcam como "sempre no topo"
   (ex.: GTA V e Cyberpunk 2077), inclusive depois de Alt+Tab.
 - Aparece no monitor onde o jogo está, não só no monitor principal.
+
 
 
 
