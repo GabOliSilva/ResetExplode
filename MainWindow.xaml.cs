@@ -498,7 +498,7 @@ public partial class MainWindow : Window
         {
             NavDash, NavSettings, NavSystem, NavSensors, NavGpu, NavDisks, NavEnergy,
             NavNet, NavHistory, NavLauncher, NavGames,
-            NavBottleneck, NavOverlay, NavBench, NavStress, NavOc,
+            NavOverlay, NavBench, NavStress, NavOc,
             NavOptimize, NavStartup, NavApps, NavDriver, NavInteg,
             NavMakerPorts, NavReport,
         };
@@ -602,7 +602,7 @@ public partial class MainWindow : Window
 
     private void ShowPage(string name)
     {
-        foreach (var p in new FrameworkElement[] { PageDash, PageSettings, PageHistory, PageSystem, PageSensors, PageGpu, PageGames, PageBottleneck, PageOverlay, PageBench, PageOptimize, PageOc, PageInteg, PageLauncher, PageDriver, PageStartup, PageApps, PageMakerPorts, PageDisks, PageEnergy, PageNet, PageStress, PageReport })
+        foreach (var p in new FrameworkElement[] { PageDash, PageSettings, PageHistory, PageSystem, PageSensors, PageGpu, PageGames, PageOverlay, PageBench, PageOptimize, PageOc, PageInteg, PageLauncher, PageDriver, PageStartup, PageApps, PageMakerPorts, PageDisks, PageEnergy, PageNet, PageStress, PageReport })
             p.Visibility = NavigationRules.IsVisible(p.Name, name)
                 ? Visibility.Visible : Visibility.Collapsed;
         // Se o foco estava na página que fechou, ele cairia na janela e o
@@ -1160,12 +1160,12 @@ public partial class MainWindow : Window
     {
         // Pagina oculta e sem sessao: a amostra (ETW + sensores) nao
         // tem consumidor — nao pagar o custo a cada segundo.
-        if (!PageBottleneck.IsVisible && _bnSession == null) return;
+        if (!PageGames.IsVisible && _bnSession == null) return;
         var frames = _frames.GetForegroundStats();
         var s = BottleneckAnalyzer.Sample(_monitor, _gpus.FirstOrDefault(), frames);
         var lim = s.Classify();
 
-        if (PageBottleneck.IsVisible || _bnSession != null)
+        if (PageGames.IsVisible || _bnSession != null)
         {
             bool gameDetected = frames?.Fps is { } liveFps &&
                                 double.IsFinite(liveFps) && liveFps > 0;
