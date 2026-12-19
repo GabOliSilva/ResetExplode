@@ -17,8 +17,11 @@ public sealed record DashCheck(
     DashCheckSeverity Severity = DashCheckSeverity.Attention,
     bool Unreadable = false)
 {
-    /// <summary>Estado em palavra: glifo e cor sozinhos não chegam ao leitor de tela nem a quem não distingue as cores.</summary>
-    public string StatusText => Ok ? "OK" : "ATENÇÃO";
+    /// <summary>Forma única de dizer que a leitura faltou neste item.</summary>
+    public const string NoReadingText = "SEM LEITURA";
+
+    /// <summary>Estado em palavra (três estados): glifo e cor sozinhos não chegam ao leitor de tela nem a quem não distingue as cores. Item sem leitura (Unreadable) nunca vira ATENÇÃO: ATENÇÃO é problema lido, SEM LEITURA é leitura que faltou.</summary>
+    public string StatusText => Unreadable ? NoReadingText : Ok ? "OK" : "ATENÇÃO";
 }
 
 /// <summary>Veredito possível da página inicial (régua da Visão geral nova).</summary>
