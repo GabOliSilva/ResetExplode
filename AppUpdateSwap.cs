@@ -105,13 +105,13 @@ internal static class AppUpdateSwap
                        FileShare.None)) { }
             File.Delete(probe);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (PreflightLateFailureIsHandled(
+                                        PreflightLateFailure.WriteProbe, ex))
         {
-            AppLog.Warn("atualizacao", "Pasta do executável sem escrita para atualizar.", ex);
-            return "A pasta do programa não permite substituir o executável " +
-                   "(sem pedir administrador só para atualizar). Baixe a versão " +
-                   "nova na página de releases ou mova o programa para uma " +
-                   "pasta sua, como Documentos.";
+            AppLog.Warn("atualizacao",
+                PreflightLateFailureLogText(PreflightLateFailure.WriteProbe), ex);
+            return PreflightLateFailureRefusalText(
+                PreflightLateFailure.WriteProbe);
         }
         try
         {
@@ -126,10 +126,11 @@ internal static class AppUpdateSwap
                            "segurança (download, cópia nova e backup da atual).";
             }
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException
-                                       or ArgumentException)
+        catch (Exception ex) when (PreflightLateFailureIsHandled(
+                                        PreflightLateFailure.DiskSpaceCheck, ex))
         {
-            AppLog.Warn("atualizacao", "Não foi possível conferir o espaço em disco.", ex);
+            AppLog.Warn("atualizacao",
+                PreflightLateFailureLogText(PreflightLateFailure.DiskSpaceCheck), ex);
         }
         return null;
     }
@@ -218,6 +219,63 @@ internal static class AppUpdateSwap
     internal static bool DriveBlocksUpdate(
         bool isReady, long availableFreeSpace, long exeBytes) =>
         isReady && !HasFreeSpace(availableFreeSpace, exeBytes);
+
+    /// <summary>Conferência tardia do Preflight que falhou: a prova
+    /// de escrita na pasta do executável e a conferência de espaço
+    /// em disco. As duas têm semânticas opostas de propósito: sem
+    /// escrita não há troca possível (recusa); sem conseguir medir
+    /// o espaço, a atualização segue — a medição é proteção, não
+    /// portão, e unidade/rede instável não pode virar recusa
+    /// permanente. Puro (C-39 fatia 18).</summary>
+    internal enum PreflightLateFailure
+    {
+        WriteProbe, DiskSpaceCheck,
+    }
+
+    /// <summary>A exceção desta conferência é tratada pelo
+    /// Preflight? A prova de escrita trata erro de arquivo e de
+    /// permissão; a conferência de espaço trata também argumento
+    /// inválido (raiz/caminho malformado da unidade). Qualquer outra
+    /// exceção segue subindo, como antes. Puro (C-39 fatia 18).</summary>
+    internal static bool PreflightLateFailureIsHandled(
+        PreflightLateFailure failure, Exception ex) => failure switch
+    {
+        PreflightLateFailure.WriteProbe =>
+            ex is IOException or UnauthorizedAccessException,
+        _ => ex is IOException or UnauthorizedAccessException
+                or ArgumentException,
+    };
+
+    /// <summary>A falha desta conferência recusa a atualização?
+    /// Só a prova de escrita recusa; a de espaço só avisa e a
+    /// atualização continua. Puro (C-39 fatia 18).</summary>
+    internal static bool PreflightLateFailureBlocks(
+        PreflightLateFailure failure) =>
+        failure is PreflightLateFailure.WriteProbe;
+
+    /// <summary>Texto exato do aviso de cada conferência, como
+    /// sempre foi gravado no registro. Puro (C-39 fatia 18).</summary>
+    internal static string PreflightLateFailureLogText(
+        PreflightLateFailure failure) => failure switch
+    {
+        PreflightLateFailure.WriteProbe =>
+            "Pasta do executável sem escrita para atualizar.",
+        _ => "Não foi possível conferir o espaço em disco.",
+    };
+
+    /// <summary>Texto exato da recusa de cada conferência: a prova
+    /// de escrita devolve o aviso que a pessoa vê; a conferência de
+    /// espaço nunca recusa (null). Puro (C-39 fatia 18).</summary>
+    internal static string? PreflightLateFailureRefusalText(
+        PreflightLateFailure failure) => failure switch
+    {
+        PreflightLateFailure.WriteProbe =>
+            "A pasta do programa não permite substituir o executável " +
+            "(sem pedir administrador só para atualizar). Baixe a versão " +
+            "nova na página de releases ou mova o programa para uma " +
+            "pasta sua, como Documentos.",
+        _ => null,
+    };
 
     // ---------- preparação (processo atual) ----------
 
@@ -1214,6 +1272,7 @@ internal static class AppUpdateSwap
         }
     }
 }
+
 
 
 
