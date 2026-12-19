@@ -523,11 +523,14 @@ public partial class MainWindow : Window
             group.Visibility = low ? Visibility.Collapsed : Visibility.Visible;
         SideSensorsCard.Visibility = low ? Visibility.Collapsed : Visibility.Visible;
         // C-18/C-20: no Low, nada clicavel leva para fora do mapa
-        // simples — o botao RESET OTIMIZA da home some e o aviso de
-        // sensor da CPU fica so com a frase comum, sem o CORRIGIR
-        // que convida a elevar e instalar driver.
+        // simples — o botao RESET OTIMIZA da home some.
+        // O CORRIGIR do aviso de sensores da CPU fica TAMBEM no Low
+        // (validacao de Gabriel em 2026-12-18 21:22: no Low nao havia
+        // como dar permissao de administrador — o rodape so dizia
+        // "Sem permissao de administrador", sem botao de acao). O
+        // clique segue o mesmo caminho do modo completo: oferece
+        // reabrir elevado e cancelar mantem o programa aberto.
         BtnDashOptimize.Visibility = low ? Visibility.Collapsed : Visibility.Visible;
-        BtnFixCpuSensors.Visibility = low ? Visibility.Collapsed : Visibility.Visible;
         DashChartRow.Visibility = low ? Visibility.Collapsed : Visibility.Visible;
         DashComponentsCard.Visibility = low ? Visibility.Collapsed : Visibility.Visible;
         LowModeNote.Text = LowMode.HiddenAreasNote;
