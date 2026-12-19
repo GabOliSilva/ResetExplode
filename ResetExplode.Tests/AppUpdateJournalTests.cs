@@ -802,6 +802,50 @@ public sealed class AppUpdateJournalTests
             "ResetExplode.exe");
         Assert.True(AppUpdateSwap.IsValidJournal(journal));
     }
+
+    // ---------- C-39 fatia 17: classificação das falhas do ReadJournal ----------
+
+    [Fact]
+    public void FalhaDoJournal_TetoEstouradoEhGrandeDemaisEDescarta()
+    {
+        var failure = AppUpdateSwap.ClassifyJournalReadFailure(
+            new InvalidDataException("grande demais"));
+        Assert.Equal(AppUpdateSwap.JournalReadFailure.TooLarge, failure);
+        Assert.True(AppUpdateSwap.JournalReadFailureDiscardsFile(failure));
+        Assert.Equal("Journal de atualização grande demais; descartado.",
+            AppUpdateSwap.JournalReadFailureLogText(failure));
+    }
+
+    [Fact]
+    public void FalhaDoJournal_IlegivelNaoDescarta()
+    {
+        // Erro de arquivo, de JSON e de permissão: a falha pode ser
+        // passageira, então o journal fica — apagar perderia a pista
+        // da troca em andamento.
+        foreach (Exception ex in new Exception[]
+                 {
+                     new IOException("em uso"),
+                     new System.Text.Json.JsonException("quebrado"),
+                     new UnauthorizedAccessException("sem permissão"),
+                 })
+        {
+            var failure = AppUpdateSwap.ClassifyJournalReadFailure(ex);
+            Assert.Equal(AppUpdateSwap.JournalReadFailure.Unreadable, failure);
+            Assert.False(AppUpdateSwap.JournalReadFailureDiscardsFile(failure));
+            Assert.Equal("Journal de atualização ilegível.",
+                AppUpdateSwap.JournalReadFailureLogText(failure));
+        }
+    }
+
+    [Fact]
+    public void FalhaDoJournal_FormatoInvalidoDescarta()
+    {
+        var failure = AppUpdateSwap.JournalReadFailure.InvalidFormat;
+        Assert.True(AppUpdateSwap.JournalReadFailureDiscardsFile(failure));
+        Assert.Equal(
+            "Journal de atualização fora do formato esperado; descartado.",
+            AppUpdateSwap.JournalReadFailureLogText(failure));
+    }
 }
 
 
