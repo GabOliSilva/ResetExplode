@@ -1,7 +1,20 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.181** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.182** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Sistema e Meu notebook viraram uma tela só: Minha máquina**
+- Frente da repaginação aprovada: as duas telas que mostravam a
+  mesma ficha com nomes diferentes viraram o destino único
+  Minha máquina, na lateral e na busca. No topo fica a ficha da
+  máquina — modelo, configuração, o que ela aguenta bem, os
+  limites, as portas USB e o resumo para recomendar a um amigo —
+  e, logo abaixo, os detalhes completos do sistema, categoria
+  por categoria, como já eram. Nada de informação se perdeu:
+  mudou o endereço, não o dado. Buscar por "sistema", "notebook"
+  ou "minha máquina" leva ao mesmo lugar, e a tela existe tanto
+  em computador de mesa quanto em notebook — numa mesa, a ficha
+  mostra o gabinete.
 
 **A tela inicial ganhou a quarta faixa: atalhos vivos com o dado de cada área**
 - Décima segunda frente da repaginação aprovada: abaixo dos
