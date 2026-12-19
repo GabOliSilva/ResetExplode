@@ -839,27 +839,30 @@ internal static class AppUpdateSwap
             DateTime.UtcNow);
         try
         {
-            if (action == ReconcileAction.CleanConfirmed)
+            // O plano é decisão pura (DecideReconcileCleanup); aqui só
+            // se executa item a item, na ordem do plano. Na preparação
+            // abandonada o executável instalado nunca foi tocado —
+            // por isso o plano dela não tem backup nem marcador.
+            foreach (ReconcileCleanupItem item in DecideReconcileCleanup(action))
             {
-                AppUpdateService.TryDelete(journal.BackupExe);
-                AppUpdateService.TryDelete(journal.NewExeTemp);
-                CleanFailedLeftovers(journal.TargetExe);
-                AppUpdateService.TryDelete(JournalPath);
-                AppUpdateService.TryDelete(MarkerPath);
-            }
-            else if (action == ReconcileAction.CleanReverted)
-            {
-                CleanFailedLeftovers(journal.TargetExe);
-                AppUpdateService.TryDelete(journal.NewExeTemp);
-                AppUpdateService.TryDelete(JournalPath);
-                AppUpdateService.TryDelete(MarkerPath);
-            }
-            else if (action == ReconcileAction.CleanStalePrepared)
-            {
-                // Preparação abandonada (app fechou antes do ajudante):
-                // o executável instalado nunca foi tocado.
-                AppUpdateService.TryDelete(journal.NewExeTemp);
-                AppUpdateService.TryDelete(JournalPath);
+                switch (item)
+                {
+                    case ReconcileCleanupItem.BackupExe:
+                        AppUpdateService.TryDelete(journal.BackupExe);
+                        break;
+                    case ReconcileCleanupItem.NewExeTemp:
+                        AppUpdateService.TryDelete(journal.NewExeTemp);
+                        break;
+                    case ReconcileCleanupItem.FailedLeftovers:
+                        CleanFailedLeftovers(journal.TargetExe);
+                        break;
+                    case ReconcileCleanupItem.JournalFile:
+                        AppUpdateService.TryDelete(JournalPath);
+                        break;
+                    case ReconcileCleanupItem.MarkerFile:
+                        AppUpdateService.TryDelete(MarkerPath);
+                        break;
+                }
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -901,6 +904,34 @@ internal static class AppUpdateSwap
           utcNow - journal.CreatedUtc > TimeSpan.FromHours(1)
             ? ReconcileAction.CleanStalePrepared
         : ReconcileAction.None;
+
+    internal enum ReconcileCleanupItem
+    { BackupExe, NewExeTemp, FailedLeftovers, JournalFile, MarkerFile }
+
+    /// <summary>Arquivos que cada ação da reconciliação apaga, na
+    /// ordem exata em que ReconcileOnStartup apaga. Preparação
+    /// abandonada nunca apaga backup nem marcador: o executável
+    /// instalado nunca foi tocado. Puro (C-39 fatia 16).</summary>
+    internal static IReadOnlyList<ReconcileCleanupItem> DecideReconcileCleanup(
+        ReconcileAction action) => action switch
+    {
+        ReconcileAction.CleanConfirmed => new[]
+        {
+            ReconcileCleanupItem.BackupExe, ReconcileCleanupItem.NewExeTemp,
+            ReconcileCleanupItem.FailedLeftovers, ReconcileCleanupItem.JournalFile,
+            ReconcileCleanupItem.MarkerFile,
+        },
+        ReconcileAction.CleanReverted => new[]
+        {
+            ReconcileCleanupItem.FailedLeftovers, ReconcileCleanupItem.NewExeTemp,
+            ReconcileCleanupItem.JournalFile, ReconcileCleanupItem.MarkerFile,
+        },
+        ReconcileAction.CleanStalePrepared => new[]
+        {
+            ReconcileCleanupItem.NewExeTemp, ReconcileCleanupItem.JournalFile,
+        },
+        _ => Array.Empty<ReconcileCleanupItem>(),
+    };
 
     /// <summary>Teto de sobras ".falhou-*" examinadas por limpeza
     /// (pasta do executável; o normal é zero ou uma).</summary>
