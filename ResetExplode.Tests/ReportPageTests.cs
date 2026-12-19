@@ -102,6 +102,26 @@ public class ReportPageTests
         Assert.Equal(expected, ReportPage.ExportVisibleInLow(
             Enum.Parse<ReportExportKind>(kindName)));
 
+    [Theory]
+    // Modo completo: sessao de jogo e resumo do episodio entram
+    // quando ha conteudo (regressao da correcao do C-19: antes a
+    // disponibilidade era condicionada a visibilidade no Low e os
+    // dois nunca entravam no pacote, nem fora do Low).
+    [InlineData("BottleneckCsv", false, true, true)]
+    [InlineData("EpisodeSummary", false, true, true)]
+    [InlineData("BottleneckCsv", false, false, false)] // sem sessao, fora
+    // Modo Low: os dois ficam fora mesmo com conteudo.
+    [InlineData("BottleneckCsv", true, true, false)]
+    [InlineData("EpisodeSummary", true, true, false)]
+    // Export comum: entra nos dois modos quando ha conteudo.
+    [InlineData("MainReport", true, true, true)]
+    [InlineData("MainReport", false, true, true)]
+    [InlineData("MainReport", false, false, false)]
+    public void Pacote_inclui_conforme_modo_e_conteudo(
+        string kindName, bool low, bool available, bool expected) =>
+        Assert.Equal(expected, ReportPage.ExportIncludedInBundle(
+            Enum.Parse<ReportExportKind>(kindName), low, available));
+
     [Fact]
     public void Low_nao_navega_para_fora_nem_mostra_convite_tecnico()
     {
