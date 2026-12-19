@@ -1,7 +1,22 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.201** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.202** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Assistente de upgrade finalmente enxerga a sua memória RAM**
+- Corrigido um defeito silencioso: na análise de gargalo, o programa
+  nunca usava as informações da memória RAM, então dois conselhos do
+  Assistente de upgrade nunca apareciam — o do segundo pente quando a
+  memória trabalha em canal único e o de ativar o XMP/EXPO quando a
+  memória está abaixo do perfil dela. Agora, ao iniciar a análise, o
+  programa coleta essas informações em segundo plano e usa no fim.
+- Honestidade mantida: se a coleta não terminar a tempo ou falhar, o
+  assistente continua sem afirmar nada sobre a RAM (sem leitura, sem
+  conselho) — nunca chuta.
+- Por dentro: a base de movimento da interface ganhou a escala
+  oficial de tempos (80 a 180 ms) com respeito ao movimento reduzido
+  do Windows, guardada por testes; nenhuma animação nova aparece
+  ainda — é a fundação para as próximas frentes de polimento.
 
 **Remodelação Linear x Raycast: a cadeia de telas fechou, com as correções da revisão**
 - Todas as telas estão agora no novo visual de vidro: Visão geral,
