@@ -49,11 +49,19 @@ public partial class MainWindow
         ComparisonList.ItemsSource = comparacoes;
         ComparisonEmpty.Visibility = comparacoes.Count == 0
             ? Visibility.Visible : Visibility.Collapsed;
-        // Estado da sessão relido junto: abrir a página com a
-        // Sentinela gravando mostrava "Nenhuma sessão gravada
-        // ainda." até o próximo tick de sensores — ausência
-        // afirmada antes da leitura do estado real. Os botões
-        // também se acertam aqui, não só no tick.
+        RefreshSessionStatus();
+    }
+
+    /// <summary>
+    /// Estado da sessão relido ao abrir Sensores (onde a gravação
+    /// mora desde a Interface 19) e junto do Histórico: abrir a
+    /// página com a Sentinela gravando mostrava "Nenhuma sessão
+    /// gravada ainda." até o próximo tick de sensores — ausência
+    /// afirmada antes da leitura do estado real. Os botões também
+    /// se acertam aqui, não só no tick.
+    /// </summary>
+    private void RefreshSessionStatus()
+    {
         UpdateSessionButtons();
         if (_session.IsRecording) UpdateSessionStatus();
         else if (_session.Samples.Count > 0)
@@ -690,7 +698,7 @@ public partial class MainWindow
         int sequence = _journalSequence++;
         EnqueueJournal(() => SessionJournal.WriteLineDurable(
             JournalPath, SessionJournal.SampleLine(sequence, stored), append: true));
-        if (PageHistory.IsVisible) UpdateSessionStatus();
+        if (PageSensors.IsVisible) UpdateSessionStatus();
     }
 
     private void UpdateSessionStatus()
