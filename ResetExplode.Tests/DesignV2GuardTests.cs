@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using System.Xml.Linq;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -92,6 +93,63 @@ public sealed class DesignV2GuardTests
             }
         }
         return (total, ofensores);
+    }
+
+    private static readonly XNamespace XamlNs =
+        "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
+    private static readonly XNamespace XNs =
+        "http://schemas.microsoft.com/winfx/2006/xaml";
+
+    [Fact]
+    public void Foco_AnelNormativoExisteNoTema()
+    {
+        // Passo 4 da ordem de 2026-12-19 16:29: o anel e um recurso
+        // unico e normativo (2px no acento, afastado 2px), nao 18
+        // gatilhos copiados a mao com valores divergentes.
+        XDocument tema = XDocument.Parse(Tema());
+        XElement anel = tema.Descendants(XamlNs + "Style")
+            .Single(e => e.Attribute(XNs + "Key")?.Value == "FocusRing");
+        string xaml = anel.ToString();
+        Assert.Contains("Rectangle", xaml);
+        Assert.Contains("StrokeThickness=\"2\"", xaml);
+        Assert.Contains("Margin=\"-2\"", xaml);
+        Assert.Contains("Accent", xaml);
+    }
+
+    [Fact]
+    public void Foco_TodoEstiloInterativoTemAnelOuHerda()
+    {
+        // Fecha o furo A6 da revisao de foco: a guarda antiga listava
+        // estilos a mao e o SearchBox, estilo novo da remodelacao,
+        // ficou de fora dela. Agora a regra e por enumeracao: TODO
+        // estilo de tipo interativo declara o anel ou herda por
+        // BasedOn de quem declara (OutlineButton de PrimaryButton,
+        // CloseButton de CaptionButton, SearchBox do TextBox implicito
+        // - e o SearchBox tambem declara, por garantia). Estilo novo
+        // sem anel e sem heranca falha aqui, nao em silencio.
+        string[] interativos =
+        {
+            "Button", "RadioButton", "ToggleButton", "CheckBox",
+            "TextBox", "PasswordBox", "Slider", "ListBox",
+            "ListBoxItem", "DataGrid",
+        };
+        XDocument tema = XDocument.Parse(Tema());
+        var semAnel = new List<string>();
+        foreach (XElement estilo in tema.Descendants(XamlNs + "Style"))
+        {
+            string? tipo = estilo.Attribute("TargetType")?.Value;
+            if (tipo is null || !interativos.Contains(tipo))
+                continue;
+            bool declara = estilo.Elements(XamlNs + "Setter").Any(e =>
+                e.Attribute("Property")?.Value == "FocusVisualStyle"
+                && (e.Attribute("Value")?.Value.Contains("FocusRing") ?? false));
+            bool herda = estilo.Attribute("BasedOn") is not null;
+            if (!declara && !herda)
+                semAnel.Add(estilo.Attribute(XNs + "Key")?.Value ?? tipo);
+        }
+        Assert.True(semAnel.Count == 0,
+            "Estilos interativos sem anel de foco: " +
+            string.Join(", ", semAnel));
     }
 
     [Fact]
