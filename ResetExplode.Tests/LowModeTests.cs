@@ -55,6 +55,23 @@ public sealed class LowModeTests
     }
 
     [Fact]
+    public void TituloDaBarra_NoLowSoNomeSimplesSemCategoria()
+    {
+        // P-20: no Low os grupos ficam recolhidos; a barra de título
+        // não pode mostrar a categoria técnica que o Low esconde.
+        Assert.Equal("Temperatura", LowMode.TitleText(
+            true, "RESET EXPLODE", "Temperatura"));
+        Assert.Equal("Jogos", LowMode.TitleText(
+            true, "RESET JOGOS", "Jogos"));
+        Assert.Equal("", LowMode.TitleText(true, "RESET JOGOS", null));
+        // Fora do Low, o título completo com categoria é o de antes.
+        Assert.Equal("RESET JOGOS · Jogos", LowMode.TitleText(
+            false, "RESET JOGOS", "Jogos"));
+        Assert.Equal("Jogos", LowMode.TitleText(false, null, "Jogos"));
+        Assert.Equal("", LowMode.TitleText(false, null, null));
+    }
+
+    [Fact]
     public void VereditoDeSaude_EmLinguagemComum()
     {
         Assert.Equal("Está tudo bem com o seu PC.",
@@ -185,4 +202,5 @@ public sealed class LowModeTests
         Assert.Contains("completo", LowMode.ChoiceFullLabel);
     }
 }
+
 
