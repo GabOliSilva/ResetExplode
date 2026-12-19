@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 
 namespace ResetExplode;
 
@@ -29,35 +29,50 @@ internal static class OptimizePresentation
         string joined = list.Count == 0 ? "nenhum programa marcado"
                                          : string.Join("\n", list.Select(t => $"  • {t}"));
         return "O RESET OTIMIZA vai:\n\n" +
-               "1. Limpar a memória em espera e enxugar a RAM dos programas.\n" +
+               "1. Limpar a memória em espera e enxugar a RAM dos programas em segundo plano (os protegidos e o programa em uso ficam de fora; o efeito dessa parte é temporário).\n" +
                $"2. Fechar os programas marcados:\n{joined}\n\n" +
                "Salve o que estiver aberto nesses programas antes. Continuar?";
     }
 
-    /// <summary>Resultado da limpeza de memória + fechamento de programas.</summary>
+    /// <summary>
+    /// Resultado da limpeza de memória + fechamento de programas, em
+    /// partes separadas e honestas (resolve o P-26): fechar programa
+    /// libera a RAM dele até ele reabrir; enxugar só faz a
+    /// disponibilidade subir agora, porque o Windows traz as páginas
+    /// de volta quando o programa volta a usar a memória. Nada de um
+    /// número único de "memória liberada" misturando os dois.
+    /// </summary>
     internal static string ResultText(
-        CleanupResult mem, CloseResult close, CultureInfo culture)
+        CleanupResult mem, CloseResult close, CultureInfo culture,
+        long? closedBytes = null)
     {
-        var parts = new List<string>
-        {
-            $"Memória liberada: {(mem.FreedBytes / 1048576.0).ToString("N0", culture)} MB",
-            mem.StandbyPurged ? "memória em espera limpa"
-                              : $"memória em espera não limpa ({mem.StandbyError})",
-        };
-        if (close.Closed.Count > 0) parts.Add($"fechados: {string.Join(", ", close.Closed)}");
+        var parts = new List<string>();
+        if (close.Closed.Count > 0)
+            parts.Add($"Programas fechados: {string.Join(", ", close.Closed)}" +
+                      (closedBytes is { } cb
+                          ? $" (a RAM deles era cerca de {(cb / 1048576.0).ToString("N0", culture)} MB; volta quando reabrirem)"
+                          : ""));
         if (close.NotClosed.Count > 0)
             parts.Add($"não fecharam (podem ter algo não salvo ou pedir confirmação): {string.Join(", ", close.NotClosed)}");
+        parts.Add($"RAM disponível subiu {(mem.FreedBytes / 1048576.0).ToString("N0", culture)} MB agora com a limpeza — efeito temporário: quando um programa volta a usar a memória, o Windows traz as páginas de volta");
+        parts.Add(mem.StandbyPurged ? "memória em espera limpa"
+                                    : $"memória em espera não limpa ({mem.StandbyError})");
+        parts.Add(PluralText.Count(mem.Trimmed, "programa enxugado", "programas enxugados"));
+        if (mem.Skipped > 0)
+            parts.Add($"{PluralText.Count(mem.Skipped, "pulado", "pulados")} (protegido ou em primeiro plano)");
         return string.Join(" · ", parts) + ".";
     }
 
     /// <summary>
     /// Resumo para o histórico local: só contagens e memória, sem nomes dos
-    /// programas fechados.
+    /// programas fechados. A subida da disponibilidade é registrada como
+    /// o que ela é: efeito temporário da limpeza, não liberação definitiva.
     /// </summary>
     internal static string HistorySummary(
         CleanupResult mem, CloseResult close, CultureInfo culture) =>
-        $"Memória liberada: {(mem.FreedBytes / 1048576.0).ToString("N0", culture)} MB; " +
-        $"{PluralText.Count(close.Closed.Count, "programa fechado", "programas fechados")}, {PluralText.Count(close.NotClosed.Count, "não fechado", "não fechados")}.";
+        $"RAM disponível subiu {(mem.FreedBytes / 1048576.0).ToString("N0", culture)} MB na limpeza (efeito temporário); " +
+        $"{PluralText.Count(close.Closed.Count, "programa fechado", "programas fechados")}, {PluralText.Count(close.NotClosed.Count, "não fechado", "não fechados")}; " +
+        $"{PluralText.Count(mem.Trimmed, "programa enxugado", "programas enxugados")}, {PluralText.Count(mem.Skipped, "pulado", "pulados")}.";
 
     /// <summary>
     /// Estado da lista de programas para fechar: lendo, vazia ou com
