@@ -46,6 +46,20 @@ internal static class PageSearch
     };
 
     /// <summary>
+    /// Catálogo que a busca pode mostrar nesta máquina: a regra de
+    /// formato (NavigationRules.NotebookEntryVisible) tira a entrada
+    /// do notebook quando a mesa está comprovada — nem pelo nome nem
+    /// por palavra-chave ela aparece. As demais entradas passam
+    /// intactas, na mesma ordem.
+    /// </summary>
+    internal static IReadOnlyList<PageSearchEntry> VisibleEntries(
+        NotebookKind? kind, IReadOnlyList<PageSearchEntry>? source = null) =>
+        (source ?? Catalog)
+            .Where(e => e.PageTag != "PageNotebook" ||
+                        NavigationRules.NotebookEntryVisible(kind))
+            .ToList();
+
+    /// <summary>
     /// Atalho da busca é Ctrl+K exato: Ctrl+Shift+K e AltGr+K (Ctrl+Alt
     /// em layout ABNT) pertencem ao campo de texto, não à busca.
     /// </summary>

@@ -40,9 +40,10 @@ public partial class MainWindow
     private void UpdatePageSearchResults()
     {
         if (_searchClearing || PageSearchResults == null) return;
-        var results = _settings.LowModeEnabled
-            ? PageSearch.Filter(PageSearchBox.Text, LowMode.SearchCatalog)
-            : PageSearch.Filter(PageSearchBox.Text);
+        var catalogo = _settings.LowModeEnabled
+            ? LowMode.SearchCatalog : PageSearch.Catalog;
+        var results = PageSearch.Filter(PageSearchBox.Text,
+            PageSearch.VisibleEntries(_myHomeKind, catalogo));
         PageSearchResults.ItemsSource = results;
         PageSearchResults.SelectedIndex = results.Count > 0 ? 0 : -1;
         PageSearchPanel.Visibility = PageSearchBox.IsKeyboardFocusWithin
