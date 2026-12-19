@@ -154,6 +154,25 @@ internal static class BottleneckPresentation
                "Inicie a análise com o jogo aberto e jogue durante a coleta.")
             : (ResultTitle(main), BottleneckRules.Advice(main));
 
+    /// <summary>
+    /// Assistente de upgrade v1: título do conselho + passos numerados,
+    /// um por linha, prontos para o TextBlock do resultado. A decisão é
+    /// do <see cref="UpgradeAdvisor"/> (pura); aqui só monta o texto.
+    /// </summary>
+    internal static string UpgradeText(
+        bool sawGame, int diagnosticCount,
+        IReadOnlyList<(Limiter Limiter, double Pct)> distribution,
+        double balanceRatio, bool? ramSingleChannel, bool? ramBelowProfile)
+    {
+        var advice = UpgradeAdvisor.Advise(new UpgradeFacts(
+            sawGame, diagnosticCount, distribution, balanceRatio,
+            ramSingleChannel, ramBelowProfile));
+        var builder = new StringBuilder(advice.Title);
+        for (int i = 0; i < advice.Steps.Count; i++)
+            builder.Append('\n').Append(i + 1).Append(". ").Append(advice.Steps[i]);
+        return builder.ToString();
+    }
+
     /// <summary>Rótulos CPU/GPU do equilíbrio.</summary>
     internal static (string Cpu, string Gpu) BalanceNames(string cpuShort, string gpuShort) =>
         ($"CPU · {cpuShort}", $"GPU · {gpuShort}");

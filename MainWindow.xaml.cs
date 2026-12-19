@@ -1244,6 +1244,14 @@ public partial class MainWindow : Window
             : "Sem amostras com FPS de jogo nesta sessão. " + coverage + ".";
         BnDistribution.ItemsSource = BottleneckPresentation.DistributionMeters(sess.Distribution());
         BnResultAdvice.Text = resultAdvice;
+        // Assistente de upgrade v1: a leitura estruturada de canais e
+        // de perfil da RAM ainda não chega a esta página (as checagens
+        // da RAM são o item 3 da fila de Otimização/Upgrade aprovada),
+        // por isso os dois últimos argumentos são null — sem leitura,
+        // o assistente não afirma nada sobre a RAM nesta versão.
+        BnUpgradeText.Text = BottleneckPresentation.UpgradeText(
+            sess.SawGame, sess.DiagnosticCount, sess.Distribution(),
+            _balanceRatio, null, null);
         BnResult.Visibility = Visibility.Visible;
         _lastBnSession = sess;
         var history = SessionExport.Build(sess, CultureInfo.CurrentCulture);
