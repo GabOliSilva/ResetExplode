@@ -12,8 +12,8 @@ public static class DesignTokens
 {
     // Raios (Theme.xaml: RadiusPanel/RadiusCard/RadiusModal/RadiusPill).
     public const double RadiusPanel = 12;
-    public const double RadiusCard = 14;
-    public const double RadiusModal = 18;
+    public const double RadiusCard = 12;
+    public const double RadiusModal = 16;
     public const double RadiusPill = 999;
 
     // Respiro (Theme.xaml: SpaceXs..SpaceXxl).
@@ -36,10 +36,10 @@ public static class DesignTokens
 
     // Vidro em 3 degraus (Theme.xaml: GlassSurface1/2, GlassFloating)
     // e a borda translúcida das superfícies de vidro (GlassLine).
-    public const string GlassSurface1 = "#A60B1120";
-    public const string GlassSurface2 = "#B8111A2E";
-    public const string GlassFloating = "#D9182238";
-    public const string GlassLine = "#26FFFFFF";
+    public const string GlassSurface1 = "#08FFFFFF";
+    public const string GlassSurface2 = "#0EFFFFFF";
+    public const string GlassFloating = "#14FFFFFF";
+    public const string GlassLine = "#14FFFFFF";
 
     /// <summary>Alfa (0–255) de um hex #AARRGGBB; -1 se o formato não for esse.</summary>
     public static int AlphaOf(string hex)
