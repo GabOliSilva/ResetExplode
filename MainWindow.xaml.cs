@@ -559,7 +559,8 @@ public partial class MainWindow : Window
             && FindName(groupName) is System.Windows.Controls.Primitives.ToggleButton group)
         {
             group.IsChecked = true;
-            name = ShellPresentation.TitleText(group.Content?.ToString(), name);
+            name = LowMode.TitleText(_settings.LowModeEnabled,
+                group.Content?.ToString(), name);
         }
         TitlePage.Text = name;
 
@@ -2938,6 +2939,7 @@ public partial class MainWindow : Window
         Series(layout.Cpu, Fg, fill: true);
     }
 }
+
 
 
 
