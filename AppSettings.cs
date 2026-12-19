@@ -143,6 +143,13 @@ public sealed class AppSettings
     // RESET OTIMIZA: valores originais dos ajustes do Windows antes da primeira alteração ("<ausente>" = não existia)
     public Dictionary<string, string?> TweakBackup { get; set; } = new();
 
+    // RESET OTIMIZA: retrato do estado de cada ajuste do perfil
+    // "Antes de jogar" ANTES de o perfil ser aplicado (chave = Id do
+    // ajuste); vazio = perfil não aplicado. Restaurar o perfil volta a
+    // ESTE estado via Tweak.Write, sem tocar no TweakBackup (os
+    // originais pré-app continuam guardados para o RESTAURAR ORIGINAIS).
+    public Dictionary<string, bool> PlayProfileSnapshot { get; set; } = new();
+
     // O backup é mutado em thread de fundo (aplicar/restaurar ajuste,
     // com powercfg) enquanto Save serializa na UI: sem trava, a
     // serialização enumerava o dicionário em mutação e derrubava o
@@ -387,6 +394,8 @@ public sealed class AppSettings
                 tweakBackup.TryAdd(key, value);
         }
         TweakBackup = tweakBackup;
+        // Retrato do perfil: só ids do subconjunto seguro sobrevivem.
+        PlayProfileSnapshot = PlayProfile.Sanitize(PlayProfileSnapshot);
         // ComDB real é um bitmap de portas (dezenas de bytes); faixa
         // 32–512 para não gravar blob arbitrário nem truncado no HKLM.
         if (!UsbCleaner.IsValidComDbBackup(ComDbBackup)) ComDbBackup = null;

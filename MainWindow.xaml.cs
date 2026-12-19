@@ -1470,6 +1470,8 @@ public partial class MainWindow : Window
         try { await RefreshHeavyAsync(); }
         catch (Exception ex) { AppLog.Warn("otimizacao", "Falha ao medir quem está pesando e resumir a inicialização.", ex); }
         await RefreshTweakStatesAsync();
+        try { UpdatePlayProfileStatus(); }
+        catch (Exception ex) { AppLog.Warn("otimizacao", "Falha ao mostrar o estado do perfil Antes de jogar.", ex); }
     }
 
     /// <summary>Checagens só leitura da página (item 3 da fila de
@@ -1717,6 +1719,222 @@ public partial class MainWindow : Window
         }
         box.IsChecked = t.IsOn; // o binding é só leitura: volta ao estado real
         AnnounceTerminal($"{t.Title}: {t.Status}");
+    }
+
+    /// <summary>Estado do cartão do perfil a partir do retrato salvo.</summary>
+    private void UpdatePlayProfileStatus() =>
+        OptProfileText.Text = PlayProfile.StatusText(_settings.PlayProfileSnapshot);
+
+    private List<Tweak> ProfileTweaks() =>
+        _tweaks.Where(t => PlayProfile.IsTweakId(t.Id)).ToList();
+
+    /// <summary>Perfil "Antes de jogar" (item 4 da fila de Otimização):
+    /// um clique guarda o retrato do estado atual dos ajustes do
+    /// perfil, liga os que estão desligados, fecha os programas
+    /// sugeridos (listagem nova, identidade por PID) e limpa a memória
+    /// — tudo reaproveitando Tweak.Write, Optimizer.CloseApps e
+    /// Optimizer.CleanMemory. Sem leitura de algum ajuste do perfil,
+    /// nada é alterado. O HAGS fica fora (administrador + reiniciar).</summary>
+    private async void BtnProfileGame_Click(object sender, RoutedEventArgs e)
+    {
+        if (_optLoading) { AnnounceImmediate("Aguarde a leitura dos ajustes terminar."); return; }
+        if (_tweakBusy) { AnnounceImmediate("Aguarde o ajuste anterior terminar."); return; }
+        if (PlayProfile.IsActive(_settings.PlayProfileSnapshot))
+        {
+            OptProfileResult.Text = "O perfil Antes de jogar já está aplicado. Para desfazer, use RESTAURAR PERFIL.";
+            AnnounceTerminal(OptProfileResult.Text);
+            return;
+        }
+        var profileTweaks = ProfileTweaks();
+        var titles = profileTweaks.ToDictionary(t => t.Id, t => t.Title);
+        _tweakBusy = true;
+        DisableKeepingFocus(BtnProfileGame);
+        BtnProfileGame.Content = "APLICANDO…";
+        System.Windows.Automation.AutomationProperties.SetName(BtnProfileGame, "APLICANDO (perfil Antes de jogar em andamento)");
+        OptProfileResult.Text = "";
+        AnnounceImmediate("Perfil Antes de jogar: lendo os ajustes.");
+        bool retratoTomado = false;
+        var cts = _optCts = new CancellationTokenSource();
+        try
+        {
+            var lidos = await Task.Run(() => profileTweaks.Select(t =>
+            {
+                try { return (t.Id, On: t.ReadState(), Erro: (string?)null); }
+                catch (Exception ex) { return (t.Id, On: false, Erro: UserErrorText.From(ex)); }
+            }).ToList());
+            var erros = lidos.Where(l => l.Erro != null).ToList();
+            if (erros.Count > 0)
+            {
+                OptProfileResult.Text = $"Não foi possível ler: {string.Join(", ", erros.Select(l => titles[l.Id]))}. Nada foi alterado.";
+                AnnounceTerminal("Perfil não aplicado. " + OptProfileResult.Text);
+                return;
+            }
+            var states = lidos.ToDictionary(l => l.Id, l => l.On);
+            var toClose = (await Task.Run(Optimizer.ListApps)).Where(a => a.Suggested).ToList();
+            var toTurnOn = PlayProfile.ToTurnOn(states);
+            var r = MessageBox.Show(this,
+                PlayProfile.ConfirmText(toTurnOn.Select(id => titles[id]), toClose.Select(a => a.Title)),
+                "ANTES DE JOGAR", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
+            if (r != MessageBoxResult.Yes) { OptProfileResult.Text = "Perfil não aplicado."; return; }
+
+            // O retrato é guardado ANTES de ligar qualquer ajuste: se
+            // algo falhar no meio, restaurar devolve o estado de agora.
+            _settings.PlayProfileSnapshot = PlayProfile.BuildSnapshot(states);
+            retratoTomado = true;
+            AnnounceImmediate("Perfil Antes de jogar iniciado.");
+            var tweakResult = await Task.Run(() =>
+            {
+                var applied = new List<string>();
+                var failed = new List<string>();
+                foreach (var t in profileTweaks)
+                {
+                    if (!toTurnOn.Contains(t.Id)) continue;
+                    try { t.Write(true, _settings); applied.Add(t.Id); }
+                    catch (Exception ex) { AppLog.Warn("otimizacao", $"Falha ao ligar {t.Title} pelo perfil.", ex); failed.Add(t.Id); }
+                }
+                return (Applied: applied, Failed: failed);
+            });
+            cts.Token.ThrowIfCancellationRequested();
+            var closeResult = await Task.Run(() => Optimizer.CloseApps(toClose, cts.Token), cts.Token);
+            cts.Token.ThrowIfCancellationRequested();
+            var mem = await Task.Run(() => Optimizer.CleanMemory(cts.Token), cts.Token);
+            _settings.Save();
+            if (_closed) return;
+            foreach (var t in profileTweaks)
+                if (tweakResult.Applied.Contains(t.Id)) t.IsOn = true;
+            var closedTitles = new HashSet<string>(closeResult.Closed, StringComparer.OrdinalIgnoreCase);
+            long? closedBytes = Optimizer.SumReadings(
+                toClose.Where(a => closedTitles.Contains(a.Title)).Select(a => a.MemoryBytes));
+            string tweaksText = PlayProfile.ApplyTweakText(
+                tweakResult.Applied.Select(id => titles[id]).ToList(),
+                profileTweaks.Where(t => !toTurnOn.Contains(t.Id)).Select(t => t.Title).ToList(),
+                tweakResult.Failed.Select(id => titles[id]).ToList());
+            OptProfileResult.Text = tweaksText + " · " +
+                OptimizePresentation.ResultText(mem, closeResult, CultureInfo.CurrentCulture, closedBytes);
+            AnnounceTerminal("Perfil Antes de jogar aplicado. " + OptProfileResult.Text);
+            History.RecordSafe("otimizacao", "Perfil Antes de jogar aplicado",
+                tweaksText + "; " + OptimizePresentation.HistorySummary(mem, closeResult, CultureInfo.CurrentCulture),
+                tweakResult.Failed.Count > 0 || closeResult.NotClosed.Count > 0 ? "aviso" : "sucesso",
+                new Dictionary<string, double>
+                {
+                    ["ajustesLigados"] = tweakResult.Applied.Count,
+                    ["fechados"] = closeResult.Closed.Count,
+                });
+            UpdatePlayProfileStatus();
+            await RefreshAppsAsync();
+            UpdateRamStatus();
+        }
+        catch (OperationCanceledException)
+        {
+            // Retrato já tomado fica salvo: restaurar continua possível.
+            if (retratoTomado) { try { _settings.Save(); } catch (Exception ex) { AppLog.Warn("config", "Falha ao salvar o retrato do perfil após cancelamento.", ex); } }
+            if (_closed) return;
+            OptProfileResult.Text = "Cancelado. Se algum ajuste já tinha sido ligado, use RESTAURAR PERFIL para desfazer.";
+            UpdatePlayProfileStatus();
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("otimizacao", "Falha ao aplicar o perfil Antes de jogar.", ex);
+            if (retratoTomado) { try { _settings.Save(); } catch (Exception saveEx) { AppLog.Warn("config", "Falha ao salvar o retrato do perfil após erro.", saveEx); } }
+            if (_closed) return;
+            OptProfileResult.Text = "Falhou: " + UserErrorText.From(ex);
+            AnnounceTerminal("Perfil falhou: " + UserErrorText.From(ex));
+            UpdatePlayProfileStatus();
+        }
+        finally
+        {
+            cts.Dispose(); if (_optCts == cts) _optCts = null;
+            _tweakBusy = false;
+            if (!_closed)
+            {
+                EnableRestoringFocus(BtnProfileGame);
+                BtnProfileGame.Content = "ANTES DE JOGAR";
+                System.Windows.Automation.AutomationProperties.SetName(BtnProfileGame, "ANTES DE JOGAR (aplicar perfil de jogo)");
+            }
+        }
+    }
+
+    /// <summary>Desfaz o perfil: devolve cada ajuste ao estado do
+    /// retrato pré-perfil (via Tweak.Write, sem tocar no TweakBackup).
+    /// Falha parcial mantém no retrato só os ajustes que falharam, para
+    /// a próxima tentativa restaurar só o que falta.</summary>
+    private async void BtnProfileRestore_Click(object sender, RoutedEventArgs e)
+    {
+        if (_optLoading) { AnnounceImmediate("Aguarde a leitura dos ajustes terminar."); return; }
+        if (_tweakBusy) { AnnounceImmediate("Aguarde o ajuste anterior terminar."); return; }
+        var snapshot = PlayProfile.Sanitize(_settings.PlayProfileSnapshot);
+        if (snapshot.Count == 0)
+        {
+            OptProfileResult.Text = "Nenhum perfil ativo para restaurar.";
+            AnnounceTerminal(OptProfileResult.Text);
+            return;
+        }
+        var profileTweaks = ProfileTweaks();
+        var titles = profileTweaks.ToDictionary(t => t.Id, t => t.Title);
+        var r = MessageBox.Show(this,
+            "RESTAURAR PERFIL vai devolver estes ajustes ao estado em que estavam antes do perfil:\n\n" +
+            string.Join("\n", snapshot.Keys.Select(id => $"  • {titles.GetValueOrDefault(id, id)}")) +
+            "\n\nProgramas fechados pelo perfil NÃO reabrem sozinhos. Continuar?",
+            "RESTAURAR PERFIL", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
+        if (r != MessageBoxResult.Yes) return;
+        _tweakBusy = true;
+        DisableKeepingFocus(BtnProfileRestore);
+        BtnProfileRestore.Content = "RESTAURANDO…";
+        System.Windows.Automation.AutomationProperties.SetName(BtnProfileRestore, "RESTAURANDO (restauração do perfil em andamento)");
+        AnnounceImmediate("Restauração do perfil iniciada.");
+        try
+        {
+            var result = await Task.Run(() =>
+            {
+                var restored = new List<string>();
+                var failed = new List<string>();
+                foreach (var t in profileTweaks)
+                {
+                    if (!snapshot.TryGetValue(t.Id, out bool wasOn)) continue;
+                    try { t.Write(wasOn, _settings); restored.Add(t.Id); }
+                    catch (Exception ex) { AppLog.Warn("otimizacao", $"Falha ao restaurar {t.Title} do perfil.", ex); failed.Add(t.Id); }
+                }
+                var states = new Dictionary<string, bool>();
+                foreach (var t in profileTweaks)
+                {
+                    try { states[t.Id] = t.ReadState(); }
+                    catch (Exception ex) { AppLog.Warn("otimizacao", $"Falha ao reler {t.Title} após restaurar o perfil.", ex); }
+                }
+                return (Restored: restored, Failed: failed, States: states);
+            });
+            _settings.PlayProfileSnapshot = result.Failed.Count == 0
+                ? new Dictionary<string, bool>()
+                : snapshot.Where(kv => result.Failed.Contains(kv.Key))
+                          .ToDictionary(kv => kv.Key, kv => kv.Value);
+            _settings.Save();
+            if (_closed) return;
+            foreach (var t in profileTweaks)
+                if (result.States.TryGetValue(t.Id, out bool on)) t.IsOn = on;
+            OptProfileResult.Text = PlayProfile.RestoreText(
+                result.Restored.Select(id => titles.GetValueOrDefault(id, id)).ToList(),
+                result.Failed.Select(id => titles.GetValueOrDefault(id, id)).ToList());
+            AnnounceTerminal(OptProfileResult.Text);
+            History.RecordSafe("otimizacao", "Perfil Antes de jogar restaurado",
+                OptProfileResult.Text, result.Failed.Count > 0 ? "aviso" : "sucesso");
+            UpdatePlayProfileStatus();
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("otimizacao", "Falha ao restaurar o perfil Antes de jogar.", ex);
+            if (_closed) return;
+            OptProfileResult.Text = "Falhou: " + UserErrorText.From(ex);
+            AnnounceTerminal("Restauração do perfil falhou: " + UserErrorText.From(ex));
+        }
+        finally
+        {
+            _tweakBusy = false;
+            if (!_closed)
+            {
+                EnableRestoringFocus(BtnProfileRestore);
+                BtnProfileRestore.Content = "RESTAURAR PERFIL";
+                System.Windows.Automation.AutomationProperties.SetName(BtnProfileRestore, "RESTAURAR PERFIL (desfazer o perfil Antes de jogar)");
+            }
+        }
     }
 
     // ----- USB e portas COM -----
