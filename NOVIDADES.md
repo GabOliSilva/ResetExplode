@@ -1,7 +1,15 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.165** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.166** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Prefixo do arquivo novo e padrão das sobras da atualização com testes**
+- Por dentro, mais duas montagens do caminho da atualização automática
+  ganharam regra com testes automáticos: o começo do nome do arquivo
+  novo temporário (que a abertura confere no registro da troca) e o
+  padrão que procura as sobras de uma troca que falhou para limpar.
+  Nada muda no que você vê; é a rede de proteção do desenvolvimento
+  cobrindo as montagens que restavam soltas na troca.
 
 **Registro da atualização preparada com testes**
 - Por dentro, a montagem do registro que a atualização automática
