@@ -75,12 +75,19 @@ internal static class NotebookCollector
             // (ConfigManagerErrorCode != 0) não são a placa nem a tela
             // do notebook: resolução de Parsec 4K não vence a tela real.
             if (NotebookProfile.IsVirtualAdapter(rawName)) return;
-            if (SystemInfoCollector.SafeInt(mo["ConfigManagerErrorCode"]) != 0)
+            int? errorCode = ConfigErrorCode(mo["ConfigManagerErrorCode"]);
+            if (VideoHasKnownError(errorCode))
                 return;
             if (NotebookProfile.Clean(rawName) is { } cleanGpu &&
                 GameCatalog.DisplayGpuName(cleanGpu) is { Length: > 0 } name &&
                 !gpus.Contains(name, StringComparer.OrdinalIgnoreCase))
                 gpus.Add(name);
+            // Sem código lido, a placa entra pelo nome, mas a
+            // resolução dela NÃO vira candidata a tela: código
+            // desconhecido não é código 0 (saudável) inventado
+            // (F01) — só leitura confirmada como saudável disputa
+            // a tela do notebook.
+            if (!VideoScreenTrusted(errorCode)) return;
             int w = SystemInfoCollector.SafeInt(mo["CurrentHorizontalResolution"]);
             int h = SystemInfoCollector.SafeInt(mo["CurrentVerticalResolution"]);
             int hz = SystemInfoCollector.SafeInt(mo["CurrentRefreshRate"]);
@@ -339,7 +346,7 @@ internal static class NotebookCollector
                 return;
             // 45 = dispositivo não presente (fantasma de aparelho
             // que já foi plugado um dia, não o conectado agora).
-            if (SystemInfoCollector.SafeInt(mo["ConfigManagerErrorCode"]) == 45)
+            if (IsNotPresentCode(ConfigErrorCode(mo["ConfigManagerErrorCode"])))
                 return;
             string? name = Text(mo, "Name");
             // Hub já aparece na parte de hubs; repetir como aparelho
@@ -369,7 +376,7 @@ internal static class NotebookCollector
             // 45 = dispositivo não presente: um Thunderbolt/UCSI
             // fantasma (dock que já foi plugado um dia) não é
             // evidência de porta USB-C nesta máquina agora.
-            if (SystemInfoCollector.SafeInt(mo["ConfigManagerErrorCode"]) == 45)
+            if (IsNotPresentCode(ConfigErrorCode(mo["ConfigManagerErrorCode"])))
                 return;
             if (!UsbConnectors.AddCapped(platform, Text(mo, "Name"), MaxUsbDevices))
                 platformTruncated = true;
@@ -379,6 +386,31 @@ internal static class NotebookCollector
             controllerNames, hubs, devices, platform,
             devicesTruncated, platformTruncated));
     }
+
+    /// <summary>Código de erro do ConfigManager como leitura com
+    /// ausência (F01): ausente ou ilegível vira null, nunca 0
+    /// inventado — SafeInt devolveria 0 e trataria leitura falha
+    /// como dispositivo saudável.</summary>
+    internal static int? ConfigErrorCode(object? v) =>
+        SystemInfoCollector.RawInt(v);
+
+    /// <summary>Erro conhecido de placa de vídeo: código lido e
+    /// diferente de zero. Código desconhecido (null) não é erro
+    /// provado — a placa não é descartada só pela ausência.</summary>
+    internal static bool VideoHasKnownError(int? errorCode) =>
+        errorCode is int code && code != 0;
+
+    /// <summary>Tela só é disputada por placa com saúde lida e
+    /// confirmada (código exatamente 0).</summary>
+    internal static bool VideoScreenTrusted(int? errorCode) =>
+        errorCode == 0;
+
+    /// <summary>45 = dispositivo não presente (fantasma). Código
+    /// desconhecido não prova fantasma: sem o 45 lido, o aparelho
+    /// não é excluído por esse filtro (mesma política dos
+    /// periféricos em PeripheralInfo.IsDisconnected).</summary>
+    internal static bool IsNotPresentCode(int? errorCode) =>
+        errorCode == 45;
 
     private static string? Text(ManagementObject mo, string prop) =>
         NotebookParsing.PropertyText(mo[prop]);
@@ -405,4 +437,5 @@ internal static class NotebookCollector
             ? $"desgaste de {Math.Clamp(wear, 0, 100).ToString("0", culture)}%"
             : "saúde não informada pelo Windows";
 }
+
 
