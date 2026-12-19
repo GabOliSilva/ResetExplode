@@ -634,6 +634,65 @@ public static class SystemInfoCollector
         return "Sem como estimar (o part number não traz a velocidade). Confira na BIOS.";
     }
 
+    /// <summary>Dados crus das checagens só leitura da Otimização
+    /// (ReadOnlyChecks): taxa atual e máxima do monitor, canais e
+    /// velocidade da RAM e espaço do disco do sistema. Cada bloco
+    /// degrada sozinho para ausência (nulo/zero) com o detalhe no
+    /// log — a checagem correspondente vira SemLeitura, nunca erro
+    /// na tela. Só leitura: nenhuma configuração é tocada.</summary>
+    internal static ReadOnlyChecks.Data CollectCheckData()
+    {
+        int? currentHz = null, maxHz = null;
+        try
+        {
+            foreach (var g in Query("SELECT CurrentRefreshRate FROM Win32_VideoController"))
+            {
+                int hz = SafeInt(g["CurrentRefreshRate"]);
+                if (hz is >= 24 and <= 1000 && (currentHz is null || hz > currentHz))
+                    currentHz = hz;
+            }
+            foreach (var list in QueryMonitorModes().Values)
+                foreach (var mode in list)
+                    if (mode.RefreshHz is >= 24 and <= 1000 &&
+                        (maxHz is null || mode.RefreshHz > maxHz))
+                        maxHz = mode.RefreshHz;
+        }
+        catch (Exception ex) { AppLog.WarnOnce("sistema", "Falha ao ler as taxas do monitor (checagens).", ex); }
+
+        int modules = 0, configured = 0, target = 0;
+        int? distinctChannels = null;
+        try
+        {
+            var chans = new List<string?>();
+            foreach (var m in Query("SELECT ConfiguredClockSpeed, Speed, PartNumber, DeviceLocator, BankLabel FROM Win32_PhysicalMemory"))
+            {
+                modules++;
+                int conf = SafeInt(m["ConfiguredClockSpeed"]);
+                if (conf > 0 && (configured == 0 || conf < configured)) configured = conf;
+                int label = SpeedFromPart(S(m, "PartNumber")) ?? 0;
+                int rated = SafeInt(m["Speed"]);
+                target = Math.Max(target, Math.Max(label, rated));
+                chans.Add(ChannelKey(S(m, "DeviceLocator")) ?? ChannelKey(S(m, "BankLabel")));
+            }
+            if (modules > 0 && chans.All(c => c is not null))
+                distinctChannels = chans.Distinct().Count();
+        }
+        catch (Exception ex) { AppLog.WarnOnce("sistema", "Falha ao ler a RAM (checagens).", ex); }
+
+        long? diskFree = null, diskTotal = null;
+        try
+        {
+            string root = Path.GetPathRoot(Environment.SystemDirectory) ?? "C:\\";
+            var drive = new DriveInfo(root);
+            if (drive.IsReady) { diskFree = drive.AvailableFreeSpace; diskTotal = drive.TotalSize; }
+        }
+        catch (Exception ex) { AppLog.WarnOnce("sistema", "Falha ao ler o disco do sistema (checagens).", ex); }
+
+        return new ReadOnlyChecks.Data(
+            currentHz, maxHz, modules, distinctChannels,
+            configured, target, diskFree, diskTotal);
+    }
+
     /// <summary>Fração de memória em uso, limitada a 0–1; total inválido vira zero.</summary>
     internal static double UsedFraction(double total, double free) =>
         double.IsFinite(total) && total > 0 && double.IsFinite(free)
