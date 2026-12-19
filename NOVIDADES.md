@@ -1,7 +1,14 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.167** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.168** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Modo simples (Low): título da tela sem a categoria técnica**
+- No modo simples, o título no topo da tela mostrava a categoria do
+  menu completo na frente do nome da página (por exemplo, a categoria
+  técnica dos jogos antes de "Jogos"), mesmo com essas categorias
+  escondidas no modo simples. Agora o título é só o nome simples da
+  página. No modo completo, nada muda.
 
 **Modo simples (Low): texto da lateral legível e botão de administrador de volta**
 - No modo simples, o texto que explica o modo na lateral do programa
@@ -1642,6 +1649,7 @@
 - O overlay agora fica por cima de jogos em janela sem borda que também se marcam como "sempre no topo"
   (ex.: GTA V e Cyberpunk 2077), inclusive depois de Alt+Tab.
 - Aparece no monitor onde o jogo está, não só no monitor principal.
+
 
 
 
