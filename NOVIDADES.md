@@ -1,7 +1,20 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.195** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.196** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Checagens rápidas na Otimização: só olhar e apontar**
+- A página Otimização ganhou um cartão de checagens rápidas que
+  só lê, sem mudar nada: monitor rodando abaixo da taxa máxima
+  que ele aceita (erro clássico: monitor de 144 Hz preso em
+  60 Hz), memória em canal único (um módulo só, ou módulos no
+  mesmo canal), memória rodando abaixo do perfil dela (XMP/EXPO
+  provavelmente desligado na BIOS) e disco do sistema quase
+  cheio.
+- Cada checagem mostra o número lido e o que fazer. Quando o
+  programa não consegue ler um dado, ele diz "sem leitura" em
+  vez de chutar. Nada é alterado sozinho: ativar XMP/EXPO, por
+  exemplo, continua sendo decisão sua na BIOS.
 
 **Assistente de upgrade: o que trocar primeiro, com a prova na tela**
 - No fim da análise de gargalo (FPS e gargalo), o programa agora
