@@ -1,4 +1,4 @@
-﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!-- ===== Paleta Azul Sinal (direção de arte aprovada em 2026-12-18) ===== -->
@@ -29,7 +29,9 @@
     <Color x:Key="GlassBottomColor">#0D1526</Color>
     <Color x:Key="GlowColor">#2E5EA8FF</Color>
 
-    <FontFamily x:Key="Mono">Cascadia Mono, Consolas</FontFamily>
+    <FontFamily x:Key="Display">./Fonts/#Sora, Segoe UI</FontFamily>
+    <FontFamily x:Key="Text">./Fonts/#Inter, Segoe UI</FontFamily>
+    <FontFamily x:Key="Mono">./Fonts/#JetBrains Mono, Cascadia Mono, Consolas</FontFamily>
     <FontFamily x:Key="Icons">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 
     <!-- Canto entre as barras de rolagem e afins -->
@@ -44,6 +46,7 @@
         <!-- Título de página também para o leitor de tela: navegação
              por títulos (H) encontra cada página, não só o visual. -->
         <Setter Property="AutomationProperties.HeadingLevel" Value="Level1"/>
+        <Setter Property="FontFamily" Value="{StaticResource Display}"/>
         <Setter Property="FontSize" Value="26"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
@@ -63,6 +66,7 @@
         <!-- Título de seção também para o leitor de tela: nasce em
              nível 2, como os títulos de seção do painel. -->
         <Setter Property="AutomationProperties.HeadingLevel" Value="Level2"/>
+        <Setter Property="FontFamily" Value="{StaticResource Display}"/>
         <Setter Property="FontSize" Value="18"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
@@ -905,3 +909,4 @@
     </DataTemplate>
 
 </ResourceDictionary>
+
