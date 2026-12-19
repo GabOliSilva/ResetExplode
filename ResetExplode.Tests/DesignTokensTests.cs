@@ -19,10 +19,11 @@ public sealed class DesignTokensTests
     [Fact]
     public void Raios_CrescemDePainelParaModalEPilulaEhTotal()
     {
-        Assert.True(DesignTokens.RadiusPanel < DesignTokens.RadiusCard);
-        Assert.True(DesignTokens.RadiusCard < DesignTokens.RadiusModal);
-        Assert.True(DesignTokens.RadiusCard is >= 12 and <= 16);
-        Assert.True(DesignTokens.RadiusModal is >= 16 and <= 20);
+        // Escala fechada da especificação (seção 4.1): painel interno e
+        // cartão padrão no degrau MD (12), modal no LG (16), pílula total.
+        Assert.Equal(12, DesignTokens.RadiusPanel);
+        Assert.Equal(12, DesignTokens.RadiusCard);
+        Assert.Equal(16, DesignTokens.RadiusModal);
         Assert.Equal(999, DesignTokens.RadiusPill);
     }
 
@@ -81,9 +82,9 @@ public sealed class DesignTokensTests
     }
 
     [Theory]
-    [InlineData("RadiusCard", "14")]
+    [InlineData("RadiusCard", "12")]
     [InlineData("RadiusPanel", "12")]
-    [InlineData("RadiusModal", "18")]
+    [InlineData("RadiusModal", "16")]
     [InlineData("RadiusPill", "999")]
     public void Tema_ExpoeOsRaiosDoEspelho(string chave, string valor)
     {
