@@ -464,146 +464,21 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- Linha 1: gráfico grande + desempenho -->
-                        <Grid x:Name="DashChartRow" Margin="0,0,0,16">
+                        <!-- Visão geral, faixa 2 (repaginação Azul Sinal,
+                             03-proposta-por-tela.md §01): My home resumido
+                             (2/3) ao lado do Desempenho (1/3), logo abaixo
+                             do veredito. São os mesmos cartões que já
+                             existiam (MyHomeCard e o placar do RESET
+                             BENCH): muda o endereço, não o dado. No Low,
+                             o Desempenho some e o My home fica. -->
+                        <Grid x:Name="DashHomeRow" Margin="0,0,0,16">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="2*"/>
                                 <ColumnDefinition Width="16"/>
-                                <ColumnDefinition Width="330"/>
+                                <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
-
-                            <Border Style="{StaticResource GlassCard}" Padding="24,20">
-                                <StackPanel>
-                                    <Grid>
-                                        <StackPanel>
-                                            <TextBlock x:Name="DashChartLabel" Text="CPU · TEMPERATURA" Style="{StaticResource Label}" Margin="0,0,0,4"/>
-                                            <TextBlock x:Name="DashChartDelta" Foreground="{DynamicResource Muted}" FontSize="12"/>
-                                            <TextBlock x:Name="DashChartValue" Text="—" Style="{StaticResource Hero}" FontFamily="{StaticResource Mono}" Margin="0,6,0,0"/>
-                                        </StackPanel>
-                                        <StackPanel HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,0,6">
-                                            <TextBlock Text="GPU" Style="{StaticResource Label}" HorizontalAlignment="Right" Margin="0,0,0,2"/>
-                                            <TextBlock x:Name="DashChartValue2" Text="—" FontFamily="{StaticResource Mono}" FontSize="22"
-                                                       Foreground="{DynamicResource Muted}" HorizontalAlignment="Right"/>
-                                        </StackPanel>
-                                    </Grid>
-                                    <Grid Margin="0,16,0,8">
-                                        <StackPanel x:Name="DashRangePanel" Orientation="Horizontal">
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="DashRange" Content="1 MIN" AutomationProperties.Name="1 MIN (intervalo do gráfico do painel)" Tag="60" Checked="DashOption_Checked"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="DashRange" Content="5 MIN" AutomationProperties.Name="5 MIN (intervalo do gráfico do painel)" Tag="300" IsChecked="True" Checked="DashOption_Checked"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="DashRange" Content="15 MIN" AutomationProperties.Name="15 MIN (intervalo do gráfico do painel)" Tag="900" Checked="DashOption_Checked"/>
-                                        </StackPanel>
-                                        <StackPanel x:Name="DashMetricPanel" Orientation="Horizontal" HorizontalAlignment="Right">
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="DashMetric" Content="Temperatura" AutomationProperties.Name="Temperatura (métrica do gráfico do painel)" Tag="temp" IsChecked="True" Checked="DashOption_Checked"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="DashMetric" Content="Carga" AutomationProperties.Name="Carga (métrica do gráfico do painel)" Tag="load" Checked="DashOption_Checked"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="DashMetric" Content="Consumo" AutomationProperties.Name="Consumo (métrica do gráfico do painel)" Tag="power" Checked="DashOption_Checked"/>
-                                        </StackPanel>
-                                    </Grid>
-                                    <Canvas x:Name="DashChart" Height="210" ClipToBounds="True" SizeChanged="DashChart_SizeChanged"
-                                            AutomationProperties.Name="Gráfico de temperatura, carga ou consumo da CPU e da GPU"
-                                            AutomationProperties.HelpText="Os valores atuais e a variação estão nos textos acima do gráfico."/>
-                                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                                        <Rectangle Width="14" Height="2" Fill="{DynamicResource Fg}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                        <TextBlock Text="CPU" Foreground="{DynamicResource Muted}" FontSize="11" Margin="0,0,16,0"/>
-                                        <Line X1="0" X2="14" Stroke="{DynamicResource Muted}" StrokeDashArray="3 2" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                        <TextBlock Text="GPU" Foreground="{DynamicResource Muted}" FontSize="11"/>
-                                    </StackPanel>
-                                </StackPanel>
-                            </Border>
-
-                            <!-- Desempenho (como o "Total Balance" da referência) -->
-                            <Border Grid.Column="2" Style="{StaticResource GlassCard}" Padding="22,20">
-                                <DockPanel>
-                                    <Button DockPanel.Dock="Bottom" Style="{StaticResource PrimaryButton}" Content="RODAR BENCHMARK" Margin="0,14,0,0"
-                                            Padding="20,13" Click="DashBench_Click"/>
-                                    <StackPanel>
-                                        <TextBlock Text="DESEMPENHO · RESET BENCH" Style="{StaticResource Label}" Margin="0,0,0,4"/>
-                                        <Grid>
-                                            <TextBlock x:Name="DashScore" Text="—" Style="{StaticResource Hero}" FontFamily="{StaticResource Mono}"/>
-                                            <TextBlock x:Name="DashScoreDelta" Foreground="{DynamicResource Muted}" FontSize="12"
-                                                       HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                                        </Grid>
-                                        <TextBlock x:Name="DashScoreSub" Text="vários núcleos · nenhum teste ainda" Foreground="{DynamicResource Faint}" FontSize="11" Margin="0,2,0,0"/>
-                                        <Border Height="1" Background="{DynamicResource Line}" Margin="0,16"/>
-                                        <ItemsControl x:Name="DashScores" AutomationProperties.Name="Notas do painel" ItemTemplate="{StaticResource KeyValueRow}"/>
-                                        <!-- Caixa interna, como o widget de troca da referência -->
-                                        <Border Background="{DynamicResource Bg}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="14"
-                                                Padding="14,4" Margin="0,14,0,0">
-                                            <StackPanel>
-                                                <Grid Margin="0,10">
-                                                    <TextBlock Text="CPU" Foreground="{DynamicResource Muted}"/>
-                                                    <TextBlock x:Name="DashCpuName" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" Margin="50,0,0,0"/>
-                                                </Grid>
-                                                <Border Height="1" Background="{DynamicResource Line}"/>
-                                                <Grid Margin="0,10">
-                                                    <TextBlock Text="GPU" Foreground="{DynamicResource Muted}"/>
-                                                    <TextBlock x:Name="DashGpuName" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" Margin="50,0,0,0"/>
-                                                </Grid>
-                                            </StackPanel>
-                                        </Border>
-                                    </StackPanel>
-                                </DockPanel>
-                            </Border>
-                        </Grid>
-
-                        <!-- Linha 2: tabela de componentes -->
-                        <Border x:Name="DashComponentsCard" Style="{StaticResource GlassCard}" Padding="22,14,22,8" Margin="0,0,0,16">
-                            <StackPanel>
-                                <Grid Margin="0,4,0,10">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="2.2*"/>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="56"/>
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Text="COMPONENTE" Style="{StaticResource Label}" Margin="0"/>
-                                    <TextBlock Grid.Column="1" Text="TEMPERATURA" Style="{StaticResource Label}" Margin="0"/>
-                                    <TextBlock Grid.Column="2" Text="CARGA" Style="{StaticResource Label}" Margin="0"/>
-                                    <TextBlock Grid.Column="3" Text="CLOCK" Style="{StaticResource Label}" Margin="0"/>
-                                    <TextBlock Grid.Column="4" Text="CONSUMO / USO" Style="{StaticResource Label}" Margin="0"/>
-                                    <TextBlock Grid.Column="5" Text="VER" Style="{StaticResource Label}" Margin="0" HorizontalAlignment="Right"/>
-                                </Grid>
-                                <ItemsControl x:Name="DashComponents" AutomationProperties.Name="Componentes do painel">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,11">
-                                                <Grid>
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="2.2*"/>
-                                                        <ColumnDefinition Width="*"/>
-                                                        <ColumnDefinition Width="*"/>
-                                                        <ColumnDefinition Width="*"/>
-                                                        <ColumnDefinition Width="*"/>
-                                                        <ColumnDefinition Width="56"/>
-                                                    </Grid.ColumnDefinitions>
-                                                    <StackPanel Orientation="Horizontal">
-                                                        <Border Width="28" Height="28" CornerRadius="8" Background="{DynamicResource Hover}" Margin="0,0,12,0">
-                                                            <TextBlock Text="{Binding Icon}" FontFamily="{StaticResource Icons}" FontSize="13"
-                                                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                                        </Border>
-                                                        <StackPanel VerticalAlignment="Center">
-                                                            <TextBlock Text="{Binding Name}" FontSize="13"/>
-                                                            <TextBlock Text="{Binding Model}" Foreground="{DynamicResource Faint}" FontSize="11" TextTrimming="CharacterEllipsis"/>
-                                                        </StackPanel>
-                                                    </StackPanel>
-                                                    <TextBlock Grid.Column="1" Text="{Binding Temp}" FontFamily="{StaticResource Mono}" VerticalAlignment="Center"/>
-                                                    <TextBlock Grid.Column="2" Text="{Binding Load}" FontFamily="{StaticResource Mono}" VerticalAlignment="Center"/>
-                                                    <TextBlock Grid.Column="3" Text="{Binding Clock}" FontFamily="{StaticResource Mono}" Foreground="{DynamicResource Muted}" VerticalAlignment="Center"/>
-                                                    <TextBlock Grid.Column="4" Text="{Binding Power}" FontFamily="{StaticResource Mono}" Foreground="{DynamicResource Muted}" VerticalAlignment="Center"/>
-                                                    <Button Grid.Column="5" Style="{StaticResource CaptionButton}" Width="30" Height="30" Content="&#xE72A;"
-                                                            HorizontalAlignment="Right" Tag="{Binding Target}" Click="DashGo_Click" ToolTip="Abrir detalhes"
-                                                            AutomationProperties.Name="{Binding Name, StringFormat=Abrir detalhes de {0}}"/>
-                                                </Grid>
-                                            </Border>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </StackPanel>
-                        </Border>
-
                         <!-- My home: a máquina do usuário em figura simples, com peças clicáveis -->
-                        <Border x:Name="MyHomeCard" Style="{StaticResource GlassCard}" Padding="22,16" Margin="0,0,0,16"
+                        <Border x:Name="MyHomeCard" Grid.Column="0" Style="{StaticResource GlassCard}" Padding="22,16"
                                 AutomationProperties.Name="My home: Meu computador">
                             <StackPanel>
                                 <TextBlock x:Name="MyHomeTitle" Text="Meu computador" FontSize="20" FontWeight="SemiBold"
@@ -678,6 +553,142 @@
                                 </Grid>
                             </StackPanel>
                         </Border>
+                            <!-- Desempenho (como o "Total Balance" da referência) -->
+                            <Border x:Name="DashScoreCard" Grid.Column="2" Style="{StaticResource GlassCard}" Padding="22,20">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Bottom" Style="{StaticResource PrimaryButton}" Content="RODAR BENCHMARK" Margin="0,14,0,0"
+                                            Padding="20,13" Click="DashBench_Click"/>
+                                    <StackPanel>
+                                        <TextBlock Text="DESEMPENHO · RESET BENCH" Style="{StaticResource Label}" Margin="0,0,0,4"/>
+                                        <Grid>
+                                            <TextBlock x:Name="DashScore" Text="—" Style="{StaticResource Hero}" FontFamily="{StaticResource Mono}"/>
+                                            <TextBlock x:Name="DashScoreDelta" Foreground="{DynamicResource Muted}" FontSize="12"
+                                                       HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                        </Grid>
+                                        <TextBlock x:Name="DashScoreSub" Text="vários núcleos · nenhum teste ainda" Foreground="{DynamicResource Faint}" FontSize="11" Margin="0,2,0,0"/>
+                                        <Border Height="1" Background="{DynamicResource Line}" Margin="0,16"/>
+                                        <ItemsControl x:Name="DashScores" AutomationProperties.Name="Notas do painel" ItemTemplate="{StaticResource KeyValueRow}"/>
+                                        <!-- Caixa interna, como o widget de troca da referência -->
+                                        <Border Background="{DynamicResource Bg}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="14"
+                                                Padding="14,4" Margin="0,14,0,0">
+                                            <StackPanel>
+                                                <Grid Margin="0,10">
+                                                    <TextBlock Text="CPU" Foreground="{DynamicResource Muted}"/>
+                                                    <TextBlock x:Name="DashCpuName" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" Margin="50,0,0,0"/>
+                                                </Grid>
+                                                <Border Height="1" Background="{DynamicResource Line}"/>
+                                                <Grid Margin="0,10">
+                                                    <TextBlock Text="GPU" Foreground="{DynamicResource Muted}"/>
+                                                    <TextBlock x:Name="DashGpuName" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" Margin="50,0,0,0"/>
+                                                </Grid>
+                                            </StackPanel>
+                                        </Border>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                        </Grid>
+
+                        <!-- Linha ao vivo: gráfico grande em largura cheia -->
+                        <!-- (o Desempenho subiu para a faixa 2, ao lado do My home) -->
+                        <Grid x:Name="DashChartRow" Margin="0,0,0,16">
+
+                            <Border Style="{StaticResource GlassCard}" Padding="24,20">
+                                <StackPanel>
+                                    <Grid>
+                                        <StackPanel>
+                                            <TextBlock x:Name="DashChartLabel" Text="CPU · TEMPERATURA" Style="{StaticResource Label}" Margin="0,0,0,4"/>
+                                            <TextBlock x:Name="DashChartDelta" Foreground="{DynamicResource Muted}" FontSize="12"/>
+                                            <TextBlock x:Name="DashChartValue" Text="—" Style="{StaticResource Hero}" FontFamily="{StaticResource Mono}" Margin="0,6,0,0"/>
+                                        </StackPanel>
+                                        <StackPanel HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,0,6">
+                                            <TextBlock Text="GPU" Style="{StaticResource Label}" HorizontalAlignment="Right" Margin="0,0,0,2"/>
+                                            <TextBlock x:Name="DashChartValue2" Text="—" FontFamily="{StaticResource Mono}" FontSize="22"
+                                                       Foreground="{DynamicResource Muted}" HorizontalAlignment="Right"/>
+                                        </StackPanel>
+                                    </Grid>
+                                    <Grid Margin="0,16,0,8">
+                                        <StackPanel x:Name="DashRangePanel" Orientation="Horizontal">
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="DashRange" Content="1 MIN" AutomationProperties.Name="1 MIN (intervalo do gráfico do painel)" Tag="60" Checked="DashOption_Checked"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="DashRange" Content="5 MIN" AutomationProperties.Name="5 MIN (intervalo do gráfico do painel)" Tag="300" IsChecked="True" Checked="DashOption_Checked"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="DashRange" Content="15 MIN" AutomationProperties.Name="15 MIN (intervalo do gráfico do painel)" Tag="900" Checked="DashOption_Checked"/>
+                                        </StackPanel>
+                                        <StackPanel x:Name="DashMetricPanel" Orientation="Horizontal" HorizontalAlignment="Right">
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="DashMetric" Content="Temperatura" AutomationProperties.Name="Temperatura (métrica do gráfico do painel)" Tag="temp" IsChecked="True" Checked="DashOption_Checked"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="DashMetric" Content="Carga" AutomationProperties.Name="Carga (métrica do gráfico do painel)" Tag="load" Checked="DashOption_Checked"/>
+                                            <RadioButton Style="{StaticResource Chip}" GroupName="DashMetric" Content="Consumo" AutomationProperties.Name="Consumo (métrica do gráfico do painel)" Tag="power" Checked="DashOption_Checked"/>
+                                        </StackPanel>
+                                    </Grid>
+                                    <Canvas x:Name="DashChart" Height="210" ClipToBounds="True" SizeChanged="DashChart_SizeChanged"
+                                            AutomationProperties.Name="Gráfico de temperatura, carga ou consumo da CPU e da GPU"
+                                            AutomationProperties.HelpText="Os valores atuais e a variação estão nos textos acima do gráfico."/>
+                                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                        <Rectangle Width="14" Height="2" Fill="{DynamicResource Fg}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                        <TextBlock Text="CPU" Foreground="{DynamicResource Muted}" FontSize="11" Margin="0,0,16,0"/>
+                                        <Line X1="0" X2="14" Stroke="{DynamicResource Muted}" StrokeDashArray="3 2" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                        <TextBlock Text="GPU" Foreground="{DynamicResource Muted}" FontSize="11"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                        </Grid>
+
+                        <!-- Linha 2: tabela de componentes -->
+                        <Border x:Name="DashComponentsCard" Style="{StaticResource GlassCard}" Padding="22,14,22,8" Margin="0,0,0,16">
+                            <StackPanel>
+                                <Grid Margin="0,4,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="2.2*"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="56"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="COMPONENTE" Style="{StaticResource Label}" Margin="0"/>
+                                    <TextBlock Grid.Column="1" Text="TEMPERATURA" Style="{StaticResource Label}" Margin="0"/>
+                                    <TextBlock Grid.Column="2" Text="CARGA" Style="{StaticResource Label}" Margin="0"/>
+                                    <TextBlock Grid.Column="3" Text="CLOCK" Style="{StaticResource Label}" Margin="0"/>
+                                    <TextBlock Grid.Column="4" Text="CONSUMO / USO" Style="{StaticResource Label}" Margin="0"/>
+                                    <TextBlock Grid.Column="5" Text="VER" Style="{StaticResource Label}" Margin="0" HorizontalAlignment="Right"/>
+                                </Grid>
+                                <ItemsControl x:Name="DashComponents" AutomationProperties.Name="Componentes do painel">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,11">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="2.2*"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="56"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <Border Width="28" Height="28" CornerRadius="8" Background="{DynamicResource Hover}" Margin="0,0,12,0">
+                                                            <TextBlock Text="{Binding Icon}" FontFamily="{StaticResource Icons}" FontSize="13"
+                                                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                        </Border>
+                                                        <StackPanel VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding Name}" FontSize="13"/>
+                                                            <TextBlock Text="{Binding Model}" Foreground="{DynamicResource Faint}" FontSize="11" TextTrimming="CharacterEllipsis"/>
+                                                        </StackPanel>
+                                                    </StackPanel>
+                                                    <TextBlock Grid.Column="1" Text="{Binding Temp}" FontFamily="{StaticResource Mono}" VerticalAlignment="Center"/>
+                                                    <TextBlock Grid.Column="2" Text="{Binding Load}" FontFamily="{StaticResource Mono}" VerticalAlignment="Center"/>
+                                                    <TextBlock Grid.Column="3" Text="{Binding Clock}" FontFamily="{StaticResource Mono}" Foreground="{DynamicResource Muted}" VerticalAlignment="Center"/>
+                                                    <TextBlock Grid.Column="4" Text="{Binding Power}" FontFamily="{StaticResource Mono}" Foreground="{DynamicResource Muted}" VerticalAlignment="Center"/>
+                                                    <Button Grid.Column="5" Style="{StaticResource CaptionButton}" Width="30" Height="30" Content="&#xE72A;"
+                                                            HorizontalAlignment="Right" Tag="{Binding Target}" Click="DashGo_Click" ToolTip="Abrir detalhes"
+                                                            AutomationProperties.Name="{Binding Name, StringFormat=Abrir detalhes de {0}}"/>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+
 
                         <!-- Linha 3: anéis de memória, eventos e saúde -->
                         <Grid>
