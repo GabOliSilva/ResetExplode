@@ -379,16 +379,10 @@
                                     <TextBlock Text="Integração" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </RadioButton>
-                            <RadioButton x:Name="NavMakerPorts" Style="{StaticResource NavItem}" Tag="PageMakerPorts" Checked="Nav_Checked" AutomationProperties.Name="Portas COM">
+                            <RadioButton x:Name="NavMakerPorts" Style="{StaticResource NavItem}" Tag="PageMakerPorts" Checked="Nav_Checked" AutomationProperties.Name="Portas e dispositivos seriais">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="&#xE88E;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
-                                    <TextBlock Text="Portas COM" VerticalAlignment="Center"/>
-                                </StackPanel>
-                            </RadioButton>
-                            <RadioButton x:Name="NavMakerDrv" Style="{StaticResource NavItem}" Tag="PageMakerDrv" Checked="Nav_Checked" AutomationProperties.Name="Drivers seriais">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE950;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
-                                    <TextBlock Text="Drivers seriais" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Portas e dispositivos seriais" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </RadioButton>
                             </StackPanel>
@@ -3042,8 +3036,8 @@
                 <ScrollViewer x:Name="PageMakerPorts" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="36,30,36,30">
                         <StackPanel Margin="0,0,0,20">
-                            <TextBlock Text="PORTAS COM" Style="{StaticResource H1}"/>
-                            <TextBlock Text="Arduino, ESP32 e conversores seriais · remova dispositivos fantasmas e libere números COM presos" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
+                            <TextBlock Text="PORTAS E DISPOSITIVOS SERIAIS" Style="{StaticResource H1}"/>
+                            <TextBlock Text="Arduino, ESP32 e conversores seriais · remova dispositivos fantasmas, libere números COM presos e cuide dos drivers seriais" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
                         </StackPanel>
                         <Border Style="{StaticResource GlassCard}">
                             <StackPanel>
@@ -3106,15 +3100,10 @@
                                 <TextBlock x:Name="UsbResult" TextWrapping="Wrap"/>
                             </StackPanel>
                         </Border>
-                    </StackPanel>
-                </ScrollViewer>
 
-                <!-- ===== RESET MAKER · Drivers seriais (CH340, CP210x, FTDI, Prolific, Arduino) ===== -->
-                <ScrollViewer x:Name="PageMakerDrv" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-                    <StackPanel Margin="36,30,36,30">
                         <Grid Margin="0,0,0,20">
                             <StackPanel Margin="0,0,190,0">
-                                <TextBlock Text="DRIVERS SERIAIS" Style="{StaticResource H1}"/>
+                                <TextBlock Text="DRIVERS SERIAIS" Style="{StaticResource H2}"/>
                                 <TextBlock Text="CH340 · CP2102/CP210x · FTDI · Prolific · Arduino — diagnóstico, reinstalação e troca de versão do driver" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
                             </StackPanel>
                             <Button x:Name="BtnMakerScan" Style="{StaticResource PrimaryButton}" Content="VERIFICAR" AutomationProperties.Name="VERIFICAR placas e drivers seriais" Padding="20,9"
