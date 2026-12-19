@@ -1467,6 +1467,8 @@ public partial class MainWindow : Window
         catch (Exception ex) { AppLog.Warn("otimizacao", "Falha ao atualizar o estado da RAM.", ex); }
         try { await RefreshChecksAsync(); }
         catch (Exception ex) { AppLog.Warn("otimizacao", "Falha ao fazer as checagens rápidas.", ex); }
+        try { await RefreshHeavyAsync(); }
+        catch (Exception ex) { AppLog.Warn("otimizacao", "Falha ao medir quem está pesando e resumir a inicialização.", ex); }
         await RefreshTweakStatesAsync();
     }
 
@@ -1481,6 +1483,26 @@ public partial class MainWindow : Window
         if (_closed) return;
         OptChecksText.Text = ReadOnlyChecks.ChecksText(
             ReadOnlyChecks.Evaluate(data));
+    }
+
+    /// <summary>Quem está pesando agora + resumo da inicialização
+    /// (item 3, parte 2, da fila de Otimização): coletas fora da UI,
+    /// cada uma degradando sozinha para a ausência honesta no seu
+    /// texto. Só leitura: quem pesa é amostra do momento e a
+    /// inicialização é resumo — desativar, remover e restaurar
+    /// continuam só na página Inicialização, com backup.</summary>
+    private async Task RefreshHeavyAsync()
+    {
+        var heavy = await Task.Run(SystemInfoCollector.CollectHeavyUse);
+        var startup = await Task.Run(() =>
+        {
+            var list = StartupManager.List(out var failed);
+            return (List: list, Failed: failed);
+        });
+        if (_closed) return;
+        OptHeavyText.Text = HeavyUse.Text(
+            heavy.Rows, heavy.Cores, CultureInfo.CurrentCulture);
+        OptStartupText.Text = StartupImpact.Summary(startup.List, startup.Failed);
     }
 
     /// <summary>Relê o estado real de cada ajuste e atualiza os

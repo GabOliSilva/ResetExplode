@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Management;
 using System.Globalization;
 using Microsoft.Win32;
@@ -41,6 +41,19 @@ public static class SystemInfoCollector
         if (v is not (byte or sbyte or short or ushort or int or uint or long or ulong))
             return null;
         try { return Convert.ToInt32(v, CultureInfo.InvariantCulture); }
+        catch { return null; }
+    }
+
+    /// <summary>Número cru do WMI como long?: mesma régua do
+    /// RawInt, para contadores que passam de int (bytes de E/S
+    /// por segundo, memória de trabalho). Ausente, texto ou
+    /// estouro de conversão viram null (ausência), nunca número
+    /// inventado nem negativo por overflow.</summary>
+    internal static long? RawLong(object? v)
+    {
+        if (v is not (byte or sbyte or short or ushort or int or uint or long or ulong))
+            return null;
+        try { return Convert.ToInt64(v, CultureInfo.InvariantCulture); }
         catch { return null; }
     }
 
@@ -692,6 +705,33 @@ public static class SystemInfoCollector
         return new ReadOnlyChecks.Data(
             currentHz, maxHz, modules, distinctChannels,
             configured, target, diskFree, diskTotal);
+    }
+
+    /// <summary>Amostra de quem está pesando agora (HeavyUse):
+    /// taxa formatada de CPU, bytes de E/S de disco por segundo
+    /// e memória de trabalho por processo, de
+    /// Win32_PerfFormattedData_PerfProc_Process — taxa do momento
+    /// calculada pelo Windows, NÃO totais acumulados desde a
+    /// abertura do processo. Falha da consulta devolve lista
+    /// vazia (ausência honesta no cartão) com o detalhe no log.
+    /// Só leitura: nada é fechado, pausado ou alterado.</summary>
+    internal static (List<HeavyUse.Row> Rows, int Cores) CollectHeavyUse()
+    {
+        var rows = new List<HeavyUse.Row>();
+        try
+        {
+            foreach (var mo in Query(
+                "SELECT Name, PercentProcessorTime, IODataBytesPersec, WorkingSet FROM Win32_PerfFormattedData_PerfProc_Process"))
+            {
+                rows.Add(new HeavyUse.Row(
+                    S(mo, "Name"),
+                    RawLong(mo["PercentProcessorTime"]),
+                    RawLong(mo["IODataBytesPersec"]),
+                    RawLong(mo["WorkingSet"])));
+            }
+        }
+        catch (Exception ex) { AppLog.WarnOnce("sistema", "Falha ao medir quem está pesando agora (CPU/disco por processo).", ex); }
+        return (rows, Environment.ProcessorCount);
     }
 
     /// <summary>Fração de memória em uso, limitada a 0–1; total inválido vira zero.</summary>
