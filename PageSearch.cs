@@ -19,12 +19,11 @@ internal static class PageSearch
     internal static readonly IReadOnlyList<PageSearchEntry> Catalog = new[]
     {
         new PageSearchEntry("Visão geral", "PageDash", "NavDash", "painel dashboard inicio resumo saude"),
-        new PageSearchEntry("Sistema", "PageSystem", "NavSystem", "hardware cpu memoria placa mae relatorio"),
+        new PageSearchEntry("Minha máquina", "PageSystem", "NavSystem", "sistema hardware cpu memoria placa mae relatorio notebook modelo limites capacidades comprar recomendar bateria laptop usb usb-c conectores portas thunderbolt type-c"),
         new PageSearchEntry("Sensores", "PageSensors", "NavSensors", "temperatura voltagem ventoinha fan"),
         new PageSearchEntry("Placa de vídeo", "PageGpu", "NavGpu", "gpu video vram driver"),
         new PageSearchEntry("Discos", "PageDisks", "NavDisks", "ssd hdd nvme smart saude armazenamento"),
         new PageSearchEntry("Energia", "PageEnergy", "NavEnergy", "bateria plano consumo"),
-        new PageSearchEntry("Meu notebook", "PageNotebook", "NavNotebook", "notebook modelo limites capacidades comprar recomendar bateria laptop usb usb-c conectores portas thunderbolt type-c"),
         new PageSearchEntry("Rede", "PageNet", "NavNet", "internet ping dns download upload latencia"),
         new PageSearchEntry("Relatório", "PageReport", "NavReport", "relatorio exportar enviar ajuda pacote tudo arquivo"),
         new PageSearchEntry("Histórico", "PageHistory", "NavHistory", "eventos recomendacoes antes depois importar exportar"),
@@ -46,18 +45,17 @@ internal static class PageSearch
     };
 
     /// <summary>
-    /// Catálogo que a busca pode mostrar nesta máquina: a regra de
-    /// formato (NavigationRules.NotebookEntryVisible) tira a entrada
-    /// do notebook quando a mesa está comprovada — nem pelo nome nem
-    /// por palavra-chave ela aparece. As demais entradas passam
-    /// intactas, na mesma ordem.
+    /// Catálogo que a busca pode mostrar nesta máquina. Desde a fusão
+    /// Sistema + Meu notebook em "Minha máquina" (proposta §02/§07),
+    /// o destino único existe em qualquer formato de máquina — mesa,
+    /// notebook ou desconhecido —, então nenhum formato esconde a
+    /// entrada: o que muda com o formato é o conteúdo da ficha (as
+    /// seções próprias de notebook somem numa mesa, na própria página),
+    /// nunca o endereço. O parâmetro fica pela assinatura dos chamadores.
     /// </summary>
     internal static IReadOnlyList<PageSearchEntry> VisibleEntries(
         NotebookKind? kind, IReadOnlyList<PageSearchEntry>? source = null) =>
-        (source ?? Catalog)
-            .Where(e => e.PageTag != "PageNotebook" ||
-                        NavigationRules.NotebookEntryVisible(kind))
-            .ToList();
+        (source ?? Catalog).ToList();
 
     /// <summary>
     /// Atalho da busca é Ctrl+K exato: Ctrl+Shift+K e AltGr+K (Ctrl+Alt
