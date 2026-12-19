@@ -28,8 +28,8 @@ internal static class LowMode
     /// <summary>Páginas visíveis no Low, na ordem do menu.</summary>
     internal static readonly string[] Pages =
     {
-        "PageDash", "PageSettings", "PageReport", "PageSystem", "PageSensors", "PageGpu", "PageDisks",
-        "PageEnergy", "PageNet", "PageHistory", "PageGames",
+        "PageDash", "PageSettings", "PageReport", "PageSystem", "PageSensors", "PageComponents",
+        "PageEnergy", "PageHistory", "PageGames",
     };
 
     /// <summary>Nome simples da página no Low; null = fora do Low.</summary>
@@ -39,10 +39,8 @@ internal static class LowMode
         "PageReport" => "Relatório",
         "PageSystem" => "Meu computador",
         "PageSensors" => "Temperatura",
-        "PageGpu" => "Placa de vídeo",
-        "PageDisks" => "Saúde",
+        "PageComponents" => "Componentes",
         "PageEnergy" => "Energia e bateria",
-        "PageNet" => "Internet",
         "PageHistory" => "Histórico",
         "PageSettings" => "Ajustes",
         "PageGames" => "Jogos",
