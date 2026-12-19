@@ -217,7 +217,6 @@ public sealed class LowModeTests
     }
 
     [Fact]
-    [Fact]
     public void NotaDoLow_DeclaradaAntesDaNavegacaoNoDockPanel()
     {
         // Regressao do print de Gabriel em 2026-12-19 (v0.17.201,
@@ -245,6 +244,7 @@ public sealed class LowModeTests
             "LowModeNote precisa ser declarada antes do NavScroll no DockPanel da lateral.");
     }
 
+    [Fact]
     public void Low_MantemOCaminhoDeElevacaoDosSensoresDaCpu()
     {
         // Gabriel em 2026-12-18 21:22: no Low nao havia como dar
