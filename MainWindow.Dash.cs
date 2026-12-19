@@ -73,13 +73,6 @@ public partial class MainWindow
     private void DashReport_Click(object sender, RoutedEventArgs e) => NavReport.IsChecked = true;
     private void DashOptimize_Click(object sender, RoutedEventArgs e) => NavOptimize.IsChecked = true;
 
-    private void DashShortcut_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is not FrameworkElement { Tag: string page }) return;
-        var nav = new RadioButton[] { NavGames, NavHistory, NavComponents }.FirstOrDefault(n => (string)n.Tag == page);
-        if (nav != null) nav.IsChecked = true;
-    }
-
     private void DashGo_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not FrameworkElement { Tag: string page }) return;
@@ -96,7 +89,6 @@ public partial class MainWindow
         {
             UpdateDashScores();
             ShowEvents();
-            UpdateDashShortcuts();
         }
         if (DashOverlayRules.HealthDue(full, _healthAt, DateTime.Now))
             _ = UpdateDashHealthContidoAsync();
@@ -156,7 +148,7 @@ public partial class MainWindow
             foreach (DashComponent row in rows) _dashComponents.Add(row);
         }
         UpdateDashLiveNumbers();
-        UpdateMyHome();
+        EnsureMyHomeKind();
     }
 
     // Faixa 3 da Visão geral: os três números grandes abaixo do
@@ -172,57 +164,6 @@ public partial class MainWindow
             ? DashOverlayRules.RamLoadText((long)(total - avail), total,
                 System.Globalization.CultureInfo.CurrentCulture)
             : "—";
-    }
-
-    // Faixa 4 da Visão geral: atalhos vivos com o dado real de cada
-    // área, montados pela régua pura de HomeShortcutsPresentation
-    // (cartão sem conteúdo real não entra; sem nenhum, a faixa some).
-    // Nenhuma coleta nova: Jogos usa os testes de jogo já salvos
-    // (cena de jogo/simulação, os mesmos dos eventos recentes),
-    // Histórico usa o evento mais recente (sessão + salvos) e
-    // Cuidados usa o disco C: que a tabela de componentes já lê.
-    // A biblioteca de jogos NÃO é carregada aqui: a regra de
-    // privacidade do Produto 37 só consulta a API de FPS depois que
-    // a página de jogos é aberta.
-    private bool _shortcutsVisible;
-
-    private void UpdateDashShortcuts()
-    {
-        var culture = System.Globalization.CultureInfo.CurrentCulture;
-        var saved = BenchEventPresentation.Saved(
-            _settings.BenchRuns, _settings.BenchRecords, culture);
-        var merged = BenchEventPresentation.MergeTop(_events, saved, take: 999);
-        var lastGame = merged.FirstOrDefault(e =>
-            e.Title is "Cena de jogo (GPU)" or "Simulação de jogo");
-        var lastEvent = merged.FirstOrDefault();
-        var c0 = _drives.FirstOrDefault(
-            d => d.Letter.StartsWith('C') || d.Letter.StartsWith('c'));
-
-        string? jogos = lastGame == null ? null
-            : $"{lastGame.Title} · {lastGame.Value} · {lastGame.When}";
-        string? historico = lastEvent == null ? null
-            : $"{lastEvent.Title} · {lastEvent.When}";
-        string? cuidados = c0 == null ? null
-            : $"Disco {c0.Letter} · {c0.UsedPercent} usado · {DriveCard.Fmt(c0.Free)} livres";
-
-        var shortcuts = HomeShortcutsPresentation.Build(jogos, historico, cuidados);
-        ApplyShortcut(DashShortcutGames, DashShortcutGamesText, shortcuts, "jogos");
-        ApplyShortcut(DashShortcutHistory, DashShortcutHistoryText, shortcuts, "historico");
-        ApplyShortcut(DashShortcutCare, DashShortcutCareText, shortcuts, "cuidados");
-        _shortcutsVisible = shortcuts.Count > 0;
-        DashShortcutsRow.Visibility = _shortcutsVisible && !_settings.LowModeEnabled
-            ? Visibility.Visible : Visibility.Collapsed;
-    }
-
-    private static void ApplyShortcut(
-        Button button, TextBlock text, List<HomeShortcut> shortcuts, string key)
-    {
-        var found = shortcuts.FirstOrDefault(s => s.Key == key);
-        button.Visibility = found == null ? Visibility.Collapsed : Visibility.Visible;
-        if (found == null) return;
-        text.Text = found.Detail;
-        System.Windows.Automation.AutomationProperties.SetName(
-            button, $"{found.Title}: {found.Detail}. Abrir.");
     }
 
     private void UpdateDashScores()
@@ -398,54 +339,25 @@ public partial class MainWindow
         return g;
     }
 
-    // ---------------- My home (passo 2: fiação visual) ----------------
-
+    // ---------------- tipo da máquina (dado compartilhado) ----------------
+    //
+    // PONTO DE PARADA registrado na onda Interface do Zero
+    // (2026-12-19): o cartão My home ("Meu gabinete") saiu da Visão
+    // geral por ordem expressa do Gabriel, e junto saiu toda a parte
+    // visual que só existia para ele (UpdateMyHome, ApplyMyHomeShape,
+    // _myHomeValues). A detecção do tipo da máquina, porém, NÃO é
+    // exclusiva do cartão: a busca Ctrl+K lê _myHomeKind em
+    // MainWindow.Search.cs (PageSearch.VisibleEntries). Por isso os
+    // campos e a coleta ficam, disparados na mesma atualização do
+    // painel, com o mesmo cache de 5 min das páginas quase estáticas
+    // e a mesma espera após falha, sem martelar o WMI a cada segundo.
     private NotebookKind? _myHomeKind;
     private DateTimeOffset? _myHomeKindAt;
     private DateTimeOffset? _myHomeKindFailedAt;
     private bool _myHomeKindBusy;
-    private readonly string[] _myHomeValues = { "", "", "", "" };
 
-    /// <summary>
-    /// Cartão My home: peças com os mesmos valores da tabela de
-    /// componentes (montados pelo núcleo puro, com ausência dita em
-    /// vez de peça que some) e silhueta pelo tipo detectado. Os
-    /// botões são fixos do XAML e só o texto muda quando o valor
-    /// muda — nada é reconstruído a cada segundo, para não roubar
-    /// o foco de quem está com o teclado em uma peça.
-    /// </summary>
-    private void UpdateMyHome()
+    private void EnsureMyHomeKind()
     {
-        var culture = System.Globalization.CultureInfo.CurrentCulture;
-        var (total, _) = Optimizer.MemoryStatus();
-        var c0 = _drives.FirstOrDefault(
-            d => d.Letter.StartsWith('C') || d.Letter.StartsWith('c'));
-        var parts = MyHomePresentation.BuildParts(
-            GameCatalog.ShortCpuName(_cpuName),
-            _gpus.Count > 0 ? GameCatalog.ShortGpuName(_gpus[0].Name) : null,
-            total > 0 ? DashOverlayRules.RamModel(total, culture) : null,
-            c0 != null ? DashOverlayRules.DiskModel(c0.Disk, c0.Kind) : null);
-        var values = new[]
-        {
-            MyHomeCpuValue, MyHomeGpuValue, MyHomeRamValue, MyHomeDiskValue,
-        };
-        var buttons = new[]
-        {
-            BtnMyHomeCpu, BtnMyHomeGpu, BtnMyHomeRam, BtnMyHomeDisk,
-        };
-        for (int i = 0; i < parts.Count; i++)
-        {
-            if (_myHomeValues[i] == parts[i].Value) continue;
-            _myHomeValues[i] = parts[i].Value;
-            values[i].Text = parts[i].Value;
-            System.Windows.Automation.AutomationProperties.SetName(
-                buttons[i], $"{parts[i].Title}: {parts[i].Value}. Abrir detalhes.");
-        }
-
-        // Tipo da máquina: coleta leve fora da UI, uma vez, com o
-        // cache de 5 min das páginas quase estáticas; falha espera
-        // a mesma validade para tentar de novo, sem martelar o WMI
-        // a cada segundo, e a silhueta fica genérica (sem chute).
         bool kindDue = _myHomeKind == null ||
             !StaticPageCache.IsFresh(_myHomeKindAt, false, DateTimeOffset.Now);
         bool retryDue = _myHomeKindFailedAt == null ||
@@ -465,42 +377,18 @@ public partial class MainWindow
             _myHomeKind = kind;
             _myHomeKindAt = DateTimeOffset.Now;
             _myHomeKindFailedAt = null;
-            ApplyMyHomeShape();
         }
         catch (Exception ex)
         {
             AppLog.WarnOnce("interface",
-                "Falha ao detectar o tipo do computador para o My home.", ex);
+                "Falha ao detectar o tipo do computador.", ex);
             if (_closed) return;
             _myHomeKindFailedAt = DateTimeOffset.Now;
-            MyHomeStatus.Text =
-                "Não deu para confirmar o tipo do computador; a figura é genérica.";
         }
         finally
         {
             _myHomeKindBusy = false;
         }
-    }
-
-    private void ApplyMyHomeShape()
-    {
-        MyHomeShape shape = MyHomePresentation.ShapeFor(
-            _myHomeKind ?? NotebookKind.Unknown);
-        MyHomeTitle.Text = MyHomePresentation.TitleFor(shape);
-        MyHomeArtNotebook.Visibility =
-            shape == MyHomeShape.Notebook ? Visibility.Visible : Visibility.Collapsed;
-        MyHomeArtGabinete.Visibility =
-            shape == MyHomeShape.Gabinete ? Visibility.Visible : Visibility.Collapsed;
-        MyHomeArtGenerico.Visibility =
-            shape == MyHomeShape.Generico ? Visibility.Visible : Visibility.Collapsed;
-        System.Windows.Automation.AutomationProperties.SetName(
-            MyHomeCard, $"My home: {MyHomeTitle.Text}");
-        MyHomeStatus.Text = _myHomeKind switch
-        {
-            NotebookKind.Notebook => "Notebook detectado neste computador.",
-            NotebookKind.Desktop => "Computador de mesa (gabinete) detectado.",
-            _ => "Não deu para confirmar o tipo do computador; a figura é genérica.",
-        };
     }
 
     // ---------------- saúde do PC ----------------

@@ -445,95 +445,18 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- Visão geral, faixa 2 (repaginação Azul Sinal,
-                             03-proposta-por-tela.md §01): My home resumido
-                             (2/3) ao lado do Desempenho (1/3), logo abaixo
-                             do veredito. São os mesmos cartões que já
-                             existiam (MyHomeCard e o placar do RESET
-                             BENCH): muda o endereço, não o dado. No Low,
-                             o Desempenho some e o My home fica. -->
+                        <!-- Visão geral, faixa 2: Desempenho (placar do
+                             RESET BENCH), logo abaixo do veredito. O cartão
+                             My home ("Meu gabinete") foi removido desta tela
+                             por ordem expressa do Gabriel em 2026-12-19
+                             (onda Interface do Zero): o My home volta como
+                             página própria, fora da Visão geral. -->
                         <Grid x:Name="DashHomeRow" Margin="0,0,0,24">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="2*"/>
                                 <ColumnDefinition Width="16"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
-                        <!-- My home: a máquina do usuário em figura simples, com peças clicáveis -->
-                        <Border x:Name="MyHomeCard" Grid.Column="0" Style="{StaticResource GlassCard}" Padding="24,16"
-                                AutomationProperties.Name="My home: Meu computador">
-                            <StackPanel>
-                                <TextBlock x:Name="MyHomeTitle" Text="Meu computador" Style="{StaticResource H2}"
-                                           AutomationProperties.HeadingLevel="Level2"/>
-                                <TextBlock x:Name="MyHomeStatus" Text="Lendo o tipo do computador…" Style="{StaticResource Caption}" Margin="0,2,0,12"/>
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto"/>
-                                        <ColumnDefinition Width="20"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <Grid Width="190" Height="120" VerticalAlignment="Top">
-                                        <Grid x:Name="MyHomeArtNotebook" Visibility="Collapsed">
-                                            <Rectangle Width="150" Height="92" HorizontalAlignment="Center" VerticalAlignment="Top"
-                                                       RadiusX="8" RadiusY="8" Fill="{DynamicResource Hover}" Stroke="{DynamicResource Muted}" StrokeThickness="2"/>
-                                            <Rectangle Width="170" Height="10" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,6"
-                                                       RadiusX="4" RadiusY="4" Fill="{DynamicResource Hover}" Stroke="{DynamicResource Muted}" StrokeThickness="2"/>
-                                        </Grid>
-                                        <Grid x:Name="MyHomeArtGabinete" Visibility="Collapsed">
-                                            <Rectangle Width="72" Height="112" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                       RadiusX="8" RadiusY="8" Fill="{DynamicResource Hover}" Stroke="{DynamicResource Muted}" StrokeThickness="2"/>
-                                            <Ellipse Width="12" Height="12" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,14,0,0"
-                                                     Fill="{DynamicResource Muted}"/>
-                                            <Rectangle Width="40" Height="4" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,44,0,0"
-                                                       Fill="{DynamicResource Muted}"/>
-                                            <Rectangle Width="40" Height="4" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,56,0,0"
-                                                       Fill="{DynamicResource Muted}"/>
-                                        </Grid>
-                                        <Grid x:Name="MyHomeArtGenerico">
-                                            <Rectangle Width="150" Height="92" HorizontalAlignment="Center" VerticalAlignment="Top"
-                                                       RadiusX="8" RadiusY="8" Fill="{DynamicResource Hover}" Stroke="{DynamicResource Muted}" StrokeThickness="2"/>
-                                            <Rectangle Width="10" Height="14" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,12"
-                                                       Fill="{DynamicResource Muted}"/>
-                                            <Rectangle Width="70" Height="6" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,6"
-                                                       RadiusX="3" RadiusY="3" Fill="{DynamicResource Muted}"/>
-                                        </Grid>
-                                    </Grid>
-                                    <UniformGrid Grid.Column="2" Columns="2" VerticalAlignment="Top">
-                                        <Button x:Name="BtnMyHomeCpu" Tag="PageSensors" Click="DashGo_Click" Padding="14,10" Margin="0,0,8,8"
-                                                HorizontalContentAlignment="Left"
-                                                AutomationProperties.Name="Processador: abrindo detalhes">
-                                            <StackPanel>
-                                                <TextBlock Text="Processador" FontWeight="SemiBold"/>
-                                                <TextBlock x:Name="MyHomeCpuValue" Text="Não identificado" Foreground="{DynamicResource Muted}" FontSize="12" TextTrimming="CharacterEllipsis"/>
-                                            </StackPanel>
-                                        </Button>
-                                        <Button x:Name="BtnMyHomeGpu" Tag="PageComponents" Click="DashGo_Click" Padding="14,10" Margin="0,0,0,8"
-                                                HorizontalContentAlignment="Left"
-                                                AutomationProperties.Name="Placa de vídeo: abrindo detalhes">
-                                            <StackPanel>
-                                                <TextBlock Text="Placa de vídeo" FontWeight="SemiBold"/>
-                                                <TextBlock x:Name="MyHomeGpuValue" Text="Não identificada neste computador" Foreground="{DynamicResource Muted}" FontSize="12" TextTrimming="CharacterEllipsis"/>
-                                            </StackPanel>
-                                        </Button>
-                                        <Button x:Name="BtnMyHomeRam" Tag="PageSystem" Click="DashGo_Click" Padding="14,10" Margin="0,0,8,0"
-                                                HorizontalContentAlignment="Left"
-                                                AutomationProperties.Name="Memória RAM: abrindo detalhes">
-                                            <StackPanel>
-                                                <TextBlock Text="Memória RAM" FontWeight="SemiBold"/>
-                                                <TextBlock x:Name="MyHomeRamValue" Text="Sem leitura" Foreground="{DynamicResource Muted}" FontSize="12" TextTrimming="CharacterEllipsis"/>
-                                            </StackPanel>
-                                        </Button>
-                                        <Button x:Name="BtnMyHomeDisk" Tag="PageComponents" Click="DashGo_Click" Padding="14,10"
-                                                HorizontalContentAlignment="Left"
-                                                AutomationProperties.Name="Disco C:: abrindo detalhes">
-                                            <StackPanel>
-                                                <TextBlock Text="Disco C:" FontWeight="SemiBold"/>
-                                                <TextBlock x:Name="MyHomeDiskValue" Text="Unidade C: não encontrada" Foreground="{DynamicResource Muted}" FontSize="12" TextTrimming="CharacterEllipsis"/>
-                                            </StackPanel>
-                                        </Button>
-                                    </UniformGrid>
-                                </Grid>
-                            </StackPanel>
-                        </Border>
                             <!-- Desempenho (como o "Total Balance" da referência) -->
                             <Border x:Name="DashScoreCard" Grid.Column="2" Style="{StaticResource GlassCard}" Padding="24">
                                 <DockPanel>
@@ -570,7 +493,7 @@
                         </Grid>
 
                         <!-- Linha ao vivo: gráfico grande em largura cheia -->
-                        <!-- (o Desempenho subiu para a faixa 2, ao lado do My home) -->
+                        <!-- (o Desempenho fica na faixa 2, logo abaixo do veredito) -->
                         <Grid x:Name="DashChartRow" Margin="0,0,0,24">
 
                             <Border Style="{StaticResource GlassCard}" Padding="24">
@@ -633,42 +556,6 @@
                             </Border>
 
                         </Grid>
-
-                        <!-- Visão geral, faixa 4 (repaginação Azul Sinal,
-                             03-proposta-por-tela.md §01): atalhos vivos —
-                             Jogos, Histórico e Cuidados, cada cartão com
-                             o dado real da sua área (último teste de jogo
-                             salvo, evento mais recente, disco C:). A
-                             régua é a da proposta: cartão sem conteúdo
-                             real não entra, e sem nenhum cartão a faixa
-                             inteira some (Visibility controlada no
-                             código, via HomeShortcutsPresentation). -->
-                        <UniformGrid x:Name="DashShortcutsRow" Columns="3" Margin="0,0,0,24" Visibility="Collapsed">
-                            <Button x:Name="DashShortcutGames" Tag="PageGames" Click="DashShortcut_Click" Padding="18,14" Margin="0,0,8,0"
-                                    HorizontalContentAlignment="Left" Visibility="Collapsed"
-                                    AutomationProperties.Name="Jogos: abrir FPS estimado">
-                                <StackPanel>
-                                    <TextBlock Text="JOGOS" Style="{StaticResource Label}" Margin="0,0,0,4"/>
-                                    <TextBlock x:Name="DashShortcutGamesText" TextWrapping="Wrap"/>
-                                </StackPanel>
-                            </Button>
-                            <Button x:Name="DashShortcutHistory" Tag="PageHistory" Click="DashShortcut_Click" Padding="18,14" Margin="4,0,4,0"
-                                    HorizontalContentAlignment="Left" Visibility="Collapsed"
-                                    AutomationProperties.Name="Histórico: abrir o histórico">
-                                <StackPanel>
-                                    <TextBlock Text="HISTÓRICO" Style="{StaticResource Label}" Margin="0,0,0,4"/>
-                                    <TextBlock x:Name="DashShortcutHistoryText" TextWrapping="Wrap"/>
-                                </StackPanel>
-                            </Button>
-                            <Button x:Name="DashShortcutCare" Tag="PageComponents" Click="DashShortcut_Click" Padding="18,14" Margin="8,0,0,0"
-                                    HorizontalContentAlignment="Left" Visibility="Collapsed"
-                                    AutomationProperties.Name="Cuidados: abrir os discos">
-                                <StackPanel>
-                                    <TextBlock Text="CUIDADOS" Style="{StaticResource Label}" Margin="0,0,0,4"/>
-                                    <TextBlock x:Name="DashShortcutCareText" TextWrapping="Wrap"/>
-                                </StackPanel>
-                            </Button>
-                        </UniformGrid>
 
                         <!-- Linha 2: tabela de componentes -->
                         <Border x:Name="DashComponentsCard" Style="{StaticResource GlassCard}" Padding="24,16,24,12" Margin="0,0,0,24">
