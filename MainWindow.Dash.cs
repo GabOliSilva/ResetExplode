@@ -147,7 +147,23 @@ public partial class MainWindow
             _dashComponents.Clear();
             foreach (DashComponent row in rows) _dashComponents.Add(row);
         }
+        UpdateDashLiveNumbers();
         UpdateMyHome();
+    }
+
+    // Faixa 3 da Visão geral: os três números grandes abaixo do
+    // gráfico usam as mesmas leituras da tabela de componentes, na
+    // mesma atualização de 1 segundo. Sem leitura, "—" (a formatação
+    // compartilhada já trata ausência assim); nada de zero inventado.
+    private void UpdateDashLiveNumbers()
+    {
+        DashLiveGpuTemp.Text = F(MainGpuTemp(), "0", " °C");
+        DashLiveCpuLoad.Text = F(_monitor.CpuLoad, "0", " %");
+        var (total, avail) = Optimizer.MemoryStatus();
+        DashLiveRam.Text = total > 0
+            ? DashOverlayRules.RamLoadText((long)(total - avail), total,
+                System.Globalization.CultureInfo.CurrentCulture)
+            : "—";
     }
 
     private void UpdateDashScores()
