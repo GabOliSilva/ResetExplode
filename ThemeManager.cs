@@ -23,39 +23,39 @@ public static class ThemeManager
     // contraste de leitura nos dois modos (ver ThemeManagerTests).
     internal static readonly (object Key, string Dark, string Light)[] Palette =
     {
-        ("Bg", "#000000", "#FFFFFF"),
-        ("Panel", "#080808", "#F2F2F2"),
-        ("Card", "#0E0E0E", "#FFFFFF"),
-        ("Hover", "#181818", "#E4E4E4"),
-        ("Line", "#1F1F1F", "#CFCFCF"),
-        ("LineStrong", "#3A3A3A", "#8A8A8A"),
-        ("Fg", "#F5F5F5", "#111111"),
-        ("Muted", "#8C8C8C", "#3F3F3F"),
-        ("Faint", "#848484", "#5C5C5C"),
+        ("Bg", "#070B14", "#FFFFFF"),
+        ("Panel", "#0B1120", "#F2F2F2"),
+        ("Card", "#111A2E", "#FFFFFF"),
+        ("Hover", "#182238", "#E4E4E4"),
+        ("Line", "#24304D", "#CFCFCF"),
+        ("LineStrong", "#3D5A8F", "#8A8A8A"),
+        ("Fg", "#F2F6FF", "#111111"),
+        ("Muted", "#B9C4DC", "#3F3F3F"),
+        ("Faint", "#8494B3", "#5C5C5C"),
         ("Ink", "#000000", "#FFFFFF"),
-        ("ThumbBrush", "#2E2E2E", "#CFCFCF"),
-        ("ThumbHover", "#6A6A6A", "#A5A5A5"),
-        ("ThumbDrag", "#9A9A9A", "#7A7A7A"),
-        ("Accent", "#7DB4FF", "#005FCC"),
-        ("AccentInk", "#001A33", "#FFFFFF"),
-        ("Success", "#6EE7A8", "#067647"),
-        ("Warning", "#FFD166", "#8A5A00"),
+        ("ThumbBrush", "#24304D", "#CFCFCF"),
+        ("ThumbHover", "#3D5A8F", "#A5A5A5"),
+        ("ThumbDrag", "#5EA8FF", "#7A7A7A"),
+        ("Accent", "#5EA8FF", "#005FCC"),
+        ("AccentInk", "#06101F", "#FFFFFF"),
+        ("Success", "#3ECF8E", "#067647"),
+        ("Warning", "#FFB454", "#8A5A00"),
         // Overlay/aviso sobre o jogo: escuros nos dois modos normais;
         // no alto contraste seguem o sistema (ver Resolve).
         ("OverlayBg", "#E6080808", "#E6080808"),
         ("OverlayFg", "#F5F5F5", "#F5F5F5"),
         ("OverlayMuted", "#9A9A9A", "#9A9A9A"),
         ("OverlayLine", "#40FFFFFF", "#40FFFFFF"),
-        ("GlassTop", "#141A24", "#FFFFFF"),
-        ("GlassBottom", "#0B0F16", "#F4F7FC"),
-        (SystemColors.ControlBrushKey, "#000000", "#FFFFFF"),
-        (SystemColors.HighlightBrushKey, "#181818", "#E4E4E4"),
-        (SystemColors.InactiveSelectionHighlightBrushKey, "#181818", "#E4E4E4"),
+        ("GlassTop", "#182238", "#FFFFFF"),
+        ("GlassBottom", "#0D1526", "#F4F7FC"),
+        (SystemColors.ControlBrushKey, "#070B14", "#FFFFFF"),
+        (SystemColors.HighlightBrushKey, "#182940", "#E4E4E4"),
+        (SystemColors.InactiveSelectionHighlightBrushKey, "#182940", "#E4E4E4"),
         // Texto sobre a seleção do sistema acompanha o fundo acima: sem
         // isto, item selecionado sumia no modo claro (texto claro sobre
         // fundo claro).
-        (SystemColors.HighlightTextBrushKey, "#F5F5F5", "#111111"),
-        (SystemColors.InactiveSelectionHighlightTextBrushKey, "#F5F5F5", "#111111"),
+        (SystemColors.HighlightTextBrushKey, "#F2F6FF", "#111111"),
+        (SystemColors.InactiveSelectionHighlightTextBrushKey, "#F2F6FF", "#111111"),
     };
 
     /// <summary>
@@ -110,7 +110,7 @@ public static class ThemeManager
         }
         res["GlowColor"] = IsHighContrast
             ? Colors.Transparent
-            : (Color)ColorConverter.ConvertFromString(light ? "#1A005FCC" : "#2E2D4D73");
+            : (Color)ColorConverter.ConvertFromString(light ? "#1A005FCC" : "#2E5EA8FF");
     }
 
     private static string Hex(Color color) =>
