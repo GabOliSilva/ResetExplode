@@ -13,7 +13,7 @@ public sealed class LowModeTests
     [Fact]
     public void PaginasDoLow_SaoPoucasESubconjuntoDasReais()
     {
-        Assert.Equal(11, LowMode.Pages.Length);
+        Assert.Equal(12, LowMode.Pages.Length);
         Assert.Equal(LowMode.Pages.Length, LowMode.Pages.Distinct().Count());
         Assert.All(LowMode.Pages,
             p => Assert.Contains(p, NavigationRules.Pages));
@@ -48,7 +48,8 @@ public sealed class LowModeTests
         Assert.Equal("Temperatura", LowMode.SimpleName("PageSensors"));
         Assert.Equal("Jogos", LowMode.SimpleName("PageGames"));
         Assert.Equal("Saúde", LowMode.SimpleName("PageDisks"));
-        Assert.Equal("Ajustes", LowMode.SimpleName("PageHistory"));
+        Assert.Equal("Ajustes", LowMode.SimpleName("PageSettings"));
+        Assert.Equal("Histórico", LowMode.SimpleName("PageHistory"));
         Assert.Null(LowMode.SimpleName("PageInexistente"));
         Assert.Null(LowMode.SimpleName(null));
         Assert.False(LowMode.IsPageVisible(null));

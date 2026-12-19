@@ -496,7 +496,7 @@ public partial class MainWindow : Window
         bool low = _settings.LowModeEnabled;
         var navs = new[]
         {
-            NavDash, NavSystem, NavSensors, NavGpu, NavDisks, NavEnergy,
+            NavDash, NavSettings, NavSystem, NavSensors, NavGpu, NavDisks, NavEnergy,
             NavNotebook, NavNet, NavHistory, NavLauncher, NavGames,
             NavBottleneck, NavOverlay, NavBench, NavStress, NavOc,
             NavOptimize, NavStartup, NavApps, NavDriver, NavInteg,
@@ -590,7 +590,7 @@ public partial class MainWindow : Window
 
     private void ShowPage(string name)
     {
-        foreach (var p in new FrameworkElement[] { PageDash, PageHistory, PageSystem, PageSensors, PageGpu, PageGames, PageBottleneck, PageOverlay, PageBench, PageOptimize, PageOc, PageInteg, PageLauncher, PageDriver, PageStartup, PageApps, PageMakerPorts, PageMakerDrv, PageDisks, PageEnergy, PageNotebook, PageNet, PageStress, PageReport })
+        foreach (var p in new FrameworkElement[] { PageDash, PageSettings, PageHistory, PageSystem, PageSensors, PageGpu, PageGames, PageBottleneck, PageOverlay, PageBench, PageOptimize, PageOc, PageInteg, PageLauncher, PageDriver, PageStartup, PageApps, PageMakerPorts, PageMakerDrv, PageDisks, PageEnergy, PageNotebook, PageNet, PageStress, PageReport })
             p.Visibility = NavigationRules.IsVisible(p.Name, name)
                 ? Visibility.Visible : Visibility.Collapsed;
         // Se o foco estava na página que fechou, ele cairia na janela e o
