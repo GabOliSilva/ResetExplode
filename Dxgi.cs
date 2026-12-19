@@ -2,7 +2,7 @@
 
 namespace ResetExplode;
 
-/// <summary>Enumera adaptadores via DXGI (VRAM real, sem o limite de 4 GB do WMI) e testa o feature level do Direct3D 12.</summary>
+/// <summary>Enumera adaptadores via DXGI (VRAM real, sem o limite de 4 GB do WMI) e testa o feature level do Direct3D: primeiro o 12; sem ele, o 11 (placa legada sem Direct3D 12).</summary>
 internal static class Dxgi
 {
     public sealed record Adapter(string Description, uint VendorId, uint DeviceId,
@@ -48,12 +48,53 @@ internal static class Dxgi
         return null;
     }
 
-    /// <summary>Com ppDevice nulo o D3D12 só testa, sem criar o dispositivo.</summary>
+    /// <summary>
+    /// Maior feature level Direct3D 11 aceito, do mais novo para o
+    /// mais antigo; o primeiro que aceitar vence. Sonda nível a
+    /// nível de propósito: incluir 11_1 numa lista única faz a
+    /// chamada inteira falhar com E_INVALIDARG em máquina com só o
+    /// runtime 11.0 (documentação da Microsoft), e o nível seguinte
+    /// nunca seria testado.
+    /// </summary>
+    internal static string? SelectD3D11FeatureLevel(Func<int, bool> succeeds)
+    {
+        (int Level, string Name)[] levels =
+        {
+            (0xb100, "11_1"), (0xb000, "11_0"), (0xa100, "10_1"), (0xa000, "10_0"),
+            (0x9300, "9_3"), (0x9200, "9_2"), (0x9100, "9_1")
+        };
+        try
+        {
+            foreach (var (level, name) in levels)
+                if (succeeds(level)) return name;
+        }
+        catch (Exception ex) { AppLog.WarnOnce("gpu", "Falha ao detectar o feature level DirectX 11.", ex); }
+        return null;
+    }
+
+    /// <summary>
+    /// Com ppDevice nulo o D3D12 só testa, sem criar o dispositivo.
+    /// Placa sem Direct3D 12 (legada, ex.: iGPU Sandy Bridge) caía
+    /// direto na tabela de referência por nome/ID PCI; agora a sonda
+    /// Direct3D 11 mede o nível real antes desse recurso.
+    /// </summary>
     private static string? FeatureLevel(IDXGIAdapter1 adapter)
     {
         var iid = new Guid("189819f1-1db6-4b57-be54-1821339b85f7"); // ID3D12Device
-        return SelectFeatureLevel(level => D3D12CreateDevice(adapter, level, ref iid, IntPtr.Zero) >= 0);
+        return SelectFeatureLevel(level => D3D12CreateDevice(adapter, level, ref iid, IntPtr.Zero) >= 0)
+            ?? SelectD3D11FeatureLevel(level => D3D11Probe(adapter, level));
     }
+
+    /// <summary>
+    /// Com ppDevice e ppImmediateContext nulos e pFeatureLevel
+    /// preenchido, o D3D11CreateDevice só informa o nível suportado,
+    /// sem criar dispositivo (documentação da Microsoft). Com
+    /// adaptador não nulo, DriverType é UNKNOWN (0) por contrato.
+    /// D3D11_SDK_VERSION é 7.
+    /// </summary>
+    private static bool D3D11Probe(IDXGIAdapter1 adapter, int level) =>
+        D3D11CreateDevice(adapter, 0, IntPtr.Zero, 0, new[] { level }, 1, 7,
+                          IntPtr.Zero, out int got, IntPtr.Zero) >= 0 && got == level;
 
     [DllImport("dxgi.dll")]
     private static extern int CreateDXGIFactory1(ref Guid riid, out IDXGIFactory1 factory);
@@ -61,6 +102,12 @@ internal static class Dxgi
     [DllImport("d3d12.dll")]
     private static extern int D3D12CreateDevice([MarshalAs(UnmanagedType.IUnknown)] object adapter,
                                                 int minimumFeatureLevel, ref Guid riid, IntPtr device);
+
+    [DllImport("d3d11.dll")]
+    private static extern int D3D11CreateDevice([MarshalAs(UnmanagedType.IUnknown)] object adapter,
+                                                int driverType, IntPtr software, uint flags,
+                                                int[] featureLevels, uint featureLevelsCount, uint sdkVersion,
+                                                IntPtr device, out int featureLevel, IntPtr immediateContext);
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     internal struct AdapterDesc1
