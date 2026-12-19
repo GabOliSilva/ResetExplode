@@ -2,16 +2,16 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
 
-    <!-- ===== Paleta Azul Sinal (direção de arte aprovada em 2026-12-18) ===== -->
-    <SolidColorBrush x:Key="Bg" Color="#070B14"/>
-    <SolidColorBrush x:Key="Panel" Color="#0B1120"/>
-    <SolidColorBrush x:Key="Card" Color="#111A2E"/>
-    <SolidColorBrush x:Key="Hover" Color="#182238"/>
-    <SolidColorBrush x:Key="Line" Color="#24304D"/>
-    <SolidColorBrush x:Key="LineStrong" Color="#3D5A8F"/>
-    <SolidColorBrush x:Key="Fg" Color="#F2F6FF"/>
-    <SolidColorBrush x:Key="Muted" Color="#B9C4DC"/>
-    <SolidColorBrush x:Key="Faint" Color="#8494B3"/>
+    <!-- ===== Paleta Linear x Raycast (especificação de 2026-12-19, seção 1) ===== -->
+    <SolidColorBrush x:Key="Bg" Color="#0B0E14"/>
+    <SolidColorBrush x:Key="Panel" Color="#12151B"/>
+    <SolidColorBrush x:Key="Card" Color="#181B21"/>
+    <SolidColorBrush x:Key="Hover" Color="#1F2127"/>
+    <SolidColorBrush x:Key="Line" Color="#14FFFFFF"/>
+    <SolidColorBrush x:Key="LineStrong" Color="#24FFFFFF"/>
+    <SolidColorBrush x:Key="Fg" Color="#F2F5F9"/>
+    <SolidColorBrush x:Key="Muted" Color="#B8C0CC"/>
+    <SolidColorBrush x:Key="Faint" Color="#8A94A3"/>
     <SolidColorBrush x:Key="Ink" Color="#000000"/>
     <!-- Rolagem alinhada ao vidro v2: polegar branco translúcido e
          discreto; no arraste, o acento único assume. -->
@@ -19,18 +19,18 @@
     <SolidColorBrush x:Key="ThumbHover" Color="#59FFFFFF"/>
     <SolidColorBrush x:Key="ThumbDrag" Color="#5EA8FF"/>
     <SolidColorBrush x:Key="Accent" Color="#5EA8FF"/>
-    <SolidColorBrush x:Key="AccentInk" Color="#06101F"/>
-    <SolidColorBrush x:Key="Success" Color="#3ECF8E"/>
-    <SolidColorBrush x:Key="Warning" Color="#FFB454"/>
+    <SolidColorBrush x:Key="AccentInk" Color="#0A1526"/>
+    <SolidColorBrush x:Key="Success" Color="#6FCF97"/>
+    <SolidColorBrush x:Key="Warning" Color="#E3B341"/>
     <SolidColorBrush x:Key="OverlayBg" Color="#E6080808"/>
     <SolidColorBrush x:Key="OverlayFg" Color="#F5F5F5"/>
     <SolidColorBrush x:Key="OverlayMuted" Color="#9A9A9A"/>
     <SolidColorBrush x:Key="OverlayLine" Color="#40FFFFFF"/>
-    <SolidColorBrush x:Key="GlassTop" Color="#182238"/>
-    <SolidColorBrush x:Key="GlassBottom" Color="#0D1526"/>
-    <Color x:Key="GlassTopColor">#182238</Color>
-    <Color x:Key="GlassBottomColor">#0D1526</Color>
-    <Color x:Key="GlowColor">#2E5EA8FF</Color>
+    <SolidColorBrush x:Key="GlassTop" Color="#1F2127"/>
+    <SolidColorBrush x:Key="GlassBottom" Color="#12151B"/>
+    <Color x:Key="GlassTopColor">#1F2127</Color>
+    <Color x:Key="GlassBottomColor">#12151B</Color>
+    <Color x:Key="GlowColor">#0F5EA8FF</Color>
 
     <!-- ===== Design system v2 — Linear x Raycast (ordem de Gabriel, 2026-12-19) =====
          Tokens aditivos: nenhum estilo existente muda nesta frente.
@@ -38,14 +38,14 @@
          Espelho testável em DesignTokens.cs (DesignTokensTests). -->
     <!-- Superfícies de vidro em 3 degraus: base, cartão e flutuante.
          O alfa faz o degrau; a cor base segue a paleta vigente. -->
-    <SolidColorBrush x:Key="GlassSurface1" Color="#A60B1120"/>
-    <SolidColorBrush x:Key="GlassSurface2" Color="#B8111A2E"/>
-    <SolidColorBrush x:Key="GlassFloating" Color="#D9182238"/>
-    <SolidColorBrush x:Key="GlassLine" Color="#26FFFFFF"/>
+    <SolidColorBrush x:Key="GlassSurface1" Color="#08FFFFFF"/>
+    <SolidColorBrush x:Key="GlassSurface2" Color="#0EFFFFFF"/>
+    <SolidColorBrush x:Key="GlassFloating" Color="#14FFFFFF"/>
+    <SolidColorBrush x:Key="GlassLine" Color="#14FFFFFF"/>
     <!-- Raios: cartões 12–16, modais/paleta 16–20, pílula total. -->
-    <CornerRadius x:Key="RadiusCard">14</CornerRadius>
+    <CornerRadius x:Key="RadiusCard">12</CornerRadius>
     <CornerRadius x:Key="RadiusPanel">12</CornerRadius>
-    <CornerRadius x:Key="RadiusModal">18</CornerRadius>
+    <CornerRadius x:Key="RadiusModal">16</CornerRadius>
     <CornerRadius x:Key="RadiusPill">999</CornerRadius>
     <!-- Escala de respiro: 4/8/12/16/24/32. -->
     <sys:Double x:Key="SpaceXs">4</sys:Double>
@@ -82,7 +82,7 @@
         <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
     </Style>
     <Style x:Key="Sub" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="FontSize" Value="14"/>
         <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
         <Setter Property="Margin" Value="0,4,0,0"/>
     </Style>
@@ -170,14 +170,7 @@
          herda o cartão v2 e sobe um degrau com um gradiente translúcido
          coerente com o vidro (GlassSurface2 para GlassFloating). -->
     <Style x:Key="GlassCard" TargetType="Border" BasedOn="{StaticResource CardBorder}">
-        <Setter Property="Background">
-            <Setter.Value>
-                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                    <GradientStop Offset="0" Color="#D9182238"/>
-                    <GradientStop Offset="1" Color="#B8111A2E"/>
-                </LinearGradientBrush>
-            </Setter.Value>
-        </Setter>
+        <Setter Property="Background" Value="{DynamicResource GlassFloating}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource GlassLine}"/>
     </Style>
 
