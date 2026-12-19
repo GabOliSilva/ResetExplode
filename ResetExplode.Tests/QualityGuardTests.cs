@@ -1666,7 +1666,7 @@ public sealed class QualityGuardTests
         int frames = janela.IndexOf("_frames.GetForegroundStats()", inicio, StringComparison.Ordinal);
         Assert.True(inicio >= 0 && frames > inicio);
         string metodo = janela[inicio..frames];
-        Assert.Contains("if (!PageBottleneck.IsVisible && _bnSession == null) return;", metodo);
+        Assert.Contains("if (!PageGames.IsVisible && _bnSession == null) return;", metodo);
     }
 
     [Fact]
