@@ -19,6 +19,25 @@
     <SolidColorBrush x:Key="ThumbHover" Color="#59FFFFFF"/>
     <SolidColorBrush x:Key="ThumbDrag" Color="#5EA8FF"/>
     <SolidColorBrush x:Key="Accent" Color="#5EA8FF"/>
+    <!-- Anel de foco normativo (estudo Linear x Raycast, secao 4.5):
+         2px no acento (#5EA8FF), afastado 2px do elemento, igual em
+         todos os componentes. O FocusVisualStyle desenha na camada de
+         adorno, fora do modelo do controle: nenhum template precisa
+         copiar gatilho para o anel aparecer. O raio do retangulo e
+         fixo (5) porque o FocusVisualStyle nao conhece o raio de cada
+         elemento. Os gatilhos IsKeyboardFocused existentes seguem
+         como segundo sinal; nao foram removidos. -->
+    <Style x:Key="FocusRing" TargetType="Control">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <Rectangle Stroke="{DynamicResource Accent}" StrokeThickness="2"
+                               Margin="-2" RadiusX="5" RadiusY="5"
+                               SnapsToDevicePixels="True"/>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
     <SolidColorBrush x:Key="AccentInk" Color="#0A1526"/>
     <SolidColorBrush x:Key="Success" Color="#6FCF97"/>
     <SolidColorBrush x:Key="Warning" Color="#E3B341"/>
@@ -176,6 +195,7 @@
 
     <!-- ===== Botões ===== -->
     <Style x:Key="PrimaryButton" TargetType="Button">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
         <Setter Property="Background" Value="{DynamicResource Accent}"/>
         <Setter Property="Foreground" Value="{DynamicResource AccentInk}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource Accent}"/>
@@ -250,6 +270,7 @@
     </Style>
 
     <Style x:Key="CaptionButton" TargetType="Button">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
         <Setter Property="Width" Value="46"/>
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
@@ -304,6 +325,7 @@
 
     <!-- ===== Navegação lateral ===== -->
     <Style x:Key="NavItem" TargetType="RadioButton">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
         <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
         <Setter Property="FontSize" Value="14"/>
         <Setter Property="Cursor" Value="Hand"/>
@@ -358,6 +380,7 @@
 
     <!-- Categoria recolhível do menu lateral: clica e mostra/esconde as sub-abas -->
     <Style x:Key="NavGroup" TargetType="ToggleButton">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
         <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
         <Setter Property="FontSize" Value="12"/>
         <Setter Property="FontWeight" Value="Bold"/>
@@ -407,6 +430,7 @@
 
     <!-- ===== Abas superiores (na barra de título) ===== -->
     <Style x:Key="TopTab" TargetType="RadioButton">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
         <Setter Property="Foreground" Value="{DynamicResource Faint}"/>
         <Setter Property="FontSize" Value="14"/>
         <Setter Property="Cursor" Value="Hand"/>
@@ -439,6 +463,7 @@
 
     <!-- ===== Chips (filtros / opções) ===== -->
     <Style x:Key="Chip" TargetType="RadioButton">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
         <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
         <Setter Property="FontSize" Value="12"/>
         <Setter Property="Cursor" Value="Hand"/>
@@ -475,6 +500,7 @@
 
     <!-- ===== CheckBox como interruptor ===== -->
     <Style TargetType="CheckBox">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
         <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
         <Setter Property="FontSize" Value="14"/>
         <Setter Property="Cursor" Value="Hand"/>
@@ -514,6 +540,7 @@
 
     <!-- ===== TextBox (Tag = placeholder) ===== -->
     <Style TargetType="TextBox">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
         <Setter Property="Background" Value="{DynamicResource Bg}"/>
         <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource LineStrong}"/>
@@ -562,6 +589,7 @@
 
     <!-- ===== PasswordBox (mesmo visual do TextBox) ===== -->
     <Style TargetType="PasswordBox">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
         <Setter Property="Background" Value="{DynamicResource Bg}"/>
         <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource LineStrong}"/>
@@ -598,6 +626,7 @@
          fundo GlassSurface1, borda GlassLine, raio RadiusPanel, fonte
          Text em 14 e respiro de SpaceM/SpaceS no preenchimento. -->
     <Style x:Key="SearchBox" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
         <Setter Property="Background" Value="{DynamicResource GlassSurface1}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource GlassLine}"/>
         <Setter Property="FontFamily" Value="{StaticResource Text}"/>
@@ -717,6 +746,7 @@
 
     <!-- ===== ListBox ===== -->
     <Style TargetType="ListBox">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
         <Setter Property="BorderThickness" Value="0"/>
@@ -724,6 +754,7 @@
     </Style>
 
     <Style x:Key="PlainItem" TargetType="ListBoxItem">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ListBoxItem">
@@ -743,6 +774,7 @@
     <!-- Resultado da busca Ctrl+K: hover/seleção no padrão do app
          (Hover, sem o branco forte da navegação), foco visível. -->
     <Style x:Key="SearchItem" TargetType="ListBoxItem">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
         <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="Template">
@@ -769,6 +801,7 @@
     </Style>
 
     <Style x:Key="ListNavItem" TargetType="ListBoxItem">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
         <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="Template">
@@ -798,6 +831,7 @@
 
     <!-- ===== DataGrid ===== -->
     <Style TargetType="DataGrid">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
         <Setter Property="BorderThickness" Value="0"/>
@@ -905,6 +939,7 @@
         </Setter>
     </Style>
     <Style TargetType="Slider">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
         <Setter Property="Height" Value="26"/>
         <Setter Property="Template">
             <Setter.Value>
