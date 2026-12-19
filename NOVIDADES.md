@@ -1,7 +1,17 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.191** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.192** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Ficha do notebook não inventa placa saudável sem leitura**
+- Na ficha da máquina, o estado da placa de vídeo vinha de uma
+  leitura que, quando falhava, era tratada como "sem erro": a
+  resolução de uma placa que não foi lida direito podia ser
+  mostrada como se fosse a tela do notebook. Agora, sem leitura
+  confirmada do estado, a placa aparece pelo nome, mas a
+  resolução dela não disputa a tela; e aparelho USB ou porta
+  USB-C/Thunderbolt só é tratado como "já desconectado" quando
+  esse estado foi lido de verdade.
 
 **Tendência da saúde não confunde menos uso com melhora**
 - A tendência da saúde comparava só quantos problemas apareceram
@@ -1874,6 +1884,7 @@
 - O overlay agora fica por cima de jogos em janela sem borda que também se marcam como "sempre no topo"
   (ex.: GTA V e Cyberpunk 2077), inclusive depois de Alt+Tab.
 - Aparece no monitor onde o jogo está, não só no monitor principal.
+
 
 
 
