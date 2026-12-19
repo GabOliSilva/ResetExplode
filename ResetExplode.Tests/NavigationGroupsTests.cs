@@ -83,7 +83,7 @@ public sealed class NavigationGroupsTests
         Assert.Equal(todos.Count, todos.Distinct().Count());
         // A Visão geral continua fixa fora dos grupos, como aprovada.
         var dash = Janela().Descendants(Xaml + "RadioButton")
-            .Single(e => Nome(e) == "NavDash");
+            .Single(e => e.Attribute(X + "Name")?.Value == "NavDash");
         Assert.Equal("PageDash", dash.Attribute("Tag")!.Value);
     }
 }
