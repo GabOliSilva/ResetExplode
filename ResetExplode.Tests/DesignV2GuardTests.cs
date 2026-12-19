@@ -127,7 +127,7 @@ public sealed class DesignV2GuardTests
         // Corpo padrão da janela na escala da especificação (14px);
         // era 13px, o corpo efetivo que a revisão adversarial apontou.
         string texto = File.ReadAllText(Path.Combine(Raiz, "MainWindow.xaml"));
-        Match raiz = Regex.Match(texto, "<Window[^>]*FontSize=\"([0-9.]+)\",
+        Match raiz = Regex.Match(texto, "<Window[^>]*FontSize=\"([0-9.]+)\"",
             RegexOptions.Singleline);
         Assert.True(raiz.Success, "janela sem FontSize declarado");
         Assert.Equal("14", raiz.Groups[1].Value);
