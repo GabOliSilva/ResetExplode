@@ -73,6 +73,13 @@ public partial class MainWindow
     private void DashReport_Click(object sender, RoutedEventArgs e) => NavReport.IsChecked = true;
     private void DashOptimize_Click(object sender, RoutedEventArgs e) => NavOptimize.IsChecked = true;
 
+    private void DashShortcut_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { Tag: string page }) return;
+        var nav = new RadioButton[] { NavGames, NavHistory, NavDisks }.FirstOrDefault(n => (string)n.Tag == page);
+        if (nav != null) nav.IsChecked = true;
+    }
+
     private void DashGo_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not FrameworkElement { Tag: string page }) return;
@@ -89,6 +96,7 @@ public partial class MainWindow
         {
             UpdateDashScores();
             ShowEvents();
+            UpdateDashShortcuts();
         }
         if (DashOverlayRules.HealthDue(full, _healthAt, DateTime.Now))
             _ = UpdateDashHealthContidoAsync();
@@ -164,6 +172,57 @@ public partial class MainWindow
             ? DashOverlayRules.RamLoadText((long)(total - avail), total,
                 System.Globalization.CultureInfo.CurrentCulture)
             : "—";
+    }
+
+    // Faixa 4 da Visão geral: atalhos vivos com o dado real de cada
+    // área, montados pela régua pura de HomeShortcutsPresentation
+    // (cartão sem conteúdo real não entra; sem nenhum, a faixa some).
+    // Nenhuma coleta nova: Jogos usa os testes de jogo já salvos
+    // (cena de jogo/simulação, os mesmos dos eventos recentes),
+    // Histórico usa o evento mais recente (sessão + salvos) e
+    // Cuidados usa o disco C: que a tabela de componentes já lê.
+    // A biblioteca de jogos NÃO é carregada aqui: a regra de
+    // privacidade do Produto 37 só consulta a API de FPS depois que
+    // a página de jogos é aberta.
+    private bool _shortcutsVisible;
+
+    private void UpdateDashShortcuts()
+    {
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+        var saved = BenchEventPresentation.Saved(
+            _settings.BenchRuns, _settings.BenchRecords, culture);
+        var merged = BenchEventPresentation.MergeTop(_events, saved, take: 999);
+        var lastGame = merged.FirstOrDefault(e =>
+            e.Title is "Cena de jogo (GPU)" or "Simulação de jogo");
+        var lastEvent = merged.FirstOrDefault();
+        var c0 = _drives.FirstOrDefault(
+            d => d.Letter.StartsWith('C') || d.Letter.StartsWith('c'));
+
+        string? jogos = lastGame == null ? null
+            : $"{lastGame.Title} · {lastGame.Value} · {lastGame.When}";
+        string? historico = lastEvent == null ? null
+            : $"{lastEvent.Title} · {lastEvent.When}";
+        string? cuidados = c0 == null ? null
+            : $"Disco {c0.Letter} · {c0.UsedPercent} usado · {DriveCard.Fmt(c0.Free)} livres";
+
+        var shortcuts = HomeShortcutsPresentation.Build(jogos, historico, cuidados);
+        ApplyShortcut(DashShortcutGames, DashShortcutGamesText, shortcuts, "jogos");
+        ApplyShortcut(DashShortcutHistory, DashShortcutHistoryText, shortcuts, "historico");
+        ApplyShortcut(DashShortcutCare, DashShortcutCareText, shortcuts, "cuidados");
+        _shortcutsVisible = shortcuts.Count > 0;
+        DashShortcutsRow.Visibility = _shortcutsVisible && !_settings.LowModeEnabled
+            ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private static void ApplyShortcut(
+        Button button, TextBlock text, List<HomeShortcut> shortcuts, string key)
+    {
+        var found = shortcuts.FirstOrDefault(s => s.Key == key);
+        button.Visibility = found == null ? Visibility.Collapsed : Visibility.Visible;
+        if (found == null) return;
+        text.Text = found.Detail;
+        System.Windows.Automation.AutomationProperties.SetName(
+            button, $"{found.Title}: {found.Detail}. Abrir.");
     }
 
     private void UpdateDashScores()
