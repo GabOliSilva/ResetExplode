@@ -1,7 +1,16 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.176** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.177** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**A frase de saúde da tela inicial ganhou uma régua**
+- Oitava frente da repaginação aprovada: antes de desenhar a tela
+  inicial nova, a frase que resume a saúde do PC ("está tudo bem",
+  "merece atenção", "tem um problema") ganhou uma regra escrita e
+  testada. Problema de verdade (erro de hardware registrado) vem
+  primeiro; coisa que não pôde ser lida nunca vira "está tudo bem"
+  — vira "quase tudo bem, não consegui verificar tudo". Nada muda
+  na tela ainda: é a preparação, testada, da tela inicial nova.
 
 **Menu que respeita o formato da sua máquina**
 - Sétima frente da repaginação aprovada: quando o programa comprova
