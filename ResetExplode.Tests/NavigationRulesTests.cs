@@ -8,7 +8,7 @@ public sealed class NavigationRulesTests
     [Fact]
     public void PaginasUnicasEVisibilidade()
     {
-        Assert.Equal(24, NavigationRules.Pages.Length);
+        Assert.Equal(23, NavigationRules.Pages.Length);
         Assert.Equal(NavigationRules.Pages.Length,
             NavigationRules.Pages.Distinct().Count());
         Assert.True(NavigationRules.IsVisible("PageDash", "PageDash"));
@@ -30,8 +30,9 @@ public sealed class NavigationRulesTests
             NavigationRules.OnOpen("PageSystem"));
         Assert.Equal(new[] { PageOpenAction.GamesFps },
             NavigationRules.OnOpen("PageGames"));
-        Assert.Equal(new[] { PageOpenAction.UsbScan },
+        Assert.Equal(new[] { PageOpenAction.UsbScan, PageOpenAction.MakerDrivers },
             NavigationRules.OnOpen("PageMakerPorts"));
+        Assert.Empty(NavigationRules.OnOpen("PageMakerDrv"));
         Assert.Empty(NavigationRules.OnOpen("PageNotebook"));
         Assert.Empty(NavigationRules.OnOpen("PageNet"));
         Assert.Empty(NavigationRules.OnOpen("desconhecida"));
