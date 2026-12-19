@@ -1,7 +1,16 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.189** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.190** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Histórico apagado não volta mais pela cópia de segurança**
+- Ao limpar o histórico, o programa guardava sem querer uma cópia
+  com todos os eventos apagados; se algo falhasse na limpeza, essa
+  cópia podia trazer o histórico de volta na abertura seguinte.
+  Agora a cópia antiga é apagada primeiro e a limpeza não cria
+  cópia nova: apagou, apagou de verdade. Se a cópia estiver em uso
+  por outro programa, a limpeza avisa que não conseguiu e não muda
+  nada, para você tentar de novo.
 
 **Últimas conferências da atualização automática com regra testada**
 - Por dentro: as duas últimas conferências antes de baixar uma
@@ -1856,6 +1865,7 @@
 - O overlay agora fica por cima de jogos em janela sem borda que também se marcam como "sempre no topo"
   (ex.: GTA V e Cyberpunk 2077), inclusive depois de Alt+Tab.
 - Aparece no monitor onde o jogo está, não só no monitor principal.
+
 
 
 
