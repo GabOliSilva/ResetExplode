@@ -628,7 +628,10 @@ public sealed class AccessibilityTests
         Assert.Contains("MinWidth=\"28\"", tema);
         XElement busca = ByName(Load("MainWindow.xaml"), "PageSearchBox");
         Assert.Null(busca.Attribute("Height"));
-        Assert.Equal("34", (string?)busca.Attribute("MinHeight"));
+        // Altura mínima da caixa: 34 na base; o shell v2 subiu para 36
+        // junto da barra superior maior (44 -> 48) — o que a guarda
+        // protege é a linha do texto nunca ser recortada.
+        Assert.Equal("36", (string?)busca.Attribute("MinHeight"));
     }
 
     [Fact]
