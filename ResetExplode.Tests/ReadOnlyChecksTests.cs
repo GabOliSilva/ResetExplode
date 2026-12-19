@@ -153,10 +153,10 @@ public sealed class ReadOnlyChecksTests
     }
 
     [Theory]
-    [InlineData(null, 200)]
-    [InlineData(100, null)]
-    [InlineData(100, 0)]
-    [InlineData(300, 200)] // livre maior que o total: implausível
+    [InlineData(null, 200L)]
+    [InlineData(100L, null)]
+    [InlineData(100L, 0L)]
+    [InlineData(300L, 200L)] // livre maior que o total: implausível
     public void DiscoSemLeitura_SemLeitura(long? freeGb, long? totalGb)
     {
         Assert.Equal(ReadOnlyChecks.State.Unknown,
