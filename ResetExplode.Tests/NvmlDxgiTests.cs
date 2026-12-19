@@ -91,6 +91,35 @@ public sealed class NvmlDxgiTests
     }
 
     [Fact]
+    public void SelectD3D11FeatureLevel_MaiorAceitoPrimeiro()
+    {
+        Assert.Equal("11_1", Dxgi.SelectD3D11FeatureLevel(_ => true));
+        Assert.Equal("11_0", Dxgi.SelectD3D11FeatureLevel(level => level == 0xb000));
+        Assert.Null(Dxgi.SelectD3D11FeatureLevel(_ => false));
+        Assert.Null(Dxgi.SelectD3D11FeatureLevel(_ => throw new InvalidOperationException()));
+    }
+
+    [Fact]
+    public void SelectD3D11FeatureLevel_PlacaLegadaAteh10_1()
+    {
+        // Caso real do C-1: iGPU Sandy Bridge (DirectX 10.1) sem
+        // Direct3D 12 — a sonda D3D12 devolve null e a D3D11 mede
+        // o nível real em vez da tabela de referência por nome/ID.
+        var consulted = new List<int>();
+        string? got = Dxgi.SelectD3D11FeatureLevel(level => { consulted.Add(level); return level <= 0xa100; });
+        Assert.Equal("10_1", got);
+        Assert.Equal(new[] { 0xb100, 0xb000, 0xa100 }, consulted); // para no primeiro aceito
+    }
+
+    [Theory]
+    [InlineData(0x9300, "9_3")]
+    [InlineData(0x9200, "9_2")]
+    [InlineData(0x9100, "9_1")]
+    [InlineData(0xa000, "10_0")]
+    public void SelectD3D11FeatureLevel_NiveisAntigos(int only, string expected) =>
+        Assert.Equal(expected, Dxgi.SelectD3D11FeatureLevel(level => level == only));
+
+    [Fact]
     public void LayoutDxgi_CasaComNativo()
     {
         if (IntPtr.Size != 8) return; // layout descrito é o de 64 bits
