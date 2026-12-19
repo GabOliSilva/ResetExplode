@@ -1,7 +1,21 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.194** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.195** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Assistente de upgrade: o que trocar primeiro, com a prova na tela**
+- No fim da análise de gargalo (FPS e gargalo), o programa agora
+  mostra um assistente de upgrade: ele usa o que a própria análise
+  mediu (quanto tempo cada parte ficou no limite) e diz por onde
+  começar a troca, com o motivo — e o que aquela troca NÃO resolve.
+- Sem medição válida, ele não chuta: pede para jogar durante a
+  análise primeiro. Se a máquina estiver equilibrada ou o FPS
+  estiver travado, o conselho é não trocar nada ainda. Se o limite
+  for temperatura, o passo é refrigeração e limpeza, não peça nova.
+- Antes de qualquer compra, ele manda conferir soquete, placa-mãe
+  e fonte — dados que ele não lê, então ele pergunta em vez de
+  afirmar. Sem preço e sem link de compra: é orientação honesta,
+  não vitrine.
 
 **Limpeza de memória mais segura e com resultado honesto**
 - A limpeza de memória do RESET OTIMIZA não mexe mais em todo
