@@ -15,7 +15,7 @@
         <StackPanel TextElement.FontFamily="{StaticResource Text}" TextElement.FontSize="12" TextElement.Foreground="{DynamicResource OverlayFg}">
             <!-- FPS em destaque (cada parte aparece só se escolhida na aba Overlay) -->
             <StackPanel x:Name="OFpsRow" Orientation="Horizontal">
-                <TextBlock x:Name="OFps" Text="—" FontFamily="{StaticResource Mono}" FontSize="24" FontWeight="Bold"/>
+                <TextBlock x:Name="OFps" Text="—" FontFamily="{StaticResource Mono}" FontSize="24" FontWeight="SemiBold"/>
                 <TextBlock x:Name="OFpsUnit" Text=" FPS" Foreground="{DynamicResource OverlayMuted}" VerticalAlignment="Bottom" Margin="0,0,0,4"/>
                 <TextBlock x:Name="OFrameTime" Text="" FontFamily="{StaticResource Mono}" Foreground="{DynamicResource OverlayMuted}" VerticalAlignment="Bottom" Margin="12,0,0,4"/>
             </StackPanel>
@@ -32,7 +32,7 @@
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
                             <TextBlock Text="{Binding Label}" Foreground="{DynamicResource OverlayMuted}"/>
-                            <TextBlock Grid.Column="1" Text="{Binding Value}" FontFamily="{StaticResource Mono}"/>
+                            <TextBlock Grid.Column="1" Text="{Binding Value}" FontFamily="{StaticResource Mono}" FontSize="14"/>
                         </Grid>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
