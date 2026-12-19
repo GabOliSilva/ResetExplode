@@ -239,6 +239,12 @@
                                     <TextBlock Text="Visão geral" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </RadioButton>
+                            <RadioButton x:Name="NavSettings" Style="{StaticResource NavItem}" Tag="PageSettings" Checked="Nav_Checked" AutomationProperties.Name="Ajustes">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE713;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Ajustes" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </RadioButton>
                             <ToggleButton x:Name="GrpExplode" Style="{StaticResource NavGroup}" Content="MEU PC"/>
                             <StackPanel x:Name="GrpExplodeItems" Margin="10,0,0,4" Visibility="{Binding IsChecked, ElementName=GrpExplode, Converter={StaticResource BoolVis}}">
                             <RadioButton x:Name="NavSystem" Style="{StaticResource NavItem}" Tag="PageSystem" Checked="Nav_Checked" AutomationProperties.Name="Sistema">
@@ -765,30 +771,6 @@
                         <TextBlock Text="HISTÓRICO E RECOMENDAÇÕES" Style="{StaticResource H1}"/>
                         <TextBlock Text="Eventos locais do RESET EXPLODE e próximos passos derivados somente desses registros. Sem telemetria externa."
                                    Style="{StaticResource Sub}" TextWrapping="Wrap"/>
-                        <CheckBox x:Name="ChkThermalAlerts" Content="Alertas de temperatura sustentada (CPU 95 °C / GPU 88 °C por 30 s) e de ventoinha da GPU parada sob carga"
-                                  Margin="0,10,0,0" Click="ThermalAlerts_Changed"/>
-                        <CheckBox x:Name="ChkBatteryAlerts" Content="Alertas de bateria (carga baixa fora da tomada e desgaste)"
-                                  Margin="0,6,0,0" Click="BatteryAlerts_Changed"/>
-                        <CheckBox x:Name="ChkResourceAlerts" Content="Alertas de recurso (RAM acima de 92% por 60 s e disco quase cheio)"
-                                  Margin="0,6,0,0" Click="ResourceAlerts_Changed"/>
-                        <CheckBox x:Name="ChkSentinel" Content="Sentinela (caixa-preta automática): grava a sessão de sensores ao abrir, só com o programa aberto; ao encher 2 h guarda o CSV e rearma"
-                                  Margin="0,6,0,0" Click="Sentinel_Changed"/>
-                        <CheckBox x:Name="ChkAutoUpdate" Content="Atualização automática: confere a release oficial no GitHub no máximo uma vez por dia ao abrir e avisa se houver versão nova; só baixa e instala com a sua confirmação, conferindo o SHA-256"
-                                  Margin="0,6,0,0" Click="AutoUpdate_Changed"/>
-                        <CheckBox x:Name="ChkLowMode" Content="Modo Low: apresentação simples para quem está começando — poucas páginas, nomes fáceis e explicação dos termos; as ferramentas avançadas ficam no modo completo"
-                                  Margin="0,6,0,0" Click="LowMode_Changed"/>
-                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                            <Button x:Name="BtnCheckUpdate" Style="{StaticResource OutlineButton}" Content="VERIFICAR ATUALIZAÇÃO"
-                                    AutomationProperties.Name="Verificar atualização do RESET EXPLODE agora"
-                                    Padding="16,8" Click="BtnCheckUpdate_Click"/>
-                            <!-- Sem LiveSetting: o progresso muda a cada poucos MB e
-                                 inundaria o Narrador; o desfecho é anunciado
-                                 por AnnounceTerminal. -->
-                            <TextBlock x:Name="UpdateStatusText" Foreground="{DynamicResource Muted}" FontSize="13"
-                                       TextWrapping="Wrap"
-                                       VerticalAlignment="Center" Margin="12,0,0,0" MaxWidth="640"
-                                       Text="Sem script: a atualização é oferecida aqui quando houver publicação oficial."/>
-                        </StackPanel>
                         <Border Style="{StaticResource GlassCard}" Margin="0,16,0,0" Padding="18">
                             <StackPanel>
                                 <TextBlock Text="GRAVAÇÃO DE SESSÃO DE SENSORES" Style="{StaticResource Label}"/>
@@ -829,21 +811,7 @@
                                 </WrapPanel>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource GlassCard}" Margin="0,16,0,0" Padding="18">
-                            <StackPanel>
-                                <TextBlock Text="PREFERÊNCIAS TRANSFERÍVEIS" Style="{StaticResource Label}"/>
-                                <TextBlock Text="Leve tema, alertas, overlay e opções dos perfis de jogo para outra instalação. A chave da API, backups de restauração, caminhos de executáveis, programas auxiliares e argumentos extras nunca entram no arquivo."
-                                           Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
-                                <WrapPanel Margin="0,12,0,0">
-                                    <Button Style="{StaticResource OutlineButton}" Content="EXPORTAR PREFERÊNCIAS"
-                                            AutomationProperties.Name="EXPORTAR PREFERÊNCIAS em JSON sem segredos nem caminhos"
-                                            Padding="16,8" Margin="0,0,8,8" Click="BtnSettingsExport_Click"/>
-                                    <Button Style="{StaticResource PrimaryButton}" Content="IMPORTAR PREFERÊNCIAS"
-                                            AutomationProperties.Name="IMPORTAR PREFERÊNCIAS de arquivo JSON validado"
-                                            Padding="16,8" Margin="0,0,8,8" Click="BtnSettingsImport_Click"/>
-                                </WrapPanel>
-                            </StackPanel>
-                        </Border>
+                        
                         <!-- Sem LiveSetting: quem anuncia e o ProgressAnnouncer (AnnounceTerminal);
                                      regiao ao vivo aqui duplicava cada anuncio no Narrador. -->
                         <TextBlock x:Name="HistorySummary" Foreground="{DynamicResource Muted}" FontSize="13"
@@ -963,6 +931,53 @@
                     </StackPanel>
                 </ScrollViewer>
 
+                <ScrollViewer x:Name="PageSettings" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="36,30,36,30">
+                        <TextBlock Text="AJUSTES" Style="{StaticResource H1}"/>
+                        <TextBlock Text="Alertas, atualização, modo de apresentação e preferências do RESET EXPLODE. Tudo fica neste PC, sem telemetria externa."
+                                   Style="{StaticResource Sub}" TextWrapping="Wrap"/>
+                        <CheckBox x:Name="ChkThermalAlerts" Content="Alertas de temperatura sustentada (CPU 95 °C / GPU 88 °C por 30 s) e de ventoinha da GPU parada sob carga"
+                                  Margin="0,10,0,0" Click="ThermalAlerts_Changed"/>
+                        <CheckBox x:Name="ChkBatteryAlerts" Content="Alertas de bateria (carga baixa fora da tomada e desgaste)"
+                                  Margin="0,6,0,0" Click="BatteryAlerts_Changed"/>
+                        <CheckBox x:Name="ChkResourceAlerts" Content="Alertas de recurso (RAM acima de 92% por 60 s e disco quase cheio)"
+                                  Margin="0,6,0,0" Click="ResourceAlerts_Changed"/>
+                        <CheckBox x:Name="ChkSentinel" Content="Sentinela (caixa-preta automática): grava a sessão de sensores ao abrir, só com o programa aberto; ao encher 2 h guarda o CSV e rearma"
+                                  Margin="0,6,0,0" Click="Sentinel_Changed"/>
+                        <CheckBox x:Name="ChkAutoUpdate" Content="Atualização automática: confere a release oficial no GitHub no máximo uma vez por dia ao abrir e avisa se houver versão nova; só baixa e instala com a sua confirmação, conferindo o SHA-256"
+                                  Margin="0,6,0,0" Click="AutoUpdate_Changed"/>
+                        <CheckBox x:Name="ChkLowMode" Content="Modo Low: apresentação simples para quem está começando — poucas páginas, nomes fáceis e explicação dos termos; as ferramentas avançadas ficam no modo completo"
+                                  Margin="0,6,0,0" Click="LowMode_Changed"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                            <Button x:Name="BtnCheckUpdate" Style="{StaticResource OutlineButton}" Content="VERIFICAR ATUALIZAÇÃO"
+                                    AutomationProperties.Name="Verificar atualização do RESET EXPLODE agora"
+                                    Padding="16,8" Click="BtnCheckUpdate_Click"/>
+                            <!-- Sem LiveSetting: o progresso muda a cada poucos MB e
+                                 inundaria o Narrador; o desfecho é anunciado
+                                 por AnnounceTerminal. -->
+                            <TextBlock x:Name="UpdateStatusText" Foreground="{DynamicResource Muted}" FontSize="13"
+                                       TextWrapping="Wrap"
+                                       VerticalAlignment="Center" Margin="12,0,0,0" MaxWidth="640"
+                                       Text="Sem script: a atualização é oferecida aqui quando houver publicação oficial."/>
+                        </StackPanel>
+                        <Border Style="{StaticResource GlassCard}" Margin="0,16,0,0" Padding="18">
+                            <StackPanel>
+                                <TextBlock Text="PREFERÊNCIAS TRANSFERÍVEIS" Style="{StaticResource Label}"/>
+                                <TextBlock Text="Leve tema, alertas, overlay e opções dos perfis de jogo para outra instalação. A chave da API, backups de restauração, caminhos de executáveis, programas auxiliares e argumentos extras nunca entram no arquivo."
+                                           Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
+                                <WrapPanel Margin="0,12,0,0">
+                                    <Button Style="{StaticResource OutlineButton}" Content="EXPORTAR PREFERÊNCIAS"
+                                            AutomationProperties.Name="EXPORTAR PREFERÊNCIAS em JSON sem segredos nem caminhos"
+                                            Padding="16,8" Margin="0,0,8,8" Click="BtnSettingsExport_Click"/>
+                                    <Button Style="{StaticResource PrimaryButton}" Content="IMPORTAR PREFERÊNCIAS"
+                                            AutomationProperties.Name="IMPORTAR PREFERÊNCIAS de arquivo JSON validado"
+                                            Padding="16,8" Margin="0,0,8,8" Click="BtnSettingsImport_Click"/>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
                 <ScrollViewer x:Name="PageReport" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="36,30,36,30">
                         <TextBlock Text="RELATÓRIO" Style="{StaticResource H1}"/>
@@ -1007,8 +1022,8 @@
                             <Button Style="{StaticResource OutlineButton}" Content="RESUMO DO EPISÓDIO" Tag="PageOc"
                                     AutomationProperties.Name="Abrir a página de overclock para exportar o resumo do episódio"
                                     Padding="16,8" Margin="0,0,8,8" Click="BtnReportGoto_Click"/>
-                            <Button Style="{StaticResource OutlineButton}" Content="PREFERÊNCIAS" Tag="PageHistory"
-                                    AutomationProperties.Name="Abrir a página do histórico para exportar as preferências"
+                            <Button Style="{StaticResource OutlineButton}" Content="PREFERÊNCIAS" Tag="PageSettings"
+                                    AutomationProperties.Name="Abrir a página de ajustes para exportar as preferências"
                                     Padding="16,8" Margin="0,0,8,8" Click="BtnReportGoto_Click"/>
                             <Button Style="{StaticResource OutlineButton}" Content="RESUMO DO NOTEBOOK" Tag="PageNotebook"
                                     AutomationProperties.Name="Abrir a página Meu notebook para salvar o resumo"
