@@ -22,6 +22,12 @@ public partial class OverlayWindow : Window
     public OverlayWindow()
     {
         InitializeComponent();
+        // Polimento flutuante (estudo v2, secao 4.1): o painel sobre o jogo
+        // usa o raio LG de 16 px (painel flutuante grande), fora do token
+        // RadiusCard de 14 px, que esta fora da escala fechada de raios.
+        // Em codigo porque o XAML desta janela esta em disputa por outra
+        // frente de polimento; migrar para o XAML quando ela assentar.
+        Box.CornerRadius = new CornerRadius(16);
         _onForeground = (_, _, hwnd, _, _, _, _) => { TrackGame(hwnd); KeepOnTop(); };
         SourceInitialized += (_, _) =>
         {
