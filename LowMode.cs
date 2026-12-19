@@ -7,6 +7,8 @@ internal enum LowHealth
     Unknown,
     /// <summary>Nada pedindo atenção.</summary>
     Good,
+    /// <summary>O que foi lido está bem, mas falta verificar parte.</summary>
+    Incomplete,
     /// <summary>Algo merece atenção.</summary>
     Attention,
 }
@@ -88,21 +90,31 @@ internal static class LowMode
             .ToList();
 
     /// <summary>
-    /// Veredito do Low a partir do checklist de saúde do painel:
-    /// sem item lido não afirma nada (Unknown); qualquer item em
-    /// atenção leva o veredito a Attention; todos OK, Good.
+    /// Veredito do Low a partir do checklist de saúde do painel,
+    /// na mesma régua honesta do veredito principal: sem item lido
+    /// não afirma nada (Unknown); item em atenção real leva a
+    /// Attention; item ilegível (Unreadable) ou checklist mais curto
+    /// que o esperado (expectedCount) leva a Incomplete — nunca a
+    /// Good; todos OK e completos, Good. expectedCount &lt;= 0
+    /// significa "o checklist presente é o completo".
     /// </summary>
     internal static LowHealth HealthFromChecks(
-        IEnumerable<DashCheck>? checks)
+        IEnumerable<DashCheck>? checks, int expectedCount = 0)
     {
         if (checks == null) return LowHealth.Unknown;
-        bool any = false;
+        int count = 0;
+        bool incomplete = false;
         foreach (DashCheck check in checks)
         {
-            any = true;
-            if (!check.Ok) return LowHealth.Attention;
+            count++;
+            if (!check.Ok && !check.Unreadable)
+                return LowHealth.Attention;
+            if (check.Unreadable) incomplete = true;
         }
-        return any ? LowHealth.Good : LowHealth.Unknown;
+        if (count == 0) return LowHealth.Unknown;
+        if (incomplete || (expectedCount > 0 && count < expectedCount))
+            return LowHealth.Incomplete;
+        return LowHealth.Good;
     }
 
     /// <summary>Veredito de saúde em linguagem comum, sem termo técnico.</summary>
@@ -110,6 +122,7 @@ internal static class LowMode
     {
         LowHealth.Good => "Está tudo bem com o seu PC.",
         LowHealth.Attention => "Seu PC merece atenção: veja o item marcado abaixo.",
+        LowHealth.Incomplete => "Quase tudo bem — ainda não consegui verificar tudo.",
         _ => "Ainda não consegui ler tudo. Espere um pouco e confira de novo.",
     };
 
