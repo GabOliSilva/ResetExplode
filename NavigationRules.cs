@@ -34,7 +34,7 @@ internal static class NavigationRules
     internal static readonly string[] Pages =
     {
         "PageDash", "PageSettings", "PageHistory", "PageReport", "PageSystem", "PageSensors", "PageGpu",
-        "PageGames", "PageBottleneck", "PageOverlay", "PageBench",
+        "PageGames", "PageOverlay", "PageBench",
         "PageOptimize", "PageOc", "PageInteg", "PageLauncher", "PageDriver",
         "PageStartup", "PageApps", "PageMakerPorts",
         "PageDisks", "PageEnergy", "PageNet", "PageStress",
