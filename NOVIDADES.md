@@ -1,7 +1,17 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.173** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.174** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Ajustes em página própria**
+- Quinta frente da repaginação aprovada: os Ajustes saíram de dentro
+  do Histórico e viraram uma página própria, com item fixo de
+  engrenagem no topo do menu lateral e presença na busca (Ctrl+K).
+  É lá que ficam os alertas de temperatura, bateria e recurso, a
+  Sentinela, a atualização automática, o modo Low e as preferências
+  transferíveis. O Histórico ficou só com os eventos, as
+  recomendações e a gravação de sessão. No modo Low, a página nova
+  é que se chama Ajustes, como já aparecia no menu.
 
 **Menu lateral reorganizado**
 - Quarta frente da repaginação aprovada: os grupos do menu lateral
