@@ -46,7 +46,7 @@ public sealed class HomeFaixa4Tests
         Assert.Equal("historico", lista[1].Key);
         Assert.Equal("PageHistory", lista[1].Page);
         Assert.Equal("cuidados", lista[2].Key);
-        Assert.Equal("PageDisks", lista[2].Page);
+        Assert.Equal("PageComponents", lista[2].Page);
     }
 
     [Theory]
