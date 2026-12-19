@@ -44,6 +44,6 @@ public sealed class AzulSinalPaletteTests
         // Regra da direção aprovada: superfície branca ou clara é proibida
         // no modo escuro (foi o defeito dos cartões do "Meu gabinete").
         foreach (string key in new[] { "Bg", "Panel", "Card", "Hover", "GlassTop", "GlassBottom" })
-            Assert.NotEqual("#FFFFFF", Dark(key), ignoreCase: true);
+            Assert.False(string.Equals("#FFFFFF", Dark(key), StringComparison.OrdinalIgnoreCase), key);
     }
 }
