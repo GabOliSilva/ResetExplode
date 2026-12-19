@@ -1,7 +1,17 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.192** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.193** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Placa de vídeo antiga agora tem o DirectX medido de verdade**
+- Em computadores antigos, a ficha da placa de vídeo só media o
+  DirectX pelo caminho mais novo; quem não tinha esse caminho
+  dependia de uma lista curta de modelos conhecidos, e fora dela
+  o DirectX aparecia como traço. Agora o programa também mede
+  pelo caminho do DirectX 11, que alcança placas antigas (como as
+  dos computadores da época do Core i5-2500): o nível mostrado é o
+  medido na placa, não um chute por nome. A leitura em máquina
+  antiga de verdade será conferida no rodízio final de testes.
 
 **Ficha do notebook não inventa placa saudável sem leitura**
 - Na ficha da máquina, o estado da placa de vídeo vinha de uma
