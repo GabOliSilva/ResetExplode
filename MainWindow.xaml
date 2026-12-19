@@ -239,6 +239,16 @@
                         <TextBlock x:Name="SideVersion" Foreground="{DynamicResource Faint}" FontSize="12" Margin="4,10,0,0"/>
                     </StackPanel>
 
+                    <!-- Nota do Low: declarada ANTES da navegacao. No DockPanel
+                         a ancoragem segue a ordem de declaracao e o ScrollViewer da
+                         navegacao, sem Dock, ocupa a esquerda; declarada depois dele,
+                         a nota ancorava so na faixa restante ao lado da navegacao e,
+                         com os grupos recolhidos no Low, o texto quebrava letra a
+                         letra (print de Gabriel, 2026-12-19, Ajustes no Low).
+                         Aqui ela ancora na largura inteira da lateral, acima do
+                         rodape, e a navegacao (ultima filha) preenche o resto. -->
+                    <TextBlock x:Name="LowModeNote" DockPanel.Dock="Bottom" Visibility="Collapsed" TextWrapping="Wrap"
+                               Margin="16,8,16,0" FontSize="12" Foreground="{DynamicResource Muted}"/>
                     <!-- Navegação por categorias -->
                     <ScrollViewer x:Name="NavScroll" VerticalScrollBarVisibility="Auto" Margin="0,8,0,0">
                         <StackPanel Margin="4,0,4,16">
@@ -379,8 +389,6 @@
                             </StackPanel>
                         </StackPanel>
                     </ScrollViewer>
-                    <TextBlock x:Name="LowModeNote" DockPanel.Dock="Bottom" Visibility="Collapsed" TextWrapping="Wrap"
-                               Margin="16,8,16,0" FontSize="12" Foreground="{DynamicResource Muted}"/>
                 </DockPanel>
             </Border>
 
