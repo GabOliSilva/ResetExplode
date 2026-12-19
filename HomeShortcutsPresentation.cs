@@ -25,7 +25,7 @@ internal static class HomeShortcutsPresentation
         if (!string.IsNullOrWhiteSpace(historicoDetail))
             list.Add(new HomeShortcut("historico", "Histórico", historicoDetail.Trim(), "PageHistory"));
         if (!string.IsNullOrWhiteSpace(cuidadosDetail))
-            list.Add(new HomeShortcut("cuidados", "Cuidados", cuidadosDetail.Trim(), "PageDisks"));
+            list.Add(new HomeShortcut("cuidados", "Cuidados", cuidadosDetail.Trim(), "PageComponents"));
         return list;
     }
 }
