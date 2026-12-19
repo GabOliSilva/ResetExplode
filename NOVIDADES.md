@@ -1,7 +1,18 @@
 ﻿## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.178** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.179** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**A tela inicial ganhou a segunda faixa: sua máquina ao lado do desempenho**
+- Décima frente da repaginação aprovada: logo abaixo do veredito
+  de saúde, a Visão geral agora mostra lado a lado o My home
+  resumido (o desenho da sua máquina — gabinete ou notebook — com
+  processador, placa de vídeo, memória e disco clicáveis) ocupando
+  dois terços da largura, e o Desempenho (a nota do RESET BENCH e
+  o botão RODAR BENCHMARK) em um terço. São os mesmos cartões que
+  já existiam, só mudaram de lugar: o gráfico ao vivo, que dividia
+  a linha com o desempenho, ficou com a largura inteira. No modo
+  simples (Low), o placar do benchmark some e o My home fica.
 
 **A tela inicial agora abre com a resposta: está tudo bem?**
 - Nona frente da repaginação aprovada: a Visão geral ganhou um
