@@ -1,7 +1,28 @@
 ## Novidades da v0.17
 
-**Versão completa desta publicação: 0.17.200** (a lateral do programa e o
+**Versão completa desta publicação: 0.17.201** (a lateral do programa e o
 `--versao` mostram a versão completa; v0.17 é a linha).
+
+**Remodelação Linear x Raycast: a cadeia de telas fechou, com as correções da revisão**
+- Todas as telas estão agora no novo visual de vidro: Visão geral,
+  Otimização, Gargalo, Sensores, Componentes, Sistema e as demais
+  páginas (Ajustes, Relatório, Drivers, Inicialização, Apps,
+  Benchmark, Teste de estresse, Overclock, Overlay e outras).
+- As cores foram trocadas pelas cores certas do desenho novo
+  (antes era a pele antiga com vidro por cima): fundo, cartões e
+  textos seguem a tabela oficial, e o vidro ficou branco
+  transparente de verdade, também no modo claro e no alto contraste.
+- Letra pequena acabou: nenhum texto do programa fica abaixo de
+  12px, o texto comum da janela subiu para 14px, e um teste
+  automático confere isso em todas as telas e até no texto que o
+  programa cria na hora — se voltar letra miúda, o teste barra.
+- Foco de teclado com anel: quem navega com Tab enxerga um anel
+  azul de 2px em volta do botão ou campo selecionado, igual em
+  todos os controles, também guardado por teste automático.
+- Honestidade nas leituras: quando o programa não consegue ler
+  alguma coisa, ele diz SEM LEITURA em vez de fingir problema ou
+  dizer que está tudo bem; no modo simples (Low), coleta incompleta
+  vira "Quase tudo bem — ainda não consegui verificar tudo.".
 
 **Remodelação Linear x Raycast: primeiras peças do novo visual no lugar**
 - A remodelação completa da interface, com o Linear e o Raycast como
