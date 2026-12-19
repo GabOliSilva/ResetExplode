@@ -637,7 +637,21 @@ internal static class AppUpdateSwap
     /// ponto, nome, ".novo-" e o sufixo — o formato que
     /// IsValidJournal confere no journal. Puro (C-39 fatia 9).</summary>
     internal static string NewExeTempName(string exeName, string suffix) =>
-        "." + exeName + ".novo-" + suffix;
+        NewExeTempPrefix(exeName) + suffix;
+
+    /// <summary>Prefixo do nome do executável novo temporário:
+    /// ponto, nome e ".novo-" — é o começo que IsValidJournal
+    /// exige no temporário citado pelo journal e o começo de
+    /// NewExeTempName. Puro (C-39 fatia 15).</summary>
+    internal static string NewExeTempPrefix(string exeName) =>
+        "." + exeName + ".novo-";
+
+    /// <summary>Padrão de busca das sobras de uma troca que falhou:
+    /// o nome do executável com ".falhou-*" — casa exatamente os
+    /// arquivos que FailedExePath grava ao lado do alvo, e só eles,
+    /// na limpeza da reconciliação. Puro (C-39 fatia 15).</summary>
+    internal static string FailedLeftoverPattern(string exeName) =>
+        exeName + ".falhou-*";
 
     /// <summary>Caminho onde a versão que falhou fica para
     /// diagnóstico: o alvo com ".falhou-" e o sufixo — o padrão que a
@@ -894,7 +908,7 @@ internal static class AppUpdateSwap
 
     private static void CleanFailedLeftovers(string targetExe) =>
         CleanFailedLeftoversIn(Path.GetDirectoryName(targetExe)!,
-            Path.GetFileName(targetExe) + ".falhou-*", MaxLeftoverScan);
+            FailedLeftoverPattern(Path.GetFileName(targetExe)), MaxLeftoverScan);
 
     internal static int CleanFailedLeftoversIn(
         string dir, string pattern, int maxScan)
@@ -987,7 +1001,7 @@ internal static class AppUpdateSwap
         if (!string.Equals(journal.BackupExe, target + ".anterior",
                 StringComparison.OrdinalIgnoreCase)) return false;
         string tempName = Path.GetFileName(journal.NewExeTemp ?? "");
-        string tempPrefix = "." + name + ".novo-";
+        string tempPrefix = NewExeTempPrefix(name);
         if (!string.Equals(Path.GetDirectoryName(journal.NewExeTemp ?? ""), dir,
                 StringComparison.OrdinalIgnoreCase) ||
             !tempName.StartsWith(tempPrefix, StringComparison.OrdinalIgnoreCase) ||
@@ -1126,6 +1140,7 @@ internal static class AppUpdateSwap
         }
     }
 }
+
 
 
 
