@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -142,7 +142,7 @@ public sealed class HeavyUseTests
         string text = HeavyUse.Text(new[]
         {
             Row("jogo", cpu: 200, io: 3 * 1048576),
-            Row("fundo", cpu: 4, io: 10),
+            Row("fundo", cpu: 2, io: 10),
         }, cores: 4, Pt);
         Assert.Contains("jogo (50%)", text);
         Assert.Contains("jogo (3,0 MB/s)", text);
