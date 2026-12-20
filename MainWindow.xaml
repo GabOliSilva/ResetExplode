@@ -287,9 +287,13 @@
             <!-- Aurora de cor atrás da lateral (pele Mac): o vidro quente
                  da lateral é translúcido e deixa esta cor aparecer, como
                  o vidro sobre o papel de parede dos Ajustes do Sistema.
-                 Só na coluna da lateral; o conteúdo segue quieto.
+                 Abrange o quadro inteiro desde a refação (D6),
+                 SEM subir os alfas (trava do T9): a cor passa a
+                 existir também na moldura ao redor do painel
+                 de conteúdo, como no corpo do mockup; o
+                 conteúdo em si segue opaco sobre o PanelWarm.
                  Decorativa e sem interceptar mouse/teclado. -->
-            <Grid Grid.RowSpan="2" Grid.Column="0" IsHitTestVisible="False">
+            <Grid Grid.RowSpan="2" Grid.ColumnSpan="2" IsHitTestVisible="False">
                 <Border>
                     <Border.Background>
                         <RadialGradientBrush Center="0.05,0.02" GradientOrigin="0.05,0.02" RadiusX="1.15" RadiusY="0.55">
@@ -475,7 +479,7 @@
                             <StackPanel>
                                 <TextBlock Text="Sem temperatura e consumo da CPU" FontWeight="SemiBold" FontSize="14" TextWrapping="Wrap"/>
                                 <TextBlock x:Name="CpuSensorWarnText" Foreground="{DynamicResource Muted}" FontSize="14" TextWrapping="Wrap" Margin="0,3,0,8"/>
-                                <Button x:Name="BtnFixCpuSensors" Style="{StaticResource PrimaryButton}" Content="CORRIGIR" AutomationProperties.Name="CORRIGIR sensores da CPU" Padding="10,5" FontSize="14"
+                                <Button x:Name="BtnFixCpuSensors" Style="{StaticResource OutlineButton}" Content="CORRIGIR" AutomationProperties.Name="CORRIGIR sensores da CPU" Padding="10,5" FontSize="14"
                                         Click="BtnFixCpuSensors_Click"/>
                             </StackPanel>
                         </Border>
@@ -529,7 +533,7 @@
                                     <TextBlock Text="Ajustes" Margin="10,0,0,0" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </RadioButton>
-                            <ToggleButton x:Name="GrpExplode" Style="{StaticResource NavGroupExplode}" Content="MEU PC"/>
+                            <ToggleButton x:Name="GrpExplode" Style="{StaticResource NavGroup}" Content="MEU PC" IsChecked="True"/>
                             <StackPanel x:Name="GrpExplodeItems" Margin="0,0,0,8" Visibility="{Binding IsChecked, ElementName=GrpExplode, Converter={StaticResource BoolVis}}">
                             <RadioButton x:Name="NavSystem" Style="{StaticResource NavItem}" Tag="PageSystem" Checked="Nav_Checked" AutomationProperties.Name="Minha máquina">
                                 <StackPanel Orientation="Horizontal">
@@ -556,7 +560,7 @@
                                 </StackPanel>
                             </RadioButton>
                             </StackPanel>
-                            <ToggleButton x:Name="GrpGames" Style="{StaticResource NavGroupGames}" Content="JOGOS"/>
+                            <ToggleButton x:Name="GrpGames" Style="{StaticResource NavGroup}" Content="JOGOS" IsChecked="True"/>
                             <StackPanel x:Name="GrpGamesItems" Margin="0,0,0,8" Visibility="{Binding IsChecked, ElementName=GrpGames, Converter={StaticResource BoolVis}}">
                             <RadioButton x:Name="NavLauncher" Style="{StaticResource NavItem}" Tag="PageLauncher" Checked="Nav_Checked" AutomationProperties.Name="Biblioteca">
                                 <StackPanel Orientation="Horizontal">
@@ -577,7 +581,7 @@
                                 </StackPanel>
                             </RadioButton>
                             </StackPanel>
-                            <ToggleButton x:Name="GrpPerf" Style="{StaticResource NavGroupPerf}" Content="DESEMPENHO"/>
+                            <ToggleButton x:Name="GrpPerf" Style="{StaticResource NavGroup}" Content="DESEMPENHO" IsChecked="True"/>
                             <StackPanel x:Name="GrpPerfItems" Margin="0,0,0,8" Visibility="{Binding IsChecked, ElementName=GrpPerf, Converter={StaticResource BoolVis}}">
                             <RadioButton x:Name="NavBench" Style="{StaticResource NavItem}" Tag="PageBench" Checked="Nav_Checked" AutomationProperties.Name="Benchmark">
                                 <StackPanel Orientation="Horizontal">
@@ -610,7 +614,7 @@
                                 </StackPanel>
                             </RadioButton>
                             </StackPanel>
-                            <ToggleButton x:Name="GrpTools" Style="{StaticResource NavGroupTools}" Content="CUIDADOS"/>
+                            <ToggleButton x:Name="GrpTools" Style="{StaticResource NavGroup}" Content="CUIDADOS" IsChecked="True"/>
                             <StackPanel x:Name="GrpToolsItems" Margin="0,0,0,8" Visibility="{Binding IsChecked, ElementName=GrpTools, Converter={StaticResource BoolVis}}">
                             <RadioButton x:Name="NavReport" Style="{StaticResource NavItem}" Tag="PageReport" Checked="Nav_Checked" AutomationProperties.Name="Relatório">
                                 <StackPanel Orientation="Horizontal">
@@ -637,7 +641,7 @@
                                 </StackPanel>
                             </RadioButton>
                             </StackPanel>
-                            <ToggleButton x:Name="GrpMaker" Style="{StaticResource NavGroupMaker}" Content="AVANÇADO"/>
+                            <ToggleButton x:Name="GrpMaker" Style="{StaticResource NavGroup}" Content="AVANÇADO" IsChecked="True"/>
                             <StackPanel x:Name="GrpMakerItems" Margin="0,0,0,8" Visibility="{Binding IsChecked, ElementName=GrpMaker, Converter={StaticResource BoolVis}}">
                             <RadioButton x:Name="NavInteg" Style="{StaticResource NavItem}" Tag="PageInteg" Checked="Nav_Checked" AutomationProperties.Name="Integração">
                                 <StackPanel Orientation="Horizontal">
@@ -659,7 +663,17 @@
             </Border>
 
             <!-- ===== Conteúdo ===== -->
-            <Grid Grid.Row="1" Grid.Column="1">
+            <!-- Painel de conteúdo da casca (D6): superfície
+                 quente PanelWarm (#1B1B1E) de raio 24 atrás de
+                 TODAS as páginas, com a mesma moldura da
+                 lateral (16 à direita/abaixo). O véu e a paleta
+                 do Ctrl+K são irmãos FORA deste painel (raiz,
+                 ZIndex 15/20) e seguem por cima, intactos. -->
+            <Border x:Name="ContentPanel" Grid.Row="1" Grid.Column="1"
+                    Background="{DynamicResource PanelWarm}"
+                    BorderBrush="{DynamicResource GlassLine}" BorderThickness="1"
+                    CornerRadius="{StaticResource RadiusShell}" Margin="0,0,16,16">
+                <Grid>
 
                 <!-- ===== VISÃO GERAL (painel) =====
                      Refação Mac (fatia PageDash): sem H1 dentro
@@ -4084,7 +4098,8 @@
                         </DockPanel>
                     </Border>
                 </Grid>
-            </Grid>
+                </Grid>
+            </Border>
         </Grid>
     </Border>
 </Window>

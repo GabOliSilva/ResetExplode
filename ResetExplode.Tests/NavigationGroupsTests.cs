@@ -74,6 +74,22 @@ public sealed class NavigationGroupsTests
     }
 
     [Fact]
+    public void Grupos_NascemExpandidos()
+    {
+        // D1 da refação (mockup aprovado): todos os itens visíveis
+        // na abertura — os cinco cabeçalhos nascem marcados e o
+        // BoolVis mostra os painéis. Recolher continua possível:
+        // quem muda é só o estado inicial.
+        var janela = Janela();
+        var cabecalhos = janela.Descendants(Xaml + "ToggleButton")
+            .Where(e => e.Attribute("Style")?.Value.Contains("NavGroup") == true)
+            .ToList();
+        Assert.Equal(5, cabecalhos.Count);
+        Assert.All(cabecalhos, c => Assert.Equal("True",
+            c.Attribute("IsChecked")?.Value));
+    }
+
+    [Fact]
     public void NenhumDestinoSePerdeuNoReagrupamento()
     {
         var grupos = Grupos(Janela());

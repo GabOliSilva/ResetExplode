@@ -1,4 +1,4 @@
-﻿using System.Xml.Linq;
+using System.Xml.Linq;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -177,11 +177,13 @@ public sealed class AccessibilityTests
             GuardasContencaoTests.RaizPublica(), "Theme.xaml"));
         // Selecionado se distingue do hover: na direção anterior era a
         // barrinha Accent de 3px; na pele Mac (acabamento oficial
-        // congelado em 2026-12-19 19:03) é o preenchimento azul cheio
+        // congelado em 2026-12-19 19:03) era o preenchimento azul cheio
         // do item marcado contra o degrau neutro de vidro do hover —
-        // famílias diferentes, distinção ainda mais forte. A guarda
+        // famílias diferentes, distinção ainda mais forte. Na refação
+        // da Visão geral (D1b, fatia Casca) o preenchimento do marcado
+        // vira o degradê azul do mockup (NavActiveBrush): a guarda
         // muda de mecanismo, não de intenção.
-        Assert.Contains("TargetName=\"bg\" Property=\"Background\" Value=\"{DynamicResource Accent}\"", theme);
+        Assert.Contains("TargetName=\"bg\" Property=\"Background\" Value=\"{StaticResource NavActiveBrush}\"", theme);
         Assert.Contains("TargetName=\"bg\" Property=\"Background\" Value=\"{DynamicResource GlassSurface2}\"", theme);
         Assert.DoesNotContain("x:Name=\"bar\"", theme);
     }
