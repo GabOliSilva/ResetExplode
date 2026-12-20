@@ -35,7 +35,7 @@ public sealed class CtrlKMacTests
     private static string Codigo(string arquivo) =>
         File.ReadAllText(Path.Combine(Raiz, arquivo));
 
-    private static XElement PorNome(XElement raiz, string nome) =>
+    private static XElement PorNome(XContainer raiz, string nome) =>
         raiz.Descendants()
             .Single(e => e.Attribute(X + "Name")?.Value == nome);
 
