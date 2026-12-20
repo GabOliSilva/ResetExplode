@@ -13,39 +13,179 @@ public sealed class SensorRow : INotifyPropertyChanged
     public string Name { get; init; } = "";
 
     /// <summary>Nome para a tela: o Name cru do LibreHardwareMonitor é a
-    /// chave interna dos seletores e não muda; a exibição traduz os nomes
-    /// mais comuns (DisplayNameFor). Fora do mapa, mostra como veio.</summary>
-    public string DisplayName => DisplayNameFor(Name);
+    /// chave interna dos seletores e não muda; a exibição traduz pelo
+    /// trio (nome, hardware, tipo) — DisplayNameFor — porque o mesmo
+    /// nome cru significa coisas diferentes conforme a peça e a
+    /// grandeza ("GPU Core" é temperatura, frequência ou uso; "Memory"
+    /// é a RAM ou a memória virtual). Fora do mapa, mostra como veio:
+    /// nome de produto e sensor desconhecido não ganham tradução
+    /// inventada.</summary>
+    public string DisplayName => DisplayNameFor(Name, Hardware, Type);
 
-    internal static string DisplayNameFor(string? name)
+    /// <summary>Nome de exibição do hardware (título do grupo): só os
+    /// grupos de memória do LibreHardwareMonitor ganham nome próprio
+    /// ("Memory"/"Total Memory" são a RAM física; "Virtual Memory", a
+    /// soma RAM + arquivo de paginação); nome de produto passa como
+    /// veio, porque é a identificação da peça.</summary>
+    public string HardwareDisplayName => HardwareDisplayNameFor(Hardware);
+
+    /// <summary>Subtítulo curto do cartão (linha de detalhe): só a
+    /// família de memória tem — é a explicação que desambigua RAM de
+    /// memória virtual sem depender do título do grupo. Fora da
+    /// família, null e a linha fica reservada e vazia.</summary>
+    public string? Detail => DetailFor(Name, Hardware, Type);
+
+    internal static string HardwareDisplayNameFor(string? hardware)
     {
-        if (string.IsNullOrWhiteSpace(name)) return "";
+        if (string.IsNullOrWhiteSpace(hardware)) return "Hardware";
+        return hardware.Trim() switch
+        {
+            // No LibreHardwareMonitor 0.9.6 o hardware da memória
+            // física se chama "Total Memory" (nas versões antigas,
+            // "Memory"): os dois são a RAM instalada — é o grupo que
+            // o mockup aprovado chama de "Memória RAM".
+            "Memory" or "Total Memory" => "Memória RAM",
+            "Virtual Memory" => "Memória virtual",
+            string h => h
+        };
+    }
+
+    private static bool IsRamFamily(string hardware) =>
+        hardware is "Memory" or "Total Memory";
+
+    private static bool IsVirtualFamily(string hardware) =>
+        hardware is "Virtual Memory";
+
+    internal static string? DetailFor(string? name, string? hardware, SensorType type)
+    {
+        string n = name?.Trim() ?? "";
+        string hw = hardware?.Trim() ?? "";
+        if (IsRamFamily(hw))
+            return n switch
+            {
+                "Memory" when type == SensorType.Load => "da memória física instalada",
+                "Memory Used" => "memória física ocupada agora",
+                "Memory Available" => "memória física livre para uso imediato",
+                _ => null
+            };
+        if (IsVirtualFamily(hw))
+            return n switch
+            {
+                "Memory" when type == SensorType.Load => "arquivo de paginação + RAM, somados",
+                "Memory Used" => "soma do que está na RAM e no arquivo de paginação",
+                "Memory Available" => "quanto ainda cabe na soma RAM + paginação",
+                _ => null
+            };
+        return null;
+    }
+
+    internal static string DisplayNameFor(string? name, string? hardware, SensorType type)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return "Sensor";
         string n = name.Trim();
+        string hw = hardware?.Trim() ?? "";
+
+        // Família de memória: o nome cru é o mesmo nas duas peças
+        // ("Memory", "Memory Used", "Memory Available") — quem
+        // desambigua é o hardware, senão a página mostra dois cartões
+        // "Memória usada" com valores diferentes lado a lado.
+        if (IsRamFamily(hw))
+        {
+            string? ram = n switch
+            {
+                "Memory" when type == SensorType.Load => "Uso da RAM",
+                "Memory Used" => "Memória RAM usada",
+                "Memory Available" => "Memória RAM disponível",
+                _ => null
+            };
+            if (ram != null) return ram;
+        }
+        if (IsVirtualFamily(hw))
+        {
+            string? virt = n switch
+            {
+                "Memory" when type == SensorType.Load => "Uso da memória virtual",
+                "Memory Used" => "Memória virtual usada",
+                "Memory Available" => "Memória virtual disponível",
+                _ => null
+            };
+            if (virt != null) return virt;
+        }
+
         var core = System.Text.RegularExpressions.Regex.Match(n, @"^Core #(\d+)$");
-        if (core.Success) return $"Núcleo {core.Groups[1].Value}";
-        // Carga por núcleo vem como "CPU Core #3": mesmo núcleo do clock
-        // ("Core #3" -> "Núcleo 3"), não pode aparecer em inglês ao lado.
+        if (core.Success)
+            return type == SensorType.Clock
+                ? $"Frequência do núcleo {core.Groups[1].Value}"
+                : $"Núcleo {core.Groups[1].Value}";
+        // Carga por núcleo vem como "CPU Core #3": é o uso do mesmo
+        // núcleo do clock ("Core #3"), não pode aparecer em inglês.
         var cpuCore = System.Text.RegularExpressions.Regex.Match(n, @"^CPU Core #(\d+)$");
-        if (cpuCore.Success) return $"Núcleo {cpuCore.Groups[1].Value}";
+        if (cpuCore.Success)
+            return type == SensorType.Load
+                ? $"Uso do núcleo {cpuCore.Groups[1].Value}"
+                : $"Núcleo {cpuCore.Groups[1].Value}";
         var pCore = System.Text.RegularExpressions.Regex.Match(n, @"^P-Core #(\d+)$");
         if (pCore.Success) return $"Núcleo de desempenho {pCore.Groups[1].Value}";
         var eCore = System.Text.RegularExpressions.Regex.Match(n, @"^E-Core #(\d+)$");
         if (eCore.Success) return $"Núcleo de eficiência {eCore.Groups[1].Value}";
         var fan = System.Text.RegularExpressions.Regex.Match(n, @"^Fan #(\d+)$");
         if (fan.Success) return $"Ventoinha {fan.Groups[1].Value}";
-        return n switch
+        var fanPlain = System.Text.RegularExpressions.Regex.Match(n, @"^Fan (\d+)$");
+        if (fanPlain.Success) return $"Ventoinha {fanPlain.Groups[1].Value}";
+        var tempNum = System.Text.RegularExpressions.Regex.Match(n, @"^Temperature #(\d+)$");
+        if (tempNum.Success) return $"Temperatura {tempNum.Groups[1].Value}";
+        var voltNum = System.Text.RegularExpressions.Regex.Match(n, @"^Voltage #(\d+)$");
+        if (voltNum.Success) return $"Tensão {voltNum.Groups[1].Value}";
+        // Prefixo de barramento do SMU (AMD) e sufixo de trilho de
+        // tensão são detalhe de engenharia, não nome para a tela.
+        if (n.StartsWith("SMU ", StringComparison.Ordinal)) n = n[4..];
+        const string svi2 = " (SVI2 TFN)";
+        if (n.EndsWith(svi2, StringComparison.Ordinal)) n = n[..^svi2.Length];
+        return (n, type) switch
         {
-            "CPU Package" => "Pacote da CPU",
-            "CPU Total" => "CPU (total)",
-            "GPU Hot Spot" => "Ponto mais quente da GPU",
-            "GPU Fan" => "Ventoinha da GPU",
-            "GPU Core" => "Núcleo da GPU",
-            "GPU Memory" => "Memória da GPU",
-            "GPU Memory Used" => "Memória da GPU usada",
-            "GPU Memory Total" => "Memória total da GPU",
-            "Memory Used" => "Memória usada",
-            "Memory Available" => "Memória disponível",
-            "Bus Speed" => "Clock do barramento",
+            ("CPU Total", _) => "Uso total da CPU",
+            ("CPU Package", SensorType.Temperature) => "Temperatura do pacote da CPU",
+            ("CPU Package", SensorType.Power) => "Consumo do pacote da CPU",
+            ("CPU Package", _) => "Pacote da CPU",
+            ("Core (Tctl/Tdie)", _) => "Temperatura da CPU (Tctl/Tdie)",
+            ("Bus Speed", _) => "Frequência do barramento",
+            ("GPU Core", SensorType.Temperature) => "Temperatura da GPU",
+            ("GPU Core", SensorType.Clock) => "Frequência da GPU",
+            ("GPU Core", SensorType.Load) => "Uso da GPU",
+            ("GPU Core", _) => "Núcleo da GPU",
+            ("GPU Package", SensorType.Power) => "Consumo total da placa",
+            ("GPU Package", _) => "Pacote da placa de vídeo",
+            ("GPU Power", _) => "Consumo da GPU",
+            ("GPU Hot Spot", _) => "Ponto mais quente da GPU",
+            ("GPU Memory", SensorType.Temperature) => "Temperatura da memória da GPU",
+            ("GPU Memory", SensorType.Clock) => "Frequência da memória da GPU",
+            ("GPU Memory", SensorType.Load) => "Uso da memória de vídeo",
+            ("GPU Memory", SensorType.Data) => "Uso da memória de vídeo",
+            ("GPU Memory", _) => "Memória da GPU",
+            ("GPU Memory Used", _) => "Memória de vídeo usada",
+            ("GPU Memory Total", _) => "Memória de vídeo total",
+            ("GPU Fan", _) => "Ventoinha da GPU",
+            ("D3D Dedicated Memory Used", _) => "Memória de vídeo dedicada em uso",
+            ("D3D Dedicated Memory Free", _) => "Memória de vídeo dedicada livre",
+            ("D3D Shared Memory Used", _) => "Memória compartilhada em uso",
+            ("D3D Shared Memory Total", _) => "Memória compartilhada total",
+            ("Fullscreen FPS", _) => "FPS em tela cheia",
+            ("CPU VCore", _) => "Tensão do núcleo da CPU",
+            ("Memory", SensorType.Load) => "Uso da memória",
+            ("Memory Used", _) => "Memória usada",
+            ("Memory Available", _) => "Memória disponível",
+            ("Network Utilization", _) => "Uso da rede",
+            ("Data Uploaded", _) => "Dados enviados",
+            ("Data Downloaded", _) => "Dados recebidos",
+            ("Upload Speed", _) => "Velocidade de envio",
+            ("Download Speed", _) => "Velocidade de recebimento",
+            ("Temperature", _) => "Temperatura",
+            ("Used Space", _) => "Espaço usado",
+            ("Total Activity", _) => "Atividade total",
+            ("Read Activity", _) => "Atividade de leitura",
+            ("Write Activity", _) => "Atividade de escrita",
+            ("Read Rate", _) => "Taxa de leitura",
+            ("Write Rate", _) => "Taxa de escrita",
             _ => n
         };
     }
@@ -75,6 +215,28 @@ public sealed class SensorRow : INotifyPropertyChanged
     public string Min => Format(_min);
     public string Max => Format(_max);
 
+    /// <summary>Faixa mín./máx. no formato compacto do rodapé do
+    /// cartão (FormatRange): é a forma que a página exibe; Min/Max
+    /// seguem no formato cheio para os demais consumidores.</summary>
+    public string MinText => _min is { } v ? FormatRange(v, Type) : "—";
+    public string MaxText => _max is { } v ? FormatRange(v, Type) : "—";
+
+    /// <summary>Formato compacto da faixa mín./máx.: os dados sobem de
+    /// unidade pela régua binária da casa (ByteSize) — "7238,1 MB"
+    /// vira "7,1 GB" — e os demais tipos ficam em no máximo 1 casa
+    /// decimal (clock e ventoinha inteiros; tensão e corrente mantêm o
+    /// formato do valor principal). O valor principal (Format) não
+    /// muda.</summary>
+    internal static string FormatRange(float v, SensorType type) => type switch
+    {
+        SensorType.Data => ByteSize.Binary((long)(v * 1073741824.0)),
+        SensorType.SmallData => ByteSize.Binary((long)(v * 1048576.0)),
+        SensorType.Throughput => ByteSize.Binary((long)v) + "/s",
+        SensorType.Clock or SensorType.Fan => $"{v:0}",
+        SensorType.Voltage or SensorType.Current => $"{v:0.###}",
+        _ => $"{v:0.#}"
+    };
+
     public void Update(float? value, float? min, float? max) =>
         Update(value, min, max, Stopwatch.GetTimestamp());
 
@@ -99,9 +261,15 @@ public sealed class SensorRow : INotifyPropertyChanged
         if (Value != oldValue)
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Value)));
         if (Min != oldMin)
+        {
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Min)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(MinText)));
+        }
         if (Max != oldMax)
+        {
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Max)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(MaxText)));
+        }
     }
 
     /// <summary>Limpeza pura compartilhada (extraída de Update):
@@ -186,7 +354,7 @@ public sealed class SensorRow : INotifyPropertyChanged
     {
         SensorType.Temperature => "Temperatura",
         SensorType.Load => "Carga",
-        SensorType.Clock => "Clock",
+        SensorType.Clock => "Frequência",
         SensorType.Power => "Consumo",
         SensorType.Voltage => "Tensão",
         SensorType.Current => "Corrente",
@@ -208,6 +376,19 @@ public sealed class SensorRow : INotifyPropertyChanged
     };
 
     public event PropertyChangedEventHandler? PropertyChanged;
+}
+
+/// <summary>Contagem do cabeçalho do grupo de sensores: "1 sensor" /
+/// "N sensores", a partir do ItemCount do grupo da vista.</summary>
+public sealed class SensorGroupCountConverter : System.Windows.Data.IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter,
+        System.Globalization.CultureInfo culture) =>
+        value is int n ? (n == 1 ? "1 sensor" : $"{n} sensores") : "";
+
+    public object ConvertBack(object value, Type targetType, object parameter,
+        System.Globalization.CultureInfo culture) =>
+        throw new NotSupportedException();
 }
 
 

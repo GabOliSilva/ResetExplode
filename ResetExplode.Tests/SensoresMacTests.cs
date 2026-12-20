@@ -22,6 +22,13 @@ namespace ResetExplode.Tests;
 /// das regras de alerta da casa. Cada guarda de composição aqui
 /// nasce vermelha na main anterior a esta frente; as de preservação
 /// nascem verdes e não podem ficar vermelhas.
+///
+/// Atualização da frente de Sensores do zero (spec aprovada em
+/// 2026-12-20): o cartão virou o recurso único SensorCardTemplate
+/// em grade uniforme, a sessão virou o expansor SessionCard no fim
+/// da página e o título em caixa alta saiu — as guardas desta classe
+/// foram apontadas para a composição nova, e a cobertura binária
+/// completa da spec mora em SensoresDoZeroTests.
 /// </summary>
 public sealed class SensoresMacTests
 {
@@ -65,27 +72,38 @@ public sealed class SensoresMacTests
     [Fact]
     public void Leituras_EmMiniCartoesAgrupadosPorPeca()
     {
-        var pagina = Pagina(Janela());
+        var janela = Janela();
+        var pagina = Pagina(janela);
         var grade = PorNome(pagina, "SensorGrid");
         // A grade nova é a lista de cartões; a vista agrupada por
         // hardware continua sendo a do code-behind (ItemsSource).
         Assert.Equal("ItemsControl", grade.Name.LocalName);
         string texto = grade.ToString();
-        // Agrupamento por peça: cabeçalho do grupo é o nome do
-        // hardware e os cartões fluem em painel de quebra.
+        // Agrupamento por peça com o nome de exibição do grupo.
         Assert.Contains("GroupStyle", texto);
         Assert.Contains("Binding Name", texto);
-        Assert.Contains("WrapPanel", texto);
-        // Cartão no grafite quente da pele, com o raio de cartão.
-        Assert.Contains("CardWarm", texto);
-        Assert.Contains("RadiusCard", texto);
-        // Nome, valor grande em mono, categoria e mín./máx. da linha.
-        Assert.Contains("Binding DisplayName", texto);
-        Assert.Contains("Binding Value", texto);
-        Assert.Contains("Binding Category", texto);
-        Assert.Contains("Binding Min", texto);
-        Assert.Contains("Binding Max", texto);
-        var valor = grade.Descendants(Xaml + "TextBlock")
+        // Desde a frente de Sensores do zero o cartão é o recurso
+        // ÚNICO SensorCardTemplate (spec §3) e a grade por grupo é a
+        // uniforme (UniformGrid), não mais o painel de quebra com o
+        // modelo duplicado dentro da página.
+        Assert.Contains("SensorCardTemplate",
+            grade.Attribute("ItemTemplate")?.Value ?? "");
+        Assert.Contains("UniformGrid", texto);
+        Assert.DoesNotContain("WrapPanel", texto);
+        // O cartão mora nos recursos da janela: vidro da pele, altura
+        // única, nome, valor grande em mono, categoria e a faixa
+        // compacta mín./máx. (MinText/MaxText).
+        var cartao = janela.Descendants(Xaml + "DataTemplate")
+            .Single(e => e.Attribute(X + "Key")?.Value == "SensorCardTemplate");
+        string modelo = cartao.ToString();
+        Assert.Contains("GlassCard", modelo);
+        Assert.Contains("Height=\"164\"", modelo);
+        Assert.Contains("Binding DisplayName", modelo);
+        Assert.Contains("Binding Value", modelo);
+        Assert.Contains("Binding Category", modelo);
+        Assert.Contains("Binding MinText", modelo);
+        Assert.Contains("Binding MaxText", modelo);
+        var valor = cartao.Descendants(Xaml + "TextBlock")
             .Single(e => e.Attribute("Text")?.Value == "{Binding Value}");
         Assert.Equal("28", valor.Attribute("FontSize")?.Value);
         Assert.Contains("Mono",
@@ -98,22 +116,26 @@ public sealed class SensoresMacTests
     [Fact]
     public void SemLeitura_ViraPilulaEmPalavra_NuncaNumero()
     {
-        var pagina = Pagina(Janela());
+        var janela = Janela();
+        var pagina = Pagina(janela);
         var grade = PorNome(pagina, "SensorGrid");
-        string texto = grade.ToString();
-        // A pílula existe no modelo do cartão, nasce escondida e só
-        // aparece quando o valor exibido é a ausência da casa ("—",
+        // A pílula mora no modelo único do cartão: nasce escondida e
+        // só aparece quando o valor exibido é a ausência da casa ("—",
         // o Format de SensorRow para leitura nula/implausível):
         // leitura que some vira SEM LEITURA em palavra.
-        Assert.Contains("SEM LEITURA", texto);
-        var gatilhos = grade.Descendants(Xaml + "DataTrigger")
+        var cartao = janela.Descendants(Xaml + "DataTemplate")
+            .Single(e => e.Attribute(X + "Key")?.Value == "SensorCardTemplate");
+        string modelo = cartao.ToString();
+        Assert.Contains("SEM LEITURA", modelo);
+        var gatilhos = cartao.Descendants(Xaml + "DataTrigger")
             .Where(e => e.Attribute("Binding")?.Value == "{Binding Value}"
                      && e.Attribute("Value")?.Value == "—")
             .ToList();
-        Assert.True(gatilhos.Count >= 2,
-            "cartão sem os gatilhos de ausência (pílula e mín./máx.)");
+        Assert.True(gatilhos.Count >= 1,
+            "cartão sem o gatilho de ausência (pílula e faixa)");
         // E a decisão pendente continua pendente: nada de faixa de
         // estado nem de mini-gráfico desenhados nesta frente.
+        string texto = grade.ToString();
         Assert.DoesNotContain("Polyline", texto);
         Assert.DoesNotContain("SensorSpark", texto);
     }
@@ -131,7 +153,14 @@ public sealed class SensoresMacTests
     {
         var pagina = Pagina(Janela());
         string texto = pagina.ToString();
-        Assert.Contains("GRAVAÇÃO DE SESSÃO DE SENSORES", texto);
+        // Desde a frente de Sensores do zero a sessão é o expansor no
+        // fim da página (spec §6): título em padrão de seção no
+        // cabeçalho e o nome de automação de sempre no alternador —
+        // o corpo (rádios, botões, status) é o mesmo de antes.
+        Assert.Contains("Gravação de sessão", texto);
+        var expansor = PorNome(pagina, "SessionExpander");
+        Assert.Equal("Gravação de sessão de sensores",
+            expansor.Attribute("AutomationProperties.Name")?.Value);
         var marcadores = pagina.Descendants(Xaml + "RadioButton")
             .Where(e => e.Attribute("GroupName")?.Value == "SessionMarkerKind")
             .ToList();
@@ -155,6 +184,8 @@ public sealed class SensoresMacTests
         foreach (string nome in new[]
                  {
                      "StatusText", "SensorSearch", "CategoryChips",
+                     "SessionCard", "SessionExpander", "SessionShortStatus",
+                     "SessionBody", "BtnSensorExpandAll", "BtnSensorCollapseAll",
                      "SessionStatus", "SessionMarkerKindPanel",
                      "RdoMarkerGeral", "RdoMarkerInicioCarga",
                      "RdoMarkerTravamento", "RdoMarkerTelaApagou",
@@ -194,10 +225,12 @@ public sealed class SensoresMacTests
     public void Pagina_NoVidroQuente_SemCartaoFosco()
     {
         // Espelho da guarda de acessibilidade: a página fica no vidro
-        // quente da pele (GlassCard/CardWarm), sem o cartão fosco.
+        // da pele (GlassCard — o cartão de sessão e, pelo recurso
+        // único, os cartões de sensor), sem o cartão fosco. O grafite
+        // quente (CardWarm) saiu dos cartões de sensor na frente de
+        // Sensores do zero: a spec §3 manda o cartão no GlassCard.
         string texto = Pagina(Janela()).ToString();
         Assert.Contains("GlassCard", texto);
-        Assert.Contains("CardWarm", texto);
         Assert.DoesNotContain("CardBorder", texto);
     }
 }

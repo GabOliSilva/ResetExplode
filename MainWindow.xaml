@@ -128,6 +128,83 @@
             </Border>
         </DataTemplate>
 
+        <!-- Cartão de sensor ÚNICO (spec de Sensores do zero, §3): a
+             página Sensores e as "Leituras ao vivo" de Componentes leem
+             deste recurso — uma anatomia só, sem duplicar modelo.
+             Altura única de 164 px orçada por zonas: nome com 2 linhas
+             reservadas (sem TextTrimming — nome de sensor nunca é
+             cortado no meio), linha de detalhe reservada em todos os
+             cartões (só a família de memória tem texto), valor em mono
+             28 encostado na base e rodapé único de 20 px com mín./máx.
+             à esquerda e a categoria à direita; sem leitura, some a
+             faixa, a categoria vai para a esquerda e a pílula
+             SEM LEITURA ocupa a direita (mockup aprovado). -->
+        <DataTemplate x:Key="SensorCardTemplate">
+            <Border Style="{StaticResource GlassCard}" Height="164" Padding="16" Margin="0,0,6,12">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="{Binding DisplayName}" FontSize="14" FontWeight="SemiBold"
+                               TextWrapping="Wrap" LineHeight="18" MaxHeight="37"/>
+                    <TextBlock Grid.Row="1" Text="{Binding Detail}" FontSize="14"
+                               Foreground="{DynamicResource Muted}" MinHeight="19"
+                               TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Grid.Row="2" Text="{Binding Value}" FontFamily="{StaticResource Mono}"
+                               FontSize="28" FontWeight="SemiBold" VerticalAlignment="Bottom"/>
+                    <Grid Grid.Row="3" MinHeight="20" Margin="0,6,0,0">
+                        <TextBlock x:Name="RangeText" FontSize="14" Foreground="{DynamicResource Muted}"
+                                   VerticalAlignment="Center"><Run Text="mín. "/><Run Text="{Binding MinText, Mode=OneWay}"/><Run Text=" · máx. "/><Run Text="{Binding MaxText, Mode=OneWay}"/></TextBlock>
+                        <TextBlock x:Name="CategoryText" Text="{Binding Category}" FontSize="14"
+                                   Foreground="{DynamicResource Muted}" HorizontalAlignment="Right"
+                                   VerticalAlignment="Center"/>
+                        <Border x:Name="NoReadingPill" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                Background="{DynamicResource GlassSurface2}" BorderBrush="{DynamicResource GlassLine}"
+                                BorderThickness="1" CornerRadius="{StaticResource RadiusPill}" Padding="9,3"
+                                Visibility="Collapsed">
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Width="6" Height="6" Fill="{DynamicResource Muted}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <TextBlock Text="SEM LEITURA" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource Muted}"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Grid>
+            </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Value}" Value="—">
+                    <Setter TargetName="RangeText" Property="Visibility" Value="Collapsed"/>
+                    <Setter TargetName="CategoryText" Property="HorizontalAlignment" Value="Left"/>
+                    <Setter TargetName="NoReadingPill" Property="Visibility" Value="Visible"/>
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <!-- Alternador sem cromo (cabeçalho de grupo de sensores e
+             cabeçalho do expansor da sessão): ToggleButton sem Style
+             cairia no tema padrão do WPF; aqui só o conteúdo aparece,
+             com o anel de foco da casa. -->
+        <Style x:Key="SensorToggle" TargetType="ToggleButton">
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+            <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border Background="Transparent" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <local:SensorGroupCountConverter x:Key="SensorGroupCount"/>
+
         <!-- Linha "rótulo ........ valor" (KeyValuePair) -->
         <DataTemplate x:Key="KeyValueRow">
             <Grid Margin="0,3">
@@ -1876,7 +1953,6 @@
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
                     <Grid Margin="0,0,0,24">
@@ -1888,60 +1964,31 @@
                         <TextBox x:Name="SensorSearch" AutomationProperties.Name="Buscar sensor ou hardware" Width="260" HorizontalAlignment="Right" VerticalAlignment="Center"
                                  Tag="Buscar sensor ou hardware…" TextChanged="SensorSearch_Changed"/>
                     </Grid>
-                    <WrapPanel x:Name="CategoryChips" Grid.Row="1" Margin="0,0,0,16"/>
-                    <Border Grid.Row="2" Style="{StaticResource GlassCard}" Margin="0,0,0,16" Padding="24">
-                        <StackPanel>
-                            <TextBlock Text="GRAVAÇÃO DE SESSÃO DE SENSORES" Style="{StaticResource Label}"/>
-                            <TextBlock Text="Grave temperatura, carga e consumo de CPU/GPU a cada segundo (até 2 horas) com marcadores tipados (início de carga, travamento, tela apagou, clique/barulho), para diagnosticar travamento ou desligamento com dados; se o PC desligar durante a gravação, a sessão interrompida é recuperada aqui na próxima abertura. O CSV exportado não leva nome da máquina, série nem caminho."
-                                       Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
-                            <TextBlock x:Name="SessionStatus" Foreground="{DynamicResource Muted}" FontSize="14"
-                                       TextWrapping="Wrap" Margin="0,10,0,0"
-                                       Text="Conferindo o estado da sessão…"/>
-                            <WrapPanel x:Name="SessionMarkerKindPanel" Margin="0,12,0,0"
-                                       AutomationProperties.Name="Tipo do marcador da sessão de sensores">
-                                <RadioButton x:Name="RdoMarkerGeral" Content="Marcador geral" GroupName="SessionMarkerKind" Tag="geral" IsChecked="True" IsEnabled="False"
-                                             AutomationProperties.Name="Marcador geral (tipo do marcador da sessão)" Margin="0,0,14,8"/>
-                                <RadioButton x:Name="RdoMarkerInicioCarga" Content="Início de carga" GroupName="SessionMarkerKind" Tag="inicio-carga" IsEnabled="False"
-                                             AutomationProperties.Name="Início de carga (tipo do marcador da sessão)" Margin="0,0,14,8"/>
-                                <RadioButton x:Name="RdoMarkerTravamento" Content="Travamento" GroupName="SessionMarkerKind" Tag="travamento" IsEnabled="False"
-                                             AutomationProperties.Name="Travamento (tipo do marcador da sessão)" Margin="0,0,14,8"/>
-                                <RadioButton x:Name="RdoMarkerTelaApagou" Content="Tela apagou" GroupName="SessionMarkerKind" Tag="tela-apagou" IsEnabled="False"
-                                             AutomationProperties.Name="Tela apagou (tipo do marcador da sessão)" Margin="0,0,14,8"/>
-                                <RadioButton x:Name="RdoMarkerClique" Content="Clique/barulho" GroupName="SessionMarkerKind" Tag="clique-barulho" IsEnabled="False"
-                                             AutomationProperties.Name="Clique ou barulho (tipo do marcador da sessão)" Margin="0,0,14,8"/>
-                            </WrapPanel>
-                            <WrapPanel Margin="0,4,0,0">
-                                <Button x:Name="BtnSessionStart" Style="{StaticResource PrimaryButton}" Content="GRAVAR SESSÃO"
-                                        AutomationProperties.Name="GRAVAR SESSÃO de sensores a cada segundo"
-                                        Padding="16,8" Margin="0,0,8,8" Click="BtnSessionStart_Click"/>
-                                <Button x:Name="BtnSessionMark" Style="{StaticResource OutlineButton}" Content="MARCADOR"
-                                        AutomationProperties.Name="MARCADOR na sessão de sensores em gravação"
-                                        Padding="16,8" Margin="0,0,8,8" Click="BtnSessionMark_Click" IsEnabled="False"/>
-                                <Button x:Name="BtnSessionStop" Style="{StaticResource OutlineButton}" Content="PARAR"
-                                        AutomationProperties.Name="PARAR gravação da sessão de sensores"
-                                        Padding="16,8" Margin="0,0,8,8" Click="BtnSessionStop_Click" IsEnabled="False"/>
-                                <Button x:Name="BtnSessionExport" Style="{StaticResource OutlineButton}" Content="EXPORTAR CSV"
-                                        AutomationProperties.Name="EXPORTAR CSV da sessão de sensores gravada"
-                                        Padding="16,8" Margin="0,0,8,8" Click="BtnSessionExport_Click" IsEnabled="False"/>
-                                <Button x:Name="BtnSessionCompare" Style="{StaticResource OutlineButton}" Content="COMPARAR CSV"
-                                        AutomationProperties.Name="COMPARAR com CSV de sessão de sensores exportado antes, sem mesclar no histórico"
-                                        Padding="16,8" Margin="0,0,8,8" Click="BtnSessionCompare_Click"/>
-                            </WrapPanel>
+                    <Grid Grid.Row="1" Margin="0,0,0,16">
+                        <WrapPanel x:Name="CategoryChips"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+                            <Button x:Name="BtnSensorExpandAll" Content="Expandir tudo" Style="{StaticResource OutlineButton}"
+                                    Padding="12,5" Click="SensorExpandAll_Click"
+                                    AutomationProperties.Name="Expandir todos os grupos de sensores"/>
+                            <Button x:Name="BtnSensorCollapseAll" Content="Recolher tudo" Style="{StaticResource OutlineButton}"
+                                    Padding="12,5" Margin="8,0,0,0" Click="SensorCollapseAll_Click"
+                                    AutomationProperties.Name="Recolher todos os grupos de sensores"/>
                         </StackPanel>
-                    </Border>
-
-                    <!-- Leituras ao vivo: mini-cartões agrupados por peça (hardware),
-                             desenho aprovado (mockups/08-minha-maquina.html) sobre a
-                             fundação Mac. A vista é a mesma de sempre (agrupada por
-                             Hardware no code-behind); muda a apresentação: cartão
-                             quente com nome, valor grande em mono, mín./máx. e a
-                             palavra SEM LEITURA quando o valor é a ausência da
-                             casa ("—") — nunca zero nem valor congelado. A faixa
-                             de estado e o mini-gráfico NÃO entram: a escolha
-                             entre eles é decisão pendente de Gabriel. -->
-                    <Grid Grid.Row="3">
-                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                            <ItemsControl x:Name="SensorGrid" AutomationProperties.Name="Tabela de sensores" AutomationProperties.HelpText="Sensores agrupados por hardware, com valor atual, mínimo e máximo">
+                    </Grid>
+                    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Margin="0,0,12,0">
+                            <!-- Leituras ao vivo: grade uniforme por grupo de
+                                 hardware (spec de Sensores do zero): cartão
+                                 único SensorCardTemplate; cabeçalho de grupo
+                                 com nome de exibição, contagem e alternador
+                                 (emenda de 2026-12-20: o estado recolhido
+                                 persiste nas preferências e a busca expande o
+                                 grupo do resultado; recolher é só
+                                 apresentação, a coleta continua). A faixa de
+                                 estado e o mini-gráfico NÃO entram: a escolha
+                                 entre eles é decisão pendente de Gabriel. -->
+                            <ItemsControl x:Name="SensorGrid" AutomationProperties.Name="Tabela de sensores" AutomationProperties.HelpText="Sensores agrupados por hardware, com valor atual, mínimo e máximo"
+                                          ItemTemplate="{StaticResource SensorCardTemplate}">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
                                         <StackPanel/>
@@ -1951,75 +1998,167 @@
                                     <GroupStyle>
                                         <GroupStyle.HeaderTemplate>
                                             <DataTemplate>
-                                                <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" Margin="2,18,0,10"/>
+                                                <Grid>
+                                                    <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding ItemCount, Converter={StaticResource SensorGroupCount}}" FontSize="14" Foreground="{DynamicResource Muted}" VerticalAlignment="Center"/>
+                                                        <TextBlock Text="&#xE70D;" FontFamily="{StaticResource Icons}" FontSize="12" Foreground="{DynamicResource Muted}" Margin="10,0,2,0" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock">
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsChecked, RelativeSource={RelativeSource AncestorType={x:Type ToggleButton}}}" Value="False">
+                                                                            <Setter Property="RenderTransform">
+                                                                                <Setter.Value>
+                                                                                    <RotateTransform Angle="-90"/>
+                                                                                </Setter.Value>
+                                                                            </Setter>
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
+                                                    </StackPanel>
+                                                </Grid>
                                             </DataTemplate>
                                         </GroupStyle.HeaderTemplate>
+                                        <GroupStyle.ContainerStyle>
+                                            <Style TargetType="{x:Type GroupItem}">
+                                                <Setter Property="Template">
+                                                    <Setter.Value>
+                                                        <ControlTemplate TargetType="{x:Type GroupItem}">
+                                                            <StackPanel Margin="0,0,0,8">
+                                                                <ToggleButton x:Name="GroupToggle" Style="{StaticResource SensorToggle}" Padding="2,12,2,10"
+                                                                              AutomationProperties.Name="{Binding Name}" IsChecked="True"
+                                                                              Click="SensorGroupToggle_Click">
+                                                                    <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"/>
+                                                                </ToggleButton>
+                                                                <ItemsPresenter x:Name="GroupItems"/>
+                                                            </StackPanel>
+                                                            <ControlTemplate.Triggers>
+                                                                <Trigger SourceName="GroupToggle" Property="IsChecked" Value="False">
+                                                                    <Setter TargetName="GroupItems" Property="Visibility" Value="Collapsed"/>
+                                                                </Trigger>
+                                                            </ControlTemplate.Triggers>
+                                                        </ControlTemplate>
+                                                    </Setter.Value>
+                                                </Setter>
+                                            </Style>
+                                        </GroupStyle.ContainerStyle>
                                         <GroupStyle.Panel>
                                             <ItemsPanelTemplate>
-                                                <WrapPanel/>
+                                                <UniformGrid Columns="4"/>
                                             </ItemsPanelTemplate>
                                         </GroupStyle.Panel>
                                     </GroupStyle>
                                 </ItemsControl.GroupStyle>
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <Border Background="{DynamicResource CardWarm}" BorderBrush="{DynamicResource GlassLine}" BorderThickness="1"
-                                                CornerRadius="{StaticResource RadiusCard}" Padding="16" Width="224" Margin="0,0,12,12">
-                                            <StackPanel>
-                                                <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                                                <TextBlock Text="{Binding Value}" FontFamily="{StaticResource Mono}" FontSize="28" FontWeight="SemiBold"
-                                                           Foreground="{DynamicResource Fg}" Margin="0,8,0,0"/>
-                                                <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                                                    <StackPanel.Style>
-                                                        <Style TargetType="StackPanel">
+                            </ItemsControl>
+                            <!-- Estado vazio da busca/categoria, no fluxo da
+                                 rolagem: sem isto a lista vazia não dizia se
+                                 era busca sem resultado ou sensor que não
+                                 existe. Não focável; o anúncio vai pela
+                                 região ao vivo. -->
+                            <TextBlock x:Name="SensorEmpty" Visibility="Collapsed" IsHitTestVisible="False"
+                                       HorizontalAlignment="Center" Margin="0,16,0,0"
+                                       TextAlignment="Center" TextWrapping="Wrap" MaxWidth="520"
+                                       Style="{StaticResource Sub}" AutomationProperties.Name="Nenhum sensor encontrado"/>
+                            <!-- Gravação de sessão: ferramenta recolhida no fim
+                                 da página (spec §6). O cabeçalho mostra o
+                                 título e o estado curto sempre; o corpo é a
+                                 ferramenta de sempre, com os mesmos nomes,
+                                 handlers e conteúdo. Nasce aberta com sessão
+                                 recuperada aguardando exportação (quem abre
+                                 é o CheckRecoveredSession). -->
+                            <Border x:Name="SessionCard" Style="{StaticResource GlassCard}" Margin="0,26,0,0" Padding="0">
+                                <StackPanel>
+                                    <ToggleButton x:Name="SessionExpander" Style="{StaticResource SensorToggle}" Padding="20,14"
+                                                  AutomationProperties.Name="Gravação de sessão de sensores"
+                                                  Click="SessionExpander_Click">
+                                        <Grid>
+                                            <StackPanel Orientation="Horizontal">
+                                                <Border Width="30" Height="30" CornerRadius="8" VerticalAlignment="Center">
+                                                    <Border.Background>
+                                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                            <GradientStop Color="#FF453A" Offset="0"/>
+                                                            <GradientStop Color="#FF9F0A" Offset="1"/>
+                                                        </LinearGradientBrush>
+                                                    </Border.Background>
+                                                    <TextBlock Text="●" FontSize="12" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+                                                <TextBlock Text="Gravação de sessão" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                <TextBlock x:Name="SessionShortStatus" Text="Parada · nenhuma sessão gravada" FontSize="14" Foreground="{DynamicResource Muted}" VerticalAlignment="Center"/>
+                                                <TextBlock Text="&#xE70D;" FontFamily="{StaticResource Icons}" FontSize="12" Foreground="{DynamicResource Muted}" Margin="12,0,0,0" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
                                                             <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding Value}" Value="—">
-                                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                                <DataTrigger Binding="{Binding IsChecked, ElementName=SessionExpander}" Value="True">
+                                                                    <Setter Property="RenderTransform">
+                                                                        <Setter.Value>
+                                                                            <RotateTransform Angle="180"/>
+                                                                        </Setter.Value>
+                                                                    </Setter>
                                                                 </DataTrigger>
                                                             </Style.Triggers>
                                                         </Style>
-                                                    </StackPanel.Style>
-                                                    <TextBlock Text="mín." FontSize="12" Foreground="{DynamicResource Muted}"/>
-                                                    <TextBlock Text="{Binding Min}" FontFamily="{StaticResource Mono}" FontSize="12" Foreground="{DynamicResource Muted}" Margin="4,0,0,0"/>
-                                                    <TextBlock Text="· máx." FontSize="12" Foreground="{DynamicResource Muted}" Margin="8,0,0,0"/>
-                                                    <TextBlock Text="{Binding Max}" FontFamily="{StaticResource Mono}" FontSize="12" Foreground="{DynamicResource Muted}" Margin="4,0,0,0"/>
-                                                </StackPanel>
-                                                <Grid Margin="0,10,0,0">
-                                                    <TextBlock Text="{Binding Category}" Style="{StaticResource Caption}" VerticalAlignment="Center"/>
-                                                    <Border HorizontalAlignment="Right" VerticalAlignment="Center"
-                                                            Background="{DynamicResource GlassSurface2}" BorderBrush="{DynamicResource GlassLine}" BorderThickness="1"
-                                                            CornerRadius="{StaticResource RadiusPill}" Padding="9,3">
-                                                        <Border.Style>
-                                                            <Style TargetType="Border">
-                                                                <Setter Property="Visibility" Value="Collapsed"/>
-                                                                <Style.Triggers>
-                                                                    <DataTrigger Binding="{Binding Value}" Value="—">
-                                                                        <Setter Property="Visibility" Value="Visible"/>
-                                                                    </DataTrigger>
-                                                                </Style.Triggers>
-                                                            </Style>
-                                                        </Border.Style>
-                                                        <StackPanel Orientation="Horizontal">
-                                                            <Ellipse Width="6" Height="6" Fill="{DynamicResource Muted}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                                            <TextBlock Text="SEM LEITURA" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Muted}"/>
-                                                        </StackPanel>
-                                                    </Border>
-                                                </Grid>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
                                             </StackPanel>
-                                        </Border>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </ScrollViewer>
-                        <!-- Estado vazio da busca/categoria: sem isto a lista
-                             vazia não dizia se era busca sem resultado ou
-                             sensor que não existe. Não focável, não rouba
-                             Tab nem rolagem; o anúncio vai pela região ao vivo. -->
-                        <TextBlock x:Name="SensorEmpty" Visibility="Collapsed" IsHitTestVisible="False"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center"
-                                   TextAlignment="Center" TextWrapping="Wrap" MaxWidth="520"
-                                   Style="{StaticResource Sub}" AutomationProperties.Name="Nenhum sensor encontrado"/>
-                    </Grid>
+                                        </Grid>
+                                    </ToggleButton>
+                                    <Border x:Name="SessionBody" BorderBrush="{DynamicResource GlassLine}" BorderThickness="0,1,0,0" Padding="20,16,20,20">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsChecked, ElementName=SessionExpander}" Value="True">
+                                                        <Setter Property="Visibility" Value="Visible"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <StackPanel>
+                                            <TextBlock Text="Grave temperatura, carga e consumo de CPU/GPU a cada segundo (até 2 horas) com marcadores tipados (início de carga, travamento, tela apagou, clique/barulho), para diagnosticar travamento ou desligamento com dados; se o PC desligar durante a gravação, a sessão interrompida é recuperada aqui na próxima abertura. O CSV exportado não leva nome da máquina, série nem caminho."
+                                                       Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
+                                            <TextBlock x:Name="SessionStatus" Foreground="{DynamicResource Muted}" FontSize="14"
+                                                       TextWrapping="Wrap" Margin="0,10,0,0"
+                                                       Text="Conferindo o estado da sessão…"/>
+                                            <WrapPanel x:Name="SessionMarkerKindPanel" Margin="0,12,0,0"
+                                                       AutomationProperties.Name="Tipo do marcador da sessão de sensores">
+                                                <RadioButton x:Name="RdoMarkerGeral" Content="Marcador geral" GroupName="SessionMarkerKind" Tag="geral" IsChecked="True" IsEnabled="False"
+                                                             AutomationProperties.Name="Marcador geral (tipo do marcador da sessão)" Margin="0,0,14,8"/>
+                                                <RadioButton x:Name="RdoMarkerInicioCarga" Content="Início de carga" GroupName="SessionMarkerKind" Tag="inicio-carga" IsEnabled="False"
+                                                             AutomationProperties.Name="Início de carga (tipo do marcador da sessão)" Margin="0,0,14,8"/>
+                                                <RadioButton x:Name="RdoMarkerTravamento" Content="Travamento" GroupName="SessionMarkerKind" Tag="travamento" IsEnabled="False"
+                                                             AutomationProperties.Name="Travamento (tipo do marcador da sessão)" Margin="0,0,14,8"/>
+                                                <RadioButton x:Name="RdoMarkerTelaApagou" Content="Tela apagou" GroupName="SessionMarkerKind" Tag="tela-apagou" IsEnabled="False"
+                                                             AutomationProperties.Name="Tela apagou (tipo do marcador da sessão)" Margin="0,0,14,8"/>
+                                                <RadioButton x:Name="RdoMarkerClique" Content="Clique/barulho" GroupName="SessionMarkerKind" Tag="clique-barulho" IsEnabled="False"
+                                                             AutomationProperties.Name="Clique ou barulho (tipo do marcador da sessão)" Margin="0,0,14,8"/>
+                                            </WrapPanel>
+                                            <WrapPanel Margin="0,4,0,0">
+                                                <Button x:Name="BtnSessionStart" Style="{StaticResource PrimaryButton}" Content="GRAVAR SESSÃO"
+                                                        AutomationProperties.Name="GRAVAR SESSÃO de sensores a cada segundo"
+                                                        Padding="16,8" Margin="0,0,8,8" Click="BtnSessionStart_Click"/>
+                                                <Button x:Name="BtnSessionMark" Style="{StaticResource OutlineButton}" Content="MARCADOR"
+                                                        AutomationProperties.Name="MARCADOR na sessão de sensores em gravação"
+                                                        Padding="16,8" Margin="0,0,8,8" Click="BtnSessionMark_Click" IsEnabled="False"/>
+                                                <Button x:Name="BtnSessionStop" Style="{StaticResource OutlineButton}" Content="PARAR"
+                                                        AutomationProperties.Name="PARAR gravação da sessão de sensores"
+                                                        Padding="16,8" Margin="0,0,8,8" Click="BtnSessionStop_Click" IsEnabled="False"/>
+                                                <Button x:Name="BtnSessionExport" Style="{StaticResource OutlineButton}" Content="EXPORTAR CSV"
+                                                        AutomationProperties.Name="EXPORTAR CSV da sessão de sensores gravada"
+                                                        Padding="16,8" Margin="0,0,8,8" Click="BtnSessionExport_Click" IsEnabled="False"/>
+                                                <Button x:Name="BtnSessionCompare" Style="{StaticResource OutlineButton}" Content="COMPARAR CSV"
+                                                        AutomationProperties.Name="COMPARAR com CSV de sessão de sensores exportado antes, sem mesclar no histórico"
+                                                        Padding="16,8" Margin="0,0,8,8" Click="BtnSessionCompare_Click"/>
+                                            </WrapPanel>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
                 </Grid>
 
                 <!-- ===== PLACA DE VÍDEO ===== -->
@@ -2084,60 +2223,18 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
-                            <ItemsControl x:Name="GpuLive" AutomationProperties.Name="Leituras ao vivo da placa de vídeo">
+                            <!-- Leituras ao vivo no cartão único de sensor
+                                 (SensorCardTemplate, o mesmo da página
+                                 Sensores — spec de Sensores do zero, §3):
+                                 grade uniforme de 4 colunas, sem modelo
+                                 duplicado para divergir. -->
+                            <ItemsControl x:Name="GpuLive" AutomationProperties.Name="Leituras ao vivo da placa de vídeo"
+                                          ItemTemplate="{StaticResource SensorCardTemplate}">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
-                                        <WrapPanel/>
+                                        <UniformGrid Columns="4"/>
                                     </ItemsPanelTemplate>
                                 </ItemsControl.ItemsPanel>
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <Border Background="{DynamicResource CardWarm}" BorderBrush="{DynamicResource GlassLine}" BorderThickness="1"
-                                                CornerRadius="{StaticResource RadiusCard}" Padding="16" Width="224" Margin="0,0,12,12">
-                                            <StackPanel>
-                                                <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                                                <TextBlock Text="{Binding Value}" FontFamily="{StaticResource Mono}" FontSize="28" FontWeight="SemiBold"
-                                                           Foreground="{DynamicResource Fg}" Margin="0,8,0,0"/>
-                                                <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                                                    <StackPanel.Style>
-                                                        <Style TargetType="StackPanel">
-                                                            <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding Value}" Value="—">
-                                                                    <Setter Property="Visibility" Value="Collapsed"/>
-                                                                </DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </StackPanel.Style>
-                                                    <TextBlock Text="mín." FontSize="12" Foreground="{DynamicResource Muted}"/>
-                                                    <TextBlock Text="{Binding Min}" FontFamily="{StaticResource Mono}" FontSize="12" Foreground="{DynamicResource Muted}" Margin="4,0,0,0"/>
-                                                    <TextBlock Text="· máx." FontSize="12" Foreground="{DynamicResource Muted}" Margin="8,0,0,0"/>
-                                                    <TextBlock Text="{Binding Max}" FontFamily="{StaticResource Mono}" FontSize="12" Foreground="{DynamicResource Muted}" Margin="4,0,0,0"/>
-                                                </StackPanel>
-                                                <Grid Margin="0,10,0,0">
-                                                    <TextBlock Text="{Binding Category}" Style="{StaticResource Caption}" VerticalAlignment="Center"/>
-                                                    <Border HorizontalAlignment="Right" VerticalAlignment="Center"
-                                                            Background="{DynamicResource GlassSurface2}" BorderBrush="{DynamicResource GlassLine}" BorderThickness="1"
-                                                            CornerRadius="{StaticResource RadiusPill}" Padding="9,3">
-                                                        <Border.Style>
-                                                            <Style TargetType="Border">
-                                                                <Setter Property="Visibility" Value="Collapsed"/>
-                                                                <Style.Triggers>
-                                                                    <DataTrigger Binding="{Binding Value}" Value="—">
-                                                                        <Setter Property="Visibility" Value="Visible"/>
-                                                                    </DataTrigger>
-                                                                </Style.Triggers>
-                                                            </Style>
-                                                        </Border.Style>
-                                                        <StackPanel Orientation="Horizontal">
-                                                            <Ellipse Width="6" Height="6" Fill="{DynamicResource Muted}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                                            <TextBlock Text="SEM LEITURA" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Muted}"/>
-                                                        </StackPanel>
-                                                    </Border>
-                                                </Grid>
-                                            </StackPanel>
-                                        </Border>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
                             </ItemsControl>
                         </StackPanel>
                     </Border>
