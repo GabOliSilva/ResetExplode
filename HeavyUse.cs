@@ -117,6 +117,43 @@ internal static class HeavyUse
             .Take(Math.Max(top, 0))
             .ToList();
 
+    /// <summary>Linha da lista de diagnóstico: nome à esquerda e a
+    /// leitura formatada à direita (CPU · memória, ou a taxa de disco).</summary>
+    internal sealed record HeavyRow(string Name, string Value);
+
+    /// <summary>
+    /// Linhas do cartão "Quem está pesando agora" (mockup aprovado):
+    /// os maiores em CPU (acima do ruído de 1%, com a memória de cada
+    /// um quando lida) e, por fim, a maior leitura de disco do momento.
+    /// Sem leitura válida, a lista é vazia e quem fala é a nota.
+    /// </summary>
+    internal static IReadOnlyList<HeavyRow> Rows(
+        IReadOnlyList<Row>? rows, int cores, CultureInfo culture)
+    {
+        var entries = Aggregate(rows, cores);
+        var list = new List<HeavyRow>();
+        foreach (var e in TopByCpu(entries).Where(e => e.CpuPercent is >= 1))
+        {
+            string value = $"CPU {e.CpuPercent!.Value.ToString("0", culture)}%";
+            if (e.RamBytes is { } ram)
+                value += $" · {(ram / 1048576.0).ToString("N0", culture)} MB";
+            list.Add(new HeavyRow(e.Name, value));
+        }
+        var disk = TopByDisk(entries).Where(e => e.IoBytesPerSec is >= 1024).ToList();
+        if (disk.Count > 0)
+            list.Add(new HeavyRow("Disco — maior leitura agora",
+                RateText(disk[0].IoBytesPerSec!.Value, culture)));
+        return list;
+    }
+
+    /// <summary>Nota do cartão de diagnóstico: sem nenhuma linha, a
+    /// ausência honesta de Text(); com linhas, a amostra é deste
+    /// momento e quem pesa é candidato à lista de programas.</summary>
+    internal static string Note(IReadOnlyList<Row>? rows, int cores, CultureInfo culture) =>
+        Rows(rows, cores, culture).Count == 0
+            ? Text(rows, cores, culture)
+            : "Amostra deste momento (taxa que o Windows está medindo agora, não média desde que o programa abriu). Quem pesa aqui é candidato a entrar na lista de programas para fechar.";
+
     internal static string RateText(long bytesPerSec, CultureInfo culture) =>
         bytesPerSec >= 1048576
             ? (bytesPerSec / 1048576.0).ToString("0.0", culture) + " MB/s"

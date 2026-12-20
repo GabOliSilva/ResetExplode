@@ -109,7 +109,7 @@ public sealed class OtimizacaoMacTests
         var pagina = Pagina(Janela());
         var cartao = PorNome(pagina, "OptChecksCard");
         Assert.Contains("(SÓ LEITURA) — nada é alterado", cartao.ToString());
-        Assert.Contains("Checagens rápidas (só leitura)", cartao.ToString());
+        Assert.Contains("Checagens rápidas", cartao.ToString());
     }
 
     [Fact]

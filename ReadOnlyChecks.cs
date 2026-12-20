@@ -144,6 +144,27 @@ internal static class ReadOnlyChecks
             $"Disco do sistema: {pct} livre ({gb} GB).");
     }
 
+    /// <summary>Linha da lista agrupada de checagens: título (o tema
+    /// antes dos dois-pontos do texto da checagem), detalhe (o resto da
+    /// frase, sem perder uma palavra) e a palavra do estado para a
+    /// pílula (OK / Atenção / Sem leitura — legível sem cor).</summary>
+    internal sealed record CheckRow(string Title, string Detail, string StateText);
+
+    internal static IReadOnlyList<CheckRow> CheckRows(IReadOnlyList<Check>? checks) =>
+        (checks ?? Array.Empty<Check>()).Select(c =>
+        {
+            int sep = c.Text.IndexOf(": ", StringComparison.Ordinal);
+            string title = sep > 0 ? c.Text[..sep] : c.Text;
+            string detail = sep > 0 ? c.Text[(sep + 2)..] : "";
+            string state = c.State switch
+            {
+                State.Ok => "OK",
+                State.Attention => "Atenção",
+                _ => "Sem leitura",
+            };
+            return new CheckRow(title, detail, state);
+        }).ToList();
+
     /// <summary>Bloco de texto das checagens para a tela, uma por
     /// linha, com a palavra do estado na frente (legível também
     /// para leitor de tela, sem depender de cor nem de símbolo).</summary>
