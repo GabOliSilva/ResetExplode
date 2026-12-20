@@ -14,6 +14,21 @@ public sealed class StartupEntry
     public bool Machine { get; init; }                 // HKLM / pasta comum: precisa de administrador
     public bool Enabled { get; set; }
     public string Detail { get; init; } = "";          // descrição · fabricante
+    private string _friendlyName = "";
+    /// <summary>Nome amigável exibido como título da linha (régua de
+    /// StartupManager.FriendlyNameFor). Nunca vazio na prática: sem nome
+    /// amigável gravado, cai para o nome cru (Name) — a linha nunca
+    /// nasce sem título.</summary>
+    public string FriendlyName
+    {
+        get => string.IsNullOrWhiteSpace(_friendlyName) ? Name : _friendlyName;
+        init => _friendlyName = value ?? "";
+    }
+    /// <summary>Nome cru como detalhe secundário, pronto para a tela:
+    /// só aparece quando difere do título amigável; vazio quando é o
+    /// mesmo (a comparação mora aqui, fora do XAML — §1.2.3 da spec).</summary>
+    public string SecondaryName =>
+        string.Equals(FriendlyName, Name, StringComparison.OrdinalIgnoreCase) ? "" : Name;
     public bool FileMissing { get; init; }
     internal bool Unreadable { get; init; }          // valor Run não textual: não remover (backup não reproduz)
     internal bool ApprovalUnreadable { get; init; }  // estado de ativação não lido: nunca exibido como ATIVADO (C-13)
@@ -123,13 +138,15 @@ public static class StartupManager
                 string? cmd = CommandText(key.GetValue(name));
                 string? exe = ExeFromCommand(cmd);
                 var approval = Approval(machine, kind, name);
+                var info = cmd == null ? ("", name) : DescribeEntry(exe, name);
                 list.Add(new StartupEntry
                 {
                     Name = name, Command = cmd ?? "", Source = source, Machine = machine, Kind = kind,
                     Enabled = approval.Enabled, ApprovalUnreadable = approval.Unreadable,
                     Detail = cmd == null
                         ? "valor ilegível no registro (tipo não textual) — não removido pelo app"
-                        : Describe(exe),
+                        : info.Item1,
+                    FriendlyName = info.Item2,
                     FileMissing = exe != null && !File.Exists(exe),
                     Unreadable = cmd == null,
                 });
@@ -151,13 +168,16 @@ public static class StartupManager
                 string? target = file.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase) ? ShortcutTarget(file) : null;
                 string? exe = target != null ? ExeFromCommand(target) : file;
                 var approval = Approval(machine, "StartupFolder", fn);
+                string rawName = Path.GetFileNameWithoutExtension(fn);
+                var info = DescribeEntry(exe, rawName);
                 list.Add(new StartupEntry
                 {
-                    Name = Path.GetFileNameWithoutExtension(fn), Command = target ?? file, Source = source, Machine = machine,
+                    Name = rawName, Command = target ?? file, Source = source, Machine = machine,
                     Kind = "Folder", FilePath = file,
                     Enabled = approval.Enabled,
                     ApprovalUnreadable = approval.Unreadable,
-                    Detail = Describe(exe), FileMissing = target != null && exe != null && !File.Exists(exe),
+                    Detail = info.Item1, FriendlyName = info.Item2,
+                    FileMissing = target != null && exe != null && !File.Exists(exe),
                 });
             }
         }
@@ -376,16 +396,55 @@ public static class StartupManager
         return File.Exists(sys) ? sys : null;
     }
 
-    private static string Describe(string? exe)
+    /// <summary>Uma única leitura de metadados por entrada: devolve o
+    /// Detail (FileDescription · CompanyName, como sempre) e o
+    /// FriendlyName juntos — nada de chamar GetVersionInfo duas vezes
+    /// nem de fatiar o Detail (o Distinct funde descrição igual ao
+    /// fabricante e " · " pode ocorrer dentro da descrição).</summary>
+    private static (string Detail, string FriendlyName) DescribeEntry(string? exe, string rawName)
     {
+        string? description = null, product = null, company = null;
         try
         {
-            if (exe == null || !File.Exists(exe)) return "";
-            var v = FileVersionInfo.GetVersionInfo(exe);
-            return string.Join(" · ", new[] { v.FileDescription, v.CompanyName }
-                .Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s!.Trim()).Distinct());
+            if (exe != null && File.Exists(exe))
+            {
+                var v = FileVersionInfo.GetVersionInfo(exe);
+                description = v.FileDescription;
+                product = v.ProductName;
+                company = v.CompanyName;
+            }
         }
-        catch { return ""; }
+        catch { /* metadado ilegível: Detail vazio e a régua cai nos degraus seguintes */ }
+        string detail = string.Join(" · ", new[] { description, company }
+            .Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s!.Trim()).Distinct());
+        return (detail, FriendlyNameFor(description, product, exe, rawName));
+    }
+
+    /// <summary>Régua do nome amigável da Inicialização (§1.2.1 da spec
+    /// executável), na ordem: 1) FileDescription; 2) ProductName (leitura
+    /// nova NESTE fluxo — o ProductName de MainWindow.Driver.cs é do
+    /// fluxo de Drivers e não é tocado); 3) nome do executável sem
+    /// extensão, primeira letra maiúscula, só com exe conhecido;
+    /// 4) nome cru do registro/arquivo. Nunca devolve vazio: sem nenhum
+    /// degrau, cai no rótulo genérico.</summary>
+    internal static string FriendlyNameFor(
+        string? fileDescription, string? productName, string? exe, string? rawName)
+    {
+        if (!string.IsNullOrWhiteSpace(fileDescription)) return fileDescription.Trim();
+        if (!string.IsNullOrWhiteSpace(productName)) return productName.Trim();
+        if (!string.IsNullOrWhiteSpace(exe))
+        {
+            string exeName = Path.GetFileNameWithoutExtension(exe);
+            if (!string.IsNullOrWhiteSpace(exeName)) return CapitalizeFirst(exeName);
+        }
+        if (!string.IsNullOrWhiteSpace(rawName)) return rawName.Trim();
+        return "Programa de inicialização";
+    }
+
+    internal static string CapitalizeFirst(string text)
+    {
+        text = text.Trim();
+        return text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text[1..];
     }
 
     private static string? ShortcutTarget(string lnk)
