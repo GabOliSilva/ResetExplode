@@ -1,16 +1,19 @@
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Xunit;
 
 namespace ResetExplode.Tests;
 
 /// <summary>
-/// My Home versão B (MH-1/MH-2 da preparação prep-my-home-b): núcleo
-/// puro MyHomePagePresentation (mapa ponto → seletor real, estados
-/// §5/D3, travas de honestidade) e a arte vetorial MyHomeArt.xaml
-/// (geometrias congeladas, 100% vetor, sem texto de exemplo).
-/// A página (MH-3) e o encaixe na navegação (I-1) NÃO estão nesta
-/// entrega: o ícone do NavMyHome (Lucide × Segoe) é decisão pendente
-/// de Gabriel e nada aqui o prejulga.
+/// My Home versão B (MH-1/MH-2/MH-3 da preparação prep-my-home-b):
+/// núcleo puro MyHomePagePresentation (mapa ponto → seletor real,
+/// estados §5/D3, travas de honestidade), a arte vetorial
+/// MyHomeArt.xaml (geometrias congeladas, 100% vetor, sem texto de
+/// exemplo) e a página MyHomePage (consome os dois pelo contrato
+/// Apply/PartActivated, guardas estáticas próprias abaixo).
+/// O encaixe na navegação (I-1) NÃO está nesta entrega: o ícone do
+/// NavMyHome (Lucide × Segoe) é decisão pendente de Gabriel e nada
+/// aqui o prejulga.
 /// </summary>
 public sealed class MyHomePageTests
 {
@@ -284,5 +287,139 @@ public sealed class MyHomePageTests
         Assert.DoesNotContain("500 W", texto);
         Assert.DoesNotContain("<TextBlock", texto);
         Assert.DoesNotContain("Text=", texto);
+    }
+    // ---- Página (MH-3): guardas estáticas de MyHomePage.xaml/.cs ----
+    // A página nasce FORA da navegação: o encaixe (I-1) depende do
+    // ícone Lucide x Segoe, decisão pendente de Gabriel. Nenhum glifo
+    // de lateral nasce aqui e nenhum é prejulgado.
+
+    private static string PaginaXaml() =>
+        File.ReadAllText(Path.Combine(Raiz, "MyHomePage.xaml"));
+
+    private static string PaginaCodigo() =>
+        File.ReadAllText(Path.Combine(Raiz, "MyHomePage.xaml.cs"));
+
+    [Fact]
+    public void Pagina_ExisteConsomeArteENucleoPeloContrato()
+    {
+        string xaml = PaginaXaml();
+        string codigo = PaginaCodigo();
+        // XML bem-formado, classe certa, arte fundida localmente.
+        var doc = XDocument.Parse(xaml);
+        Assert.Equal("UserControl", doc.Root!.Name.LocalName);
+        Assert.Contains("MyHomeArt.xaml", xaml);
+        Assert.Contains("ResetExplode.MyHomePage", xaml);
+        // Contrato da casca: Apply(retrato) + PartActivated(alvo).
+        Assert.Contains("public void Apply(MyHomeViewState state)", codigo);
+        Assert.Contains("public event EventHandler<string>? PartActivated;", codigo);
+        // Estrutura nomeada dos blocos da página.
+        foreach (string nome in new[]
+            { "MyHomePointsLayer", "MyHomeDetailPanel", "MyHomeHoverTag",
+              "MyHomeReadingList", "MyHomeLegendLines", "MyHomeHeroCard" })
+            Assert.Contains(nome, xaml);
+    }
+
+    [Fact]
+    public void Pagina_SoUsaTokensQueExistemNoTemaNaArteOuNela()
+    {
+        string tema = File.ReadAllText(Path.Combine(Raiz, "Theme.xaml"));
+        string arte = File.ReadAllText(Path.Combine(Raiz, "MyHomeArt.xaml"));
+        string xaml = PaginaXaml();
+        var validas = new HashSet<string>(
+            Regex.Matches(tema + arte + xaml, "x:Key=\"([^\"]+)\"")
+                .Select(m => m.Groups[1].Value));
+        var usadas = Regex.Matches(xaml,
+                "\\{(?:Dynamic|Static)Resource ([A-Za-z0-9]+)\\}")
+            .Select(m => m.Groups[1].Value)
+            .Concat(Regex.Matches(PaginaCodigo(), "FindResource\\(\"([^\"]+)\"\\)")
+                .Select(m => m.Groups[1].Value))
+            .Distinct();
+        foreach (string chave in usadas)
+            Assert.True(validas.Contains(chave),
+                $"Token inexistente usado pela página: {chave}");
+    }
+
+    [Fact]
+    public void Pagina_PisoDeFonteNadaAbaixoDe12()
+    {
+        foreach (Match m in Regex.Matches(PaginaXaml(), "FontSize=\"(\\d+)\""))
+            Assert.True(int.Parse(m.Groups[1].Value) >= 12,
+                $"FontSize abaixo do piso no XAML: {m.Groups[1].Value}");
+        foreach (Match m in Regex.Matches(PaginaCodigo(), "FontSize = (\\d+)"))
+            Assert.True(int.Parse(m.Groups[1].Value) >= 12,
+                $"FontSize abaixo do piso no código: {m.Groups[1].Value}");
+    }
+
+    [Fact]
+    public void Pagina_SemEfeitoSemImagemSemCorLiteralSemStoryboardNoXaml()
+    {
+        string xaml = PaginaXaml();
+        Assert.DoesNotContain("Effect", xaml);
+        Assert.DoesNotContain("Blur", xaml);
+        Assert.DoesNotContain("<Image", xaml);
+        Assert.DoesNotContain("#", xaml);
+        Assert.DoesNotContain("AllowsTransparency", xaml);
+        Assert.DoesNotContain("Storyboard", xaml);
+        // Nenhum texto de exemplo dos SVGs vira dado fixo da página.
+        Assert.DoesNotContain("500 W", xaml);
+        Assert.DoesNotContain("500 W", PaginaCodigo());
+    }
+
+    [Fact]
+    public void Pagina_PulsoNomeadoNoCodigoComMovimentoReduzido()
+    {
+        string codigo = PaginaCodigo();
+        Assert.Contains("_myHomeProblemPulse", codigo);
+        Assert.Contains("StopProblemPulse", codigo);
+        Assert.Contains("MotionRules.EffectiveMs", codigo);
+        Assert.Contains("SystemParameters.ClientAreaAnimation", codigo);
+    }
+
+    [Fact]
+    public void Pagina_Baixo2_PontoSobrepostoDeslocadoNuncaFundido()
+    {
+        // Revisão da PR #1248, BAIXO-2: no notebook, a ventoinha 1 da
+        // placa-mãe e a da placa de vídeo dividem a mesma caixa no
+        // núcleo. A página desloca a segunda na renderização — não
+        // funde (cada leitura mantém ponto, nome e Tab próprios).
+        string codigo = PaginaCodigo();
+        Assert.Contains("BAIXO-2", codigo);
+        Assert.Contains("DeslocarSeSobreposto", codigo);
+    }
+
+    [Fact]
+    public void Pagina_PontosAcessiveisNomeETabDoNucleo()
+    {
+        string codigo = PaginaCodigo();
+        Assert.Contains(
+            "AutomationProperties.SetName(button, point.AccessibleName)", codigo);
+        Assert.Contains("TabIndex = point.TabOrder", codigo);
+    }
+
+    [Fact]
+    public void Pagina_LegendaEListaVemDoNucleoSemPontoDeFonte()
+    {
+        string codigo = PaginaCodigo();
+        // Legenda (incl. a declaração da fonte) e lista B8 são as do
+        // retrato do núcleo — a página não escreve ausência própria.
+        Assert.Contains("state.LegendLines", codigo);
+        Assert.Contains("state.ReadingList", codigo);
+        Assert.DoesNotContain("PsuSelector", codigo);
+        Assert.DoesNotContain("PowerSupply", codigo);
+        // Genérico declarado em texto dentro da área do desenho.
+        Assert.Contains("Formato não identificado.", PaginaXaml());
+    }
+
+    [Fact]
+    public void Pagina_ForaDaNavegacao_I1NaoPrejulgado()
+    {
+        // MH-3 não encaixa a página: MainWindow.xaml segue sem o
+        // destino e sem o item de lateral; o glifo E80F (hoje da
+        // Visão geral) não é repetido em arquivo nenhum da página.
+        string janela = File.ReadAllText(Path.Combine(Raiz, "MainWindow.xaml"));
+        Assert.DoesNotContain("MyHomePage", janela);
+        Assert.DoesNotContain("NavMyHome", janela);
+        Assert.DoesNotContain("E80F", PaginaXaml());
+        Assert.DoesNotContain("E80F", PaginaCodigo());
     }
 }
