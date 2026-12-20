@@ -833,9 +833,9 @@
     <!-- ===== TextBox (Tag = placeholder) ===== -->
     <Style TargetType="TextBox">
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
-        <Setter Property="Background" Value="{DynamicResource Bg}"/>
+        <Setter Property="Background" Value="{DynamicResource GlassSurface2}"/>
         <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource LineStrong}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource GlassLine}"/>
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="CaretBrush" Value="{DynamicResource Fg}"/>
         <Setter Property="SelectionBrush" Value="{DynamicResource Accent}"/>
@@ -868,7 +868,7 @@
                             <Setter TargetName="ph" Property="Visibility" Value="Visible"/>
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Fg}"/>
+                            <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Accent}"/>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="b" Property="Opacity" Value="0.35"/>
@@ -882,9 +882,9 @@
     <!-- ===== PasswordBox (mesmo visual do TextBox) ===== -->
     <Style TargetType="PasswordBox">
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
-        <Setter Property="Background" Value="{DynamicResource Bg}"/>
+        <Setter Property="Background" Value="{DynamicResource GlassSurface2}"/>
         <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource LineStrong}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource GlassLine}"/>
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="CaretBrush" Value="{DynamicResource Fg}"/>
         <Setter Property="SelectionBrush" Value="{DynamicResource Accent}"/>
@@ -903,7 +903,7 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Fg}"/>
+                            <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Accent}"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
