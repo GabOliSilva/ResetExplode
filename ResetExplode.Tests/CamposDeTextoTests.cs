@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -41,14 +42,121 @@ public sealed class CamposDeTextoTests
         Assert.DoesNotContain("{DynamicResource LineStrong}", bloco);
     }
 
+    // ---------- Predicados (arquivo real e plantados usam os mesmos) ----------
+
+    /// <summary>Trecho de um trigger do template dentro do bloco do
+    /// estilo: da abertura <Trigger Property="X" Value="True"> ao
+    /// primeiro </Trigger>. Vazio quando o trigger não existe — é o
+    /// escopo que a asserção de foco ampla demais não tinha: um setter
+    /// em qualquer outro trigger (ou solto no bloco) não conta.</summary>
+    private static string TrechoDoTrigger(string bloco, string propriedade)
+    {
+        var abertura = $"<Trigger Property=\"{propriedade}\" Value=\"True\">";
+        var inicio = bloco.IndexOf(abertura, StringComparison.Ordinal);
+        if (inicio < 0) return "";
+        var fim = bloco.IndexOf("</Trigger>", inicio, StringComparison.Ordinal);
+        return fim > inicio
+            ? bloco[inicio..(fim + "</Trigger>".Length)]
+            : "";
+    }
+
+    /// <summary>Espessura e raio da spec T3 item 1: o setter
+    /// BorderThickness vale exatamente 1 e o Border "b" do template —
+    /// a casca que pinta o campo — usa CornerRadius RadiusPanel. O
+    /// regex ancora o CornerRadius na MESMA tag do Border "b"
+    /// ([^>]* não atravessa o fim da tag): um RadiusPanel em outro
+    /// elemento do bloco não salva um "b" com raio trocado, e um
+    /// literal 12 (o valor de hoje do RadiusPanel) também reprova —
+    /// o que a spec nomeia é o recurso, não o número.</summary>
+    private static bool BordaERaioConfere(string bloco)
+    {
+        if (!bloco.Contains("<Setter Property=\"BorderThickness\" Value=\"1\"/>"))
+            return false;
+        return Regex.IsMatch(bloco,
+            "<Border\\s+x:Name=\"b\"[^>]*CornerRadius=\"\\{StaticResource RadiusPanel\\}\"");
+    }
+
+    /// <summary>O foco se anuncia DENTRO do trigger IsKeyboardFocused:
+    /// o setter Accent em TargetName="b" está no trecho desse trigger
+    /// e nenhum setter Fg volta a esse trecho.</summary>
+    private static bool FocoConfere(string bloco)
+    {
+        var trecho = TrechoDoTrigger(bloco, "IsKeyboardFocused");
+        if (trecho.Length == 0) return false;
+        if (!trecho.Contains("<Setter TargetName=\"b\" Property=\"BorderBrush\" Value=\"{DynamicResource Accent}\"/>"))
+            return false;
+        if (trecho.Contains("<Setter TargetName=\"b\" Property=\"BorderBrush\" Value=\"{DynamicResource Fg}\"/>"))
+            return false;
+        return true;
+    }
+
+    [Theory]
+    [InlineData("TextBox")]
+    [InlineData("PasswordBox")]
+    public void CampoImplicito_BordaDeUmPixelERaioDoPainel(string alvo)
+    {
+        var bloco = BlocoEstiloImplicito(Tema(), alvo);
+        Assert.True(BordaERaioConfere(bloco),
+            $"{alvo}: BorderThickness=1 e CornerRadius=RadiusPanel no Border do template são a spec T3");
+    }
+
     [Theory]
     [InlineData("TextBox")]
     [InlineData("PasswordBox")]
     public void CampoImplicito_FocoAnunciaPelaBordaAccent(string alvo)
     {
         var bloco = BlocoEstiloImplicito(Tema(), alvo);
-        Assert.Contains("<Setter TargetName=\"b\" Property=\"BorderBrush\" Value=\"{DynamicResource Accent}\"/>", bloco);
-        Assert.DoesNotContain("<Setter TargetName=\"b\" Property=\"BorderBrush\" Value=\"{DynamicResource Fg}\"/>", bloco);
+        Assert.True(FocoConfere(bloco),
+            $"{alvo}: o setter Accent precisa estar dentro do trigger IsKeyboardFocused");
+    }
+
+    // ---------- Plantados: a guarda nasce vermelha na regressão ----------
+
+    [Fact]
+    public void Guarda_ReprovaPlantados()
+    {
+        foreach (string alvo in new[] { "TextBox", "PasswordBox" })
+        {
+            var bloco = BlocoEstiloImplicito(Tema(), alvo);
+            Assert.True(BordaERaioConfere(bloco), $"{alvo} real precisa nascer verde (borda/raio)");
+            Assert.True(FocoConfere(bloco), $"{alvo} real precisa nascer verde (foco)");
+
+            // C-P1: espessura zerada — o campo perde a borda visível.
+            var semEspessura = bloco.Replace(
+                "<Setter Property=\"BorderThickness\" Value=\"1\"/>",
+                "<Setter Property=\"BorderThickness\" Value=\"0\"/>");
+            Assert.False(BordaERaioConfere(semEspessura), $"{alvo}: BorderThickness=0 precisa reprovar");
+
+            // C-P2: raio do Border "b" trocado pelo da pílula.
+            var raioPilula = bloco.Replace(
+                "CornerRadius=\"{StaticResource RadiusPanel}\"",
+                "CornerRadius=\"{StaticResource RadiusPill}\"");
+            Assert.False(BordaERaioConfere(raioPilula), $"{alvo}: CornerRadius=RadiusPill precisa reprovar");
+
+            // C-P3: raio virando literal com o valor de hoje (12):
+            // visual igual, recurso perdido — a guarda reprova igual.
+            var raioLiteral = bloco.Replace(
+                "CornerRadius=\"{StaticResource RadiusPanel}\"",
+                "CornerRadius=\"12\"");
+            Assert.False(BordaERaioConfere(raioLiteral), $"{alvo}: CornerRadius literal precisa reprovar");
+
+            // C-P4: os rótulos dos triggers trocam de lugar — o setter
+            // Accent vai parar no trigger IsEnabled (no PasswordBox,
+            // que não tem IsEnabled, o trigger de foco simplesmente
+            // muda de nome). A asserção antiga, de bloco inteiro,
+            // passava verde aqui; a escopada reprova.
+            var focoForaDoTrigger = bloco
+                .Replace("Property=\"IsKeyboardFocused\"", "Property=\"__FocoTemporario\"")
+                .Replace("Property=\"IsEnabled\"", "Property=\"IsKeyboardFocused\"")
+                .Replace("Property=\"__FocoTemporario\"", "Property=\"IsEnabled\"");
+            Assert.False(FocoConfere(focoForaDoTrigger), $"{alvo}: Accent fora do IsKeyboardFocused precisa reprovar");
+
+            // C-P5: dentro do trigger certo, a borda de foco volta a Fg.
+            var focoFg = bloco.Replace(
+                "<Setter TargetName=\"b\" Property=\"BorderBrush\" Value=\"{DynamicResource Accent}\"/>",
+                "<Setter TargetName=\"b\" Property=\"BorderBrush\" Value=\"{DynamicResource Fg}\"/>");
+            Assert.False(FocoConfere(focoFg), $"{alvo}: foco em Fg precisa reprovar");
+        }
     }
 
     [Fact]
