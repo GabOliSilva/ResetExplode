@@ -20,6 +20,180 @@ public sealed class HistoryComparisonShownTests
     }
 }
 
+/// <summary>Guardas da refação do Histórico (Onda Refação, spec do
+/// batedor-historico-energia §1.5): mapa chave->rótulo/unidade,
+/// IOPS distintos (A2), fora do mapa sem linha (A7), delta saneado
+/// R1/R2, mediana zero (A5). O veredito (R4/H7) segue coberto pelo
+/// Fact ComparisonRows_DeltaExibidoDecideVeredito, intocado.</summary>
+public sealed class HistoryRefacaoGuardTests
+{
+    private static readonly DateTimeOffset When =
+        new(2026, 12, 16, 12, 0, 0, TimeSpan.Zero);
+    private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
+
+    private static MetricComparison Cmp(string key, double current, double median,
+        int samples = 3, string title = "Evento") =>
+        new(key, title, current, median, median, samples, When,
+            HistoryComparison.LowerIsBetter(key), When);
+
+    private static ComparisonRow Unica(string key, double current = 110, double median = 100, int samples = 3)
+    {
+        var rows = HistoryPresentation.ComparisonRows(new[] { Cmp(key, current, median, samples) }, Inv);
+        return Assert.Single(rows);
+    }
+
+    // G-H1: cada chave comparável real gera linha com o rótulo EXATO
+    // da tabela e a unidade da tabela no detalhe; nenhum fragmento de
+    // chave crua aparece em título ou detalhe.
+    [Theory]
+    [InlineData("rede:pingRoteadorMs", "Ping até o roteador", "ms")]
+    [InlineData("rede:jitterRoteadorMs", "Variação do ping (roteador)", "ms")]
+    [InlineData("rede:perdaRoteadorPct", "Perda de pacotes (roteador)", "%")]
+    [InlineData("rede:pingInternetMs", "Ping até a internet", "ms")]
+    [InlineData("rede:jitterInternetMs", "Variação do ping (internet)", "ms")]
+    [InlineData("rede:perdaInternetPct", "Perda de pacotes (internet)", "%")]
+    [InlineData("rede:dnsMs", "Tempo de resposta do DNS", "ms")]
+    [InlineData("rede:downloadMbps", "Velocidade de download", "Mbps")]
+    [InlineData("rede:uploadMbps", "Velocidade de envio", "Mbps")]
+    [InlineData("rede:latenciaSobCargaMs", "Latência sob carga", "ms")]
+    [InlineData("disco:c:seqLeituraMBs", "Leitura sequencial do disco", "MB/s")]
+    [InlineData("disco:c:seqEscritaMBs", "Escrita sequencial do disco", "MB/s")]
+    [InlineData("disco:c:leitura4kQ1Iops", "Operações por segundo — leitura 4K (fila 1)", "IOPS")]
+    [InlineData("disco:c:escrita4kQ1Iops", "Operações por segundo — escrita 4K (fila 1)", "IOPS")]
+    [InlineData("disco:c:leitura4kQ8Iops", "Operações por segundo — leitura 4K (fila 8)", "IOPS")]
+    [InlineData("disco:c:latenciaLeituraUs", "Latência de leitura do disco", "µs")]
+    [InlineData("disco:c:latenciaEscritaUs", "Latência de escrita do disco", "µs")]
+    [InlineData("jogo:fpsMedio", "FPS médio do jogo", "FPS")]
+    [InlineData("jogo:fpsMinimo", "FPS mínimo do jogo", "FPS")]
+    [InlineData("jogo:tempMaxGpuC", "Temperatura máxima da GPU no jogo", "°C")]
+    [InlineData("jogo:tempMaxCpuC", "Temperatura máxima da CPU no jogo", "°C")]
+    [InlineData("multi", "Benchmark de CPU — vários núcleos", "pontos")]
+    [InlineData("single", "Benchmark de CPU — um núcleo", "pontos")]
+    [InlineData("score:gpu:1080", "Benchmark — Cena de jogo (GPU) 1080p", "pontos")]
+    [InlineData("score:gpu", "Benchmark — Cena de jogo (GPU)", "pontos")]
+    [InlineData("score:rt:alta:1080", "Benchmark — Ray tracing Alta 1080p", "pontos")]
+    [InlineData("score:rt:normal:720", "Benchmark — Ray tracing Normal 720p", "pontos")]
+    [InlineData("score:rt:extrema:2160", "Benchmark — Ray tracing Extrema 2160p", "pontos")]
+    [InlineData("score:sim", "Benchmark — Simulação de jogo", "pontos")]
+    [InlineData("score:mem", "Benchmark — Memória e carregamento", "pontos")]
+    [InlineData("score:oc", "Benchmark — Verificação de estabilidade", "pontos")]
+    [InlineData("score:disk:c", "Benchmark de disco", "pontos")]
+    [InlineData("score:disk", "Benchmark de disco", "pontos")]
+    public void Mapa_RotuloEUnidadeExatos(string key, string rotulo, string unidade)
+    {
+        var row = Unica(key);
+        Assert.Equal(rotulo, row.Title);
+        Assert.Contains(unidade, row.Detail);
+        // Chave crua nunca é texto de tela: nem ":" de chave nem
+        // fragmentos dos identificadores, em título ou detalhe.
+        Assert.DoesNotContain(":", row.Title);
+        Assert.DoesNotContain("score:", row.Detail);
+        Assert.DoesNotContain("roteadorMs", row.Detail, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("dnsMs", row.Detail, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("jitter", row.Detail, StringComparison.OrdinalIgnoreCase);
+        // "iops" minúsculo é fragmento de chave; a unidade é "IOPS".
+        Assert.DoesNotContain("iops", row.Detail, StringComparison.Ordinal);
+    }
+
+    // G-H1 (disco real): as 7 chaves que DiskPresentation.BenchMetrics
+    // grava de verdade casam no mapa (arquivoMb fica fora, como no
+    // comparador).
+    [Fact]
+    public void Mapa_ChavesReaisDoDiscoCasam()
+    {
+        var metricas = DiskPresentation.BenchMetrics(
+            new DiskBenchResult("C:", 1024, 3000, 2500, 50000, 40000, 80, 90, 200000));
+        var comparaveis = metricas.Keys
+            .Where(k => HistoryComparison.IsComparableKey(k)).ToList();
+        Assert.Equal(7, comparaveis.Count);
+        var rows = HistoryPresentation.ComparisonRows(
+            comparaveis.Select(k => Cmp(k, 110, 100)).ToList(), Inv);
+        Assert.Equal(7, rows.Count);
+        Assert.All(rows, r => Assert.DoesNotContain(":", r.Title));
+    }
+
+    // G-H2 [A2]: os 3 IOPS têm títulos dois a dois diferentes.
+    [Fact]
+    public void Iops_TitulosDistintos()
+    {
+        var titulos = new[]
+        {
+            Unica("disco:c:leitura4kQ1Iops").Title,
+            Unica("disco:c:escrita4kQ1Iops").Title,
+            Unica("disco:c:leitura4kQ8Iops").Title,
+        };
+        Assert.Equal(3, titulos.Distinct().Count());
+        Assert.All(titulos, t => Assert.Contains("Operações por segundo", t));
+    }
+
+    // G-H3 [A7]: fora do mapa/sub-mapa => sem linha, mesmo com o
+    // título do evento vazio; chave conhecida com título vazio usa o
+    // rótulo do mapa, nunca a chave.
+    [Theory]
+    [InlineData("score:desconhecido")]
+    [InlineData("score:rt:ultra:2160")]
+    [InlineData("disco:c:escrita4kQ8Iops")]
+    [InlineData("rede:chaveNovaMs")]
+    public void ForaDoMapa_SemLinha(string key)
+    {
+        var rows = HistoryPresentation.ComparisonRows(
+            new[] { Cmp(key, 110, 100, title: "") }, Inv);
+        Assert.Empty(rows);
+    }
+
+    [Fact]
+    public void TituloVazio_ChaveConhecidaUsaRotuloDoMapa()
+    {
+        var rows = HistoryPresentation.ComparisonRows(
+            new[] { Cmp("rede:dnsMs", 110, 100, title: "") }, Inv);
+        var row = Assert.Single(rows);
+        Assert.Equal("Tempo de resposta do DNS", row.Title);
+    }
+
+    // G-H4 [R1]: 1 amostra = "valor anterior", sem "mediana" e sem
+    // delta %; com 2 amostras, mediana e % voltam.
+    [Fact]
+    public void UmaAmostra_ValorAnteriorSemMedianaSemDelta()
+    {
+        var row = Unica("rede:pingRoteadorMs", 27.7, 20.0, samples: 1);
+        Assert.Contains("valor anterior", row.Detail);
+        Assert.DoesNotContain("mediana", row.Detail);
+        Assert.DoesNotContain("%", row.Detail);
+        var duas = Unica("rede:pingRoteadorMs", 27.7, 20.0, samples: 2);
+        Assert.Contains("mediana anterior", duas.Detail);
+        Assert.Contains("%", duas.Detail);
+    }
+
+    // G-H5 [R2]: |delta| > 999% vira valores absolutos; faixa
+    // 100–999% continua em %.
+    [Fact]
+    public void DeltaGigante_ViraValoresAbsolutos()
+    {
+        var row = Unica("rede:pingRoteadorMs", 27.7, 0.1);
+        Assert.DoesNotContain("%", row.Detail);
+        Assert.DoesNotContain("27600", row.Detail);
+        Assert.Contains("0.1", row.Detail);
+        Assert.Contains("27.7", row.Detail);
+        Assert.Contains("de 0.1 ms para 27.7 ms", row.Detail);
+        var enorme = Unica("rede:pingRoteadorMs", 401, 1);
+        Assert.DoesNotContain("%", enorme.Detail);
+        var alto = Unica("rede:pingRoteadorMs", 2.5, 1);
+        Assert.Contains("+150.0%", alto.Detail);
+    }
+
+    // G-H6 [A5]: mediana zero com atual > 0: a linha existe, sem % de
+    // delta, sem o texto antigo, com os dois valores + unidade, e o
+    // veredito sai dos valores (perda 0 -> 50 é "piorou").
+    [Fact]
+    public void MedianaZero_ValoresAbsolutosEVerditoDosValores()
+    {
+        var row = Unica("rede:perdaInternetPct", 50, 0, samples: 2);
+        Assert.DoesNotContain("sem base percentual", row.Detail);
+        Assert.Contains("de 0.0 % para 50.0 %", row.Detail);
+        Assert.Contains("piorou", row.Direction);
+    }
+}
+
 public sealed class HistoryPresentationTests
 {
     private static HistoryEvent Ev(string category, string title = "t", string severity = "info") =>
