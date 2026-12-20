@@ -3102,132 +3102,157 @@
                             <TextBlock Text="Limpe a memória e veja, em blocos separados, o que foi liberado, o que foi pulado e o que merece atenção. Sem placar único somando tudo." Style="{StaticResource Sub}" TextWrapping="Wrap"/>
                         </StackPanel>
 
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="2*"/>
-                                <ColumnDefinition Width="20"/>
-                                <ColumnDefinition Width="1*"/>
-                            </Grid.ColumnDefinitions>
-
-                            <!-- Coluna principal -->
+                        <!-- 1. Herói: estado atual + ação primária única + resultado em blocos -->
+                        <Border x:Name="OptHeroCard" Style="{StaticResource GlassCard}" CornerRadius="{StaticResource RadiusModal}" Padding="26" Margin="0,0,0,20">
                             <StackPanel>
-                                <!-- Limpeza de memória -->
-                                <Border x:Name="OptHeroCard" Style="{StaticResource GlassCard}" CornerRadius="{StaticResource RadiusModal}" Padding="26" Margin="0,0,0,20">
-                                    <StackPanel>
-                                        <TextBlock Text="Limpeza de memória" Style="{StaticResource H2}"/>
-                                        <Grid>
-                                            <TextBlock Text="MEMÓRIA RAM" Style="{StaticResource Label}" VerticalAlignment="Center"/>
-                                            <TextBlock x:Name="OptRamText" Style="{StaticResource Big}" FontSize="28" HorizontalAlignment="Right"/>
-                                        </Grid>
-                                        <Border Height="8" Background="{DynamicResource GlassLine}" CornerRadius="4" Margin="0,4,0,0">
-                                            <Border Background="{DynamicResource Accent}" CornerRadius="4" RenderTransformOrigin="0,0.5">
-                                                <Border.RenderTransform>
-                                                    <ScaleTransform x:Name="OptRamBar" ScaleX="0"/>
-                                                </Border.RenderTransform>
+                                <Grid>
+                                    <StackPanel Margin="0,0,190,0">
+                                        <TextBlock Text="DESEMPENHO · LIMPEZA DE MEMÓRIA" Style="{StaticResource Eyebrow}"/>
+                                        <TextBlock Text="Limpeza de memória" Style="{StaticResource H2}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                    <Border Background="{StaticResource GlassSurface2}" BorderBrush="{StaticResource GlassLine}" BorderThickness="1"
+                                            CornerRadius="{StaticResource RadiusPill}" Padding="10,3" HorizontalAlignment="Right" VerticalAlignment="Top">
+                                        <TextBlock Text="Pronto para otimizar" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource Fg}"/>
+                                    </Border>
+                                </Grid>
+                                <TextBlock x:Name="OptRamHeadline" Text="Lendo a memória…" FontSize="30" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,14,0,0"/>
+                                <TextBlock Text="Um clique limpa a memória em espera, enxuga a RAM dos programas em segundo plano e fecha só os programas marcados abaixo. Nada é desinstalado." Style="{StaticResource Caption}" TextWrapping="Wrap" MaxWidth="640" HorizontalAlignment="Left" Margin="0,6,0,0"/>
+                                <Grid Margin="0,16,0,0">
+                                    <TextBlock Text="MEMÓRIA RAM" Style="{StaticResource Label}" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="OptRamText" Style="{StaticResource Big}" FontSize="28" HorizontalAlignment="Right"/>
+                                </Grid>
+                                <Border Height="8" Background="{DynamicResource GlassLine}" CornerRadius="4" Margin="0,4,0,0">
+                                    <Border Background="{DynamicResource Accent}" CornerRadius="4" RenderTransformOrigin="0,0.5">
+                                        <Border.RenderTransform>
+                                            <ScaleTransform x:Name="OptRamBar" ScaleX="0"/>
+                                        </Border.RenderTransform>
+                                    </Border>
+                                </Border>
+                                <StackPanel Orientation="Horizontal" Margin="0,18,0,0">
+                                    <Button x:Name="BtnOptimize" Style="{StaticResource PrimaryButton}" Content="RESET OTIMIZA" AutomationProperties.Name="RESET OTIMIZA (executar otimização)"
+                                            FontSize="16" Padding="34,16" VerticalAlignment="Center" Click="BtnOptimize_Click"/>
+                                    <Button x:Name="BtnOptSeeApps" Style="{StaticResource OutlineButton}" Content="Ver programas marcados" AutomationProperties.Name="Ver programas marcados na lista de programas para fechar"
+                                            Padding="20,10" VerticalAlignment="Center" Margin="12,0,0,0" Click="BtnOptSeeApps_Click"/>
+                                </StackPanel>
+                                <TextBlock x:Name="OptResult" TextWrapping="Wrap" Margin="0,14,0,0"/>
+                                <ItemsControl x:Name="OptResultBlocks" AutomationProperties.Name="Resultado da última limpeza, em blocos separados" Margin="0,14,0,0">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <UniformGrid Columns="3"/>
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="{StaticResource GlassSurface1}" BorderBrush="{StaticResource GlassLine}" BorderThickness="1" CornerRadius="{StaticResource RadiusPanel}" Padding="14,12" Margin="0,0,10,0">
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Label}" Style="{StaticResource Label}"/>
+                                                    <TextBlock Text="{Binding Value}" FontFamily="{StaticResource Mono}" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                                                    <TextBlock Text="{Binding Detail}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                                </StackPanel>
                                             </Border>
-                                        </Border>
-                                        <Border BorderBrush="{DynamicResource GlassLine}" BorderThickness="0,1,0,0" Margin="0,18,0,0" Padding="0,14,0,0">
-                                            <TextBlock x:Name="OptResult" TextWrapping="Wrap"/>
-                                        </Border>
-                                        <StackPanel Orientation="Horizontal" Margin="0,18,0,0">
-                                            <Button x:Name="BtnOptimize" Style="{StaticResource PrimaryButton}" Content="RESET OTIMIZA" AutomationProperties.Name="RESET OTIMIZA (executar otimização)"
-                                                    FontSize="16" Padding="34,16" VerticalAlignment="Center" Click="BtnOptimize_Click"/>
-                                            <TextBlock Text="Um clique: limpa a memória em espera e fecha os programas marcados na lista abaixo. Use antes de abrir um jogo. Nada é desinstalado." Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="16,0,0,0" MaxWidth="340"/>
-                                        </StackPanel>
-                                    </StackPanel>
-                                </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="Sem placar único: cada bloco acima é uma coisa diferente — liberado, fechados e enxugados e atenção nunca somam num número só." Style="{StaticResource Caption}" Margin="0,14,0,0"/>
+                            </StackPanel>
+                        </Border>
 
-                                <!-- Checagens rápidas -->
-                                <Border x:Name="OptChecksCard" Style="{StaticResource GlassCard}" Padding="24">
-                                    <StackPanel>
-                                        <TextBlock Text="Checagens rápidas (só leitura)" Style="{StaticResource H2}"/>
-                                        <Border Background="{StaticResource GlassSurface1}" BorderBrush="{StaticResource GlassLine}" BorderThickness="1" CornerRadius="{StaticResource RadiusPanel}" Padding="12,9" Margin="0,0,0,14">
-                                            <TextBlock Text="(SÓ LEITURA) — nada é alterado. O programa só olha e aponta: não muda configuração, não mexe em BIOS e não apaga nada." Style="{StaticResource Caption}" Foreground="{DynamicResource Fg}"/>
-                                        </Border>
-                                        <TextBlock x:Name="OptChecksText" Text="Lendo as checagens…" TextWrapping="Wrap" AutomationProperties.Name="Checagens rápidas da otimização"/>
+                        <!-- 2. Antes de jogar -->
+                        <Border x:Name="OptProfileCard" Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,20">
+                            <StackPanel>
+                                <Grid>
+                                    <StackPanel Margin="0,0,190,0">
+                                        <TextBlock Text="PERFIL DE JOGO" Style="{StaticResource Eyebrow}"/>
+                                        <TextBlock Text="Antes de jogar" Style="{StaticResource H2}" Margin="0,2,0,0"/>
                                     </StackPanel>
+                                    <Border Background="{StaticResource GlassSurface2}" BorderBrush="{StaticResource GlassLine}" BorderThickness="1"
+                                            CornerRadius="{StaticResource RadiusPill}" Padding="10,3" HorizontalAlignment="Right" VerticalAlignment="Top">
+                                        <TextBlock x:Name="OptProfilePill" Text="Perfil não aplicado" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource Fg}"/>
+                                    </Border>
+                                </Grid>
+                                <TextBlock x:Name="OptProfileText" Text="Lendo o estado do perfil…" TextWrapping="Wrap" FontWeight="SemiBold" AutomationProperties.Name="Estado do perfil Antes de jogar" Margin="0,10,0,0"/>
+                                <TextBlock Text="Um clique prepara a máquina para jogar: limpa a memória, pausa o que pesa em segundo plano e prioriza o jogo, ligando os ajustes de jogo abaixo. Restaurar devolve tudo ao estado anterior — o retrato de antes do perfil é guardado." Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                                    <Button x:Name="BtnProfileGame" Style="{StaticResource OutlineButton}" Content="Antes de jogar" AutomationProperties.Name="Antes de jogar (aplicar perfil de jogo)"
+                                            Padding="20,10" Click="BtnProfileGame_Click"/>
+                                    <Button x:Name="BtnProfileRestore" Style="{StaticResource OutlineButton}" Content="Restaurar perfil" AutomationProperties.Name="Restaurar perfil (desfazer o perfil Antes de jogar)"
+                                            Padding="20,10" Margin="10,0,0,0" Click="BtnProfileRestore_Click"/>
+                                </StackPanel>
+                                <TextBlock x:Name="OptProfileResult" TextWrapping="Wrap" Margin="0,10,0,0"/>
+                                <Border BorderBrush="{DynamicResource GlassLine}" BorderThickness="0,1,0,0" Margin="0,14,0,0" Padding="0,12,0,0">
+                                    <TextBlock Text="Restaurar devolve tudo ao estado anterior." Style="{StaticResource Caption}"/>
                                 </Border>
                             </StackPanel>
+                        </Border>
 
-                            <!-- Coluna lateral -->
-                            <StackPanel Grid.Column="2">
-                                <!-- Perfil Antes de jogar -->
-                                <Border x:Name="OptProfileCard" Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,20">
-                                    <StackPanel>
-                                        <TextBlock Text="Antes de jogar" Style="{StaticResource H2}"/>
-                                        <TextBlock x:Name="OptProfileText" Text="Lendo o estado do perfil…" TextWrapping="Wrap" FontWeight="SemiBold" AutomationProperties.Name="Estado do perfil Antes de jogar"/>
-                                        <TextBlock Text="Um clique prepara a máquina para jogar: limpa a memória, pausa o que pesa em segundo plano e prioriza o jogo." Style="{StaticResource Caption}" Margin="0,8,0,0"/>
-                                        <StackPanel Margin="0,14,0,0">
-                                            <Button x:Name="BtnProfileGame" Style="{StaticResource OutlineButton}" Content="ANTES DE JOGAR" AutomationProperties.Name="ANTES DE JOGAR (aplicar perfil de jogo)"
-                                                    Padding="20,10" HorizontalAlignment="Left" Click="BtnProfileGame_Click"/>
-                                            <Button x:Name="BtnProfileRestore" Style="{StaticResource OutlineButton}" Content="RESTAURAR PERFIL" AutomationProperties.Name="RESTAURAR PERFIL (desfazer o perfil Antes de jogar)"
-                                                    Padding="20,10" HorizontalAlignment="Left" Margin="0,10,0,0" Click="BtnProfileRestore_Click"/>
-                                        </StackPanel>
-                                        <TextBlock x:Name="OptProfileResult" TextWrapping="Wrap" Margin="0,10,0,0"/>
-                                        <Border BorderBrush="{DynamicResource GlassLine}" BorderThickness="0,1,0,0" Margin="0,14,0,0" Padding="0,12,0,0">
-                                            <TextBlock Text="Restaurar devolve tudo ao estado anterior." Style="{StaticResource Caption}"/>
-                                        </Border>
+                        <!-- 3. Checagens rápidas (só leitura), em linhas com pílula -->
+                        <Border x:Name="OptChecksCard" Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,20">
+                            <StackPanel>
+                                <Grid>
+                                    <StackPanel Margin="0,0,190,0">
+                                        <TextBlock Text="SÓ LEITURA · NADA É ALTERADO" Style="{StaticResource Eyebrow}"/>
+                                        <TextBlock Text="Checagens rápidas" Style="{StaticResource H2}" Margin="0,2,0,0"/>
                                     </StackPanel>
+                                    <Border Background="{StaticResource GlassSurface2}" BorderBrush="{StaticResource GlassLine}" BorderThickness="1"
+                                            CornerRadius="{StaticResource RadiusPill}" Padding="10,3" HorizontalAlignment="Right" VerticalAlignment="Top">
+                                        <TextBlock Text="Não muda configuração, BIOS nem apaga nada" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource Fg}"/>
+                                    </Border>
+                                </Grid>
+                                <Border Background="{StaticResource GlassSurface1}" BorderBrush="{StaticResource GlassLine}" BorderThickness="1" CornerRadius="{StaticResource RadiusPanel}" Padding="12,9" Margin="0,12,0,14">
+                                    <TextBlock Text="(SÓ LEITURA) — nada é alterado. O programa só olha e aponta: não muda configuração, não mexe em BIOS e não apaga nada." Style="{StaticResource Caption}" Foreground="{DynamicResource Fg}"/>
                                 </Border>
-
-                                <!-- Quem está pesando -->
-                                <Border x:Name="OptHeavyCard" Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,20">
-                                    <StackPanel>
-                                        <TextBlock Text="Quem está pesando agora" Style="{StaticResource H2}"/>
-                                        <TextBlock x:Name="OptHeavyText" Text="Medindo quem está pesando…" TextWrapping="Wrap" AutomationProperties.Name="Quem está pesando agora"/>
-                                    </StackPanel>
-                                </Border>
-
-                                <!-- Inicialização -->
-                                <Border x:Name="OptStartupCard" Style="{StaticResource GlassCard}" Padding="24">
-                                    <StackPanel>
-                                        <TextBlock Text="Inicialização" Style="{StaticResource H2}"/>
-                                        <TextBlock x:Name="OptStartupText" Text="Lendo a inicialização…" TextWrapping="Wrap" AutomationProperties.Name="Resumo da inicialização"/>
-                                    </StackPanel>
-                                </Border>
+                                <TextBlock x:Name="OptChecksText" Text="Lendo as checagens…" TextWrapping="Wrap" AutomationProperties.Name="Checagens rápidas da otimização"/>
+                                <ItemsControl x:Name="OptChecksList" AutomationProperties.Name="Lista de checagens rápidas da otimização">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel>
+                                                <Border Height="1" Background="{DynamicResource Line}" Margin="0"/>
+                                                <Grid Margin="0,12,0,12">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                                        <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Muted}" FontSize="14" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                                    </StackPanel>
+                                                    <Border Grid.Column="1" Background="{StaticResource GlassSurface2}" BorderBrush="{StaticResource GlassLine}" BorderThickness="1"
+                                                            CornerRadius="{StaticResource RadiusPill}" Padding="10,3" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="12,0,0,0">
+                                                        <TextBlock Text="{Binding StateText}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource Muted}"/>
+                                                    </Border>
+                                                </Grid>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
                             </StackPanel>
-                        </Grid>
+                        </Border>
 
-                        <!-- Programas para fechar e ajustes do Windows: blocos
-                             funcionais ligados que o desenho aprovado não
-                             mostra; ficam abaixo, recompostos na mesma pele. -->
-                        <Grid Margin="0,20,0,0">
+                        <!-- 4. Diagnóstico: quem pesa + inicialização, lado a lado -->
+                        <Grid Margin="0,0,0,20">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="16"/>
+                                <ColumnDefinition Width="20"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
 
-                            <!-- Programas -->
-                            <Border x:Name="OptAppsCard" Style="{StaticResource GlassCard}" VerticalAlignment="Top" Padding="24">
+                            <Border x:Name="OptHeavyCard" Style="{StaticResource GlassCard}" Padding="24" VerticalAlignment="Top">
                                 <StackPanel>
-                                    <Grid Margin="0,0,0,8">
-                                        <TextBlock Text="Programas para fechar" Style="{StaticResource H2}" Margin="0"/>
-                                        <Button Style="{StaticResource OutlineButton}" Content="ATUALIZAR" AutomationProperties.Name="ATUALIZAR lista de programas abertos" Padding="10,4" FontSize="14"
-                                                HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnRefreshApps_Click"/>
-                                    </Grid>
-                                    <TextBlock Style="{StaticResource Caption}" Margin="0,0,0,12">
-                                        Marcados = seguros de fechar durante o jogo. Programas com janela recebem o pedido de
-                                        fechar (como clicar no X) e não são forçados, para não perder nada não salvo.
-                                    </TextBlock>
-                                    <TextBlock x:Name="OptAppsStatus" Text="Lendo os programas abertos…" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,8"/>
-                                    <ItemsControl x:Name="OptApps" AutomationProperties.Name="Aplicativos da otimização">
+                                    <TextBlock Text="DIAGNÓSTICO" Style="{StaticResource Eyebrow}"/>
+                                    <TextBlock Text="Quem está pesando agora" Style="{StaticResource H2}" Margin="0,2,0,0"/>
+                                    <TextBlock x:Name="OptHeavyText" Text="Medindo quem está pesando…" TextWrapping="Wrap" AutomationProperties.Name="Quem está pesando agora" Margin="0,10,0,0"/>
+                                    <ItemsControl x:Name="OptHeavyList" AutomationProperties.Name="Programas que estão pesando agora">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
                                                 <StackPanel>
-                                                    <Border Height="1" Background="{DynamicResource Line}" Margin="56,0,0,0"/>
+                                                    <Border Height="1" Background="{DynamicResource Line}" Margin="0"/>
                                                     <Grid Margin="0,10,0,10">
                                                         <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="Auto"/>
                                                             <ColumnDefinition Width="*"/>
                                                             <ColumnDefinition Width="Auto"/>
                                                         </Grid.ColumnDefinitions>
-                                                        <CheckBox IsChecked="{Binding Selected}" AutomationProperties.Name="{Binding Title, StringFormat=Selecionar {0} para fechar durante o jogo}" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                                                        <StackPanel Grid.Column="1">
-                                                            <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>
-                                                            <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Faint}" FontSize="14" TextTrimming="CharacterEllipsis"/>
-                                                        </StackPanel>
-                                                        <TextBlock Grid.Column="2" Text="{Binding MemoryText}" FontFamily="{StaticResource Mono}"
+                                                        <TextBlock Text="{Binding Name}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                                        <TextBlock Grid.Column="1" Text="{Binding Value}" FontFamily="{StaticResource Mono}" FontWeight="SemiBold"
                                                                    Foreground="{DynamicResource Muted}" VerticalAlignment="Center" Margin="12,0,0,0"/>
                                                     </Grid>
                                                 </StackPanel>
@@ -3237,54 +3262,110 @@
                                 </StackPanel>
                             </Border>
 
-                            <!-- Ajustes do Windows -->
-                            <Border x:Name="OptTweaksCard" Grid.Column="2" Style="{StaticResource GlassCard}" VerticalAlignment="Top" Padding="24">
+                            <Border x:Name="OptStartupCard" Grid.Column="2" Style="{StaticResource GlassCard}" Padding="24" VerticalAlignment="Top">
                                 <StackPanel>
-                                    <Grid Margin="0,0,0,8">
-                                        <TextBlock Text="Ajustes do Windows para jogos" Style="{StaticResource H2}" Margin="0"/>
-                                        <Button Style="{StaticResource OutlineButton}" Content="RESTAURAR ORIGINAIS" Padding="10,4" FontSize="14"
-                                                HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnRestoreTweaks_Click"/>
-                                    </Grid>
-                                    <TextBlock Style="{StaticResource Caption}" Margin="0,0,0,12">
-                                        O interruptor mostra o estado atual e aplica na hora. O valor original é guardado na primeira
-                                        alteração. Não mexemos em segurança (Defender, Integridade de Memória, UAC, Windows Update).
-                                    </TextBlock>
-                                    <ItemsControl x:Name="OptTweaks" AutomationProperties.Name="Ajustes da otimização">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <StackPanel>
-                                                    <Border Height="1" Background="{DynamicResource Line}" Margin="56,0,0,0"/>
-                                                    <Grid Margin="0,12,0,12">
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="Auto"/>
-                                                            <ColumnDefinition Width="*"/>
-                                                        </Grid.ColumnDefinitions>
-                                                        <CheckBox IsChecked="{Binding IsOn, Mode=OneWay}" AutomationProperties.Name="{Binding Title, StringFormat=Ajuste {0}}" Tag="{Binding}" Click="Tweak_Click"
-                                                                  VerticalAlignment="Top" Margin="0,1,12,0"/>
-                                                        <StackPanel Grid.Column="1">
-                                                            <Grid>
-                                                                <Grid.ColumnDefinitions>
-                                                                    <ColumnDefinition Width="*"/>
-                                                                    <ColumnDefinition Width="Auto"/>
-                                                                </Grid.ColumnDefinitions>
-                                                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                                                                <Border Grid.Column="1" Background="{StaticResource GlassSurface2}" BorderBrush="{StaticResource GlassLine}" BorderThickness="1"
-                                                                        CornerRadius="{StaticResource RadiusPill}" Padding="8,2" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="12,3,0,0">
-                                                                    <TextBlock Text="{Binding Badge}" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource Muted}"/>
-                                                                </Border>
-                                                            </Grid>
-                                                            <TextBlock Text="{Binding Description}" Foreground="{DynamicResource Muted}" FontSize="14" TextWrapping="Wrap" Margin="0,3,0,0"/>
-                                                            <TextBlock Text="{Binding Effect}" Foreground="{DynamicResource Faint}" FontSize="14" TextWrapping="Wrap" Margin="0,3,0,0"/>
-                                                            <TextBlock Text="{Binding Status}" FontSize="14" TextWrapping="Wrap" Margin="0,3,0,0"/>
-                                                        </StackPanel>
-                                                    </Grid>
-                                                </StackPanel>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
+                                    <TextBlock Text="DIAGNÓSTICO" Style="{StaticResource Eyebrow}"/>
+                                    <TextBlock Text="Inicialização" Style="{StaticResource H2}" Margin="0,2,0,0"/>
+                                    <TextBlock x:Name="OptStartupText" Text="Lendo a inicialização…" TextWrapping="Wrap" AutomationProperties.Name="Resumo da inicialização" Margin="0,10,0,0"/>
+                                    <TextBlock Text="O resumo completo, com ativar, desativar e remover, fica na página Inicialização — esta página só aponta." Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                                    <Button x:Name="BtnOptOpenStartup" Style="{StaticResource OutlineButton}" Content="Abrir Inicialização" AutomationProperties.Name="Abrir Inicialização (página de programas que abrem com o Windows)"
+                                            Padding="20,10" HorizontalAlignment="Left" Margin="0,14,0,0" Click="BtnOptOpenStartup_Click"/>
                                 </StackPanel>
                             </Border>
                         </Grid>
+
+                        <!-- 5. Programas para fechar -->
+                        <Border x:Name="OptAppsCard" Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,20">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,8">
+                                    <StackPanel Margin="0,0,150,0">
+                                        <TextBlock Text="FECHADOS PELO RESET OTIMIZA" Style="{StaticResource Eyebrow}"/>
+                                        <TextBlock Text="Programas para fechar" Style="{StaticResource H2}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                    <Button Style="{StaticResource OutlineButton}" Content="Atualizar" AutomationProperties.Name="Atualizar lista de programas abertos" Padding="10,4" FontSize="14"
+                                            HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnRefreshApps_Click"/>
+                                </Grid>
+                                <TextBlock Style="{StaticResource Caption}" Margin="0,0,0,12">
+                                    Marcados = seguros de fechar durante o jogo. Programas com janela recebem o pedido de
+                                    fechar (como clicar no X) e não são forçados, para não perder nada não salvo.
+                                </TextBlock>
+                                <TextBlock x:Name="OptAppsStatus" Text="Lendo os programas abertos…" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                                <ItemsControl x:Name="OptApps" AutomationProperties.Name="Aplicativos da otimização">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel>
+                                                <Border Height="1" Background="{DynamicResource Line}" Margin="56,0,0,0"/>
+                                                <Grid Margin="0,10,0,10">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <CheckBox IsChecked="{Binding Selected}" AutomationProperties.Name="{Binding Title, StringFormat=Selecionar {0} para fechar durante o jogo}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                                    <StackPanel Grid.Column="1">
+                                                        <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>
+                                                        <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Faint}" FontSize="14" TextTrimming="CharacterEllipsis"/>
+                                                    </StackPanel>
+                                                    <TextBlock Grid.Column="2" Text="{Binding MemoryText}" FontFamily="{StaticResource Mono}"
+                                                               Foreground="{DynamicResource Muted}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                                                </Grid>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- 6. Ajustes do Windows para jogos -->
+                        <Border x:Name="OptTweaksCard" Style="{StaticResource GlassCard}" Padding="24">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,8">
+                                    <StackPanel Margin="0,0,190,0">
+                                        <TextBlock Text="APLICAM NA HORA · ORIGINAL GUARDADO" Style="{StaticResource Eyebrow}"/>
+                                        <TextBlock Text="Ajustes do Windows para jogos" Style="{StaticResource H2}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                    <Button Style="{StaticResource OutlineButton}" Content="Restaurar originais" AutomationProperties.Name="Restaurar originais dos ajustes do Windows para jogos" Padding="10,4" FontSize="14"
+                                            HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnRestoreTweaks_Click"/>
+                                </Grid>
+                                <TextBlock Style="{StaticResource Caption}" Margin="0,0,0,12">
+                                    O interruptor mostra o estado atual e aplica na hora. O valor original é guardado na primeira
+                                    alteração. Não mexemos em segurança (Defender, Integridade de Memória, UAC, Windows Update).
+                                </TextBlock>
+                                <ItemsControl x:Name="OptTweaks" AutomationProperties.Name="Ajustes da otimização">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel>
+                                                <Border Height="1" Background="{DynamicResource Line}" Margin="56,0,0,0"/>
+                                                <Grid Margin="0,12,0,12">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <CheckBox IsChecked="{Binding IsOn, Mode=OneWay}" AutomationProperties.Name="{Binding Title, StringFormat=Ajuste {0}}" Tag="{Binding}" Click="Tweak_Click"
+                                                              VerticalAlignment="Top" Margin="0,1,12,0"/>
+                                                    <StackPanel Grid.Column="1">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*"/>
+                                                                <ColumnDefinition Width="Auto"/>
+                                                            </Grid.ColumnDefinitions>
+                                                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                                            <Border Grid.Column="1" Background="{StaticResource GlassSurface2}" BorderBrush="{StaticResource GlassLine}" BorderThickness="1"
+                                                                    CornerRadius="{StaticResource RadiusPill}" Padding="8,2" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="12,3,0,0">
+                                                                <TextBlock Text="{Binding Badge}" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource Muted}"/>
+                                                            </Border>
+                                                        </Grid>
+                                                        <TextBlock Text="{Binding Description}" Foreground="{DynamicResource Muted}" FontSize="14" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                                        <TextBlock Text="{Binding Effect}" Foreground="{DynamicResource Faint}" FontSize="14" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                                        <TextBlock Text="{Binding Status}" FontSize="14" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                                    </StackPanel>
+                                                </Grid>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                 </ScrollViewer>
 

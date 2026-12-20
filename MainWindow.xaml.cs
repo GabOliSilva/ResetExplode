@@ -1516,8 +1516,9 @@ public partial class MainWindow : Window
     {
         var data = await Task.Run(SystemInfoCollector.CollectCheckData);
         if (_closed) return;
-        OptChecksText.Text = ReadOnlyChecks.ChecksText(
-            ReadOnlyChecks.Evaluate(data));
+        var checks = ReadOnlyChecks.Evaluate(data);
+        OptChecksList.ItemsSource = ReadOnlyChecks.CheckRows(checks);
+        OptChecksText.Text = "";
     }
 
     /// <summary>Quem está pesando agora + resumo da inicialização
@@ -1535,7 +1536,9 @@ public partial class MainWindow : Window
             return (List: list, Failed: failed);
         });
         if (_closed) return;
-        OptHeavyText.Text = HeavyUse.Text(
+        OptHeavyList.ItemsSource = HeavyUse.Rows(
+            heavy.Rows, heavy.Cores, CultureInfo.CurrentCulture);
+        OptHeavyText.Text = HeavyUse.Note(
             heavy.Rows, heavy.Cores, CultureInfo.CurrentCulture);
         OptStartupText.Text = StartupImpact.Summary(startup.List, startup.Failed);
     }
@@ -1588,6 +1591,8 @@ public partial class MainWindow : Window
         if (OptimizePresentation.RamStatus(total, avail, CultureInfo.CurrentCulture) is not { } ram) return;
         OptRamText.Text = ram.Text;
         OptRamBar.ScaleX = ram.Fraction;
+        if (OptimizePresentation.RamHeadline(total, avail, CultureInfo.CurrentCulture) is { } headline)
+            OptRamHeadline.Text = headline;
     }
 
     /// <summary>Enumeração de processos (módulo/janela/memória de cada
@@ -1632,6 +1637,7 @@ public partial class MainWindow : Window
         BtnOptimize.Content = "OTIMIZANDO…";
         System.Windows.Automation.AutomationProperties.SetName(BtnOptimize, "OTIMIZANDO (otimização em andamento)");
         OptResult.Text = "";
+        OptResultBlocks.ItemsSource = null;
         AnnounceImmediate("Otimização iniciada.");
         CloseResult closeResult;
         CleanupResult mem;
@@ -1668,8 +1674,10 @@ public partial class MainWindow : Window
         var closedTitles = new HashSet<string>(closeResult.Closed, StringComparer.OrdinalIgnoreCase);
         long? closedBytes = Optimizer.SumReadings(
             toClose.Where(a => closedTitles.Contains(a.Title)).Select(a => a.MemoryBytes));
-        OptResult.Text = OptimizePresentation.ResultText(mem, closeResult, CultureInfo.CurrentCulture, closedBytes);
-        AnnounceTerminal("Otimização concluída. " + OptResult.Text);
+        string resultText = OptimizePresentation.ResultText(mem, closeResult, CultureInfo.CurrentCulture, closedBytes);
+        OptResult.Text = "";
+        OptResultBlocks.ItemsSource = OptimizePresentation.ResultBlocks(mem, closeResult, CultureInfo.CurrentCulture, closedBytes);
+        AnnounceTerminal("Otimização concluída. " + resultText);
         History.RecordSafe("otimizacao", "Otimização executada",
             OptimizePresentation.HistorySummary(mem, closeResult, CultureInfo.CurrentCulture),
             closeResult.NotClosed.Count > 0 ? "aviso" : "sucesso",
@@ -1755,8 +1763,26 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Estado do cartão do perfil a partir do retrato salvo.</summary>
-    private void UpdatePlayProfileStatus() =>
+    private void UpdatePlayProfileStatus()
+    {
         OptProfileText.Text = PlayProfile.StatusText(_settings.PlayProfileSnapshot);
+        OptProfilePill.Text = PlayProfile.PillText(_settings.PlayProfileSnapshot);
+    }
+
+    /// <summary>Âncora do herói: leva à lista de programas para fechar
+    /// da própria página (o bloco 5 do mockup aprovado).</summary>
+    private void BtnOptSeeApps_Click(object sender, RoutedEventArgs e) =>
+        OptAppsCard.BringIntoView();
+
+    /// <summary>Cartão de diagnóstico da Inicialização: só aponta —
+    /// a gestão completa mora na página Inicialização (mockup).</summary>
+    private void BtnOptOpenStartup_Click(object sender, RoutedEventArgs e)
+    {
+        if (FindName("NavStartup") is RadioButton nav)
+            nav.IsChecked = true; // dispara Nav_Checked, título e carregamento
+        else
+            ShowPage("PageStartup");
+    }
 
     private List<Tweak> ProfileTweaks() =>
         _tweaks.Where(t => PlayProfile.IsTweakId(t.Id)).ToList();
@@ -1881,8 +1907,8 @@ public partial class MainWindow : Window
             if (!_closed)
             {
                 EnableRestoringFocus(BtnProfileGame);
-                BtnProfileGame.Content = "ANTES DE JOGAR";
-                System.Windows.Automation.AutomationProperties.SetName(BtnProfileGame, "ANTES DE JOGAR (aplicar perfil de jogo)");
+                BtnProfileGame.Content = "Antes de jogar";
+                System.Windows.Automation.AutomationProperties.SetName(BtnProfileGame, "Antes de jogar (aplicar perfil de jogo)");
             }
         }
     }
@@ -1964,8 +1990,8 @@ public partial class MainWindow : Window
             if (!_closed)
             {
                 EnableRestoringFocus(BtnProfileRestore);
-                BtnProfileRestore.Content = "RESTAURAR PERFIL";
-                System.Windows.Automation.AutomationProperties.SetName(BtnProfileRestore, "RESTAURAR PERFIL (desfazer o perfil Antes de jogar)");
+                BtnProfileRestore.Content = "Restaurar perfil";
+                System.Windows.Automation.AutomationProperties.SetName(BtnProfileRestore, "Restaurar perfil (desfazer o perfil Antes de jogar)");
             }
         }
     }

@@ -22,6 +22,68 @@ internal static class OptimizePresentation
         return (text, used / total);
     }
 
+    /// <summary>Manchete do herói: o uso atual da memória em uma frase
+    /// ("Memória em 35% de uso."); null sem leitura válida.</summary>
+    internal static string? RamHeadline(long total, long available, CultureInfo culture)
+    {
+        if (RamStatus(total, available, culture) is not { } ram) return null;
+        double used = total - Math.Clamp(available, 0, total);
+        return $"Memória em {(used / total).ToString("P0", culture)} de uso.";
+    }
+
+    /// <summary>Um bloco do resultado da limpeza no herói: rótulo,
+    /// valor grande e detalhe — nunca somados num placar único.</summary>
+    internal sealed record ResultBlock(string Label, string Value, string Detail);
+
+    /// <summary>
+    /// Resultado da limpeza em TRÊS blocos separados (mockup aprovado
+    /// de 2026-12-20; fecha a divergência (3) da PR #1216): Liberado
+    /// (a subida temporária da disponibilidade + memória em espera),
+    /// Fechados e enxugados (contagens separadas, com os nomes e a RAM
+    /// dos fechados) e Merece atenção (pulados + não fecharam). Os
+    /// textos honestos de ResultText são reaproveitados por bloco —
+    /// ResultText segue existindo para o anúncio de acessibilidade e
+    /// nenhum número muda.
+    /// </summary>
+    internal static IReadOnlyList<ResultBlock> ResultBlocks(
+        CleanupResult mem, CloseResult close, CultureInfo culture,
+        long? closedBytes = null)
+    {
+        string liberado = $"RAM disponível subiu {(mem.FreedBytes / 1048576.0).ToString("N0", culture)} MB agora com a limpeza — efeito temporário: quando um programa volta a usar a memória, o Windows traz as páginas de volta. " +
+            (mem.StandbyPurged ? "Memória em espera limpa."
+                               : $"Memória em espera não limpa ({mem.StandbyError}).");
+        string fechadosValor = $"{PluralText.Count(close.Closed.Count, "fechado", "fechados")} · {PluralText.Count(mem.Trimmed, "enxugado", "enxugados")}";
+        string fechadosDetalhe = close.Closed.Count > 0
+            ? $"Fechados: {string.Join(", ", close.Closed)}" +
+              (closedBytes is { } cb
+                  ? $" (a RAM deles era cerca de {(cb / 1048576.0).ToString("N0", culture)} MB; volta quando reabrirem)."
+                  : ".")
+            : "Nenhum programa marcado foi fechado. A RAM dos fechados volta quando eles reabrirem.";
+        var atencaoValorPartes = new List<string>();
+        var atencaoDetalhePartes = new List<string>();
+        if (mem.Skipped > 0)
+        {
+            atencaoValorPartes.Add(PluralText.Count(mem.Skipped, "pulado", "pulados"));
+            atencaoDetalhePartes.Add("Pulados: protegidos ou em primeiro plano.");
+        }
+        if (close.NotClosed.Count > 0)
+        {
+            atencaoValorPartes.Add(PluralText.Count(close.NotClosed.Count, "não fechou", "não fecharam"));
+            atencaoDetalhePartes.Add($"Não fecharam (podem ter algo não salvo ou pedir confirmação): {string.Join(", ", close.NotClosed)}.");
+        }
+        string atencaoValor = atencaoValorPartes.Count == 0 ? "Nada pendente" : string.Join(" · ", atencaoValorPartes);
+        string atencaoDetalhe = atencaoDetalhePartes.Count == 0
+            ? "Nada foi forçado, para não perder trabalho não salvo."
+            : string.Join(" ", atencaoDetalhePartes) + " Nada foi forçado.";
+        return new[]
+        {
+            new ResultBlock("Liberado",
+                $"+{(mem.FreedBytes / 1048576.0).ToString("N0", culture)} MB", liberado),
+            new ResultBlock("Fechados e enxugados", fechadosValor, fechadosDetalhe),
+            new ResultBlock("Merece atenção", atencaoValor, atencaoDetalhe),
+        };
+    }
+
     /// <summary>Confirmação do OTIMIZA com a lista de programas marcados.</summary>
     internal static string ConfirmText(IEnumerable<string>? titles)
     {

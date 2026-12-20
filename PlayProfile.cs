@@ -117,6 +117,12 @@ internal static class PlayProfile
         return "Perfil restaurado: " + string.Join("; ", parts) + ".";
     }
 
+    /// <summary>Rótulo curto da pílula do cartão do perfil: o estado
+    /// em duas/três palavras, derivado da mesma régua de IsActive que
+    /// manda no StatusText completo.</summary>
+    internal static string PillText(IReadOnlyDictionary<string, bool>? snapshot) =>
+        IsActive(snapshot) ? "Perfil aplicado" : "Perfil não aplicado";
+
     /// <summary>Estado do cartão do perfil.</summary>
     internal static string StatusText(IReadOnlyDictionary<string, bool>? snapshot) =>
         IsActive(snapshot)
