@@ -132,8 +132,8 @@ public sealed class LowModeTests
             .Where(e => e.PageTag == "PageDriver"));
         // Busca vazia no Low lista só o essencial, nunca o catálogo todo.
         Assert.Equal(LowMode.SearchCatalog.Count,
-            PageSearch.Filter("", LowMode.SearchCatalog, take: 50).Count);
-        Assert.True(PageSearch.Filter("", LowMode.SearchCatalog, take: 50).Count
+            PageSearch.Filter("", LowMode.SearchCatalog).Count);
+        Assert.True(PageSearch.Filter("", LowMode.SearchCatalog).Count
             < PageSearch.Catalog.Count);
     }
 
