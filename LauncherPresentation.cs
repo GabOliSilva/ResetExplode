@@ -1,4 +1,5 @@
 ﻿using System.Globalization;
+using System.Windows.Media;
 
 namespace ResetExplode;
 
@@ -173,14 +174,98 @@ internal static class LauncherPresentation
     /// orienta apagar a busca, em vez de mandar escolher um jogo que
     /// não está na lista. Sem busca, texto padrão de escolha.
     /// </summary>
+    /// <summary>Texto genérico do painel da lista (um literal, um dono):
+    /// a régua de visibilidade do cartão curto compara contra esta
+    /// constante, nunca contra um segundo literal solto.</summary>
+    internal const string DefaultEmptyText = "Escolha um jogo na lista.";
+
     internal static string EmptyListText(string? query, int total, int shown)
     {
         string q = (query ?? "").Trim();
-        if (shown > 0 || q.Length == 0) return "Escolha um jogo na lista.";
+        if (shown > 0 || q.Length == 0) return DefaultEmptyText;
         return total == 0
             ? "Nenhum jogo encontrado ainda. Use + ADICIONAR .EXE para incluir um à mão."
             : $"Nenhum jogo encontrado para \"{q}\". Apague a busca para ver {PluralText.Count(total, "jogo", "jogos")}.";
     }
+
+    /// <summary>
+    /// Iniciais do monograma do jogo: duas ou mais palavras rendem a
+    /// inicial da primeira e da segunda palavra com letra/dígito;
+    /// palavra única rende as duas primeiras letras dela; nome vazio
+    /// ou nulo rende "?". Maiúsculas, cultura invariante.
+    /// </summary>
+    private static readonly char[] WordSeparators = { ' ', '\t' };
+
+    internal static string Initials(string? name)
+    {
+        var words = (name ?? "").Split(
+            WordSeparators, StringSplitOptions.RemoveEmptyEntries);
+        var picked = new List<string>();
+        foreach (string w in words)
+        {
+            string letters = new string(w.Where(char.IsLetterOrDigit).ToArray());
+            if (letters.Length > 0) picked.Add(letters);
+            if (picked.Count == 2) break;
+        }
+        if (picked.Count == 0) return "?";
+        string raw = picked.Count == 2
+            ? $"{picked[0][0]}{picked[1][0]}"
+            : picked[0][..Math.Min(2, picked[0].Length)];
+        return raw.ToUpperInvariant();
+    }
+
+    /// <summary>
+    /// Índice do monograma na paleta: FNV-1a 32 bits sobre o nome
+    /// normalizado (trim + maiúsculas invariantes). Determinístico e
+    /// estável entre execuções — NUNCA o hash embutido de string do
+    /// .NET, que é randomizado por processo (o mesmo jogo mudaria de
+    /// cor a cada abertura do app).
+    /// </summary>
+    internal static int MonogramIndex(string? name)
+    {
+        string normalized = (name ?? "").Trim().ToUpperInvariant();
+        uint hash = 2166136261u;
+        foreach (char c in normalized)
+        {
+            hash ^= c;
+            hash *= 16777619u;
+        }
+        return (int)(hash % (uint)MonogramPalette.Length);
+    }
+
+    /// <summary>Degradês dos ladrilhos da casa (Theme.xaml, NavTile*):
+    /// construídos uma vez e congelados.</summary>
+    private static readonly (string From, string To)[] MonogramPalette =
+    {
+        ("#BF5AF2", "#8E2DE2"), // Biblioteca
+        ("#FF9F0A", "#E06C00"), // FPS
+        ("#FFD60A", "#E0A800"), // Bench
+        ("#FF453A", "#C81E12"), // Stress
+        ("#FFCC02", "#E09A00"), // Energia
+        ("#5E5CE6", "#3634C9"), // Sistema
+        ("#FF6482", "#E02A4C"), // Sensores
+        ("#8E8E93", "#636366"), // Componentes
+    };
+
+    private static readonly Brush[] MonogramBrushes = BuildMonogramBrushes();
+
+    private static Brush[] BuildMonogramBrushes()
+    {
+        var brushes = new Brush[MonogramPalette.Length];
+        for (int i = 0; i < brushes.Length; i++)
+        {
+            var brush = new LinearGradientBrush(
+                (Color)ColorConverter.ConvertFromString(MonogramPalette[i].From),
+                (Color)ColorConverter.ConvertFromString(MonogramPalette[i].To),
+                45);
+            brush.Freeze();
+            brushes[i] = brush;
+        }
+        return brushes;
+    }
+
+    /// <summary>Degradê do monograma do jogo (mesmo nome, mesma cor, sempre).</summary>
+    internal static Brush MonogramBrush(string? name) => MonogramBrushes[MonogramIndex(name)];
 
     /// <summary>Índice do jogo manual recém-adicionado (loja Manual, Id = exe).</summary>
     internal static int ManualGameIndex(

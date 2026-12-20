@@ -18,6 +18,10 @@ public sealed class LibGame
     public string Args { get; init; } = "";
     public string Key => Store + ":" + Id;
     public string Subtitle => Store;
+    /// <summary>Iniciais do monograma do item da lista (regra pura em LauncherPresentation).</summary>
+    public string Initials => LauncherPresentation.Initials(Name);
+    /// <summary>Degradê do monograma: FNV-1a do nome — mesmo jogo, mesma cor, sempre.</summary>
+    public System.Windows.Media.Brush MonogramBrush => LauncherPresentation.MonogramBrush(Name);
     public bool IsSteam => Store == "Steam";
 }
 

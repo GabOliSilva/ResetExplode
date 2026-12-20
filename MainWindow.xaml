@@ -1849,6 +1849,7 @@
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
                         <StackPanel Grid.Row="0" Margin="0,0,0,14">
                             <TextBlock Text="JOGOS" Style="{StaticResource Eyebrow}"/>
@@ -1865,17 +1866,43 @@
                         <ListBox x:Name="LGameList" Grid.Row="2" AutomationProperties.Name="Jogos da biblioteca" AutomationProperties.HelpText="Use as setas para escolher o jogo" ItemContainerStyle="{StaticResource ListNavItem}" SelectionChanged="LGameList_Changed">
                             <ListBox.ItemTemplate>
                                 <DataTemplate>
-                                    <StackPanel>
-                                        <TextBlock Text="{Binding Name}" FontSize="14" TextTrimming="CharacterEllipsis"/>
-                                        <TextBlock Text="{Binding Subtitle}" FontSize="14" Opacity="0.6"/>
-                                    </StackPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Width="40" Height="40" CornerRadius="10" Margin="0,0,12,0" VerticalAlignment="Center" Background="{Binding MonogramBrush}">
+                                            <TextBlock Text="{Binding Initials}" Foreground="White" FontWeight="SemiBold" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Name}" FontSize="14" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding Subtitle}" FontSize="14" Opacity="0.6"/>
+                                        </StackPanel>
+                                    </Grid>
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
                         </ListBox>
+                        <Border x:Name="LEmptyCard" Grid.Row="3" Style="{StaticResource GlassCard}" Padding="14" Margin="0,10,0,0" Visibility="Collapsed">
+                            <TextBlock x:Name="LEmpty" Text="Escolha um jogo na lista." Foreground="{DynamicResource Muted}" FontSize="14" TextWrapping="Wrap"/>
+                        </Border>
                     </Grid>
 
                     <!-- Detalhes do jogo -->
-                    <TextBlock x:Name="LEmpty" Grid.Column="2" Text="Escolha um jogo na lista." Foreground="{DynamicResource Muted}" VerticalAlignment="Top" Margin="0,60,0,0"/>
+                    <Border x:Name="LDetailEmpty" Grid.Column="2" Style="{StaticResource GlassCard}" Padding="24" VerticalAlignment="Top" AutomationProperties.Name="Nenhum jogo selecionado">
+                        <StackPanel>
+                            <Border Width="40" Height="40" CornerRadius="10" HorizontalAlignment="Left" Margin="0,0,0,16">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                        <GradientStop Color="#BF5AF2" Offset="0"/>
+                                        <GradientStop Color="#8E2DE2" Offset="1"/>
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                                <Path Data="M5,3 H18 V21 H5 Z M9,3 V21" Stroke="White" StrokeThickness="2.2" StrokeLineJoin="Round" Width="20" Height="20" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <TextBlock Text="Nenhum jogo selecionado" Style="{StaticResource H2}"/>
+                            <TextBlock Text="Escolha um jogo na lista para ver desempenho, gráficos e programas auxiliares dele aqui." Style="{StaticResource Sub}" TextWrapping="Wrap" MaxWidth="520"/>
+                        </StackPanel>
+                    </Border>
                     <ScrollViewer x:Name="LDetail" Grid.Column="2" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                         <StackPanel Margin="0,0,6,0">
                             <Grid Margin="0,0,0,6">
