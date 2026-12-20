@@ -547,7 +547,14 @@ public sealed class SensoresDoZeroTests : IDisposable
     [Fact]
     public void Guarda_ReprovaPlantado_PaineisDosGrupos()
     {
-        string janela = File.ReadAllText(Path.Combine(Raiz, "MainWindow.xaml"));
+        // Normaliza para \n antes dos Replace: o checkout do CI
+        // (Windows) pode entregar o XAML com CRLF, e os blocos
+        // âncora abaixo são montados com \n — sem normalizar, o
+        // Replace de bloco inteiro vira no-op silencioso e o
+        // plantado nasce verde sem provar nada (foi o que a
+        // primeira CI desta guarda mostrou).
+        string janela = File.ReadAllText(Path.Combine(Raiz, "MainWindow.xaml"))
+            .Replace("\r\n", "\n");
         Assert.True(PaineisDosGruposConferem(
             PorNome(Pagina(XDocument.Parse(janela)), "SensorGrid")));
 
