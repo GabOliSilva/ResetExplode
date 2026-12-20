@@ -161,8 +161,11 @@ public sealed class ComponentesMacTests
         Assert.Contains("HealthCard",
             rede.Attribute("ItemTemplate")?.Value ?? "");
         // O cartão do tema continua existindo para a Energia, mas
-        // não é mais o desta página.
-        Assert.DoesNotContain("CardTemplate", pagina.ToString());
+        // não é mais o desta página. A checagem é pela referência
+        // exata do recurso: o SensorCardTemplate do GpuLive (frente
+        // de Sensores do zero) contém "CardTemplate" no nome e não é
+        // o cartão do tema.
+        Assert.DoesNotContain("{StaticResource CardTemplate}", pagina.ToString());
         // O selo é pílula com a palavra do veredito e o alerta no
         // mesmo gatilho IsAlert de sempre, em Warning.
         string cartao = Modelo(janela, "HealthCard").ToString();
