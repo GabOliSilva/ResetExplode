@@ -194,11 +194,12 @@ internal static class LauncherPresentation
     /// palavra única rende as duas primeiras letras dela; nome vazio
     /// ou nulo rende "?". Maiúsculas, cultura invariante.
     /// </summary>
+    private static readonly char[] WordSeparators = { ' ', '\t' };
+
     internal static string Initials(string? name)
     {
         var words = (name ?? "").Split(
-            new[] { ' ', '\t' },
-            StringSplitOptions.RemoveEmptyEntries);
+            WordSeparators, StringSplitOptions.RemoveEmptyEntries);
         var picked = new List<string>();
         foreach (string w in words)
         {
@@ -208,7 +209,7 @@ internal static class LauncherPresentation
         }
         if (picked.Count == 0) return "?";
         string raw = picked.Count == 2
-            ? new string(new[] { picked[0][0], picked[1][0] })
+            ? $"{picked[0][0]}{picked[1][0]}"
             : picked[0][..Math.Min(2, picked[0].Length)];
         return raw.ToUpperInvariant();
     }
