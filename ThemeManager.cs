@@ -55,6 +55,18 @@ public static class ThemeManager
         ("GlassSurface2", "#0EFFFFFF", "#B8F4F7FC"),
         ("GlassFloating", "#14FFFFFF", "#D9FFFFFF"),
         ("GlassLine", "#14FFFFFF", "#33000000"),
+        // Pele Mac (acabamento oficial, 2026-12-19 19:03): cartão
+        // agrupado no grafite quente, vidro da lateral sobre a aurora,
+        // filete de luz, interruptor verde/cinza e o aviso do rodapé
+        // em atenção translúcida. Vidro, filete e aviso são
+        // translúcidos de propósito (ver ThemeManagerTests).
+        ("CardWarm", "#2A2A2E", "#F2F2F2"),
+        ("GlassWarm", "#D92A2A2E", "#D9FFFFFF"),
+        ("GlassEdge", "#61FFFFFF", "#26000000"),
+        ("SwitchOn", "#30D158", "#1E8E3E"),
+        ("SwitchOff", "#48484C", "#D1D1D6"),
+        ("WarnEdge", "#8CE3B341", "#8C8A5A00"),
+        ("WarnSoft", "#0FE3B341", "#0F8A5A00"),
         (SystemColors.ControlBrushKey, "#0B0E14", "#FFFFFF"),
         (SystemColors.HighlightBrushKey, "#1F2127", "#E4E4E4"),
         (SystemColors.InactiveSelectionHighlightBrushKey, "#1F2127", "#E4E4E4"),
@@ -89,6 +101,10 @@ public static class ThemeManager
             ("GlassTop", surface), ("GlassBottom", surface),
             ("GlassSurface1", surface), ("GlassSurface2", surface),
             ("GlassFloating", surface), ("GlassLine", system.GrayText),
+            ("CardWarm", surface), ("GlassWarm", surface),
+            ("GlassEdge", system.GrayText),
+            ("SwitchOn", text), ("SwitchOff", system.GrayText),
+            ("WarnEdge", text), ("WarnSoft", surface),
             ("OverlayBg", surface), ("OverlayFg", text),
             ("OverlayMuted", text), ("OverlayLine", text),
             (SystemColors.ControlBrushKey, surface),
