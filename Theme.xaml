@@ -1043,6 +1043,49 @@
         </Setter>
     </Style>
 
+    <!-- ===== Interruptor da página de Ajustes (spec-ajustes-mac
+         §2.4/§6): cápsula 51x31, polegar branco de 27; ligado = verde
+         SwitchOn (#30D158), desligado = cinza SwitchOff. Sem
+         ContentPresenter: título e descrição vivem na linha do cartão
+         e o nome acessível vem do AutomationProperties.Name de cada
+         interruptor. Estilo com chave: o implícito global de CheckBox
+         (44x26, com texto ao lado) segue intacto para as demais
+         páginas. ===== -->
+    <Style x:Key="SettingsSwitch" TargetType="CheckBox">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Width" Value="51"/>
+        <Setter Property="Height" Value="31"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="CheckBox">
+                    <Border x:Name="track" Width="51" Height="31" CornerRadius="16" BorderThickness="0"
+                            BorderBrush="{DynamicResource SwitchOff}" Background="{DynamicResource SwitchOff}">
+                        <Ellipse x:Name="knob" Width="27" Height="27" Margin="2,0" HorizontalAlignment="Left"
+                                 Fill="{DynamicResource OverlayFg}"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="track" Property="Opacity" Value="0.85"/>
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="track" Property="Background" Value="{DynamicResource SwitchOn}"/>
+                            <Setter TargetName="track" Property="BorderBrush" Value="{DynamicResource SwitchOn}"/>
+                            <Setter TargetName="knob" Property="HorizontalAlignment" Value="Right"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="track" Property="BorderBrush" Value="{DynamicResource Fg}"/>
+                            <Setter TargetName="track" Property="BorderThickness" Value="2"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="track" Property="Opacity" Value="0.35"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- ===== TextBox (Tag = placeholder) ===== -->
     <Style TargetType="TextBox">
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>

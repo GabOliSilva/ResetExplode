@@ -1238,53 +1238,169 @@
                 </ScrollViewer>
 
                 <ScrollViewer x:Name="PageSettings" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-                    <StackPanel Margin="36,30,36,30">
+                    <StackPanel MaxWidth="880" HorizontalAlignment="Center" Margin="36,30,36,30">
+                        <TextBlock Text="SISTEMA · PREFERÊNCIAS" Style="{StaticResource Eyebrow}"/>
                         <TextBlock Text="Ajustes" Style="{StaticResource H1}"/>
                         <TextBlock Text="Alertas, atualização, modo de apresentação e preferências do RESET EXPLODE. Tudo fica neste PC, sem telemetria externa."
                                    Style="{StaticResource Sub}" TextWrapping="Wrap"/>
-                        <CheckBox x:Name="ChkThermalAlerts" Content="Alertas de temperatura sustentada (CPU 95 °C / GPU 88 °C por 30 s) e de ventoinha da GPU parada sob carga"
-                                  Margin="0,10,0,0" Click="ThermalAlerts_Changed"/>
-                        <CheckBox x:Name="ChkBatteryAlerts" Content="Alertas de bateria (carga baixa fora da tomada e desgaste)"
-                                  Margin="0,6,0,0" Click="BatteryAlerts_Changed"/>
-                        <CheckBox x:Name="ChkResourceAlerts" Content="Alertas de recurso (RAM acima de 92% por 60 s e disco quase cheio)"
-                                  Margin="0,6,0,0" Click="ResourceAlerts_Changed"/>
-                        <CheckBox x:Name="ChkSentinel" Content="Sentinela (caixa-preta automática): grava a sessão de sensores ao abrir, só com o programa aberto; ao encher 2 h guarda o CSV e rearma"
-                                  Margin="0,6,0,0" Click="Sentinel_Changed"/>
-                        <CheckBox x:Name="ChkAutoUpdate" Content="Atualização automática: confere a release oficial no GitHub no máximo uma vez por dia ao abrir e avisa se houver versão nova; só baixa e instala com a sua confirmação, conferindo o SHA-256"
-                                  Margin="0,6,0,0" Click="AutoUpdate_Changed"/>
-                        <CheckBox x:Name="ChkLowMode" Content="Modo Low: apresentação simples para quem está começando — poucas páginas, nomes fáceis e explicação dos termos; as ferramentas avançadas ficam no modo completo"
-                                  Margin="0,6,0,0" Click="LowMode_Changed"/>
-                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                            <Button x:Name="BtnCheckUpdate" Style="{StaticResource OutlineButton}" Content="VERIFICAR ATUALIZAÇÃO"
-                                    AutomationProperties.Name="Verificar atualização do RESET EXPLODE agora"
-                                    Padding="16,8" Click="BtnCheckUpdate_Click"/>
-                            <!-- Sem LiveSetting: o progresso muda a cada poucos MB e
-                                 inundaria o Narrador; o desfecho é anunciado
-                                 por AnnounceTerminal. -->
-                            <TextBlock x:Name="UpdateStatusText" Foreground="{DynamicResource Muted}" FontSize="14"
-                                       TextWrapping="Wrap"
-                                       VerticalAlignment="Center" Margin="12,0,0,0" MaxWidth="640"
-                                       Text="Sem script: a atualização é oferecida aqui quando houver publicação oficial."/>
-                        </StackPanel>
-                        <Border Style="{StaticResource GlassCard}" Margin="0,16,0,0" Padding="24">
+
+                        <TextBlock Text="ALERTAS" Style="{StaticResource Label}" Margin="0,24,4,8"/>
+                        <Border Style="{StaticResource GlassCard}" Padding="0">
                             <StackPanel>
-                                <TextBlock Text="PREFERÊNCIAS TRANSFERÍVEIS" Style="{StaticResource Label}"/>
+                                <Grid Margin="18,14,18,14">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Margin="0,0,16,0">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="Temperatura sustentada" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Fg}" VerticalAlignment="Center"/>
+                                            <Border x:Name="PillThermal" Background="{DynamicResource PillOkSoft}" CornerRadius="9" Padding="8,2" Margin="8,0,0,0" VerticalAlignment="Center">
+                                                <TextBlock Text="Ativo" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource SuccessText}"/>
+                                            </Border>
+                                        </StackPanel>
+                                        <TextBlock Text="Avisa com CPU a 95 °C ou GPU a 88 °C por 30 s seguidos, e se a ventoinha da GPU parar sob carga." Style="{StaticResource Caption}"/>
+                                    </StackPanel>
+                                    <CheckBox x:Name="ChkThermalAlerts" Grid.Column="1" Style="{StaticResource SettingsSwitch}"
+                                              AutomationProperties.Name="Temperatura sustentada" VerticalAlignment="Center" Click="ThermalAlerts_Changed"/>
+                                </Grid>
+                                <Border Height="1" Margin="18,0,0,0" Background="{DynamicResource Line}"/>
+                                <Grid Margin="18,14,18,14">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Margin="0,0,16,0">
+                                        <TextBlock Text="Bateria" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Fg}"/>
+                                        <TextBlock Text="Avisa com a carga baixa fora da tomada e com o desgaste da bateria." Style="{StaticResource Caption}"/>
+                                    </StackPanel>
+                                    <CheckBox x:Name="ChkBatteryAlerts" Grid.Column="1" Style="{StaticResource SettingsSwitch}"
+                                              AutomationProperties.Name="Bateria" VerticalAlignment="Center" Click="BatteryAlerts_Changed"/>
+                                </Grid>
+                                <Border Height="1" Margin="18,0,0,0" Background="{DynamicResource Line}"/>
+                                <Grid Margin="18,14,18,14">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Margin="0,0,16,0">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="Recursos" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Fg}" VerticalAlignment="Center"/>
+                                            <Border x:Name="PillResource" Background="{DynamicResource PillOkSoft}" CornerRadius="9" Padding="8,2" Margin="8,0,0,0" VerticalAlignment="Center">
+                                                <TextBlock Text="Ativo" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource SuccessText}"/>
+                                            </Border>
+                                        </StackPanel>
+                                        <TextBlock Text="Avisa com a memória RAM acima de 92% por 60 s ou com o disco quase cheio." Style="{StaticResource Caption}"/>
+                                    </StackPanel>
+                                    <CheckBox x:Name="ChkResourceAlerts" Grid.Column="1" Style="{StaticResource SettingsSwitch}"
+                                              AutomationProperties.Name="Recursos" VerticalAlignment="Center" Click="ResourceAlerts_Changed"/>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <TextBlock Text="SENTINELA" Style="{StaticResource Label}" Margin="0,24,4,8"/>
+                        <Border Style="{StaticResource GlassCard}" Padding="0">
+                            <Grid Margin="18,14,18,14">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Margin="0,0,16,0">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="Caixa-preta automática" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Fg}" VerticalAlignment="Center"/>
+                                        <Border x:Name="PillSentinel" Background="{DynamicResource GlassFloating}" CornerRadius="9" Padding="8,2" Margin="8,0,0,0" VerticalAlignment="Center">
+                                            <TextBlock x:Name="PillSentinelText" Text="Desligada" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PillNeutralText}"/>
+                                        </Border>
+                                    </StackPanel>
+                                    <TextBlock Text="Grava a sessão de sensores ao abrir, só com o programa aberto. Ao encher 2 h, guarda o CSV e rearma. Grava 1 linha por segundo em disco." Style="{StaticResource Caption}"/>
+                                </StackPanel>
+                                <CheckBox x:Name="ChkSentinel" Grid.Column="1" Style="{StaticResource SettingsSwitch}"
+                                          AutomationProperties.Name="Caixa-preta automática" VerticalAlignment="Center" Click="Sentinel_Changed"/>
+                            </Grid>
+                        </Border>
+
+                        <TextBlock Text="ATUALIZAÇÃO" Style="{StaticResource Label}" Margin="0,24,4,8"/>
+                        <Border Style="{StaticResource GlassCard}" Padding="0">
+                            <StackPanel>
+                                <Grid Margin="18,14,18,14">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Margin="0,0,16,0">
+                                        <TextBlock Text="Atualização automática" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Fg}"/>
+                                        <TextBlock Text="Confere a release oficial no GitHub no máximo uma vez por dia ao abrir e avisa se houver versão nova. Só baixa e instala com a sua confirmação, conferindo o SHA-256." Style="{StaticResource Caption}"/>
+                                    </StackPanel>
+                                    <CheckBox x:Name="ChkAutoUpdate" Grid.Column="1" Style="{StaticResource SettingsSwitch}"
+                                              AutomationProperties.Name="Atualização automática" VerticalAlignment="Center" Click="AutoUpdate_Changed"/>
+                                </Grid>
+                                <Border Height="1" Margin="18,0,0,0" Background="{DynamicResource Line}"/>
+                                <Grid Margin="18,14,18,14">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,16,0" VerticalAlignment="Center">
+                                        <TextBlock Text="●" FontSize="14" Foreground="{DynamicResource Success}" VerticalAlignment="Center"/>
+                                        <!-- Sem LiveSetting: o progresso muda a cada poucos MB e
+                                             inundaria o Narrador; o desfecho é anunciado
+                                             por AnnounceTerminal. -->
+                                        <TextBlock x:Name="UpdateStatusText" Foreground="{DynamicResource Muted}" FontSize="14"
+                                                   TextWrapping="Wrap" VerticalAlignment="Center" Margin="8,0,0,0" MaxWidth="560"
+                                                   Text="Sem script: a atualização é oferecida aqui quando houver publicação oficial."/>
+                                    </StackPanel>
+                                    <Button x:Name="BtnCheckUpdate" Grid.Column="1" Style="{StaticResource OutlineButton}" Content="Verificar atualização"
+                                            AutomationProperties.Name="Verificar atualização do RESET EXPLODE agora"
+                                            Padding="16,8" VerticalAlignment="Center" Click="BtnCheckUpdate_Click"/>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <TextBlock Text="APRESENTAÇÃO" Style="{StaticResource Label}" Margin="0,24,4,8"/>
+                        <Border Style="{StaticResource GlassCard}" Padding="0">
+                            <Grid Margin="18,14,18,14">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Margin="0,0,16,0">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="Modo Low" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Fg}" VerticalAlignment="Center"/>
+                                        <Border x:Name="PillLow" Background="{DynamicResource GlassFloating}" CornerRadius="9" Padding="8,2" Margin="8,0,0,0" VerticalAlignment="Center">
+                                            <TextBlock x:Name="PillLowText" Text="Modo completo ativo" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PillNeutralText}"/>
+                                        </Border>
+                                    </StackPanel>
+                                    <TextBlock Text="Apresentação simples para quem está começando: poucas páginas, nomes fáceis e explicação dos termos. As ferramentas avançadas ficam no modo completo." Style="{StaticResource Caption}"/>
+                                </StackPanel>
+                                <CheckBox x:Name="ChkLowMode" Grid.Column="1" Style="{StaticResource SettingsSwitch}"
+                                          AutomationProperties.Name="Modo Low" VerticalAlignment="Center" Click="LowMode_Changed"/>
+                            </Grid>
+                        </Border>
+
+                        <TextBlock Text="PREFERÊNCIAS TRANSFERÍVEIS" Style="{StaticResource Label}" Margin="0,24,4,8"/>
+                        <Border Style="{StaticResource GlassCard}" Padding="0">
+                            <StackPanel Margin="18,14,18,14">
                                 <TextBlock Text="Leve tema, alertas, overlay e opções dos perfis de jogo para outra instalação. A chave da API, backups de restauração, caminhos de executáveis, programas auxiliares e argumentos extras nunca entram no arquivo."
-                                           Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
+                                           Style="{StaticResource Caption}"/>
                                 <WrapPanel Margin="0,12,0,0">
-                                    <Button Style="{StaticResource PrimaryButton}" Content="EXPORTAR PREFERÊNCIAS"
+                                    <Button Style="{StaticResource PrimaryButton}" Content="Exportar preferências"
                                             AutomationProperties.Name="EXPORTAR PREFERÊNCIAS em JSON sem segredos nem caminhos"
                                             Padding="16,8" Margin="0,0,8,8" Click="BtnSettingsExport_Click"/>
-                                    <Button Style="{StaticResource OutlineButton}" Content="IMPORTAR PREFERÊNCIAS"
+                                    <Button Style="{StaticResource OutlineButton}" Content="Importar preferências"
                                             AutomationProperties.Name="IMPORTAR PREFERÊNCIAS de arquivo JSON validado"
                                             Padding="16,8" Margin="0,0,8,8" Click="BtnSettingsImport_Click"/>
                                 </WrapPanel>
+                                <TextBlock x:Name="SettingsTransferStatus" Foreground="{DynamicResource Muted}" FontSize="14"
+                                           TextWrapping="Wrap" Margin="0,4,0,0" Visibility="Collapsed" Text=""/>
                             </StackPanel>
                         </Border>
+
+                        <TextBlock Text="Tudo fica neste PC, sem telemetria externa. Cada mudança vale na hora e é lembrada na próxima abertura."
+                                   Foreground="{DynamicResource Muted}" FontSize="14" TextWrapping="Wrap" Margin="0,26,0,0"/>
                     </StackPanel>
                 </ScrollViewer>
 
-                <ScrollViewer x:Name="PageReport" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+<ScrollViewer x:Name="PageReport" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="36,30,36,30">
                         <TextBlock Text="Relatório" Style="{StaticResource H1}"/>
                         <TextBlock Text="Salve o relatório do seu PC e envie o arquivo para quem está te ajudando. Ele não tem dado pessoal."
