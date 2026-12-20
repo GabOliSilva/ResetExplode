@@ -1199,7 +1199,7 @@
         </Setter>
     </Style>
 
-    <!-- ===== Slider (monocromático) ===== -->
+    <!-- ===== Slider (trilho, preenchimento parametrizado e pino em pílula) ===== -->
     <Style x:Key="SliderFill" TargetType="RepeatButton">
         <Setter Property="Focusable" Value="False"/>
         <Setter Property="IsTabStop" Value="False"/>
@@ -1207,7 +1207,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="RepeatButton">
                     <Grid Background="Transparent">
-                        <Border Height="4" Background="{DynamicResource Accent}" VerticalAlignment="Center"/>
+                        <Border Height="4" Background="{TemplateBinding Background}" VerticalAlignment="Center"/>
                     </Grid>
                 </ControlTemplate>
             </Setter.Value>
@@ -1226,7 +1226,7 @@
     </Style>
     <Style x:Key="SliderThumb" TargetType="Thumb">
         <Setter Property="Width" Value="12"/>
-        <Setter Property="Height" Value="20"/>
+        <Setter Property="Height" Value="22"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="Background" Value="{DynamicResource OverlayFg}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource LineStrong}"/>
@@ -1236,23 +1236,25 @@
                 <ControlTemplate TargetType="Thumb">
                     <Border Background="{TemplateBinding Background}"
                             BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}"/>
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="6"/>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
     </Style>
     <Style TargetType="Slider">
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+        <Setter Property="Background" Value="{DynamicResource Accent}"/>
         <Setter Property="Height" Value="26"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Slider">
                     <Border x:Name="sliderFocus" BorderBrush="Transparent" BorderThickness="1" Padding="2,0">
                         <Grid x:Name="sliderRoot" Background="Transparent" VerticalAlignment="Center">
-                            <Border Height="4" Background="{DynamicResource Line}" VerticalAlignment="Center"/>
+                            <Border x:Name="sliderTrack" Height="4" Background="{DynamicResource Line}" VerticalAlignment="Center"/>
                             <Track x:Name="PART_Track">
                                 <Track.DecreaseRepeatButton>
-                                    <RepeatButton Style="{StaticResource SliderFill}" Command="Slider.DecreaseLarge"/>
+                                    <RepeatButton x:Name="sliderFillButton" Style="{StaticResource SliderFill}" Command="Slider.DecreaseLarge" Background="{TemplateBinding Background}"/>
                                 </Track.DecreaseRepeatButton>
                                 <Track.Thumb>
                                     <Thumb x:Name="sliderThumb" Style="{StaticResource SliderThumb}"/>
@@ -1265,8 +1267,8 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <!-- Foco visível de verdade (C-30): o gatilho antigo, no
-                             estilo, trocava o Background do Slider, que o modelo
-                             não usa em nenhum elemento — disparava e nada mudava.
+                             estilo, trocava o Background do Slider sem nenhum
+                             efeito visível no modelo — disparava e nada mudava.
                              Agora a borda ao redor do controle acende e o botão
                              deslizante ganha anel Accent mais espesso (Accent,
                              não Fg: o preenchimento do botão já é Fg). -->
@@ -1275,15 +1277,34 @@
                             <Setter TargetName="sliderThumb" Property="BorderBrush" Value="{DynamicResource Accent}"/>
                             <Setter TargetName="sliderThumb" Property="BorderThickness" Value="2"/>
                         </Trigger>
+                        <!-- Desabilitado desenhado (T4): o controle continua
+                             presente e legível — o preenchimento some por
+                             Opacity (nunca Visibility, que deslocaria o pino
+                             no arranjo do Track) e trilho e pino ficam em 0,6. -->
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="sliderFillButton" Property="Opacity" Value="0"/>
+                            <Setter TargetName="sliderTrack" Property="Opacity" Value="0.6"/>
+                            <Setter TargetName="sliderThumb" Property="Opacity" Value="0.6"/>
+                        </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
-        <Style.Triggers>
-            <Trigger Property="IsEnabled" Value="False">
-                <Setter Property="Opacity" Value="0.4"/>
-            </Trigger>
-        </Style.Triggers>
+    </Style>
+
+    <!-- Canais de cor da Integração (T4): só declaram o Background, que o
+         template do Slider entrega ao preenchimento pela cadeia de dois
+         TemplateBinding (Slider → DecreaseRepeatButton → Border de
+         SliderFill). Slider individual nunca declara Background local:
+         ele viraria a cor do preenchimento em silêncio. -->
+    <Style x:Key="SliderR" TargetType="Slider" BasedOn="{StaticResource {x:Type Slider}}">
+        <Setter Property="Background" Value="#FF453A"/>
+    </Style>
+    <Style x:Key="SliderG" TargetType="Slider" BasedOn="{StaticResource {x:Type Slider}}">
+        <Setter Property="Background" Value="#30D158"/>
+    </Style>
+    <Style x:Key="SliderB" TargetType="Slider" BasedOn="{StaticResource {x:Type Slider}}">
+        <Setter Property="Background" Value="#0A84FF"/>
     </Style>
 
     <!-- Cartão com selo de veredito, motivos e métricas (Energia, Rede) -->
