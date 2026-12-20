@@ -47,7 +47,7 @@
             <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="0,10,18,10">
                 <StackPanel>
                     <TextBlock Text="{Binding Header}" Foreground="{DynamicResource Muted}" FontSize="12"/>
-                    <TextBlock Text="{Binding Value}" FontSize="14" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                    <TextBlock Text="{Binding Value}" FontFamily="{StaticResource Mono}" FontSize="14" TextWrapping="Wrap" Margin="0,3,0,0"/>
                 </StackPanel>
             </Border>
         </DataTemplate>
@@ -61,6 +61,68 @@
                                 <UniformGrid Columns="3"/>
                             </ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+
+        <!-- Cartão de saúde único desta página (disco e rede na mesma
+             anatomia): selo-pílula com a palavra do veredito — repouso
+             neutro no vidro; alerta (IsAlert, o mesmo gatilho de
+             sempre) em Warning com texto Ink. O cartão do tema segue
+             servindo a página de Energia até a frente dela. -->
+        <DataTemplate x:Key="HealthCard">
+            <Border Style="{StaticResource GlassCard}" Margin="0,0,0,14" Padding="24">
+                <StackPanel>
+                    <Grid>
+                        <StackPanel Margin="0,0,130,0">
+                            <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding Meta}" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,3,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <Border HorizontalAlignment="Right" VerticalAlignment="Top" BorderThickness="1" Padding="10,3">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Background" Value="{DynamicResource GlassSurface2}"/>
+                                    <Setter Property="BorderBrush" Value="{DynamicResource GlassLine}"/>
+                                    <Setter Property="CornerRadius" Value="{StaticResource RadiusPill}"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsAlert}" Value="True">
+                                            <Setter Property="Background" Value="{DynamicResource Warning}"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <TextBlock Text="{Binding VerdictText}" FontSize="12" FontWeight="SemiBold">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsAlert}" Value="True">
+                                                <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Border>
+                    </Grid>
+                    <TextBlock Text="{Binding Reasons}" TextWrapping="Wrap" Margin="0,12,0,12"/>
+                    <ItemsControl ItemsSource="{Binding Metrics}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Columns="2"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border BorderBrush="{DynamicResource GlassLine}" BorderThickness="0,1,0,0" Padding="0,10,16,10">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Key}" Style="{StaticResource Caption}"/>
+                                        <TextBlock Text="{Binding Value}" FontFamily="{StaticResource Mono}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </StackPanel>
             </Border>
@@ -1964,6 +2026,7 @@
                 <!-- ===== PLACA DE VÍDEO ===== -->
                 <ScrollViewer x:Name="PageComponents" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="36,30,36,30">
+                        <TextBlock Text="MEU PC" Style="{StaticResource Eyebrow}"/>
                         <TextBlock Text="Componentes" Style="{StaticResource H1}"/>
                         <TextBlock Text="Placa de vídeo, armazenamento e rede do seu computador em um só lugar" Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,24"/>
 
@@ -1981,11 +2044,11 @@
                     <Border Style="{StaticResource GlassCard}" Margin="0,0,0,14" Padding="24,20">
                         <Grid>
                             <StackPanel>
-                                <TextBlock x:Name="GpuName" FontSize="24" FontWeight="SemiBold"/>
+                                <TextBlock x:Name="GpuName" FontSize="20" FontWeight="SemiBold"/>
                                 <TextBlock x:Name="GpuSubtitle" Foreground="{DynamicResource Muted}" Margin="0,6,0,0" TextWrapping="Wrap"/>
                             </StackPanel>
                             <TextBlock x:Name="GpuVendor" HorizontalAlignment="Right" VerticalAlignment="Center"
-                                       FontSize="30" FontWeight="Black" Foreground="{DynamicResource Faint}"/>
+                                       FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource Muted}"/>
                         </Grid>
                     </Border>
                     <!-- Estado sem leitura: sem adaptador detectavel ou com
@@ -1998,51 +2061,87 @@
                                Text="Sem leitura da placa de vídeo neste momento. Se o computador tem placa de vídeo, feche e abra o programa para tentar de novo."/>
                     </Grid>
 
-                    <Grid MaxHeight="560">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="16"/>
-                            <ColumnDefinition Width="330"/>
-                        </Grid.ColumnDefinitions>
+                    <!-- Especificações em fluxo e sensores ao vivo em grade
+                         de mini-cartões: sai o teto de 560 px com as duas
+                         rolagens aninhadas (a página volta a ter uma
+                         rolagem só) e a lista de linhas da GPU vira o
+                         mesmo mini-cartão de Sensores — nome, valor grande
+                         em mono, mín./máx. e SEM LEITURA em palavra
+                         quando o valor é a ausência da casa ("—"), nunca
+                         zero nem valor congelado. -->
+                    <ItemsControl x:Name="GpuSections" AutomationProperties.Name="Seções da placa de vídeo" ItemTemplate="{StaticResource GpuSection}"/>
 
-                        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
-                            <ItemsControl x:Name="GpuSections" AutomationProperties.Name="Seções da placa de vídeo" ItemTemplate="{StaticResource GpuSection}"/>
-                        </ScrollViewer>
-
-                        <!-- Sensores (equivalente à aba Sensors do GPU-Z) -->
-                        <Border Grid.Column="2" Style="{StaticResource GlassCard}" Padding="24">
-                            <DockPanel>
-                                <TextBlock DockPanel.Dock="Top" Text="SENSORES AO VIVO" Style="{StaticResource Label}" Margin="0,0,0,6"/>
-                                <ItemsControl x:Name="GpuExtras" AutomationProperties.Name="Detalhes extras da placa de vídeo" DockPanel.Dock="Top" Margin="0,0,8,6">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Grid Margin="0,5">
-                                                <TextBlock Text="{Binding Key}" Foreground="{DynamicResource Muted}"/>
-                                                <TextBlock Text="{Binding Value}" FontFamily="{StaticResource Mono}" HorizontalAlignment="Right"/>
-                                            </Grid>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                                    <ItemsControl x:Name="GpuLive" AutomationProperties.Name="Leituras ao vivo da placa de vídeo" Margin="0,0,8,0">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <Border BorderBrush="{StaticResource GlassLine}" BorderThickness="0,1,0,0" Padding="0,8">
-                                                    <Grid>
-                                                        <TextBlock>
-                                                            <Run Text="{Binding Category, Mode=OneWay}" Foreground="{DynamicResource Faint}"/>
-                                                            <Run Text="{Binding DisplayName, Mode=OneWay}" Foreground="{DynamicResource Muted}"/>
-                                                        </TextBlock>
-                                                        <TextBlock Text="{Binding Value}" FontFamily="{StaticResource Mono}" HorizontalAlignment="Right"/>
-                                                    </Grid>
-                                                </Border>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </ScrollViewer>
-                            </DockPanel>
-                        </Border>
-                    </Grid>
+                    <!-- Sensores (equivalente à aba Sensors do GPU-Z) -->
+                    <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="SENSORES AO VIVO" Style="{StaticResource Label}" Margin="0,0,0,6"/>
+                            <ItemsControl x:Name="GpuExtras" AutomationProperties.Name="Detalhes extras da placa de vídeo" Margin="0,0,0,10">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,5">
+                                            <TextBlock Text="{Binding Key}" Foreground="{DynamicResource Muted}"/>
+                                            <TextBlock Text="{Binding Value}" FontFamily="{StaticResource Mono}" HorizontalAlignment="Right"/>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <ItemsControl x:Name="GpuLive" AutomationProperties.Name="Leituras ao vivo da placa de vídeo">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{DynamicResource CardWarm}" BorderBrush="{DynamicResource GlassLine}" BorderThickness="1"
+                                                CornerRadius="{StaticResource RadiusCard}" Padding="16" Width="224" Margin="0,0,12,12">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                                <TextBlock Text="{Binding Value}" FontFamily="{StaticResource Mono}" FontSize="28" FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource Fg}" Margin="0,8,0,0"/>
+                                                <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                                    <StackPanel.Style>
+                                                        <Style TargetType="StackPanel">
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Value}" Value="—">
+                                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </StackPanel.Style>
+                                                    <TextBlock Text="mín." FontSize="12" Foreground="{DynamicResource Muted}"/>
+                                                    <TextBlock Text="{Binding Min}" FontFamily="{StaticResource Mono}" FontSize="12" Foreground="{DynamicResource Muted}" Margin="4,0,0,0"/>
+                                                    <TextBlock Text="· máx." FontSize="12" Foreground="{DynamicResource Muted}" Margin="8,0,0,0"/>
+                                                    <TextBlock Text="{Binding Max}" FontFamily="{StaticResource Mono}" FontSize="12" Foreground="{DynamicResource Muted}" Margin="4,0,0,0"/>
+                                                </StackPanel>
+                                                <Grid Margin="0,10,0,0">
+                                                    <TextBlock Text="{Binding Category}" Style="{StaticResource Caption}" VerticalAlignment="Center"/>
+                                                    <Border HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                            Background="{DynamicResource GlassSurface2}" BorderBrush="{DynamicResource GlassLine}" BorderThickness="1"
+                                                            CornerRadius="{StaticResource RadiusPill}" Padding="9,3">
+                                                        <Border.Style>
+                                                            <Style TargetType="Border">
+                                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding Value}" Value="—">
+                                                                        <Setter Property="Visibility" Value="Visible"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Border.Style>
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <Ellipse Width="6" Height="6" Fill="{DynamicResource Muted}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                                            <TextBlock Text="SEM LEITURA" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Muted}"/>
+                                                        </StackPanel>
+                                                    </Border>
+                                                </Grid>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
 
 
                         <!-- ===== Armazenamento ===== -->
@@ -2054,66 +2153,7 @@
                             <Button x:Name="BtnDiskRefresh" Style="{StaticResource OutlineButton}" Content="ATUALIZAR" AutomationProperties.Name="ATUALIZAR discos" Padding="18,9"
                                     HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnDiskRefresh_Click"/>
                         </Grid>
-                        <ItemsControl x:Name="DiskCards" AutomationProperties.Name="Cartões de discos">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border Style="{StaticResource GlassCard}" Margin="0,0,0,14" Padding="24">
-                                        <StackPanel>
-                                            <Grid>
-                                                <StackPanel Margin="0,0,130,0">
-                                                    <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                                                    <TextBlock Text="{Binding Meta}" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,3,0,0" TextWrapping="Wrap"/>
-                                                </StackPanel>
-                                                <Border HorizontalAlignment="Right" VerticalAlignment="Top" BorderThickness="1" Padding="8,2">
-                                                    <Border.Style>
-                                                        <Style TargetType="Border">
-                                                            <Setter Property="Background" Value="{StaticResource GlassSurface2}"/>
-                                                            <Setter Property="BorderBrush" Value="{StaticResource GlassLine}"/>
-                                                            <Setter Property="CornerRadius" Value="{StaticResource RadiusPill}"/>
-                                                            <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding IsAlert}" Value="True">
-                                                                    <Setter Property="Background" Value="{DynamicResource Fg}"/>
-                                                                </DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </Border.Style>
-                                                    <TextBlock Text="{Binding VerdictText}" FontSize="12" FontWeight="SemiBold">
-                                                        <TextBlock.Style>
-                                                            <Style TargetType="TextBlock">
-                                                                <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
-                                                                <Style.Triggers>
-                                                                    <DataTrigger Binding="{Binding IsAlert}" Value="True">
-                                                                        <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
-                                                                    </DataTrigger>
-                                                                </Style.Triggers>
-                                                            </Style>
-                                                        </TextBlock.Style>
-                                                    </TextBlock>
-                                                </Border>
-                                            </Grid>
-                                            <TextBlock Text="{Binding Reasons}" TextWrapping="Wrap" Margin="0,12,0,12"/>
-                                            <ItemsControl ItemsSource="{Binding Metrics}">
-                                                <ItemsControl.ItemsPanel>
-                                                    <ItemsPanelTemplate>
-                                                        <UniformGrid Columns="2"/>
-                                                    </ItemsPanelTemplate>
-                                                </ItemsControl.ItemsPanel>
-                                                <ItemsControl.ItemTemplate>
-                                                    <DataTemplate>
-                                                        <Border BorderBrush="{StaticResource GlassLine}" BorderThickness="0,1,0,0" Padding="0,10,16,10">
-                                                            <StackPanel>
-                                                                <TextBlock Text="{Binding Key}" Style="{StaticResource Caption}"/>
-                                                                <TextBlock Text="{Binding Value}" FontFamily="{StaticResource Mono}" TextWrapping="Wrap" Margin="0,2,0,0"/>
-                                                            </StackPanel>
-                                                        </Border>
-                                                    </DataTemplate>
-                                                </ItemsControl.ItemTemplate>
-                                            </ItemsControl>
-                                        </StackPanel>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
+                        <ItemsControl x:Name="DiskCards" AutomationProperties.Name="Cartões de discos" ItemTemplate="{StaticResource HealthCard}"/>
 
                         <TextBlock Foreground="{DynamicResource Faint}" FontSize="12" TextWrapping="Wrap">
                             Os dados vêm do Windows (S.M.A.R.T. e API de armazenamento) e dos sensores do disco. Pendrives e alguns HDs externos
@@ -2133,7 +2173,7 @@
                         <ProgressBar x:Name="NetProgress" Style="{StaticResource ThinProgress}" Height="3" Margin="0,0,0,8"
                                      Minimum="0" Maximum="100" Value="0" AutomationProperties.Name="Progresso do teste de rede"/>
                         <TextBlock x:Name="NetStatus" Text="Pronto. O teste leva cerca de 30 segundos." Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,16"/>
-                        <ItemsControl x:Name="NetCards" AutomationProperties.Name="Cartões de rede" ItemTemplate="{StaticResource CardTemplate}"/>
+                        <ItemsControl x:Name="NetCards" AutomationProperties.Name="Cartões de rede" ItemTemplate="{StaticResource HealthCard}"/>
                         <TextBlock Foreground="{DynamicResource Faint}" FontSize="12" TextWrapping="Wrap">
                             O teste envia pacotes de ping ao roteador e aos DNS públicos 1.1.1.1 e 8.8.8.8 e baixa/envia dados de teste do servidor público
                             speed.cloudflare.com (cerca de 100 MB no total). Feche downloads, streaming e jogos antes para um resultado fiel.
