@@ -76,7 +76,7 @@ public sealed class OtimizacaoRefacaoGuardTests
     public void RamHeadline_UsoEmFraseUnica()
     {
         long gb = 1073741824L;
-        Assert.Equal("Memória em 35% de uso.",
+        Assert.Equal("Memória em 35 % de uso.",
             OptimizePresentation.RamHeadline(16 * gb, 16 * gb - (long)(5.6 * gb), Inv));
         Assert.Null(OptimizePresentation.RamHeadline(0, 0, Inv));
     }
