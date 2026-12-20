@@ -29,7 +29,7 @@ public sealed record PageSearchEntry(
     public string GroupLabel =>
         GroupLabels.TryGetValue(NavName, out string? group) ? group : "";
 
-    private static readonly IReadOnlyDictionary<string, string> Glyphs =
+    private static readonly Dictionary<string, string> Glyphs =
         new Dictionary<string, string>
         {
             ["NavDash"] = "\uE80F",
@@ -54,7 +54,7 @@ public sealed record PageSearchEntry(
             ["NavMakerPorts"] = "\uE88E",
         };
 
-    private static readonly IReadOnlyDictionary<string, string> TileStyleKeys =
+    private static readonly Dictionary<string, string> TileStyleKeys =
         new Dictionary<string, string>
         {
             ["NavDash"] = "NavTileDash",
@@ -79,7 +79,7 @@ public sealed record PageSearchEntry(
             ["NavMakerPorts"] = "NavTilePorts",
         };
 
-    private static readonly IReadOnlyDictionary<string, string> GroupLabels =
+    private static readonly Dictionary<string, string> GroupLabels =
         new Dictionary<string, string>
         {
             ["NavSystem"] = "Meu PC",
