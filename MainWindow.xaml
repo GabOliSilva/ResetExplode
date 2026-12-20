@@ -1770,6 +1770,8 @@
 
                         <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,14">
                             <StackPanel>
+                                <TextBlock x:Name="LightNoDeviceHint" Text="Nenhum dispositivo de iluminação conectado. Conecte um teclado, mouse ou fita compatível para configurar efeito e cor." Foreground="{DynamicResource Muted}" FontSize="14" TextWrapping="Wrap" Visibility="Collapsed" Margin="0,0,0,12"/>
+                                <StackPanel x:Name="LightControls">
                                 <TextBlock Text="EFEITO" Style="{StaticResource Label}"/>
                                 <WrapPanel x:Name="LightFxPanel" Margin="0,4,0,12">
                                     <RadioButton Style="{StaticResource Chip}" GroupName="LightFx" Content="Cor fixa" AutomationProperties.Name="Cor fixa (efeito de iluminação)" Tag="static" IsChecked="True" Checked="LightFx_Checked"/>
@@ -1807,6 +1809,7 @@
                                     <TextBlock x:Name="LightSpeedText" FontFamily="{StaticResource Mono}" HorizontalAlignment="Right"/>
                                 </Grid>
                                 <Slider x:Name="LightSpeed" AutomationProperties.Name="Velocidade da respiração e do arco-íris" Minimum="1" Maximum="10" Value="5" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="LightColor_Changed"/>
+                                </StackPanel>
 
                                 <CheckBox x:Name="LightExclusive" Content="Controle exclusivo (Corsair: se não mudar nada, desmarque e tente de novo)" IsChecked="True" Margin="0,16,0,0"/>
 

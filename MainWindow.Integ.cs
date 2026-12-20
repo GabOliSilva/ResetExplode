@@ -129,8 +129,17 @@ public partial class MainWindow
         _lightVms = devices
             .Select((d, i) => new LightDeviceVm { Device = d, Selected = selected[i] }).ToList();
         LightDevices.ItemsSource = _lightVms;
+        int totalLeds = _lightVms.Sum(v => v.Device.LedCount);
         LightDevicesHint.Text = IntegPresentation.DevicesHint(
-            _lightVms.Count, _lightVms.Sum(v => v.Device.LedCount));
+            _lightVms.Count, totalLeds);
+        // Linha de estado do cartão EFEITO/COR: visível quando não há
+        // dispositivo com LED na lista. A régua é só LedCount, SEM
+        // Selected — propositalmente diferente da régua do clique de
+        // ativar (Selected && LedCount > 0): configurar ≠ ativar.
+        // O IsEnabled do contêiner LightControls NÃO entra aqui: ele é
+        // o ramo A×B, decisão pendente de Gabriel.
+        LightNoDeviceHint.Visibility = totalLeds == 0
+            ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private async Task ConnectCorsairAsync()
