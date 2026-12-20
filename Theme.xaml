@@ -2,7 +2,11 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
 
-    <!-- ===== Paleta Linear x Raycast (especificação de 2026-12-19, seção 1) ===== -->
+    <!-- ===== Paleta base (fundação v2, 2026-12-19) =====
+         O acabamento vigente é a pele Mac congelada por Gabriel em
+         2026-12-19 19:03 (vidro quente sobre cor, ladrilhos coloridos,
+         seleção em azul cheio): os tokens Mac vivem mais abaixo, na
+         seção própria; a paleta neutra daqui segue como base. -->
     <SolidColorBrush x:Key="Bg" Color="#0B0E14"/>
     <SolidColorBrush x:Key="Panel" Color="#12151B"/>
     <SolidColorBrush x:Key="Card" Color="#181B21"/>
@@ -61,10 +65,26 @@
     <SolidColorBrush x:Key="GlassSurface2" Color="#0EFFFFFF"/>
     <SolidColorBrush x:Key="GlassFloating" Color="#14FFFFFF"/>
     <SolidColorBrush x:Key="GlassLine" Color="#14FFFFFF"/>
-    <!-- Raios: cartões 12–16, modais/paleta 16–20, pílula total. -->
-    <CornerRadius x:Key="RadiusCard">12</CornerRadius>
+    <!-- ===== Pele Mac (acabamento oficial congelado em 2026-12-19 19:03) =====
+         Superfícies de vidro no grafite quente da amostra aprovada:
+         cartão agrupado opaco #2A2A2E, vidro da lateral translúcido
+         sobre a aurora de cor, filete de luz especular nas bordas dos
+         painéis flutuantes e interruptor verde padrão. Os valores
+         escuros daqui são espelhados no ThemeManager (paleta), que
+         troca escuro/claro/alto contraste em tempo de execução. -->
+    <SolidColorBrush x:Key="CardWarm" Color="#2A2A2E"/>
+    <SolidColorBrush x:Key="GlassWarm" Color="#D92A2A2E"/>
+    <SolidColorBrush x:Key="GlassEdge" Color="#61FFFFFF"/>
+    <SolidColorBrush x:Key="SwitchOn" Color="#30D158"/>
+    <SolidColorBrush x:Key="SwitchOff" Color="#48484C"/>
+    <SolidColorBrush x:Key="WarnEdge" Color="#8CE3B341"/>
+    <SolidColorBrush x:Key="WarnSoft" Color="#0FE3B341"/>
+    <!-- Raios da pele Mac: cartão agrupado 16, modal/paleta 20,
+         casca flutuante 24, pílula total. -->
+    <CornerRadius x:Key="RadiusCard">16</CornerRadius>
     <CornerRadius x:Key="RadiusPanel">12</CornerRadius>
-    <CornerRadius x:Key="RadiusModal">16</CornerRadius>
+    <CornerRadius x:Key="RadiusModal">20</CornerRadius>
+    <CornerRadius x:Key="RadiusShell">24</CornerRadius>
     <CornerRadius x:Key="RadiusPill">999</CornerRadius>
     <!-- Escala de respiro: 4/8/12/16/24/32. -->
     <sys:Double x:Key="SpaceXs">4</sys:Double>
@@ -158,7 +178,7 @@
     <!-- ===== Barra de progresso fina (consultável por leitor de tela) ===== -->
     <Style x:Key="ThinProgress" TargetType="ProgressBar">
         <Setter Property="Background" Value="{DynamicResource Line}"/>
-        <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="Template">
             <Setter.Value>
@@ -174,22 +194,22 @@
     </Style>
 
     <!-- ===== Cartão ===== -->
-    <!-- Cartão v2 (Linear x Raycast): degrau de vidro GlassSurface2,
-         borda de 1px em GlassLine e raio pelo token RadiusCard. -->
+    <!-- Cartão agrupado da pele Mac: superfície opaca no grafite
+         quente CardWarm (#2A2A2E da amostra aprovada), borda de 1px em
+         GlassLine e raio pelo token RadiusCard (16). Substitui o degrau
+         de vidro flutuante que o cartão usava por engano (inventário
+         da onda Interface do Zero, causa sistêmica 3). -->
     <Style x:Key="CardBorder" TargetType="Border">
-        <Setter Property="Background" Value="{DynamicResource GlassSurface2}"/>
+        <Setter Property="Background" Value="{DynamicResource CardWarm}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource GlassLine}"/>
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="CornerRadius" Value="{StaticResource RadiusCard}"/>
         <Setter Property="Padding" Value="20"/>
     </Style>
 
-    <!-- Vidro em degrau de superfície: sem blur de fundo, sem
-         AllowsTransparency e sem sombra em todos os cards. O GlassCard
-         herda o cartão v2 e sobe um degrau com um gradiente translúcido
-         coerente com o vidro (GlassSurface2 para GlassFloating). -->
+    <!-- GlassCard herda o cartão agrupado: mesma superfície quente e
+         mesma borda; o nome fica porque as telas o consomem. -->
     <Style x:Key="GlassCard" TargetType="Border" BasedOn="{StaticResource CardBorder}">
-        <Setter Property="Background" Value="{DynamicResource GlassFloating}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource GlassLine}"/>
     </Style>
 
@@ -269,6 +289,12 @@
         </Setter>
     </Style>
 
+    <!-- Botão implícito (guarda N2 da fundação Mac): nenhum Button do
+         app pode cair no tema claro padrão do WPF por falta de Style —
+         era a origem dos cartões brancos dos prints de 2026-12-19.
+         Quem não declara estilo herda o botão primário da casa. -->
+    <Style TargetType="Button" BasedOn="{StaticResource PrimaryButton}"/>
+
     <Style x:Key="CaptionButton" TargetType="Button">
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
         <Setter Property="Width" Value="46"/>
@@ -326,7 +352,7 @@
     <!-- ===== Navegação lateral ===== -->
     <Style x:Key="NavItem" TargetType="RadioButton">
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
-        <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
         <Setter Property="FontSize" Value="14"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="GroupName" Value="Nav"/>
@@ -334,33 +360,288 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
-                    <!-- "Pílula" arredondada no item selecionado, como no painel de referência;
-                         a barrinha Accent distingue selecionado de apenas hover
-                         (antes os dois usavam o mesmo fundo Hover). -->
-                    <Border x:Name="bg" Background="Transparent" Height="38" CornerRadius="{StaticResource RadiusPanel}">
-                        <Grid>
-                            <Border x:Name="bar" Width="3" Height="18" CornerRadius="2"
-                                    Background="{DynamicResource Accent}"
-                                    HorizontalAlignment="Left" VerticalAlignment="Center"
-                                    Margin="6,0,0,0" Visibility="Collapsed"/>
-                            <ContentPresenter Margin="16,0,12,0" VerticalAlignment="Center"/>
-                        </Grid>
+                    <!-- Pele Mac: o item marcado é uma pílula em azul
+                         cheio (preenchimento no acento), sem a barrinha
+                         lateral da direção anterior — ativo e hover
+                         voltam a ser famílias diferentes (inventário,
+                         causa do item S-09 da casca). -->
+                    <Border x:Name="bg" Background="Transparent" Height="40" CornerRadius="{StaticResource RadiusPanel}">
+                        <ContentPresenter Margin="12,0,12,0" VerticalAlignment="Center"/>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="bg" Property="Background" Value="{DynamicResource GlassSurface1}"/>
-                            <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+                            <Setter TargetName="bg" Property="Background" Value="{DynamicResource GlassSurface2}"/>
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="bg" Property="Background" Value="{DynamicResource GlassSurface2}"/>
-                            <Setter TargetName="bar" Property="Visibility" Value="Visible"/>
-                            <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+                            <Setter TargetName="bg" Property="Background" Value="{DynamicResource Accent}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource AccentInk}"/>
                             <Setter Property="FontWeight" Value="SemiBold"/>
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="bg" Property="BorderBrush" Value="{DynamicResource Fg}"/>
                             <Setter TargetName="bg" Property="BorderThickness" Value="1"/>
-                            <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Ladrilho colorido do item de navegação (assinatura da pele
+         Mac, como nos Ajustes do Sistema): cada destino tem a sua cor
+         em degradê, com o glifo atual em branco por cima. Quando o
+         item está marcado, o ladrilho vira vidro claro sobre a pílula
+         azul — a regra mora na base (NavTile) e cada destino só troca
+         o degradê. Os glifos seguem os atuais (Segoe): a decisão
+         Lucide x Segoe é de Gabriel e não foi reaberta nesta frente. -->
+    <Style x:Key="NavTile" TargetType="Border">
+        <Setter Property="Width" Value="26"/>
+        <Setter Property="Height" Value="26"/>
+        <Setter Property="CornerRadius" Value="7"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding IsChecked, RelativeSource={RelativeSource AncestorType={x:Type RadioButton}}}" Value="True">
+                <Setter Property="Background">
+                    <Setter.Value>
+                        <SolidColorBrush Color="#40FFFFFF"/>
+                    </Setter.Value>
+                </Setter>
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+    <Style x:Key="NavTileDash" TargetType="Border" BasedOn="{StaticResource NavTile}">
+        <Setter Property="Background">
+            <Setter.Value>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#0A84FF" Offset="0"/>
+                    <GradientStop Color="#0060DF" Offset="1"/>
+                </LinearGradientBrush>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="NavTileSettings" TargetType="Border" BasedOn="{StaticResource NavTile}">
+        <Setter Property="Background">
+            <Setter.Value>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#AEAEB2" Offset="0"/>
+                    <GradientStop Color="#6E6E73" Offset="1"/>
+                </LinearGradientBrush>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="NavTileSystem" TargetType="Border" BasedOn="{StaticResource NavTile}">
+        <Setter Property="Background">
+            <Setter.Value>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#5E5CE6" Offset="0"/>
+                    <GradientStop Color="#3634C9" Offset="1"/>
+                </LinearGradientBrush>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="NavTileSensors" TargetType="Border" BasedOn="{StaticResource NavTile}">
+        <Setter Property="Background">
+            <Setter.Value>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#FF6482" Offset="0"/>
+                    <GradientStop Color="#E02A4C" Offset="1"/>
+                </LinearGradientBrush>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="NavTileComponents" TargetType="Border" BasedOn="{StaticResource NavTile}">
+        <Setter Property="Background">
+            <Setter.Value>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#8E8E93" Offset="0"/>
+                    <GradientStop Color="#636366" Offset="1"/>
+                </LinearGradientBrush>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="NavTileEnergy" TargetType="Border" BasedOn="{StaticResource NavTile}">
+        <Setter Property="Background">
+            <Setter.Value>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#FFCC02" Offset="0"/>
+                    <GradientStop Color="#E09A00" Offset="1"/>
+                </LinearGradientBrush>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="NavTileLauncher" TargetType="Border" BasedOn="{StaticResource NavTile}">
+        <Setter Property="Background">
+            <Setter.Value>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#BF5AF2" Offset="0"/>
+                    <GradientStop Color="#8E2DE2" Offset="1"/>
+                </LinearGradientBrush>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="NavTileGames" TargetType="Border" BasedOn="{StaticResource NavTile}">
+        <Setter Property="Background">
+            <Setter.Value>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#FF9F0A" Offset="0"/>
+                    <GradientStop Color="#E06C00" Offset="1"/>
+                </LinearGradientBrush>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="NavTileOverlay" TargetType="Border" BasedOn="{StaticResource NavTile}">
+        <Setter Property="Background">
+            <Setter.Value>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#D7569C" Offset="0"/>
+                    <GradientStop Color="#9C2B6E" Offset="1"/>
+                </LinearGradientBrush>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="NavTileBench" TargetType="Border" BasedOn="{StaticResource NavTile}">
+        <Setter Property="Background">
+            <Setter.Value>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#FFD60A" Offset="0"/>
+                    <GradientStop Color="#E0A800" Offset="1"/>
+                </LinearGradientBrush>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="NavTileStress" TargetType="Border" BasedOn="{StaticResource NavTile}">
+        <Setter Property="Background">
+            <Setter.Value>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#FF453A" Offset="0"/>
+                    <GradientStop Color="#C81E12" Offset="1"/>
+                </LinearGradientBrush>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="NavTileOc" TargetType="Border" BasedOn="{StaticResource NavTile}">
+        <Setter Property="Background">
+            <Setter.Value>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#A8D93D" Offset="0"/>
+                    <GradientStop Color="#6F9E1D" Offset="1"/>
+                </LinearGradientBrush>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="NavTileOptimize" TargetType="Border" BasedOn="{StaticResource NavTile}">
+        <Setter Property="Background">
+            <Setter.Value>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#34C759" Offset="0"/>
+                    <GradientStop Color="#128A3E" Offset="1"/>
+                </LinearGradientBrush>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="NavTileStartup" TargetType="Border" BasedOn="{StaticResource NavTile}">
+        <Setter Property="Background">
+            <Setter.Value>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#64D2FF" Offset="0"/>
+                    <GradientStop Color="#0A84FF" Offset="1"/>
+                </LinearGradientBrush>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="NavTileReport" TargetType="Border" BasedOn="{StaticResource NavTile}">
+        <Setter Property="Background">
+            <Setter.Value>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#AC8E68" Offset="0"/>
+                    <GradientStop Color="#7D5F36" Offset="1"/>
+                </LinearGradientBrush>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="NavTileHistory" TargetType="Border" BasedOn="{StaticResource NavTile}">
+        <Setter Property="Background">
+            <Setter.Value>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#7D7AFF" Offset="0"/>
+                    <GradientStop Color="#4A47D6" Offset="1"/>
+                </LinearGradientBrush>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="NavTileDriver" TargetType="Border" BasedOn="{StaticResource NavTile}">
+        <Setter Property="Background">
+            <Setter.Value>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#98989F" Offset="0"/>
+                    <GradientStop Color="#5C5C62" Offset="1"/>
+                </LinearGradientBrush>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="NavTileApps" TargetType="Border" BasedOn="{StaticResource NavTile}">
+        <Setter Property="Background">
+            <Setter.Value>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#0A84FF" Offset="0"/>
+                    <GradientStop Color="#0040A0" Offset="1"/>
+                </LinearGradientBrush>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="NavTileInteg" TargetType="Border" BasedOn="{StaticResource NavTile}">
+        <Setter Property="Background">
+            <Setter.Value>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#4FE3C1" Offset="0"/>
+                    <GradientStop Color="#0E9F87" Offset="1"/>
+                </LinearGradientBrush>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="NavTilePorts" TargetType="Border" BasedOn="{StaticResource NavTile}">
+        <Setter Property="Background">
+            <Setter.Value>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#40C8E0" Offset="0"/>
+                    <GradientStop Color="#0E7F9E" Offset="1"/>
+                </LinearGradientBrush>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- RadioButton implícito (guarda N2): opção de verdade, com
+         marcador circular da casa — sem ele, os RadioButton sem Style
+         (os marcadores de sessão dos Sensores) caiam no tema claro
+         padrão do WPF. Marcado = anel no acento com ponto no acento. -->
+    <Style TargetType="RadioButton">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <StackPanel x:Name="root" Orientation="Horizontal" Background="Transparent">
+                        <Grid Width="18" Height="18" VerticalAlignment="Center">
+                            <Ellipse x:Name="ring" Stroke="{DynamicResource LineStrong}" StrokeThickness="1.5"
+                                     Fill="Transparent"/>
+                            <Ellipse x:Name="dot" Width="8" Height="8" Fill="{DynamicResource Accent}"
+                                     Visibility="Collapsed"/>
+                        </Grid>
+                        <ContentPresenter Margin="8,0,0,0" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="ring" Property="Stroke" Value="{DynamicResource Accent}"/>
+                            <Setter TargetName="dot" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="ring" Property="Stroke" Value="{DynamicResource Fg}"/>
+                            <Setter TargetName="ring" Property="StrokeThickness" Value="2"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="root" Property="Opacity" Value="0.35"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -378,19 +659,22 @@
 
     <BooleanToVisibilityConverter x:Key="BoolVis"/>
 
-    <!-- Categoria recolhível do menu lateral: clica e mostra/esconde as sub-abas -->
+    <!-- Categoria recolhível do menu lateral: clica e mostra/esconde as sub-abas.
+         Na pele Mac o cabeçalho é rótulo de lista agrupada, não pílula:
+         sem fundo em repouso nem no hover, texto discreto em caixa alta
+         e o chevron à direita; o comportamento recolhível é o mesmo. -->
     <Style x:Key="NavGroup" TargetType="ToggleButton">
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
-        <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Faint}"/>
         <Setter Property="FontSize" Value="12"/>
-        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Cursor" Value="Hand"/>
-        <Setter Property="Margin" Value="12,6,12,1"/>
+        <Setter Property="Margin" Value="12,12,12,2"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ToggleButton">
-                    <Border x:Name="bg" Background="Transparent" Height="36" CornerRadius="{StaticResource RadiusPanel}">
-                        <DockPanel Margin="14,0,12,0">
+                    <Border x:Name="bg" Background="Transparent" Height="30">
+                        <DockPanel Margin="12,0,6,0">
                             <TextBlock x:Name="chev" DockPanel.Dock="Right" Text="&#xE70D;" FontFamily="{StaticResource Icons}" FontSize="10"
                                        VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
                                 <TextBlock.RenderTransform><RotateTransform Angle="-90"/></TextBlock.RenderTransform>
@@ -400,17 +684,14 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="bg" Property="Background" Value="{DynamicResource Hover}"/>
-                            <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="bg" Property="Background" Value="{DynamicResource Hover}"/>
                             <Setter TargetName="bg" Property="BorderBrush" Value="{DynamicResource Fg}"/>
                             <Setter TargetName="bg" Property="BorderThickness" Value="1"/>
-                            <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
                             <Setter TargetName="chev" Property="RenderTransform">
                                 <Setter.Value><RotateTransform Angle="0"/></Setter.Value>
                             </Setter>
@@ -481,9 +762,9 @@
                             <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="b" Property="Background" Value="{DynamicResource Fg}"/>
-                            <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Fg}"/>
-                            <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+                            <Setter TargetName="b" Property="Background" Value="{DynamicResource Accent}"/>
+                            <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource AccentInk}"/>
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Fg}"/>
@@ -498,7 +779,9 @@
         </Setter>
     </Style>
 
-    <!-- ===== CheckBox como interruptor ===== -->
+    <!-- ===== CheckBox como interruptor (pele Mac: trilho em cápsula,
+         polegar branco; ligado = verde padrão SwitchOn, desligado =
+         cinza SwitchOff — sem o branco Fg de fundo da direção anterior) ===== -->
     <Style TargetType="CheckBox">
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
         <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
@@ -508,21 +791,20 @@
             <Setter.Value>
                 <ControlTemplate TargetType="CheckBox">
                     <StackPanel x:Name="root" Orientation="Horizontal" Background="Transparent">
-                        <Border x:Name="track" Width="36" Height="20" CornerRadius="10" BorderThickness="1"
-                                BorderBrush="{DynamicResource LineStrong}" Background="Transparent" VerticalAlignment="Center">
-                            <Ellipse x:Name="knob" Width="12" Height="12" Margin="4,0" HorizontalAlignment="Left"
-                                     Fill="{DynamicResource Muted}"/>
+                        <Border x:Name="track" Width="44" Height="26" CornerRadius="13" BorderThickness="0"
+                                BorderBrush="{DynamicResource SwitchOff}" Background="{DynamicResource SwitchOff}" VerticalAlignment="Center">
+                            <Ellipse x:Name="knob" Width="20" Height="20" Margin="3,0" HorizontalAlignment="Left"
+                                     Fill="{DynamicResource OverlayFg}"/>
                         </Border>
                         <ContentPresenter Margin="10,0,0,0" VerticalAlignment="Center"/>
                     </StackPanel>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="track" Property="BorderBrush" Value="{DynamicResource Fg}"/>
+                            <Setter TargetName="track" Property="Opacity" Value="0.85"/>
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="track" Property="Background" Value="{DynamicResource Fg}"/>
-                            <Setter TargetName="track" Property="BorderBrush" Value="{DynamicResource Fg}"/>
-                            <Setter TargetName="knob" Property="Fill" Value="{DynamicResource Ink}"/>
+                            <Setter TargetName="track" Property="Background" Value="{DynamicResource SwitchOn}"/>
+                            <Setter TargetName="track" Property="BorderBrush" Value="{DynamicResource SwitchOn}"/>
                             <Setter TargetName="knob" Property="HorizontalAlignment" Value="Right"/>
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
@@ -623,8 +905,10 @@
          Nenhuma tela aplica este estilo ainda: ele fica disponível para a
          busca global e para as frentes seguintes. Herda o comportamento do
          TextBox padrão (inclusive o placeholder via Tag) e troca a casca:
-         fundo GlassSurface1, borda GlassLine, raio RadiusPanel, fonte
-         Text em 14 e respiro de SpaceM/SpaceS no preenchimento. -->
+         fundo GlassSurface1, borda GlassLine, fonte Text em 14 e respiro
+         de SpaceM/SpaceS no preenchimento. Na pele Mac (2026-12-19) a
+         casca virou pílula total (RadiusPill), como a busca da lateral
+         dos Ajustes do Sistema. -->
     <Style x:Key="SearchBox" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
         <Setter Property="Background" Value="{DynamicResource GlassSurface1}"/>
@@ -637,7 +921,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="TextBox">
                     <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{StaticResource RadiusPanel}">
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{StaticResource RadiusPill}">
                         <Grid>
                             <TextBlock x:Name="ph" Text="{TemplateBinding Tag}" Foreground="{DynamicResource Faint}"
                                        Margin="{TemplateBinding Padding}" Padding="2,0,0,0" Visibility="Collapsed"
@@ -904,7 +1188,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="RepeatButton">
                     <Grid Background="Transparent">
-                        <Border Height="4" Background="{DynamicResource Fg}" VerticalAlignment="Center"/>
+                        <Border Height="4" Background="{DynamicResource Accent}" VerticalAlignment="Center"/>
                     </Grid>
                 </ControlTemplate>
             </Setter.Value>
@@ -925,7 +1209,7 @@
         <Setter Property="Width" Value="12"/>
         <Setter Property="Height" Value="20"/>
         <Setter Property="Cursor" Value="Hand"/>
-        <Setter Property="Background" Value="{DynamicResource Fg}"/>
+        <Setter Property="Background" Value="{DynamicResource OverlayFg}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource LineStrong}"/>
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="Template">
@@ -998,7 +1282,7 @@
                                 <Setter Property="Background" Value="Transparent"/>
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding IsAlert}" Value="True">
-                                        <Setter Property="Background" Value="{DynamicResource Fg}"/>
+                                        <Setter Property="Background" Value="{DynamicResource Warning}"/>
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
@@ -1038,6 +1322,130 @@
             </StackPanel>
         </Border>
     </DataTemplate>
+    <!-- ===== Dica de ferramenta (pele Mac): vidro quente escuro com
+         filete de luz, raio 8 e texto 13 — some o tooltip claro padrão
+         do Windows (inventário, item 5.9). ===== -->
+    <Style TargetType="ToolTip">
+        <Setter Property="Background" Value="{DynamicResource CardWarm}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource GlassEdge}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="Padding" Value="10,6"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToolTip">
+                    <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter/>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ===== Menu de contexto (pele Mac): a §7.13 da especificação
+         nunca tinha sido construída (inventário, item 5.10). Painel no
+         vidro quente com filete de luz; item com destaque em degrau de
+         vidro, marca de verificação e seta de submenu nos glifos
+         atuais. ===== -->
+    <Style TargetType="ContextMenu">
+        <Setter Property="Background" Value="{DynamicResource CardWarm}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource GlassEdge}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ContextMenu">
+                    <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{StaticResource RadiusPanel}" Padding="4">
+                        <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle"/>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="MenuItem">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="Padding" Value="10,6"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="MenuItem">
+                    <Grid>
+                        <Border x:Name="b" Background="Transparent" CornerRadius="7"
+                                Padding="{TemplateBinding Padding}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="22"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="14"/>
+                                </Grid.ColumnDefinitions>
+                                <ContentPresenter x:Name="icon" ContentSource="Icon" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="check" Text="&#xE73E;" FontFamily="{StaticResource Icons}" FontSize="12"
+                                           VerticalAlignment="Center" Visibility="Collapsed"/>
+                                <ContentPresenter Grid.Column="1" ContentSource="Header" VerticalAlignment="Center"
+                                                  RecognizesAccessKey="True"/>
+                                <TextBlock Grid.Column="2" Text="{TemplateBinding InputGestureText}"
+                                           Foreground="{DynamicResource Faint}" Margin="16,0,0,0"
+                                           VerticalAlignment="Center"/>
+                                <TextBlock x:Name="arrow" Grid.Column="3" Text="&#xE76C;" FontFamily="{StaticResource Icons}"
+                                           FontSize="12" VerticalAlignment="Center" Visibility="Collapsed"/>
+                            </Grid>
+                        </Border>
+                        <Popup x:Name="PART_Popup" AllowsTransparency="True" Focusable="False"
+                               IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}"
+                               Placement="Right" PopupAnimation="Fade">
+                            <Border Background="{DynamicResource CardWarm}" BorderBrush="{DynamicResource GlassEdge}"
+                                    BorderThickness="1" CornerRadius="{StaticResource RadiusPanel}" Padding="4">
+                                <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle"/>
+                            </Border>
+                        </Popup>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Role" Value="SubmenuHeader">
+                            <Setter TargetName="arrow" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                        <Trigger Property="Role" Value="TopLevelHeader">
+                            <Setter TargetName="PART_Popup" Property="Placement" Value="Bottom"/>
+                            <Setter TargetName="arrow" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                        <Trigger Property="Role" Value="TopLevelItem">
+                            <Setter TargetName="PART_Popup" Property="Placement" Value="Bottom"/>
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="check" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="icon" Property="Visibility" Value="Collapsed"/>
+                        </Trigger>
+                        <Trigger Property="IsHighlighted" Value="True">
+                            <Setter TargetName="b" Property="Background" Value="{DynamicResource GlassSurface2}"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Foreground" Value="{DynamicResource Faint}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="Separator">
+        <Setter Property="Background" Value="{DynamicResource GlassLine}"/>
+        <Setter Property="Margin" Value="8,4"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Separator">
+                    <Border Background="{TemplateBinding Background}" Height="1"/>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
 
 </ResourceDictionary>
 

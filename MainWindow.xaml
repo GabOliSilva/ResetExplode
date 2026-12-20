@@ -132,6 +132,38 @@
                 </Border.Background>
             </Border>
 
+            <!-- Aurora de cor atrás da lateral (pele Mac): o vidro quente
+                 da lateral é translúcido e deixa esta cor aparecer, como
+                 o vidro sobre o papel de parede dos Ajustes do Sistema.
+                 Só na coluna da lateral; o conteúdo segue quieto.
+                 Decorativa e sem interceptar mouse/teclado. -->
+            <Grid Grid.RowSpan="2" Grid.Column="0" IsHitTestVisible="False">
+                <Border>
+                    <Border.Background>
+                        <RadialGradientBrush Center="0.05,0.02" GradientOrigin="0.05,0.02" RadiusX="1.15" RadiusY="0.55">
+                            <GradientStop Offset="0" Color="#590A84FF"/>
+                            <GradientStop Offset="1" Color="#00000000"/>
+                        </RadialGradientBrush>
+                    </Border.Background>
+                </Border>
+                <Border>
+                    <Border.Background>
+                        <RadialGradientBrush Center="0.25,0.48" GradientOrigin="0.25,0.48" RadiusX="1.15" RadiusY="0.55">
+                            <GradientStop Offset="0" Color="#40BF5AF2"/>
+                            <GradientStop Offset="1" Color="#00000000"/>
+                        </RadialGradientBrush>
+                    </Border.Background>
+                </Border>
+                <Border>
+                    <Border.Background>
+                        <RadialGradientBrush Center="0.10,0.98" GradientOrigin="0.10,0.98" RadiusX="1.15" RadiusY="0.55">
+                            <GradientStop Offset="0" Color="#3330D158"/>
+                            <GradientStop Offset="1" Color="#00000000"/>
+                        </RadialGradientBrush>
+                    </Border.Background>
+                </Border>
+            </Grid>
+
             <!-- ===== Barra de título (marca + página atual + botões da janela) ===== -->
             <StackPanel Grid.ColumnSpan="2" Orientation="Horizontal" Margin="24,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center">
                 <Image x:Name="TitleLogo" Source="Assets/logo.png" Width="22" Height="22" Margin="0,0,12,0" VerticalAlignment="Center" AutomationProperties.Name="" AutomationProperties.HelpText="Logotipo decorativo do RESET EXPLODE"
@@ -149,7 +181,7 @@
                 <TextBlock x:Name="AlertAnnouncer" Width="0" Height="0" Opacity="0"
                            AutomationProperties.LiveSetting="Assertive"/>
             </StackPanel>
-            <TextBox x:Name="PageSearchBox" Grid.Column="1" Width="440" MinHeight="36"
+            <TextBox x:Name="PageSearchBox" Grid.Column="1" Width="440" MinHeight="36" Style="{StaticResource SearchBox}"
                      Background="{DynamicResource GlassSurface1}" BorderBrush="{DynamicResource GlassLine}" Padding="16,6" FontSize="14"
                      HorizontalAlignment="Center" VerticalAlignment="Center"
                      Margin="0,0,150,0" Tag="Buscar página…  (Ctrl+K)"
@@ -165,7 +197,7 @@
                     HorizontalAlignment="Center" VerticalAlignment="Top"
                     Margin="0,12,150,0" Panel.ZIndex="20" Visibility="Collapsed"
                     Background="{DynamicResource GlassFloating}"
-                    BorderBrush="{DynamicResource GlassLine}" BorderThickness="1"
+                    BorderBrush="{DynamicResource GlassEdge}" BorderThickness="1"
                     CornerRadius="{StaticResource RadiusModal}" Padding="16">
                 <Border.Effect>
                     <DropShadowEffect BlurRadius="32" ShadowDepth="8" Direction="270" Opacity="0.45" Color="#000000"/>
@@ -199,13 +231,24 @@
                 <Button Style="{StaticResource CloseButton}" Content="&#xE8BB;" Click="Close_Click" ToolTip="Fechar" AutomationProperties.Name="Fechar janela"/>
             </StackPanel>
 
-            <!-- ===== Menu lateral por categorias (painel arredondado, sempre visível) ===== -->
-            <Border x:Name="Sidebar" Grid.Row="1" Margin="16,0,0,16" Background="{DynamicResource GlassSurface1}" AutomationProperties.Name="Navegação principal"
-                    BorderBrush="{DynamicResource GlassLine}" BorderThickness="1" CornerRadius="{StaticResource RadiusModal}">
+            <!-- ===== Menu lateral por categorias (pele Mac: painel de
+                 vidro quente flutuando sobre a aurora, com filete de luz
+                 no contorno e sombra suave; sempre visível) ===== -->
+            <Border x:Name="Sidebar" Grid.Row="1" Margin="16,0,0,16" Background="{DynamicResource GlassWarm}" AutomationProperties.Name="Navegação principal"
+                    BorderBrush="{DynamicResource GlassEdge}" BorderThickness="1" CornerRadius="{StaticResource RadiusShell}">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="28" ShadowDepth="6" Direction="270" Opacity="0.45" Color="#000000"/>
+                </Border.Effect>
+                <Grid>
+                <!-- Filete de luz especular no topo do vidro (o detalhe
+                     que separa vidro de retângulo translúcido na pele). -->
+                <Border Height="1" Margin="20,1,20,0" VerticalAlignment="Top" CornerRadius="1"
+                        Background="{DynamicResource GlassEdge}" IsHitTestVisible="False"/>
                 <DockPanel>
                     <!-- Rodapé: aviso de sensores + leitura ao vivo compacta -->
                     <StackPanel DockPanel.Dock="Bottom" Margin="16,12,16,16">
-                        <Border x:Name="CpuSensorWarn" Visibility="Collapsed" BorderBrush="{DynamicResource Fg}" BorderThickness="1"
+                        <Border x:Name="CpuSensorWarn" Visibility="Collapsed" BorderBrush="{DynamicResource WarnEdge}" BorderThickness="1"
+                                Background="{DynamicResource WarnSoft}"
                                 CornerRadius="12" Padding="12,10" Margin="0,0,0,12">
                             <StackPanel>
                                 <TextBlock Text="Sem temperatura e consumo da CPU" FontWeight="SemiBold" FontSize="12" TextWrapping="Wrap"/>
@@ -214,7 +257,7 @@
                                         Click="BtnFixCpuSensors_Click"/>
                             </StackPanel>
                         </Border>
-                        <Border x:Name="SideSensorsCard" Style="{StaticResource GlassCard}" CornerRadius="14" Padding="14,10">
+                        <Border x:Name="SideSensorsCard" Style="{StaticResource GlassCard}" CornerRadius="{StaticResource RadiusPanel}" Padding="14,10">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="46"/>
@@ -236,7 +279,7 @@
                                 <TextBlock x:Name="SideStress" Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Text="parado" FontFamily="{StaticResource Mono}" FontSize="12" Margin="0,3"/>
                             </Grid>
                         </Border>
-                        <TextBlock x:Name="SideVersion" Foreground="{DynamicResource Faint}" FontSize="12" Margin="4,10,0,0"/>
+                        <TextBlock x:Name="SideVersion" Foreground="{DynamicResource Faint}" FontSize="12" FontFamily="{StaticResource Mono}" Margin="4,10,0,0"/>
                     </StackPanel>
 
                     <!-- Nota do Low: declarada ANTES da navegacao. No DockPanel
@@ -254,142 +297,143 @@
                         <StackPanel Margin="4,0,4,16">
                             <RadioButton x:Name="NavDash" Style="{StaticResource NavItem}" Tag="PageDash" Checked="Nav_Checked" IsChecked="True" AutomationProperties.Name="Visão geral">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE80F;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
-                                    <TextBlock Text="Visão geral" VerticalAlignment="Center"/>
+                                    <Border Style="{StaticResource NavTileDash}"><TextBlock Text="&#xE80F;" FontFamily="{StaticResource Icons}" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                    <TextBlock Text="Visão geral" Margin="10,0,0,0" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </RadioButton>
                             <RadioButton x:Name="NavSettings" Style="{StaticResource NavItem}" Tag="PageSettings" Checked="Nav_Checked" AutomationProperties.Name="Ajustes">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE713;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
-                                    <TextBlock Text="Ajustes" VerticalAlignment="Center"/>
+                                    <Border Style="{StaticResource NavTileSettings}"><TextBlock Text="&#xE713;" FontFamily="{StaticResource Icons}" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                    <TextBlock Text="Ajustes" Margin="10,0,0,0" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </RadioButton>
                             <ToggleButton x:Name="GrpExplode" Style="{StaticResource NavGroup}" Content="MEU PC"/>
-                            <StackPanel x:Name="GrpExplodeItems" Margin="10,0,0,8" Visibility="{Binding IsChecked, ElementName=GrpExplode, Converter={StaticResource BoolVis}}">
+                            <StackPanel x:Name="GrpExplodeItems" Margin="0,0,0,8" Visibility="{Binding IsChecked, ElementName=GrpExplode, Converter={StaticResource BoolVis}}">
                             <RadioButton x:Name="NavSystem" Style="{StaticResource NavItem}" Tag="PageSystem" Checked="Nav_Checked" AutomationProperties.Name="Minha máquina">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE7F8;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
-                                    <TextBlock Text="Minha máquina" VerticalAlignment="Center"/>
+                                    <Border Style="{StaticResource NavTileSystem}"><TextBlock Text="&#xE7F8;" FontFamily="{StaticResource Icons}" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                    <TextBlock Text="Minha máquina" Margin="10,0,0,0" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </RadioButton>
                             <RadioButton x:Name="NavSensors" Style="{StaticResource NavItem}" Tag="PageSensors" Checked="Nav_Checked" AutomationProperties.Name="Sensores">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE9D9;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
-                                    <TextBlock Text="Sensores" VerticalAlignment="Center"/>
+                                    <Border Style="{StaticResource NavTileSensors}"><TextBlock Text="&#xE9D9;" FontFamily="{StaticResource Icons}" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                    <TextBlock Text="Sensores" Margin="10,0,0,0" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </RadioButton>
                             <RadioButton x:Name="NavComponents" Style="{StaticResource NavItem}" Tag="PageComponents" Checked="Nav_Checked" AutomationProperties.Name="Componentes">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE7F4;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
-                                    <TextBlock Text="Componentes" VerticalAlignment="Center"/>
+                                    <Border Style="{StaticResource NavTileComponents}"><TextBlock Text="&#xE7F4;" FontFamily="{StaticResource Icons}" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                    <TextBlock Text="Componentes" Margin="10,0,0,0" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </RadioButton>
                             <RadioButton x:Name="NavEnergy" Style="{StaticResource NavItem}" Tag="PageEnergy" Checked="Nav_Checked" AutomationProperties.Name="Energia">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE7E8;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
-                                    <TextBlock Text="Energia" VerticalAlignment="Center"/>
+                                    <Border Style="{StaticResource NavTileEnergy}"><TextBlock Text="&#xE7E8;" FontFamily="{StaticResource Icons}" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                    <TextBlock Text="Energia" Margin="10,0,0,0" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </RadioButton>
                             </StackPanel>
                             <ToggleButton x:Name="GrpGames" Style="{StaticResource NavGroup}" Content="JOGOS"/>
-                            <StackPanel x:Name="GrpGamesItems" Margin="10,0,0,8" Visibility="{Binding IsChecked, ElementName=GrpGames, Converter={StaticResource BoolVis}}">
+                            <StackPanel x:Name="GrpGamesItems" Margin="0,0,0,8" Visibility="{Binding IsChecked, ElementName=GrpGames, Converter={StaticResource BoolVis}}">
                             <RadioButton x:Name="NavLauncher" Style="{StaticResource NavItem}" Tag="PageLauncher" Checked="Nav_Checked" AutomationProperties.Name="Biblioteca">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE8F1;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
-                                    <TextBlock Text="Biblioteca" VerticalAlignment="Center"/>
+                                    <Border Style="{StaticResource NavTileLauncher}"><TextBlock Text="&#xE8F1;" FontFamily="{StaticResource Icons}" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                    <TextBlock Text="Biblioteca" Margin="10,0,0,0" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </RadioButton>
                             <RadioButton x:Name="NavGames" Style="{StaticResource NavItem}" Tag="PageGames" Checked="Nav_Checked" AutomationProperties.Name="FPS e gargalo">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xEC49;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
-                                    <TextBlock Text="FPS e gargalo" VerticalAlignment="Center"/>
+                                    <Border Style="{StaticResource NavTileGames}"><TextBlock Text="&#xEC49;" FontFamily="{StaticResource Icons}" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                    <TextBlock Text="FPS e gargalo" Margin="10,0,0,0" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </RadioButton>
                             <RadioButton x:Name="NavOverlay" Style="{StaticResource NavItem}" Tag="PageOverlay" Checked="Nav_Checked" AutomationProperties.Name="Overlay">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE81E;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
-                                    <TextBlock Text="Overlay" VerticalAlignment="Center"/>
+                                    <Border Style="{StaticResource NavTileOverlay}"><TextBlock Text="&#xE81E;" FontFamily="{StaticResource Icons}" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                    <TextBlock Text="Overlay" Margin="10,0,0,0" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </RadioButton>
                             </StackPanel>
                             <ToggleButton x:Name="GrpPerf" Style="{StaticResource NavGroup}" Content="DESEMPENHO"/>
-                            <StackPanel x:Name="GrpPerfItems" Margin="10,0,0,8" Visibility="{Binding IsChecked, ElementName=GrpPerf, Converter={StaticResource BoolVis}}">
+                            <StackPanel x:Name="GrpPerfItems" Margin="0,0,0,8" Visibility="{Binding IsChecked, ElementName=GrpPerf, Converter={StaticResource BoolVis}}">
                             <RadioButton x:Name="NavBench" Style="{StaticResource NavItem}" Tag="PageBench" Checked="Nav_Checked" AutomationProperties.Name="Benchmark">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE8B9;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
-                                    <TextBlock Text="Benchmark" VerticalAlignment="Center"/>
+                                    <Border Style="{StaticResource NavTileBench}"><TextBlock Text="&#xE8B9;" FontFamily="{StaticResource Icons}" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                    <TextBlock Text="Benchmark" Margin="10,0,0,0" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </RadioButton>
                             <RadioButton x:Name="NavStress" Style="{StaticResource NavItem}" Tag="PageStress" Checked="Nav_Checked" AutomationProperties.Name="Teste de estresse">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE945;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
-                                    <TextBlock Text="Teste de estresse" VerticalAlignment="Center"/>
+                                    <Border Style="{StaticResource NavTileStress}"><TextBlock Text="&#xE945;" FontFamily="{StaticResource Icons}" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                    <TextBlock Text="Teste de estresse" Margin="10,0,0,0" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </RadioButton>
                             <RadioButton x:Name="NavOc" Style="{StaticResource NavItem}" Tag="PageOc" Checked="Nav_Checked" AutomationProperties.Name="Overclock">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xEC4A;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
-                                    <TextBlock Text="Overclock" VerticalAlignment="Center"/>
+                                    <Border Style="{StaticResource NavTileOc}"><TextBlock Text="&#xEC4A;" FontFamily="{StaticResource Icons}" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                    <TextBlock Text="Overclock" Margin="10,0,0,0" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </RadioButton>
                             <RadioButton x:Name="NavOptimize" Style="{StaticResource NavItem}" Tag="PageOptimize" Checked="Nav_Checked" AutomationProperties.Name="Otimização">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE9F3;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
-                                    <TextBlock Text="Otimização" VerticalAlignment="Center"/>
+                                    <Border Style="{StaticResource NavTileOptimize}"><TextBlock Text="&#xE9F3;" FontFamily="{StaticResource Icons}" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                    <TextBlock Text="Otimização" Margin="10,0,0,0" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </RadioButton>
                             <RadioButton x:Name="NavStartup" Style="{StaticResource NavItem}" Tag="PageStartup" Checked="Nav_Checked" AutomationProperties.Name="Inicialização">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE823;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
-                                    <TextBlock Text="Inicialização" VerticalAlignment="Center"/>
+                                    <Border Style="{StaticResource NavTileStartup}"><TextBlock Text="&#xE823;" FontFamily="{StaticResource Icons}" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                    <TextBlock Text="Inicialização" Margin="10,0,0,0" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </RadioButton>
                             </StackPanel>
                             <ToggleButton x:Name="GrpTools" Style="{StaticResource NavGroup}" Content="CUIDADOS"/>
-                            <StackPanel x:Name="GrpToolsItems" Margin="10,0,0,8" Visibility="{Binding IsChecked, ElementName=GrpTools, Converter={StaticResource BoolVis}}">
+                            <StackPanel x:Name="GrpToolsItems" Margin="0,0,0,8" Visibility="{Binding IsChecked, ElementName=GrpTools, Converter={StaticResource BoolVis}}">
                             <RadioButton x:Name="NavReport" Style="{StaticResource NavItem}" Tag="PageReport" Checked="Nav_Checked" AutomationProperties.Name="Relatório">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE8A5;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
-                                    <TextBlock Text="Relatório" VerticalAlignment="Center"/>
+                                    <Border Style="{StaticResource NavTileReport}"><TextBlock Text="&#xE8A5;" FontFamily="{StaticResource Icons}" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                    <TextBlock Text="Relatório" Margin="10,0,0,0" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </RadioButton>
                             <RadioButton x:Name="NavHistory" Style="{StaticResource NavItem}" Tag="PageHistory" Checked="Nav_Checked" AutomationProperties.Name="Histórico">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE81C;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
-                                    <TextBlock Text="Histórico" VerticalAlignment="Center"/>
+                                    <Border Style="{StaticResource NavTileHistory}"><TextBlock Text="&#xE81C;" FontFamily="{StaticResource Icons}" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                    <TextBlock Text="Histórico" Margin="10,0,0,0" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </RadioButton>
                             <RadioButton x:Name="NavDriver" Style="{StaticResource NavItem}" Tag="PageDriver" Checked="Nav_Checked" AutomationProperties.Name="Drivers">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE896;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
-                                    <TextBlock Text="Drivers" VerticalAlignment="Center"/>
+                                    <Border Style="{StaticResource NavTileDriver}"><TextBlock Text="&#xE896;" FontFamily="{StaticResource Icons}" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                    <TextBlock Text="Drivers" Margin="10,0,0,0" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </RadioButton>
                             <RadioButton x:Name="NavApps" Style="{StaticResource NavItem}" Tag="PageApps" Checked="Nav_Checked" AutomationProperties.Name="Instalar apps">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE719;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
-                                    <TextBlock Text="Instalar apps" VerticalAlignment="Center"/>
+                                    <Border Style="{StaticResource NavTileApps}"><TextBlock Text="&#xE719;" FontFamily="{StaticResource Icons}" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                    <TextBlock Text="Instalar apps" Margin="10,0,0,0" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </RadioButton>
                             </StackPanel>
                             <ToggleButton x:Name="GrpMaker" Style="{StaticResource NavGroup}" Content="AVANÇADO"/>
-                            <StackPanel x:Name="GrpMakerItems" Margin="10,0,0,8" Visibility="{Binding IsChecked, ElementName=GrpMaker, Converter={StaticResource BoolVis}}">
+                            <StackPanel x:Name="GrpMakerItems" Margin="0,0,0,8" Visibility="{Binding IsChecked, ElementName=GrpMaker, Converter={StaticResource BoolVis}}">
                             <RadioButton x:Name="NavInteg" Style="{StaticResource NavItem}" Tag="PageInteg" Checked="Nav_Checked" AutomationProperties.Name="Integração">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE790;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
-                                    <TextBlock Text="Integração" VerticalAlignment="Center"/>
+                                    <Border Style="{StaticResource NavTileInteg}"><TextBlock Text="&#xE790;" FontFamily="{StaticResource Icons}" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                    <TextBlock Text="Integração" Margin="10,0,0,0" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </RadioButton>
                             <RadioButton x:Name="NavMakerPorts" Style="{StaticResource NavItem}" Tag="PageMakerPorts" Checked="Nav_Checked" AutomationProperties.Name="Portas e dispositivos seriais">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE88E;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
-                                    <TextBlock Text="Portas e dispositivos seriais" VerticalAlignment="Center"/>
+                                    <Border Style="{StaticResource NavTilePorts}"><TextBlock Text="&#xE88E;" FontFamily="{StaticResource Icons}" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                    <TextBlock Text="Portas e dispositivos seriais" Margin="10,0,0,0" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </RadioButton>
                             </StackPanel>
                         </StackPanel>
                     </ScrollViewer>
                 </DockPanel>
+                </Grid>
             </Border>
 
             <!-- ===== Conteúdo ===== -->

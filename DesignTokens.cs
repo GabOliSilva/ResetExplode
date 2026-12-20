@@ -1,19 +1,21 @@
 namespace ResetExplode;
 
 /// <summary>
-/// Design system v2 (direção Linear x Raycast, ordem de Gabriel em
-/// 2026-12-19): os números que as telas devem consumir, espelhados dos
-/// recursos do Theme.xaml. Frente de fundação: token não muda
-/// comportamento; as telas migram para os tokens nas frentes seguintes.
-/// Pisos de fonte são os já aprovados (corpo 14, mínimo 12) — a
-/// remodelação não pode regredir legibilidade.
+/// Tokens do design system, espelhados dos recursos do Theme.xaml.
+/// O acabamento vigente é a pele Mac congelada por Gabriel em
+/// 2026-12-19 19:03 (fundação + casca): raios generosos, vidro quente
+/// e seleção em azul cheio. Token não muda comportamento; as telas
+/// migram para os tokens nas frentes seguintes. Pisos de fonte são
+/// os já aprovados (corpo 14, mínimo 12) — a remodelação não pode
+/// regredir legibilidade.
 /// </summary>
 public static class DesignTokens
 {
-    // Raios (Theme.xaml: RadiusPanel/RadiusCard/RadiusModal/RadiusPill).
+    // Raios (Theme.xaml: RadiusPanel/RadiusCard/RadiusModal/RadiusShell/RadiusPill).
     public const double RadiusPanel = 12;
-    public const double RadiusCard = 12;
-    public const double RadiusModal = 16;
+    public const double RadiusCard = 16;
+    public const double RadiusModal = 20;
+    public const double RadiusShell = 24;
     public const double RadiusPill = 999;
 
     // Respiro (Theme.xaml: SpaceXs..SpaceXxl).
