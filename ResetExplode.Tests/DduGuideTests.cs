@@ -51,7 +51,7 @@ public sealed class DduGuideTests
     {
         var nenhum = new bool[DduGuide.Checklist.Length];
         string falta = DduGuide.MissingText(nenhum, located: false);
-        Assert.Contains("item 1 do preparo", falta, StringComparison.Ordinal);
+        Assert.Contains("Faltam 5 itens do preparo", falta, StringComparison.Ordinal);
         Assert.Contains("localizar o DDU baixado", falta, StringComparison.Ordinal);
 
         var todos = Enumerable.Repeat(true, DduGuide.Checklist.Length).ToArray();

@@ -1567,7 +1567,7 @@
                             <Button x:Name="BtnDrvScan" Style="{StaticResource PrimaryButton}" Content="VERIFICAR TUDO" Padding="20,9"
                                     HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnDrvScan_Click"/>
                         </Grid>
-                        <ProgressBar x:Name="DrvProgress" Style="{StaticResource ThinProgress}" Height="3" Margin="0,0,0,8"
+                        <ProgressBar x:Name="DrvProgress" Style="{StaticResource ThinProgress}" Height="3" Margin="0,0,0,8" Visibility="Collapsed"
                                      Minimum="0" Maximum="100" Value="0" AutomationProperties.Name="Progresso da verificação de drivers"/>
                         <TextBlock x:Name="DrvStatus" Text="Clique em VERIFICAR TUDO." Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,8"/>
                         <Button x:Name="BtnDrvStop" Style="{StaticResource OutlineButton}" Content="PARAR" AutomationProperties.Name="PARAR a tarefa de drivers em andamento"
@@ -1590,7 +1590,7 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-                                <CheckBox x:Name="DrvStudio" Content="Driver Studio (criação) em vez de Game Ready" Margin="0,14,0,0"/>
+                                <CheckBox x:Name="DrvStudio" Content="Driver Studio (criação) em vez de Game Ready" Margin="0,14,0,0" Visibility="Collapsed"/>
                                 <WrapPanel Margin="0,14,0,0">
                                     <Button x:Name="BtnDrvInstall" Style="{StaticResource PrimaryButton}" Content="BAIXAR E INSTALAR" Padding="18,8" Margin="0,0,10,8" Click="BtnDrvInstall_Click" IsEnabled="False"/>
                                     <Button x:Name="BtnDrvGpuPage" Style="{StaticResource OutlineButton}" Content="ABRIR PÁGINA OFICIAL" Padding="18,8" Margin="0,0,10,8" Click="BtnDrvGpuPage_Click"/>
@@ -1628,7 +1628,7 @@
                                     <Button x:Name="BtnDduOpen" Style="{StaticResource PrimaryButton}" Content="ABRIR DDU" AutomationProperties.Name="ABRIR DDU localizado com preparo completo" Padding="18,8" Margin="0,0,10,8" Click="BtnDduOpen_Click" IsEnabled="False"/>
                                     <Button x:Name="BtnDduVerify" Style="{StaticResource OutlineButton}" Content="CONFERIR DRIVER AGORA" AutomationProperties.Name="CONFERIR DRIVER AGORA depois da limpeza e reinstalação" Padding="18,8" Margin="0,0,10,8" Click="BtnDduVerify_Click"/>
                                 </WrapPanel>
-                                <TextBlock x:Name="DduSteps" Margin="0,6,0,0" TextWrapping="Wrap" Foreground="{DynamicResource Faint}" FontSize="14"/>
+                                <TextBlock x:Name="DduSteps" Margin="0,6,0,0" TextWrapping="Wrap" Foreground="{DynamicResource Faint}" FontSize="14" LineHeight="20"/>
                             </StackPanel>
                         </Border>
 

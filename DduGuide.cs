@@ -79,17 +79,27 @@ internal static class DduGuide
         return true;
     }
 
-    /// <summary>Texto do que falta, para a tela e para o leitor de tela.</summary>
+    /// <summary>Texto do que falta, para a tela e para o leitor de tela.
+    /// Os itens do preparo são CONTADOS ("Faltam 2 itens do preparo");
+    /// localizar o DDU baixado NÃO é item do preparo e entra como
+    /// acréscimo fora da contagem, nunca somado aos itens.</summary>
     internal static string MissingText(IReadOnlyList<bool> checks, bool located)
     {
-        var missing = new List<string>();
+        int missing = 0;
         for (int i = 0; i < Checklist.Length; i++)
             if (checks == null || i >= checks.Count || !checks[i])
-                missing.Add($"item {i + 1} do preparo");
-        if (!located) missing.Add("localizar o DDU baixado");
-        return missing.Count == 0
-            ? "Preparo completo. Confira a marca no DDU antes de limpar."
-            : "Falta: " + string.Join("; ", missing) + ".";
+                missing++;
+        if (missing == 0 && located)
+            return "Preparo completo. Confira a marca no DDU antes de limpar.";
+        string preparo = missing == 0
+            ? ""
+            : missing == 1
+                ? "Falta 1 item do preparo"
+                : $"Faltam {missing} itens do preparo";
+        if (located) return preparo + ".";
+        return preparo.Length == 0
+            ? "Falta localizar o DDU baixado."
+            : preparo + " e localizar o DDU baixado.";
     }
 
     /// <summary>

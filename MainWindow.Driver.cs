@@ -74,6 +74,7 @@ public partial class MainWindow
                 BtnDduLocate, BtnDduVerify, BtnDduOpen, BtnDrvWuInstall,
             }.Any(b => b.IsKeyboardFocusWithin);
         _drvBusy = busy;
+        DrvProgress.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
         var buttons = DriverPresentation.Buttons(
             busy, _drvGpus.Any(g => g.CanAutoInstall), _drvWu.Count);
         SetEnabledKeepingFocus(BtnDrvScan, buttons.Scan);
@@ -131,6 +132,13 @@ public partial class MainWindow
             cts.Token.ThrowIfCancellationRequested();
             _drvBoardInfo = await Task.Run(DriverManager.ReadBoard, cts.Token);
             ShowBoard();
+
+            // Studio só existe para NVIDIA: sem GPU NVIDIA o interruptor
+            // fica escondido (a spec manda esconder, não desabilitar);
+            // com NVIDIA ele aparece antes de o valor ser lido, como hoje.
+            DrvStudio.Visibility = _drvGpus.Any(g =>
+                DriverPresentation.CheckFor(g.Vendor) == DriverPresentation.VendorCheck.Nvidia)
+                ? Visibility.Visible : Visibility.Collapsed;
 
             bool studio = DrvStudio.IsChecked == true;
             int i = 0;
