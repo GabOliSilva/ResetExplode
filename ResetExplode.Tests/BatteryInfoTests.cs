@@ -180,4 +180,65 @@ public sealed class BatteryInfoTests : IDisposable
         Assert.Null(none.WearPercent);
         Assert.Null(none.ChargePercent);
     }
+
+    // ---- Guardas da refação de Energia (Onda Refação, spec §2.5) ----
+
+    // G-E2: a decisão do selo/corpo do cartão "Energia" é pura.
+    // Desktop provado (0 baterias, sem falha): selo "" e o texto de
+    // estado vazio abrindo o corpo. Falha das duas fontes: "SEM
+    // LEITURA" e NENHUM texto de desktop. Com bateria: "EM USO".
+    [Fact]
+    public void EnergyCardLabel_DesktopVazioNotebookEFalha()
+    {
+        Assert.Equal("", BatteryInfo.EnergyCardLabel(0, batteryUnknown: false));
+        Assert.Equal("SEM LEITURA", BatteryInfo.EnergyCardLabel(0, batteryUnknown: true));
+        Assert.Equal("EM USO", BatteryInfo.EnergyCardLabel(1, batteryUnknown: false));
+        Assert.Equal("EM USO", BatteryInfo.EnergyCardLabel(2, batteryUnknown: false));
+    }
+
+    [Fact]
+    public void EnergyCardReasons_DesktopComecaComEstadoVazio()
+    {
+        string r = BatteryInfo.EnergyCardReasons(0, batteryUnknown: false, "Equilibrado");
+        Assert.StartsWith(BatteryInfo.DesktopEmptyText, r);
+        Assert.Contains("Plano de energia ativo: Equilibrado.", r);
+        Assert.Contains("O consumo da fonte (PSU)", r);
+    }
+
+    [Fact]
+    public void EnergyCardReasons_FalhaNaoViraDesktop()
+    {
+        string r = BatteryInfo.EnergyCardReasons(0, batteryUnknown: true, plan: null);
+        Assert.DoesNotContain(BatteryInfo.DesktopEmptyText, r);
+        Assert.Contains("A leitura de bateria do Windows falhou", r);
+        Assert.Contains("Plano de energia não identificado.", r);
+    }
+
+    [Fact]
+    public void EnergyCardReasons_NotebookSemTextoDeDesktop()
+    {
+        string r = BatteryInfo.EnergyCardReasons(1, batteryUnknown: false, "Alto desempenho");
+        Assert.DoesNotContain(BatteryInfo.DesktopEmptyText, r);
+        Assert.DoesNotContain("RESET OTIMIZA", r); // plano já é alto desempenho
+    }
+
+    // G-E4 (parte já fixada; a ordem fina de "Fonte de energia" e dos
+    // sensores aguarda P-E1): no desktop com plano conhecido há UM
+    // cartão "Energia" e a métrica do plano está DENTRO dele.
+    [Fact]
+    public void BuildEnergyCard_CartaoUnicoComPlanoDentro()
+    {
+        var metrics = new List<KeyValuePair<string, string>>
+        {
+            new("Fonte de energia", "Tomada (PC de mesa)"),
+            new("Plano de energia", "Equilibrado"),
+        };
+        var card = BatteryInfo.BuildEnergyCard(0, batteryUnknown: false,
+            "Equilibrado", metrics);
+        Assert.Equal("Energia", card.Title);
+        Assert.Equal("", card.Label);
+        Assert.Equal("", card.VerdictText);
+        Assert.Contains(card.Metrics,
+            m => m.Key == "Plano de energia" && m.Value == "Equilibrado");
+    }
 }

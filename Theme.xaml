@@ -1520,7 +1520,7 @@
         <Setter Property="Background" Value="#0A84FF"/>
     </Style>
 
-    <!-- Cartão com selo de veredito, motivos e métricas (Energia, Rede) -->
+    <!-- Cartão com selo de veredito, motivos e métricas (Energia) -->
     <DataTemplate x:Key="CardTemplate">
         <Border Style="{StaticResource GlassCard}" Margin="0,0,0,14">
             <StackPanel>
@@ -1536,6 +1536,14 @@
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding IsAlert}" Value="True">
                                         <Setter Property="Background" Value="{DynamicResource Warning}"/>
+                                    </DataTrigger>
+                                    <!-- Selo vazio some de verdade (Energia em
+                                         desktop, Bloco E-A): sem este gatilho,
+                                         Label="" renderizava uma pílula vazia
+                                         com borda. Vale para qualquer uso do
+                                         CardTemplate com VerdictText vazio. -->
+                                    <DataTrigger Binding="{Binding VerdictText}" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>

@@ -180,6 +180,91 @@ public static class BatteryInfo
                         BoundedOrNull(fullCap, 1_000_000)),
             ChargePercent(charge), onAc);
 
+    /// <summary>Texto do estado vazio de desktop (spec da Onda
+    /// Refação, Bloco E-A): PC de mesa provado — as duas fontes de
+    /// bateria responderam e não há bateria. Abre o corpo (Reasons)
+    /// do cartão "Energia"; as frases seguintes (plano, consumo da
+    /// fonte) permanecem.</summary>
+    internal const string DesktopEmptyText =
+        "Este computador não tem bateria — é um PC de mesa ligado direto na tomada. Por isso não há nível de bateria para mostrar.";
+
+    /// <summary>Selo do cartão "Energia" (decisão pura, guarda G-E2):
+    /// leitura falhou nas duas fontes = "SEM LEITURA"; desktop provado
+    /// (sem bateria e sem falha) = "" — string VAZIA, nunca null:
+    /// VerdictText cai no padrão de disco ("SAUDÁVEL") com null, e com
+    /// "" o DataTrigger do CardTemplate colapsa o selo (Bloco E-A).
+    /// Com bateria, o selo atual "EM USO" fica.</summary>
+    internal static string EnergyCardLabel(int count, bool batteryUnknown) =>
+        batteryUnknown ? "SEM LEITURA" : count == 0 ? "" : "EM USO";
+
+    /// <summary>Corpo (Reasons) do cartão "Energia" (decisão pura,
+    /// guarda G-E2): no desktop provado, o texto de estado vazio é a
+    /// PRIMEIRA frase; plano (ou "não identificado"), conselho de alto
+    /// desempenho e a nota do consumo da fonte seguem como hoje. Com
+    /// leitura falhada (batteryUnknown), nenhum texto de desktop
+    /// aparece — WMI falhando não transforma notebook em PC de mesa.
+    /// </summary>
+    internal static string EnergyCardReasons(int count, bool batteryUnknown, string? plan)
+    {
+        string advice = plan != null && !IsHighPerformancePlan(plan)
+            ? " Para jogos e benchmarks, o plano Alto desempenho (aba RESET OTIMIZA) evita que o PC diminua o clock." : "";
+        bool desktop = count == 0 && !batteryUnknown;
+        return (desktop ? DesktopEmptyText + " " : "")
+            + (batteryUnknown
+                ? "A leitura de bateria do Windows falhou, então não dá para dizer se este PC tem bateria. "
+                : "")
+            + (plan != null ? $"Plano de energia ativo: {plan}." : "Plano de energia não identificado.") + advice
+            + (desktop ? " O consumo da fonte (PSU) não é medido pelo Windows; os valores abaixo são dos sensores de CPU e GPU." : "");
+    }
+
+    /// <summary>Montagem pura do cartão "Energia" (guarda G-E4): um
+    /// cartão só, com título, Meta, veredito, selo e corpo pelas
+    /// decisões acima e as métricas na ordem em que foram montadas.
+    /// P-E1 (pendente de Gabriel): o destino de "Fonte de energia" e
+    /// dos sensores no estado vazio NÃO é decidido aqui — presença e
+    /// ordem das métricas ficam exatamente como a leitura as monta.
+    /// </summary>
+    internal static DiskHealthCard BuildEnergyCard(
+        int count, bool batteryUnknown, string? plan,
+        List<KeyValuePair<string, string>> metrics) => new()
+    {
+        Title = "Energia",
+        Meta = batteryUnknown ? "Bateria não foi possível verificar"
+            : count == 0 ? "Nenhuma bateria detectada" : "Fonte, plano e consumo",
+        Verdict = batteryUnknown ? DiskVerdict.Unknown : DiskVerdict.Good,
+        Label = EnergyCardLabel(count, batteryUnknown),
+        Reasons = EnergyCardReasons(count, batteryUnknown, plan),
+        Metrics = metrics,
+    };
+
+    /// <summary>Nome do plano ativo via powercfg (Bloco E-C): só roda
+    /// quando o WMI (Win32_PowerPlan) não achou plano. Lê
+    /// /getactivescheme (GUID + nome entre parênteses, via
+    /// PowerCfgRules.ParseActiveScheme); se o formato local não trouxer
+    /// o nome, tenta /list e o item marcado como ativo. Exit diferente
+    /// de zero ou timeout (OutputOrThrow) e qualquer exceção viram
+    /// null — "não identificado" continua sendo a verdade da tela.
+    /// Leitura apenas: nenhum /setactive novo.</summary>
+    private static string? PlanFromPowerCfg()
+    {
+        try
+        {
+            string scheme = PowerCfgRules.OutputOrThrow(
+                ExternalProcess.Run("powercfg.exe", "/getactivescheme", TimeSpan.FromSeconds(5)),
+                "ler o plano de energia");
+            if (PowerCfgRules.ParseActiveScheme(scheme) is { } ativo) return ativo.Name;
+            string list = PowerCfgRules.OutputOrThrow(
+                ExternalProcess.Run("powercfg.exe", "/list", TimeSpan.FromSeconds(5)),
+                "listar os planos de energia");
+            return PowerCfgRules.ParseActiveSchemeFromList(list)?.Name;
+        }
+        catch (Exception ex)
+        {
+            AppLog.WarnOnce("energia-plano", "Falha ao ler o plano de energia pelo powercfg.", ex);
+            return null;
+        }
+    }
+
     public static List<DiskHealthCard> Read(IEnumerable<SensorRow>? sensors = null) =>
         Read(sensors, out _);
 
@@ -253,6 +338,9 @@ public static class BatteryInfo
         string? plan = null;
         foreach (var p in Q(@"root\cimv2\power", "Win32_PowerPlan"))
             if (B(p, "IsActive") == true) { plan = S(p, "ElementName"); break; }
+        // WMI sem plano: o nome vem do powercfg (Bloco E-C) antes de
+        // o cartão declarar "não identificado".
+        plan ??= PlanFromPowerCfg();
         bool batteryUnknown = count == 0 && batteryReadFailed;
         var em = new List<KeyValuePair<string, string>>
         {
@@ -263,22 +351,7 @@ public static class BatteryInfo
         if (sensors != null)
             foreach (var s in sensors.Where(x => x.Type == SensorType.Power && x.RawValue.GetValueOrDefault() > 0).Take(6))
                 em.Add(new($"{s.Hardware} · {s.Name}", s.Value));
-        string advice = plan != null && !IsHighPerformancePlan(plan)
-            ? " Para jogos e benchmarks, o plano Alto desempenho (aba RESET OTIMIZA) evita que o PC diminua o clock." : "";
-        cards.Add(new DiskHealthCard
-        {
-            Title = "Energia",
-            Meta = batteryUnknown ? "Bateria não foi possível verificar"
-                : count == 0 ? "Nenhuma bateria detectada" : "Fonte, plano e consumo",
-            Verdict = batteryUnknown ? DiskVerdict.Unknown : DiskVerdict.Good,
-            Label = batteryUnknown ? "SEM LEITURA" : "EM USO",
-            Reasons = (batteryUnknown
-                          ? "A leitura de bateria do Windows falhou, então não dá para dizer se este PC tem bateria. "
-                          : "")
-                      + (plan != null ? $"Plano de energia ativo: {plan}." : "Plano de energia não identificado.") + advice
-                      + (count == 0 && !batteryUnknown ? " O consumo da fonte (PSU) não é medido pelo Windows; os valores abaixo são dos sensores de CPU e GPU." : ""),
-            Metrics = em,
-        });
+        cards.Add(BuildEnergyCard(count, batteryUnknown, plan, em));
         return cards;
     }
 }

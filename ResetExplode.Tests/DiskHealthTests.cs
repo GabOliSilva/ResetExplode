@@ -276,3 +276,18 @@ public sealed class DiskHealthTests : IDisposable
         double v, double min, double max, double? expected) =>
         Assert.Equal(expected, DiskHealth.Num(v, min, max));
 }
+
+/// <summary>G-E3 (Onda Refação, Energia): o porquê de o selo do
+/// desktop ser "" e nunca null — com "" o VerdictText é vazio (e o
+/// DataTrigger do CardTemplate colapsa o selo); com null, o padrão
+/// de disco ("SAUDÁVEL") voltaria para um PC sem bateria.</summary>
+public sealed class EnergyVerdictTextGuardTests
+{
+    [Fact]
+    public void VerdictText_LabelVazioEhVazio_LabelNullEhPadrao()
+    {
+        Assert.Equal("", new DiskHealthCard { Label = "" }.VerdictText);
+        Assert.Equal("SAUDÁVEL", new DiskHealthCard
+        { Label = null, Verdict = DiskVerdict.Good }.VerdictText);
+    }
+}
