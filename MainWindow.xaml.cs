@@ -498,6 +498,7 @@ public partial class MainWindow : Window
         _settings.Save();
         ChkLowMode.IsChecked = simple;
         ApplyLowMode();
+        RefreshSettingsPills();
     }
 
     private void LowMode_Changed(object sender, RoutedEventArgs e)
@@ -506,6 +507,7 @@ public partial class MainWindow : Window
         _settings.LowModeChoiceMade = true;
         _settings.Save();
         ApplyLowMode();
+        RefreshSettingsPills();
     }
 
     /// <summary>

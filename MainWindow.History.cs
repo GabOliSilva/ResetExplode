@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using LibreHardwareMonitor.Hardware;
 
 namespace ResetExplode;
@@ -36,6 +37,7 @@ public partial class MainWindow
         ChkSentinel.IsChecked = _settings.SentinelEnabled;
         ChkAutoUpdate.IsChecked = _settings.AutoUpdateEnabled;
         ChkLowMode.IsChecked = _settings.LowModeEnabled;
+        RefreshSettingsPills();
         HistorySummary.Text = HistoryPresentation.Summary(
             all.Count, shown.Count, _historyCategory, History.LoadWarningSafe);
         // So filtro/atualizar explicitos anunciam: abrir a pagina e o
@@ -273,18 +275,20 @@ public partial class MainWindow
         {
             AtomicFile.WriteText(dlg.FileName,
                 SettingsTransfer.Export(_settings, out int omittedProfiles));
-            HistorySummary.Text =
+            SettingsTransferStatus.Visibility = Visibility.Visible;
+            SettingsTransferStatus.Text =
                 "Preferências exportadas sem chave da API, backups, caminhos ou comandos." +
                 (omittedProfiles > 0
                     ? $" Atenção: {PluralText.Count(omittedProfiles, "perfil de jogo ficou", "perfis de jogo ficaram")} fora do arquivo pelo limite de {SettingsTransfer.MaxProfiles} perfis por exportação."
                     : "");
-            AnnounceTerminal(HistorySummary.Text);
+            AnnounceTerminal(SettingsTransferStatus.Text);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             AppLog.Warn("config", "Não foi possível exportar as preferências.", ex);
-            HistorySummary.Text = "Não foi possível gravar o arquivo de preferências: " + UserErrorText.From(ex);
-            AnnounceTerminal(HistorySummary.Text);
+            SettingsTransferStatus.Visibility = Visibility.Visible;
+            SettingsTransferStatus.Text = "Não foi possível gravar o arquivo de preferências: " + UserErrorText.From(ex);
+            AnnounceTerminal(SettingsTransferStatus.Text);
         }
     }
 
@@ -305,23 +309,26 @@ public partial class MainWindow
             var info = new FileInfo(dlg.FileName);
             if (info.Length > SettingsTransfer.MaxJsonChars)
             {
-                HistorySummary.Text = "O arquivo de preferências é grande demais.";
-                AnnounceTerminal(HistorySummary.Text);
+                SettingsTransferStatus.Visibility = Visibility.Visible;
+                SettingsTransferStatus.Text = "O arquivo de preferências é grande demais.";
+                AnnounceTerminal(SettingsTransferStatus.Text);
                 return;
             }
             if (!SettingsTransfer.TryParse(File.ReadAllText(dlg.FileName), out parsed, out string error) ||
                 parsed == null)
             {
-                HistorySummary.Text = error;
-                AnnounceTerminal(HistorySummary.Text);
+                SettingsTransferStatus.Visibility = Visibility.Visible;
+                SettingsTransferStatus.Text = error;
+                AnnounceTerminal(SettingsTransferStatus.Text);
                 return;
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             AppLog.Warn("config", "Não foi possível ler o arquivo de preferências.", ex);
-            HistorySummary.Text = "Não foi possível ler o arquivo de preferências: " + UserErrorText.From(ex);
-            AnnounceTerminal(HistorySummary.Text);
+            SettingsTransferStatus.Visibility = Visibility.Visible;
+            SettingsTransferStatus.Text = "Não foi possível ler o arquivo de preferências: " + UserErrorText.From(ex);
+            AnnounceTerminal(SettingsTransferStatus.Text);
             return;
         }
 
@@ -347,21 +354,23 @@ public partial class MainWindow
             undo();
             AppLog.Warn("config", "Não foi possível salvar as preferências importadas.", ex);
             RefreshImportedSettings();
-            HistorySummary.Text =
+            SettingsTransferStatus.Visibility = Visibility.Visible;
+            SettingsTransferStatus.Text =
                 "Não foi possível salvar as preferências importadas; nada foi alterado: " + UserErrorText.From(ex);
-            AnnounceTerminal(HistorySummary.Text);
+            AnnounceTerminal(SettingsTransferStatus.Text);
             return;
         }
 
         RefreshImportedSettings();
-        HistorySummary.Text =
+        SettingsTransferStatus.Visibility = Visibility.Visible;
+        SettingsTransferStatus.Text =
             $"Preferências importadas ({PluralText.Count(parsed.ProfileCount, "perfil", "perfis")} de jogo). " +
             (omittedProfiles > 0
                 ? $"Atenção: {PluralText.Count(omittedProfiles, "perfil ficou", "perfis ficaram")} " +
                   "de fora pelo limite de 1.000 perfis. "
                 : "") +
             "Segredos, backups e campos locais de execução foram preservados.";
-        AnnounceTerminal(HistorySummary.Text);
+        AnnounceTerminal(SettingsTransferStatus.Text);
     }
 
     /// <summary>Reaplica tema, alertas, overlay e perfil aberto após importar/desfazer.</summary>
@@ -403,6 +412,7 @@ public partial class MainWindow
         _settings.ThermalAlertsEnabled = ChkThermalAlerts.IsChecked == true;
         _settings.Save();
         if (!_settings.ThermalAlertsEnabled) { _thermalAlerts.Reset(); _fanAlerts.Reset(); _boardFanAlerts.Reset(); }
+        RefreshSettingsPills();
     }
 
     private void BatteryAlerts_Changed(object sender, RoutedEventArgs e)
@@ -410,6 +420,7 @@ public partial class MainWindow
         _settings.BatteryAlertsEnabled = ChkBatteryAlerts.IsChecked == true;
         _settings.Save();
         if (!_settings.BatteryAlertsEnabled) _batteryAlerts.Reset();
+        RefreshSettingsPills();
     }
 
     private void ResourceAlerts_Changed(object sender, RoutedEventArgs e)
@@ -417,6 +428,7 @@ public partial class MainWindow
         _settings.ResourceAlertsEnabled = ChkResourceAlerts.IsChecked == true;
         _settings.Save();
         if (!_settings.ResourceAlertsEnabled) _resourceAlerts.Reset();
+        RefreshSettingsPills();
     }
 
     private void Sentinel_Changed(object sender, RoutedEventArgs e)
@@ -426,6 +438,30 @@ public partial class MainWindow
         if (_settings.SentinelEnabled) TryAutoArmSentinel();
         else if (_session.IsRecording)
             { SessionStatus.Text = "Sentinela desligada; a gravação atual segue até parar ou encher."; AnnounceTerminal(SessionStatus.Text); }
+        RefreshSettingsPills();
+    }
+
+    /// <summary>Pílulas de estado das linhas de Ajustes (spec-ajustes-mac
+    /// §3/§5.6): "Ativo" de Temperatura/Recursos só aparece com a função
+    /// ligada; Sentinela e Modo Low nomeiam o estado atual nos dois
+    /// sentidos (verde quando a função está ativa, cinza quando não).
+    /// A pílula de bateria do §5.2 fica omitida: não há sinal de
+    /// presença de bateria disponível nesta página sem custo novo —
+    /// e pílula errada reprovaria a frente.</summary>
+    private void RefreshSettingsPills()
+    {
+        PillThermal.Visibility = ChkThermalAlerts.IsChecked == true
+            ? Visibility.Visible : Visibility.Collapsed;
+        PillResource.Visibility = ChkResourceAlerts.IsChecked == true
+            ? Visibility.Visible : Visibility.Collapsed;
+        bool sentinel = ChkSentinel.IsChecked == true;
+        PillSentinelText.Text = sentinel ? "Ativa" : "Desligada";
+        PillSentinel.Background = (Brush)FindResource(sentinel ? "PillOkSoft" : "GlassFloating");
+        PillSentinelText.Foreground = (Brush)FindResource(sentinel ? "SuccessText" : "PillNeutralText");
+        bool low = ChkLowMode.IsChecked == true;
+        PillLowText.Text = low ? "Modo Low ativo" : "Modo completo ativo";
+        PillLow.Background = (Brush)FindResource(low ? "PillOkSoft" : "GlassFloating");
+        PillLowText.Foreground = (Brush)FindResource(low ? "SuccessText" : "PillNeutralText");
     }
 
     /// <summary>
