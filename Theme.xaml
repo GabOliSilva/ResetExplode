@@ -1,6 +1,7 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib"
+                    xmlns:local="clr-namespace:ResetExplode">
 
     <!-- ===== Paleta base (fundação v2, 2026-12-19) =====
          O acabamento vigente é a pele Mac congelada por Gabriel em
@@ -75,6 +76,12 @@
     <SolidColorBrush x:Key="CardWarm" Color="#2A2A2E"/>
     <SolidColorBrush x:Key="GlassWarm" Color="#D92A2A2E"/>
     <SolidColorBrush x:Key="GlassEdge" Color="#61FFFFFF"/>
+    <!-- Paleta Ctrl+K na pele Mac: o selecionado é o acento em véu
+         suave (16% sobre o vidro, como no desenho aprovado) e o véu
+         escurece o conteúdo atrás da paleta flutuante. Translúcidos
+         de propósito, espelhados no ThemeManager. -->
+    <SolidColorBrush x:Key="AccentSoft" Color="#295EA8FF"/>
+    <SolidColorBrush x:Key="Veil" Color="#6B08080C"/>
     <SolidColorBrush x:Key="SwitchOn" Color="#30D158"/>
     <SolidColorBrush x:Key="SwitchOff" Color="#48484C"/>
     <SolidColorBrush x:Key="WarnEdge" Color="#8CE3B341"/>
@@ -658,6 +665,9 @@
     </Style>
 
     <BooleanToVisibilityConverter x:Key="BoolVis"/>
+    <!-- Resolve a chave do ladrilho da entrada da busca (NavTile…)
+         para o estilo vivo do tema, na paleta Ctrl+K. -->
+    <local:PaletteTileStyleConverter x:Key="PaletteTileStyle"/>
 
     <!-- Categoria recolhível do menu lateral: clica e mostra/esconde as sub-abas.
          Na pele Mac o cabeçalho é rótulo de lista agrupada, não pílula:
@@ -1055,8 +1065,10 @@
         </Setter>
     </Style>
 
-    <!-- Resultado da busca Ctrl+K: hover/seleção no padrão do app
-         (Hover, sem o branco forte da navegação), foco visível. -->
+    <!-- Resultado da busca Ctrl+K na pele Mac: hover em degrau neutro
+         de vidro; selecionado no acento em véu suave (AccentSoft) com
+         a barrinha de acento na borda esquerda do item, como no
+         desenho aprovado da paleta; foco visível no padrão da casa. -->
     <Style x:Key="SearchItem" TargetType="ListBoxItem">
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
         <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
@@ -1066,14 +1078,21 @@
                 <ControlTemplate TargetType="ListBoxItem">
                     <Border x:Name="b" Background="Transparent" BorderBrush="Transparent"
                             BorderThickness="1" CornerRadius="{StaticResource RadiusPanel}" Margin="0,0,0,2">
-                        <ContentPresenter/>
+                        <Grid>
+                            <Border x:Name="bar" Width="2" CornerRadius="1"
+                                    Background="{DynamicResource Accent}"
+                                    HorizontalAlignment="Left" Margin="0,9,0,9"
+                                    Visibility="Collapsed"/>
+                            <ContentPresenter/>
+                        </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="b" Property="Background" Value="{DynamicResource GlassSurface1}"/>
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="b" Property="Background" Value="{DynamicResource GlassSurface2}"/>
+                            <Setter TargetName="b" Property="Background" Value="{DynamicResource AccentSoft}"/>
+                            <Setter TargetName="bar" Property="Visibility" Value="Visible"/>
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Fg}"/>

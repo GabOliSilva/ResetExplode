@@ -42,8 +42,10 @@ public sealed class ThemeManagerTests
             // rolagem no escuro (branco translúcido sobre o vidro) são
             // translúcidos de propósito; a pele Mac soma o vidro quente
             // da lateral, o filete de luz e o aviso em atenção
-            // translúcida, pelo mesmo motivo (cor sobre cor).
-            if (entry.Key is "OverlayBg" or "OverlayLine" or "GlassSurface1" or "GlassSurface2" or "GlassFloating" or "GlassLine" or "Line" or "LineStrong" or "ThumbBrush" or "ThumbHover" or "GlassWarm" or "GlassEdge" or "WarnEdge" or "WarnSoft") return;
+            // translúcida, pelo mesmo motivo (cor sobre cor) — e a
+            // paleta Ctrl+K soma o acento suave do selecionado e o
+            // véu sobre o conteúdo, idem.
+            if (entry.Key is "OverlayBg" or "OverlayLine" or "GlassSurface1" or "GlassSurface2" or "GlassFloating" or "GlassLine" or "Line" or "LineStrong" or "ThumbBrush" or "ThumbHover" or "GlassWarm" or "GlassEdge" or "WarnEdge" or "WarnSoft" or "AccentSoft" or "Veil") return;
             Assert.Equal(255, Parse(entry.Dark).A);
             Assert.Equal(255, Parse(entry.Light).A);
         });

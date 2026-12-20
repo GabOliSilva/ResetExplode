@@ -8,6 +8,99 @@ public sealed record PageSearchEntry(
     string Title, string PageTag, string NavName, string Keywords)
 {
     public string Headline => Title;
+
+    /// <summary>Glifo (fonte de ícones) do destino: o mesmo caractere
+    /// do ladrilho colorido dele na lateral, para a paleta Ctrl+K
+    /// desenhar o item com a identidade da casca (pele Mac). A guarda
+    /// CtrlKMacTests confere os dois lados contra a lateral.</summary>
+    public string Glyph =>
+        Glyphs.TryGetValue(NavName, out string? glyph) ? glyph : "";
+
+    /// <summary>Chave do estilo de ladrilho colorido do destino no
+    /// tema (os NavTile… da lateral, reaproveitados pela paleta —
+    /// nenhuma cor paralela nasce aqui).</summary>
+    public string TileStyleKey =>
+        TileStyleKeys.TryGetValue(NavName, out string? key) ? key : "NavTile";
+
+    /// <summary>Grupo da lateral a que o destino pertence, no caso
+    /// normal ("Meu PC", "Jogos"…): é o caminho discreto do item na
+    /// paleta. Vazio nos dois destinos do topo (Visão geral e
+    /// Ajustes), que na lateral não moram em grupo nenhum.</summary>
+    public string GroupLabel =>
+        GroupLabels.TryGetValue(NavName, out string? group) ? group : "";
+
+    private static readonly IReadOnlyDictionary<string, string> Glyphs =
+        new Dictionary<string, string>
+        {
+            ["NavDash"] = "\uE80F",
+            ["NavSettings"] = "\uE713",
+            ["NavSystem"] = "\uE7F8",
+            ["NavSensors"] = "\uE9D9",
+            ["NavComponents"] = "\uE7F4",
+            ["NavEnergy"] = "\uE7E8",
+            ["NavLauncher"] = "\uE8F1",
+            ["NavGames"] = "\uEC49",
+            ["NavOverlay"] = "\uE81E",
+            ["NavBench"] = "\uE8B9",
+            ["NavStress"] = "\uE945",
+            ["NavOc"] = "\uEC4A",
+            ["NavOptimize"] = "\uE9F3",
+            ["NavStartup"] = "\uE823",
+            ["NavReport"] = "\uE8A5",
+            ["NavHistory"] = "\uE81C",
+            ["NavDriver"] = "\uE896",
+            ["NavApps"] = "\uE719",
+            ["NavInteg"] = "\uE790",
+            ["NavMakerPorts"] = "\uE88E",
+        };
+
+    private static readonly IReadOnlyDictionary<string, string> TileStyleKeys =
+        new Dictionary<string, string>
+        {
+            ["NavDash"] = "NavTileDash",
+            ["NavSettings"] = "NavTileSettings",
+            ["NavSystem"] = "NavTileSystem",
+            ["NavSensors"] = "NavTileSensors",
+            ["NavComponents"] = "NavTileComponents",
+            ["NavEnergy"] = "NavTileEnergy",
+            ["NavLauncher"] = "NavTileLauncher",
+            ["NavGames"] = "NavTileGames",
+            ["NavOverlay"] = "NavTileOverlay",
+            ["NavBench"] = "NavTileBench",
+            ["NavStress"] = "NavTileStress",
+            ["NavOc"] = "NavTileOc",
+            ["NavOptimize"] = "NavTileOptimize",
+            ["NavStartup"] = "NavTileStartup",
+            ["NavReport"] = "NavTileReport",
+            ["NavHistory"] = "NavTileHistory",
+            ["NavDriver"] = "NavTileDriver",
+            ["NavApps"] = "NavTileApps",
+            ["NavInteg"] = "NavTileInteg",
+            ["NavMakerPorts"] = "NavTilePorts",
+        };
+
+    private static readonly IReadOnlyDictionary<string, string> GroupLabels =
+        new Dictionary<string, string>
+        {
+            ["NavSystem"] = "Meu PC",
+            ["NavSensors"] = "Meu PC",
+            ["NavComponents"] = "Meu PC",
+            ["NavEnergy"] = "Meu PC",
+            ["NavLauncher"] = "Jogos",
+            ["NavGames"] = "Jogos",
+            ["NavOverlay"] = "Jogos",
+            ["NavBench"] = "Desempenho",
+            ["NavStress"] = "Desempenho",
+            ["NavOc"] = "Desempenho",
+            ["NavOptimize"] = "Desempenho",
+            ["NavStartup"] = "Desempenho",
+            ["NavReport"] = "Cuidados",
+            ["NavHistory"] = "Cuidados",
+            ["NavDriver"] = "Cuidados",
+            ["NavApps"] = "Cuidados",
+            ["NavInteg"] = "Avançado",
+            ["NavMakerPorts"] = "Avançado",
+        };
 }
 
 /// <summary>

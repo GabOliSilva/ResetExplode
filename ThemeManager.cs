@@ -67,6 +67,11 @@ public static class ThemeManager
         ("SwitchOff", "#48484C", "#D1D1D6"),
         ("WarnEdge", "#8CE3B341", "#8C8A5A00"),
         ("WarnSoft", "#0FE3B341", "#0F8A5A00"),
+        // Paleta Ctrl+K na pele Mac: selecionado em acento suave e o
+        // véu sobre o conteúdo — translúcidos de propósito, como o
+        // vidro (ver ThemeManagerTests).
+        ("AccentSoft", "#295EA8FF", "#29005FCC"),
+        ("Veil", "#6B08080C", "#6B08080C"),
         (SystemColors.ControlBrushKey, "#0B0E14", "#FFFFFF"),
         (SystemColors.HighlightBrushKey, "#1F2127", "#E4E4E4"),
         (SystemColors.InactiveSelectionHighlightBrushKey, "#1F2127", "#E4E4E4"),
@@ -105,6 +110,10 @@ public static class ThemeManager
             ("GlassEdge", system.GrayText),
             ("SwitchOn", text), ("SwitchOff", system.GrayText),
             ("WarnEdge", text), ("WarnSoft", surface),
+            // No alto contraste a seleção da paleta é o realce do
+            // sistema (papel dele) e o véu some: quem separa a paleta
+            // do conteúdo é a borda do sistema, sem escurecer nada.
+            ("AccentSoft", system.Highlight), ("Veil", "#00000000"),
             ("OverlayBg", surface), ("OverlayFg", text),
             ("OverlayMuted", text), ("OverlayLine", text),
             (SystemColors.ControlBrushKey, surface),
