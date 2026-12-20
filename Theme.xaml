@@ -107,6 +107,39 @@
     <SolidColorBrush x:Key="SwitchOff" Color="#48484C"/>
     <SolidColorBrush x:Key="WarnEdge" Color="#8CE3B341"/>
     <SolidColorBrush x:Key="WarnSoft" Color="#0FE3B341"/>
+    <!-- Visão geral, refação Mac (fatia PageDash): superfícies e
+         cores próprias da página. CardHero é o tom do cartão-herói
+         (#2C2C30 do mockup, um degrau acima do CardWarm). ChartCpu/
+         ChartGpu são cores de DADO do gráfico (precedente dos
+         anéis Ring*): espelhadas na Palette do ThemeManager, com
+         o claro acompanhando o parente (Accent e Success) e o
+         alto contraste no texto do sistema. SuccessText é o verde
+         de TEXTO das pílulas OK (#4ADE80 do mockup; o Success da
+         casa, #6FCF97, segue como cor do ponto). PillOkSoft/
+         PillWarnSoft são os fundos TINGIDOS das pílulas (16% do
+         verde de estado e 15% do âmbar, sem borda), SegTrackBrush
+         é a trilha do segmentado (rgba(118,118,128,.24)) e os dois
+         degradês (primário do herói e chip selecionado) fecham o
+         conjunto: por serem translúcidos ou degradês, NÃO entram
+         na Palette (que só carrega sólidos opacos testados) — o
+         ThemeManager.Apply os espelha pelo mecanismo especial do
+         GlowColor, com o alto contraste na superfície do sistema. -->
+    <SolidColorBrush x:Key="CardHero" Color="#2C2C30"/>
+    <SolidColorBrush x:Key="ChartCpu" Color="#5EA8FF"/>
+    <SolidColorBrush x:Key="ChartGpu" Color="#6FCF97"/>
+    <SolidColorBrush x:Key="SuccessText" Color="#4ADE80"/>
+    <SolidColorBrush x:Key="PillNeutralText" Color="#C7C7CC"/>
+    <SolidColorBrush x:Key="PillOkSoft" Color="#2930D158"/>
+    <SolidColorBrush x:Key="PillWarnSoft" Color="#26E3B341"/>
+    <SolidColorBrush x:Key="SegTrackBrush" Color="#3D767680"/>
+    <LinearGradientBrush x:Key="DashHeroPrimaryBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Offset="0" Color="#2F8CFF"/>
+        <GradientStop Offset="1" Color="#0A74E8"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="SegSelectedBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Offset="0" Color="#6D6D72"/>
+        <GradientStop Offset="1" Color="#5A5A60"/>
+    </LinearGradientBrush>
     <!-- Raios da pele Mac: cartão agrupado 16, modal/paleta 20,
          casca flutuante 24, pílula total. -->
     <CornerRadius x:Key="RadiusCard">16</CornerRadius>
@@ -212,8 +245,8 @@
             <Setter.Value>
                 <ControlTemplate TargetType="ProgressBar">
                     <Grid>
-                        <Border x:Name="PART_Track" Background="{TemplateBinding Background}"/>
-                        <Border x:Name="PART_Indicator" Background="{TemplateBinding Foreground}"
+                        <Border x:Name="PART_Track" Background="{TemplateBinding Background}" CornerRadius="3"/>
+                        <Border x:Name="PART_Indicator" Background="{TemplateBinding Foreground}" CornerRadius="3"
                                 HorizontalAlignment="Left"/>
                     </Grid>
                 </ControlTemplate>
@@ -877,6 +910,143 @@
                             <Setter TargetName="b" Property="Background" Value="{DynamicResource Accent}"/>
                             <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Accent}"/>
                             <Setter Property="Foreground" Value="{DynamicResource AccentInk}"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Fg}"/>
+                            <Setter TargetName="b" Property="BorderThickness" Value="2"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="b" Property="Opacity" Value="0.35"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ===== Botões e segmentado da Visão geral (refação Mac, fatia
+         PageDash) =====
+         DashHeroPrimary: o primário do cartão-herói — degradê azul
+         #2F8CFF→#0A74E8 (DashHeroPrimaryBrush), texto branco, sem
+         borda, raio 9. É BasedOn PrimaryButton com chave própria: a
+         guarda PrimarioPorPaginaTests o reconhece como primário
+         (dois azuis na página nascem vermelhos nela).
+         DashHeroSecondary/DashBenchButton: vidro (GlassFloating)
+         raio 9 sobre o OutlineButton. DashSegChip: o chip do
+         segmentado do gráfico em cinza — selecionado no degradê
+         SegSelectedBrush com texto branco, sem o azul do Chip. -->
+    <Style x:Key="DashHeroPrimary" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+        <Setter Property="Background" Value="{StaticResource DashHeroPrimaryBrush}"/>
+        <Setter Property="Foreground" Value="#FFFFFF"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Padding" Value="18,10"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="9" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="b" Property="Opacity" Value="0.85"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="b" Property="Opacity" Value="0.7"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="b" Property="BorderBrush" Value="#FFFFFF"/>
+                            <Setter TargetName="b" Property="BorderThickness" Value="2"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="b" Property="Background" Value="{DynamicResource GlassSurface2}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+                            <Setter TargetName="b" Property="Opacity" Value="0.3"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="DashHeroSecondary" TargetType="Button" BasedOn="{StaticResource OutlineButton}">
+        <Setter Property="Background" Value="{DynamicResource GlassFloating}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource GlassLine}"/>
+        <Setter Property="Padding" Value="18,10"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="9" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="b" Property="Background" Value="{DynamicResource GlassSurface1}"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="b" Property="Background" Value="{DynamicResource GlassSurface2}"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Fg}"/>
+                            <Setter TargetName="b" Property="BorderThickness" Value="2"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="b" Property="Opacity" Value="0.3"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="DashBenchButton" TargetType="Button" BasedOn="{StaticResource OutlineButton}">
+        <Setter Property="Background" Value="{DynamicResource GlassFloating}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="9" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="b" Property="Background" Value="{DynamicResource GlassSurface1}"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="b" Property="Background" Value="{DynamicResource GlassSurface2}"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Fg}"/>
+                            <Setter TargetName="b" Property="BorderThickness" Value="2"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="b" Property="Opacity" Value="0.3"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="DashSegChip" TargetType="RadioButton" BasedOn="{StaticResource Chip}">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Border x:Name="b" BorderBrush="{DynamicResource GlassLine}" BorderThickness="1" CornerRadius="{StaticResource RadiusPill}"
+                            Padding="13,5" Background="Transparent">
+                        <ContentPresenter VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Fg}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="b" Property="Background" Value="{StaticResource SegSelectedBrush}"/>
+                            <Setter Property="Foreground" Value="#FFFFFF"/>
+                            <Setter Property="FontWeight" Value="SemiBold"/>
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Fg}"/>

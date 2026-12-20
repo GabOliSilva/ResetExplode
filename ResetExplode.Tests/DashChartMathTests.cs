@@ -171,10 +171,50 @@ public sealed class DashChartMathTests
         Assert.Equal(48, DashChartMath.TimeLabelLeft(48, 400, 0, 40, 448));
         Assert.Equal(228, DashChartMath.TimeLabelLeft(48, 400, 1, 40, 448));
         Assert.Equal(408, DashChartMath.TimeLabelLeft(48, 400, 2, 40, 448));
-        // Balão: à esquerda do marcador, sem sair da área.
-        Assert.Equal((330.0, 40.0), DashChartMath.BubblePos(440, 80, 100, 30, 48, 300));
-        Assert.Equal((48.0, 0.0), DashChartMath.BubblePos(60, 20, 100, 30, 48, 300));
-        Assert.Equal((330.0, 270.0), DashChartMath.BubblePos(440, 400, 100, 30, 48, 300));
+        // O balão do valor atual saiu na refação Mac da Visão
+        // geral (fatia PageDash; o valor mora na legenda) e a
+        // BubblePos foi removida junto — sem código morto.
+    }
+
+    [Fact]
+    public void GridValue4_QuatroLinhas()
+    {
+        var scale = new DashChartMath.Scale(20, 90);
+        Assert.Equal(20.0, DashChartMath.GridValue4(scale, 0), precision: 9);
+        Assert.Equal(43.333333333, DashChartMath.GridValue4(scale, 1), precision: 9);
+        Assert.Equal(66.666666667, DashChartMath.GridValue4(scale, 2), precision: 9);
+        Assert.Equal(90.0, DashChartMath.GridValue4(scale, 3), precision: 9);
+    }
+
+    [Fact]
+    public void SmoothSegments_PassaPelosPontosEDentroDoEnvelope()
+    {
+        var pts = new[]
+        {
+            new DashChartMath.ChartPoint(0, 100),
+            new DashChartMath.ChartPoint(10, 40),
+            new DashChartMath.ChartPoint(20, 80),
+            new DashChartMath.ChartPoint(30, 20),
+        };
+        var segs = DashChartMath.SmoothSegments(pts);
+        Assert.Equal(3, segs.Count);
+        // Cada segmento termina no ponto original seguinte:
+        // a curva passa pelos pontos, extremos preservados.
+        for (int i = 0; i < segs.Count; i++)
+            Assert.Equal(pts[i + 1], segs[i].End);
+        // Pontos de controle dentro do envelope das leituras.
+        double min = pts.Min(p => p.Y), max = pts.Max(p => p.Y);
+        foreach (var s in segs)
+        {
+            Assert.InRange(s.C1.Y, min, max);
+            Assert.InRange(s.C2.Y, min, max);
+        }
+        // Menos de 2 pontos: nenhum segmento.
+        Assert.Empty(DashChartMath.SmoothSegments(Array.Empty<DashChartMath.ChartPoint>()));
+        Assert.Empty(DashChartMath.SmoothSegments(new[] { pts[0] }));
+        var dois = DashChartMath.SmoothSegments(new[] { pts[0], pts[1] });
+        Assert.Single(dois);
+        Assert.Equal(pts[1], dois[0].End);
     }
 
     [Fact]

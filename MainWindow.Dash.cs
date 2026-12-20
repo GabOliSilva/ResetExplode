@@ -164,20 +164,24 @@ public partial class MainWindow
         var culture = System.Globalization.CultureInfo.CurrentCulture;
 
         float? gpuTemp = MainGpuTemp();
-        DashLiveGpuTemp.Text = F(gpuTemp, "0", " °C");
+        DashLiveGpuTempValue.Text = F(gpuTemp, "0", "");
+        DashLiveGpuTempUnit.Text = gpuTemp is float gt && float.IsFinite(gt) ? " °C" : "";
         DashLiveGpuSub.Text = _gpus.Count > 0
             ? GameCatalog.ShortGpuName(_gpus[0].Name)
             : "Não identificada neste computador";
         SetStatPill(DashLiveGpuPill, DashLiveGpuPillDot, DashLiveGpuPillText,
             DashOverlayRules.GpuTempPill(gpuTemp));
 
-        DashLiveCpuLoad.Text = F(_monitor.CpuLoad, "0", " %");
+        DashLiveCpuLoadValue.Text = F(_monitor.CpuLoad, "0", "");
+        DashLiveCpuLoadUnit.Text = _monitor.CpuLoad is float cl && float.IsFinite(cl) ? " %" : "";
         DashLiveCpuSub.Text = GameCatalog.ShortCpuName(_cpuName);
 
         var (total, avail) = Optimizer.MemoryStatus();
-        DashLiveRam.Text = total > 0
-            ? DashOverlayRules.RamLoadText((long)(total - avail), total, culture)
+        bool ramOk = total > 0 && avail <= total;
+        DashLiveRamValue.Text = ramOk
+            ? (DashChartMath.UsageFraction(total - avail, total) * 100).ToString("0", culture)
             : "—";
+        DashLiveRamUnit.Text = ramOk ? " %" : "";
         DashLiveRamSub.Text = total > 0
             ? $"{DashOverlayRules.RamUsedText((long)(total - avail), culture)} de {(total / 1073741824.0).ToString("0", culture)} GB em uso"
             : "";
@@ -189,28 +193,40 @@ public partial class MainWindow
         if (c0 == null)
         {
             DashLiveDiskLabel.Text = "DISCO C:";
-            DashLiveDisk.Text = "—";
+            DashLiveDiskValue.Text = "—";
+            DashLiveDiskUnit.Text = "";
             DashLiveDiskSub.Text = "Unidade C: não encontrada";
             DashLiveDiskBar.Value = 0;
+            DashLiveDiskBar.Foreground = (Brush)FindResource("Accent");
             SetStatPill(DashLiveDiskPill, DashLiveDiskPillDot,
                 DashLiveDiskPillText, DashPillState.None);
         }
         else
         {
             DashLiveDiskLabel.Text = $"DISCO {c0.Letter}";
-            DashLiveDisk.Text = c0.UsedPercent;
+            DashLiveDiskValue.Text = (c0.UsedFraction * 100).ToString("0", culture);
+            DashLiveDiskUnit.Text = " % usado";
             DashLiveDiskSub.Text =
                 $"{DriveCard.Fmt(c0.Free)} livres de {DriveCard.Fmt(c0.Total)}";
             DashLiveDiskBar.Value = c0.UsedFraction * 100;
+            // A barra do disco acompanha o estado da pílula: âmbar
+            // em atenção (o mesmo limiar da casa de DiskSpacePill),
+            // acento no resto — nenhuma régua nova.
+            var diskPill = DashOverlayRules.DiskSpacePill(
+                1 - c0.UsedFraction, c0.Free);
+            DashLiveDiskBar.Foreground = (Brush)FindResource(
+                diskPill == DashPillState.Attention ? "Warning" : "Accent");
             SetStatPill(DashLiveDiskPill, DashLiveDiskPillDot,
-                DashLiveDiskPillText,
-                DashOverlayRules.DiskSpacePill(1 - c0.UsedFraction, c0.Free));
+                DashLiveDiskPillText, diskPill);
         }
     }
 
     // Pílula de estado de um cartão de leitura: sem estado (None),
     // a pílula some em vez de afirmar qualquer coisa; OK em Success
     // e Atenção em Warning — a palavra carrega o estado, a cor ajuda.
+    // Desenho da refação Mac: sem borda e com o fundo TINGIDO do
+    // estado (PillOkSoft/PillWarnSoft); o texto do OK usa o verde
+    // de texto da pele (SuccessText).
     private void SetStatPill(Border pill, Ellipse dot, TextBlock text,
         DashPillState state)
     {
@@ -220,7 +236,11 @@ public partial class MainWindow
         var brush = (Brush)FindResource(
             state == DashPillState.Ok ? "Success" : "Warning");
         dot.Fill = brush;
-        text.Foreground = brush;
+        pill.Background = state == DashPillState.Ok
+            ? (Brush)FindResource("PillOkSoft")
+            : (Brush)FindResource("PillWarnSoft");
+        text.Foreground = state == DashPillState.Ok
+            ? (Brush)FindResource("SuccessText") : brush;
         text.Text = state == DashPillState.Ok ? "OK" : "Atenção";
     }
 
@@ -240,7 +260,17 @@ public partial class MainWindow
             _ => "Muted",
         });
         DashVerdictPillDot.Fill = brush;
-        DashVerdictPillText.Foreground = brush;
+        // Fundo tingido sem borda, como nas pílulas de leitura:
+        // OK e atenção/problemas nos fundos suaves do estado e o
+        // neutro no vidro flutuante.
+        DashVerdictPill.Background = kind switch
+        {
+            HomeVerdictKind.AllOk => (Brush)FindResource("PillOkSoft"),
+            HomeVerdictKind.Attention or HomeVerdictKind.Problem => (Brush)FindResource("PillWarnSoft"),
+            _ => (Brush)FindResource("GlassFloating"),
+        };
+        DashVerdictPillText.Foreground = kind == HomeVerdictKind.AllOk
+            ? (Brush)FindResource("SuccessText") : brush;
     }
 
     private void UpdateDashScores()
@@ -252,15 +282,17 @@ public partial class MainWindow
         DashScoreSub.Text = scores.Subtitle;
         DashScoreDelta.Text = scores.Delta;
         DashScores.ItemsSource = scores.Rows;
-        DashCpuName.Text = GameCatalog.ShortCpuName(_cpuName);
-        DashGpuName.Text = _gpus.Count > 0 ? GameCatalog.ShortGpuName(_gpus[0].Name) : "Não identificada";
         // Linha da máquina no cartão-herói (composição Mac): os
-        // mesmos nomes curtos do cartão de Desempenho e a memória
-        // instalada, sem carimbo de tempo inventado.
+        // nomes curtos das peças e a memória instalada, sem
+        // carimbo de tempo inventado. A caixa interna de nomes do
+        // cartão de Desempenho saiu na refação Mac — os nomes
+        // vivem em variáveis locais, não em TextBlocks escondidos.
+        string cpuName = GameCatalog.ShortCpuName(_cpuName);
+        string gpuName = _gpus.Count > 0 ? GameCatalog.ShortGpuName(_gpus[0].Name) : "Não identificada";
         var (memTotal, _) = Optimizer.MemoryStatus();
         DashVerdictMeta.Text = memTotal > 0
-            ? $"{DashCpuName.Text} · {DashGpuName.Text} · {DashOverlayRules.RamModel(memTotal, System.Globalization.CultureInfo.CurrentCulture)}"
-            : $"{DashCpuName.Text} · {DashGpuName.Text}";
+            ? $"{cpuName} · {gpuName} · {DashOverlayRules.RamModel(memTotal, System.Globalization.CultureInfo.CurrentCulture)}"
+            : $"{cpuName} · {gpuName}";
     }
 
     // ---------------- gráfico de área ----------------
@@ -295,15 +327,16 @@ public partial class MainWindow
         double X(int i) => DashChartMath.X(i, data.Count, range, left, plotW);
         double Y(double v) => DashChartMath.Y(v, scale, top, plotH);
 
-        var fg = (SolidColorBrush)FindResource("Fg");
         var faint = (Brush)FindResource("Faint");
         var mono = (FontFamily)FindResource("Mono");
+        var cpuBrush = (SolidColorBrush)FindResource("ChartCpu");
+        var gpuBrush = (SolidColorBrush)FindResource("ChartGpu");
 
-        // Grade tracejada horizontal + rótulos (como na referência)
-        for (int k = 0; k <= 2; k++)
+        // Grade do desenho Mac: 4 linhas SÓLIDAS discretas + rótulos.
+        for (int k = 0; k <= 3; k++)
         {
-            double v = DashChartMath.GridValue(scale, k), y = Y(v);
-            DashChart.Children.Add(new Line { X1 = left, X2 = w, Y1 = y, Y2 = y, Stroke = (Brush)FindResource("Line"), StrokeDashArray = new DoubleCollection { 5, 5 } });
+            double v = DashChartMath.GridValue4(scale, k), y = Y(v);
+            DashChart.Children.Add(new Line { X1 = left, X2 = w, Y1 = y, Y2 = y, Stroke = (Brush)FindResource("Line") });
             var lbl = new TextBlock { Text = DashChartMath.GridLabel(v, metric, System.Globalization.CultureInfo.CurrentCulture), FontSize = 12, Foreground = faint, FontFamily = mono };
             Canvas.SetLeft(lbl, 0); Canvas.SetTop(lbl, y - 8);
             DashChart.Children.Add(lbl);
@@ -321,45 +354,68 @@ public partial class MainWindow
 
         if (data.Count < 2) return;
 
-        // GPU: linha tracejada discreta
-        var gLine = new Polyline { Stroke = (Brush)FindResource("Muted"), StrokeThickness = 1.5, StrokeDashArray = new DoubleCollection { 3, 2 }, StrokeLineJoin = PenLineJoin.Round };
-        for (int i = 0; i < data.Count; i++) if (gpu(data[i]) is float g) gLine.Points.Add(new Point(X(i), Y(g)));
-        DashChart.Children.Add(gLine);
-
-        // CPU: área com degradê monocromático + linha
-        var pts = new List<Point>();
-        for (int i = 0; i < data.Count; i++) if (cpu(data[i]) is float c) pts.Add(new Point(X(i), Y(c)));
-        if (pts.Count < 2) return;
-        var col = fg.Color;
-        var area = new Polygon
+        var cpuPts = new List<DashChartMath.ChartPoint>();
+        var gpuPts = new List<DashChartMath.ChartPoint>();
+        for (int i = 0; i < data.Count; i++)
         {
-            Fill = new LinearGradientBrush(Color.FromArgb(0x55, col.R, col.G, col.B), Color.FromArgb(0x00, col.R, col.G, col.B), 90)
-        };
-        foreach (var p in pts) area.Points.Add(p);
-        area.Points.Add(new Point(pts[^1].X, top + plotH));
-        area.Points.Add(new Point(pts[0].X, top + plotH));
-        DashChart.Children.Add(area);
-        var line = new Polyline { Stroke = fg, StrokeThickness = 2, StrokeLineJoin = PenLineJoin.Round };
-        foreach (var p in pts) line.Points.Add(p);
-        DashChart.Children.Add(line);
+            if (cpu(data[i]) is float c) cpuPts.Add(new DashChartMath.ChartPoint(X(i), Y(c)));
+            if (gpu(data[i]) is float g) gpuPts.Add(new DashChartMath.ChartPoint(X(i), Y(g)));
+        }
+        if (cpuPts.Count < 2) return;
 
-        // Marcador do valor atual com balão (como o "76,000 B" da referência)
-        var last = pts[^1];
-        DashChart.Children.Add(new Line { X1 = last.X, X2 = last.X, Y1 = top, Y2 = top + plotH, Stroke = faint, StrokeDashArray = new DoubleCollection { 3, 3 } });
-        var dot = new Ellipse { Width = 11, Height = 11, Stroke = fg, StrokeThickness = 2, Fill = (Brush)FindResource("Card") };
-        Canvas.SetLeft(dot, last.X - 5.5); Canvas.SetTop(dot, last.Y - 5.5);
-        DashChart.Children.Add(dot);
-        var bubble = new Border
+        // Séries suavizadas (DashChartMath.SmoothSegments) nas cores
+        // de dado da pele, com área de alfa baixo sob a curva e
+        // ponto final vazado. Sem balão sobreposto nem linha
+        // vertical: o valor atual mora na legenda sob o gráfico.
+        AddSeries(gpuPts, gpuBrush, 0x0D);
+        AddSeries(cpuPts, cpuBrush, 0x12);
+
+        void AddSeries(List<DashChartMath.ChartPoint> pts, SolidColorBrush brush, byte areaAlpha)
         {
-            Background = (Brush)FindResource("Hover"), CornerRadius = new CornerRadius(8), Padding = new Thickness(10, 5, 10, 5),
-            Child = new TextBlock { Text = DashChartValue.Text, FontFamily = mono, FontWeight = FontWeights.SemiBold, Foreground = fg }
-        };
-        bubble.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-        var bubblePos = DashChartMath.BubblePos(last.X, last.Y,
-            bubble.DesiredSize.Width, bubble.DesiredSize.Height, left, h);
-        Canvas.SetLeft(bubble, bubblePos.Left);
-        Canvas.SetTop(bubble, bubblePos.Top);
-        DashChart.Children.Add(bubble);
+            if (pts.Count < 2) return;
+            var segments = DashChartMath.SmoothSegments(pts);
+
+            var areaFig = new PathFigure { StartPoint = new Point(pts[0].X, pts[0].Y) };
+            foreach (var s in segments)
+                areaFig.Segments.Add(new BezierSegment(
+                    new Point(s.C1.X, s.C1.Y), new Point(s.C2.X, s.C2.Y),
+                    new Point(s.End.X, s.End.Y), true));
+            areaFig.Segments.Add(new LineSegment(new Point(pts[^1].X, top + plotH), true));
+            areaFig.Segments.Add(new LineSegment(new Point(pts[0].X, top + plotH), true));
+            areaFig.IsClosed = true;
+            var areaGeo = new PathGeometry(new[] { areaFig });
+            areaGeo.Freeze();
+            DashChart.Children.Add(new Path
+            {
+                Data = areaGeo,
+                Fill = new SolidColorBrush(Color.FromArgb(
+                    areaAlpha, brush.Color.R, brush.Color.G, brush.Color.B)),
+            });
+
+            var lineFig = new PathFigure { StartPoint = new Point(pts[0].X, pts[0].Y) };
+            foreach (var s in segments)
+                lineFig.Segments.Add(new BezierSegment(
+                    new Point(s.C1.X, s.C1.Y), new Point(s.C2.X, s.C2.Y),
+                    new Point(s.End.X, s.End.Y), true));
+            var lineGeo = new PathGeometry(new[] { lineFig });
+            lineGeo.Freeze();
+            DashChart.Children.Add(new Path
+            {
+                Data = lineGeo, Stroke = brush, StrokeThickness = 2,
+                StrokeLineJoin = PenLineJoin.Round,
+                StrokeStartLineCap = PenLineCap.Round,
+                StrokeEndLineCap = PenLineCap.Round,
+            });
+
+            var lastPt = pts[^1];
+            var dot = new Ellipse
+            {
+                Width = 7, Height = 7, Stroke = brush, StrokeThickness = 2,
+                Fill = (Brush)FindResource("CardWarm"),
+            };
+            Canvas.SetLeft(dot, lastPt.X - 3.5); Canvas.SetTop(dot, lastPt.Y - 3.5);
+            DashChart.Children.Add(dot);
+        }
     }
 
     // ---------------- anéis concêntricos ----------------
@@ -550,6 +606,13 @@ public partial class MainWindow
         DashVerdictMore.Visibility = verdict.HiddenReasons > 0
             ? Visibility.Visible : Visibility.Collapsed;
         SetVerdictPill(verdict.Kind);
+        // O primário do herói só aparece quando a falta de
+        // leitura é por ELEVAÇÃO (o caso que o botão resolve,
+        // pelo mesmo handler do CORRIGIR da lateral): com os
+        // sensores lendo, botão de elevar não faz sentido.
+        BtnDashElevate.Visibility =
+            sensorProblem is SensorMonitor.CpuSensorProblem.NotElevated
+                ? Visibility.Visible : Visibility.Collapsed;
         LowHomeHealth.Text = LowMode.HealthText(LowMode.HealthFromChecks(_health, esperado));
         DashHealth.ItemsSource = _health;
         DashHealthStatus.Text = "";

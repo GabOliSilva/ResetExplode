@@ -72,6 +72,44 @@ internal static class DashChartMath
     internal static double GridValue(Scale scale, int k) =>
         scale.YMin + (scale.YMax - scale.YMin) * k / 2;
 
+    /// <summary>Valor da linha de grade k (0..3) na grade de 4 linhas: base, terços e topo.</summary>
+    internal static double GridValue4(Scale scale, int k) =>
+        scale.YMin + (scale.YMax - scale.YMin) * k / 3;
+
+    /// <summary>Ponto do gráfico já projetado (coordenadas de desenho).</summary>
+    internal readonly record struct ChartPoint(double X, double Y);
+
+    /// <summary>Segmento cúbico de Bézier: dois pontos de controle e o ponto final.</summary>
+    internal readonly record struct CubicSegment(ChartPoint C1, ChartPoint C2, ChartPoint End);
+
+    /// <summary>
+    /// Suavização Catmull-Rom → Bézier cúbica dos pontos de uma
+    /// série: um segmento por par de pontos vizinhos, passando
+    /// por TODOS os pontos originais (extremos preservados). Os
+    /// pontos de controle são combinações dos vizinhos que os
+    /// geram, então ficam dentro do envelope deles — e a curva
+    /// de Bézier vive no fecho convexo dos seus 4 pontos, logo
+    /// também dentro do envelope: a suavização não inventa pico
+    /// além das leituras. Menos de 2 pontos não gera segmento;
+    /// as pontas usam o próprio extremo como vizinho virtual.
+    /// </summary>
+    internal static IReadOnlyList<CubicSegment> SmoothSegments(IReadOnlyList<ChartPoint> points)
+    {
+        var segments = new List<CubicSegment>();
+        if (points.Count < 2) return segments;
+        ChartPoint At(int i) => points[Math.Clamp(i, 0, points.Count - 1)];
+        for (int i = 0; i < points.Count - 1; i++)
+        {
+            ChartPoint p0 = At(i - 1), p1 = At(i), p2 = At(i + 1), p3 = At(i + 2);
+            var c1 = new ChartPoint(
+                p1.X + (p2.X - p0.X) / 6, p1.Y + (p2.Y - p0.Y) / 6);
+            var c2 = new ChartPoint(
+                p2.X - (p3.X - p1.X) / 6, p2.Y - (p3.Y - p1.Y) / 6);
+            segments.Add(new CubicSegment(c1, c2, p2));
+        }
+        return segments;
+    }
+
     /// <summary>Rótulos do eixo de tempo: início, meio e "agora".</summary>
     internal static string[] TimeLabels(int range) => new[]
     {
@@ -173,9 +211,8 @@ internal static class DashChartMath
         double labelWidth, double width) =>
         Math.Clamp(left + plotWidth * k / 2 - labelWidth / 2, left, width - labelWidth);
 
-    /// <summary>Posição do balão do valor atual, à esquerda do marcador.</summary>
-    internal static (double Left, double Top) BubblePos(double lastX, double lastY,
-        double bubbleWidth, double bubbleHeight, double left, double height) =>
-        (Math.Max(left, lastX - bubbleWidth - 10),
-         Math.Clamp(lastY - bubbleHeight - 10, 0, height - bubbleHeight));
+    // BubblePos saiu junto com o balão do gráfico na refação
+    // Mac da Visão geral (fatia PageDash): o valor atual mora
+    // na legenda sob o gráfico — função removida de propósito,
+    // sem código morto órfão.
 }
