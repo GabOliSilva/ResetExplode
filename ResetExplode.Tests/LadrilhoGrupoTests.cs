@@ -29,9 +29,14 @@ namespace ResetExplode.Tests;
 ///    só existiam para alimentar o ladrilho (Background/Tag); sem
 ///    ele, seriam estilos órfãos. Os cabeçalhos usam o NavGroup
 ///    direto, com o mesmo Content de sempre.
-/// 3. Os ladrilhos dos ITENS (NavTile e o DataTrigger do ativo em
-///    vidro #40FFFFFF) NÃO mudam — o mockup os mantém coloridos;
-///    a guarda irmã da T7 sobre eles segue aqui, intacta.
+/// 3. Os ladrilhos dos ITENS (NavTile) seguem coloridos como no
+///    mockup e o DataTrigger do ativo em vidro #40FFFFFF NÃO muda;
+///    a guarda irmã da T7 sobre eles segue aqui, intacta. O TAMANHO
+///    do item e do ladrilho é o passo 3 do D1 (fechado em PR
+///    seguinte à casca, após o achado 1 da revisão da #1234):
+///    item com 36 de altura e raio 9 local, ladrilho 24×24 com o
+///    raio 7 mantido (o mockup pede 6,5 — diferença sub-pixel já
+///    nomeada na spec); vigiado por TamanhosDaLateralOk abaixo.
 /// A mecânica de recolher é a mesma (BoolVis sobre o IsChecked);
 /// quem nasce diferente é o estado inicial — expandido — vigiado
 /// por NavigationGroupsTests.Grupos_NascemExpandidos.
@@ -166,9 +171,10 @@ public sealed class CabecalhoGrupoTests
     [Fact]
     public void NavTile_TriggerDoItemAtivoNaoFoiTocado()
     {
-        // Os ladrilhos dos itens NÃO mudam nesta frente (o mockup os
-        // mantém coloridos): o DataTrigger que troca o degradê do
-        // item ativo por vidro #40FFFFFF segue exatamente como estava.
+        // O DataTrigger que troca o degradê do item ativo por vidro
+        // #40FFFFFF segue exatamente como estava: o que muda no
+        // ladrilho é só o tamanho (26→24, passo 3 do D1, vigiado em
+        // Lateral_TamanhosDoPasso3DoD1_BatemComOMockup).
         XElement navTile = Estilo(Tema(), "NavTile");
         bool trigger = navTile.Descendants(XamlNs + "DataTrigger").Any(
             t => t.Descendants(XamlNs + "SolidColorBrush").Any(b =>
@@ -176,6 +182,105 @@ public sealed class CabecalhoGrupoTests
         Assert.True(trigger,
             "O DataTrigger do NavTile ativo (#40FFFFFF) sumiu ou mudou.");
     }
+
+    /// <summary>
+    /// Verdadeiro quando os tamanhos da lateral são os do passo 3
+    /// do D1 (spec §3-D1 item 3; mockup .item/.tile): o Border do
+    /// template do NavItem com Height 36 e CornerRadius 9 LOCAL
+    /// (não o RadiusPanel de 12, que segue valendo para o resto do
+    /// tema) e o NavTile com Width/Height 24 e o CornerRadius 7 de
+    /// sempre (o mockup pede 6,5 no ladrilho — diferença sub-pixel
+    /// nomeada na spec: manter 7). O glifo dentro do ladrilho já é
+    /// FontSize 14 na janela, o valor do mockup: nada a acompanhar.
+    /// </summary>
+    internal static bool TamanhosDaLateralOk(XDocument tema)
+    {
+        XElement item = Estilo(tema, "NavItem");
+        XElement? fundo = item.Descendants(XamlNs + "Border")
+            .FirstOrDefault(b =>
+                b.Attribute(XNs + "Name")?.Value == "bg");
+        if (fundo is null)
+            return false;
+        if (fundo.Attribute("Height")?.Value != "36")
+            return false;
+        if (fundo.Attribute("CornerRadius")?.Value != "9")
+            return false;
+        XElement tile = Estilo(tema, "NavTile");
+        var setters = tile.Elements(XamlNs + "Setter").ToList();
+        string? Valor(string propriedade) => setters
+            .FirstOrDefault(s =>
+                s.Attribute("Property")?.Value == propriedade)
+            ?.Attribute("Value")?.Value;
+        return Valor("Width") == "24" && Valor("Height") == "24"
+            && Valor("CornerRadius") == "7";
+    }
+
+    [Fact]
+    public void Lateral_TamanhosDoPasso3DoD1_BatemComOMockup()
+    {
+        Assert.True(TamanhosDaLateralOk(Tema()),
+            "Passo 3 do D1 (spec batedor-visao-geral.md): item da "
+            + "lateral com Height 36 e CornerRadius 9 local no "
+            + "template do NavItem, e NavTile 24×24 com raio 7 — "
+            + "os valores do mockup aprovado (visao-geral-mac.html).");
+    }
+
+    [Fact]
+    public void Plantado_ItemCom40ERaioDoPainel_NaoPassa()
+    {
+        // Plantado em memória: o item da lateral com a altura e o
+        // raio de antes do passo 3 (40 e RadiusPanel=12) tem de
+        // nascer vermelho; com 36 e raio 9 local, passa.
+        Assert.True(TamanhosDaLateralOk(DocumentoTamanhos(
+            "36", "9", "24")));
+        Assert.False(TamanhosDaLateralOk(DocumentoTamanhos(
+            "40", "9", "24")));
+        Assert.False(TamanhosDaLateralOk(DocumentoTamanhos(
+            "36", "{StaticResource RadiusPanel}", "24")));
+    }
+
+    [Fact]
+    public void Plantado_LadrilhoDe26DeVolta_NaoPassa()
+    {
+        // Plantado em memória: o ladrilho do item de volta a 26×26
+        // tem de nascer vermelho; em 24×24, passa.
+        Assert.True(TamanhosDaLateralOk(DocumentoTamanhos(
+            "36", "9", "24")));
+        Assert.False(TamanhosDaLateralOk(DocumentoTamanhos(
+            "36", "9", "26")));
+    }
+
+    /// <summary>Molde mínimo em memória com os três tamanhos da
+    /// lateral parametrizados, para os plantados do passo 3.</summary>
+    private static XDocument DocumentoTamanhos(
+        string alturaItem, string raioItem, string ladoLadrilho)
+    {
+        const string molde = """
+            <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+              <Style x:Key="NavItem" TargetType="RadioButton">
+                <Setter Property="Template">
+                  <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                      <Border x:Name="bg" Background="Transparent"
+                              Height="__ALTURA__" CornerRadius="__RAIO__"/>
+                    </ControlTemplate>
+                  </Setter.Value>
+                </Setter>
+              </Style>
+              <Style x:Key="NavTile" TargetType="Border">
+                <Setter Property="Width" Value="__LADO__"/>
+                <Setter Property="Height" Value="__LADO__"/>
+                <Setter Property="CornerRadius" Value="7"/>
+              </Style>
+            </ResourceDictionary>
+            """;
+        return XDocument.Parse(molde
+            .Replace("__ALTURA__", alturaItem)
+            .Replace("__RAIO__", raioItem)
+            .Replace("__LADO__", ladoLadrilho));
+    }
+
 
     [Fact]
     public void Plantado_LadrilhoDeGrupoDeVolta_NaoPassa()
