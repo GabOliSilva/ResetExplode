@@ -74,22 +74,26 @@ public sealed class ComponentesMacTests
     [Fact]
     public void GpuAoVivo_EmMiniCartoesComoSensores()
     {
-        var pagina = Pagina(Janela());
+        var janela = Janela();
+        var pagina = Pagina(janela);
         var aoVivo = PorNome(pagina, "GpuLive");
         Assert.Equal("ItemsControl", aoVivo.Name.LocalName);
-        string texto = aoVivo.ToString();
-        // Grade que flui em painel de quebra, no mesmo cartão quente
-        // e com o mesmo raio dos mini-cartões de Sensores.
-        Assert.Contains("WrapPanel", texto);
-        Assert.Contains("CardWarm", texto);
-        Assert.Contains("RadiusCard", texto);
-        // Nome, valor, categoria e mín./máx. da mesma linha de sensor.
-        Assert.Contains("Binding DisplayName", texto);
-        Assert.Contains("Binding Value", texto);
-        Assert.Contains("Binding Category", texto);
-        Assert.Contains("Binding Min", texto);
-        Assert.Contains("Binding Max", texto);
-        var valor = aoVivo.Descendants(Xaml + "TextBlock")
+        // Desde a frente de Sensores do zero, o cartão é o recurso
+        // ÚNICO SensorCardTemplate (spec §3) e a grade é a uniforme —
+        // some o modelo duplicado que morava dentro do GpuLive.
+        Assert.Contains("SensorCardTemplate",
+            aoVivo.Attribute("ItemTemplate")?.Value ?? "");
+        Assert.Contains("UniformGrid", aoVivo.ToString());
+        // Nome, valor, categoria e a faixa compacta mín./máx. da
+        // mesma linha de sensor, no modelo compartilhado.
+        string modelo = Modelo(janela, "SensorCardTemplate").ToString();
+        Assert.Contains("Binding DisplayName", modelo);
+        Assert.Contains("Binding Value", modelo);
+        Assert.Contains("Binding Category", modelo);
+        Assert.Contains("Binding MinText", modelo);
+        Assert.Contains("Binding MaxText", modelo);
+        var valor = Modelo(janela, "SensorCardTemplate")
+            .Descendants(Xaml + "TextBlock")
             .Single(e => e.Attribute("Text")?.Value == "{Binding Value}");
         Assert.Equal("28", valor.Attribute("FontSize")?.Value);
         Assert.Contains("Mono",
@@ -102,19 +106,19 @@ public sealed class ComponentesMacTests
     [Fact]
     public void SemLeitura_ViraPilulaEmPalavra_NuncaNumero()
     {
-        var pagina = Pagina(Janela());
-        var aoVivo = PorNome(pagina, "GpuLive");
-        string texto = aoVivo.ToString();
-        // A pílula existe no modelo do cartão, nasce escondida e só
-        // aparece quando o valor exibido é a ausência da casa ("—",
+        var janela = Janela();
+        // A pílula mora no modelo único do cartão, nasce escondida e
+        // só aparece quando o valor exibido é a ausência da casa ("—",
         // o Format de SensorRow para leitura nula/implausível).
-        Assert.Contains("SEM LEITURA", texto);
-        var gatilhos = aoVivo.Descendants(Xaml + "DataTrigger")
+        string modelo = Modelo(janela, "SensorCardTemplate").ToString();
+        Assert.Contains("SEM LEITURA", modelo);
+        var gatilhos = Modelo(janela, "SensorCardTemplate")
+            .Descendants(Xaml + "DataTrigger")
             .Where(e => e.Attribute("Binding")?.Value == "{Binding Value}"
                      && e.Attribute("Value")?.Value == "—")
             .ToList();
-        Assert.True(gatilhos.Count >= 2,
-            "cartão sem os gatilhos de ausência (pílula e mín./máx.)");
+        Assert.True(gatilhos.Count >= 1,
+            "cartão sem o gatilho de ausência (pílula e faixa)");
     }
 
     [Fact]
@@ -157,8 +161,11 @@ public sealed class ComponentesMacTests
         Assert.Contains("HealthCard",
             rede.Attribute("ItemTemplate")?.Value ?? "");
         // O cartão do tema continua existindo para a Energia, mas
-        // não é mais o desta página.
-        Assert.DoesNotContain("CardTemplate", pagina.ToString());
+        // não é mais o desta página. A checagem é pela referência
+        // exata do recurso: o SensorCardTemplate do GpuLive (frente
+        // de Sensores do zero) contém "CardTemplate" no nome e não é
+        // o cartão do tema.
+        Assert.DoesNotContain("{StaticResource CardTemplate}", pagina.ToString());
         // O selo é pílula com a palavra do veredito e o alerta no
         // mesmo gatilho IsAlert de sempre, em Warning.
         string cartao = Modelo(janela, "HealthCard").ToString();

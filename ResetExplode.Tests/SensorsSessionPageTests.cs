@@ -49,10 +49,20 @@ public sealed class SensorsSessionPageTests
             "BtnSessionExport", "BtnSessionCompare",
             // A tabela de sensores continua na mesma página.
             "SensorGrid", "SensorSearch",
+            // Desde a frente de Sensores do zero, a sessão mora no
+            // expansor SessionCard, no fim da página.
+            "SessionCard", "SessionExpander", "SessionShortStatus",
         })
             Assert.Contains(esperado, nomes);
-        Assert.Contains("GRAVAÇÃO DE SESSÃO DE SENSORES",
-            PaginaGrid(Janela(), "PageSensors").ToString());
+        // O título em caixa alta saiu: o cabeçalho do expansor traz
+        // "Gravação de sessão" em padrão de seção (spec §6) e o nome
+        // de automação completo no alternador.
+        var pagina = PaginaGrid(Janela(), "PageSensors");
+        Assert.Contains("Gravação de sessão", pagina.ToString());
+        var expansor = pagina.Descendants()
+            .Single(e => e.Attribute(X + "Name")?.Value == "SessionExpander");
+        Assert.Equal("Gravação de sessão de sensores",
+            expansor.Attribute("AutomationProperties.Name")?.Value);
     }
 
     [Fact]

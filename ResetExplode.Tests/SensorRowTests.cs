@@ -65,7 +65,10 @@ public sealed class SensorRowTests : IDisposable
         Assert.Equal("80 %", row.Value);
         Assert.Equal("10 %", row.Min);
         Assert.Equal("99 %", row.Max);
-        Assert.Equal(new[] { "Value", "Min", "Max" }, notified);
+        // MinText/MaxText (a faixa compacta do cartão) notificam junto
+        // de Min/Max desde a frente de Sensores do zero: o rodapé liga
+        // neles e sem o aviso a faixa ficaria congelada na 1ª leitura.
+        Assert.Equal(new[] { "Value", "Min", "MinText", "Max", "MaxText" }, notified);
     }
 
     [Fact]
@@ -106,7 +109,7 @@ public sealed class SensorRowTests : IDisposable
         row.PropertyChanged += (_, e) => notified.Add(e.PropertyName);
 
         row.Update(null, null, null);
-        Assert.Equal(new[] { "Value", "Min", "Max" }, notified);
+        Assert.Equal(new[] { "Value", "Min", "MinText", "Max", "MaxText" }, notified);
 
         notified.Clear();
         row.Update(null, null, null);
@@ -130,7 +133,7 @@ public sealed class SensorRowTests : IDisposable
     [Theory]
     [InlineData(SensorType.Temperature, "Temperatura")]
     [InlineData(SensorType.Load, "Carga")]
-    [InlineData(SensorType.Clock, "Clock")]
+    [InlineData(SensorType.Clock, "Frequência")]
     [InlineData(SensorType.Fan, "Ventoinhas")]
     [InlineData(SensorType.Data, "Dados")]
     [InlineData(SensorType.SmallData, "Dados")]
@@ -229,32 +232,39 @@ public sealed class SensorRowTests : IDisposable
         Assert.Null(row.RawValue);
     }
 
+    // Mapa da spec de Sensores do zero (§4): a tradução é pelo trio
+    // (nome, hardware, tipo) — o mesmo nome cru muda de sentido com a
+    // peça e a grandeza. O catálogo completo fica em
+    // SensoresDoZeroTests; aqui, os casos que esta guarda já cobria,
+    // nas expectativas novas.
     [Theory]
-    [InlineData("CPU Package", "Pacote da CPU")]
-    [InlineData("GPU Hot Spot", "Ponto mais quente da GPU")]
-    [InlineData("Core #1", "Núcleo 1")]
-    [InlineData("Core #12", "Núcleo 12")]
-    [InlineData("CPU Core #3", "Núcleo 3")]
-    [InlineData("P-Core #3", "Núcleo de desempenho 3")]
-    [InlineData("E-Core #3", "Núcleo de eficiência 3")]
-    [InlineData("GPU Memory Used", "Memória da GPU usada")]
-    [InlineData("GPU Memory Total", "Memória total da GPU")]
-    [InlineData("Fan #2", "Ventoinha 2")]
-    [InlineData("GPU Fan", "Ventoinha da GPU")]
-    [InlineData("Memory Used", "Memória usada")]
-    [InlineData("Bus Speed", "Clock do barramento")]
-    [InlineData("VDDC", "VDDC")]
-    [InlineData("", "")]
-    [InlineData(null, "")]
-    public void DisplayNameFor_TraduzComunsEMantemOResto(string? name, string expected) =>
-        Assert.Equal(expected, SensorRow.DisplayNameFor(name));
+    [InlineData("CPU Package", null, SensorType.Temperature, "Temperatura do pacote da CPU")]
+    [InlineData("CPU Package", null, SensorType.Power, "Consumo do pacote da CPU")]
+    [InlineData("GPU Hot Spot", null, SensorType.Temperature, "Ponto mais quente da GPU")]
+    [InlineData("Core #1", null, SensorType.Clock, "Frequência do núcleo 1")]
+    [InlineData("Core #12", null, SensorType.Temperature, "Núcleo 12")]
+    [InlineData("CPU Core #3", null, SensorType.Load, "Uso do núcleo 3")]
+    [InlineData("P-Core #3", null, SensorType.Clock, "Núcleo de desempenho 3")]
+    [InlineData("E-Core #3", null, SensorType.Clock, "Núcleo de eficiência 3")]
+    [InlineData("GPU Memory Used", null, SensorType.Data, "Memória de vídeo usada")]
+    [InlineData("GPU Memory Total", null, SensorType.Data, "Memória de vídeo total")]
+    [InlineData("Fan #2", null, SensorType.Fan, "Ventoinha 2")]
+    [InlineData("GPU Fan", null, SensorType.Fan, "Ventoinha da GPU")]
+    [InlineData("Memory Used", "ASUS PRIME A320M-K/BR", SensorType.Data, "Memória usada")]
+    [InlineData("Bus Speed", null, SensorType.Clock, "Frequência do barramento")]
+    [InlineData("VDDC", null, SensorType.Voltage, "VDDC")]
+    [InlineData("", null, SensorType.Temperature, "Sensor")]
+    [InlineData(null, null, SensorType.Temperature, "Sensor")]
+    public void DisplayNameFor_TraduzComunsEMantemOResto(
+        string? name, string? hardware, SensorType type, string expected) =>
+        Assert.Equal(expected, SensorRow.DisplayNameFor(name, hardware, type));
 
     [Fact]
     public void DisplayName_NaoMudaAChaveInternaName()
     {
-        var row = new SensorRow { Name = "CPU Package" };
+        var row = new SensorRow { Name = "CPU Package", Type = SensorType.Power };
         Assert.Equal("CPU Package", row.Name);
-        Assert.Equal("Pacote da CPU", row.DisplayName);
+        Assert.Equal("Consumo do pacote da CPU", row.DisplayName);
     }
 
 }

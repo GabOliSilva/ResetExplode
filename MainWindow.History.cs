@@ -14,6 +14,11 @@ public partial class MainWindow
     private bool _recoveredChecked;
     private volatile bool _journalFailed;
 
+    /// <summary>Sessão recuperada do diário aguardando exportação:
+    /// alimenta o estado curto do expansor (SessionPresentation) —
+    /// some quando uma gravação nova começa ou a exportação sai.</summary>
+    private bool _sessionRecoveredPending;
+
     private static string JournalPath =>
         Path.Combine(AppSettings.Folder, "sessao-sensores.diario");
     private static string RecoveredJournalPath =>
@@ -70,7 +75,30 @@ public partial class MainWindow
                 $"{PluralText.Count(_session.Markers.Count, "marcador", "marcadores")} — exporte o CSV ou grave outra.";
         else
             SessionStatus.Text = "Nenhuma sessão gravada ainda.";
+        UpdateSessionShortStatus();
     }
+
+    /// <summary>
+    /// Estado curto do cabeçalho do expansor da sessão (spec de
+    /// Sensores do zero, §6): a função pura SessionPresentation sobre o
+    /// estado real, relida nos mesmos pontos que acertam o texto longo
+    /// e os botões — o cabeçalho nunca afirma um estado que o corpo
+    /// desmente.
+    /// </summary>
+    private void UpdateSessionShortStatus()
+    {
+        TimeSpan elapsed = _session.StartedAt is { } started
+            ? DateTimeOffset.Now - started
+            : TimeSpan.Zero;
+        SessionShortStatus.Text = SessionPresentation.ShortText(
+            _session.IsRecording, elapsed, _sessionRecoveredPending,
+            _session.Samples.Count);
+    }
+
+    /// <summary>Abrir/fechar o expansor reacerta o botão GRAVAR: ele
+    /// só é o primário com o expansor aberto (spec §6).</summary>
+    private void SessionExpander_Click(object sender, RoutedEventArgs e) =>
+        UpdateSessionButtons();
 
     private void HistoryFilter_Click(object sender, RoutedEventArgs e)
     {
@@ -430,6 +458,7 @@ public partial class MainWindow
         bool hadFocus = BtnSessionStart.IsKeyboardFocusWithin;
         DateTimeOffset now = DateTimeOffset.Now;
         _session.Start(now);
+        _sessionRecoveredPending = false;
         _journalSequence = 0;
         _journalFailed = false;
         AppLog.ClearWarnOnce("sessao",
@@ -446,6 +475,7 @@ public partial class MainWindow
                 File.Delete(RecoveredJournalPath);
         });
         UpdateSessionButtons();
+        UpdateSessionShortStatus();
         if (!automatic && hadFocus) BtnSessionMark.Focus();
         SessionStatus.Text = automatic
             ? "Sentinela gravando sessão de sensores (caixa-preta automática)… use MARCADOR quando algo acontecer."
@@ -507,6 +537,7 @@ public partial class MainWindow
             || RdoMarkerTelaApagou.IsKeyboardFocusWithin
             || RdoMarkerClique.IsKeyboardFocusWithin;
         SessionSummary summary = _session.Stop(DateTimeOffset.Now);
+        UpdateSessionShortStatus();
         DateTimeOffset stoppedAt = DateTimeOffset.Now;
         EnqueueJournal(() =>
         {
@@ -614,6 +645,8 @@ public partial class MainWindow
         try
         {
             AtomicFile.WriteText(dlg.FileName, _session.ToCsv());
+            _sessionRecoveredPending = false;
+            UpdateSessionShortStatus();
             SessionStatus.Text = "Sessão exportada para o arquivo escolhido.";
             AnnounceTerminal(SessionStatus.Text);
         }
@@ -710,11 +743,18 @@ public partial class MainWindow
                 ? " Atenção: o diário em disco falhou; a gravação segue só em memória, " +
                   "sem recuperação se o PC desligar."
                 : "");
+        UpdateSessionShortStatus();
     }
 
     private void UpdateSessionButtons()
     {
         SetEnabledKeepingFocus(BtnSessionStart, !_session.IsRecording);
+        // GRAVAR só é o botão primário com o expansor aberto (spec de
+        // Sensores do zero, §6): recolhido, ele é um contorno como os
+        // irmãos — nada de primário escondido atrás de cabeçalho.
+        BtnSessionStart.Style = (Style)FindResource(
+            !_session.IsRecording && SessionExpander.IsChecked == true
+                ? "PrimaryButton" : "OutlineButton");
         SetEnabledKeepingFocus(BtnSessionMark, _session.IsRecording);
         SetEnabledKeepingFocus(BtnSessionStop, _session.IsRecording);
         SetEnabledKeepingFocus(BtnSessionExport,
@@ -819,7 +859,14 @@ public partial class MainWindow
                 return;
             }
             _session.Restore(recovered.Samples, recovered.Markers, recovered.StartedAt);
+            // Recuperada aguardando exportação: o expansor da sessão
+            // nasce ABERTO (spec §6) e o estado curto anuncia a
+            // recuperação — a pessoa não precisa caçar a ferramenta
+            // para descobrir que há dados a guardar.
+            _sessionRecoveredPending = true;
+            SessionExpander.IsChecked = true;
             UpdateSessionButtons();
+            UpdateSessionShortStatus();
             EpisodeAnalysis episode = SessionEpisodeAnalysis.Analyze(recovered.Samples);
             string correlation = MarkerCorrelationText();
             string text = recovered.Interrupted

@@ -1,0 +1,455 @@
+using System.Globalization;
+using System.Xml.Linq;
+using LibreHardwareMonitor.Hardware;
+using Xunit;
+
+namespace ResetExplode.Tests;
+
+/// <summary>
+/// Guarda da frente SENSORES DO ZERO (spec aprovada por Gabriel em
+/// 2026-12-20, com a Emenda dos grupos recolhíveis do mesmo dia):
+/// cobre os critérios binários do §9 da spec e os (a)–(e) da emenda.
+/// Estrutura em 3 camadas: composição da página (XAML), comportamento
+/// puro (tradução, faixa, estado curto, busca) e fiação no
+/// code-behind (texto). O que é visual de verdade (altura do cartão
+/// renderizado, contraste, rolagem) NÃO se prova aqui — fica para a
+/// conferência visual no PC do Gabriel contra o mockup v2.
+/// A cultura é fixada em pt-BR porque a faixa mín./máx. usa a vírgula
+/// decimal da casa.
+/// </summary>
+public sealed class SensoresDoZeroTests : IDisposable
+{
+    private readonly CultureInfo _previous = CultureInfo.CurrentCulture;
+
+    public SensoresDoZeroTests() =>
+        CultureInfo.CurrentCulture = new CultureInfo("pt-BR");
+
+    public void Dispose() => CultureInfo.CurrentCulture = _previous;
+
+    private static string Raiz => GuardasContencaoTests.RaizPublica();
+
+    private static readonly XNamespace Xaml = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
+    private static readonly XNamespace X = "http://schemas.microsoft.com/winfx/2006/xaml";
+
+    private static XDocument Janela() =>
+        XDocument.Load(Path.Combine(Raiz, "MainWindow.xaml"));
+
+    private static XElement Pagina(XDocument janela) =>
+        janela.Descendants(Xaml + "Grid")
+            .Single(e => e.Attribute(X + "Name")?.Value == "PageSensors");
+
+    private static XElement PorNome(XElement raiz, string nome) =>
+        raiz.Descendants()
+            .Single(e => e.Attribute(X + "Name")?.Value == nome);
+
+    private static XElement Cartao(XDocument janela) =>
+        janela.Descendants(Xaml + "DataTemplate")
+            .Single(e => e.Attribute(X + "Key")?.Value == "SensorCardTemplate");
+
+    private static string Codigo(string arquivo) =>
+        File.ReadAllText(Path.Combine(Raiz, arquivo));
+
+    // ---------- §9.1 — página em 3 linhas, rolagem única ----------
+
+    [Fact]
+    public void Pagina_TresLinhasEUmaRolagemSo()
+    {
+        var pagina = Pagina(Janela());
+        var linhas = pagina.Elements(Xaml + "Grid.RowDefinitions")
+            .Elements(Xaml + "RowDefinition").ToList();
+        Assert.Equal(3, linhas.Count);
+        var rolagens = pagina.Descendants(Xaml + "ScrollViewer").ToList();
+        Assert.Single(rolagens);
+        Assert.Equal("2", rolagens[0].Attribute("Grid.Row")?.Value);
+    }
+
+    // ---------- §9.2 — sessão como expansor no fim da página ----------
+
+    [Fact]
+    public void Sessao_EhOUltimoElementoDaRolagem()
+    {
+        string texto = Pagina(Janela()).ToString();
+        int grade = texto.IndexOf("x:Name=\"SensorGrid\"", StringComparison.Ordinal);
+        int vazio = texto.IndexOf("x:Name=\"SensorEmpty\"", StringComparison.Ordinal);
+        int sessao = texto.IndexOf("x:Name=\"SessionCard\"", StringComparison.Ordinal);
+        Assert.True(grade >= 0 && vazio > grade && sessao > vazio,
+            "ordem na rolagem: grade, estado vazio, cartão da sessão por último");
+        var cartaoSessao = PorNome(Pagina(Janela()), "SessionCard");
+        Assert.Equal("0,26,0,0", cartaoSessao.Attribute("Margin")?.Value);
+    }
+
+    [Fact]
+    public void Sessao_CabecalhoComEstadoCurtoECorpoRecolhido()
+    {
+        var pagina = Pagina(Janela());
+        var expansor = PorNome(pagina, "SessionExpander");
+        Assert.Equal("ToggleButton", expansor.Name.LocalName);
+        Assert.Equal("Gravação de sessão de sensores",
+            expansor.Attribute("AutomationProperties.Name")?.Value);
+        Assert.Contains("Click=\"SessionExpander_Click\"", Pagina(Janela()).ToString());
+        // Título em padrão de seção e o estado curto sempre visível.
+        var textos = pagina.Descendants(Xaml + "TextBlock").ToList();
+        Assert.Contains(textos, e => e.Attribute("Text")?.Value == "Gravação de sessão"
+            && e.Attribute("FontSize")?.Value == "15");
+        var curto = PorNome(pagina, "SessionShortStatus");
+        Assert.Equal("14", curto.Attribute("FontSize")?.Value);
+        // O corpo nasce recolhido e abre pelo alternador.
+        var corpo = PorNome(pagina, "SessionBody");
+        string estilo = corpo.Element(Xaml + "Border.Style")?.ToString() ?? "";
+        Assert.Contains("Collapsed", estilo);
+        Assert.Contains("SessionExpander", estilo);
+    }
+
+    [Fact]
+    public void Sessao_GravarSoEhPrimarioComExpansorAberto()
+    {
+        string historico = Codigo("MainWindow.History.cs");
+        Assert.Contains("SessionExpander.IsChecked == true", historico);
+        Assert.Contains("UpdateSessionShortStatus", historico);
+        Assert.Contains("SessionPresentation.ShortText", historico);
+        // Recuperada: nasce aberta e anunciada no estado curto.
+        Assert.Contains("_sessionRecoveredPending = true", historico);
+        Assert.Contains("SessionExpander.IsChecked = true", historico);
+    }
+
+    [Theory]
+    [InlineData(true, 65, false, 10, "Gravando · 01:05")]
+    [InlineData(false, 0, true, 10, "Sessão recuperada aguardando exportação")]
+    [InlineData(false, 0, false, 10, "Parada · sessão pronta para exportar")]
+    [InlineData(false, 0, false, 0, "Parada · nenhuma sessão gravada")]
+    public void EstadoCurto_DaSessao_SegueOEstadoReal(
+        bool recording, int elapsedSeconds, bool recovered, int samples, string expected) =>
+        Assert.Equal(expected, SessionPresentation.ShortText(
+            recording, TimeSpan.FromSeconds(elapsedSeconds), recovered, samples));
+
+    // ---------- §9.3/§9.4 — cartão único e grade uniforme ----------
+
+    [Fact]
+    public void Cartao_UnicoParaSensoresEGpuLive()
+    {
+        var janela = Janela();
+        var pagina = Pagina(janela);
+        var grade = PorNome(pagina, "SensorGrid");
+        Assert.Contains("SensorCardTemplate",
+            grade.Attribute("ItemTemplate")?.Value ?? "");
+        var gpuLive = janela.Descendants()
+            .Single(e => e.Attribute(X + "Name")?.Value == "GpuLive");
+        Assert.Contains("SensorCardTemplate",
+            gpuLive.Attribute("ItemTemplate")?.Value ?? "");
+        // Nenhum dos dois carrega modelo de cartão próprio embutido
+        // (ItemTemplate como ELEMENTO filho; o da casa é atributo
+        // apontando para o recurso).
+        Assert.Empty(grade.Elements(Xaml + "ItemsControl.ItemTemplate"));
+        Assert.Empty(gpuLive.Elements(Xaml + "ItemsControl.ItemTemplate"));
+        // Grade uniforme de 4 colunas nos dois.
+        Assert.Contains("UniformGrid", grade.ToString());
+        Assert.Contains("UniformGrid", gpuLive.ToString());
+    }
+
+    [Fact]
+    public void Cartao_AlturaUnicaEZonasReservadas()
+    {
+        var cartao = Cartao(Janela());
+        var borda = cartao.Element(Xaml + "Border")!;
+        Assert.Equal("164", borda.Attribute("Height")?.Value);
+        Assert.Null(borda.Attribute("Width")); // largura é da célula
+        string modelo = cartao.ToString();
+        Assert.Contains("GlassCard", modelo);
+        // Nome sem corte no meio, com 2 linhas reservadas; detalhe
+        // com a linha reservada em todos os cartões.
+        var nome = cartao.Descendants(Xaml + "TextBlock")
+            .Single(e => e.Attribute("Text")?.Value == "{Binding DisplayName}");
+        Assert.Null(nome.Attribute("TextTrimming"));
+        Assert.Equal("37", nome.Attribute("MaxHeight")?.Value);
+        var detalhe = cartao.Descendants(Xaml + "TextBlock")
+            .Single(e => e.Attribute("Text")?.Value == "{Binding Detail}");
+        Assert.Equal("19", detalhe.Attribute("MinHeight")?.Value);
+    }
+
+    [Fact]
+    public void Cartao_PisoDeFonteDoRodape()
+    {
+        var cartao = Cartao(Janela());
+        // Mín./máx., categoria e SEM LEITURA a 14 (eram 12 na #1218).
+        foreach (var bloco in cartao.Descendants(Xaml + "TextBlock"))
+        {
+            string? fonte = bloco.Attribute("FontSize")?.Value;
+            Assert.True(fonte == null || double.Parse(fonte, CultureInfo.InvariantCulture) >= 14,
+                $"TextBlock do cartão com FontSize {fonte}");
+        }
+        string modelo = cartao.ToString();
+        Assert.Contains("Binding MinText", modelo);
+        Assert.Contains("Binding MaxText", modelo);
+        var pilula = cartao.Descendants(Xaml + "TextBlock")
+            .Single(e => e.Attribute("Text")?.Value == "SEM LEITURA");
+        Assert.Equal("14", pilula.Attribute("FontSize")?.Value);
+    }
+
+    // ---------- §9.5 — ordenação dentro do grupo ----------
+
+    [Fact]
+    public void Vista_OrdenaPorOrderEDepoisDisplayName()
+    {
+        string codigo = Codigo("MainWindow.xaml.cs");
+        Assert.Contains(
+            "new PropertyGroupDescription(nameof(SensorRow.HardwareDisplayName))", codigo);
+        Assert.Contains(
+            "new SortDescription(nameof(SensorRow.Order), ListSortDirection.Ascending)", codigo);
+        Assert.Contains(
+            "new SortDescription(nameof(SensorRow.DisplayName), ListSortDirection.Ascending)", codigo);
+        // O GpuLive usa a mesma régua de desempate.
+        int ocorrencias = codigo.Split("nameof(SensorRow.DisplayName)").Length - 1;
+        Assert.True(ocorrencias >= 2, "DisplayName como desempate nas duas vistas");
+    }
+
+    // ---------- §9.6/§9.12 — tradução qualificada e catálogo ----------
+
+    [Theory]
+    // CPU
+    [InlineData("CPU Total", "AMD Ryzen 5 3600", SensorType.Load, "Uso total da CPU")]
+    [InlineData("CPU Core #1", "AMD Ryzen 5 3600", SensorType.Load, "Uso do núcleo 1")]
+    [InlineData("Core #1", "AMD Ryzen 5 3600", SensorType.Clock, "Frequência do núcleo 1")]
+    [InlineData("CPU Package", "AMD Ryzen 5 3600", SensorType.Temperature, "Temperatura do pacote da CPU")]
+    [InlineData("CPU Package", "AMD Ryzen 5 3600", SensorType.Power, "Consumo do pacote da CPU")]
+    [InlineData("Core (Tctl/Tdie)", "AMD Ryzen 5 3600", SensorType.Temperature, "Temperatura da CPU (Tctl/Tdie)")]
+    [InlineData("Bus Speed", "AMD Ryzen 5 3600", SensorType.Clock, "Frequência do barramento")]
+    // GPU
+    [InlineData("GPU Core", "Radeon RX 570 Series", SensorType.Temperature, "Temperatura da GPU")]
+    [InlineData("GPU Core", "Radeon RX 570 Series", SensorType.Clock, "Frequência da GPU")]
+    [InlineData("GPU Core", "Radeon RX 570 Series", SensorType.Load, "Uso da GPU")]
+    [InlineData("GPU Package", "Radeon RX 570 Series", SensorType.Power, "Consumo total da placa")]
+    [InlineData("GPU Power", "Radeon RX 570 Series", SensorType.Power, "Consumo da GPU")]
+    [InlineData("GPU Hot Spot", "Radeon RX 570 Series", SensorType.Temperature, "Ponto mais quente da GPU")]
+    [InlineData("GPU Memory", "Radeon RX 570 Series", SensorType.Temperature, "Temperatura da memória da GPU")]
+    [InlineData("GPU Memory", "Radeon RX 570 Series", SensorType.Clock, "Frequência da memória da GPU")]
+    [InlineData("GPU Memory", "Radeon RX 570 Series", SensorType.Load, "Uso da memória de vídeo")]
+    [InlineData("GPU Memory Used", "Radeon RX 570 Series", SensorType.Data, "Memória de vídeo usada")]
+    [InlineData("GPU Memory Total", "Radeon RX 570 Series", SensorType.Data, "Memória de vídeo total")]
+    [InlineData("GPU Fan", "Radeon RX 570 Series", SensorType.Fan, "Ventoinha da GPU")]
+    [InlineData("D3D Dedicated Memory Used", "Radeon RX 570 Series", SensorType.Data, "Memória de vídeo dedicada em uso")]
+    [InlineData("D3D Dedicated Memory Free", "Radeon RX 570 Series", SensorType.Data, "Memória de vídeo dedicada livre")]
+    [InlineData("D3D Shared Memory Used", "Radeon RX 570 Series", SensorType.Data, "Memória compartilhada em uso")]
+    [InlineData("D3D Shared Memory Total", "Radeon RX 570 Series", SensorType.Data, "Memória compartilhada total")]
+    [InlineData("Fullscreen FPS", "Radeon RX 570 Series", SensorType.Load, "FPS em tela cheia")]
+    // Placa-mãe
+    [InlineData("Fan #1", "ASUS PRIME A320M-K/BR", SensorType.Fan, "Ventoinha 1")]
+    [InlineData("Fan 2", "ASUS PRIME A320M-K/BR", SensorType.Fan, "Ventoinha 2")]
+    [InlineData("Temperature #1", "ASUS PRIME A320M-K/BR", SensorType.Temperature, "Temperatura 1")]
+    [InlineData("Voltage #2", "ASUS PRIME A320M-K/BR", SensorType.Voltage, "Tensão 2")]
+    [InlineData("CPU VCore", "ASUS PRIME A320M-K/BR", SensorType.Voltage, "Tensão do núcleo da CPU")]
+    [InlineData("SMU VDDCR_CPU", "ASUS PRIME A320M-K/BR", SensorType.Voltage, "VDDCR_CPU")]
+    [InlineData("CPU VDDCR_VDD Voltage (SVI2 TFN)", "ASUS PRIME A320M-K/BR", SensorType.Voltage, "CPU VDDCR_VDD Voltage")]
+    // Rede
+    [InlineData("Network Utilization", "Realtek PCIe GbE Family Controller", SensorType.Load, "Uso da rede")]
+    [InlineData("Data Uploaded", "Realtek PCIe GbE Family Controller", SensorType.Data, "Dados enviados")]
+    [InlineData("Data Downloaded", "Realtek PCIe GbE Family Controller", SensorType.Data, "Dados recebidos")]
+    [InlineData("Upload Speed", "Realtek PCIe GbE Family Controller", SensorType.Throughput, "Velocidade de envio")]
+    [InlineData("Download Speed", "Realtek PCIe GbE Family Controller", SensorType.Throughput, "Velocidade de recebimento")]
+    // Discos
+    [InlineData("Temperature", "Kingston A400 480 GB", SensorType.Temperature, "Temperatura")]
+    [InlineData("Used Space", "Kingston A400 480 GB", SensorType.Load, "Espaço usado")]
+    [InlineData("Total Activity", "Kingston A400 480 GB", SensorType.Load, "Atividade total")]
+    [InlineData("Read Activity", "Kingston A400 480 GB", SensorType.Load, "Atividade de leitura")]
+    [InlineData("Write Activity", "Kingston A400 480 GB", SensorType.Load, "Atividade de escrita")]
+    [InlineData("Read Rate", "Kingston A400 480 GB", SensorType.Throughput, "Taxa de leitura")]
+    [InlineData("Write Rate", "Kingston A400 480 GB", SensorType.Throughput, "Taxa de escrita")]
+    public void CatalogoLhm_TraduzidoPorNomeHardwareTipo(
+        string name, string hardware, SensorType type, string expected) =>
+        Assert.Equal(expected, SensorRow.DisplayNameFor(name, hardware, type));
+
+    [Theory]
+    [InlineData("Memory", "Memória RAM")]
+    [InlineData("Total Memory", "Memória RAM")]
+    [InlineData("Virtual Memory", "Memória virtual")]
+    [InlineData("AMD Ryzen 5 3600", "AMD Ryzen 5 3600")]
+    [InlineData(null, "Hardware")]
+    [InlineData("", "Hardware")]
+    public void HardwareDisplayNameFor_MemoriaENomesDeProduto(
+        string? hardware, string expected) =>
+        Assert.Equal(expected, SensorRow.HardwareDisplayNameFor(hardware));
+
+    // ---------- §9.7 — memória desambiguada ----------
+
+    [Theory]
+    [InlineData("Total Memory", "Memory", SensorType.Load, "Uso da RAM")]
+    [InlineData("Total Memory", "Memory Used", SensorType.Data, "Memória RAM usada")]
+    [InlineData("Total Memory", "Memory Available", SensorType.Data, "Memória RAM disponível")]
+    [InlineData("Memory", "Memory", SensorType.Load, "Uso da RAM")]
+    [InlineData("Memory", "Memory Used", SensorType.Data, "Memória RAM usada")]
+    [InlineData("Memory", "Memory Available", SensorType.Data, "Memória RAM disponível")]
+    [InlineData("Virtual Memory", "Memory", SensorType.Load, "Uso da memória virtual")]
+    [InlineData("Virtual Memory", "Memory Used", SensorType.Data, "Memória virtual usada")]
+    [InlineData("Virtual Memory", "Memory Available", SensorType.Data, "Memória virtual disponível")]
+    public void Memoria_SeisNomesExatos(
+        string hardware, string name, SensorType type, string expected) =>
+        Assert.Equal(expected, SensorRow.DisplayNameFor(name, hardware, type));
+
+    [Fact]
+    public void Memoria_NomesUnicosDentroDeCadaGrupo()
+    {
+        foreach (string hardware in new[] { "Total Memory", "Virtual Memory" })
+        {
+            var nomes = new[]
+            {
+                SensorRow.DisplayNameFor("Memory", hardware, SensorType.Load),
+                SensorRow.DisplayNameFor("Memory Used", hardware, SensorType.Data),
+                SensorRow.DisplayNameFor("Memory Available", hardware, SensorType.Data),
+            };
+            Assert.Equal(3, nomes.Distinct().Count());
+        }
+        // E o mesmo nome cru em grupos diferentes não colide na tela.
+        Assert.NotEqual(
+            SensorRow.DisplayNameFor("Memory Used", "Total Memory", SensorType.Data),
+            SensorRow.DisplayNameFor("Memory Used", "Virtual Memory", SensorType.Data));
+    }
+
+    [Theory]
+    [InlineData("Memory", "Total Memory", SensorType.Load, "da memória física instalada")]
+    [InlineData("Memory Used", "Total Memory", SensorType.Data, "memória física ocupada agora")]
+    [InlineData("Memory Available", "Total Memory", SensorType.Data, "memória física livre para uso imediato")]
+    [InlineData("Memory", "Virtual Memory", SensorType.Load, "arquivo de paginação + RAM, somados")]
+    [InlineData("Memory Used", "Virtual Memory", SensorType.Data, "soma do que está na RAM e no arquivo de paginação")]
+    [InlineData("Memory Available", "Virtual Memory", SensorType.Data, "quanto ainda cabe na soma RAM + paginação")]
+    [InlineData("GPU Core", "Radeon RX 570 Series", SensorType.Temperature, null)]
+    public void Detail_SoNaFamiliaDeMemoria(
+        string name, string hardware, SensorType type, string? expected) =>
+        Assert.Equal(expected, SensorRow.DetailFor(name, hardware, type));
+
+    // ---------- §9.8 — faixa mín./máx. compacta com promoção ----------
+
+    [Theory]
+    [InlineData(6.49f, SensorType.Data, "6,5 GB")]
+    [InlineData(7238.1f, SensorType.SmallData, "7,1 GB")]
+    [InlineData(1048576f, SensorType.Throughput, "1 MB/s")]
+    [InlineData(3599.4f, SensorType.Clock, "3599")]
+    [InlineData(41.26f, SensorType.Temperature, "41,3")]
+    [InlineData(1.294f, SensorType.Voltage, "1,294")]
+    [InlineData(1500f, SensorType.Fan, "1500")]
+    public void FormatRange_PromoveUnidadeEUmaCasa(
+        float value, SensorType type, string expected) =>
+        Assert.Equal(expected, SensorRow.FormatRange(value, type));
+
+    [Fact]
+    public void MinMaxText_UsamAFaixaCompacta()
+    {
+        var row = new SensorRow { Type = SensorType.Data, Name = "Memory Used", Hardware = "Total Memory" };
+        row.Update(6.49f, 6.49f, 9.53f);
+        Assert.Equal("6,5 GB", row.MinText);
+        Assert.Equal("9,5 GB", row.MaxText);
+        var sem = new SensorRow { Type = SensorType.Data };
+        Assert.Equal("—", sem.MinText);
+        Assert.Equal("—", sem.MaxText);
+    }
+
+    // ---------- §9.11 — busca soma os campos exibidos ----------
+
+    [Fact]
+    public void Busca_CasaNomeExibidoEGrupoExibido_SemPerderOsCrus()
+    {
+        // O que a tela mostra acha: "memória ram" encontra a linha
+        // cujo nome cru é "Memory Used" no hardware "Total Memory".
+        Assert.True(SearchFilter.SensorMatches(null, "memória ram",
+            "Dados", "Memory Used", "Total Memory",
+            "Memória RAM usada", "Memória RAM"));
+        Assert.True(SearchFilter.SensorMatches(null, "virtual",
+            "Dados", "Memory Used", "Virtual Memory",
+            "Memória virtual usada", "Memória virtual"));
+        // Os campos crus continuam acháveis (nada foi substituído).
+        Assert.True(SearchFilter.SensorMatches(null, "memory used",
+            "Dados", "Memory Used", "Total Memory",
+            "Memória RAM usada", "Memória RAM"));
+        // E o chip de categoria continua mandando.
+        Assert.False(SearchFilter.SensorMatches("Temperatura", "memória ram",
+            "Dados", "Memory Used", "Total Memory",
+            "Memória RAM usada", "Memória RAM"));
+        // A fiação passa os campos exibidos de verdade.
+        Assert.Contains("r.DisplayName, r.HardwareDisplayName",
+            Codigo("MainWindow.xaml.cs"));
+    }
+
+    // ---------- Emenda (a)–(e) — grupos recolhíveis ----------
+
+    [Fact]
+    public void Grupo_CabecalhoEhAlternadorComContagemEChevron()
+    {
+        var pagina = Pagina(Janela());
+        var grade = PorNome(pagina, "SensorGrid");
+        string texto = grade.ToString();
+        // (a) alternador por grupo, com o tratador da casa.
+        Assert.Contains("GroupToggle", texto);
+        Assert.Contains("Click=\"SensorGroupToggle_Click\"", texto);
+        Assert.Contains("ItemsPresenter", texto);
+        Assert.Contains("IsChecked", texto);
+        // Contagem via ItemCount + conversor da casa, e o chevron que
+        // gira ao recolher.
+        Assert.Contains("Binding ItemCount", texto);
+        Assert.Contains("SensorGroupCount", texto);
+        Assert.Contains("RotateTransform Angle=\"-90\"", texto);
+        // O conversor singulariza.
+        var conv = new SensorGroupCountConverter();
+        Assert.Equal("1 sensor", conv.Convert(1, typeof(string), null!, CultureInfo.InvariantCulture));
+        Assert.Equal("9 sensores", conv.Convert(9, typeof(string), null!, CultureInfo.InvariantCulture));
+    }
+
+    [Fact]
+    public void Grupo_EstadoRecolhidoPersisteNasPreferencias()
+    {
+        // (b) a preferência existe, é lista de nomes internos e nasce
+        // vazia (tudo expandido).
+        var prop = typeof(AppSettings).GetProperty("SensorCollapsedGroups");
+        Assert.NotNull(prop);
+        Assert.Equal(typeof(List<string>), prop!.PropertyType);
+        Assert.Empty(new AppSettings().SensorCollapsedGroups);
+        string codigo = Codigo("MainWindow.xaml.cs");
+        Assert.Contains("_settings.SensorCollapsedGroups", codigo);
+        Assert.Contains("PersistSensorCollapsedGroups", codigo);
+        Assert.Contains("_settings.Save()", codigo);
+        Assert.Contains("ApplySensorGroupStates", codigo);
+        Assert.Contains("ItemContainerGenerator.StatusChanged", codigo);
+    }
+
+    [Fact]
+    public void Grupo_ExpandirERecolherTudo_JuntoAosChipsSemSerPrimario()
+    {
+        var pagina = Pagina(Janela());
+        foreach (string nome in new[] { "BtnSensorExpandAll", "BtnSensorCollapseAll" })
+        {
+            var botao = PorNome(pagina, nome);
+            Assert.Equal("Button", botao.Name.LocalName);
+            // (c) discreto, nunca o primário da página.
+            Assert.Contains("OutlineButton", botao.Attribute("Style")?.Value ?? "");
+            Assert.DoesNotContain("PrimaryButton", botao.Attribute("Style")?.Value ?? "");
+        }
+        Assert.Contains("Click=\"SensorExpandAll_Click\"", pagina.ToString());
+        Assert.Contains("Click=\"SensorCollapseAll_Click\"", pagina.ToString());
+    }
+
+    [Fact]
+    public void Busca_ExpandeGrupoDoResultado()
+    {
+        // (d) a expansão na busca está fiada no filtro da página.
+        string codigo = Codigo("MainWindow.xaml.cs");
+        Assert.Contains("ExpandSensorGroupsWithResults", codigo);
+        int filtro = codigo.IndexOf("private void ApplySensorFilter()", StringComparison.Ordinal);
+        int expansao = codigo.IndexOf("ExpandSensorGroupsWithResults();",
+            filtro, StringComparison.Ordinal);
+        Assert.True(filtro >= 0 && expansao > filtro,
+            "ApplySensorFilter não chama a expansão dos grupos com resultado");
+    }
+
+    [Fact]
+    public void Pagina_PisoDeFonteEmDoisDegraus()
+    {
+        // T1 da auditoria na página: nada abaixo de 12; o estrutural
+        // curto (chevron) é o único morador do degrau de 12.
+        var pagina = Pagina(Janela());
+        foreach (var bloco in pagina.Descendants(Xaml + "TextBlock"))
+        {
+            string? fonte = bloco.Attribute("FontSize")?.Value;
+            Assert.True(fonte == null || double.Parse(fonte, CultureInfo.InvariantCulture) >= 12,
+                $"TextBlock da página com FontSize {fonte}");
+        }
+        var curto = PorNome(pagina, "SessionShortStatus");
+        Assert.Equal("14", curto.Attribute("FontSize")?.Value);
+    }
+}

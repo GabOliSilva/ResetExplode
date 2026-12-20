@@ -233,11 +233,15 @@ internal static class SearchFilter
     /// Sensor visível: categoria escolhida no chip (se houver) e texto em
     /// nome, hardware ou categoria — os nomes vêm em inglês do monitor,
     /// mas a categoria é em português ("Tensão", "Frequência"), então
-    /// digitar "tensao" precisa achar sem depender do chip.
+    /// digitar "tensao" precisa achar sem depender do chip. Os campos
+    /// de exibição (nome traduzido e grupo de exibição) SOMAM aos crus,
+    /// nunca substituem: buscar "memória ram" acha o cartão que a tela
+    /// mostra, e o nome cru do fabricante continua achável.
     /// </summary>
     internal static bool SensorMatches(
-        string? category, string? search, string? rowCategory, string? name, string? hardware) =>
+        string? category, string? search, string? rowCategory, string? name, string? hardware,
+        string? displayName = null, string? hardwareDisplayName = null) =>
         (category == null || rowCategory == category) &&
-        TextMatches(search, name, hardware, rowCategory);
+        TextMatches(search, name, hardware, rowCategory, displayName, hardwareDisplayName);
 }
 

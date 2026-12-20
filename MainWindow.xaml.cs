@@ -27,6 +27,11 @@ public partial class MainWindow : Window
     private string? _category;   // filtro por chip (null = todos)
     private string _search = ""; // filtro por texto
 
+    /// <summary>Grupos de sensores recolhidos (chave = nome interno do
+    /// hardware), espelho em memória de AppSettings.SensorCollapsedGroups
+    /// (emenda de 2026-12-20 à spec de Sensores do zero).</summary>
+    private readonly HashSet<string> _collapsedSensorGroups = new(StringComparer.Ordinal);
+
     // Placa de vídeo
     private List<GpuInfo> _gpus = new();
     private GpuInfo? _gpu;
@@ -128,8 +133,23 @@ public partial class MainWindow : Window
         // Sensores: a lista começa vazia e é preenchida quando a detecção do hardware termina (LoadHardwareAsync).
         _monitor = new SensorMonitor();
         _view = CollectionViewSource.GetDefaultView(_monitor.Rows);
-        _view.GroupDescriptions.Add(new PropertyGroupDescription(nameof(SensorRow.Hardware)));
+        // Grupo pelo nome de EXIBIÇÃO do hardware (spec de Sensores do
+        // zero, §4.1): o título do grupo é o que a pessoa lê ("Memória
+        // RAM", "Memória virtual"); o nome cru continua sendo a chave
+        // interna (coleta, persistência do recolhido, seletores).
+        _view.GroupDescriptions.Add(new PropertyGroupDescription(nameof(SensorRow.HardwareDisplayName)));
+        // Dentro do grupo: a régua de sempre (Order) com desempate pelo
+        // nome de exibição — a mesma do GpuLive.
+        _view.SortDescriptions.Add(new SortDescription(nameof(SensorRow.Order), ListSortDirection.Ascending));
+        _view.SortDescriptions.Add(new SortDescription(nameof(SensorRow.DisplayName), ListSortDirection.Ascending));
         SensorGrid.ItemsSource = _view;
+        // Estado recolhido dos grupos (emenda de 2026-12-20): nasce do
+        // que ficou salvo nas preferências e é reaplicado a cada
+        // geração de contêineres (a vista se reconstrói no filtro).
+        foreach (string g in _settings.SensorCollapsedGroups)
+            _collapsedSensorGroups.Add(g);
+        SensorGrid.ItemContainerGenerator.StatusChanged += (_, _) =>
+            ApplySensorGroupStates();
         SystemSub.Text = "Lendo informações do sistema…";
         StatusText.Text = "Detectando o hardware…";
 
@@ -958,7 +978,7 @@ public partial class MainWindow : Window
             Filter = o => ((SensorRow)o).Hardware == g.Name
         };
         live.SortDescriptions.Add(new SortDescription(nameof(SensorRow.Order), ListSortDirection.Ascending));
-        live.SortDescriptions.Add(new SortDescription(nameof(SensorRow.Name), ListSortDirection.Ascending));
+        live.SortDescriptions.Add(new SortDescription(nameof(SensorRow.DisplayName), ListSortDirection.Ascending));
         GpuLive.ItemsSource = live;
         GpuExtras.ItemsSource = g.LiveExtras();
     }
@@ -2793,9 +2813,93 @@ public partial class MainWindow : Window
         _view.Filter = o =>
         {
             var r = (SensorRow)o;
-            return SearchFilter.SensorMatches(_category, _search, r.Category, r.Name, r.Hardware);
+            return SearchFilter.SensorMatches(_category, _search, r.Category, r.Name, r.Hardware,
+                r.DisplayName, r.HardwareDisplayName);
         };
+        ExpandSensorGroupsWithResults();
         UpdateSensorEmpty(announce: true);
+    }
+
+    /// <summary>
+    /// Busca que encontra item em grupo recolhido EXPANDE o grupo
+    /// (emenda E5): resultado escondido atrás de grupo fechado é busca
+    /// que finge não achar. A expansão vale para a sessão e para a
+    /// preferência salva — o grupo sai do conjunto dos recolhidos.
+    /// </summary>
+    private void ExpandSensorGroupsWithResults()
+    {
+        if (string.IsNullOrEmpty(_search) || _collapsedSensorGroups.Count == 0)
+            return;
+        bool changed = false;
+        foreach (CollectionViewGroup group in _view.Groups)
+        {
+            string? key = group.Items.OfType<SensorRow>().FirstOrDefault()?.Hardware;
+            if (key != null && _collapsedSensorGroups.Remove(key))
+                changed = true;
+        }
+        if (changed) PersistSensorCollapsedGroups();
+    }
+
+    private void PersistSensorCollapsedGroups()
+    {
+        _settings.SensorCollapsedGroups =
+            _collapsedSensorGroups.OrderBy(x => x, StringComparer.Ordinal).ToList();
+        _settings.Save();
+    }
+
+    /// <summary>Alternador do cabeçalho de grupo: registra o estado
+    /// novo na preferência (chave = hardware interno da primeira linha
+    /// do grupo, nunca o nome de exibição).</summary>
+    private void SensorGroupToggle_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not System.Windows.Controls.Primitives.ToggleButton toggle
+            || toggle.DataContext is not CollectionViewGroup group)
+            return;
+        string? key = group.Items.OfType<SensorRow>().FirstOrDefault()?.Hardware;
+        if (key == null) return;
+        if (toggle.IsChecked == true) _collapsedSensorGroups.Remove(key);
+        else _collapsedSensorGroups.Add(key);
+        PersistSensorCollapsedGroups();
+    }
+
+    private void SensorExpandAll_Click(object sender, RoutedEventArgs e)
+    {
+        _collapsedSensorGroups.Clear();
+        PersistSensorCollapsedGroups();
+        ApplySensorGroupStates();
+    }
+
+    private void SensorCollapseAll_Click(object sender, RoutedEventArgs e)
+    {
+        foreach (CollectionViewGroup group in _view.Groups)
+        {
+            string? key = group.Items.OfType<SensorRow>().FirstOrDefault()?.Hardware;
+            if (key != null) _collapsedSensorGroups.Add(key);
+        }
+        PersistSensorCollapsedGroups();
+        ApplySensorGroupStates();
+    }
+
+    /// <summary>Reaplica o estado recolhido/expandido aos alternadores
+    /// dos grupos gerados: a vista se reconstrói a cada filtro e os
+    /// contêineres nascem expandidos — sem isto, a persistência se
+    /// perderia na primeira busca.</summary>
+    private void ApplySensorGroupStates()
+    {
+        var gen = SensorGrid.ItemContainerGenerator;
+        if (gen.Status != System.Windows.Controls.Primitives.GeneratorStatus.ContainersGenerated)
+            return;
+        for (int i = 0; i < gen.Items.Count; i++)
+        {
+            if (gen.ContainerFromIndex(i) is not GroupItem item
+                || item.DataContext is not CollectionViewGroup group)
+                continue;
+            string? key = group.Items.OfType<SensorRow>().FirstOrDefault()?.Hardware;
+            var toggle = Descendants(item).OfType<System.Windows.Controls.Primitives.ToggleButton>().FirstOrDefault();
+            if (toggle == null || key == null) continue;
+            bool expanded = !_collapsedSensorGroups.Contains(key);
+            if (toggle.IsChecked != expanded) toggle.IsChecked = expanded;
+        }
     }
 
     private bool _sensorEmptyAnnounced;

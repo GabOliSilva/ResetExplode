@@ -220,6 +220,13 @@ public sealed class AppSettings
     /// aparece enquanto isto for falso.</summary>
     public bool LowModeChoiceMade { get; set; }
 
+    /// <summary>Grupos de sensores recolhidos na página Sensores
+    /// (emenda de 2026-12-20): a chave é o nome interno do hardware
+    /// (nunca o de exibição, que pode mudar com tradução); lista
+    /// vazia = todos expandidos, que é o padrão. Recolher é só
+    /// apresentação: a coleta continua em todos os grupos.</summary>
+    public List<string> SensorCollapsedGroups { get; set; } = new();
+
     // Alertas de temperatura sustentada (CPU/GPU): ligados por padrão.
     public bool ThermalAlertsEnabled { get; set; } = true;
 
