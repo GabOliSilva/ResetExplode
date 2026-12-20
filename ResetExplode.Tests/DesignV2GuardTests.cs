@@ -301,6 +301,23 @@ public sealed class DesignV2GuardTests
     // (Descendants), não só filhos diretos (Elements) — setter dentro
     // de Style.Triggers (Trigger/DataTrigger) ou de trigger de
     // template também é setter do estilo e responde pela tabela.
+    // Correção A2 da re-revisão da PR #1225: setter de FontSize FORA
+    // de qualquer Style também é vigiado — a enumeração dos XAML
+    // reais mostra os contêineres vivos fora de Style: os 3 blocos
+    // DataTemplate.Triggers do MainWindow.xaml (hoje só com setters
+    // de Visibility/HorizontalAlignment/Text/Foreground/Style, nenhum
+    // de FontSize) e, como contêiner possível, ControlTemplate avulso
+    // declarado como recurso (hoje todos os ControlTemplate vivem
+    // dentro de Style, via Setter de Template). A varredura é
+    // genérica — todo Setter de FontSize sem ancestral Style, em
+    // qualquer contêiner (DataTemplate.Triggers, ControlTemplate
+    // avulso ou outro que nasça) — e o piso é o de LEITURA (14):
+    // fora de Style não há tabela por estilo, e texto atingido por
+    // trigger de template é texto de leitura por padrão. Nenhuma
+    // exceção nomeada nova: nenhum setter real fora de Style existe
+    // hoje abaixo de 14 (na verdade, nenhum de FontSize). Setter que
+    // NÃO é de FontSize não entra; setter dentro de Style continua
+    // só pela tabela acima, sem dupla contagem.
     private static List<string> OfensoresDeSetter(string arquivo, XDocument doc)
     {
         var ofensores = new List<string>();
@@ -334,6 +351,30 @@ public sealed class DesignV2GuardTests
                         $"(piso {piso})");
             }
         }
+        foreach (XElement setter in doc.Descendants(XamlNs + "Setter")
+            .Where(s => s.Attribute("Property")?.Value == "FontSize"))
+        {
+            if (setter.Ancestors(XamlNs + "Style").Any())
+                continue; // já vigiado pela tabela por estilo, acima
+            if (!double.TryParse(setter.Attribute("Value")?.Value,
+                    NumberStyles.Float, CultureInfo.InvariantCulture,
+                    out double valor))
+                continue; // binding ou recurso: não é literal
+            if (valor >= PisoLeitura)
+                continue;
+            XElement? molde = setter.Ancestors().FirstOrDefault(a =>
+                a.Name.LocalName is "DataTemplate" or "ControlTemplate");
+            string conteiner = molde is null
+                ? "sem Style nem template"
+                : $"{molde.Name.LocalName} " +
+                    (molde.Attribute(XNs + "Key")?.Value
+                        ?? molde.Attribute("DataType")?.Value
+                        ?? molde.Attribute("TargetType")?.Value ?? "");
+            string alvo = setter.Attribute("TargetName")?.Value ?? "";
+            ofensores.Add(
+                $"{arquivo}: setter fora de Style ({conteiner.Trim()} " +
+                $"alvo={alvo}) = {valor} (piso {PisoLeitura})");
+        }
         return ofensores;
     }
 
@@ -344,7 +385,9 @@ public sealed class DesignV2GuardTests
         // Property="FontSize" Value="12"/> não contém FontSize="12" e
         // passava invisível. Agora cada estilo (nomeado, implícito ou
         // local de página) responde pela tabela: estrutural nomeado
-        // >= 12, glifo nomeado = valor exato, todo o resto >= 14.
+        // >= 12, glifo nomeado = valor exato, todo o resto >= 14; e
+        // setter de FontSize fora de Style (correção A2) responde
+        // pelo piso de leitura (14).
         var ofensores = new List<string>();
         foreach (var (arquivo, doc) in TodosOsXaml())
             ofensores.AddRange(OfensoresDeSetter(arquivo, doc));
@@ -382,6 +425,62 @@ public sealed class DesignV2GuardTests
         XDocument plantado14 = XDocument.Parse(
             molde.Replace("VALOR", "14", StringComparison.Ordinal));
         Assert.Empty(OfensoresDeSetter("Plantado.xaml", plantado14));
+    }
+
+    [Fact]
+    public void Xaml_SetterDeFonte_ForaDeEstilo_EhVigiado()
+    {
+        // Caso plantado da correção A2 (re-revisão da PR #1225):
+        // setter de FontSize em trigger de template FORA de qualquer
+        // Style não é descendente de Style nenhum — com a varredura
+        // anterior (só descendentes de Style) ele nascia verde; agora
+        // responde pelo piso de leitura (14). Dois contêineres
+        // plantados, no mesmo padrão do caso de A1: DataTemplate.
+        // Triggers (estrutura viva do MainWindow.xaml, com setters
+        // sobre RangeText/CategoryText) e ControlTemplate avulso
+        // como recurso. Em 11 os dois são ofensores; em 14, nenhum.
+        // Os plantados vivem só nestes documentos em memória, nunca
+        // num XAML real.
+        const string moldeDataTemplate = """
+            <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+              <Window.Resources>
+                <DataTemplate x:Key="PlantadoCartao">
+                  <TextBlock x:Name="RangeText" FontSize="14" />
+                  <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding Ativo}" Value="True">
+                      <Setter TargetName="RangeText" Property="FontSize" Value="VALOR" />
+                    </DataTrigger>
+                  </DataTemplate.Triggers>
+                </DataTemplate>
+              </Window.Resources>
+            </Window>
+            """;
+        const string moldeControlTemplate = """
+            <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+              <Window.Resources>
+                <ControlTemplate x:Key="PlantadoTemplate" TargetType="TextBlock">
+                  <TextBlock FontSize="14" />
+                  <ControlTemplate.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True">
+                      <Setter Property="FontSize" Value="VALOR" />
+                    </Trigger>
+                  </ControlTemplate.Triggers>
+                </ControlTemplate>
+              </Window.Resources>
+            </Window>
+            """;
+        foreach (string molde in new[]
+            { moldeDataTemplate, moldeControlTemplate })
+        {
+            XDocument plantado11 = XDocument.Parse(
+                molde.Replace("VALOR", "11", StringComparison.Ordinal));
+            Assert.NotEmpty(OfensoresDeSetter("Plantado.xaml", plantado11));
+            XDocument plantado14 = XDocument.Parse(
+                molde.Replace("VALOR", "14", StringComparison.Ordinal));
+            Assert.Empty(OfensoresDeSetter("Plantado.xaml", plantado14));
+        }
     }
 
     // Descendants, como na varredura de setters (correção A1): o
