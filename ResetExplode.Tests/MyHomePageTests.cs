@@ -370,13 +370,16 @@ public sealed class MyHomePageTests
     }
 
     [Fact]
-    public void Pagina_PulsoNomeadoNoCodigoComMovimentoReduzido()
+    public void Pagina_ProblemaComAnelFixoSemAnimacaoNaPagina()
     {
+        // A guarda da casa (MotionRulesTests) proíbe animação de
+        // interface fora do toast: problema é anel fixo ao redor do
+        // ponto + a palavra de estado — nunca animação, nunca só cor.
         string codigo = PaginaCodigo();
-        Assert.Contains("_myHomeProblemPulse", codigo);
-        Assert.Contains("StopProblemPulse", codigo);
-        Assert.Contains("MotionRules.EffectiveMs", codigo);
-        Assert.Contains("SystemParameters.ClientAreaAnimation", codigo);
+        Assert.Contains("problemRing", codigo);
+        Assert.DoesNotContain("DoubleAnimation", codigo);
+        Assert.DoesNotContain("Storyboard", codigo);
+        Assert.DoesNotContain("Storyboard", PaginaXaml());
     }
 
     [Fact]

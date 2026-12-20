@@ -3,7 +3,6 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Animation;
 using System.Windows.Shapes;
 
 namespace ResetExplode;
@@ -24,9 +23,10 @@ namespace ResetExplode;
 /// leitura normal = Success; atenção e problema = Warning (é o
 /// mapeamento que a própria Visão geral já usa para problema — não
 /// existe pincel de erro no tema e nenhum token novo nasce aqui);
-/// problema se distingue por anel pulsante e pela palavra de estado
-/// no nome acessível, na legenda e no detalhe. Sem leitura = ponto
-/// oco (regra D3); erro = ponto oco com sinal de exclamação em texto.
+/// problema se distingue por anel fixo ao redor do ponto e pela
+/// palavra de estado no nome acessível, na legenda e no detalhe.
+/// Sem leitura = ponto oco (regra D3); erro = ponto oco com sinal de
+/// exclamação em texto.
 /// </summary>
 internal sealed partial class MyHomePage : UserControl
 {
@@ -40,7 +40,6 @@ internal sealed partial class MyHomePage : UserControl
     private MyHomePoint? _selected;
     private Button? _selectedButton;
     private Ellipse? _selectedRing;
-    private Storyboard? _myHomeProblemPulse;
 
     public MyHomePage()
     {
@@ -53,7 +52,6 @@ internal sealed partial class MyHomePage : UserControl
         };
         PreviewKeyDown += OnPreviewKeyDown;
         MyHomeHeroCard.SizeChanged += (_, _) => LayoutDetailPanel();
-        Unloaded += (_, _) => StopProblemPulse();
     }
 
     /// <summary>Aplica um retrato já montado pelo núcleo puro.
@@ -95,7 +93,6 @@ internal sealed partial class MyHomePage : UserControl
 
     private void BuildPoints(MyHomeViewState state)
     {
-        StopProblemPulse();
         MyHomePointsLayer.Children.Clear();
         HideHoverTag();
 
@@ -108,25 +105,14 @@ internal sealed partial class MyHomePage : UserControl
         // forma determinística (DeslocarSeSobreposto) até um centro
         // livre a 40 px ou mais dos demais, sem sair do palco.
         var used = new List<(double X, double Y)>();
-        Ellipse? firstProblemRing = null;
-
         foreach (MyHomePoint point in state.Points)
         {
             var (x, y) = DeslocarSeSobreposto(point.AnchorX, point.AnchorY, used);
-            Button button = CreatePointButton(point, out Ellipse pulseRing);
+            Button button = CreatePointButton(point);
             Canvas.SetLeft(button, x - 16);
             Canvas.SetTop(button, y - 16);
             MyHomePointsLayer.Children.Add(button);
-            if (firstProblemRing is null
-                && point.Presence == MyHomePointPresence.Leitura
-                && point.Health == MyHomePointHealth.Problema)
-            {
-                firstProblemRing = pulseRing;
-            }
         }
-
-        if (firstProblemRing is not null)
-            StartProblemPulse(firstProblemRing);
     }
 
     /// <summary>Deslocamento determinístico de ponto sobreposto:
@@ -157,7 +143,7 @@ internal sealed partial class MyHomePage : UserControl
         return (x, y);
     }
 
-    private Button CreatePointButton(MyHomePoint point, out Ellipse pulseRing)
+    private Button CreatePointButton(MyHomePoint point)
     {
         var dot = new Ellipse
         {
@@ -181,7 +167,11 @@ internal sealed partial class MyHomePage : UserControl
             Visibility = Visibility.Collapsed,
             IsHitTestVisible = false,
         };
-        pulseRing = new Ellipse
+        // Anel de problema: fixo, sem animação — a guarda da casa
+        // (MotionRulesTests) proíbe animação de interface fora do
+        // toast, e o estado nunca depende dele sozinho (está em
+        // palavra no nome acessível, na legenda e no detalhe).
+        var problemRing = new Ellipse
         {
             Width = 20,
             Height = 20,
@@ -189,11 +179,12 @@ internal sealed partial class MyHomePage : UserControl
             VerticalAlignment = VerticalAlignment.Center,
             Stroke = (Brush)FindResource("Warning"),
             StrokeThickness = 2,
-            Opacity = 0,
+            Opacity = 0.85,
+            Visibility = Visibility.Collapsed,
             IsHitTestVisible = false,
         };
         var grid = new Grid { Width = 32, Height = 32 };
-        grid.Children.Add(pulseRing);
+        grid.Children.Add(problemRing);
         grid.Children.Add(selectionRing);
         grid.Children.Add(dot);
         switch (point.Presence)
@@ -201,6 +192,8 @@ internal sealed partial class MyHomePage : UserControl
             case MyHomePointPresence.Leitura:
                 dot.Fill = (Brush)FindResource(
                     point.Health == MyHomePointHealth.Normal ? "Success" : "Warning");
+                if (point.Health == MyHomePointHealth.Problema)
+                    problemRing.Visibility = Visibility.Visible;
                 break;
             case MyHomePointPresence.SemLeitura:
                 // D3: ponto oco, focável, com o estado em palavra.
@@ -482,36 +475,5 @@ internal sealed partial class MyHomePage : UserControl
                 Style = (Style)FindResource("Caption"),
             });
         }
-    }
-
-    // ---------------- pulso do ponto em problema ----------------
-    // Única animação contínua da página: anel do primeiro ponto em
-    // problema, ciclo do SkeletonPulseCycleMs da casa. Com o
-    // movimento reduzido do Windows, EffectiveMs devolve zero e o
-    // anel fica estático (o estado continua dito em palavra).
-
-    private void StartProblemPulse(Ellipse ring)
-    {
-        StopProblemPulse();
-        int ms = MotionRules.EffectiveMs(
-            MotionRules.SkeletonPulseCycleMs, SystemParameters.ClientAreaAnimation);
-        if (ms <= 0) return;
-        var animation = new DoubleAnimation(0.15, 0.85,
-            new Duration(TimeSpan.FromMilliseconds(ms)))
-        {
-            AutoReverse = true,
-            RepeatBehavior = RepeatBehavior.Forever,
-        };
-        _myHomeProblemPulse = new Storyboard();
-        _myHomeProblemPulse.Children.Add(animation);
-        Storyboard.SetTarget(animation, ring);
-        Storyboard.SetTargetProperty(animation, new PropertyPath(OpacityProperty));
-        _myHomeProblemPulse.Begin(ring, isControllable: true);
-    }
-
-    private void StopProblemPulse()
-    {
-        _myHomeProblemPulse?.Stop();
-        _myHomeProblemPulse = null;
     }
 }
