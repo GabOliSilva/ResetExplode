@@ -51,6 +51,69 @@ public sealed class VisaoGeralMacTests
         // A linha da máquina usa os nomes curtos e a RAM instalada.
         Assert.Contains("DashVerdictMeta.Text = memTotal > 0", codigo);
         Assert.Contains("DashOverlayRules.RamModel(memTotal", codigo);
+        // Refação Mac (fatia PageDash): o primário da página
+        // mora no herói, no handler de elevação existente; o
+        // cartão usa o tom próprio e os botões antigos saem.
+        Assert.Contains("BtnDashElevate", heroi);
+        // Meta do herói no FontSize 12 da spec (D2-6), com Faint.
+        var meta = PorNome(pagina, "DashVerdictMeta");
+        Assert.Equal("12", meta.Attribute("FontSize")?.Value);
+        Assert.Contains("BtnFixCpuSensors_Click", heroi);
+        Assert.Contains("CardHero", heroi);
+        Assert.Contains("Ver o que falta", heroi);
+        Assert.DoesNotContain("Content=\"OTIMIZAR\"", heroi);
+        Assert.DoesNotContain("Content=\"PEDIR AJUDA\"", heroi);
+    }
+
+    [Fact]
+    public void AltoContraste_PrimarioDoHeroiEChipSeguemOParDoSistema()
+    {
+        // Correção do ALTO 1 da revisão da PR #1233: em alto
+        // contraste, DashHeroPrimaryBrush e SegSelectedBrush
+        // viram o realce do sistema (Highlight) e o texto sobre
+        // eles é o recurso dinâmico DashOnPrimary, que o Resolve
+        // mapeia para HighlightText — o par fundo×texto do
+        // sistema. Antes, fundo = Window com texto #FFFFFF
+        // literal: branco sobre branco no HC claro. Plantado:
+        // voltar qualquer fundo HC para system.Window, ou o
+        // Foreground para o literal, nasce vermelho aqui.
+        // CRLF normalizado: o checkout do Windows entrega CRLF
+        // e as asserções de bloco abaixo usam \n.
+        string gerente = Codigo("ThemeManager.cs").Replace("\r\n", "\n");
+        Assert.Contains("(\"DashOnPrimary\", \"#FFFFFF\", \"#FFFFFF\")", gerente);
+        Assert.Contains("(\"DashOnPrimary\", system.HighlightText)", gerente);
+        Assert.Contains("res[\"DashHeroPrimaryBrush\"] = IsHighContrast\n"
+            + "            ? (Brush)new SolidColorBrush((Color)ColorConverter.ConvertFromString(system.Highlight))", gerente);
+        Assert.Contains("res[\"SegSelectedBrush\"] = IsHighContrast\n"
+            + "            ? (Brush)new SolidColorBrush((Color)ColorConverter.ConvertFromString(system.Highlight))", gerente);
+        Assert.DoesNotContain("ConvertFromString(system.Window))\n"
+            + "            : new LinearGradientBrush(\n"
+            + "                (Color)ColorConverter.ConvertFromString(\"#2F8CFF\")", gerente);
+        // O par resolvido: sem HC, branco; com HC, o HighlightText
+        // da paleta fictícia (aqui, branco sobre o Highlight preto).
+        var system = new ThemeManager.SystemPalette(
+            "#FFFFFF", "#000000", "#000000", "#FFFFFF", "#000000", "#000000");
+        var hc = ThemeManager.Resolve(light: false, highContrast: true, system)
+            .Where(p => p.Key is string)
+            .ToDictionary(p => (string)p.Key, p => p.Hex);
+        Assert.Equal("#FFFFFF", hc["DashOnPrimary"]);
+        var normal = ThemeManager.Resolve(light: true, highContrast: false, system)
+            .Where(p => p.Key is string)
+            .ToDictionary(p => (string)p.Key, p => p.Hex);
+        Assert.Equal("#FFFFFF", normal["DashOnPrimary"]);
+        // Nos estilos, o Foreground dos dois é o recurso dinâmico
+        // — nenhum literal #FFFFFF como Foreground neles.
+        string tema = Codigo("Theme.xaml");
+        int iHeroi = tema.IndexOf("x:Key=\"DashHeroPrimary\"", StringComparison.Ordinal);
+        int iHeroiFim = tema.IndexOf("</Style>", iHeroi, StringComparison.Ordinal);
+        string heroiEstilo = tema[iHeroi..iHeroiFim];
+        Assert.Contains("Foreground\" Value=\"{DynamicResource DashOnPrimary}\"", heroiEstilo);
+        Assert.DoesNotContain("Foreground\" Value=\"#FFFFFF\"", heroiEstilo);
+        int iChip = tema.IndexOf("x:Key=\"DashSegChip\"", StringComparison.Ordinal);
+        int iChipFim = tema.IndexOf("</Style>", iChip, StringComparison.Ordinal);
+        string chipEstilo = tema[iChip..iChipFim];
+        Assert.Contains("Foreground\" Value=\"{DynamicResource DashOnPrimary}\"", chipEstilo);
+        Assert.DoesNotContain("Foreground\" Value=\"#FFFFFF\"", chipEstilo);
     }
 
     [Fact]
@@ -117,5 +180,90 @@ public sealed class VisaoGeralMacTests
             Assert.True(semEstilo.Count == 0,
                 $"{tipo} sem Style na PageDash: {string.Join(" | ", semEstilo)}");
         }
+    }
+
+    [Fact]
+    public void PaginaDash_SemTituloDuplicadoEHeadlineEhONivel1()
+    {
+        var pagina = PaginaDash(Janela());
+        string texto = pagina.ToString();
+        Assert.DoesNotContain("Style=\"{StaticResource H1}\"", texto);
+        Assert.DoesNotContain("Text=\"Visão geral\"", texto);
+        var headline = PorNome(pagina, "DashVerdictHeadline");
+        Assert.Equal("Level1",
+            headline.Attribute("AutomationProperties.HeadingLevel")?.Value);
+        var raiz = pagina.Elements(Xaml + "StackPanel").Single();
+        Assert.Equal("32,24,32,40", raiz.Attribute("Margin")?.Value);
+        Assert.Equal("1280", raiz.Attribute("MaxWidth")?.Value);
+    }
+
+    [Fact]
+    public void Leituras_ValorEUnidadeSeparados()
+    {
+        var pagina = PaginaDash(Janela());
+        foreach (string nome in new[]
+                 { "DashLiveGpuTemp", "DashLiveCpuLoad", "DashLiveRam", "DashLiveDisk" })
+        {
+            var valor = PorNome(pagina, nome);
+            var runs = valor.Elements(Xaml + "Run").ToList();
+            Assert.Equal(2, runs.Count);
+            Assert.Equal(nome + "Value", runs[0].Attribute(X + "Name")?.Value);
+            Assert.Equal(nome + "Unit", runs[1].Attribute(X + "Name")?.Value);
+            Assert.Equal("15", runs[1].Attribute("FontSize")?.Value);
+        }
+        string codigo = Codigo("MainWindow.Dash.cs");
+        Assert.Contains("DashLiveGpuTempValue.Text = F(gpuTemp, \"0\", \"\")", codigo);
+        Assert.Contains("DashLiveDiskUnit.Text = \" % usado\"", codigo);
+    }
+
+    [Fact]
+    public void Leituras_PilulasSemBordaComFundoTingido()
+    {
+        var pagina = PaginaDash(Janela());
+        foreach (string nome in new[]
+                 { "DashVerdictPill", "DashLiveGpuPill", "DashLiveDiskPill" })
+        {
+            var pilula = PorNome(pagina, nome);
+            Assert.Equal("0", pilula.Attribute("BorderThickness")?.Value);
+            Assert.Equal("10,3", pilula.Attribute("Padding")?.Value);
+        }
+        string codigo = Codigo("MainWindow.Dash.cs");
+        Assert.Contains("FindResource(\"PillOkSoft\")", codigo);
+        Assert.Contains("FindResource(\"PillWarnSoft\")", codigo);
+        // A barra do disco acompanha o estado da pílula.
+        Assert.Contains("DashLiveDiskBar.Foreground", codigo);
+    }
+
+    [Fact]
+    public void Grafico_Altura240_SegmentadoCinza_SemBalao()
+    {
+        var pagina = PaginaDash(Janela());
+        Assert.Equal("240", PorNome(pagina, "DashChart").Attribute("Height")?.Value);
+        var linha = PorNome(pagina, "DashChartRow");
+        int segChips = linha.Descendants(Xaml + "RadioButton")
+            .Count(e => e.Attribute("Style")?.Value == "{StaticResource DashSegChip}");
+        Assert.Equal(6, segChips);
+        Assert.Contains("SegTrackBrush", linha.ToString());
+        string codigo = Codigo("MainWindow.Dash.cs");
+        Assert.Contains("FindResource(\"ChartCpu\")", codigo);
+        Assert.Contains("FindResource(\"ChartGpu\")", codigo);
+        Assert.DoesNotContain("BubblePos", codigo);
+        Assert.DoesNotContain("bubble", codigo);
+    }
+
+    [Fact]
+    public void Benchmark_Nota40_SemCaixaDeNomes_BotaoDeVidro()
+    {
+        var pagina = PaginaDash(Janela());
+        string cartao = PorNome(pagina, "DashScoreCard").ToString();
+        Assert.Equal("40", PorNome(pagina, "DashScore").Attribute("FontSize")?.Value);
+        Assert.DoesNotContain("DashCpuName", cartao);
+        Assert.DoesNotContain("DashGpuName", cartao);
+        Assert.Contains("DashBenchButton", cartao);
+        Assert.Contains("Content=\"Rodar benchmark\"", cartao);
+        Assert.Contains("DashScoreRow", cartao);
+        string codigo = Codigo("MainWindow.Dash.cs");
+        Assert.DoesNotContain("DashCpuName.Text", codigo);
+        Assert.DoesNotContain("DashGpuName.Text", codigo);
     }
 }

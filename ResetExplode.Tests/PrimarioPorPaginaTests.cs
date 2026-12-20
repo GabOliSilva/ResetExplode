@@ -66,8 +66,14 @@ public sealed class PrimarioPorPaginaTests
     {
         string? estilo = botao.Attribute("Style")?.Value;
         // Sem Style explícito, o implícito BasedOn PrimaryButton pinta
-        // de azul: conta como primário do mesmo jeito.
-        return estilo is null || estilo == "{StaticResource PrimaryButton}";
+        // de azul: conta como primário do mesmo jeito. O primário
+        // do herói da Visão geral (DashHeroPrimary, BasedOn
+        // PrimaryButton com chave própria, refação Mac fatia
+        // PageDash) também é azul cheio: conta — sem ele nesta
+        // lista, a guarda ficaria verde com dois azuis na página.
+        return estilo is null
+            || estilo == "{StaticResource PrimaryButton}"
+            || estilo == "{StaticResource DashHeroPrimary}";
     }
 
     private static bool DentroDoLowChoiceCard(XElement botao) =>
@@ -122,7 +128,7 @@ public sealed class PrimarioPorPaginaTests
     }
 
     [Theory]
-    [InlineData("PageDash", "BtnDashOptimize")]
+    [InlineData("PageDash", "BtnDashElevate")]
     [InlineData("PageSettings", "EXPORTAR PREFERÊNCIAS")]
     [InlineData("PageMakerPorts", "BtnMakerScan")]
     public void PrimarioSobrevivente_EhOEsperado(string bloco, string esperado)
@@ -214,6 +220,27 @@ public sealed class PrimarioPorPaginaTests
             s.Attribute("Property")?.Value == "Foreground"
             && (s.Attribute("Value")?.Value ?? "").Contains("Muted"));
         return fundoVidro && textoApagado;
+    }
+
+    [Fact]
+    public void Contagem_EstiloDoHeroiContaComoPrimario()
+    {
+        // Plantado em memória: DashHeroPrimary + PrimaryButton
+        // na mesma página são DOIS primários — a contagem tem
+        // de enxergar o estilo do herói, senão nasce verde
+        // com dois azuis (o defeito exato que o T6 vigia).
+        const string plantado = """
+            <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+              <StackPanel x:Name="PageDash">
+                <Button x:Name="BtnDashElevate" Style="{StaticResource DashHeroPrimary}" Content="Elevar e ler os sensores"/>
+                <Button Style="{StaticResource PrimaryButton}" Content="OUTRO AZUL"/>
+              </StackPanel>
+            </Window>
+            """;
+        List<string> primarios = PrimariosDoBloco(
+            BlocoDaPagina(XDocument.Parse(plantado), "PageDash"));
+        Assert.Equal(new[] { "BtnDashElevate", "OUTRO AZUL" }, primarios);
     }
 
     [Fact]

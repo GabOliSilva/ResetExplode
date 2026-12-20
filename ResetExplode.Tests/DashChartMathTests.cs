@@ -171,10 +171,93 @@ public sealed class DashChartMathTests
         Assert.Equal(48, DashChartMath.TimeLabelLeft(48, 400, 0, 40, 448));
         Assert.Equal(228, DashChartMath.TimeLabelLeft(48, 400, 1, 40, 448));
         Assert.Equal(408, DashChartMath.TimeLabelLeft(48, 400, 2, 40, 448));
-        // Balão: à esquerda do marcador, sem sair da área.
-        Assert.Equal((330.0, 40.0), DashChartMath.BubblePos(440, 80, 100, 30, 48, 300));
-        Assert.Equal((48.0, 0.0), DashChartMath.BubblePos(60, 20, 100, 30, 48, 300));
-        Assert.Equal((330.0, 270.0), DashChartMath.BubblePos(440, 400, 100, 30, 48, 300));
+        // O balão do valor atual saiu na refação Mac da Visão
+        // geral (fatia PageDash; o valor mora na legenda) e a
+        // BubblePos foi removida junto — sem código morto.
+    }
+
+    [Fact]
+    public void GridValue4_QuatroLinhas()
+    {
+        var scale = new DashChartMath.Scale(20, 90);
+        Assert.Equal(20.0, DashChartMath.GridValue4(scale, 0), precision: 9);
+        Assert.Equal(43.333333333, DashChartMath.GridValue4(scale, 1), precision: 9);
+        Assert.Equal(66.666666667, DashChartMath.GridValue4(scale, 2), precision: 9);
+        Assert.Equal(90.0, DashChartMath.GridValue4(scale, 3), precision: 9);
+    }
+
+    [Fact]
+    public void SmoothSegments_PassaPelosPontosEDentroDoEnvelope()
+    {
+        var pts = new[]
+        {
+            new DashChartMath.ChartPoint(0, 100),
+            new DashChartMath.ChartPoint(10, 40),
+            new DashChartMath.ChartPoint(20, 80),
+            new DashChartMath.ChartPoint(30, 20),
+        };
+        var segs = DashChartMath.SmoothSegments(pts);
+        Assert.Equal(3, segs.Count);
+        // Cada segmento termina no ponto original seguinte:
+        // a curva passa pelos pontos, extremos preservados.
+        for (int i = 0; i < segs.Count; i++)
+            Assert.Equal(pts[i + 1], segs[i].End);
+        // Pontos de controle dentro do envelope das leituras.
+        double min = pts.Min(p => p.Y), max = pts.Max(p => p.Y);
+        foreach (var s in segs)
+        {
+            Assert.InRange(s.C1.Y, min, max);
+            Assert.InRange(s.C2.Y, min, max);
+        }
+        // Menos de 2 pontos: nenhum segmento.
+        Assert.Empty(DashChartMath.SmoothSegments(Array.Empty<DashChartMath.ChartPoint>()));
+        Assert.Empty(DashChartMath.SmoothSegments(new[] { pts[0] }));
+        var dois = DashChartMath.SmoothSegments(new[] { pts[0], pts[1] });
+        Assert.Single(dois);
+        Assert.Equal(pts[1], dois[0].End);
+    }
+
+    [Fact]
+    public void SmoothSegments_ControlesDentroDoEnvelopeDeCadaSegmento()
+    {
+        // Correção do ALTO 2 da revisão da PR #1233: o envelope
+        // vigiado é o de CADA segmento (extremos dele), não o
+        // global da série. No conjunto abaixo, o Catmull-Rom
+        // puro punha o C1 do segmento 40→80 em 36,7 — abaixo
+        // dos dois extremos; grampeado, ele para em 40.
+        var pts = new[]
+        {
+            new DashChartMath.ChartPoint(0, 100),
+            new DashChartMath.ChartPoint(10, 40),
+            new DashChartMath.ChartPoint(20, 80),
+            new DashChartMath.ChartPoint(30, 20),
+        };
+        var segs = DashChartMath.SmoothSegments(pts);
+        Assert.Equal(3, segs.Count);
+        for (int i = 0; i < segs.Count; i++)
+        {
+            double lo = Math.Min(pts[i].Y, pts[i + 1].Y);
+            double hi = Math.Max(pts[i].Y, pts[i + 1].Y);
+            Assert.InRange(segs[i].C1.Y, lo, hi);
+            Assert.InRange(segs[i].C2.Y, lo, hi);
+        }
+        Assert.Equal(40.0, segs[1].C1.Y, precision: 9);
+        // Caso em degrau (10, 0, 0): sem o grampo, o controle
+        // do primeiro segmento ia a −1,67 — fora até do
+        // envelope dos vizinhos. Grampeado, fica em [0, 10] no
+        // primeiro segmento e em [0, 0] no segundo.
+        var degrau = new[]
+        {
+            new DashChartMath.ChartPoint(0, 10),
+            new DashChartMath.ChartPoint(10, 0),
+            new DashChartMath.ChartPoint(20, 0),
+        };
+        var segsDegrau = DashChartMath.SmoothSegments(degrau);
+        Assert.Equal(2, segsDegrau.Count);
+        Assert.InRange(segsDegrau[0].C1.Y, 0, 10);
+        Assert.InRange(segsDegrau[0].C2.Y, 0, 10);
+        Assert.Equal(0.0, segsDegrau[1].C1.Y, precision: 9);
+        Assert.Equal(0.0, segsDegrau[1].C2.Y, precision: 9);
     }
 
     [Fact]

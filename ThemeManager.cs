@@ -43,6 +43,23 @@ public static class ThemeManager
         ("RingRam", "#5EA8FF", "#005FCC"),
         ("RingVram", "#BF5AF2", "#8944AB"),
         ("RingDisk", "#30D158", "#1E8E3E"),
+        // Visão geral, refação Mac (fatia PageDash): o tom do
+        // cartão-herói (claro segue o parente CardWarm), as cores
+        // de dado do gráfico (claro acompanha Accent e Success,
+        // como os anéis) e os textos das pílulas (o verde de texto
+        // acompanha o Success; o neutro, o Muted).
+        ("CardHero", "#2C2C30", "#F7F7F7"),
+        ("ChartCpu", "#5EA8FF", "#005FCC"),
+        ("ChartGpu", "#6FCF97", "#067647"),
+        ("SuccessText", "#4ADE80", "#067647"),
+        ("PillNeutralText", "#C7C7CC", "#3F3F3F"),
+        // Texto SOBRE o primário do herói e sobre o chip
+        // selecionado: branco nos modos normais; no alto
+        // contraste vira o HighlightText do sistema, par do
+        // Highlight que esses dois fundos ganham no Apply
+        // (correção do ALTO 1 da revisão da PR #1233: branco
+        // literal sobre fundo Window era branco sobre branco).
+        ("DashOnPrimary", "#FFFFFF", "#FFFFFF"),
         ("AccentInk", "#0A1526", "#FFFFFF"),
         ("Success", "#6FCF97", "#067647"),
         ("Warning", "#E3B341", "#8A5A00"),
@@ -110,6 +127,9 @@ public static class ThemeManager
             ("Accent", text), ("AccentInk", surface),
             ("Success", text), ("Warning", text),
             ("RingRam", text), ("RingVram", text), ("RingDisk", text),
+            ("CardHero", surface), ("ChartCpu", text), ("ChartGpu", text),
+            ("SuccessText", text), ("PillNeutralText", text),
+            ("DashOnPrimary", system.HighlightText),
             ("GlassTop", surface), ("GlassBottom", surface),
             ("GlassSurface1", surface), ("GlassSurface2", surface),
             ("GlassFloating", surface), ("GlassLine", system.GrayText),
@@ -174,6 +194,40 @@ public static class ThemeManager
         res["AuroraVerde"] = IsHighContrast
             ? Colors.Transparent
             : (Color)ColorConverter.ConvertFromString("#4D30D158");
+        // Recursos da Visão geral (fatia PageDash) que a Palette
+        // não carrega — fundos tingidos translúcidos das pílulas,
+        // a trilha do segmentado e os dois degradês — espelhados
+        // pelo mesmo mecanismo especial: no alto contraste, os
+        // fundos SEM texto (pílulas e trilha) viram a superfície
+        // do sistema (decoração não compete com o sistema); os
+        // dois fundos COM texto branco (primário do herói e chip
+        // selecionado) viram o realce do sistema (Highlight),
+        // cujo texto é o DashOnPrimary da Palette (HighlightText
+        // no alto contraste) — fundo e texto seguem o par do
+        // sistema, nunca branco sobre branco. Nos modos normais
+        // valem o mesmo no claro e no escuro, como nasceram no
+        // desenho aprovado.
+        res["PillOkSoft"] = IsHighContrast
+            ? new SolidColorBrush((Color)ColorConverter.ConvertFromString(system.Window))
+            : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#2930D158"));
+        res["PillWarnSoft"] = IsHighContrast
+            ? new SolidColorBrush((Color)ColorConverter.ConvertFromString(system.Window))
+            : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#26E3B341"));
+        res["SegTrackBrush"] = IsHighContrast
+            ? new SolidColorBrush((Color)ColorConverter.ConvertFromString(system.Window))
+            : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#3D767680"));
+        res["DashHeroPrimaryBrush"] = IsHighContrast
+            ? (Brush)new SolidColorBrush((Color)ColorConverter.ConvertFromString(system.Highlight))
+            : new LinearGradientBrush(
+                (Color)ColorConverter.ConvertFromString("#2F8CFF"),
+                (Color)ColorConverter.ConvertFromString("#0A74E8"),
+                new Point(0, 0), new Point(0, 1));
+        res["SegSelectedBrush"] = IsHighContrast
+            ? (Brush)new SolidColorBrush((Color)ColorConverter.ConvertFromString(system.Highlight))
+            : new LinearGradientBrush(
+                (Color)ColorConverter.ConvertFromString("#6D6D72"),
+                (Color)ColorConverter.ConvertFromString("#5A5A60"),
+                new Point(0, 0), new Point(0, 1));
     }
 
     private static string Hex(Color color) =>

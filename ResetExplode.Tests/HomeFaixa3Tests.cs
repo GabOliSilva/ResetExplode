@@ -39,10 +39,13 @@ public sealed class HomeFaixa3Tests
         File.ReadAllText(Path.Combine(Raiz, arquivo));
 
     [Fact]
-    public void Dash_GraficoAoVivoFicouMenor()
+    public void Dash_GraficoAoVivoNaAlturaDoMockupMac()
     {
+        // A altura era 140 na composição anterior; o mockup
+        // Mac aprovado manda 240 (refação da Visão geral,
+        // fatia PageDash, D4 da spec batedor-visao-geral).
         var grafico = PorNome(PaginaDash(Janela()), "DashChart");
-        Assert.Equal("140", grafico.Attribute("Height")?.Value);
+        Assert.Equal("240", grafico.Attribute("Height")?.Value);
     }
 
     [Fact]
@@ -82,13 +85,20 @@ public sealed class HomeFaixa3Tests
         string codigo = Codigo("MainWindow.Dash.cs");
         Assert.Contains("UpdateDashLiveNumbers", codigo);
         Assert.Contains("float? gpuTemp = MainGpuTemp();", codigo);
-        Assert.Contains("DashLiveGpuTemp.Text = F(gpuTemp", codigo);
-        Assert.Contains("DashLiveCpuLoad.Text = F(_monitor.CpuLoad", codigo);
-        Assert.Contains("DashLiveRam.Text = total > 0", codigo);
-        Assert.Contains("RamLoadText((long)(total - avail), total", codigo);
+        // Valor e unidade separados (refação Mac, D3): o número
+        // puro vai para o Run do valor; a unidade é o Run ao
+        // lado e some junto quando falta leitura.
+        Assert.Contains("DashLiveGpuTempValue.Text = F(gpuTemp", codigo);
+        Assert.Contains("DashLiveCpuLoadValue.Text = F(_monitor.CpuLoad", codigo);
+        Assert.Contains("DashLiveRamValue.Text = ramOk", codigo);
+        // O percentual da RAM sai da mesma fração testada
+        // (UsageFraction), formatado no Run do valor — o
+        // RamLoadText pronto trazia o % embutido e não
+        // separava valor de unidade.
+        Assert.Contains("DashChartMath.UsageFraction(total - avail, total) * 100", codigo);
         // O cartão do disco espelha a unidade C: da tabela; sem ela,
         // a casa diz "não encontrada" em vez de inventar um disco.
-        Assert.Contains("DashLiveDisk.Text = c0.UsedPercent", codigo);
+        Assert.Contains("DashLiveDiskValue.Text = (c0.UsedFraction * 100)", codigo);
         Assert.Contains("Unidade C: não encontrada", codigo);
         // Barras de uso e pílulas saem das leituras e dos limiares
         // da casa, nunca de número ou estado solto na tela.
