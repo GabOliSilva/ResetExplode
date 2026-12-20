@@ -352,7 +352,10 @@ public sealed class HistoryComparisonTests
         Assert.Null(pioraRow.DeltaPercentOrNull);
         var pioraTela = Assert.Single(HistoryPresentation.ComparisonRows(piora));
         Assert.Contains("piorou", pioraTela.Direction);
-        Assert.Contains("sem base percentual", pioraTela.Detail);
+        // A5 (Onda Refação): mediana zero vira valores absolutos
+        // com unidade — o texto "sem base percentual" saiu da tela.
+        Assert.DoesNotContain("sem base percentual", pioraTela.Detail);
+        Assert.Contains("de 0", pioraTela.Detail);
         Assert.DoesNotContain("0%", pioraTela.Detail);
         // Zero contra zero continua fora: nada mudou.
         Assert.Empty(HistoryComparison.CompareAll(new[]
