@@ -59,7 +59,7 @@ internal static class PowerCfgRules
         foreach (string linha in output.Split('\n'))
         {
             string l = linha.TrimEnd();
-            if (!l.EndsWith("*", StringComparison.Ordinal)) continue;
+            if (!l.EndsWith('*')) continue;
             var g = GuidRe.Match(l);
             if (!g.Success) continue;
             var n = NomeRe.Match(l);
