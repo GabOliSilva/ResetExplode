@@ -154,24 +154,29 @@ internal static class PageSearch
         bool isK, bool control, bool shift, bool alt, bool windows) =>
         isK && control && !shift && !alt && !windows;
 
-    internal static IReadOnlyList<PageSearchEntry> Filter(string? query, int take = 8) =>
-        Filter(query, Catalog, take);
+    internal static IReadOnlyList<PageSearchEntry> Filter(string? query) =>
+        Filter(query, Catalog);
 
     /// <summary>Mesmo filtro sobre um catálogo dado (o modo Low usa
-    /// o catálogo reduzido dele, sem páginas avançadas).</summary>
+    /// o catálogo reduzido dele, sem páginas avançadas). SEM CORTE
+    /// (T8): devolve TODOS os que casam — sem busca, o catálogo dado
+    /// inteiro, na ordem dele; com busca, todos os que casam, na ordem
+    /// de relevância. A paleta Ctrl+K rola (MaxHeight com a barra
+    /// vertical em Auto) e o status anuncia o total que recebe, então
+    /// um teto aqui mutilava os dois catálogos sem sinal nenhum
+    /// (8 de 20 no completo, 8 de 9 no Low). Nenhum chamador passava
+    /// teto: o parâmetro sai de verdade, sem teto escondido.</summary>
     internal static IReadOnlyList<PageSearchEntry> Filter(
-        string? query, IReadOnlyList<PageSearchEntry> source, int take = 8)
+        string? query, IReadOnlyList<PageSearchEntry> source)
     {
-        if (take <= 0) return Array.Empty<PageSearchEntry>();
         string normalized = Normalize(query);
-        if (normalized.Length == 0) return source.Take(take).ToList();
+        if (normalized.Length == 0) return source.ToList();
         string[] terms = normalized.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         return source
             .Select(entry => (Entry: entry, Score: Score(entry, normalized, terms)))
             .Where(x => x.Score >= 0)
             .OrderByDescending(x => x.Score)
             .ThenBy(x => x.Entry.Title, StringComparer.CurrentCultureIgnoreCase)
-            .Take(take)
             .Select(x => x.Entry)
             .ToList();
     }
