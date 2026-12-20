@@ -57,7 +57,25 @@
     <SolidColorBrush x:Key="GlassBottom" Color="#12151B"/>
     <Color x:Key="GlassTopColor">#1F2127</Color>
     <Color x:Key="GlassBottomColor">#12151B</Color>
-    <Color x:Key="GlowColor">#0F5EA8FF</Color>
+    <Color x:Key="GlowColor">#1A5EA8FF</Color>
+    <!-- Brilho global e aurora da lateral (T9): cores nomeadas como
+         Color (o tipo que os GradientStop consomem, precedente do
+         próprio GlowColor), com espelho no ThemeManager.Apply —
+         sem o espelho, o modo claro/alto contraste divergiria.
+         GlowColorSoft é o stop intermediário (0,55) do brilho global:
+         mesma cor-base do GlowColor (#5EA8FF), degrau mais suave de
+         alfa (0x14) — daí o sufixo Soft, no padrão de AccentSoft e
+         WarnSoft da casa. Ele só é NOMEADO nesta frente: o degrau
+         de intensidade da spec é um só e não o inclui.
+         Aurora: um degrau de intensidade sobre os literais antigos
+         da casca — azul 0x59→0x7A, roxo 0x40→0x59, verde
+         0x33→0x4D; o GlowColor sobe 0x0F→0x1A. As cores-base
+         não mudam e nenhum cartão de conteúdo vira translúcido:
+         vidro é a camada que flutua; o conteúdo segue opaco. -->
+    <Color x:Key="GlowColorSoft">#145EA8FF</Color>
+    <Color x:Key="AuroraAzul">#7A0A84FF</Color>
+    <Color x:Key="AuroraRoxo">#59BF5AF2</Color>
+    <Color x:Key="AuroraVerde">#4D30D158</Color>
 
     <!-- ===== Design system v2 — Linear x Raycast (ordem de Gabriel, 2026-12-19) =====
          Tokens aditivos: nenhum estilo existente muda nesta frente.

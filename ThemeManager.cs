@@ -151,7 +151,29 @@ public static class ThemeManager
         }
         res["GlowColor"] = IsHighContrast
             ? Colors.Transparent
-            : (Color)ColorConverter.ConvertFromString(light ? "#1A005FCC" : "#0F5EA8FF");
+            : (Color)ColorConverter.ConvertFromString(light ? "#1A005FCC" : "#1A5EA8FF");
+        // Brilho suave e aurora da lateral (T9): recursos Color do
+        // Theme.xaml, espelhados aqui pelo mesmo mecanismo especial
+        // do GlowColor (a Palette injeta pincéis; GradientStop
+        // consome Color). No alto contraste, brilho decorativo some
+        // (Transparente, como o GlowColor). O GlowColorSoft e as
+        // três cores da aurora valem o mesmo nos dois modos normais:
+        // nasceram literais no XAML, iguais com ou sem modo claro —
+        // o espelho preserva esse comportamento, agora nomeado.
+        // O ramo claro do GlowColor NÃO muda: o alfa dele já é
+        // 0x1A, o alvo do degrau — quem sobe é o ramo escuro.
+        res["GlowColorSoft"] = IsHighContrast
+            ? Colors.Transparent
+            : (Color)ColorConverter.ConvertFromString("#145EA8FF");
+        res["AuroraAzul"] = IsHighContrast
+            ? Colors.Transparent
+            : (Color)ColorConverter.ConvertFromString("#7A0A84FF");
+        res["AuroraRoxo"] = IsHighContrast
+            ? Colors.Transparent
+            : (Color)ColorConverter.ConvertFromString("#59BF5AF2");
+        res["AuroraVerde"] = IsHighContrast
+            ? Colors.Transparent
+            : (Color)ColorConverter.ConvertFromString("#4D30D158");
     }
 
     private static string Hex(Color color) =>
