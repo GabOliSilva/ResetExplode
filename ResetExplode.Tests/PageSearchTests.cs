@@ -150,15 +150,28 @@ public sealed class PageSearchTests
     // igual à cobertura, vetor por vetor:
     // (a) atributo simples VerticalScrollBarVisibility desligado em
     //     um ScrollViewer dentro de ControlTemplate de
-    //     ListBox/ListBoxItem, em qualquer XAML do app;
+    //     ListBox/ListBoxItem, em qualquer XAML do app — inclusive
+    //     ControlTemplate SEM TargetType (ele é opcional) quando o
+    //     template está sob um ListBox/ListBoxItem: inline no
+    //     elemento (inclusive dentro do PageSearchResults) ou em
+    //     estilo desses alvos; sem o TargetType, é esse contexto
+    //     que o identifica como o template da lista;
     // (b) atributo anexado ScrollViewer.VerticalScrollBarVisibility
     //     desligado em qualquer elemento, em qualquer XAML do app;
     // (c) Setter de ScrollViewer.VerticalScrollBarVisibility
     //     desligado em qualquer estilo de qualquer XAML do app —
     //     tanto na forma de atributo (Value="...") quanto na forma
-    //     de elemento (<Setter.Value>...</Setter.Value>);
+    //     de elemento (<Setter.Value>...</Setter.Value>) — e, num
+    //     estilo cujo TargetType é o próprio ScrollViewer
+    //     (TargetType="ScrollViewer" ou "{x:Type ScrollViewer}"),
+    //     também o Setter com o nome SIMPLES
+    //     Property="VerticalScrollBarVisibility": dentro desse
+    //     estilo, o nome simples É essa propriedade. Em estilo de
+    //     outro TargetType, o nome simples é propriedade do alvo
+    //     (a do TextBox, por exemplo) e esta guarda não o toca;
     // (d) o próprio elemento PageSearchResults com a visibilidade
-    //     desligada (forma anexada ou simples);
+    //     desligada (forma anexada ou simples) ou com template
+    //     inline cujo ScrollViewer a desliga;
     // (e) código C# do app chamando
     //     ScrollViewer.SetVerticalScrollBarVisibility(..., Disabled/
     //     Hidden) na forma direta.
@@ -167,8 +180,13 @@ public sealed class PageSearchTests
     // ScrollViewer interno do template — a forma textual não
     // distingue esse ScrollViewer dos demais do app (todos Auto por
     // XAML) e a guarda estrutural da casa não faz análise semântica;
-    // e ScrollViewer com atributo simples fora de template de
-    // ListBox/ListBoxItem, que não é o ScrollViewer da paleta.
+    // ScrollViewer com atributo simples fora de template de
+    // ListBox/ListBoxItem, que não é o ScrollViewer da paleta; e
+    // ControlTemplate sem TargetType definido solto em dicionário
+    // e ligado a uma lista só por referência (StaticResource/
+    // DynamicResource) — a guarda cobre o template sem TargetType
+    // quando ele está sob a lista (inline ou em estilo dela), mas
+    // não resolve referências para dicionários.
     // (A barra HORIZONTAL desligada no implícito é o desenho da
     // paleta e não é tocada por esta guarda.)
 
@@ -191,6 +209,42 @@ public sealed class PageSearchTests
         return valor?.Value;
     }
 
+    /// <summary>O estilo que contém este Setter mira o próprio
+    /// ScrollViewer? TargetType="ScrollViewer" ou
+    /// "{x:Type ScrollViewer}". Só nesse estilo o nome simples
+    /// VerticalScrollBarVisibility é a propriedade anexada.</summary>
+    private static bool EstiloMiraScrollViewer(XElement setter)
+    {
+        var estilo = setter.Ancestors().FirstOrDefault(
+            a => a.Name.LocalName == "Style");
+        string? alvo = estilo?.Attribute("TargetType")?.Value?.Trim();
+        if (alvo is null)
+            return false;
+        if (alvo.StartsWith("{x:Type", StringComparison.Ordinal))
+            alvo = alvo["{x:Type".Length..].Trim().TrimEnd('}').Trim();
+        return alvo == "ScrollViewer";
+    }
+
+    /// <summary>Este ControlTemplate é o template de uma lista?
+    /// Com TargetType, ele se declara (contém ListBox). SEM
+    /// TargetType (que é opcional), quem o identifica é o contexto:
+    /// estar sob um ListBox/ListBoxItem — inline no elemento,
+    /// inclusive dentro do PageSearchResults — ou sob um estilo
+    /// cujo TargetType é ListBox/ListBoxItem.</summary>
+    private static bool EhTemplateDeLista(XElement template)
+    {
+        string? alvo = template.Attribute("TargetType")?.Value;
+        if (alvo is not null)
+            return alvo.Contains("ListBox");
+        return template.Ancestors().Any(a =>
+                a.Name.LocalName is "ListBox" or "ListBoxItem" ||
+                a.Attribute(XNs + "Name")?.Value ==
+                    "PageSearchResults" ||
+                (a.Name.LocalName == "Style" &&
+                 (a.Attribute("TargetType")?.Value ?? "")
+                     .Contains("ListBox")));
+    }
+
     /// <summary>Varredura de UM documento XAML (qualquer arquivo do
     /// app) pelos vetores (a), (b) e (c): nenhum deles pode desligar
     /// a barra vertical.</summary>
@@ -202,20 +256,29 @@ public sealed class PageSearchTests
             if (Desligado(no.Attribute(
                     "ScrollViewer.VerticalScrollBarVisibility")?.Value))
                 return false;
-            // (c) Setter em qualquer estilo, nas duas formas.
+            // (c) Setter em qualquer estilo, nas duas formas: com o
+            // nome anexado, em estilo de qualquer alvo; com o nome
+            // simples, só em estilo que mira o próprio ScrollViewer.
             if (no.Name.LocalName == "Setter" &&
-                no.Attribute("Property")?.Value?.Trim() ==
-                    "ScrollViewer.VerticalScrollBarVisibility" &&
                 Desligado(ValorDoSetter(no)))
-                return false;
-            // (a) ScrollViewer de template de ListBox/ListBoxItem
-            // com o atributo simples (a propriedade dele mesmo).
+            {
+                string? propriedade =
+                    no.Attribute("Property")?.Value?.Trim();
+                if (propriedade ==
+                        "ScrollViewer.VerticalScrollBarVisibility")
+                    return false;
+                if (propriedade == "VerticalScrollBarVisibility" &&
+                    EstiloMiraScrollViewer(no))
+                    return false;
+            }
+            // (a) ScrollViewer de template de lista com o atributo
+            // simples (a propriedade dele mesmo) — template com ou
+            // sem TargetType, pelo contexto (EhTemplateDeLista).
             if (no.Name.LocalName == "ScrollViewer" &&
                 Desligado(no.Attribute("VerticalScrollBarVisibility")?.Value) &&
                 no.Ancestors().Any(a =>
                     a.Name.LocalName == "ControlTemplate" &&
-                    (a.Attribute("TargetType")?.Value ?? "")
-                        .Contains("ListBox")))
+                    EhTemplateDeLista(a)))
                 return false;
         }
         return true;
@@ -231,7 +294,16 @@ public sealed class PageSearchTests
         string? v = lista.Attribute(
                 "ScrollViewer.VerticalScrollBarVisibility")?.Value
             ?? lista.Attribute("VerticalScrollBarVisibility")?.Value;
-        return v is null or "Auto" or "Visible";
+        if (v is not (null or "Auto" or "Visible"))
+            return false;
+        // Template inline no próprio elemento (com ou sem
+        // TargetType): o ScrollViewer dentro dele é o rolador da
+        // paleta — desligado ali, a barra some do mesmo jeito.
+        return !lista.Descendants().Any(e =>
+            e.Name.LocalName == "ScrollViewer" &&
+            Desligado(e.Attribute("VerticalScrollBarVisibility")?.Value) &&
+            e.Ancestors().TakeWhile(a => a != lista).Any(a =>
+                a.Name.LocalName == "ControlTemplate"));
     }
 
     // (e) A chamada direta da propriedade anexada por código, com o
@@ -335,6 +407,71 @@ public sealed class PageSearchTests
             $"<Window {ns}><ListBox x:Name=\"PageSearchResults\" "
             + "VerticalScrollBarVisibility=\"Disabled\"/></Window>");
         Assert.False(ElementoDaBuscaPreservaBarra(plantadoJanelaSimples));
+        // (a/V1) Template SEM TargetType inline no próprio
+        // PageSearchResults: o ScrollViewer dentro dele é o rolador
+        // da paleta — nasce vermelho nas duas funções da guarda.
+        var plantadoTemplateInline = XDocument.Parse(
+            $"<Window {ns}><ListBox x:Name=\"PageSearchResults\">"
+            + "<ListBox.Template><ControlTemplate>"
+            + "<ScrollViewer VerticalScrollBarVisibility=\"Disabled\">"
+            + "<ItemsPresenter/></ScrollViewer>"
+            + "</ControlTemplate></ListBox.Template>"
+            + "</ListBox></Window>");
+        Assert.False(BarraVerticalPreservada(plantadoTemplateInline));
+        Assert.False(ElementoDaBuscaPreservaBarra(plantadoTemplateInline));
+        // (a/V1) A mesma forma sob um ListBox qualquer (sem ser o
+        // da busca): template sem TargetType sob a lista, pelo
+        // contexto, é o template dela.
+        var plantadoTemplateSemTipo = XDocument.Parse(
+            $"<Window {ns}><ListBox><ListBox.Template>"
+            + "<ControlTemplate>"
+            + "<ScrollViewer VerticalScrollBarVisibility=\"Hidden\">"
+            + "<ItemsPresenter/></ScrollViewer>"
+            + "</ControlTemplate></ListBox.Template>"
+            + "</ListBox></Window>");
+        Assert.False(BarraVerticalPreservada(plantadoTemplateSemTipo));
+        // Legítimo preservado: template sem TargetType FORA de
+        // contexto de lista continua fora da fronteira declarada.
+        var templateForaDeLista = XDocument.Parse(
+            $"<Window {ns}><Window.Resources>"
+            + "<ControlTemplate x:Key=\"DeBotao\">"
+            + "<ScrollViewer VerticalScrollBarVisibility=\"Disabled\"/>"
+            + "</ControlTemplate></Window.Resources></Window>");
+        Assert.True(BarraVerticalPreservada(templateForaDeLista));
+        // (c/V3) Setter de nome SIMPLES em estilo que mira o
+        // próprio ScrollViewer: ali, o nome simples é a mesma
+        // propriedade — nasce vermelho nas duas grafias de alvo e
+        // também na forma de elemento.
+        var plantadoEstiloScrollViewer = XDocument.Parse(
+            $"<ResourceDictionary {ns}>"
+            + "<Style x:Key=\"SemBarra\" TargetType=\"ScrollViewer\">"
+            + "<Setter Property=\"VerticalScrollBarVisibility\" "
+            + "Value=\"Disabled\"/></Style></ResourceDictionary>");
+        Assert.False(BarraVerticalPreservada(plantadoEstiloScrollViewer));
+        var plantadoEstiloScrollViewerTipo = XDocument.Parse(
+            $"<ResourceDictionary {ns}>"
+            + "<Style TargetType=\"{x:Type ScrollViewer}\">"
+            + "<Setter Property=\"VerticalScrollBarVisibility\">"
+            + "<Setter.Value>Hidden</Setter.Value></Setter>"
+            + "</Style></ResourceDictionary>");
+        Assert.False(BarraVerticalPreservada(
+            plantadoEstiloScrollViewerTipo));
+        // Legítimo preservado: nome simples em estilo de OUTRO
+        // TargetType é a propriedade do alvo (a do TextBox), não a
+        // anexada do ScrollViewer — passa; e estilo de ScrollViewer
+        // com o nome simples em Auto também passa.
+        var estiloDeTextBox = XDocument.Parse(
+            $"<ResourceDictionary {ns}>"
+            + "<Style TargetType=\"TextBox\">"
+            + "<Setter Property=\"VerticalScrollBarVisibility\" "
+            + "Value=\"Disabled\"/></Style></ResourceDictionary>");
+        Assert.True(BarraVerticalPreservada(estiloDeTextBox));
+        var estiloScrollViewerAuto = XDocument.Parse(
+            $"<ResourceDictionary {ns}>"
+            + "<Style TargetType=\"ScrollViewer\">"
+            + "<Setter Property=\"VerticalScrollBarVisibility\" "
+            + "Value=\"Auto\"/></Style></ResourceDictionary>");
+        Assert.True(BarraVerticalPreservada(estiloScrollViewerAuto));
         // (e) Código com a chamada direta desligando — e com Auto.
         Assert.False(CodigoPreservaBarra(
             "ScrollViewer.SetVerticalScrollBarVisibility("
