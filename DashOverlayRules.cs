@@ -2,6 +2,17 @@
 
 namespace ResetExplode;
 
+/// <summary>Estado em palavra dos cartões de leitura da Visão geral.</summary>
+internal enum DashPillState
+{
+    /// <summary>Sem estado a afirmar: a pílula some.</summary>
+    None,
+    /// <summary>Leitura presente e abaixo do limiar de atenção da casa.</summary>
+    Ok,
+    /// <summary>Leitura no limiar de atenção da casa ou acima dele.</summary>
+    Attention,
+}
+
 /// <summary>
 /// Regras puras do painel (Visão geral) e da coleta do overlay: buffers
 /// limitados, formatação, textos de RAM/disco/anéis, seleção inicial do
@@ -26,6 +37,27 @@ internal static class DashOverlayRules
     /// <summary>Valor formatado com unidade (— sem leitura).</summary>
     internal static string FormatValue(float? value, string format, string unit, CultureInfo culture) =>
         value is float v && float.IsFinite(v) ? v.ToString(format, culture) + unit : "—";
+
+    /// <summary>
+    /// Pílula da temperatura da GPU: o limiar de atenção é o da
+    /// casa (ThermalAlertTracker.GpuThreshold, o mesmo do alerta
+    /// térmico sustentado); sem leitura, estado nenhum é afirmado.
+    /// </summary>
+    internal static DashPillState GpuTempPill(float? temp) =>
+        temp is not float t || !float.IsFinite(t) ? DashPillState.None
+        : t >= ThermalAlertTracker.GpuThreshold ? DashPillState.Attention
+        : DashPillState.Ok;
+
+    /// <summary>
+    /// Pílula do disco principal: atenção só no critério da casa
+    /// de disco quase cheio (ResourceAlertTracker: até 5% livres
+    /// ou até 2 GB livres); fora dele, estado nenhum é afirmado.
+    /// </summary>
+    internal static DashPillState DiskSpacePill(double freeFraction, long freeBytes) =>
+        double.IsFinite(freeFraction)
+        && (freeFraction <= ResourceAlertTracker.DiskCriticalFreeFraction
+            || freeBytes <= ResourceAlertTracker.DiskCriticalFreeBytes)
+            ? DashPillState.Attention : DashPillState.None;
 
     /// <summary>Modelo da RAM na tabela de componentes.</summary>
     internal static string RamModel(long totalBytes, CultureInfo culture) =>
