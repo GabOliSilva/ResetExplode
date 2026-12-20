@@ -149,4 +149,55 @@ public sealed class LauncherPresentationTests
         Assert.Contains("ADICIONAR .EXE",
             LauncherPresentation.EmptyListText("xyz", 0, 0));
     }
+
+    [Fact]
+    public void EmptyListText_QuatroQuadrantesEConstante()
+    {
+        // Com/sem busca × com/sem jogos, sem regressão (spec B.6/D1):
+        // o genérico é a constante nomeada, um literal com um dono só.
+        Assert.Equal(LauncherPresentation.DefaultEmptyText,
+            LauncherPresentation.EmptyListText(null, 0, 0));
+        Assert.Equal(LauncherPresentation.DefaultEmptyText,
+            LauncherPresentation.EmptyListText("", 3, 3));
+        Assert.Equal(LauncherPresentation.DefaultEmptyText,
+            LauncherPresentation.EmptyListText("hades", 3, 1));
+        Assert.Contains("ADICIONAR .EXE",
+            LauncherPresentation.EmptyListText("xyz", 0, 0));
+        Assert.Contains("Nenhum jogo encontrado para \"xyz\"",
+            LauncherPresentation.EmptyListText("xyz", 3, 0));
+    }
+
+    [Fact]
+    public void Monograma_Iniciais()
+    {
+        Assert.Equal("?", LauncherPresentation.Initials(null));
+        Assert.Equal("?", LauncherPresentation.Initials(""));
+        Assert.Equal("?", LauncherPresentation.Initials("   "));
+        Assert.Equal("HA", LauncherPresentation.Initials("Hades"));
+        Assert.Equal("D2", LauncherPresentation.Initials("Dota 2"));
+        Assert.Equal("C2", LauncherPresentation.Initials("Counter-Strike 2"));
+        Assert.Equal("ER", LauncherPresentation.Initials("Elden Ring"));
+        Assert.Equal("ÉD", LauncherPresentation.Initials("Éden"));
+        Assert.Equal("MJ", LauncherPresentation.Initials("  Meu   Jogo  "));
+    }
+
+    [Fact]
+    public void Monograma_IndiceFnvPlantadoEDeterministico()
+    {
+        // Índices plantados do FNV-1a 32 bits (base 2166136261, primo
+        // 16777619) sobre o nome normalizado, módulo 8 — valores fixos
+        // que string.GetHashCode() (randomizado por processo) não
+        // reproduziria de forma estável entre execuções.
+        Assert.Equal(2, LauncherPresentation.MonogramIndex("Hades"));
+        Assert.Equal(1, LauncherPresentation.MonogramIndex("Dota 2"));
+        Assert.Equal(6, LauncherPresentation.MonogramIndex("Counter-Strike 2"));
+        Assert.Equal(7, LauncherPresentation.MonogramIndex("Elden Ring"));
+        Assert.Equal(5, LauncherPresentation.MonogramIndex(""));
+        Assert.Equal(5, LauncherPresentation.MonogramIndex(null));
+        // Repetição e normalização: mesmo nome, mesmo índice, sempre.
+        for (int i = 0; i < 5; i++)
+            Assert.Equal(2, LauncherPresentation.MonogramIndex("Hades"));
+        Assert.Equal(LauncherPresentation.MonogramIndex("Hades"),
+            LauncherPresentation.MonogramIndex("  hades "));
+    }
 }

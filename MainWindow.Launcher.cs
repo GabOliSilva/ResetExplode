@@ -90,6 +90,13 @@ public partial class MainWindow
         LGameList.ItemsSource = list;
         LEmpty.Text = LauncherPresentation.EmptyListText(
             LGameSearch.Text, _libGames.Count, list.Count);
+        // Cartão curto sob a lista: visível só nos casos informativos
+        // reais (busca sem resultado; biblioteca vazia com busca
+        // digitada) — ou seja, quando o texto difere do genérico.
+        // A comparação é contra a constante nomeada, nunca um segundo
+        // literal: EmptyListText continua a fonte única do texto.
+        LEmptyCard.Visibility = LEmpty.Text != LauncherPresentation.DefaultEmptyText
+            ? Visibility.Visible : Visibility.Collapsed;
         if (_lg != null)
             LGameList.SelectedItem = selected >= 0 ? list[selected] : null;
     }
@@ -154,9 +161,9 @@ public partial class MainWindow
     {
         if (_profileSavePending) FlushProfileSave();
         _lg = LGameList.SelectedItem as LibGame;
-        if (_lg == null) { LDetail.Visibility = Visibility.Collapsed; LEmpty.Visibility = Visibility.Visible; _lp = null; return; }
+        if (_lg == null) { LDetail.Visibility = Visibility.Collapsed; LDetailEmpty.Visibility = Visibility.Visible; _lp = null; return; }
         LDetail.Visibility = Visibility.Visible;
-        LEmpty.Visibility = Visibility.Collapsed;
+        LDetailEmpty.Visibility = Visibility.Collapsed;
 
         var g = _lg;
         if (!_settings.GameProfiles.TryGetValue(g.Key, out var p)) { p = new GameProfile(); _settings.GameProfiles[g.Key] = p; }
