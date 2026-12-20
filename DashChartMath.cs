@@ -85,13 +85,19 @@ internal static class DashChartMath
     /// <summary>
     /// Suavização Catmull-Rom → Bézier cúbica dos pontos de uma
     /// série: um segmento por par de pontos vizinhos, passando
-    /// por TODOS os pontos originais (extremos preservados). Os
-    /// pontos de controle são combinações dos vizinhos que os
-    /// geram, então ficam dentro do envelope deles — e a curva
-    /// de Bézier vive no fecho convexo dos seus 4 pontos, logo
-    /// também dentro do envelope: a suavização não inventa pico
-    /// além das leituras. Menos de 2 pontos não gera segmento;
-    /// as pontas usam o próprio extremo como vizinho virtual.
+    /// por TODOS os pontos originais (extremos preservados).
+    /// O Catmull-Rom puro NÃO fica dentro do envelope do
+    /// segmento (o controle é combinação com coeficiente
+    /// negativo: em degrau ele sai do intervalo dos extremos),
+    /// então o Y de cada ponto de controle é GRAMPEADO ao
+    /// envelope dos extremos do PRÓPRIO segmento
+    /// ([min(p1.Y, p2.Y), max(p1.Y, p2.Y)]): com os controles
+    /// dentro, a curva de Bézier — que vive no fecho convexo
+    /// dos seus 4 pontos — também fica dentro do envelope do
+    /// segmento em Y: a suavização não inventa pico nem vale
+    /// além das leituras daquele trecho. Menos de 2 pontos não
+    /// gera segmento; as pontas usam o próprio extremo como
+    /// vizinho virtual.
     /// </summary>
     internal static IReadOnlyList<CubicSegment> SmoothSegments(IReadOnlyList<ChartPoint> points)
     {
@@ -101,10 +107,13 @@ internal static class DashChartMath
         for (int i = 0; i < points.Count - 1; i++)
         {
             ChartPoint p0 = At(i - 1), p1 = At(i), p2 = At(i + 1), p3 = At(i + 2);
+            double lo = Math.Min(p1.Y, p2.Y), hi = Math.Max(p1.Y, p2.Y);
             var c1 = new ChartPoint(
-                p1.X + (p2.X - p0.X) / 6, p1.Y + (p2.Y - p0.Y) / 6);
+                p1.X + (p2.X - p0.X) / 6,
+                Math.Clamp(p1.Y + (p2.Y - p0.Y) / 6, lo, hi));
             var c2 = new ChartPoint(
-                p2.X - (p3.X - p1.X) / 6, p2.Y - (p3.Y - p1.Y) / 6);
+                p2.X - (p3.X - p1.X) / 6,
+                Math.Clamp(p2.Y - (p3.Y - p1.Y) / 6, lo, hi));
             segments.Add(new CubicSegment(c1, c2, p2));
         }
         return segments;

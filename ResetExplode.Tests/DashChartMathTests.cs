@@ -218,6 +218,49 @@ public sealed class DashChartMathTests
     }
 
     [Fact]
+    public void SmoothSegments_ControlesDentroDoEnvelopeDeCadaSegmento()
+    {
+        // Correção do ALTO 2 da revisão da PR #1233: o envelope
+        // vigiado é o de CADA segmento (extremos dele), não o
+        // global da série. No conjunto abaixo, o Catmull-Rom
+        // puro punha o C1 do segmento 40→80 em 36,7 — abaixo
+        // dos dois extremos; grampeado, ele para em 40.
+        var pts = new[]
+        {
+            new DashChartMath.ChartPoint(0, 100),
+            new DashChartMath.ChartPoint(10, 40),
+            new DashChartMath.ChartPoint(20, 80),
+            new DashChartMath.ChartPoint(30, 20),
+        };
+        var segs = DashChartMath.SmoothSegments(pts);
+        Assert.Equal(3, segs.Count);
+        for (int i = 0; i < segs.Count; i++)
+        {
+            double lo = Math.Min(pts[i].Y, pts[i + 1].Y);
+            double hi = Math.Max(pts[i].Y, pts[i + 1].Y);
+            Assert.InRange(segs[i].C1.Y, lo, hi);
+            Assert.InRange(segs[i].C2.Y, lo, hi);
+        }
+        Assert.Equal(40.0, segs[1].C1.Y, precision: 9);
+        // Caso em degrau (10, 0, 0): sem o grampo, o controle
+        // do primeiro segmento ia a −1,67 — fora até do
+        // envelope dos vizinhos. Grampeado, fica em [0, 10] no
+        // primeiro segmento e em [0, 0] no segundo.
+        var degrau = new[]
+        {
+            new DashChartMath.ChartPoint(0, 10),
+            new DashChartMath.ChartPoint(10, 0),
+            new DashChartMath.ChartPoint(20, 0),
+        };
+        var segsDegrau = DashChartMath.SmoothSegments(degrau);
+        Assert.Equal(2, segsDegrau.Count);
+        Assert.InRange(segsDegrau[0].C1.Y, 0, 10);
+        Assert.InRange(segsDegrau[0].C2.Y, 0, 10);
+        Assert.Equal(0.0, segsDegrau[1].C1.Y, precision: 9);
+        Assert.Equal(0.0, segsDegrau[1].C2.Y, precision: 9);
+    }
+
+    [Fact]
     public void Y_EscalaDegeneradaCaiNaBaseSemNaN()
     {
         // YMax == YMin: 0/0 era NaN; YMax < YMin invertia a coordenada.

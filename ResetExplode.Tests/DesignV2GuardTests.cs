@@ -128,6 +128,8 @@ public sealed class DesignV2GuardTests
             "glifo: ponto de estado desenhado como caractere, não é texto"),
         ("MainWindow.xaml", "TextBlock", "DashVerdictPillText", "Sem leitura", "", 12,
             "estrutural: pílula de estado do herói da Visão geral (desenho Mac, fatia PageDash)"),
+        ("MainWindow.xaml", "TextBlock", "DashVerdictMeta", "", "", 12,
+            "estrutural: meta do herói da Visão geral em 12 + Faint (spec D2-6, fatia PageDash)"),
         ("MainWindow.xaml", "TextBlock", "DashLiveGpuPillText", "OK", "", 12,
             "estrutural: pílula de estado do cartão de leitura da GPU (fatia PageDash)"),
         ("MainWindow.xaml", "TextBlock", "DashLiveDiskPillText", "Atenção", "", 12,

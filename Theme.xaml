@@ -123,12 +123,17 @@
          conjunto: por serem translúcidos ou degradês, NÃO entram
          na Palette (que só carrega sólidos opacos testados) — o
          ThemeManager.Apply os espelha pelo mecanismo especial do
-         GlowColor, com o alto contraste na superfície do sistema. -->
+         GlowColor: no alto contraste, os fundos sem texto viram
+         a superfície do sistema e os dois fundos com texto
+         (primário do herói e chip selecionado) viram o realce do
+         sistema, com o texto no recurso DashOnPrimary
+         (HighlightText no alto contraste). -->
     <SolidColorBrush x:Key="CardHero" Color="#2C2C30"/>
     <SolidColorBrush x:Key="ChartCpu" Color="#5EA8FF"/>
     <SolidColorBrush x:Key="ChartGpu" Color="#6FCF97"/>
     <SolidColorBrush x:Key="SuccessText" Color="#4ADE80"/>
     <SolidColorBrush x:Key="PillNeutralText" Color="#C7C7CC"/>
+    <SolidColorBrush x:Key="DashOnPrimary" Color="#FFFFFF"/>
     <SolidColorBrush x:Key="PillOkSoft" Color="#2930D158"/>
     <SolidColorBrush x:Key="PillWarnSoft" Color="#26E3B341"/>
     <SolidColorBrush x:Key="SegTrackBrush" Color="#3D767680"/>
@@ -937,7 +942,7 @@
          SegSelectedBrush com texto branco, sem o azul do Chip. -->
     <Style x:Key="DashHeroPrimary" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
         <Setter Property="Background" Value="{StaticResource DashHeroPrimaryBrush}"/>
-        <Setter Property="Foreground" Value="#FFFFFF"/>
+        <Setter Property="Foreground" Value="{DynamicResource DashOnPrimary}"/>
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="Padding" Value="18,10"/>
         <Setter Property="Template">
@@ -1045,7 +1050,7 @@
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="b" Property="Background" Value="{StaticResource SegSelectedBrush}"/>
-                            <Setter Property="Foreground" Value="#FFFFFF"/>
+                            <Setter Property="Foreground" Value="{DynamicResource DashOnPrimary}"/>
                             <Setter Property="FontWeight" Value="SemiBold"/>
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">

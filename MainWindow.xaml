@@ -753,7 +753,7 @@
                                     <Button Style="{StaticResource DashHeroSecondary}" Content="Ver o que falta" Padding="18,10"
                                             AutomationProperties.Name="Ver o que falta (abrir o Relatório)" Click="DashReport_Click"/>
                                 </StackPanel>
-                                <TextBlock x:Name="DashVerdictMeta" Style="{StaticResource Caption}" Foreground="{DynamicResource Faint}" Margin="0,16,0,0"/>
+                                <TextBlock x:Name="DashVerdictMeta" Style="{StaticResource Caption}" FontSize="12" Foreground="{DynamicResource Faint}" Margin="0,16,0,0"/>
                             </StackPanel>
                         </Border>
 

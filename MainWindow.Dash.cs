@@ -360,7 +360,11 @@ public partial class MainWindow
             if (cpu(data[i]) is float c) cpuPts.Add(new DashChartMath.ChartPoint(X(i), Y(c)));
             if (gpu(data[i]) is float g) gpuPts.Add(new DashChartMath.ChartPoint(X(i), Y(g)));
         }
-        if (cpuPts.Count < 2) return;
+        // Sem retorno antecipado por série: cada série se
+        // desenha com os PRÓPRIOS pontos (o AddSeries ignora
+        // série com menos de 2) — a GPU não some quando a CPU
+        // tem menos de 2 pontos (regressão de borda corrigida
+        // na rodada de correção da PR #1233).
 
         // Séries suavizadas (DashChartMath.SmoothSegments) nas cores
         // de dado da pele, com área de alfa baixo sob a curva e
