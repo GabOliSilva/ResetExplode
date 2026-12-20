@@ -1820,6 +1820,7 @@
                     </Grid.RowDefinitions>
                     <Grid Margin="0,0,0,24">
                         <StackPanel>
+                            <TextBlock Text="MEU PC" Style="{StaticResource Eyebrow}"/>
                             <TextBlock Text="Sensores" Style="{StaticResource H1}"/>
                             <TextBlock x:Name="StatusText" Text="Lendo sensores…" Style="{StaticResource Sub}"/>
                         </StackPanel>
@@ -1832,7 +1833,7 @@
                             <TextBlock Text="GRAVAÇÃO DE SESSÃO DE SENSORES" Style="{StaticResource Label}"/>
                             <TextBlock Text="Grave temperatura, carga e consumo de CPU/GPU a cada segundo (até 2 horas) com marcadores tipados (início de carga, travamento, tela apagou, clique/barulho), para diagnosticar travamento ou desligamento com dados; se o PC desligar durante a gravação, a sessão interrompida é recuperada aqui na próxima abertura. O CSV exportado não leva nome da máquina, série nem caminho."
                                        Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
-                            <TextBlock x:Name="SessionStatus" Foreground="{DynamicResource Muted}" FontSize="13"
+                            <TextBlock x:Name="SessionStatus" Foreground="{DynamicResource Muted}" FontSize="14"
                                        TextWrapping="Wrap" Margin="0,10,0,0"
                                        Text="Conferindo o estado da sessão…"/>
                             <WrapPanel x:Name="SessionMarkerKindPanel" Margin="0,12,0,0"
@@ -1868,28 +1869,88 @@
                         </StackPanel>
                     </Border>
 
-                    <Border Grid.Row="3" Style="{StaticResource GlassCard}" Padding="12,16,12,12">
-                      <Grid>
-                        <DataGrid x:Name="SensorGrid" AutomationProperties.Name="Tabela de sensores" AutomationProperties.HelpText="Sensores agrupados por hardware, com valor atual, mínimo e máximo" AutoGenerateColumns="False" IsReadOnly="True"
-                                  CanUserResizeColumns="False">
-                            <DataGrid.GroupStyle>
-                                <GroupStyle>
-                                    <GroupStyle.HeaderTemplate>
-                                        <DataTemplate>
-                                            <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" Margin="12,24,0,10"/>
-                                        </DataTemplate>
-                                    </GroupStyle.HeaderTemplate>
-                                </GroupStyle>
-                            </DataGrid.GroupStyle>
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Header="SENSOR" Binding="{Binding DisplayName}" Width="*"/>
-                                <DataGridTextColumn Header="TIPO" Binding="{Binding Category}" Width="130" ElementStyle="{StaticResource MutedCell}"/>
-                                <DataGridTextColumn Header="VALOR" Binding="{Binding Value}" Width="130" ElementStyle="{StaticResource MonoCell}"/>
-                                <DataGridTextColumn Header="MÍN." Binding="{Binding Min}" Width="120" ElementStyle="{StaticResource MutedMonoCell}"/>
-                                <DataGridTextColumn Header="MÁX." Binding="{Binding Max}" Width="120" ElementStyle="{StaticResource MutedMonoCell}"/>
-                            </DataGrid.Columns>
-                        </DataGrid>
-                        <!-- Estado vazio da busca/categoria: sem isto a tabela
+                    <!-- Leituras ao vivo: mini-cartões agrupados por peça (hardware),
+                             desenho aprovado (mockups/08-minha-maquina.html) sobre a
+                             fundação Mac. A vista é a mesma de sempre (agrupada por
+                             Hardware no code-behind); muda a apresentação: cartão
+                             quente com nome, valor grande em mono, mín./máx. e a
+                             palavra SEM LEITURA quando o valor é a ausência da
+                             casa ("—") — nunca zero nem valor congelado. A faixa
+                             de estado e o mini-gráfico NÃO entram: a escolha
+                             entre eles é decisão pendente de Gabriel. -->
+                    <Grid Grid.Row="3">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <ItemsControl x:Name="SensorGrid" AutomationProperties.Name="Tabela de sensores" AutomationProperties.HelpText="Sensores agrupados por hardware, com valor atual, mínimo e máximo">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.GroupStyle>
+                                    <GroupStyle>
+                                        <GroupStyle.HeaderTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" Margin="2,18,0,10"/>
+                                            </DataTemplate>
+                                        </GroupStyle.HeaderTemplate>
+                                        <GroupStyle.Panel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel/>
+                                            </ItemsPanelTemplate>
+                                        </GroupStyle.Panel>
+                                    </GroupStyle>
+                                </ItemsControl.GroupStyle>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{DynamicResource CardWarm}" BorderBrush="{DynamicResource GlassLine}" BorderThickness="1"
+                                                CornerRadius="{StaticResource RadiusCard}" Padding="16" Width="224" Margin="0,0,12,12">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                                <TextBlock Text="{Binding Value}" FontFamily="{StaticResource Mono}" FontSize="28" FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource Fg}" Margin="0,8,0,0"/>
+                                                <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                                    <StackPanel.Style>
+                                                        <Style TargetType="StackPanel">
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Value}" Value="—">
+                                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </StackPanel.Style>
+                                                    <TextBlock Text="mín." FontSize="12" Foreground="{DynamicResource Muted}"/>
+                                                    <TextBlock Text="{Binding Min}" FontFamily="{StaticResource Mono}" FontSize="12" Foreground="{DynamicResource Muted}" Margin="4,0,0,0"/>
+                                                    <TextBlock Text="· máx." FontSize="12" Foreground="{DynamicResource Muted}" Margin="8,0,0,0"/>
+                                                    <TextBlock Text="{Binding Max}" FontFamily="{StaticResource Mono}" FontSize="12" Foreground="{DynamicResource Muted}" Margin="4,0,0,0"/>
+                                                </StackPanel>
+                                                <Grid Margin="0,10,0,0">
+                                                    <TextBlock Text="{Binding Category}" Style="{StaticResource Caption}" VerticalAlignment="Center"/>
+                                                    <Border HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                            Background="{DynamicResource GlassSurface2}" BorderBrush="{DynamicResource GlassLine}" BorderThickness="1"
+                                                            CornerRadius="{StaticResource RadiusPill}" Padding="9,3">
+                                                        <Border.Style>
+                                                            <Style TargetType="Border">
+                                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding Value}" Value="—">
+                                                                        <Setter Property="Visibility" Value="Visible"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Border.Style>
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <Ellipse Width="6" Height="6" Fill="{DynamicResource Muted}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                                            <TextBlock Text="SEM LEITURA" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Muted}"/>
+                                                        </StackPanel>
+                                                    </Border>
+                                                </Grid>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                        <!-- Estado vazio da busca/categoria: sem isto a lista
                              vazia não dizia se era busca sem resultado ou
                              sensor que não existe. Não focável, não rouba
                              Tab nem rolagem; o anúncio vai pela região ao vivo. -->
@@ -1897,8 +1958,7 @@
                                    HorizontalAlignment="Center" VerticalAlignment="Center"
                                    TextAlignment="Center" TextWrapping="Wrap" MaxWidth="520"
                                    Style="{StaticResource Sub}" AutomationProperties.Name="Nenhum sensor encontrado"/>
-                      </Grid>
-                    </Border>
+                    </Grid>
                 </Grid>
 
                 <!-- ===== PLACA DE VÍDEO ===== -->
