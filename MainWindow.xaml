@@ -4030,8 +4030,7 @@
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*" MinHeight="140"/>
-                        <RowDefinition Height="10"/>
-                        <RowDefinition Height="170" MinHeight="90"/>
+                        <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
 
                     <StackPanel Margin="0,0,0,20">
@@ -4214,18 +4213,14 @@
                         </DockPanel>
                     </Border>
 
-                    <!-- Divisória: arraste para aumentar ou diminuir o registro -->
-                    <GridSplitter Grid.Row="4" Height="10" HorizontalAlignment="Stretch" VerticalAlignment="Center"
-                                  ResizeDirection="Rows" ResizeBehavior="PreviousAndNext" Background="Transparent" Cursor="SizeNS"
-                                  ToolTip="Arraste para redimensionar o registro" AutomationProperties.Name="Redimensionar o registro"/>
-
                     <!-- Log -->
-                    <Border Grid.Row="5" Style="{StaticResource GlassCard}" Padding="18,14,10,10">
+                    <Border Grid.Row="4" Style="{StaticResource GlassCard}" Padding="18,14,10,10">
                         <DockPanel>
                             <TextBlock DockPanel.Dock="Top" Text="REGISTRO" Style="{StaticResource Label}"/>
                             <TextBlock x:Name="StressHw" DockPanel.Dock="Top" Foreground="{DynamicResource Muted}" FontSize="14"
                                        TextWrapping="Wrap" Margin="0,0,0,8"/>
-                            <ListBox x:Name="StressLog" AutomationProperties.Name="Registro do teste de estresse" FontFamily="{StaticResource Mono}" FontSize="14"
+                            <TextBlock x:Name="StressEmpty" DockPanel.Dock="Top" Style="{StaticResource Sub}" TextAlignment="Center" HorizontalAlignment="Center" MaxWidth="520" Margin="0,10,0,6" TextWrapping="Wrap" IsHitTestVisible="False" AutomationProperties.Name="Nenhum registro de teste ainda" Text="Nenhum registro de teste ainda. Quando um teste de estresse rodar, o resultado fica guardado aqui."/>
+                            <ListBox x:Name="StressLog" MaxHeight="170" Visibility="Collapsed" AutomationProperties.Name="Registro do teste de estresse" FontFamily="{StaticResource Mono}" FontSize="14"
                                      Foreground="{DynamicResource Muted}" ItemContainerStyle="{StaticResource PlainItem}"/>
                         </DockPanel>
                     </Border>
