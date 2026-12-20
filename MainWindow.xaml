@@ -265,7 +265,7 @@
                 <Border.Background>
                     <RadialGradientBrush Center="0.78,0.02" GradientOrigin="0.78,0.02" RadiusX="0.90" RadiusY="0.75">
                         <GradientStop Offset="0" Color="{DynamicResource GlowColor}"/>
-                        <GradientStop Offset="0.55" Color="#145EA8FF"/>
+                        <GradientStop Offset="0.55" Color="{DynamicResource GlowColorSoft}"/>
                         <GradientStop Offset="1" Color="#00000000"/>
                     </RadialGradientBrush>
                 </Border.Background>
@@ -280,7 +280,7 @@
                 <Border>
                     <Border.Background>
                         <RadialGradientBrush Center="0.05,0.02" GradientOrigin="0.05,0.02" RadiusX="1.15" RadiusY="0.55">
-                            <GradientStop Offset="0" Color="#590A84FF"/>
+                            <GradientStop Offset="0" Color="{DynamicResource AuroraAzul}"/>
                             <GradientStop Offset="1" Color="#00000000"/>
                         </RadialGradientBrush>
                     </Border.Background>
@@ -288,7 +288,7 @@
                 <Border>
                     <Border.Background>
                         <RadialGradientBrush Center="0.25,0.48" GradientOrigin="0.25,0.48" RadiusX="1.15" RadiusY="0.55">
-                            <GradientStop Offset="0" Color="#40BF5AF2"/>
+                            <GradientStop Offset="0" Color="{DynamicResource AuroraRoxo}"/>
                             <GradientStop Offset="1" Color="#00000000"/>
                         </RadialGradientBrush>
                     </Border.Background>
@@ -296,7 +296,7 @@
                 <Border>
                     <Border.Background>
                         <RadialGradientBrush Center="0.10,0.98" GradientOrigin="0.10,0.98" RadiusX="1.15" RadiusY="0.55">
-                            <GradientStop Offset="0" Color="#3330D158"/>
+                            <GradientStop Offset="0" Color="{DynamicResource AuroraVerde}"/>
                             <GradientStop Offset="1" Color="#00000000"/>
                         </RadialGradientBrush>
                     </Border.Background>
