@@ -33,8 +33,8 @@ public sealed class MakerPresentationTests
         Assert.Equal("Arduino IDE 2.3.4 instalada.", MakerPresentation.IdeLine("2.3.4", false));
         Assert.Equal("Arduino IDE 2.3.4 instalada · aberta agora.",
             MakerPresentation.IdeLine(" 2.3.4 ", true));
-        Assert.Equal("INSTALAR A IDE", MakerPresentation.IdeButton(null));
-        Assert.Equal("ATUALIZAR A IDE", MakerPresentation.IdeButton("2.3.4"));
+        Assert.Equal("Instalar a IDE", MakerPresentation.IdeButton(null));
+        Assert.Equal("Atualizar a IDE", MakerPresentation.IdeButton("2.3.4"));
     }
 
     [Fact]
