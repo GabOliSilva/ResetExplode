@@ -91,7 +91,11 @@ public sealed class HomeFaixa3Tests
         Assert.Contains("DashLiveGpuTempValue.Text = F(gpuTemp", codigo);
         Assert.Contains("DashLiveCpuLoadValue.Text = F(_monitor.CpuLoad", codigo);
         Assert.Contains("DashLiveRamValue.Text = ramOk", codigo);
-        Assert.Contains("RamLoadText((long)(total - avail), total", codigo);
+        // O percentual da RAM sai da mesma fração testada
+        // (UsageFraction), formatado no Run do valor — o
+        // RamLoadText pronto trazia o % embutido e não
+        // separava valor de unidade.
+        Assert.Contains("DashChartMath.UsageFraction(total - avail, total) * 100", codigo);
         // O cartão do disco espelha a unidade C: da tabela; sem ela,
         // a casa diz "não encontrada" em vez de inventar um disco.
         Assert.Contains("DashLiveDiskValue.Text = (c0.UsedFraction * 100)", codigo);
