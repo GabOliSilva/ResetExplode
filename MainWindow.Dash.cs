@@ -376,10 +376,13 @@ public partial class MainWindow
         (DashMemHero.Text, DashMemSub.Text) = DashOverlayRules.MemHero(
             total, avail, System.Globalization.CultureInfo.CurrentCulture);
 
-        Brush fg = (Brush)FindResource("Fg"), muted = (Brush)FindResource("Muted"), faint = (Brush)FindResource("Faint");
-        var rings = new List<(double Frac, Brush Brush, string Label)> { (ram, fg, "RAM") };
-        if (vram is double v) rings.Add((v, muted, "VRAM"));
-        if (c0 != null) rings.Add((c0.UsedFraction, faint, $"Disco {c0.Letter}"));
+        // Arcos pintam com cor de dado (Ring*), não com pincel de
+        // texto: fg segue só no percentual central, que é texto.
+        Brush fg = (Brush)FindResource("Fg");
+        Brush ringRam = (Brush)FindResource("RingRam"), ringVram = (Brush)FindResource("RingVram"), ringDisk = (Brush)FindResource("RingDisk");
+        var rings = new List<(double Frac, Brush Brush, string Label)> { (ram, ringRam, "RAM") };
+        if (vram is double v) rings.Add((v, ringVram, "VRAM"));
+        if (c0 != null) rings.Add((c0.UsedFraction, ringDisk, $"Disco {c0.Letter}"));
 
         DashRings.Children.Clear();
         double cx = DashRings.Width / 2, cy = DashRings.Height / 2;
@@ -409,7 +412,7 @@ public partial class MainWindow
         // de a VRAM simplesmente sumir do painel.
         if (vram == null && _gpus.Count > 0)
             legend.Insert(Math.Min(1, legend.Count),
-                new DashRingItem(muted, "VRAM", "—"));
+                new DashRingItem(ringVram, "VRAM", "—"));
         DashRingLegend.ItemsSource = legend;
     }
 

@@ -24,6 +24,9 @@
     <SolidColorBrush x:Key="ThumbHover" Color="#59FFFFFF"/>
     <SolidColorBrush x:Key="ThumbDrag" Color="#5EA8FF"/>
     <SolidColorBrush x:Key="Accent" Color="#5EA8FF"/>
+    <SolidColorBrush x:Key="RingRam" Color="#5EA8FF"/>
+    <SolidColorBrush x:Key="RingVram" Color="#BF5AF2"/>
+    <SolidColorBrush x:Key="RingDisk" Color="#30D158"/>
     <!-- Anel de foco normativo (estudo Linear x Raycast, secao 4.5):
          2px no acento (#5EA8FF), afastado 2px do elemento, igual em
          todos os componentes. O FocusVisualStyle desenha na camada de

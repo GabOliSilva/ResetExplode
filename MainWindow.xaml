@@ -1476,7 +1476,7 @@
                                                         <!-- Anel: trilha cinza = vazio, arco branco = usado -->
                                                         <Grid Width="84" Height="84" Margin="0,0,16,0" VerticalAlignment="Center">
                                                             <Ellipse Width="72" Height="72" Stroke="{StaticResource GlassLine}" StrokeThickness="8"/>
-                                                            <Path Data="{Binding UsedArc}" Stroke="{DynamicResource Fg}" StrokeThickness="8" StrokeStartLineCap="Flat" StrokeEndLineCap="Flat"/>
+                                                            <Path Data="{Binding UsedArc}" Stroke="{DynamicResource RingDisk}" StrokeThickness="8" StrokeStartLineCap="Flat" StrokeEndLineCap="Flat"/>
                                                             <TextBlock Text="{Binding UsedPercent}" FontFamily="{StaticResource Mono}" FontSize="14"
                                                                        HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                                         </Grid>
