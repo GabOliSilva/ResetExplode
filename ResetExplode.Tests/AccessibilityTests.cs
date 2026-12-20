@@ -175,9 +175,15 @@ public sealed class AccessibilityTests
             "cartões GlassCard do painel");
         string theme = File.ReadAllText(Path.Combine(
             GuardasContencaoTests.RaizPublica(), "Theme.xaml"));
-        // Selecionado se distingue do hover pela barrinha Accent.
-        Assert.Contains("x:Name=\"bar\"", theme);
-        Assert.Contains("TargetName=\"bar\" Property=\"Visibility\"", theme);
+        // Selecionado se distingue do hover: na direção anterior era a
+        // barrinha Accent de 3px; na pele Mac (acabamento oficial
+        // congelado em 2026-12-19 19:03) é o preenchimento azul cheio
+        // do item marcado contra o degrau neutro de vidro do hover —
+        // famílias diferentes, distinção ainda mais forte. A guarda
+        // muda de mecanismo, não de intenção.
+        Assert.Contains("TargetName=\"bg\" Property=\"Background\" Value=\"{DynamicResource Accent}\"", theme);
+        Assert.Contains("TargetName=\"bg\" Property=\"Background\" Value=\"{DynamicResource GlassSurface2}\"", theme);
+        Assert.DoesNotContain("x:Name=\"bar\"", theme);
     }
 
     [Fact]
