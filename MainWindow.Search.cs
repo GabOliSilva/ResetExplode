@@ -46,10 +46,37 @@ public partial class MainWindow
             PageSearch.VisibleEntries(_myHomeKind, catalogo));
         PageSearchResults.ItemsSource = results;
         PageSearchResults.SelectedIndex = results.Count > 0 ? 0 : -1;
-        PageSearchPanel.Visibility = PageSearchBox.IsKeyboardFocusWithin
-            ? Visibility.Visible : Visibility.Collapsed;
+        SetSearchPanelOpen(PageSearchBox.IsKeyboardFocusWithin);
         PageSearchStatus.Text = PageSearch.StatusText(results.Count,
             (PageSearchResults.SelectedItem as PageSearchEntry)?.Title);
+        UpdateSearchOpenHint();
+    }
+
+    // Painel e véu andam juntos: o véu escurece o conteúdo atrás da
+    // paleta (pele Mac) e some com ela em todo caminho de fechamento
+    // (abrir página, Esc, perda de foco). Fechar também apaga a linha
+    // do destino no rodapé — ela é da seleção da sessão que acabou.
+    private void SetSearchPanelOpen(bool open)
+    {
+        PageSearchPanel.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        PageSearchVeil.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        if (!open) PageSearchOpenHint.Visibility = Visibility.Collapsed;
+    }
+
+    // Rodapé da paleta: "Abrir <destino> — Enter" acompanha a seleção,
+    // como o status ao vivo — as setas mudam a seleção sem mover o
+    // foco, então os dois textos são atualizados nos mesmos pontos.
+    private void UpdateSearchOpenHint()
+    {
+        if (PageSearchResults.SelectedItem is PageSearchEntry entry)
+        {
+            PageSearchOpenName.Text = entry.Title;
+            PageSearchOpenHint.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            PageSearchOpenHint.Visibility = Visibility.Collapsed;
+        }
     }
 
     private void PageSearchBox_KeyDown(object sender, KeyEventArgs e)
@@ -85,6 +112,7 @@ public partial class MainWindow
         PageSearchResults.ScrollIntoView(PageSearchResults.SelectedItem);
         PageSearchStatus.Text = PageSearch.StatusText(count,
             (PageSearchResults.SelectedItem as PageSearchEntry)?.Title);
+        UpdateSearchOpenHint();
     }
 
     private void PageSearchResults_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
@@ -117,7 +145,7 @@ public partial class MainWindow
 
     private void OpenPageSearchEntry(PageSearchEntry entry)
     {
-        PageSearchPanel.Visibility = Visibility.Collapsed;
+        SetSearchPanelOpen(false);
         ClearPageSearch();
         if (FindName(entry.NavName) is RadioButton nav)
         {
@@ -147,7 +175,7 @@ public partial class MainWindow
             (next == PageSearchBox || next == PageSearchResults ||
              IsDescendantOf(next, PageSearchPanel)))
             return;
-        PageSearchPanel.Visibility = Visibility.Collapsed;
+        SetSearchPanelOpen(false);
         // Saiu da busca sem Esc: o destino antigo não vale para a
         // próxima abertura por clique.
         _focusBeforeSearch = null;
@@ -163,7 +191,7 @@ public partial class MainWindow
 
     private void ClosePageSearch()
     {
-        PageSearchPanel.Visibility = Visibility.Collapsed;
+        SetSearchPanelOpen(false);
         ClearPageSearch();
         // Esc devolve o foco a onde a pessoa estava antes do Ctrl+K.
         // Consome e limpa: sem limpar, um Esc futuro (busca aberta por

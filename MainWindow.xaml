@@ -193,33 +193,102 @@
                      GotFocus="PageSearchBox_GotFocus"
                      LostKeyboardFocus="PageSearchBox_LostKeyboardFocus"
                      KeyDown="PageSearchBox_KeyDown"/>
-            <Border x:Name="PageSearchPanel" Grid.Row="1" Grid.Column="1" Width="560"
+            <!-- Véu da paleta Ctrl+K: escurece o conteúdo (lateral e
+                 página) atrás do vidro flutuante, como no desenho
+                 aprovado. Só visual: sem hit test, o clique continua
+                 chegando ao conteúdo e o fechamento por perda de foco
+                 (C-31) não muda em nada. O desfoque do desenho o WPF
+                 não faz sobre conteúdo alheio; o véu é a tradução. -->
+            <Border x:Name="PageSearchVeil" Grid.Row="1" Grid.ColumnSpan="2"
+                    Panel.ZIndex="15" Background="{DynamicResource Veil}"
+                    Visibility="Collapsed" IsHitTestVisible="False"/>
+            <!-- Paleta Ctrl+K na pele Mac (desenho aprovado em
+                 2026-12-19): vidro quente flutuante de 680 com filete
+                 de luz e sombra profunda, itens com o ladrilho
+                 colorido do destino, grupo PÁGINAS e rodapé com o
+                 destino selecionado e as teclas em chips de vidro.
+                 A caixa de busca segue na barra superior (contrato de
+                 foco da C-31/GAB-5); a paleta é o painel dela. -->
+            <Border x:Name="PageSearchPanel" Grid.Row="1" Grid.Column="1" Width="680"
                     HorizontalAlignment="Center" VerticalAlignment="Top"
                     Margin="0,12,150,0" Panel.ZIndex="20" Visibility="Collapsed"
-                    Background="{DynamicResource GlassFloating}"
+                    Background="{DynamicResource GlassWarm}"
                     BorderBrush="{DynamicResource GlassEdge}" BorderThickness="1"
-                    CornerRadius="{StaticResource RadiusModal}" Padding="16">
+                    CornerRadius="{StaticResource RadiusModal}">
                 <Border.Effect>
-                    <DropShadowEffect BlurRadius="32" ShadowDepth="8" Direction="270" Opacity="0.45" Color="#000000"/>
+                    <DropShadowEffect BlurRadius="48" ShadowDepth="16" Direction="270" Opacity="0.55" Color="#000000"/>
                 </Border.Effect>
-                <StackPanel>
-                    <TextBlock x:Name="PageSearchStatus" Style="{StaticResource Caption}"
-                               AutomationProperties.LiveSetting="Polite" Margin="8,0,8,12"/>
-                    <ListBox x:Name="PageSearchResults" MaxHeight="320"
-                             ItemContainerStyle="{StaticResource SearchItem}"
-                             AutomationProperties.Name="Resultados da busca de páginas"
-                             MouseLeftButtonUp="PageSearchResults_MouseLeftButtonUp"
-                             LostKeyboardFocus="PageSearchResults_LostKeyboardFocus"
-                             KeyDown="PageSearchResults_KeyDown">
-                        <ListBox.ItemTemplate>
-                            <DataTemplate>
-                                <TextBlock Text="{Binding Title}" FontSize="14" Padding="12,8"/>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
-                    <TextBlock Text="Setas para navegar  ·  Enter para abrir  ·  Esc para fechar"
-                               FontSize="12" Foreground="{DynamicResource Faint}" Margin="8,12,8,0"/>
-                </StackPanel>
+                <Grid>
+                    <!-- Filete de luz especular no topo do vidro, o
+                         mesmo gesto da lateral da casca. -->
+                    <Border Height="1" Margin="20,1,20,0" VerticalAlignment="Top" CornerRadius="1"
+                            Background="{DynamicResource GlassEdge}" IsHitTestVisible="False" Panel.ZIndex="1"/>
+                    <StackPanel>
+                        <TextBlock x:Name="PageSearchStatus" Style="{StaticResource Caption}"
+                                   AutomationProperties.LiveSetting="Polite" Margin="18,14,18,4"/>
+                        <TextBlock Text="PÁGINAS" Style="{StaticResource Label}" Margin="20,6,20,0"/>
+                        <ListBox x:Name="PageSearchResults" MaxHeight="440" Margin="10,2,10,8"
+                                 ItemContainerStyle="{StaticResource SearchItem}"
+                                 AutomationProperties.Name="Resultados da busca de páginas"
+                                 MouseLeftButtonUp="PageSearchResults_MouseLeftButtonUp"
+                                 LostKeyboardFocus="PageSearchResults_LostKeyboardFocus"
+                                 KeyDown="PageSearchResults_KeyDown">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Height="44" Margin="14,0,12,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Width="30" Height="30" CornerRadius="8" VerticalAlignment="Center"
+                                                Style="{Binding TileStyleKey, Converter={StaticResource PaletteTileStyle}}">
+                                            <TextBlock Text="{Binding Glyph}" FontFamily="{StaticResource Icons}" FontSize="15"
+                                                       Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="14" VerticalAlignment="Center"
+                                                   Margin="12,0,12,0" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Grid.Column="2" Text="{Binding GroupLabel}" FontSize="12"
+                                                   Foreground="{DynamicResource Faint}" VerticalAlignment="Center"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <Border BorderBrush="{DynamicResource GlassLine}" BorderThickness="0,1,0,0"
+                                Background="{DynamicResource GlassSurface1}"
+                                CornerRadius="0,0,20,20" Padding="16,10">
+                            <Grid>
+                                <StackPanel x:Name="PageSearchOpenHint" Orientation="Horizontal" Visibility="Collapsed">
+                                    <TextBlock Text="&#xE72A;" FontFamily="{StaticResource Icons}" FontSize="13"
+                                               Foreground="{DynamicResource Accent}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <TextBlock FontSize="13" VerticalAlignment="Center">
+                                        <Run Text="Abrir "/><Run x:Name="PageSearchOpenName" FontWeight="SemiBold"/><Run Text=" — Enter"/>
+                                    </TextBlock>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <Border Background="{DynamicResource GlassFloating}" BorderBrush="{DynamicResource GlassLine}"
+                                            BorderThickness="1" CornerRadius="6" Padding="6,1" VerticalAlignment="Center">
+                                        <TextBlock Text="↑↓" FontFamily="{StaticResource Mono}" FontSize="12"/>
+                                    </Border>
+                                    <TextBlock Text="navegar" FontSize="12" Foreground="{DynamicResource Faint}"
+                                               VerticalAlignment="Center" Margin="6,0,14,0"/>
+                                    <Border Background="{DynamicResource GlassFloating}" BorderBrush="{DynamicResource GlassLine}"
+                                            BorderThickness="1" CornerRadius="6" Padding="6,1" VerticalAlignment="Center">
+                                        <TextBlock Text="Enter" FontFamily="{StaticResource Mono}" FontSize="12"/>
+                                    </Border>
+                                    <TextBlock Text="abrir" FontSize="12" Foreground="{DynamicResource Faint}"
+                                               VerticalAlignment="Center" Margin="6,0,14,0"/>
+                                    <Border Background="{DynamicResource GlassFloating}" BorderBrush="{DynamicResource GlassLine}"
+                                            BorderThickness="1" CornerRadius="6" Padding="6,1" VerticalAlignment="Center">
+                                        <TextBlock Text="Esc" FontFamily="{StaticResource Mono}" FontSize="12"/>
+                                    </Border>
+                                    <TextBlock Text="fechar" FontSize="12" Foreground="{DynamicResource Faint}"
+                                               VerticalAlignment="Center" Margin="6,0,0,0"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </Grid>
             </Border>
 
             <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right"
