@@ -1078,7 +1078,7 @@
                 <!-- ===== HISTÓRICO E RECOMENDAÇÕES ===== -->
                 <ScrollViewer x:Name="PageHistory" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="36,30,36,30">
-                        <TextBlock Text="HISTÓRICO E RECOMENDAÇÕES" Style="{StaticResource H1}"/>
+                        <TextBlock Text="Histórico e recomendações" Style="{StaticResource H1}"/>
                         <TextBlock Text="Eventos locais do RESET EXPLODE e próximos passos derivados somente desses registros. Sem telemetria externa."
                                    Style="{StaticResource Sub}" TextWrapping="Wrap"/>
                         
@@ -1203,7 +1203,7 @@
 
                 <ScrollViewer x:Name="PageSettings" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="36,30,36,30">
-                        <TextBlock Text="AJUSTES" Style="{StaticResource H1}"/>
+                        <TextBlock Text="Ajustes" Style="{StaticResource H1}"/>
                         <TextBlock Text="Alertas, atualização, modo de apresentação e preferências do RESET EXPLODE. Tudo fica neste PC, sem telemetria externa."
                                    Style="{StaticResource Sub}" TextWrapping="Wrap"/>
                         <CheckBox x:Name="ChkThermalAlerts" Content="Alertas de temperatura sustentada (CPU 95 °C / GPU 88 °C por 30 s) e de ventoinha da GPU parada sob carga"
@@ -1250,7 +1250,7 @@
 
                 <ScrollViewer x:Name="PageReport" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="36,30,36,30">
-                        <TextBlock Text="RELATÓRIO" Style="{StaticResource H1}"/>
+                        <TextBlock Text="Relatório" Style="{StaticResource H1}"/>
                         <TextBlock Text="Salve o relatório do seu PC e envie o arquivo para quem está te ajudando. Ele não tem dado pessoal."
                                    Style="{StaticResource Sub}" TextWrapping="Wrap"/>
                         <Border Style="{StaticResource GlassCard}" Margin="0,16,0,0" Padding="24">
@@ -1524,7 +1524,8 @@
                     <StackPanel Margin="36,30,36,30">
                         <Grid Margin="0,0,0,20">
                             <StackPanel Margin="0,0,190,0">
-                                <TextBlock Text="RESET DRIVER" Style="{StaticResource H1}"/>
+                                <TextBlock Text="CUIDADOS" Style="{StaticResource Eyebrow}"/>
+                                <TextBlock Text="Drivers" Style="{StaticResource H1}"/>
                                 <TextBlock Text="Verifique, baixe e instale drivers · NVIDIA e AMD automáticos, fabricantes pela página oficial" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
                             </StackPanel>
                             <Button x:Name="BtnDrvScan" Style="{StaticResource PrimaryButton}" Content="VERIFICAR TUDO" Padding="20,9"
@@ -1664,7 +1665,8 @@
                     <StackPanel Margin="36,30,36,30">
                         <Grid Margin="0,0,0,20">
                             <StackPanel Margin="0,0,190,0">
-                                <TextBlock Text="RESET INTEGRAÇÃO" Style="{StaticResource H1}"/>
+                                <TextBlock Text="AVANÇADO" Style="{StaticResource Eyebrow}"/>
+                                <TextBlock Text="Integração" Style="{StaticResource H1}"/>
                                 <TextBlock Text="Iluminação e efeitos do PC · Corsair iCUE, OpenRGB (MSI, Gigabyte, ASUS...) e Razer Chroma (em teste)" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
                             </StackPanel>
                             <Button x:Name="BtnLightConnect" Style="{StaticResource OutlineButton}" Content="CONECTAR TUDO" Padding="20,9"
@@ -1810,7 +1812,8 @@
                             <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
                         <StackPanel Grid.Row="0" Margin="0,0,0,14">
-                            <TextBlock Text="RESET JOGOS" Style="{StaticResource H1}"/>
+                            <TextBlock Text="JOGOS" Style="{StaticResource Eyebrow}"/>
+                            <TextBlock Text="Biblioteca" Style="{StaticResource H1}"/>
                             <TextBlock x:Name="LGameCount" Text="Procurando seus jogos…" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
                         </StackPanel>
                         <StackPanel Grid.Row="1" Margin="0,0,0,10">
@@ -2591,7 +2594,8 @@
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
                     <StackPanel Margin="0,0,0,16">
-                        <TextBlock Text="RESET BENCH" Style="{StaticResource H1}"/>
+                        <TextBlock Text="DESEMPENHO" Style="{StaticResource Eyebrow}"/>
+                        <TextBlock Text="Benchmark" Style="{StaticResource H1}"/>
                         <TextBlock x:Name="BenchSub" Text="Benchmark de CPU por renderização 3D (path tracing), no mesmo princípio do Cinebench" Style="{StaticResource Sub}"/>
                     </StackPanel>
 
@@ -3253,7 +3257,7 @@
                     <StackPanel Margin="36,30,36,30">
                         <Grid Margin="0,0,0,20">
                             <StackPanel Margin="0,0,190,0">
-                                <TextBlock Text="INICIALIZAÇÃO" Style="{StaticResource H1}"/>
+                                <TextBlock Text="Inicialização" Style="{StaticResource H1}"/>
                                 <TextBlock Text="Programas que abrem junto com o Windows · desative ou remova o que não precisa" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
                             </StackPanel>
                             <Button x:Name="BtnStartupScan" Style="{StaticResource PrimaryButton}" Content="ATUALIZAR" AutomationProperties.Name="ATUALIZAR programas de inicialização" Padding="20,9"
@@ -3313,7 +3317,7 @@
                     <StackPanel Margin="36,30,36,30">
                         <Grid Margin="0,0,0,20">
                             <StackPanel Margin="0,0,250,0">
-                                <TextBlock Text="INSTALAR APPS" Style="{StaticResource H1}"/>
+                                <TextBlock Text="Instalar apps" Style="{StaticResource H1}"/>
                                 <TextBlock Text="Os essenciais depois de formatar o PC · versão oficial mais recente, instalação silenciosa" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
                             </StackPanel>
                             <Button x:Name="BtnAppsInstall" Style="{StaticResource PrimaryButton}" Content="INSTALAR SELECIONADOS" AutomationProperties.Name="INSTALAR SELECIONADOS aplicativos" Padding="20,9"
@@ -3382,7 +3386,7 @@
                 <ScrollViewer x:Name="PageMakerPorts" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="36,30,36,30">
                         <StackPanel Margin="0,0,0,20">
-                            <TextBlock Text="PORTAS E DISPOSITIVOS SERIAIS" Style="{StaticResource H1}"/>
+                            <TextBlock Text="Portas e dispositivos seriais" Style="{StaticResource H1}"/>
                             <TextBlock Text="Arduino, ESP32 e conversores seriais · remova dispositivos fantasmas, libere números COM presos e cuide dos drivers seriais" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
                         </StackPanel>
                         <Border Style="{StaticResource GlassCard}" Padding="24">
@@ -3612,7 +3616,8 @@
                 <ScrollViewer x:Name="PageOc" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="36,30,36,30">
                         <StackPanel Margin="0,0,0,20">
-                            <TextBlock Text="RESET OC" Style="{StaticResource H1}"/>
+                            <TextBlock Text="DESEMPENHO" Style="{StaticResource Eyebrow}"/>
+                            <TextBlock Text="Overclock" Style="{StaticResource H1}"/>
                             <TextBlock Text="Ajustes da GPU, verificador de estabilidade e guia de overclock na BIOS" Style="{StaticResource Sub}"/>
                         </StackPanel>
 
