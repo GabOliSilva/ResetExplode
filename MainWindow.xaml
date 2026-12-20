@@ -2088,6 +2088,7 @@
 
                     <Grid Margin="0,0,0,24">
                         <StackPanel>
+                            <TextBlock Text="JOGOS" Style="{StaticResource Eyebrow}"/>
                             <TextBlock Text="FPS e gargalo" Style="{StaticResource H1}"/>
                             <TextBlock x:Name="GamesSub" Text="FPS esperado no seu PC" Style="{StaticResource Sub}"/>
                         </StackPanel>
@@ -2095,8 +2096,10 @@
                                  Tag="Buscar jogo…" TextChanged="GameSearch_Changed"/>
                     </Grid>
 
-                    <!-- Configuração -->
-                    <Border Grid.Row="1" Style="{StaticResource GlassCard}" Margin="0,0,0,16" Padding="24">
+                    <!-- Configuração da estimativa -->
+                    <Border x:Name="GamesConfigCard" Grid.Row="1" Style="{StaticResource GlassCard}" Margin="0,0,0,16" Padding="24">
+                        <StackPanel>
+                        <TextBlock Text="Configuração da estimativa" Style="{StaticResource H2}" Margin="0,0,0,14"/>
                         <WrapPanel>
                             <StackPanel Margin="0,0,32,0">
                                 <TextBlock Text="RESOLUÇÃO" Style="{StaticResource Label}"/>
@@ -2124,6 +2127,7 @@
                                 </StackPanel>
                             </StackPanel>
                         </WrapPanel>
+                        </StackPanel>
                     </Border>
 
                     <!-- Fonte dos dados -->
@@ -2152,49 +2156,47 @@
                     <!-- Cartões dos jogos -->
                     <TextBlock x:Name="GameSearchEmpty" Grid.Row="3" Text="" Style="{StaticResource Sub}"
                                TextWrapping="Wrap" VerticalAlignment="Top" Visibility="Collapsed"/>
-                    <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" Padding="0,0,6,0" MaxHeight="560">
-                        <ItemsControl x:Name="GameList" AutomationProperties.Name="Jogos para estimativa de FPS">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <UniformGrid Columns="4"/>
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border Style="{StaticResource GlassCard}" Margin="0,0,12,12" Padding="16,14">
-                                        <StackPanel>
-                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14" TextTrimming="CharacterEllipsis"/>
-                                            <TextBlock Text="{Binding Genre}" Foreground="{DynamicResource Faint}" FontSize="12" Margin="0,4,0,12"/>
-                                            <Grid>
-                                                <StackPanel Orientation="Horizontal">
-                                                    <TextBlock Text="{Binding FpsText}" FontFamily="{StaticResource Mono}" FontSize="30"/>
-                                                    <TextBlock Text=" FPS" Foreground="{DynamicResource Muted}" FontSize="12" VerticalAlignment="Bottom" Margin="0,0,0,6"/>
-                                                </StackPanel>
-                                                <Border Background="{StaticResource GlassSurface2}" BorderBrush="{StaticResource GlassLine}" BorderThickness="1"
-                                                        CornerRadius="{StaticResource RadiusPill}" Padding="8,2" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                                    <TextBlock Text="{Binding Rating}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource Muted}"/>
-                                                </Border>
-                                            </Grid>
-                                            <!-- Barra: escala até 240 FPS -->
-                                            <Grid Height="3" Margin="0,8,0,8" Background="{DynamicResource GlassLine}">
-                                                <Border Background="{DynamicResource Fg}" HorizontalAlignment="Stretch" RenderTransformOrigin="0,0.5">
-                                                    <Border.RenderTransform>
-                                                        <ScaleTransform ScaleX="{Binding Bar}"/>
-                                                    </Border.RenderTransform>
-                                                </Border>
-                                            </Grid>
-                                            <Grid>
-                                                <TextBlock Text="{Binding LowText}" Foreground="{DynamicResource Muted}" FontSize="12"/>
-                                                <TextBlock Text="{Binding Source}" Foreground="{DynamicResource Faint}" FontSize="12" HorizontalAlignment="Right"/>
-                                            </Grid>
-                                            <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Faint}" FontSize="12" Margin="0,4,0,0"
-                                                       TextTrimming="CharacterEllipsis"/>
-                                        </StackPanel>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </ScrollViewer>
+                    <ItemsControl x:Name="GameList" AutomationProperties.Name="Jogos para estimativa de FPS">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Columns="4"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource GlassCard}" Margin="0,0,12,12" Padding="16,14">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Text="{Binding Genre}" Foreground="{DynamicResource Faint}" FontSize="12" Margin="0,4,0,12"/>
+                                        <Grid>
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{Binding FpsText}" FontFamily="{StaticResource Mono}" FontSize="30"/>
+                                                <TextBlock Text=" FPS" Foreground="{DynamicResource Muted}" FontSize="12" VerticalAlignment="Bottom" Margin="0,0,0,6"/>
+                                            </StackPanel>
+                                            <Border Background="{StaticResource GlassSurface2}" BorderBrush="{StaticResource GlassLine}" BorderThickness="1"
+                                                    CornerRadius="{StaticResource RadiusPill}" Padding="8,2" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Rating}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Muted}"/>
+                                            </Border>
+                                        </Grid>
+                                        <!-- Barra: escala até 240 FPS -->
+                                        <Grid Height="3" Margin="0,8,0,8" Background="{DynamicResource GlassLine}">
+                                            <Border Background="{DynamicResource Fg}" HorizontalAlignment="Stretch" RenderTransformOrigin="0,0.5">
+                                                <Border.RenderTransform>
+                                                    <ScaleTransform ScaleX="{Binding Bar}"/>
+                                                </Border.RenderTransform>
+                                            </Border>
+                                        </Grid>
+                                        <Grid>
+                                            <TextBlock Text="{Binding LowText}" Foreground="{DynamicResource Muted}" FontSize="12"/>
+                                            <TextBlock Text="{Binding Source}" Foreground="{DynamicResource Faint}" FontSize="12" HorizontalAlignment="Right"/>
+                                        </Grid>
+                                        <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Faint}" FontSize="12" Margin="0,4,0,0"
+                                                   TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                         <StackPanel Margin="0,32,0,24">
                             <TextBlock Text="Detector de gargalo" Style="{StaticResource H2}"/>
                             <TextBlock Text="Descobre o que está limitando o seu FPS: GPU, CPU, memória ou temperatura" Style="{StaticResource Sub}"/>
@@ -2208,7 +2210,7 @@
                             </Grid.ColumnDefinitions>
 
                             <!-- Equilíbrio teórico -->
-                            <Border Style="{StaticResource GlassCard}" Padding="24">
+                            <Border x:Name="BnBalanceCard" Style="{StaticResource GlassCard}" Padding="24">
                                 <StackPanel>
                                     <TextBlock Text="EQUILÍBRIO DO HARDWARE" Style="{StaticResource Label}"/>
                                     <Grid Margin="0,4,0,0">
@@ -2235,7 +2237,7 @@
                             </Border>
 
                             <!-- Veredito ao vivo -->
-                            <Border x:Name="BnLiveCard" Grid.Column="2" Style="{StaticResource GlassCard}" Padding="24">
+                            <Border x:Name="BnLiveCard" Grid.Column="2" Style="{StaticResource GlassCard}" CornerRadius="{StaticResource RadiusModal}" Padding="24">
                                 <StackPanel>
                                     <TextBlock x:Name="BnLiveLabel" Text="AGORA" Style="{StaticResource Label}"/>
                                     <TextBlock x:Name="BnLiveTitle" Text="Aguardando jogo" FontFamily="{StaticResource Display}" FontSize="24" FontWeight="SemiBold"/>
@@ -2246,7 +2248,7 @@
                         </Grid>
 
                         <!-- Leituras ao vivo -->
-                        <Border Style="{StaticResource GlassCard}" Margin="0,0,0,16" Padding="24">
+                        <Border x:Name="BnMetersCard" Style="{StaticResource GlassCard}" Margin="0,0,0,16" Padding="24">
                             <StackPanel>
                                 <TextBlock Text="LEITURAS AO VIVO" Style="{StaticResource Label}"/>
                                 <ItemsControl x:Name="BnMeters" AutomationProperties.Name="Medidores do gargalo" ItemTemplate="{StaticResource Meter}" Margin="0,4,0,0">
@@ -2265,7 +2267,7 @@
                         </Border>
 
                         <!-- Sessão -->
-                        <Border Style="{StaticResource GlassCard}" Padding="24">
+                        <Border x:Name="BnSessionCard" Style="{StaticResource GlassCard}" CornerRadius="{StaticResource RadiusModal}" Padding="26">
                             <StackPanel>
                                 <Grid>
                                     <StackPanel>
@@ -2284,12 +2286,22 @@
                                 </Grid>
                                 <TextBlock x:Name="BnSessionStatus" Foreground="{DynamicResource Muted}" Margin="0,16,0,0"/>
                                 <StackPanel x:Name="BnResult" Visibility="Collapsed" Margin="0,16,0,0">
-                                    <TextBlock x:Name="BnResultTitle" FontFamily="{StaticResource Display}" FontSize="22" FontWeight="SemiBold"/>
-                                    <TextBlock x:Name="BnResultSummary" Foreground="{DynamicResource Muted}" Margin="0,4,0,16" TextWrapping="Wrap"/>
-                                    <ItemsControl x:Name="BnDistribution" AutomationProperties.Name="Distribuição do gargalo" ItemTemplate="{StaticResource Meter}"/>
-                                    <TextBlock x:Name="BnResultAdvice" TextWrapping="Wrap" Margin="0,4,0,0"/>
-                                    <TextBlock Text="ASSISTENTE DE UPGRADE" Style="{StaticResource Label}" Margin="0,16,0,0"/>
-                                    <TextBlock x:Name="BnUpgradeText" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                    <TextBlock x:Name="BnResultTitle" FontFamily="{StaticResource Display}" FontSize="24" FontWeight="SemiBold"/>
+                                    <TextBlock x:Name="BnResultSummary" Foreground="{DynamicResource Muted}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                                    <Border BorderBrush="{DynamicResource GlassLine}" BorderThickness="0,1,0,0" Margin="0,18,0,0" Padding="0,14,0,0">
+                                        <StackPanel>
+                                            <TextBlock Text="QUEM LIMITOU O TEMPO" Style="{StaticResource Label}" Margin="0,0,0,8"/>
+                                            <ItemsControl x:Name="BnDistribution" AutomationProperties.Name="Distribuição do gargalo" ItemTemplate="{StaticResource Meter}"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <TextBlock x:Name="BnResultAdvice" TextWrapping="Wrap" Margin="0,10,0,0"/>
+                                    <Border BorderBrush="{DynamicResource GlassLine}" BorderThickness="0,1,0,0" Margin="0,18,0,0" Padding="0,14,0,0">
+                                        <StackPanel>
+                                            <TextBlock Text="ASSISTENTE DE UPGRADE" Style="{StaticResource Label}"/>
+                                            <TextBlock x:Name="BnUpgradeText" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                            <TextBlock Text="Ordem técnica pela medição — sem preço e sem loja, para você decidir com calma." Style="{StaticResource Caption}" Margin="0,8,0,0"/>
+                                        </StackPanel>
+                                    </Border>
                                     <Button Style="{StaticResource OutlineButton}" Content="EXPORTAR SESSÃO (CSV)"
                                             AutomationProperties.Name="EXPORTAR SESSÃO de gargalo em CSV sem nome de processo"
                                             Padding="16,8" Margin="0,16,0,0" HorizontalAlignment="Left"
