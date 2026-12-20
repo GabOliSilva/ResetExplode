@@ -452,4 +452,131 @@ public sealed class SensoresDoZeroTests : IDisposable
         var curto = PorNome(pagina, "SessionShortStatus");
         Assert.Equal("14", curto.Attribute("FontSize")?.Value);
     }
+
+    // ---------- Painéis dos grupos: quem hospeda quem ----------
+    // Defeito de 2026-12-20 (prints de Gabriel, 13:54): o grupo
+    // recolhido reservava um vão da altura do maior grupo expandido.
+    // Causa provada: com agrupamento ligado, o WPF INVERTE os papéis
+    // dos painéis — ItemsControl.ItemsPanel arranja os itens DENTRO
+    // de cada grupo e GroupStyle.Panel hospeda os GroupItem (os
+    // grupos entre si). A #1221 declarou os dois trocados: o
+    // UniformGrid hospedeiro dimensionava TODAS as células pela
+    // altura do maior grupo, e os cartões empilhavam dentro do grupo
+    // em vez da grade de 4 colunas. As guardas antigas só afirmavam a
+    // PRESENÇA do texto "UniformGrid" na subárvore — ele estava lá,
+    // no painel errado. Presença não é posição: esta guarda confere
+    // a posição dos dois painéis e o gatilho do esconder.
+
+    // Blocos âncora do XAML corrigido, usados para montar os
+    // plantados por troca de bloco inteiro. Os blocos do
+    // GroupStyle.Panel são únicos no arquivo (só há um GroupStyle);
+    // o bloco de grade do ItemsPanel é o mesmo bloco do GpuLive —
+    // o Replace dos plantados o troca lá também, sem efeito nesta
+    // guarda: o predicado só inspeciona o SensorGrid.
+    private const string BlocoItemsPanelGrade =
+        "<ItemsControl.ItemsPanel>\n" +
+        "                                    <ItemsPanelTemplate>\n" +
+        "                                        <UniformGrid Columns=\"4\"/>\n" +
+        "                                    </ItemsPanelTemplate>\n" +
+        "                                </ItemsControl.ItemsPanel>";
+
+    private const string BlocoItemsPanelEmpilhado =
+        "<ItemsControl.ItemsPanel>\n" +
+        "                                    <ItemsPanelTemplate>\n" +
+        "                                        <StackPanel/>\n" +
+        "                                    </ItemsPanelTemplate>\n" +
+        "                                </ItemsControl.ItemsPanel>";
+
+    private const string BlocoGruposEmpilhavel =
+        "<GroupStyle.Panel>\n" +
+        "                                            <ItemsPanelTemplate>\n" +
+        "                                                <StackPanel/>\n" +
+        "                                            </ItemsPanelTemplate>\n" +
+        "                                        </GroupStyle.Panel>";
+
+    private const string BlocoGruposUniforme4 =
+        "<GroupStyle.Panel>\n" +
+        "                                            <ItemsPanelTemplate>\n" +
+        "                                                <UniformGrid Columns=\"4\"/>\n" +
+        "                                            </ItemsPanelTemplate>\n" +
+        "                                        </GroupStyle.Panel>";
+
+    private const string BlocoGruposUniforme2 =
+        "<GroupStyle.Panel>\n" +
+        "                                            <ItemsPanelTemplate>\n" +
+        "                                                <UniformGrid Columns=\"2\"/>\n" +
+        "                                            </ItemsPanelTemplate>\n" +
+        "                                        </GroupStyle.Panel>";
+
+    /// <summary>Painel que hospeda os GRUPOS nunca pode ser de células
+    /// uniformes: no WPF com agrupamento, GroupStyle.Panel hospeda os
+    /// GroupItem e ItemsPanel arranja os itens DENTRO do grupo (papéis
+    /// invertidos). UniformGrid no GroupStyle.Panel dimensiona todas
+    /// as células pela altura do maior grupo — o recolhido reserva a
+    /// altura do expandido (defeito provado em 2026-12-20).</summary>
+    private static bool PaineisDosGruposConferem(XElement grade)
+    {
+        // (i) Painel de dentro do grupo: a grade uniforme de 4 colunas.
+        var dentro = grade.Element(Xaml + "ItemsControl.ItemsPanel")
+            ?.Element(Xaml + "ItemsPanelTemplate")?.Elements().SingleOrDefault();
+        if (dentro?.Name.LocalName != "UniformGrid"
+            || dentro.Attribute("Columns")?.Value != "4") return false;
+        // (ii) Painel que hospeda os grupos: empilhável, jamais de
+        // células uniformes (StackPanel é o padrão do próprio WPF
+        // para GroupStyle.Panel).
+        var grupos = grade.Element(Xaml + "ItemsControl.GroupStyle")
+            ?.Element(Xaml + "GroupStyle")
+            ?.Element(Xaml + "GroupStyle.Panel")
+            ?.Element(Xaml + "ItemsPanelTemplate")?.Elements().SingleOrDefault();
+        if (grupos?.Name.LocalName != "StackPanel") return false;
+        // (iii) O esconder continua sendo Collapsed — Hidden reservaria
+        // espaço do mesmo jeito, dentro do modelo do GroupItem.
+        string modelo = grade.Element(Xaml + "ItemsControl.GroupStyle")?.ToString() ?? "";
+        return modelo.Contains("TargetName=\"GroupItems\"")
+            && modelo.Contains("Value=\"Collapsed\"")
+            && !modelo.Contains("Value=\"Hidden\"");
+    }
+
+    [Fact]
+    public void Grupo_PainelQueHospedaGruposNaoEhUniforme()
+    {
+        var grade = PorNome(Pagina(Janela()), "SensorGrid");
+        Assert.True(PaineisDosGruposConferem(grade));
+    }
+
+    [Fact]
+    public void Guarda_ReprovaPlantado_PaineisDosGrupos()
+    {
+        string janela = File.ReadAllText(Path.Combine(Raiz, "MainWindow.xaml"));
+        Assert.True(PaineisDosGruposConferem(
+            PorNome(Pagina(XDocument.Parse(janela)), "SensorGrid")));
+
+        // Plantado 1 — o defeito real de 2026-12-20: os dois painéis
+        // trocados de volta (troca dos blocos âncora inteiros).
+        string trocado = janela
+            .Replace(BlocoItemsPanelGrade, BlocoItemsPanelEmpilhado)
+            .Replace(BlocoGruposEmpilhavel, BlocoGruposUniforme4);
+        Assert.False(PaineisDosGruposConferem(
+            PorNome(Pagina(XDocument.Parse(trocado)), "SensorGrid")));
+
+        // Plantado 2 — GroupStyle.Panel com UniformGrid de OUTRO número
+        // de colunas: a guarda reprova o mecanismo, não o texto "4".
+        string uniforme2 = janela.Replace(BlocoGruposEmpilhavel, BlocoGruposUniforme2);
+        Assert.False(PaineisDosGruposConferem(
+            PorNome(Pagina(XDocument.Parse(uniforme2)), "SensorGrid")));
+
+        // Plantado 3 — ItemsPanel interno virando StackPanel: os cartões
+        // voltam a empilhar dentro do grupo em vez da grade de 4.
+        string internoEmpilhado = janela.Replace(BlocoItemsPanelGrade, BlocoItemsPanelEmpilhado);
+        Assert.False(PaineisDosGruposConferem(
+            PorNome(Pagina(XDocument.Parse(internoEmpilhado)), "SensorGrid")));
+
+        // Plantado 4 — gatilho do GroupItems em Hidden: a outra forma
+        // de "esconder reservando espaço".
+        string escondido = janela.Replace(
+            "<Setter TargetName=\"GroupItems\" Property=\"Visibility\" Value=\"Collapsed\"/>",
+            "<Setter TargetName=\"GroupItems\" Property=\"Visibility\" Value=\"Hidden\"/>");
+        Assert.False(PaineisDosGruposConferem(
+            PorNome(Pagina(XDocument.Parse(escondido)), "SensorGrid")));
+    }
 }

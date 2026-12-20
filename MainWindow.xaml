@@ -1995,7 +1995,7 @@
                                           ItemTemplate="{StaticResource SensorCardTemplate}">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
-                                        <StackPanel/>
+                                        <UniformGrid Columns="4"/>
                                     </ItemsPanelTemplate>
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.GroupStyle>
@@ -2050,7 +2050,7 @@
                                         </GroupStyle.ContainerStyle>
                                         <GroupStyle.Panel>
                                             <ItemsPanelTemplate>
-                                                <UniformGrid Columns="4"/>
+                                                <StackPanel/>
                                             </ItemsPanelTemplate>
                                         </GroupStyle.Panel>
                                     </GroupStyle>
