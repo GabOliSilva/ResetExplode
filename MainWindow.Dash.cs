@@ -212,8 +212,7 @@ public partial class MainWindow
             // A barra do disco acompanha o estado da pílula: âmbar
             // em atenção (o mesmo limiar da casa de DiskSpacePill),
             // acento no resto — nenhuma régua nova.
-            var diskPill = DashOverlayRules.DiskSpacePill(
-                1 - c0.UsedFraction, c0.Free);
+            var diskPill = DashOverlayRules.DiskSpacePill(1 - c0.UsedFraction, c0.Free);
             DashLiveDiskBar.Foreground = (Brush)FindResource(
                 diskPill == DashPillState.Attention ? "Warning" : "Accent");
             SetStatPill(DashLiveDiskPill, DashLiveDiskPillDot,
