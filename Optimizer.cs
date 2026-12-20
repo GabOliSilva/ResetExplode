@@ -248,7 +248,7 @@ public static class Optimizer
                     if (!p.HasExited)
                     {
                         if (SafeWindow(p) != IntPtr.Zero) p.CloseMainWindow();
-                        else if (app.Suggested) p.Kill();
+                        else if (app.Suggested) p.Kill(entireProcessTree: true); // árvore inteira: filho de lançador/cmd não sobrevive ao pai
                     }
                 }
                 catch (Exception ex) { AppLog.WarnOnce("otimizacao", "Falha ao fechar um programa em segundo plano.", ex); }

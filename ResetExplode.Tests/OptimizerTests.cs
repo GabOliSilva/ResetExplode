@@ -115,6 +115,27 @@ public sealed class OptimizerTests
     }
 
     [Fact]
+    public void CloseApps_MataArvoreInteiraDosSugeridos()
+    {
+        // Guarda estrutural (padrão da casa, como CloseApps_NaoReconsultaPorNome):
+        // o único Kill de CloseApps precisa encerrar a ARVORE do processo
+        // sugerido — filho de lançador/cmd sobreviveria a um Kill() simples
+        // e o app ainda seria contado como fechado. Teste de comportamento
+        // com pai/filho real não entra: dependeria de processos reais no CI
+        // (Windows, timing de encerramento) e guarda frágil é pior que esta.
+        string raiz = GuardasContencaoTests.RaizPublica();
+        string optimizer = File.ReadAllText(Path.Combine(raiz, "Optimizer.cs"));
+        int inicio = optimizer.IndexOf(
+            "public static CloseResult CloseApps", StringComparison.Ordinal);
+        int fim = optimizer.IndexOf(
+            "public static CleanupResult CleanMemory", StringComparison.Ordinal);
+        Assert.True(inicio >= 0 && fim > inicio);
+        string metodo = optimizer[inicio..fim];
+        Assert.Contains("Kill(entireProcessTree: true)", metodo);
+        Assert.DoesNotContain(".Kill()", metodo);
+    }
+
+    [Fact]
     public void CloseApps_Cancelado_DevolveParcialSemFecharNada()
     {
         using var cts = new CancellationTokenSource();
