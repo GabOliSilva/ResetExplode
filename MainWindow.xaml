@@ -3407,12 +3407,13 @@
                                                               VerticalAlignment="Top" Margin="0,1,12,0" ToolTip="Ativar / desativar na inicialização"/>
                                                     <StackPanel Grid.Column="1">
                                                         <Grid>
-                                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,0,150,0"/>
+                                                            <TextBlock Text="{Binding FriendlyName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,0,150,0"/>
                                                             <TextBlock Text="{Binding State}" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource Muted}"
                                                                        HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,3,0,0"/>
                                                         </Grid>
                                                         <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Muted}" FontSize="14" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
-                                                        <TextBlock Text="{Binding Command}" Foreground="{DynamicResource Faint}" FontSize="14" TextTrimming="CharacterEllipsis"
+                                                        <TextBlock Text="{Binding SecondaryName}" Foreground="{DynamicResource Faint}" FontSize="14" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                                                        <TextBlock Text="{Binding Command}" Foreground="{DynamicResource Faint}" FontSize="14" TextWrapping="Wrap"
                                                                    ToolTip="{Binding Command}" Margin="0,2,0,0"/>
                                                         <TextBlock Text="{Binding Source}" Foreground="{DynamicResource Faint}" FontSize="14" Margin="0,1,0,0"/>
                                                     </StackPanel>
