@@ -9,22 +9,27 @@ namespace ResetExplode.Tests;
 /// Guardas do design system v2 (Linear x Raycast, 2026-12-19) sobre o
 /// Theme.xaml: os recursos v2 (vidros, raios, espaçamentos e durações) e
 /// os estilos dos componentes-chave precisam continuar declarados, e o
-/// piso tipográfico de 12 não pode regredir no tema. O espelho em C#
+/// piso tipográfico por categoria não pode regredir. O espelho em C#
 /// (DesignTokens) já é coberto por DesignTokensTests; aqui a guarda é de
 /// presença no XAML e de piso de fonte, para recurso apagado ou letra
 /// pequena nova não passarem em silêncio.
 ///
-/// Escopo do piso de fonte (passo 2, parte 2 da ordem de 2026-12-19
-/// 16:29): TODOS os XAML da janela (Theme, MainWindow, OverlayWindow e
-/// ToastWindow) e todo o C# da raiz do app. O saneamento entrou no
-/// mesmo PR dos valores: MainWindow.xaml tinha 72 FontSize abaixo de
-/// 12 (9,5 a 11,5) e o C# tinha 4 (Dash x2, Launcher, xaml.cs), todos
-/// elevados ao piso de 12; o corpo padrão da janela subiu de 13 para
-/// 14. Guarda futura, ainda sem teste: MainWindow.xaml referenciar
-/// direto um pincel de vidro v2 (GlassSurface1/GlassSurface2/
-/// GlassFloating/GlassLine) — hoje as telas só consomem o estilo
-/// GlassCard, então o teste nasceria falhando e foi omitido de
-/// propósito.
+/// Escopo do piso de fonte: reformulado pela frente T1 do pacote
+/// transversal (2026-12-20). Dois pisos por categoria — texto de
+/// LEITURA &gt;= 14, rótulo ESTRUTURAL curto &gt;= 12, e abaixo de 12 só
+/// glifo de fonte de ícones em exceção nomeada. A guarda enumera TODOS
+/// os *.xaml da raiz do app (incl. o App.xaml, que a lista fixa antiga
+/// não via), lê por elemento (XML) e cobre literais FontSize="N",
+/// setters &lt;Setter Property="FontSize"/&gt; com tabela de pisos por
+/// estilo nomeado e o C# da raiz do app (incl. SetValue de
+/// FontSizeProperty). A guarda anterior vigiava piso 12 só em literais
+/// de 4 XAML fixos, por regex de linha: os setters escapavam todos
+/// (Value="12" não casa com FontSize="12") e a isenção de glifo era
+/// "a linha contém a palavra Icons". Guarda futura, ainda sem teste:
+/// MainWindow.xaml referenciar direto um pincel de vidro v2
+/// (GlassSurface1/GlassSurface2/GlassFloating/GlassLine) — hoje as
+/// telas só consomem o estilo GlassCard, então o teste nasceria
+/// falhando e foi omitido de propósito.
 /// </summary>
 public sealed class DesignV2GuardTests
 {
@@ -75,30 +80,122 @@ public sealed class DesignV2GuardTests
         Assert.Contains($"<Style x:Key=\"{chave}\"", Tema());
     }
 
-    // Varredura por linha com a regex FontSize="([0-9.]+)": cada valor
-    // abaixo de 12 precisa estar numa linha de glifo da fonte de ícones
-    // (FontFamily Icons), onde o número é tamanho de desenho, não de
-    // texto legível. Hoje só o chevron do NavGroup se enquadra; texto
-    // novo abaixo do piso falha aqui com o valor no relatório.
-    private static (int Total, List<string> Ofensores) FontSizeAbaixoDoMinimo(
-        string? texto = null)
+    // ============ T1 — piso de fonte real (guarda ampliada) ============
+    // Categorias da spec do pacote transversal, item T1: LEITURA é tudo
+    // que o usuário lê para decidir (valores, descrições, metadados,
+    // mín./máx., caminhos, notas, itens de lista, texto de botão,
+    // pílulas de estado) e tem piso 14; ESTRUTURAL é o rótulo curto da
+    // gramática Mac aprovada (eyebrow, label, cabeçalhos da lateral e
+    // de grupo) e tem piso 12; abaixo de 12, só GLIFO de fonte de
+    // ícones, sempre em exceção nomeada abaixo. Exceção nova sem
+    // registro nestas tabelas = teste vermelho, e mudar o valor de uma
+    // exceção registrada também (o casamento é por valor exato).
+
+    private const double PisoLeitura = 14;
+    private const double PisoEstrutural = 12;
+
+    // Exceções nomeadas de LITERAL (atributo FontSize num elemento de
+    // qualquer XAML), apertadas na correção A1/M1 da revisão da PR
+    // #1225: o casamento NÃO é mais substring solta sobre o contexto —
+    // exige arquivo + TIPO do elemento + nome + texto + fonte, todos
+    // por igualdade, além do valor exato. Assim a exceção cobre só a
+    // ocorrência nomeada: um \uE70D futuro sem FontFamily de ícones, ou
+    // um {Binding GroupLabel} fora do TextBlock do Ctrl+K, nasce
+    // vermelho em vez de herdar a isenção. Campo "" = atributo ausente
+    // naquele elemento (também amarrado: declarar fonte/nome muda o
+    // casamento e exige atualizar a tabela).
+    private static readonly (string Arquivo, string Elemento, string Nome,
+        string Texto, string Fonte, double Valor, string Motivo)[]
+        ExcecoesDeLiteral =
     {
-        int total = 0;
-        var ofensores = new List<string>();
-        foreach (string linha in (texto ?? Tema()).Split('\n'))
+        ("Theme.xaml", "TextBlock", "chev", "\uE70D", "{StaticResource Icons}", 10,
+            "glifo: chevron do cabeçalho de grupo da lateral (fonte Icons)"),
+        ("Theme.xaml", "TextBlock", "check", "\uE73E", "{StaticResource Icons}", 12,
+            "glifo: marca de seleção do MenuItem (fonte Icons)"),
+        ("Theme.xaml", "TextBlock", "arrow", "\uE76C", "{StaticResource Icons}", 12,
+            "glifo: seta de submenu do MenuItem (fonte Icons)"),
+        ("MainWindow.xaml", "TextBlock", "", "{Binding GroupLabel}", "", 12,
+            "estrutural: rótulo do grupo na linha de resultado do Ctrl+K (cabeçalho de grupo)"),
+        ("MainWindow.xaml", "TextBlock", "", "\uE72A", "{StaticResource Icons}", 13,
+            "glifo: ícone de abrir página no rodapé do Ctrl+K (fonte Icons)"),
+        ("MainWindow.xaml", "TextBlock", "", "{Binding Icon}", "{StaticResource Icons}", 13,
+            "glifo: ícone do componente no cartão da Minha máquina (fonte Icons)"),
+        ("MainWindow.xaml", "TextBlock", "", "\uE70D", "{StaticResource Icons}", 12,
+            "glifo: chevrons do grupo de sensores e da sessão (fonte Icons)"),
+        ("MainWindow.xaml", "TextBlock", "", "●", "", 12,
+            "glifo: ponto de estado desenhado como caractere, não é texto"),
+    };
+
+    private static bool CasaExcecaoDeLiteral(
+        (string Arquivo, string Elemento, string Nome, string Texto,
+            string Fonte, double Valor, string Motivo) excecao,
+        string arquivo, XElement elemento, double valor) =>
+        excecao.Arquivo == arquivo
+        && excecao.Valor == valor
+        && excecao.Elemento == elemento.Name.LocalName
+        && excecao.Nome == (elemento.Attribute(XNs + "Name")?.Value ?? "")
+        && excecao.Texto == (elemento.Attribute("Text")?.Value
+            ?? elemento.Attribute("Content")?.Value ?? "")
+        && excecao.Fonte == (elemento.Attribute("FontFamily")?.Value ?? "");
+
+    // Piso ESTRUTURAL (12) por estilo nomeado, para os setters de
+    // FontSize. Estilo fora da tabela é leitura: piso 14.
+    private static readonly Dictionary<string, double> PisoEstruturalPorEstilo =
+        new()
         {
-            foreach (Match m in Regex.Matches(linha, @"FontSize=""([0-9.]+)"""))
-            {
-                double valor = double.Parse(
-                    m.Groups[1].Value, CultureInfo.InvariantCulture);
-                if (valor >= 12)
-                    continue;
-                total++;
-                if (!linha.Contains("Icons", StringComparison.Ordinal))
-                    ofensores.Add(m.Value);
-            }
-        }
-        return (total, ofensores);
+            ["Label"] = 12,
+            ["Eyebrow"] = 12,
+            ["NavHeader"] = 12,
+            ["NavGroup"] = 12,
+        };
+
+    // Glifo declarado em estilo: valor EXATO, nem piso — subir ou
+    // descer sem atualizar esta tabela falha.
+    private static readonly Dictionary<string, double> ValorExatoPorEstilo =
+        new()
+        {
+            ["CaptionButton"] = 10,
+        };
+
+    // Exceções nomeadas do C#: rótulos de EIXO de gráfico — anotação
+    // espacial do desenho; subir a fonte redesenharia os gráficos
+    // (spec T1, item 1). Arquivo + trecho da linha + valor exato.
+    // Correção M1 da revisão da PR #1225: os trechos são LONGOS e
+    // ÚNICOS da linha do rótulo de eixo (texto + atribuição), não
+    // substring curta — o antigo "°" de um caractere isentaria
+    // qualquer linha futura com FontSize < 14 e um "°" em qualquer
+    // ponto dela; agora só a linha exata do rótulo casa.
+    private static readonly (string Arquivo, string TrechoDaLinha, double Valor, string Motivo)[]
+        ExcecoesDeCodigo =
+    {
+        ("MainWindow.Dash.cs",
+            "Text = DashChartMath.GridLabel(v, metric, System.Globalization.CultureInfo.CurrentCulture), FontSize = 12", 12,
+            "rótulo de eixo do gráfico da Visão geral"),
+        ("MainWindow.Dash.cs", "Text = xs[k], FontSize = 12", 12,
+            "rótulo de eixo do gráfico da Visão geral"),
+        ("MainWindow.xaml.cs", "Text = $\"{v:0}°\", FontSize = 12", 12,
+            "rótulo de eixo (temperatura) do gráfico de sensores"),
+    };
+
+    private static string ContextoDe(XElement elemento)
+    {
+        string nome = elemento.Attribute(XNs + "Name")?.Value ?? "";
+        string texto = elemento.Attribute("Text")?.Value
+            ?? elemento.Attribute("Content")?.Value ?? "";
+        string fonte = elemento.Attribute("FontFamily")?.Value ?? "";
+        return $"nome={nome} texto={texto} fonte={fonte}";
+    }
+
+    private static List<(string Arquivo, XDocument Doc)> TodosOsXaml()
+    {
+        // Enumeração, não lista fixa: o App.xaml é o 5º XAML da raiz e
+        // um 6º futuro nasce vigiado, não invisível (ajuste N3 da
+        // conferência da spec).
+        return Directory.GetFiles(Raiz, "*.xaml")
+            .OrderBy(caminho => caminho, StringComparer.Ordinal)
+            .Select(caminho => (Arquivo: Path.GetFileName(caminho)!,
+                Doc: XDocument.Load(caminho)))
+            .ToList();
     }
 
     private static readonly XNamespace XamlNs =
@@ -159,30 +256,291 @@ public sealed class DesignV2GuardTests
     }
 
     [Fact]
-    public void Tema_FontSizeDeTexto_NuncaAbaixoDoMinimo12()
+    public void Xaml_LiteraisDeFonte_PisoDeLeituraComExcecoesNomeadas()
     {
-        var (_, ofensores) = FontSizeAbaixoDoMinimo();
+        // Todo literal FontSize="N" (incl. o anexado TextElement.
+        // FontSize) em qualquer XAML da raiz: leitura >= 14; abaixo
+        // disso, só o que casar exatamente com uma exceção nomeada de
+        // ExcecoesDeLiteral (estrutural de grupo ou glifo).
+        var ofensores = new List<string>();
+        foreach (var (arquivo, doc) in TodosOsXaml())
+        {
+            if (doc.Root is null)
+                continue;
+            foreach (XElement elemento in doc.Root.DescendantsAndSelf())
+            {
+                foreach (XAttribute atributo in elemento.Attributes())
+                {
+                    if (!atributo.Name.LocalName.EndsWith(
+                            "FontSize", StringComparison.Ordinal))
+                        continue;
+                    if (!double.TryParse(atributo.Value, NumberStyles.Float,
+                            CultureInfo.InvariantCulture, out double valor))
+                        continue; // binding ou recurso: não é literal
+                    if (valor >= PisoLeitura)
+                        continue;
+                    string contexto = ContextoDe(elemento);
+                    bool coberto = ExcecoesDeLiteral.Any(e =>
+                        CasaExcecaoDeLiteral(e, arquivo, elemento, valor));
+                    if (!coberto)
+                        ofensores.Add(
+                            $"{arquivo}: {elemento.Name.LocalName} " +
+                            $"{contexto} = {atributo.Value}");
+                }
+            }
+        }
         Assert.True(ofensores.Count == 0,
-            "FontSize de texto abaixo de 12 no Theme.xaml: " +
-            string.Join(", ", ofensores));
+            "FontSize literal abaixo do piso de leitura (14) sem " +
+            "exceção nomeada: " + string.Join("; ", ofensores));
     }
 
-    // Passo 2, parte 2: a guarda do piso deixa de vigiar só o arquivo
-    // menor (Theme.xaml, 5 FontSize) e passa a vigiar onde o texto
-    // realmente vive. Sem exceção de glifo fora do Theme: no
-    // MainWindow.xaml nenhum FontSize abaixo de 12 é desenho de ícone
-    // (varredura conferida no PR que saneou os 72 casos).
-    [Theory]
-    [InlineData("MainWindow.xaml")]
-    [InlineData("OverlayWindow.xaml")]
-    [InlineData("ToastWindow.xaml")]
-    public void Janela_FontSizeDeTexto_NuncaAbaixoDoMinimo12(string arquivo)
+    // Varredura de setters de UM documento, separada do teste para o
+    // caso plantado em trigger poder exercitar a MESMA lógica sem
+    // tocar em XAML real. Correção A1 da revisão da PR #1225: a
+    // enumeração é por DESCENDÊNCIA dentro do Style
+    // (Descendants), não só filhos diretos (Elements) — setter dentro
+    // de Style.Triggers (Trigger/DataTrigger) ou de trigger de
+    // template também é setter do estilo e responde pela tabela.
+    // Correção A2 da re-revisão da PR #1225: setter de FontSize FORA
+    // de qualquer Style também é vigiado — a enumeração dos XAML
+    // reais mostra os contêineres vivos fora de Style: os 3 blocos
+    // DataTemplate.Triggers do MainWindow.xaml (hoje só com setters
+    // de Visibility/HorizontalAlignment/Text/Foreground/Style, nenhum
+    // de FontSize) e, como contêiner possível, ControlTemplate avulso
+    // declarado como recurso (hoje todos os ControlTemplate vivem
+    // dentro de Style, via Setter de Template). A varredura é
+    // genérica — todo Setter de FontSize sem ancestral Style, em
+    // qualquer contêiner (DataTemplate.Triggers, ControlTemplate
+    // avulso ou outro que nasça) — e o piso é o de LEITURA (14):
+    // fora de Style não há tabela por estilo, e texto atingido por
+    // trigger de template é texto de leitura por padrão. Nenhuma
+    // exceção nomeada nova: nenhum setter real fora de Style existe
+    // hoje abaixo de 14 (na verdade, nenhum de FontSize). Setter que
+    // NÃO é de FontSize não entra; setter dentro de Style continua
+    // só pela tabela acima, sem dupla contagem.
+    private static List<string> OfensoresDeSetter(string arquivo, XDocument doc)
     {
-        string texto = File.ReadAllText(Path.Combine(Raiz, arquivo));
-        var (_, ofensores) = FontSizeAbaixoDoMinimo(texto);
+        var ofensores = new List<string>();
+        foreach (XElement estilo in doc.Descendants(XamlNs + "Style"))
+        {
+            string identidade = estilo.Attribute(XNs + "Key")?.Value
+                ?? estilo.Attribute("TargetType")?.Value ?? "?";
+            foreach (XElement setter in estilo
+                .Descendants(XamlNs + "Setter")
+                .Where(s => s.Attribute("Property")?.Value == "FontSize"))
+            {
+                double valor = double.Parse(
+                    setter.Attribute("Value")!.Value,
+                    CultureInfo.InvariantCulture);
+                if (ValorExatoPorEstilo.TryGetValue(
+                        identidade, out double exato))
+                {
+                    if (valor != exato)
+                        ofensores.Add(
+                            $"{arquivo}: estilo {identidade} = " +
+                            $"{valor} (glifo, valor exato {exato})");
+                    continue;
+                }
+                double piso = PisoEstruturalPorEstilo.TryGetValue(
+                    identidade, out double estrutural)
+                    ? estrutural
+                    : PisoLeitura;
+                if (valor < piso)
+                    ofensores.Add(
+                        $"{arquivo}: estilo {identidade} = {valor} " +
+                        $"(piso {piso})");
+            }
+        }
+        foreach (XElement setter in doc.Descendants(XamlNs + "Setter")
+            .Where(s => s.Attribute("Property")?.Value == "FontSize"))
+        {
+            if (setter.Ancestors(XamlNs + "Style").Any())
+                continue; // já vigiado pela tabela por estilo, acima
+            if (!double.TryParse(setter.Attribute("Value")?.Value,
+                    NumberStyles.Float, CultureInfo.InvariantCulture,
+                    out double valor))
+                continue; // binding ou recurso: não é literal
+            if (valor >= PisoLeitura)
+                continue;
+            XElement? molde = setter.Ancestors().FirstOrDefault(a =>
+                a.Name.LocalName is "DataTemplate" or "ControlTemplate");
+            string conteiner = molde is null
+                ? "sem Style nem template"
+                : $"{molde.Name.LocalName} " +
+                    (molde.Attribute(XNs + "Key")?.Value
+                        ?? molde.Attribute("DataType")?.Value
+                        ?? molde.Attribute("TargetType")?.Value ?? "");
+            string alvo = setter.Attribute("TargetName")?.Value ?? "";
+            ofensores.Add(
+                $"{arquivo}: setter fora de Style ({conteiner.Trim()} " +
+                $"alvo={alvo}) = {valor} (piso {PisoLeitura})");
+        }
+        return ofensores;
+    }
+
+    [Fact]
+    public void Xaml_SettersDeFonte_TabelaDePisosPorEstilo()
+    {
+        // Setter era o furo maior da guarda antiga: <Setter
+        // Property="FontSize" Value="12"/> não contém FontSize="12" e
+        // passava invisível. Agora cada estilo (nomeado, implícito ou
+        // local de página) responde pela tabela: estrutural nomeado
+        // >= 12, glifo nomeado = valor exato, todo o resto >= 14; e
+        // setter de FontSize fora de Style (correção A2) responde
+        // pelo piso de leitura (14).
+        var ofensores = new List<string>();
+        foreach (var (arquivo, doc) in TodosOsXaml())
+            ofensores.AddRange(OfensoresDeSetter(arquivo, doc));
         Assert.True(ofensores.Count == 0,
-            $"FontSize de texto abaixo de 12 em {arquivo}: " +
-            string.Join(", ", ofensores));
+            "Setter de FontSize abaixo do piso do estilo: " +
+            string.Join("; ", ofensores));
+    }
+
+    [Fact]
+    public void Xaml_SetterDeFonte_EmTriggerDeEstilo_EhVigiado()
+    {
+        // Caso plantado da correção A1 (revisão da PR #1225): setter
+        // de FontSize dentro de Style.Triggers NÃO é filho direto do
+        // Style — com a enumeração antiga (Elements) ele nascia
+        // verde; com descendência, o mesmo documento em 11 é ofensor
+        // e em 14 (piso de leitura) não é. O plantado vive só neste
+        // documento em memória, nunca num XAML real.
+        const string molde = """
+            <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+              <Window.Resources>
+                <Style x:Key="Plantado" TargetType="TextBlock">
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding Ativo}" Value="True">
+                      <Setter Property="FontSize" Value="VALOR" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </Window.Resources>
+            </Window>
+            """;
+        XDocument plantado11 = XDocument.Parse(
+            molde.Replace("VALOR", "11", StringComparison.Ordinal));
+        Assert.NotEmpty(OfensoresDeSetter("Plantado.xaml", plantado11));
+        XDocument plantado14 = XDocument.Parse(
+            molde.Replace("VALOR", "14", StringComparison.Ordinal));
+        Assert.Empty(OfensoresDeSetter("Plantado.xaml", plantado14));
+    }
+
+    [Fact]
+    public void Xaml_SetterDeFonte_ForaDeEstilo_EhVigiado()
+    {
+        // Caso plantado da correção A2 (re-revisão da PR #1225):
+        // setter de FontSize em trigger de template FORA de qualquer
+        // Style não é descendente de Style nenhum — com a varredura
+        // anterior (só descendentes de Style) ele nascia verde; agora
+        // responde pelo piso de leitura (14). Dois contêineres
+        // plantados, no mesmo padrão do caso de A1: DataTemplate.
+        // Triggers (estrutura viva do MainWindow.xaml, com setters
+        // sobre RangeText/CategoryText) e ControlTemplate avulso
+        // como recurso. Em 11 os dois são ofensores; em 14, nenhum.
+        // Os plantados vivem só nestes documentos em memória, nunca
+        // num XAML real.
+        const string moldeDataTemplate = """
+            <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+              <Window.Resources>
+                <DataTemplate x:Key="PlantadoCartao">
+                  <TextBlock x:Name="RangeText" FontSize="14" />
+                  <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding Ativo}" Value="True">
+                      <Setter TargetName="RangeText" Property="FontSize" Value="VALOR" />
+                    </DataTrigger>
+                  </DataTemplate.Triggers>
+                </DataTemplate>
+              </Window.Resources>
+            </Window>
+            """;
+        const string moldeControlTemplate = """
+            <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+              <Window.Resources>
+                <ControlTemplate x:Key="PlantadoTemplate" TargetType="TextBlock">
+                  <TextBlock FontSize="14" />
+                  <ControlTemplate.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True">
+                      <Setter Property="FontSize" Value="VALOR" />
+                    </Trigger>
+                  </ControlTemplate.Triggers>
+                </ControlTemplate>
+              </Window.Resources>
+            </Window>
+            """;
+        foreach (string molde in new[]
+            { moldeDataTemplate, moldeControlTemplate })
+        {
+            XDocument plantado11 = XDocument.Parse(
+                molde.Replace("VALOR", "11", StringComparison.Ordinal));
+            Assert.NotEmpty(OfensoresDeSetter("Plantado.xaml", plantado11));
+            XDocument plantado14 = XDocument.Parse(
+                molde.Replace("VALOR", "14", StringComparison.Ordinal));
+            Assert.Empty(OfensoresDeSetter("Plantado.xaml", plantado14));
+        }
+    }
+
+    // Descendants, como na varredura de setters (correção A1): o
+    // valor nomeado é o do estilo, esteja o setter direto ou aninhado.
+    private static double FonteDoEstilo(XDocument tema, string chave) =>
+        double.Parse(
+            tema.Descendants(XamlNs + "Style")
+                .Single(e => e.Attribute(XNs + "Key")?.Value == chave)
+                .Descendants(XamlNs + "Setter")
+                .Single(s => s.Attribute("Property")?.Value == "FontSize")
+                .Attribute("Value")!.Value,
+            CultureInfo.InvariantCulture);
+
+    private static double FonteDoImplicito(XDocument tema, string tipo) =>
+        double.Parse(
+            tema.Descendants(XamlNs + "Style")
+                .Single(e => e.Attribute(XNs + "Key") is null
+                          && e.Attribute("TargetType")?.Value == tipo)
+                .Descendants(XamlNs + "Setter")
+                .Single(s => s.Attribute("Property")?.Value == "FontSize")
+                .Attribute("Value")!.Value,
+            CultureInfo.InvariantCulture);
+
+    // Valores nomeados da spec T1 no tema: quem sobe, quem fica.
+    [Theory]
+    [InlineData("Caption", 14)]
+    [InlineData("StatusOk", 14)]
+    [InlineData("StatusWarning", 14)]
+    [InlineData("Chip", 14)]
+    public void Tema_EstiloDeLeitura_NoValorDaSpecT1(string chave, double esperado)
+    {
+        Assert.Equal(esperado, FonteDoEstilo(
+            XDocument.Parse(Tema()), chave));
+    }
+
+    [Theory]
+    [InlineData("Label")]
+    [InlineData("Eyebrow")]
+    [InlineData("NavHeader")]
+    [InlineData("NavGroup")]
+    public void Tema_EstiloEstrutural_PermaneceEm12(string chave)
+    {
+        Assert.Equal(PisoEstrutural, FonteDoEstilo(
+            XDocument.Parse(Tema()), chave));
+    }
+
+    [Theory]
+    [InlineData("DataGridColumnHeader")]
+    [InlineData("ToolTip")]
+    public void Tema_ImplicitoDeLeitura_NoValorDaSpecT1(string tipo)
+    {
+        Assert.Equal(PisoLeitura, FonteDoImplicito(
+            XDocument.Parse(Tema()), tipo));
+    }
+
+    [Fact]
+    public void Tema_CaptionButton_GlifoNoValorExato()
+    {
+        Assert.Equal(10, FonteDoEstilo(
+            XDocument.Parse(Tema()), "CaptionButton"));
     }
 
     [Fact]
@@ -198,36 +556,77 @@ public sealed class DesignV2GuardTests
     }
 
     [Fact]
-    public void Codigo_FontSize_NuncaAbaixoDoMinimo12()
+    public void Codigo_FontSize_PisoDeLeituraComExcecoesDeEixo()
     {
         // Texto gerado em código não passa por XAML nenhum: sem esta
-        // varredura, os 4 casos saneados neste PR (Dash, Launcher e
-        // xaml.cs) voltariam em silêncio com a CI verde.
+        // varredura, os casos saneados voltariam em silêncio com a CI
+        // verde. Varredura na RAIZ do projeto do app, de propósito SEM
+        // recursão (ajuste N4 da conferência da spec): todos os .cs do
+        // app moram na raiz; recursão a partir dela varreria a pasta-
+        // irmã ResetExplode.Tests (que guarda os literais desta
+        // própria guarda) e os bin/obj gerados — falso positivo pelo
+        // motivo errado. Cobre FontSize = N e SetValue(
+        // FontSizeProperty, N), que a regex antiga não enxergava.
         var ofensores = new List<string>();
-        foreach (string arquivo in Directory.GetFiles(Raiz, "*.cs"))
+        foreach (string caminho in Directory.GetFiles(Raiz, "*.cs"))
         {
-            string texto = File.ReadAllText(arquivo);
-            foreach (Match m in Regex.Matches(texto, @"FontSize\s*=\s*([0-9.]+)"))
+            string arquivo = Path.GetFileName(caminho);
+            foreach (string linha in File.ReadLines(caminho))
             {
-                double valor = double.Parse(
-                    m.Groups[1].Value, CultureInfo.InvariantCulture);
-                if (valor < 12)
-                    ofensores.Add($"{Path.GetFileName(arquivo)}: {m.Value}");
+                foreach (Match m in Regex.Matches(linha,
+                    @"FontSize\s*=\s*([0-9.]+)" +
+                    @"|SetValue\(\s*FontSizeProperty\s*,\s*([0-9.]+)"))
+                {
+                    string bruto = m.Groups[1].Success
+                        ? m.Groups[1].Value
+                        : m.Groups[2].Value;
+                    double valor = double.Parse(
+                        bruto, CultureInfo.InvariantCulture);
+                    if (valor >= PisoLeitura)
+                        continue;
+                    bool coberto = ExcecoesDeCodigo.Any(e =>
+                        e.Arquivo == arquivo && valor == e.Valor
+                        && linha.Contains(e.TrechoDaLinha,
+                            StringComparison.Ordinal));
+                    if (!coberto)
+                        ofensores.Add($"{arquivo}: {m.Value}");
+                }
             }
         }
         Assert.True(ofensores.Count == 0,
-            "FontSize abaixo de 12 no C#: " + string.Join(", ", ofensores));
+            "FontSize abaixo do piso de leitura (14) no C# sem " +
+            "exceção nomeada: " + string.Join("; ", ofensores));
     }
 
     [Fact]
-    public void Tema_FontSizeAbaixoDoMinimo_NaoCresceAlemDoGlifoConhecido()
+    public void CartoesDeSensor_RodapeEm14_AntiRegressao()
     {
-        // Teto que só pode diminuir, no padrão das guardas da casa: o
-        // único FontSize abaixo de 12 tolerado no tema é o glifo chevron
-        // do NavGroup (fonte de ícones). Glifo novo abaixo do piso
-        // precisa de justificativa registrada, não de silêncio.
-        var (total, _) = FontSizeAbaixoDoMinimo();
-        Assert.True(total <= 1,
-            $"FontSize abaixo de 12 no Theme.xaml cresceu para {total} (teto 1)");
+        // Amarração com a spec de Sensores: mín./máx. (RangeText),
+        // categoria (CategoryText) e a pílula SEM LEITURA do
+        // SensorCardTemplate. Já nasceram em 14 na frente de Sensores
+        // (#1221) — aqui é só a trava de regressão (ajuste N7 da
+        // conferência da spec), para ninguém "procurar" o que subir.
+        XDocument janela = XDocument.Load(
+            Path.Combine(Raiz, "MainWindow.xaml"));
+        XElement cartao = janela.Descendants(XamlNs + "DataTemplate")
+            .Single(e => e.Attribute(XNs + "Key")?.Value
+                == "SensorCardTemplate");
+        foreach (string nome in new[] { "RangeText", "CategoryText" })
+        {
+            XElement bloco = cartao.Descendants(XamlNs + "TextBlock")
+                .Single(e => e.Attribute(XNs + "Name")?.Value == nome);
+            double valor = double.Parse(
+                bloco.Attribute("FontSize")!.Value,
+                CultureInfo.InvariantCulture);
+            Assert.True(valor >= PisoLeitura,
+                $"{nome} do cartão de sensor em {valor} (piso 14)");
+        }
+        XElement pilula = cartao.Descendants(XamlNs + "TextBlock")
+            .Single(e => e.Attribute("Text")?.Value == "SEM LEITURA");
+        double fontePilula = double.Parse(
+            pilula.Attribute("FontSize")!.Value,
+            CultureInfo.InvariantCulture);
+        Assert.True(fontePilula >= PisoLeitura,
+            $"SEM LEITURA do cartão de sensor em {fontePilula} (piso 14)");
     }
 }

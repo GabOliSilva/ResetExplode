@@ -127,8 +127,9 @@ public sealed class ComponentesMacTests
         var pagina = Pagina(Janela());
         // A marca do fabricante vira metadado comum à direita do
         // cartão-herói: nada de 30 px em peso Black esmaecido.
+        // Fonte 14 desde a frente T1 (piso de leitura): era 13.
         var marca = PorNome(pagina, "GpuVendor");
-        Assert.Equal("13", marca.Attribute("FontSize")?.Value);
+        Assert.Equal("14", marca.Attribute("FontSize")?.Value);
         Assert.DoesNotContain("Black",
             marca.Attribute("FontWeight")?.Value ?? "");
         // E o nome da placa fica no papel de título do cartão.
