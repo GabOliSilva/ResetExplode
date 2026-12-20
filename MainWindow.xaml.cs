@@ -3325,12 +3325,25 @@ public partial class MainWindow : Window
         var (total, _) = Optimizer.MemoryStatus();
         StressHw.Text = StressPresentation.HardwareLine(
             _cpuName, _gpus.Select(g => g.Name), total, CultureInfo.CurrentCulture);
+        RefreshStressEmpty();
+    }
+
+    /// <summary>Estado vazio do REGISTRO: sem nenhuma linha, mostra o
+    /// texto de estado e o log não ocupa nada; com a primeira linha, o
+    /// log aparece e o texto some. Transição de mão única — as linhas
+    /// do registro nunca são removidas.</summary>
+    private void RefreshStressEmpty()
+    {
+        bool empty = StressLog.Items.Count == 0;
+        StressEmpty.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
+        StressLog.Visibility = empty ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void Log(string msg)
     {
         StressLog.Items.Add(StressPresentation.LogLine(DateTime.Now, msg, CultureInfo.CurrentCulture));
         StressLog.ScrollIntoView(StressLog.Items[^1]);
+        RefreshStressEmpty();
     }
 
     private void TempChart_SizeChanged(object sender, SizeChangedEventArgs e) => DrawChart();
