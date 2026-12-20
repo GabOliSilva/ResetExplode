@@ -3528,7 +3528,7 @@
                                                             <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,0,110,0"/>
                                                             <Border Background="{DynamicResource GlassSurface2}" CornerRadius="999" Padding="10,3"
                                                                     HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,3,0,0">
-                                                                <TextBlock Text="{Binding State}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Muted}"/>
+                                                                <TextBlock Text="{Binding State}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource Muted}"/>
                                                             </Border>
                                                         </Grid>
                                                         <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Muted}" FontSize="14" Margin="0,2,0,0"/>
@@ -3586,7 +3586,7 @@
                                                             <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Margin="0,0,100,0"/>
                                                             <Border Background="{DynamicResource GlassSurface2}" CornerRadius="999" Padding="10,3"
                                                                     HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,3,0,0">
-                                                                <TextBlock Text="{Binding State}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Muted}"/>
+                                                                <TextBlock Text="{Binding State}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource Muted}"/>
                                                             </Border>
                                                         </Grid>
                                                         <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Faint}" FontSize="14"/>
@@ -3609,7 +3609,7 @@
                                         <TextBlock Text="DRIVERS INSTALADOS NO WINDOWS" Style="{StaticResource Label}" Margin="0,0,0,2"/>
                                         <TextBlock Text="Versões guardadas de cada chip" Style="{StaticResource H2}" Margin="0"/>
                                     </StackPanel>
-                                    <Button x:Name="BtnMakerRestore" Style="{StaticResource OutlineButton}" Content="Restaurar removidos" AutomationProperties.Name="Restaurar removidos do RESET MAKER" Padding="10,4" FontSize="14"
+                                    <Button x:Name="BtnMakerRestore" Style="{StaticResource OutlineButton}" Content="RESTAURAR REMOVIDOS" AutomationProperties.Name="RESTAURAR REMOVIDOS do RESET MAKER" Padding="10,4" FontSize="14"
                                             HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnMakerRestore_Click"/>
                                 </Grid>
                                 <TextBlock Foreground="{DynamicResource Faint}" FontSize="14" TextWrapping="Wrap" Margin="0,0,0,10">

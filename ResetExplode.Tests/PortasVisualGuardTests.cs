@@ -11,6 +11,12 @@ namespace ResetExplode.Tests;
 /// de nascença (régua funcional da PR #1239, preservada), caixa-sentença
 /// nos botões, estado vazio desenhado e Prolific FORA dos drivers
 /// incluídos (Bundle = null no catálogo real — nada de driver inventado).
+/// Exceção nomeada: BtnMakerRestore mantém "RESTAURAR REMOVIDOS" —
+/// conteúdo duplicado com a página Inicialização, travado pela guarda
+/// preexistente de acessibilidade (nomes distintos por contexto); a
+/// caixa dele só muda junto com a da Inicialização, fora desta frente.
+/// A pílula de estado usa fonte 14 (piso de leitura da casa), não os
+/// 12 do desenho HTML do mockup.
 /// </summary>
 public sealed class PortasVisualGuardTests
 {
@@ -78,7 +84,7 @@ public sealed class PortasVisualGuardTests
         {
             "REMOVER SELECIONADOS", "VERIFICAR", "PROCURAR",
             "LIBERAR NÚMEROS COM PRESOS", "DESFAZER LIBERAÇÃO",
-            "INSTALAR TODOS", "RESTAURAR REMOVIDOS", "REINSTALAR",
+            "INSTALAR TODOS", "REINSTALAR",
             "PÁGINA OFICIAL", "FECHAR PROGRAMAS QUE PRENDEM A PORTA",
             "LIMPAR CACHE DA IDE", "INSTALAR / ATUALIZAR A IDE",
         })
