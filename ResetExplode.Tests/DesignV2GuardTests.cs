@@ -110,6 +110,8 @@ public sealed class DesignV2GuardTests
     {
         ("Theme.xaml", "TextBlock", "chev", "\uE70D", "{StaticResource Icons}", 10,
             "glifo: chevron do cabeçalho de grupo da lateral (fonte Icons)"),
+        ("Theme.xaml", "TextBlock", "grpGlyph", "{TemplateBinding Tag}", "{StaticResource Icons}", 10,
+            "glifo: glifo do ladrilho do cabeçalho de grupo da lateral (fonte Icons, T7)"),
         ("Theme.xaml", "TextBlock", "check", "\uE73E", "{StaticResource Icons}", 12,
             "glifo: marca de seleção do MenuItem (fonte Icons)"),
         ("Theme.xaml", "TextBlock", "arrow", "\uE76C", "{StaticResource Icons}", 12,

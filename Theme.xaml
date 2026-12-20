@@ -698,6 +698,16 @@
                                        VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
                                 <TextBlock.RenderTransform><RotateTransform Angle="-90"/></TextBlock.RenderTransform>
                             </TextBlock>
+                            <!-- Ladrilho do cabeçalho (T7): é do template, não do
+                                 painel de itens — fica visível com o grupo recolhido
+                                 e expandido. O degradê e o glifo vêm do estilo do
+                                 grupo (NavGroup<Grupo>, abaixo) via Background/Tag
+                                 do ToggleButton: são os do item-líder do grupo. -->
+                            <Border x:Name="grpTile" Width="18" Height="18" CornerRadius="5" Margin="0,0,8,0"
+                                    VerticalAlignment="Center" Background="{TemplateBinding Background}">
+                                <TextBlock x:Name="grpGlyph" Text="{TemplateBinding Tag}" FontFamily="{StaticResource Icons}" FontSize="10"
+                                           Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
                             <ContentPresenter VerticalAlignment="Center"/>
                         </DockPanel>
                     </Border>
@@ -719,6 +729,71 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+    </Style>
+
+
+    <!-- Ladrilho de grupo (T7): um estilo por cabeçalho, BasedOn no
+         NavGroup. Regra da Coordenação da onda: a cor do cabeçalho é o
+         degradê do item-líder do grupo (o primeiro destino da lateral)
+         e o glifo é o desse mesmo destino — a cor do grupo corresponde
+         sempre a um destino real dele, sem cor nem glifo inventados.
+         Líderes: MEU PC = Minha máquina, JOGOS = Biblioteca,
+         DESEMPENHO = Benchmark, CUIDADOS = Relatório,
+         AVANÇADO = Integração. -->
+    <Style x:Key="NavGroupExplode" TargetType="ToggleButton" BasedOn="{StaticResource NavGroup}">
+        <Setter Property="Background">
+            <Setter.Value>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#5E5CE6" Offset="0"/>
+                    <GradientStop Color="#3634C9" Offset="1"/>
+                </LinearGradientBrush>
+            </Setter.Value>
+        </Setter>
+        <Setter Property="Tag" Value="&#xE7F8;"/>
+    </Style>
+    <Style x:Key="NavGroupGames" TargetType="ToggleButton" BasedOn="{StaticResource NavGroup}">
+        <Setter Property="Background">
+            <Setter.Value>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#BF5AF2" Offset="0"/>
+                    <GradientStop Color="#8E2DE2" Offset="1"/>
+                </LinearGradientBrush>
+            </Setter.Value>
+        </Setter>
+        <Setter Property="Tag" Value="&#xE8F1;"/>
+    </Style>
+    <Style x:Key="NavGroupPerf" TargetType="ToggleButton" BasedOn="{StaticResource NavGroup}">
+        <Setter Property="Background">
+            <Setter.Value>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#FFD60A" Offset="0"/>
+                    <GradientStop Color="#E0A800" Offset="1"/>
+                </LinearGradientBrush>
+            </Setter.Value>
+        </Setter>
+        <Setter Property="Tag" Value="&#xE8B9;"/>
+    </Style>
+    <Style x:Key="NavGroupTools" TargetType="ToggleButton" BasedOn="{StaticResource NavGroup}">
+        <Setter Property="Background">
+            <Setter.Value>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#AC8E68" Offset="0"/>
+                    <GradientStop Color="#7D5F36" Offset="1"/>
+                </LinearGradientBrush>
+            </Setter.Value>
+        </Setter>
+        <Setter Property="Tag" Value="&#xE8A5;"/>
+    </Style>
+    <Style x:Key="NavGroupMaker" TargetType="ToggleButton" BasedOn="{StaticResource NavGroup}">
+        <Setter Property="Background">
+            <Setter.Value>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#4FE3C1" Offset="0"/>
+                    <GradientStop Color="#0E9F87" Offset="1"/>
+                </LinearGradientBrush>
+            </Setter.Value>
+        </Setter>
+        <Setter Property="Tag" Value="&#xE790;"/>
     </Style>
 
     <!-- Número grande de cartão (como os valores em destaque da referência) -->

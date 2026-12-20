@@ -515,7 +515,7 @@
                                     <TextBlock Text="Ajustes" Margin="10,0,0,0" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </RadioButton>
-                            <ToggleButton x:Name="GrpExplode" Style="{StaticResource NavGroup}" Content="MEU PC"/>
+                            <ToggleButton x:Name="GrpExplode" Style="{StaticResource NavGroupExplode}" Content="MEU PC"/>
                             <StackPanel x:Name="GrpExplodeItems" Margin="0,0,0,8" Visibility="{Binding IsChecked, ElementName=GrpExplode, Converter={StaticResource BoolVis}}">
                             <RadioButton x:Name="NavSystem" Style="{StaticResource NavItem}" Tag="PageSystem" Checked="Nav_Checked" AutomationProperties.Name="Minha máquina">
                                 <StackPanel Orientation="Horizontal">
@@ -542,7 +542,7 @@
                                 </StackPanel>
                             </RadioButton>
                             </StackPanel>
-                            <ToggleButton x:Name="GrpGames" Style="{StaticResource NavGroup}" Content="JOGOS"/>
+                            <ToggleButton x:Name="GrpGames" Style="{StaticResource NavGroupGames}" Content="JOGOS"/>
                             <StackPanel x:Name="GrpGamesItems" Margin="0,0,0,8" Visibility="{Binding IsChecked, ElementName=GrpGames, Converter={StaticResource BoolVis}}">
                             <RadioButton x:Name="NavLauncher" Style="{StaticResource NavItem}" Tag="PageLauncher" Checked="Nav_Checked" AutomationProperties.Name="Biblioteca">
                                 <StackPanel Orientation="Horizontal">
@@ -563,7 +563,7 @@
                                 </StackPanel>
                             </RadioButton>
                             </StackPanel>
-                            <ToggleButton x:Name="GrpPerf" Style="{StaticResource NavGroup}" Content="DESEMPENHO"/>
+                            <ToggleButton x:Name="GrpPerf" Style="{StaticResource NavGroupPerf}" Content="DESEMPENHO"/>
                             <StackPanel x:Name="GrpPerfItems" Margin="0,0,0,8" Visibility="{Binding IsChecked, ElementName=GrpPerf, Converter={StaticResource BoolVis}}">
                             <RadioButton x:Name="NavBench" Style="{StaticResource NavItem}" Tag="PageBench" Checked="Nav_Checked" AutomationProperties.Name="Benchmark">
                                 <StackPanel Orientation="Horizontal">
@@ -596,7 +596,7 @@
                                 </StackPanel>
                             </RadioButton>
                             </StackPanel>
-                            <ToggleButton x:Name="GrpTools" Style="{StaticResource NavGroup}" Content="CUIDADOS"/>
+                            <ToggleButton x:Name="GrpTools" Style="{StaticResource NavGroupTools}" Content="CUIDADOS"/>
                             <StackPanel x:Name="GrpToolsItems" Margin="0,0,0,8" Visibility="{Binding IsChecked, ElementName=GrpTools, Converter={StaticResource BoolVis}}">
                             <RadioButton x:Name="NavReport" Style="{StaticResource NavItem}" Tag="PageReport" Checked="Nav_Checked" AutomationProperties.Name="Relatório">
                                 <StackPanel Orientation="Horizontal">
@@ -623,7 +623,7 @@
                                 </StackPanel>
                             </RadioButton>
                             </StackPanel>
-                            <ToggleButton x:Name="GrpMaker" Style="{StaticResource NavGroup}" Content="AVANÇADO"/>
+                            <ToggleButton x:Name="GrpMaker" Style="{StaticResource NavGroupMaker}" Content="AVANÇADO"/>
                             <StackPanel x:Name="GrpMakerItems" Margin="0,0,0,8" Visibility="{Binding IsChecked, ElementName=GrpMaker, Converter={StaticResource BoolVis}}">
                             <RadioButton x:Name="NavInteg" Style="{StaticResource NavItem}" Tag="PageInteg" Checked="Nav_Checked" AutomationProperties.Name="Integração">
                                 <StackPanel Orientation="Horizontal">
