@@ -28,7 +28,7 @@ namespace ResetExplode;
 /// no nome acessível, na legenda e no detalhe. Sem leitura = ponto
 /// oco (regra D3); erro = ponto oco com sinal de exclamação em texto.
 /// </summary>
-internal partial class MyHomePage : UserControl
+internal sealed partial class MyHomePage : UserControl
 {
     /// <summary>Peça acionada ("Ver em..."): o alvo é o mesmo destino
     /// que o núcleo entrega em <see cref="MyHomePoint.Target"/>
