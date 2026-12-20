@@ -309,6 +309,10 @@ public sealed class MyHomePageTests
         Assert.Equal("UserControl", doc.Root!.Name.LocalName);
         Assert.Contains("MyHomeArt.xaml", xaml);
         Assert.Contains("ResetExplode.MyHomePage", xaml);
+        // Página interna do assembly: o núcleo que ela consome é
+        // internal e a única consumidora (a casca) é do mesmo
+        // assembly — classe pública exporia tipo internal (CS0051).
+        Assert.Contains("x:ClassModifier=\"internal\"", xaml);
         // Contrato da casca: Apply(retrato) + PartActivated(alvo).
         Assert.Contains("public void Apply(MyHomeViewState state)", codigo);
         Assert.Contains("public event EventHandler<string>? PartActivated;", codigo);
