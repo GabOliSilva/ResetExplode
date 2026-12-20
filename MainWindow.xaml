@@ -1228,6 +1228,7 @@
                     <StackPanel Margin="36,30,36,30">
                     <Grid Margin="0,0,0,24">
                         <StackPanel Margin="0,0,200,0">
+                            <TextBlock Text="MEU PC" Style="{StaticResource Eyebrow}"/>
                             <TextBlock Text="Minha máquina" Style="{StaticResource H1}"/>
                             <TextBlock x:Name="SystemSub" Text="Detectando o hardware e o software…" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
                         </StackPanel>
@@ -1355,7 +1356,7 @@
                         </TextBlock>
                     
                     <TextBlock Text="DETALHES DO SISTEMA" Style="{StaticResource Label}" Margin="0,26,0,10"/>
-                    <Grid Height="540">
+                    <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="220"/>
                             <ColumnDefinition Width="24"/>
@@ -1369,56 +1370,54 @@
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
                         </ListBox>
-                        <Border Grid.Column="2" Style="{StaticResource GlassCard}" Padding="24,8,24,24">
-                            <ScrollViewer VerticalScrollBarVisibility="Auto">
-                                <StackPanel>
-                                    <TextBlock x:Name="InfoTitle" FontSize="20" FontWeight="SemiBold" Margin="0,16,0,8"/>
-                                    <TextBlock x:Name="InfoEmpty" Text="Detectando o hardware e o software…" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,4,0,8"/>
+                        <Border x:Name="SysDetailsCard" Grid.Column="2" Style="{StaticResource GlassCard}" Padding="24,8,24,24">
+                            <StackPanel>
+                                <TextBlock x:Name="InfoTitle" FontSize="20" FontWeight="SemiBold" Margin="0,16,0,8"/>
+                                <TextBlock x:Name="InfoEmpty" Text="Detectando o hardware e o software…" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,4,0,8"/>
 
-                                    <!-- Unidades (só em Armazenamento): anel de cheio/vazio por letra -->
-                                    <StackPanel x:Name="DrivesPanel" Visibility="Collapsed" Margin="0,4,0,8">
-                                        <Grid Margin="0,0,0,10">
-                                            <TextBlock Text="UNIDADES" Style="{StaticResource Label}" Margin="0"/>
-                                            <TextBlock x:Name="DrivesSummary" Foreground="{DynamicResource Muted}" FontSize="12" HorizontalAlignment="Right"/>
-                                        </Grid>
-                                        <ItemsControl x:Name="DriveCards" AutomationProperties.Name="Unidades de armazenamento">
-                                            <ItemsControl.ItemsPanel>
-                                                <ItemsPanelTemplate>
-                                                    <UniformGrid Columns="2"/>
-                                                </ItemsPanelTemplate>
-                                            </ItemsControl.ItemsPanel>
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate>
-                                                    <Border BorderBrush="{StaticResource GlassLine}" BorderThickness="1" CornerRadius="{StaticResource RadiusCard}" Padding="16" Margin="0,0,10,10"
-                                                            Background="{StaticResource GlassSurface2}">
-                                                        <Grid>
-                                                            <Grid.ColumnDefinitions>
-                                                                <ColumnDefinition Width="Auto"/>
-                                                                <ColumnDefinition Width="*"/>
-                                                            </Grid.ColumnDefinitions>
-                                                            <!-- Anel: trilha cinza = vazio, arco branco = usado -->
-                                                            <Grid Width="84" Height="84" Margin="0,0,16,0" VerticalAlignment="Center">
-                                                                <Ellipse Width="72" Height="72" Stroke="{StaticResource GlassLine}" StrokeThickness="8"/>
-                                                                <Path Data="{Binding UsedArc}" Stroke="{DynamicResource Fg}" StrokeThickness="8" StrokeStartLineCap="Flat" StrokeEndLineCap="Flat"/>
-                                                                <TextBlock Text="{Binding UsedPercent}" FontFamily="{StaticResource Mono}" FontSize="15"
-                                                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                                            </Grid>
-                                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                                <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                                                                <TextBlock Text="{Binding Sizes}" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap"/>
-                                                                <TextBlock Text="{Binding Meta}" Foreground="{DynamicResource Faint}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap"/>
-                                                            </StackPanel>
+                                <!-- Unidades (só em Armazenamento): anel de cheio/vazio por letra -->
+                                <StackPanel x:Name="DrivesPanel" Visibility="Collapsed" Margin="0,4,0,8">
+                                    <Grid Margin="0,0,0,10">
+                                        <TextBlock Text="UNIDADES" Style="{StaticResource Label}" Margin="0"/>
+                                        <TextBlock x:Name="DrivesSummary" Foreground="{DynamicResource Muted}" FontSize="12" HorizontalAlignment="Right"/>
+                                    </Grid>
+                                    <ItemsControl x:Name="DriveCards" AutomationProperties.Name="Unidades de armazenamento">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <UniformGrid Columns="2"/>
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border BorderBrush="{DynamicResource GlassLine}" BorderThickness="1" CornerRadius="{StaticResource RadiusCard}" Padding="16" Margin="0,0,10,10"
+                                                            Background="{DynamicResource GlassSurface2}">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                            <ColumnDefinition Width="*"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <!-- Anel: trilha cinza = vazio, arco branco = usado -->
+                                                        <Grid Width="84" Height="84" Margin="0,0,16,0" VerticalAlignment="Center">
+                                                            <Ellipse Width="72" Height="72" Stroke="{StaticResource GlassLine}" StrokeThickness="8"/>
+                                                            <Path Data="{Binding UsedArc}" Stroke="{DynamicResource Fg}" StrokeThickness="8" StrokeStartLineCap="Flat" StrokeEndLineCap="Flat"/>
+                                                            <TextBlock Text="{Binding UsedPercent}" FontFamily="{StaticResource Mono}" FontSize="14"
+                                                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                                         </Grid>
-                                                    </Border>
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-                                        <TextBlock Text="DISCOS FÍSICOS" Style="{StaticResource Label}" Margin="0,14,0,0"/>
-                                    </StackPanel>
-
-                                    <ItemsControl x:Name="InfoDetails" AutomationProperties.Name="Detalhes da categoria de sistema"/>
+                                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                                            <TextBlock Text="{Binding Sizes}" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                                                            <TextBlock Text="{Binding Meta}" Foreground="{DynamicResource Faint}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock Text="DISCOS FÍSICOS" Style="{StaticResource Label}" Margin="0,14,0,0"/>
                                 </StackPanel>
-                            </ScrollViewer>
+
+                                <ItemsControl x:Name="InfoDetails" AutomationProperties.Name="Detalhes da categoria de sistema"/>
+                            </StackPanel>
                         </Border>
                     </Grid>
                     </StackPanel>
