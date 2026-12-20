@@ -718,7 +718,7 @@
                                 </ItemsControl>
                                 <TextBlock x:Name="DashVerdictMore" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Visibility="Collapsed"/>
                                 <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
-                                    <Button Style="{StaticResource PrimaryButton}" Content="PEDIR AJUDA" Padding="18,10" Margin="0,0,10,0"
+                                    <Button Style="{StaticResource OutlineButton}" Content="PEDIR AJUDA" Padding="18,10" Margin="0,0,10,0"
                                             AutomationProperties.Name="PEDIR AJUDA (abrir o Relatório)" Click="DashReport_Click"/>
                                     <Button Style="{StaticResource OutlineButton}" Content="OTIMIZAR" Padding="18,10"
                                             AutomationProperties.Name="OTIMIZAR (abrir otimização)" Click="DashOptimize_Click"/>
@@ -1094,7 +1094,7 @@
                             <Button Style="{StaticResource OutlineButton}" Content="RELATÓRIOS" Tag="relatorio" AutomationProperties.Name="Filtrar histórico: relatórios" Padding="16,8" Margin="0,0,8,8" Click="HistoryFilter_Click"/>
                             <Button Style="{StaticResource OutlineButton}" Content="OTIMIZAÇÕES" Tag="otimizacao" AutomationProperties.Name="Filtrar histórico: otimizações" Padding="16,8" Margin="0,0,8,8" Click="HistoryFilter_Click"/>
                             <Button Style="{StaticResource OutlineButton}" Content="SISTEMA" Tag="sistema" AutomationProperties.Name="Filtrar histórico: sistema" Padding="16,8" Margin="0,0,8,8" Click="HistoryFilter_Click"/>
-                            <Button Style="{StaticResource PrimaryButton}" Content="ATUALIZAR" AutomationProperties.Name="ATUALIZAR histórico e recomendações" Padding="16,8" Margin="0,0,8,8" Click="BtnHistoryRefresh_Click"/>
+                            <Button Style="{StaticResource OutlineButton}" Content="ATUALIZAR" AutomationProperties.Name="ATUALIZAR histórico e recomendações" Padding="16,8" Margin="0,0,8,8" Click="BtnHistoryRefresh_Click"/>
                             <Button Style="{StaticResource OutlineButton}" Content="EXPORTAR" AutomationProperties.Name="EXPORTAR histórico em JSON" Padding="16,8" Margin="0,0,8,8" Click="BtnHistoryExport_Click"/>
                             <Button Style="{StaticResource OutlineButton}" Content="IMPORTAR" AutomationProperties.Name="IMPORTAR histórico de arquivo JSON validado" Padding="16,8" Margin="0,0,8,8" Click="BtnHistoryImport_Click"/>
                             <Button Style="{StaticResource OutlineButton}" Content="COMPARAR RELATÓRIO" AutomationProperties.Name="COMPARAR com relatório JSON de outro PC, sem mesclar no histórico" Padding="16,8" Margin="0,0,8,8" Click="BtnReportCompare_Click"/>
@@ -1115,7 +1115,7 @@
                                 <DataTemplate>
                                     <Border Style="{StaticResource GlassCard}" Margin="0,0,0,10" Padding="18">
                                         <DockPanel>
-                                            <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}"
+                                            <Button DockPanel.Dock="Right" Style="{StaticResource OutlineButton}"
                                                     Content="{Binding ActionLabel}" Tag="{Binding PageTag}"
                                                     AutomationProperties.Name="{Binding AccessibleActionLabel}"
                                                     Padding="18,9" Margin="16,0,0,0" VerticalAlignment="Center"
@@ -1236,10 +1236,10 @@
                                 <TextBlock Text="Leve tema, alertas, overlay e opções dos perfis de jogo para outra instalação. A chave da API, backups de restauração, caminhos de executáveis, programas auxiliares e argumentos extras nunca entram no arquivo."
                                            Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
                                 <WrapPanel Margin="0,12,0,0">
-                                    <Button Style="{StaticResource OutlineButton}" Content="EXPORTAR PREFERÊNCIAS"
+                                    <Button Style="{StaticResource PrimaryButton}" Content="EXPORTAR PREFERÊNCIAS"
                                             AutomationProperties.Name="EXPORTAR PREFERÊNCIAS em JSON sem segredos nem caminhos"
                                             Padding="16,8" Margin="0,0,8,8" Click="BtnSettingsExport_Click"/>
-                                    <Button Style="{StaticResource PrimaryButton}" Content="IMPORTAR PREFERÊNCIAS"
+                                    <Button Style="{StaticResource OutlineButton}" Content="IMPORTAR PREFERÊNCIAS"
                                             AutomationProperties.Name="IMPORTAR PREFERÊNCIAS de arquivo JSON validado"
                                             Padding="16,8" Margin="0,0,8,8" Click="BtnSettingsImport_Click"/>
                                 </WrapPanel>
@@ -3438,7 +3438,7 @@
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
                                 <WrapPanel Margin="0,12,0,0">
-                                    <Button x:Name="BtnUsbRemove" Style="{StaticResource PrimaryButton}" Content="REMOVER SELECIONADOS"
+                                    <Button x:Name="BtnUsbRemove" Style="{StaticResource OutlineButton}" Content="REMOVER SELECIONADOS"
                                             Padding="18,9" Margin="0,0,10,8" Click="BtnUsbRemove_Click"/>
                                     <Button Style="{StaticResource OutlineButton}" Content="LIBERAR NÚMEROS COM PRESOS"
                                             Padding="18,9" Margin="0,0,10,8" Click="BtnComDb_Click"/>

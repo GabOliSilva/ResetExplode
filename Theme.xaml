@@ -257,6 +257,12 @@
                             <Setter TargetName="b" Property="BorderThickness" Value="2"/>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
+                            <!-- Primário desabilitado desenhado (T6): fundo de
+                                 vidro e texto apagado — não azul esmaecido que
+                                 ainda parece clicável. A opacidade fica como
+                                 reforço. Vale para todo primário do app. -->
+                            <Setter TargetName="b" Property="Background" Value="{DynamicResource GlassSurface2}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
                             <Setter TargetName="b" Property="Opacity" Value="0.3"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
