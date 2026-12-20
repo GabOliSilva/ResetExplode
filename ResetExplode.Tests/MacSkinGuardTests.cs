@@ -202,15 +202,85 @@ public sealed class MacSkinGuardTests
     }
 
     [Fact]
-    public void Casca_ItemAtivoEhAzulCheio_SemABarrinhaAntiga()
+    public void Casca_ItemAtivoUsaDegradeAzulETextoBranco()
     {
+        // D1b da refação (mockup aprovado): o ativo da lateral é o
+        // degradê azul #2F8CFF→#0A74E8 (NavActiveBrush) com texto
+        // branco (DashOnPrimary — branco nos modos normais e o
+        // HighlightText do sistema no alto contraste, par do
+        // Highlight que o Apply põe no lugar do degradê). O Accent
+        // chapado + AccentInk da pele anterior saem da trigger.
         string item = BlocoDoEstilo(TemaTexto(), "x:Key=\"NavItem\"");
         Assert.Contains("Property=\"IsChecked\"", item);
         Assert.Contains(
-            "Property=\"Background\" Value=\"{DynamicResource Accent}\"", item);
+            "Property=\"Background\" Value=\"{StaticResource NavActiveBrush}\"", item);
+        Assert.Contains(
+            "Property=\"Foreground\" Value=\"{DynamicResource DashOnPrimary}\"", item);
+        Assert.DoesNotContain("AccentInk", item);
+        Assert.Contains("x:Key=\"NavActiveBrush\"", TemaTexto());
+        Assert.Contains("#2F8CFF", TemaTexto());
+        Assert.Contains("#0A74E8", TemaTexto());
         // A barrinha de 3px do item antigo não pode voltar: ativo é
         // preenchimento, não filete lateral.
         Assert.DoesNotContain("x:Name=\"bar\"", TemaTexto());
+    }
+
+    [Fact]
+    public void Casca_PainelDeConteudoEhPanelWarmDeRaio24()
+    {
+        // D6 da refação: TODAS as páginas moram sobre o painel
+        // quente PanelWarm (#1B1B1E do mockup), raio 24
+        // (RadiusShell), com filete GlassLine e a moldura da
+        // lateral (16 à direita/abaixo).
+        XElement painel = Janela().Descendants(Xaml + "Border")
+            .Single(e => e.Attribute(X + "Name")?.Value == "ContentPanel");
+        Assert.Equal("1", painel.Attribute("Grid.Row")?.Value);
+        Assert.Equal("1", painel.Attribute("Grid.Column")?.Value);
+        Assert.Contains("PanelWarm",
+            painel.Attribute("Background")?.Value ?? "");
+        Assert.Contains("GlassLine",
+            painel.Attribute("BorderBrush")?.Value ?? "");
+        Assert.Contains("RadiusShell",
+            painel.Attribute("CornerRadius")?.Value ?? "");
+        Assert.Equal("0,0,16,16", painel.Attribute("Margin")?.Value);
+        // O Grid das páginas mora DENTRO do painel, sem endereço
+        // próprio de célula (quem endereça é o Border).
+        XElement grade = painel.Elements(Xaml + "Grid").Single();
+        Assert.Null(grade.Attribute("Grid.Row"));
+        Assert.Null(grade.Attribute("Grid.Column"));
+        Assert.Contains("x:Key=\"PanelWarm\" Color=\"#1B1B1E\"",
+            TemaTexto());
+    }
+
+    [Fact]
+    public void Casca_AuroraAbrangeOQuadroInteiroSemSubirAlfa()
+    {
+        // D6, degrau 3: a aurora passa a abranger o quadro inteiro
+        // (ColumnSpan=2) MANTENDO centros e alfas — os recursos
+        // Aurora* e seus alfas são a trava do T9 e não mudam aqui
+        // (a guarda deles é a AuroraVidroTests, intacta).
+        XElement aurora = Janela().Descendants(Xaml + "Grid")
+            .Single(g => g.Elements(Xaml + "Border")
+                .SelectMany(b => b.Descendants(Xaml + "GradientStop"))
+                .Any(s => (s.Attribute("Color")?.Value ?? "")
+                    .Contains("AuroraAzul")));
+        Assert.Equal("2", aurora.Attribute("Grid.ColumnSpan")?.Value);
+        Assert.Null(aurora.Attribute("Grid.Column"));
+        string tema = TemaTexto();
+        Assert.Contains("x:Key=\"AuroraAzul\">#7A0A84FF</Color>", tema);
+        Assert.Contains("x:Key=\"AuroraRoxo\">#59BF5AF2</Color>", tema);
+        Assert.Contains("x:Key=\"AuroraVerde\">#4D30D158</Color>", tema);
+    }
+
+    [Fact]
+    public void Casca_VidroDaLateralDesceuUmDegrauDeAlfa()
+    {
+        // D6, degrau 2: GlassWarm #D92A2A2E → #B82A2A2E (alfa
+        // 0xD9 → 0xB8) no tema; o espelho da Palette confere pela
+        // guarda genérica do ThemeManagerTests (XAML = escuro).
+        Assert.Contains(
+            "x:Key=\"GlassWarm\" Color=\"#B82A2A2E\"", TemaTexto());
+        Assert.DoesNotContain("#D92A2A2E", TemaTexto());
     }
 
     [Fact]

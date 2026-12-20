@@ -84,7 +84,10 @@ public static class ThemeManager
         // em atenção translúcida. Vidro, filete e aviso são
         // translúcidos de propósito (ver ThemeManagerTests).
         ("CardWarm", "#2A2A2E", "#F2F2F2"),
-        ("GlassWarm", "#D92A2A2E", "#D9FFFFFF"),
+        // Painel de conteúdo da casca (D6): #1B1B1E do mockup
+        // no escuro; no claro segue o parente Panel (#F2F2F2).
+        ("PanelWarm", "#1B1B1E", "#F2F2F2"),
+        ("GlassWarm", "#B82A2A2E", "#D9FFFFFF"),
         ("GlassEdge", "#61FFFFFF", "#26000000"),
         ("SwitchOn", "#30D158", "#1E8E3E"),
         ("SwitchOff", "#48484C", "#D1D1D6"),
@@ -133,7 +136,7 @@ public static class ThemeManager
             ("GlassTop", surface), ("GlassBottom", surface),
             ("GlassSurface1", surface), ("GlassSurface2", surface),
             ("GlassFloating", surface), ("GlassLine", system.GrayText),
-            ("CardWarm", surface), ("GlassWarm", surface),
+            ("CardWarm", surface), ("PanelWarm", surface), ("GlassWarm", surface),
             ("GlassEdge", system.GrayText),
             ("SwitchOn", text), ("SwitchOff", system.GrayText),
             ("WarnEdge", text), ("WarnSoft", surface),
@@ -216,6 +219,12 @@ public static class ThemeManager
         res["SegTrackBrush"] = IsHighContrast
             ? new SolidColorBrush((Color)ColorConverter.ConvertFromString(system.Window))
             : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#3D767680"));
+        res["NavActiveBrush"] = IsHighContrast
+            ? (Brush)new SolidColorBrush((Color)ColorConverter.ConvertFromString(system.Highlight))
+            : new LinearGradientBrush(
+                (Color)ColorConverter.ConvertFromString("#2F8CFF"),
+                (Color)ColorConverter.ConvertFromString("#0A74E8"),
+                new Point(0, 0), new Point(0, 1));
         res["DashHeroPrimaryBrush"] = IsHighContrast
             ? (Brush)new SolidColorBrush((Color)ColorConverter.ConvertFromString(system.Highlight))
             : new LinearGradientBrush(
