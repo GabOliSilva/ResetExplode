@@ -545,8 +545,13 @@ public sealed class AccessibilityTests
             Assert.False(string.IsNullOrWhiteSpace(
                 (string?)el.Attribute("AutomationProperties.HelpText")), name);
         }
-        Assert.Contains(main.Descendants(Xaml + "GridSplitter"),
-            e => !string.IsNullOrWhiteSpace(AccessibleName(e)));
+        // Qualquer divisória arrastável tem nome acessível. A única
+        // que existia era a do Stress, REMOVIDA pela Refação do Stress
+        // (spec executável PARTE C.2: incompatível com a linha do
+        // registro em Auto) — a régua vale para qualquer splitter
+        // futuro, sem exigir que um exista.
+        Assert.All(main.Descendants(Xaml + "GridSplitter"),
+            e => Assert.False(string.IsNullOrWhiteSpace(AccessibleName(e))));
     }
 
     [Fact]
