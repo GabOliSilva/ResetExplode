@@ -34,6 +34,9 @@ public sealed class MacSkinGuardTests
     private static string TemaTexto() =>
         File.ReadAllText(Path.Combine(Raiz, "Theme.xaml"));
 
+    private static string JanelaTexto() =>
+        File.ReadAllText(Path.Combine(Raiz, "MainWindow.xaml"));
+
     private static string BlocoDoEstilo(string tema, string marcador)
     {
         int inicio = tema.IndexOf(marcador, StringComparison.Ordinal);
@@ -281,6 +284,47 @@ public sealed class MacSkinGuardTests
         Assert.Contains(
             "x:Key=\"GlassWarm\" Color=\"#B82A2A2E\"", TemaTexto());
         Assert.DoesNotContain("#D92A2A2E", TemaTexto());
+    }
+
+    /// <summary>Verdadeiro quando o botão CORRIGIR da lateral
+    /// (BtnFixCpuSensors, no aviso de sensores da casca) usa o estilo
+    /// de contorno OutlineButton e NÃO o primário: a decisão da
+    /// Coordenação na revisão da PR #1233/#1234 — o primário azul da
+    /// ação de elevar mora no herói da Visão geral (BtnDashElevate,
+    /// mesmo handler); dois azuis simultâneos da mesma ação em
+    /// NotElevated era o defeito. Predicado sobre o elemento nomeado,
+    /// não sobre o arquivo inteiro (há PrimaryButton legítimos em
+    /// outras páginas).</summary>
+    private static bool CorrigirEhContorno(XDocument janela)
+    {
+        XElement botao = janela.Descendants(Xaml + "Button")
+            .Single(e => e.Attribute(X + "Name")?.Value == "BtnFixCpuSensors");
+        string estilo = botao.Attribute("Style")?.Value ?? "";
+        return estilo.Contains("OutlineButton")
+            && !estilo.Contains("PrimaryButton");
+    }
+
+    [Fact]
+    public void Casca_CorrigirDaLateralEhContornoNaoPrimario()
+    {
+        Assert.True(CorrigirEhContorno(Janela()),
+            "CORRIGIR da lateral (BtnFixCpuSensors) é OutlineButton: "
+            + "o primário da elevação é o herói da Visão geral");
+    }
+
+    [Fact]
+    public void Guarda_CorrigirReprovaPlantadoPrimario()
+    {
+        // Plantado da revisão da PR #1234 (achado MÉDIO 3): até aqui
+        // o "CORRIGIR voltar a primário nasce vermelho" só existia na
+        // emulação local daquela PR; agora é guarda commitada.
+        string janela = JanelaTexto();
+        Assert.True(CorrigirEhContorno(XDocument.Parse(janela)));
+        string plantado = janela.Replace(
+            "x:Name=\"BtnFixCpuSensors\" Style=\"{StaticResource OutlineButton}\"",
+            "x:Name=\"BtnFixCpuSensors\" Style=\"{StaticResource PrimaryButton}\"");
+        Assert.False(CorrigirEhContorno(XDocument.Parse(plantado)),
+            "CORRIGIR de volta a PrimaryButton precisa reprovar");
     }
 
     [Fact]

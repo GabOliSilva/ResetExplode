@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Xunit;
 
@@ -103,37 +104,149 @@ public sealed class AuroraVidroTests
         return true;
     }
 
-    /// <summary>Nenhum literal antigo na casca, e cada stop da aurora e
-    /// o stop 0,55 do brilho referenciam o recurso nomeado.</summary>
+    /// <summary>Os stops nomeados na casca, na ordem em que aparecem
+    /// no MainWindow.xaml e com o Offset de cada um: primeiro o brilho
+    /// global (GlowColor → GlowColorSoft), depois a aurora da lateral
+    /// de cima para baixo (Azul → Roxo → Verde). É a amarração
+    /// chave↔posição que o Contains de presença não tinha: trocar
+    /// dois stops de lugar muda a sequência e nasce vermelho.</summary>
+    private static readonly (string Chave, string Offset)[] StopsEsperados =
+    {
+        ("GlowColor", "0"),
+        ("GlowColorSoft", "0.55"),
+        ("AuroraAzul", "0"),
+        ("AuroraRoxo", "0"),
+        ("AuroraVerde", "0"),
+    };
+
+    /// <summary>Nenhum literal antigo na casca, e os stops nomeados
+    /// são exatamente os esperados, na ordem e com os offsets. O
+    /// parse XML (não Contains) é de propósito: referência plantada
+    /// em comentário XAML não é elemento e não conta.</summary>
     private static bool JanelaConfere(string janelaXaml)
     {
         foreach (string literal in LiteraisAntigos)
             if (janelaXaml.Contains(literal, StringComparison.OrdinalIgnoreCase))
                 return false;
-        foreach ((string chave, _) in Recursos)
+
+        var janela = XDocument.Parse(janelaXaml);
+        var chaves = Recursos.Select(r => r.Chave).ToHashSet();
+        var stops = new List<(string Chave, string Offset)>();
+        foreach (var stop in janela.Descendants(XamlNs + "GradientStop"))
         {
-            if (chave == "GlowColor") continue; // o stop 0 já o referenciava
-            if (!janelaXaml.Contains(
-                    $"Color=\"{{DynamicResource {chave}}}\""))
-                return false;
+            var cor = stop.Attribute("Color")?.Value ?? "";
+            var m = Regex.Match(cor, @"^\{DynamicResource (\w+)\}$");
+            if (!m.Success) continue;
+            if (!chaves.Contains(m.Groups[1].Value)) continue;
+            stops.Add((m.Groups[1].Value, stop.Attribute("Offset")?.Value ?? ""));
         }
-        return true;
+        return stops.SequenceEqual(StopsEsperados);
     }
 
-    /// <summary>O ThemeManager.Apply espelha cada recurso pelo mecanismo
-    /// do GlowColor: atribuição res["Chave"], o valor exato e o sumiço
-    /// no alto contraste; o GlowColor espelha o degrau no ramo escuro e
-    /// preserva o ramo claro (#1A005FCC, alfa já em 0x1A).</summary>
+    /// <summary>Regex da atribuição de UM espelho simples: a chave, o
+    /// ternário de alto contraste com Colors.Transparent e o valor
+    /// exato no ramo normal, tudo na mesma atribuição — chave e valor
+    /// não podem mais viver em cantos diferentes do arquivo.</summary>
+    private static string PadraoEspelho(string chave, string valor) =>
+        $"res\\[\"{chave}\"\\]\\s*=\\s*IsHighContrast\\s*\\?\\s*Colors\\.Transparent\\s*:\\s*\\(Color\\)ColorConverter\\.ConvertFromString\\(\"{valor}\"\\)";
+
+    /// <summary>O GlowColor tem regex próprio: o ramo normal dele é
+    /// o único com ternário de modo (claro #1A005FCC preservado,
+    /// escuro com o degrau #1A5EA8FF).</summary>
+    private static readonly string PadraoEspelhoGlow =
+        "res\\[\"GlowColor\"\\]\\s*=\\s*IsHighContrast\\s*\\?\\s*Colors\\.Transparent\\s*:\\s*\\(Color\\)ColorConverter\\.ConvertFromString\\(light \\? \"#1A005FCC\" : \"#1A5EA8FF\"\\)";
+
+    /// <summary>O ThemeManager.Apply espelha cada recurso pelo
+    /// mecanismo do GlowColor, com chave↔valor amarrados na mesma
+    /// atribuição e o sumiço em alto contraste (Colors.Transparent)
+    /// afirmado — não só a presença do valor em algum lugar do
+    /// arquivo. Exatamente um casamento por chave: atribuição
+    /// duplicada (ou plantada em outro método) também reprova.</summary>
     private static bool EspelhosConfere(string gerente)
     {
         foreach ((string chave, string valor) in Recursos)
         {
-            if (!gerente.Contains($"res[\"{chave}\"]")) return false;
-            if (!gerente.Contains($"\"{valor}\"")) return false;
+            var padrao = chave == "GlowColor"
+                ? PadraoEspelhoGlow
+                : PadraoEspelho(chave, valor);
+            if (Regex.Matches(gerente, padrao).Count != 1) return false;
         }
-        if (!gerente.Contains("\"#1A005FCC\"")) return false;
         if (gerente.Contains("\"#0F5EA8FF\"")) return false;
         return true;
+    }
+
+    /// <summary>Troca só o Colors.Transparent do ramo de alto
+    /// contraste do espelho nomeado (a primeira ocorrência depois da
+    /// atribuição daquela chave). Ajudante dos plantados: dispensa
+    /// depender de quebra de linha do arquivo.</summary>
+    private static string TrocaRamoDeAltoContraste(string gerente, string chave, string substituto)
+    {
+        var atribuicao = gerente.IndexOf($"res[\"{chave}\"]", StringComparison.Ordinal);
+        Assert.True(atribuicao >= 0, $"espelho de {chave} não encontrado para o plantado");
+        var ramo = gerente.IndexOf("Colors.Transparent", atribuicao, StringComparison.Ordinal);
+        Assert.True(ramo > atribuicao, $"ramo de alto contraste de {chave} não encontrado para o plantado");
+        return gerente[..ramo] + substituto + gerente[(ramo + "Colors.Transparent".Length)..];
+    }
+
+    // ---------- Plantados da revisão T9 (M1/M2/M4): nascem vermelhos ----------
+
+    [Fact]
+    public void Guarda_ReprovaPlantadosDaRevisaoT9()
+    {
+        string tema = Tema(), janela = Janela(), gerente = Gerente();
+        Assert.True(TudoConfere(tema, janela, gerente));
+
+        // A-P1 (M1 na casca): stops AuroraAzul ↔ AuroraVerde trocados
+        // de lugar. Todas as referências continuam presentes — a
+        // guarda antiga passava verde; a sequência exata reprova.
+        string janelaTrocada = janela
+            .Replace("{DynamicResource AuroraAzul}", "__ParTemporario__")
+            .Replace("{DynamicResource AuroraVerde}", "{DynamicResource AuroraAzul}")
+            .Replace("__ParTemporario__", "{DynamicResource AuroraVerde}");
+        Assert.False(TudoConfere(tema, janelaTrocada, gerente));
+
+        // A-P2 (M1 nos espelhos): valores AuroraAzul ↔ AuroraVerde
+        // trocados entre as atribuições do ThemeManager. Chaves e
+        // valores seguem todos presentes no arquivo — só o regex de
+        // atribuição por chave enxerga a troca.
+        string gerenteTrocado = gerente
+            .Replace("#7A0A84FF", "__ParTemporario__")
+            .Replace("#4D30D158", "#7A0A84FF")
+            .Replace("__ParTemporario__", "#4D30D158");
+        Assert.False(TudoConfere(tema, janela, gerenteTrocado));
+
+        // A-P3 (M2): alto contraste da AuroraVerde vira Colors.Red —
+        // o brilho decorativo deixaria de sumir no alto contraste.
+        string gerenteContrasteVermelho =
+            TrocaRamoDeAltoContraste(gerente, "AuroraVerde", "Colors.Red");
+        Assert.False(TudoConfere(tema, janela, gerenteContrasteVermelho));
+
+        // A-P4 (M2): alto contraste do GlowColorSoft removido — o
+        // ramo passa a devolver a cor normal nos dois casos.
+        string gerenteSemContrasteSuave = TrocaRamoDeAltoContraste(
+            gerente, "GlowColorSoft",
+            "(Color)ColorConverter.ConvertFromString(\"#145EA8FF\")");
+        Assert.False(TudoConfere(tema, janela, gerenteSemContrasteSuave));
+
+        // A-P5 (M4): divergência só-no-claro plantada no espelho da
+        // AuroraAzul (some só no claro, valor certo no escuro). O
+        // regex exige o valor direto no ConvertFromString e reprova.
+        string gerenteSoNoClaro = gerente.Replace(
+            "ConvertFromString(\"#7A0A84FF\")",
+            "ConvertFromString(light ? \"#00000000\" : \"#7A0A84FF\")");
+        Assert.False(TudoConfere(tema, janela, gerenteSoNoClaro));
+
+        // A-P6: ramo claro do GlowColor trocado pelo valor do escuro
+        // (o claro preservado #1A005FCC é parte do desenho da T9).
+        string gerenteClaroTrocado = gerente.Replace("#1A005FCC", "#1A5EA8FF");
+        Assert.False(TudoConfere(tema, janela, gerenteClaroTrocado));
+
+        // A-P7 (M2 no GlowColor): alto contraste do próprio GlowColor
+        // alterado — ele também é afirmado pelo regex, não herdado
+        // por confiança do mecanismo.
+        string gerenteGlowContraste =
+            TrocaRamoDeAltoContraste(gerente, "GlowColor", "Colors.Red");
+        Assert.False(TudoConfere(tema, janela, gerenteGlowContraste));
     }
 
     private static bool TudoConfere(string tema, string janela, string gerente) =>
