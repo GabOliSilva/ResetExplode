@@ -181,9 +181,9 @@ public sealed class CtrlKMacTests
         Assert.Contains("x:Key=\"PaletteTileStyle\"", tema);
         string item = BlocoDoEstilo(tema, "x:Key=\"SearchItem\"");
         Assert.Contains("AccentSoft", item);
-        Assert.Contains("x:Name=\"bar\"", item);
+        Assert.Contains("x:Name=\"accentEdge\"", item);
         Assert.Contains(
-            "TargetName=\"bar\" Property=\"Visibility\" Value=\"Visible\"", item);
+            "TargetName=\"accentEdge\" Property=\"Visibility\" Value=\"Visible\"", item);
         // O anel de foco do item não sai na troca de pele.
         Assert.Contains("FocusRing", item);
     }

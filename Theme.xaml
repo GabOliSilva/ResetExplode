@@ -1079,7 +1079,7 @@
                     <Border x:Name="b" Background="Transparent" BorderBrush="Transparent"
                             BorderThickness="1" CornerRadius="{StaticResource RadiusPanel}" Margin="0,0,0,2">
                         <Grid>
-                            <Border x:Name="bar" Width="2" CornerRadius="1"
+                            <Border x:Name="accentEdge" Width="2" CornerRadius="1"
                                     Background="{DynamicResource Accent}"
                                     HorizontalAlignment="Left" Margin="0,9,0,9"
                                     Visibility="Collapsed"/>
@@ -1092,7 +1092,7 @@
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
                             <Setter TargetName="b" Property="Background" Value="{DynamicResource AccentSoft}"/>
-                            <Setter TargetName="bar" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="accentEdge" Property="Visibility" Value="Visible"/>
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Fg}"/>
