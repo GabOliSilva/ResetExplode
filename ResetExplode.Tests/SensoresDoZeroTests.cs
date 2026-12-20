@@ -387,8 +387,8 @@ public sealed class SensoresDoZeroTests : IDisposable
         Assert.Contains("RotateTransform Angle=\"-90\"", texto);
         // O conversor singulariza.
         var conv = new SensorGroupCountConverter();
-        Assert.Equal("1 sensor", conv.Convert(1, typeof(string), null, CultureInfo.InvariantCulture));
-        Assert.Equal("9 sensores", conv.Convert(9, typeof(string), null, CultureInfo.InvariantCulture));
+        Assert.Equal("1 sensor", conv.Convert(1, typeof(string), null!, CultureInfo.InvariantCulture));
+        Assert.Equal("9 sensores", conv.Convert(9, typeof(string), null!, CultureInfo.InvariantCulture));
     }
 
     [Fact]
