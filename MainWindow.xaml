@@ -3422,14 +3422,19 @@
                 <ScrollViewer x:Name="PageMakerPorts" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="36,30,36,30">
                         <StackPanel Margin="0,0,0,20">
+                            <TextBlock Text="SISTEMA" Style="{StaticResource Eyebrow}"/>
                             <TextBlock Text="Portas e dispositivos seriais" Style="{StaticResource H1}"/>
                             <TextBlock Text="Arduino, ESP32 e conversores seriais · remova dispositivos fantasmas, libere números COM presos e cuide dos drivers seriais" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
                         </StackPanel>
                         <Border Style="{StaticResource GlassCard}" Padding="24">
                             <StackPanel>
                                 <Grid Margin="0,0,0,6">
-                                    <TextBlock Text="USB E PORTAS COM (ARDUINO, ESP32, CONVERSORES SERIAIS)" Style="{StaticResource Label}"/>
-                                    <Button Style="{StaticResource OutlineButton}" Content="PROCURAR" AutomationProperties.Name="PROCURAR dispositivos USB ausentes" Padding="10,4" FontSize="14"
+                                    <StackPanel Margin="0,0,120,0">
+                                        <TextBlock Text="USB E PORTAS COM" Style="{StaticResource Label}" Margin="0,0,0,2"/>
+                                        <TextBlock Text="Registros de dispositivos e números COM" Style="{StaticResource H2}" Margin="0"/>
+                                        <TextBlock Text="Arduino, ESP32 e conversores seriais" Style="{StaticResource Sub}"/>
+                                    </StackPanel>
+                                    <Button Style="{StaticResource OutlineButton}" Content="Procurar" AutomationProperties.Name="Procurar dispositivos USB ausentes" Padding="10,4" FontSize="14"
                                             HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnUsbScan_Click"/>
                                 </Grid>
                                 <TextBlock Foreground="{DynamicResource Faint}" FontSize="14" TextWrapping="Wrap" Margin="0,0,0,12">
@@ -3474,11 +3479,11 @@
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
                                 <WrapPanel Margin="0,12,0,0">
-                                    <Button x:Name="BtnUsbRemove" Style="{StaticResource OutlineButton}" Content="REMOVER SELECIONADOS" IsEnabled="False"
+                                    <Button x:Name="BtnUsbRemove" Style="{StaticResource OutlineButton}" Content="Remover selecionados" IsEnabled="False"
                                             Padding="18,9" Margin="0,0,10,8" Click="BtnUsbRemove_Click"/>
-                                    <Button Style="{StaticResource OutlineButton}" Content="LIBERAR NÚMEROS COM PRESOS"
+                                    <Button Style="{StaticResource OutlineButton}" Content="Liberar números COM presos"
                                             Padding="18,9" Margin="0,0,10,8" Click="BtnComDb_Click"/>
-                                    <Button x:Name="BtnComDbRestore" Style="{StaticResource OutlineButton}" Content="DESFAZER LIBERAÇÃO"
+                                    <Button x:Name="BtnComDbRestore" Style="{StaticResource OutlineButton}" Content="Desfazer liberação"
                                             Padding="18,9" Margin="0,0,10,8" Click="BtnComDbRestore_Click"/>
                                     <CheckBox x:Name="UsbShowAll" Content="Mostrar todos os ausentes (não só portas COM e placas)"
                                               VerticalAlignment="Center" Margin="6,0,0,8" Checked="UsbShowAll_Changed" Unchecked="UsbShowAll_Changed"/>
@@ -3487,24 +3492,28 @@
                             </StackPanel>
                         </Border>
 
-                        <Grid Margin="0,0,0,20">
-                            <StackPanel Margin="0,0,190,0">
-                                <TextBlock Text="DRIVERS SERIAIS" Style="{StaticResource H2}"/>
-                                <TextBlock Text="CH340 · CP2102/CP210x · FTDI · Prolific · Arduino — diagnóstico, reinstalação e troca de versão do driver" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
-                            </StackPanel>
-                            <Button x:Name="BtnMakerScan" Style="{StaticResource PrimaryButton}" Content="VERIFICAR" AutomationProperties.Name="VERIFICAR placas e drivers seriais" Padding="20,9"
-                                    HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnMakerScan_Click"/>
-                        </Grid>
-                        <TextBlock x:Name="MakerStatus" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,8"/>
-                        <Button x:Name="BtnMakerStop" Style="{StaticResource OutlineButton}" Content="PARAR" AutomationProperties.Name="PARAR a tarefa de drivers seriais em andamento"
-                                Padding="18,8" Margin="0,0,0,16" HorizontalAlignment="Left" Visibility="Collapsed" Click="BtnMakerStop_Click"/>
-
-                        <!-- Conectados agora -->
+                        <!-- Conectados agora: par título + VERIFICAR no topo do cartão -->
                         <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,14">
                             <StackPanel>
-                                <TextBlock Text="PLACAS E CONVERSORES CONECTADOS" Style="{StaticResource Label}" Margin="0,0,0,6"/>
-                                <TextBlock x:Name="MakerNoDevices" Text="Nenhuma placa ou conversor serial conectado. Plugue a placa e clique em VERIFICAR."
-                                           Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="Collapsed"/>
+                                <Grid Margin="0,0,0,6">
+                                    <StackPanel Margin="0,0,150,0">
+                                        <TextBlock Text="DRIVERS SERIAIS" Style="{StaticResource Label}" Margin="0,0,0,2"/>
+                                        <TextBlock Text="Placas e conversores conectados" Style="{StaticResource H2}" Margin="0"/>
+                                        <TextBlock Text="CH340 · CP2102/CP210x · FTDI · Prolific · Arduino — diagnóstico, reinstalação e troca de versão do driver" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <Button x:Name="BtnMakerScan" Style="{StaticResource PrimaryButton}" Content="Verificar" AutomationProperties.Name="Verificar placas e drivers seriais" Padding="20,9"
+                                            HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnMakerScan_Click"/>
+                                </Grid>
+                                <TextBlock x:Name="MakerStatus" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                                <Button x:Name="BtnMakerStop" Style="{StaticResource OutlineButton}" Content="Parar" AutomationProperties.Name="Parar a tarefa de drivers seriais em andamento"
+                                        Padding="18,8" Margin="0,0,0,10" HorizontalAlignment="Left" Visibility="Collapsed" Click="BtnMakerStop_Click"/>
+                                <StackPanel x:Name="MakerNoDevices" Visibility="Collapsed" Margin="0,10,0,2" HorizontalAlignment="Center">
+                                    <Border Style="{StaticResource NavTilePorts}" Width="44" Height="44" CornerRadius="12" HorizontalAlignment="Center">
+                                        <TextBlock Text="&#xE88E;" FontFamily="{StaticResource Icons}" FontSize="20" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <TextBlock Text="Nenhuma placa ou conversor serial conectado" FontWeight="SemiBold" TextAlignment="Center" Margin="0,12,0,0"/>
+                                    <TextBlock Text="Plugue a placa e clique em Verificar." Foreground="{DynamicResource Muted}" FontSize="14" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="520" Margin="0,4,0,0"/>
+                                </StackPanel>
                                 <ItemsControl x:Name="MakerDevices" AutomationProperties.Name="Placas e conversores seriais conectados">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
@@ -3517,8 +3526,10 @@
                                                     <StackPanel>
                                                         <Grid>
                                                             <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,0,110,0"/>
-                                                            <TextBlock Text="{Binding State}" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource Muted}"
-                                                                       HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,3,0,0"/>
+                                                            <Border Background="{DynamicResource GlassSurface2}" CornerRadius="999" Padding="10,3"
+                                                                    HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,3,0,0">
+                                                                <TextBlock Text="{Binding State}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Muted}"/>
+                                                            </Border>
                                                         </Grid>
                                                         <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Muted}" FontSize="14" Margin="0,2,0,0"/>
                                                         <TextBlock Foreground="{DynamicResource Faint}" FontSize="14" Margin="0,1,0,0">
@@ -3528,9 +3539,9 @@
                                                         <TextBlock Text="{Binding Advice}" Foreground="{DynamicResource Muted}" FontSize="14" TextWrapping="Wrap" Margin="0,2,0,0"/>
                                                     </StackPanel>
                                                     <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Top">
-                                                        <Button Style="{StaticResource OutlineButton}" Content="REINSTALAR" AutomationProperties.Name="{Binding Name, StringFormat=REINSTALAR {0}}" Padding="12,5" FontSize="14" Margin="0,0,0,6"
+                                                        <Button Style="{StaticResource OutlineButton}" Content="Reinstalar" AutomationProperties.Name="{Binding Name, StringFormat=Reinstalar {0}}" Padding="12,5" FontSize="14" Margin="0,0,0,6"
                                                                 Tag="{Binding}" Click="MakerReinstall_Click"/>
-                                                        <Button Style="{StaticResource OutlineButton}" Content="PÁGINA OFICIAL" AutomationProperties.Name="{Binding Name, StringFormat=PÁGINA OFICIAL de {0}}" Padding="12,5" FontSize="14"
+                                                        <Button Style="{StaticResource OutlineButton}" Content="Página oficial" AutomationProperties.Name="{Binding Name, StringFormat=Página oficial de {0}}" Padding="12,5" FontSize="14"
                                                                 Tag="{Binding Chip}" Click="MakerOfficial_Click"/>
                                                     </StackPanel>
                                                 </Grid>
@@ -3539,7 +3550,7 @@
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
                                 <TextBlock Foreground="{DynamicResource Faint}" FontSize="14" TextWrapping="Wrap" Margin="0,12,0,0">
-                                    REINSTALAR remove o dispositivo e pede ao Windows para detectar de novo, com o melhor driver disponível
+                                    Reinstalar remove o dispositivo e pede ao Windows para detectar de novo, com o melhor driver disponível
                                     (resolve a maioria dos códigos 10 e 43). Placa que não aparece nenhuma vez: troque o cabo, muitos são só de carga.
                                 </TextBlock>
                             </StackPanel>
@@ -3549,8 +3560,11 @@
                         <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,14">
                             <StackPanel>
                                 <Grid Margin="0,0,0,6">
-                                    <TextBlock Text="DRIVERS INCLUÍDOS" Style="{StaticResource Label}"/>
-                                    <Button x:Name="BtnMakerBundleAll" Style="{StaticResource OutlineButton}" Content="INSTALAR TODOS" AutomationProperties.Name="INSTALAR TODOS os drivers seriais incluídos" Padding="10,4" FontSize="14"
+                                    <StackPanel Margin="0,0,150,0">
+                                        <TextBlock Text="DRIVERS INCLUÍDOS" Style="{StaticResource Label}" Margin="0,0,0,2"/>
+                                        <TextBlock Text="Drivers oficiais dentro do app" Style="{StaticResource H2}" Margin="0"/>
+                                    </StackPanel>
+                                    <Button x:Name="BtnMakerBundleAll" Style="{StaticResource OutlineButton}" Content="Instalar todos" AutomationProperties.Name="Instalar todos os drivers seriais incluídos" Padding="10,4" FontSize="14"
                                             HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnMakerBundleAll_Click"/>
                                 </Grid>
                                 <TextBlock Foreground="{DynamicResource Faint}" FontSize="14" TextWrapping="Wrap" Margin="0,0,0,10">
@@ -3570,12 +3584,14 @@
                                                     <StackPanel>
                                                         <Grid>
                                                             <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Margin="0,0,100,0"/>
-                                                            <TextBlock Text="{Binding State}" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource Muted}"
-                                                                       HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,3,0,0"/>
+                                                            <Border Background="{DynamicResource GlassSurface2}" CornerRadius="999" Padding="10,3"
+                                                                    HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,3,0,0">
+                                                                <TextBlock Text="{Binding State}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Muted}"/>
+                                                            </Border>
                                                         </Grid>
                                                         <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Faint}" FontSize="14"/>
                                                     </StackPanel>
-                                                    <Button Grid.Column="1" Style="{StaticResource OutlineButton}" Content="INSTALAR" AutomationProperties.Name="{Binding Title, StringFormat=INSTALAR {0}}" Padding="12,5" FontSize="14"
+                                                    <Button Grid.Column="1" Style="{StaticResource OutlineButton}" Content="Instalar" AutomationProperties.Name="{Binding Title, StringFormat=Instalar {0}}" Padding="12,5" FontSize="14"
                                                             Tag="{Binding}" Click="MakerInstallBundled_Click" VerticalAlignment="Center" Margin="14,0,0,0"/>
                                                 </Grid>
                                             </Border>
@@ -3589,8 +3605,11 @@
                         <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,14">
                             <StackPanel>
                                 <Grid Margin="0,0,0,6">
-                                    <TextBlock Text="DRIVERS INSTALADOS NO WINDOWS" Style="{StaticResource Label}"/>
-                                    <Button x:Name="BtnMakerRestore" Style="{StaticResource OutlineButton}" Content="RESTAURAR REMOVIDOS" AutomationProperties.Name="RESTAURAR REMOVIDOS do RESET MAKER" Padding="10,4" FontSize="14"
+                                    <StackPanel Margin="0,0,190,0">
+                                        <TextBlock Text="DRIVERS INSTALADOS NO WINDOWS" Style="{StaticResource Label}" Margin="0,0,0,2"/>
+                                        <TextBlock Text="Versões guardadas de cada chip" Style="{StaticResource H2}" Margin="0"/>
+                                    </StackPanel>
+                                    <Button x:Name="BtnMakerRestore" Style="{StaticResource OutlineButton}" Content="Restaurar removidos" AutomationProperties.Name="Restaurar removidos do RESET MAKER" Padding="10,4" FontSize="14"
                                             HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnMakerRestore_Click"/>
                                 </Grid>
                                 <TextBlock Foreground="{DynamicResource Faint}" FontSize="14" TextWrapping="Wrap" Margin="0,0,0,10">
@@ -3613,7 +3632,7 @@
                                                         <TextBlock Text="{Binding Title}" FontWeight="SemiBold"/>
                                                         <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Faint}" FontSize="14"/>
                                                     </StackPanel>
-                                                    <Button Grid.Column="1" Style="{StaticResource OutlineButton}" Content="REMOVER" AutomationProperties.Name="{Binding Title, StringFormat=REMOVER {0}}" Padding="12,5" FontSize="14"
+                                                    <Button Grid.Column="1" Style="{StaticResource OutlineButton}" Content="Remover" AutomationProperties.Name="{Binding Title, StringFormat=Remover {0}}" Padding="12,5" FontSize="14"
                                                             Tag="{Binding}" Click="MakerRemovePackage_Click" VerticalAlignment="Center" Margin="14,0,0,0"/>
                                                 </Grid>
                                             </Border>
@@ -3626,15 +3645,16 @@
                         <!-- Arduino IDE -->
                         <Border Style="{StaticResource GlassCard}" Padding="24">
                             <StackPanel>
-                                <TextBlock Text="ARDUINO IDE" Style="{StaticResource Label}" Margin="0,0,0,6"/>
+                                <TextBlock Text="ARDUINO IDE" Style="{StaticResource Label}" Margin="0,0,0,2"/>
+                                <TextBlock Text="IDE e porta ocupada" Style="{StaticResource H2}" Margin="0,0,0,8"/>
                                 <TextBlock x:Name="MakerIde" TextWrapping="Wrap" Margin="0,0,0,4"/>
                                 <TextBlock x:Name="MakerHolders" Foreground="{DynamicResource Muted}" FontSize="14" TextWrapping="Wrap" Margin="0,0,0,10"/>
                                 <WrapPanel>
-                                    <Button x:Name="BtnMakerIde" Style="{StaticResource OutlineButton}" Content="INSTALAR / ATUALIZAR A IDE"
+                                    <Button x:Name="BtnMakerIde" Style="{StaticResource OutlineButton}" Content="Instalar a IDE"
                                             Padding="18,9" Margin="0,0,10,8" Click="BtnMakerIde_Click"/>
-                                    <Button x:Name="BtnMakerHolders" Style="{StaticResource OutlineButton}" Content="FECHAR PROGRAMAS QUE PRENDEM A PORTA"
+                                    <Button x:Name="BtnMakerHolders" Style="{StaticResource OutlineButton}" Content="Fechar programas que prendem a porta"
                                             Padding="18,9" Margin="0,0,10,8" Click="BtnMakerHolders_Click"/>
-                                    <Button x:Name="BtnMakerCache" Style="{StaticResource OutlineButton}" Content="LIMPAR CACHE DA IDE"
+                                    <Button x:Name="BtnMakerCache" Style="{StaticResource OutlineButton}" Content="Limpar cache da IDE"
                                             Padding="18,9" Margin="0,0,10,8" Click="BtnMakerCache_Click"/>
                                 </WrapPanel>
                                 <TextBlock Foreground="{DynamicResource Faint}" FontSize="14" TextWrapping="Wrap">

@@ -30,7 +30,7 @@ internal static class MakerPresentation
 
     /// <summary>Rótulo do botão da IDE conforme já esteja instalada.</summary>
     internal static string IdeButton(string? version) =>
-        string.IsNullOrWhiteSpace(version) ? "INSTALAR A IDE" : "ATUALIZAR A IDE";
+        string.IsNullOrWhiteSpace(version) ? "Instalar a IDE" : "Atualizar a IDE";
 
     /// <summary>Nomes distintos, na ordem de aparição, sem vazios.</summary>
     internal static List<string> DistinctNames(IEnumerable<string?>? names)
