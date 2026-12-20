@@ -112,9 +112,18 @@ public sealed class MacSkinGuardTests
     [Fact]
     public void Fundacao_TrilhoDoSliderPreenchidoEhAcento()
     {
+        // T4 (sliders desenhados): o preenchimento deixou de pintar Accent
+        // fixo e passou a receber o Background do Slider pela cadeia de
+        // TemplateBinding — a cor padrão continua sendo o Accent, agora
+        // declarado no estilo implícito de Slider, e é isso que esta
+        // guarda passa a afirmar (a guarda específica da cadeia, dos
+        // canais e do desabilitado vive em SlidersDesenhadosTests).
         string trilho = BlocoDoEstilo(TemaTexto(), "x:Key=\"SliderFill\"");
-        Assert.Contains("Background=\"{DynamicResource Accent}\"", trilho);
+        Assert.Contains("Background=\"{TemplateBinding Background}\"", trilho);
         Assert.DoesNotContain("Background=\"{DynamicResource Fg}\"", trilho);
+        string implicito = BlocoDoEstilo(TemaTexto(), "<Style TargetType=\"Slider\">");
+        Assert.Contains(
+            "Property=\"Background\" Value=\"{DynamicResource Accent}\"", implicito);
     }
 
     [Fact]

@@ -1753,11 +1753,11 @@
                                     <WrapPanel x:Name="LightSwatches" Width="360" AutomationProperties.Name="Cores rápidas de iluminação"/>
                                 </StackPanel>
                                 <Grid Margin="0,0,0,2"><TextBlock Text="VERMELHO" Style="{StaticResource Label}"/></Grid>
-                                <Slider x:Name="LightR" AutomationProperties.Name="Vermelho da cor da iluminação" Minimum="0" Maximum="255" Value="255" ValueChanged="LightColor_Changed"/>
+                                <Slider x:Name="LightR" Style="{StaticResource SliderR}" AutomationProperties.Name="Vermelho da cor da iluminação" Minimum="0" Maximum="255" Value="255" ValueChanged="LightColor_Changed"/>
                                 <Grid Margin="0,8,0,2"><TextBlock Text="VERDE" Style="{StaticResource Label}"/></Grid>
-                                <Slider x:Name="LightG" AutomationProperties.Name="Verde da cor da iluminação" Minimum="0" Maximum="255" Value="255" ValueChanged="LightColor_Changed"/>
+                                <Slider x:Name="LightG" Style="{StaticResource SliderG}" AutomationProperties.Name="Verde da cor da iluminação" Minimum="0" Maximum="255" Value="255" ValueChanged="LightColor_Changed"/>
                                 <Grid Margin="0,8,0,2"><TextBlock Text="AZUL" Style="{StaticResource Label}"/></Grid>
-                                <Slider x:Name="LightB" AutomationProperties.Name="Azul da cor da iluminação" Minimum="0" Maximum="255" Value="255" ValueChanged="LightColor_Changed"/>
+                                <Slider x:Name="LightB" Style="{StaticResource SliderB}" AutomationProperties.Name="Azul da cor da iluminação" Minimum="0" Maximum="255" Value="255" ValueChanged="LightColor_Changed"/>
 
                                 <Grid Margin="0,16,0,2">
                                     <TextBlock Text="BRILHO" Style="{StaticResource Label}"/>

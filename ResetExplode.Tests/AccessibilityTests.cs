@@ -349,8 +349,12 @@ public sealed class AccessibilityTests
         // elementos nomeados do modelo (borda ao redor + anel do botão
         // deslizante), e a borda do botão precisa vir do modelo dele.
         XDocument theme = Load("Theme.xaml");
+        // T4: os estilos de canal SliderR/SliderG/SliderB também têm
+        // TargetType Slider — o estilo em exame é o implícito (sem x:Key),
+        // que é quem carrega o modelo e o gatilho de foco.
         XElement slider = theme.Descendants(Xaml + "Style")
-            .Single(e => (string?)e.Attribute("TargetType") == "Slider");
+            .Single(e => (string?)e.Attribute("TargetType") == "Slider"
+                         && e.Attribute(X + "Key") is null);
         // Nenhum gatilho de foco pode voltar a mirar uma propriedade
         // que o modelo não consome.
         Assert.DoesNotContain(slider.Descendants(Xaml + "Trigger"),
