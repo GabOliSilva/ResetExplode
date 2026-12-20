@@ -37,6 +37,12 @@ public static class ThemeManager
         ("ThumbHover", "#59FFFFFF", "#A5A5A5"),
         ("ThumbDrag", "#5EA8FF", "#7A7A7A"),
         ("Accent", "#5EA8FF", "#005FCC"),
+        // Anéis da Visão geral e do disco (Minha máquina): cor de
+        // dado, não de texto — claro acompanha o parente de cada um
+        // (Accent, roxo de sistema e SwitchOn).
+        ("RingRam", "#5EA8FF", "#005FCC"),
+        ("RingVram", "#BF5AF2", "#8944AB"),
+        ("RingDisk", "#30D158", "#1E8E3E"),
         ("AccentInk", "#0A1526", "#FFFFFF"),
         ("Success", "#6FCF97", "#067647"),
         ("Warning", "#E3B341", "#8A5A00"),
@@ -103,6 +109,7 @@ public static class ThemeManager
             ("ThumbBrush", text), ("ThumbHover", text), ("ThumbDrag", text),
             ("Accent", text), ("AccentInk", surface),
             ("Success", text), ("Warning", text),
+            ("RingRam", text), ("RingVram", text), ("RingDisk", text),
             ("GlassTop", surface), ("GlassBottom", surface),
             ("GlassSurface1", surface), ("GlassSurface2", surface),
             ("GlassFloating", surface), ("GlassLine", system.GrayText),
