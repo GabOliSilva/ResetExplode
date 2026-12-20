@@ -151,19 +151,96 @@ public partial class MainWindow
         EnsureMyHomeKind();
     }
 
-    // Faixa 3 da Visão geral: os três números grandes abaixo do
-    // gráfico usam as mesmas leituras da tabela de componentes, na
-    // mesma atualização de 1 segundo. Sem leitura, "—" (a formatação
-    // compartilhada já trata ausência assim); nada de zero inventado.
+    // Cartões de leitura da Visão geral (composição Mac): os
+    // quatro números usam as mesmas leituras da tabela de
+    // componentes, na mesma atualização de 1 segundo. Sem leitura,
+    // "—" (a formatação compartilhada já trata ausência assim);
+    // nada de zero inventado. As pílulas de estado saem dos
+    // limiares da casa (DashOverlayRules); onde a casa não tem
+    // regra de estado (carga da CPU), o cartão não ganha pílula —
+    // estado nenhum é inventado para a tela.
     private void UpdateDashLiveNumbers()
     {
-        DashLiveGpuTemp.Text = F(MainGpuTemp(), "0", " °C");
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+
+        float? gpuTemp = MainGpuTemp();
+        DashLiveGpuTemp.Text = F(gpuTemp, "0", " °C");
+        DashLiveGpuSub.Text = _gpus.Count > 0
+            ? GameCatalog.ShortGpuName(_gpus[0].Name)
+            : "Não identificada neste computador";
+        SetStatPill(DashLiveGpuPill, DashLiveGpuPillDot, DashLiveGpuPillText,
+            DashOverlayRules.GpuTempPill(gpuTemp));
+
         DashLiveCpuLoad.Text = F(_monitor.CpuLoad, "0", " %");
+        DashLiveCpuSub.Text = GameCatalog.ShortCpuName(_cpuName);
+
         var (total, avail) = Optimizer.MemoryStatus();
         DashLiveRam.Text = total > 0
-            ? DashOverlayRules.RamLoadText((long)(total - avail), total,
-                System.Globalization.CultureInfo.CurrentCulture)
+            ? DashOverlayRules.RamLoadText((long)(total - avail), total, culture)
             : "—";
+        DashLiveRamSub.Text = total > 0
+            ? $"{DashOverlayRules.RamUsedText((long)(total - avail), culture)} de {(total / 1073741824.0).ToString("0", culture)} GB em uso"
+            : "";
+        DashLiveRamBar.Value =
+            DashChartMath.UsageFraction(total - avail, total) * 100;
+
+        var c0 = _drives.FirstOrDefault(
+            d => d.Letter.StartsWith('C') || d.Letter.StartsWith('c'));
+        if (c0 == null)
+        {
+            DashLiveDiskLabel.Text = "DISCO C:";
+            DashLiveDisk.Text = "—";
+            DashLiveDiskSub.Text = "Unidade C: não encontrada";
+            DashLiveDiskBar.Value = 0;
+            SetStatPill(DashLiveDiskPill, DashLiveDiskPillDot,
+                DashLiveDiskPillText, DashPillState.None);
+        }
+        else
+        {
+            DashLiveDiskLabel.Text = $"DISCO {c0.Letter}";
+            DashLiveDisk.Text = c0.UsedPercent;
+            DashLiveDiskSub.Text =
+                $"{DriveCard.Fmt(c0.Free)} livres de {DriveCard.Fmt(c0.Total)}";
+            DashLiveDiskBar.Value = c0.UsedFraction * 100;
+            SetStatPill(DashLiveDiskPill, DashLiveDiskPillDot,
+                DashLiveDiskPillText,
+                DashOverlayRules.DiskSpacePill(1 - c0.UsedFraction, c0.Free));
+        }
+    }
+
+    // Pílula de estado de um cartão de leitura: sem estado (None),
+    // a pílula some em vez de afirmar qualquer coisa; OK em Success
+    // e Atenção em Warning — a palavra carrega o estado, a cor ajuda.
+    private void SetStatPill(Border pill, Ellipse dot, TextBlock text,
+        DashPillState state)
+    {
+        pill.Visibility = state == DashPillState.None
+            ? Visibility.Collapsed : Visibility.Visible;
+        if (state == DashPillState.None) return;
+        var brush = (Brush)FindResource(
+            state == DashPillState.Ok ? "Success" : "Warning");
+        dot.Fill = brush;
+        text.Foreground = brush;
+        text.Text = state == DashPillState.Ok ? "OK" : "Atenção";
+    }
+
+    // Pílula de estado do cartão-herói: a palavra sai do mesmo
+    // veredito da frase (DashSummaryPresentation.VerdictPillText)
+    // e a cor acompanha — verde no "tudo certo", âmbar em atenção
+    // e problema (a palavra distingue um do outro), neutra quando
+    // falta leitura.
+    private void SetVerdictPill(HomeVerdictKind kind)
+    {
+        DashVerdictPillText.Text =
+            DashSummaryPresentation.VerdictPillText(kind);
+        var brush = (Brush)FindResource(kind switch
+        {
+            HomeVerdictKind.AllOk => "Success",
+            HomeVerdictKind.Attention or HomeVerdictKind.Problem => "Warning",
+            _ => "Muted",
+        });
+        DashVerdictPillDot.Fill = brush;
+        DashVerdictPillText.Foreground = brush;
     }
 
     private void UpdateDashScores()
@@ -177,6 +254,13 @@ public partial class MainWindow
         DashScores.ItemsSource = scores.Rows;
         DashCpuName.Text = GameCatalog.ShortCpuName(_cpuName);
         DashGpuName.Text = _gpus.Count > 0 ? GameCatalog.ShortGpuName(_gpus[0].Name) : "Não identificada";
+        // Linha da máquina no cartão-herói (composição Mac): os
+        // mesmos nomes curtos do cartão de Desempenho e a memória
+        // instalada, sem carimbo de tempo inventado.
+        var (memTotal, _) = Optimizer.MemoryStatus();
+        DashVerdictMeta.Text = memTotal > 0
+            ? $"{DashCpuName.Text} · {DashGpuName.Text} · {DashOverlayRules.RamModel(memTotal, System.Globalization.CultureInfo.CurrentCulture)}"
+            : $"{DashCpuName.Text} · {DashGpuName.Text}";
     }
 
     // ---------------- gráfico de área ----------------
@@ -407,6 +491,7 @@ public partial class MainWindow
                 DashVerdictHeadline.Text = "Não foi possível verificar a saúde agora.";
                 DashVerdictReasons.ItemsSource = null;
                 DashVerdictMore.Visibility = Visibility.Collapsed;
+                SetVerdictPill(HomeVerdictKind.Unknown);
             }
         }
     }
@@ -461,6 +546,7 @@ public partial class MainWindow
             : "";
         DashVerdictMore.Visibility = verdict.HiddenReasons > 0
             ? Visibility.Visible : Visibility.Collapsed;
+        SetVerdictPill(verdict.Kind);
         LowHomeHealth.Text = LowMode.HealthText(LowMode.HealthFromChecks(_health, esperado));
         DashHealth.ItemsSource = _health;
         DashHealthStatus.Text = "";

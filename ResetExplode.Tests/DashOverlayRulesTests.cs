@@ -142,5 +142,34 @@ public sealed class DashOverlayRulesTests
         Assert.Equal(0.5, DashOverlayRules.VramFraction((4, 8))!.Value, precision: 6);
         Assert.Equal(1, DashOverlayRules.VramFraction((9, 8))!.Value, precision: 6);
     }
-}
 
+    [Fact]
+    public void GpuTempPill_UsaOLimiarTermicoDaCasa()
+    {
+        // Sem leitura, estado nenhum é afirmado.
+        Assert.Equal(DashPillState.None, DashOverlayRules.GpuTempPill(null));
+        Assert.Equal(DashPillState.None, DashOverlayRules.GpuTempPill(float.NaN));
+        // Abaixo do limiar da casa (88 °C), OK; nele ou acima, Atenção.
+        Assert.Equal(DashPillState.Ok, DashOverlayRules.GpuTempPill(44f));
+        Assert.Equal(DashPillState.Ok, DashOverlayRules.GpuTempPill(87.9f));
+        Assert.Equal(DashPillState.Attention, DashOverlayRules.GpuTempPill(88f));
+        Assert.Equal(DashPillState.Attention, DashOverlayRules.GpuTempPill(95f));
+    }
+
+    [Fact]
+    public void DiskSpacePill_UsaOCriterioDeDiscoQuaseCheioDaCasa()
+    {
+        // Uso alto com folga de verdade (14% livres, 64 GB) não é
+        // atenção: o critério da casa é 5% ou 2 GB livres.
+        Assert.Equal(DashPillState.None,
+            DashOverlayRules.DiskSpacePill(0.14, 64 * Gb));
+        Assert.Equal(DashPillState.None,
+            DashOverlayRules.DiskSpacePill(0.20, 30 * Gb));
+        Assert.Equal(DashPillState.Attention,
+            DashOverlayRules.DiskSpacePill(0.05, 30 * Gb));
+        Assert.Equal(DashPillState.Attention,
+            DashOverlayRules.DiskSpacePill(0.20, 1 * Gb));
+        Assert.Equal(DashPillState.None,
+            DashOverlayRules.DiskSpacePill(double.NaN, 0));
+    }
+}

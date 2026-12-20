@@ -538,6 +538,12 @@ public partial class MainWindow : Window
         // reabrir elevado e cancelar mantem o programa aberto.
         BtnDashOptimize.Visibility = low ? Visibility.Collapsed : Visibility.Visible;
         DashChartRow.Visibility = low ? Visibility.Collapsed : Visibility.Visible;
+        // Cartões de leitura e nota de rodapé do painel: no Low
+        // quem responde é o LowHomeCard (antes os números ficavam
+        // dentro da linha do gráfico; a recomposição Mac os
+        // tirou de lá, então o Low os esconde por conta própria).
+        DashLiveRow.Visibility = low ? Visibility.Collapsed : Visibility.Visible;
+        DashFootNote.Visibility = low ? Visibility.Collapsed : Visibility.Visible;
         // No Low, quem responde "está tudo bem?" é o LowHomeCard.
         DashVerdictCard.Visibility = low ? Visibility.Collapsed : Visibility.Visible;
         // Faixa 2 da Visão geral: no Low o Desempenho (placar do

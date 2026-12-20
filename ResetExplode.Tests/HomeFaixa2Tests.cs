@@ -1,20 +1,19 @@
-using System.Xml.Linq;
+﻿using System.Xml.Linq;
 using Xunit;
 
 namespace ResetExplode.Tests;
 
 /// <summary>
-/// Faixa 2 da Visão geral (repaginação "Azul Sinal" aprovada por
-/// Gabriel em 2026-12-18, files/design-elite/03-proposta-por-tela.md
-/// §01): logo abaixo do cartão-herói do veredito ficava o My home
-/// resumido (2/3) ao lado do Desempenho (1/3). Em 2026-12-19, na
-/// onda Interface do Zero, Gabriel ordenou remover o cartão My home
-/// ("Meu gabinete") da Visão geral — ele volta como página própria.
-/// A faixa 2 guarda agora só o Desempenho (placar do RESET BENCH
-/// com o botão RODAR BENCHMARK), e estes testes viraram também a
-/// guarda da remoção: o cartão não pode voltar a esta tela sem
-/// decisão nova dele. O gráfico ao vivo fica com a largura inteira.
-/// No Low, o Desempenho some.
+/// Desempenho na Visão geral. Na repaginação "Azul Sinal" (2026-12-18)
+/// a faixa 2 tinha o My home resumido (2/3) ao lado do Desempenho
+/// (1/3); em 2026-12-19 Gabriel ordenou remover o cartão My home
+/// ("Meu gabinete") da tela — ele volta como página própria — e a
+/// composição aprovada na pele Mac (congelada por ele em 2026-12-19)
+/// põe o Desempenho (placar do RESET BENCH com o botão RODAR
+/// BENCHMARK) ao lado do gráfico ao vivo, na coluna 2 da mesma linha.
+/// Estes testes guardam as duas coisas: a composição nova e a
+/// ausência do cartão removido (guarda da #1212). No Low, o
+/// Desempenho some.
 /// </summary>
 public sealed class HomeFaixa2Tests
 {
@@ -38,28 +37,31 @@ public sealed class HomeFaixa2Tests
         File.ReadAllText(Path.Combine(Raiz, arquivo));
 
     [Fact]
-    public void Dash_TemFaixa2SoComDesempenho()
+    public void Dash_DesempenhoFicaAoLadoDoGrafico()
     {
         var pagina = PaginaDash(Janela());
-        var faixa = PorNome(pagina, "DashHomeRow");
-        // A grade da faixa segue de três colunas e o Desempenho
-        // continua na coluna 2; a coluna 0, do antigo My home, fica
-        // vazia — o cartão saiu da tela (ordem de Gabriel, 2026-12-19).
-        Assert.Contains("2*", faixa.ToString());
-        Assert.Equal("2", PorNome(faixa, "DashScoreCard")
+        var linha = PorNome(pagina, "DashChartRow");
+        // A linha do gráfico segue de três colunas (2/3 + 1/3) e o
+        // Desempenho continua na coluna 2 — agora dentro dela, não
+        // numa faixa própria: a antiga DashHomeRow não existe mais.
+        Assert.Contains("2*", linha.ToString());
+        Assert.Equal("2", PorNome(linha, "DashScoreCard")
             .Attribute("Grid.Column")?.Value);
-        Assert.DoesNotContain("MyHomeCard", faixa.ToString());
+        Assert.Empty(pagina.Descendants()
+            .Where(e => e.Attribute(X + "Name")?.Value == "DashHomeRow"));
     }
 
     [Fact]
-    public void Dash_Faixa2FicaEntreVereditoEGrafico()
+    public void Dash_OrdemHeroiCartoesColunasComponentes()
     {
         string xaml = PaginaDash(Janela()).ToString();
         int veredito = xaml.IndexOf("DashVerdictCard", StringComparison.Ordinal);
-        int faixa = xaml.IndexOf("DashHomeRow", StringComparison.Ordinal);
-        int grafico = xaml.IndexOf("DashChartRow", StringComparison.Ordinal);
-        Assert.True(veredito >= 0 && faixa > veredito && grafico > faixa,
-            "ordem esperada: veredito, faixa 2 (My home + Desempenho), gráfico");
+        int cartoes = xaml.IndexOf("DashLiveRow", StringComparison.Ordinal);
+        int colunas = xaml.IndexOf("DashChartRow", StringComparison.Ordinal);
+        int componentes = xaml.IndexOf("DashComponentsCard", StringComparison.Ordinal);
+        Assert.True(veredito >= 0 && cartoes > veredito && colunas > cartoes
+            && componentes > colunas,
+            "ordem esperada: herói, cartões de leitura, gráfico + Desempenho, componentes");
     }
 
     [Fact]
@@ -72,12 +74,11 @@ public sealed class HomeFaixa2Tests
         Assert.Equal(0, xaml.Split("x:Name=\"MyHomeCard\"").Length - 1);
         Assert.Equal(1, xaml.Split("x:Name=\"DashScore\"").Length - 1);
         Assert.DoesNotContain("BtnMyHome", xaml);
-        var faixa = PorNome(PaginaDash(Janela()), "DashHomeRow").ToString();
-        // O Desempenho carrega o placar e a ação de rodar benchmark.
-        Assert.Contains("DashBench_Click", faixa);
-        // O gráfico ao vivo não divide mais a linha com o placar.
-        var grafico = PorNome(PaginaDash(Janela()), "DashChartRow").ToString();
-        Assert.DoesNotContain("DashScore", grafico);
+        // O Desempenho carrega o placar e a ação de rodar benchmark,
+        // dentro da linha do gráfico (composição Mac).
+        var linha = PorNome(PaginaDash(Janela()), "DashChartRow").ToString();
+        Assert.Contains("DashBench_Click", linha);
+        Assert.Contains("DashScoreCard", linha);
     }
 
     [Fact]

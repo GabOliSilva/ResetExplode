@@ -222,6 +222,21 @@ internal static class DashSummaryPresentation
     }
 
     /// <summary>
+    /// Palavra de estado da pílula do cartão-herói, tirada do
+    /// mesmo Kind do veredito: a pílula resume a régua sem
+    /// afirmar nada além dela — leitura que faltou é "Sem
+    /// leitura" ou "Leitura incompleta", nunca "Tudo certo".
+    /// </summary>
+    internal static string VerdictPillText(HomeVerdictKind kind) => kind switch
+    {
+        HomeVerdictKind.AllOk => "Tudo certo",
+        HomeVerdictKind.Attention => "Atenção",
+        HomeVerdictKind.Problem => "Problema",
+        HomeVerdictKind.Incomplete => "Leitura incompleta",
+        _ => "Sem leitura",
+    };
+
+    /// <summary>
     /// Primeira frase de uma explicação, com ponto final. Ponto entre
     /// dígitos é decimal/versão (42.1 °C, v0.17), não fim de frase.
     /// </summary>

@@ -171,5 +171,19 @@ public sealed class DashSummaryPresentationTests
         Assert.Contains("{Binding StatusText}", xaml);
         Assert.Contains("Lista de verificação da saúde do PC", xaml);
     }
-}
 
+    [Fact]
+    public void VerdictPillText_PalavraDeEstadoDoVeredito()
+    {
+        Assert.Equal("Tudo certo",
+            DashSummaryPresentation.VerdictPillText(HomeVerdictKind.AllOk));
+        Assert.Equal("Atenção",
+            DashSummaryPresentation.VerdictPillText(HomeVerdictKind.Attention));
+        Assert.Equal("Problema",
+            DashSummaryPresentation.VerdictPillText(HomeVerdictKind.Problem));
+        Assert.Equal("Leitura incompleta",
+            DashSummaryPresentation.VerdictPillText(HomeVerdictKind.Incomplete));
+        Assert.Equal("Sem leitura",
+            DashSummaryPresentation.VerdictPillText(HomeVerdictKind.Unknown));
+    }
+}
