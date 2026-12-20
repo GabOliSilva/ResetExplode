@@ -27,6 +27,14 @@ internal static class UsbScanRules
         return new Selection(connected, shown, ghosts);
     }
 
+    /// <summary>Régua única do botão REMOVER SELECIONADOS: a mesma do
+    /// clique, calculada sobre a lista COMPLETA — nunca sobre
+    /// Selection.Shown, que é subconjunto filtrado: fantasma marcado e
+    /// escondido pelo filtro continua removível. Presente marcado não
+    /// conta (só fantasma sai).</summary>
+    internal static bool AnyRemovableSelected(IReadOnlyList<UsbDevice> devices) =>
+        devices.Any(d => d.Selected && !d.Present);
+
     /// <summary>Revarredura (plug/unplug, filtro) não desfaz a seleção
     /// da pessoa: fantasma desmarcado voltava marcado pela pré-marcação
     /// da enumeração e entrava no próximo REMOVER SELECIONADOS.</summary>

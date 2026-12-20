@@ -1975,6 +1975,25 @@ public partial class MainWindow : Window
     private List<UsbDevice> _usb = new();
     private int _usbScanGen;
 
+    // Régua única do REMOVER: a mesma do clique, calculada sobre _usb
+    // (lista completa) — nunca sobre selection.Shown, que é subconjunto
+    // filtrado: fantasma marcado e escondido pelo filtro continua
+    // removível. Passa por SetEnabledKeepingFocus (idioma da casa) para
+    // não derrubar nem puxar de volta o foco de teclado à toa.
+    private void UpdateUsbRemoveEnabled() =>
+        SetEnabledKeepingFocus(BtnUsbRemove,
+            UsbScanRules.AnyRemovableSelected(_usb));
+
+    // Marcar/desmarcar na tela (binding do CheckBox) dispara
+    // PropertyChanged de Selected no item; a régua reavalia na hora,
+    // sem reabrir a página nem revarrer.
+    private void UsbDevice_SelectedChanged(object? sender,
+        PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(UsbDevice.Selected))
+            UpdateUsbRemoveEnabled();
+    }
+
     // Enumeração USB/COM fora da UI: List/ComStatus varrem registro e
     // SetupAPI e travavam a janela ao abrir a página e a cada filtro.
     // Geração descarta resultado velho se outra varredura começou.
@@ -2015,11 +2034,13 @@ public partial class MainWindow : Window
             ? focused.InstanceId : null;
         UsbScanRules.PreserveSelection(_usb, list);
         _usb = list;
+        foreach (var d in _usb) d.PropertyChanged += UsbDevice_SelectedChanged;
 
         var selection = UsbScanRules.Select(_usb, showAll);
         UsbConnected.Text = UsbPresentation.ConnectedText(
             selection.Connected.Select(d => (d.Port, d.Name)));
         UsbList.ItemsSource = selection.Shown;
+        UpdateUsbRemoveEnabled();
         UsbSummary.Text = UsbPresentation.SummaryText(selection.Shown.Count, selection.Ghosts);
         if (anunciar) AnnounceTerminal(UsbSummary.Text);
         if (focusedId != null)
@@ -2099,7 +2120,7 @@ public partial class MainWindow : Window
             UsbResult.Text = UsbPresentation.RemoveResult(removed, failed);
         }
         catch (Exception ex) { AppLog.Warn("usb", "Falha ao remover registros USB.", ex); if (_closed) return; UsbResult.Text = $"Falhou: {UserErrorText.From(ex)}"; }
-        EnableRestoringFocus(BtnUsbRemove);
+        UpdateUsbRemoveEnabled();
         AnnounceTerminal(UsbResult.Text);
         ScanUsb();
     }
