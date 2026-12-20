@@ -1,16 +1,21 @@
-using System.Xml.Linq;
+﻿using System.Xml.Linq;
 using Xunit;
 
 namespace ResetExplode.Tests;
 
 /// <summary>
-/// Faixa 3 da Visão geral (repaginação "Azul Sinal" aprovada por
-/// Gabriel em 2026-12-18, files/design-elite/03-proposta-por-tela.md
-/// §01): o gráfico ao vivo fica menor e, logo abaixo dele, três
-/// números grandes mostram o que importa — temperatura da placa de
-/// vídeo, carga do processador e uso da memória RAM. Os valores vêm
-/// das mesmas leituras da tabela de componentes, na mesma
-/// atualização de 1 segundo; sem leitura, "—", nunca zero inventado.
+/// Cartões de leitura da Visão geral. Na repaginação "Azul Sinal"
+/// (2026-12-18) eram três números grandes abaixo do gráfico; na
+/// composição aprovada na pele Mac (congelada por Gabriel em
+/// 2026-12-19) viraram quatro cartões discretos entre o herói e o
+/// gráfico — temperatura da GPU, carga da CPU, memória RAM e disco
+/// C: — com pílulas de estado tiradas dos limiares da casa e barras
+/// de uso na RAM e no disco. Os valores vêm das mesmas leituras da
+/// tabela de componentes, na mesma atualização de 1 segundo; sem
+/// leitura, "—", nunca zero inventado. Correção anotada por Gabriel
+/// no congelamento da pele: o título "Temperatura da GPU" não pode
+/// quebrar em duas linhas — aqui, TextWrapping desligado nele por
+/// construção.
 /// </summary>
 public sealed class HomeFaixa3Tests
 {
@@ -41,21 +46,34 @@ public sealed class HomeFaixa3Tests
     }
 
     [Fact]
-    public void Dash_TemFaixaDeTresNumerosGrandesAbaixoDoGrafico()
+    public void Dash_TemQuatroCartoesDeLeituraEntreHeroiEGrafico()
     {
         var pagina = PaginaDash(Janela());
         var faixa = PorNome(pagina, "DashLiveRow");
-        Assert.Equal("3", faixa.Attribute("Columns")?.Value);
+        Assert.Equal("4", faixa.Attribute("Columns")?.Value);
         string faixaTexto = faixa.ToString();
         Assert.Contains("DashLiveGpuTemp", faixaTexto);
         Assert.Contains("DashLiveCpuLoad", faixaTexto);
         Assert.Contains("DashLiveRam", faixaTexto);
-        // A faixa fica depois do gráfico, dentro da mesma linha ao vivo.
+        Assert.Contains("DashLiveDisk", faixaTexto);
+        // Os cartões ficam entre o herói e a linha do gráfico.
         string xaml = pagina.ToString();
-        int grafico = xaml.IndexOf("DashChart\"", StringComparison.Ordinal);
-        int numeros = xaml.IndexOf("DashLiveRow", StringComparison.Ordinal);
-        Assert.True(grafico >= 0 && numeros > grafico,
-            "ordem esperada: gráfico menor, depois os três números grandes");
+        int veredito = xaml.IndexOf("DashVerdictCard", StringComparison.Ordinal);
+        int cartoes = xaml.IndexOf("DashLiveRow", StringComparison.Ordinal);
+        int grafico = xaml.IndexOf("DashChartRow", StringComparison.Ordinal);
+        Assert.True(veredito >= 0 && cartoes > veredito && grafico > cartoes,
+            "ordem esperada: herói, quatro cartões de leitura, gráfico");
+    }
+
+    [Fact]
+    public void Dash_TituloDaGpuNaoQuebraEmDuasLinhas()
+    {
+        // Correção de Gabriel no congelamento da pele Mac: o título
+        // do cartão da GPU fica em linha única por construção.
+        var faixa = PorNome(PaginaDash(Janela()), "DashLiveRow");
+        var titulo = faixa.Descendants(Xaml + "TextBlock")
+            .Single(e => e.Attribute("Text")?.Value == "TEMPERATURA DA GPU");
+        Assert.Equal("NoWrap", titulo.Attribute("TextWrapping")?.Value);
     }
 
     [Fact]
@@ -63,9 +81,21 @@ public sealed class HomeFaixa3Tests
     {
         string codigo = Codigo("MainWindow.Dash.cs");
         Assert.Contains("UpdateDashLiveNumbers", codigo);
-        Assert.Contains("DashLiveGpuTemp.Text = F(MainGpuTemp()", codigo);
+        Assert.Contains("float? gpuTemp = MainGpuTemp();", codigo);
+        Assert.Contains("DashLiveGpuTemp.Text = F(gpuTemp", codigo);
         Assert.Contains("DashLiveCpuLoad.Text = F(_monitor.CpuLoad", codigo);
         Assert.Contains("DashLiveRam.Text = total > 0", codigo);
         Assert.Contains("RamLoadText((long)(total - avail), total", codigo);
+        // O cartão do disco espelha a unidade C: da tabela; sem ela,
+        // a casa diz "não encontrada" em vez de inventar um disco.
+        Assert.Contains("DashLiveDisk.Text = c0.UsedPercent", codigo);
+        Assert.Contains("Unidade C: não encontrada", codigo);
+        // Barras de uso e pílulas saem das leituras e dos limiares
+        // da casa, nunca de número ou estado solto na tela.
+        Assert.Contains("DashLiveRamBar.Value", codigo);
+        Assert.Contains("DashLiveDiskBar.Value = c0.UsedFraction * 100", codigo);
+        Assert.Contains("DashOverlayRules.GpuTempPill(gpuTemp)", codigo);
+        Assert.Contains(
+            "DashOverlayRules.DiskSpacePill(1 - c0.UsedFraction, c0.Free)", codigo);
     }
 }
