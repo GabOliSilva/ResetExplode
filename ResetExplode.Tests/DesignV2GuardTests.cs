@@ -265,6 +265,9 @@ public sealed class DesignV2GuardTests
             // nomeada, com o valor EXATO amarrado no
             // Frente0FundacaoTests (aqui é piso; lá é igualdade).
             ["PrimaryButton"] = 13.5,
+            // Frente 0 (fila D4 §4.5): o item do trilho segmentado
+            // herda o degrau de rótulo do Chip (12,5 medido).
+            ["SegItem"] = 12.5,
         };
 
     // Glifo declarado em estilo: valor EXATO, nem piso — subir ou
