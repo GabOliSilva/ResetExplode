@@ -560,7 +560,7 @@ public partial class MainWindow : Window
         }
         foreach (var group in new[] { GrpExplode, GrpGames, GrpPerf, GrpTools, GrpMaker })
             group.Visibility = low ? Visibility.Collapsed : Visibility.Visible;
-        SideSensorsCard.Visibility = low ? Visibility.Collapsed : Visibility.Visible;
+        SideSensorsLine.Visibility = low ? Visibility.Collapsed : Visibility.Visible;
         // C-18/C-20: no Low, nada clicavel leva para fora do mapa
         // simples — o botao RESET OTIMIZA da home some.
         // O CORRIGIR do aviso de sensores da CPU fica TAMBEM no Low

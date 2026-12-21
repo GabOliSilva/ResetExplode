@@ -7,7 +7,13 @@ using System.Windows.Media.Imaging;
 
 namespace ResetExplode;
 
-/// <summary>Busca de páginas da barra superior (Ctrl+K).</summary>
+/// <summary>Busca de páginas (Ctrl+K). Desde a D3c (ficha 1 §3) a
+/// digitação mora no campo de 52 DENTRO da paleta (PaletteSearchBox);
+/// a caixa da barra superior (PageSearchBox) é o gatilho visual que
+/// abre a paleta e entrega o texto já digitado. O comportamento —
+/// PageSearch.Filter, status ao vivo, setas/Enter/Esc/clique e o
+/// fechamento por perda de foco (C-31) — é o de sempre, dirigido
+/// pelo campo da paleta.</summary>
 public partial class MainWindow
 {
     private System.Windows.IInputElement? _focusBeforeSearch;
@@ -26,18 +32,67 @@ public partial class MainWindow
                 modifiers.HasFlag(ModifierKeys.Windows)))
         {
             e.Handled = true;
-            if (!PageSearchBox.IsKeyboardFocusWithin)
+            if (!PaletteSearchBox.IsKeyboardFocusWithin)
                 _focusBeforeSearch = Keyboard.FocusedElement;
-            PageSearchBox.Focus();
-            PageSearchBox.SelectAll();
-            UpdatePageSearchResults();
+            OpenSearchPalette();
         }
     }
 
-    private void PageSearchBox_TextChanged(object sender, TextChangedEventArgs e) =>
+    // Abertura da paleta (D3c): o foco vai para o campo de busca
+    // DENTRO dela e o texto que já estiver na caixa do topo é
+    // aproveitado nesse campo — digitar no gatilho e seguir na
+    // paleta é um gesto só. A atualização de resultados roda com
+    // o painel já aberto (SetSearchPanelOpen dentro dela lê o foco
+    // do campo da paleta).
+    // A cópia do gatilho só vale na abertura A PARTIR DO FECHADO
+    // (correção da devolução da PR #1255, bloqueante B1): com a
+    // paleta já aberta, quem digita é a paleta e a caixa do topo
+    // guarda texto vazio/antigo — copiar de novo apagaria a
+    // digitação da sessão. Os gestos de reabertura passam por
+    // esta função única (o Ctrl+K repetido e o clique na caixa
+    // do topo, que move o foco e dispara o GotFocus dela), então
+    // a guarda mora aqui: paleta aberta, a reabertura só devolve
+    // o foco ao campo da paleta, sem tocar no texto.
+    private void OpenSearchPalette()
+    {
+        if (PageSearchPanelOpen())
+        {
+            PaletteSearchBox.Focus();
+            return;
+        }
+        _searchClearing = true;
+        try { PaletteSearchBox.Text = PageSearchBox.Text; }
+        finally { _searchClearing = false; }
+        PaletteSearchBox.Focus();
+        PaletteSearchBox.SelectAll();
         UpdatePageSearchResults();
+    }
 
-    private void PageSearchBox_GotFocus(object sender, RoutedEventArgs e) =>
+    private void PageSearchBox_GotFocus(object sender, RoutedEventArgs e)
+    {
+        if (PaletteSearchBox.IsKeyboardFocusWithin) return;
+        if (!PageSearchPanelOpen())
+            _focusBeforeSearch = Keyboard.FocusedElement is UIElement anterior
+                && anterior != PageSearchBox ? anterior : _focusBeforeSearch;
+        OpenSearchPalette();
+    }
+
+    // Clique na caixa do topo com a paleta já aberta (o foco já está
+    // no campo da paleta, então o GotFocus não dispara de novo):
+    // garante a abertura sem roubar o texto nem a seleção.
+    private void PageSearchBox_PreviewMouseLeftButtonDown(object sender,
+        MouseButtonEventArgs e)
+    {
+        if (PageSearchPanelOpen()) return;
+        if (!PaletteSearchBox.IsKeyboardFocusWithin)
+            _focusBeforeSearch = Keyboard.FocusedElement;
+        OpenSearchPalette();
+        e.Handled = true;
+    }
+
+    private bool PageSearchPanelOpen() => PageSearchPanel.IsVisible;
+
+    private void PaletteSearchBox_TextChanged(object sender, TextChangedEventArgs e) =>
         UpdatePageSearchResults();
 
     private void UpdatePageSearchResults()
@@ -45,14 +100,25 @@ public partial class MainWindow
         if (_searchClearing || PageSearchResults == null) return;
         var catalogo = _settings.LowModeEnabled
             ? LowMode.SearchCatalog : PageSearch.Catalog;
-        var results = PageSearch.Filter(PageSearchBox.Text,
+        var results = PageSearch.Filter(PaletteSearchBox.Text,
             PageSearch.VisibleEntries(_myHomeKind, catalogo));
         PageSearchResults.ItemsSource = results;
         PageSearchResults.SelectedIndex = results.Count > 0 ? 0 : -1;
-        SetSearchPanelOpen(PageSearchBox.IsKeyboardFocusWithin);
+        SetSearchPanelOpen(PaletteSearchBox.IsKeyboardFocusWithin);
         PageSearchStatus.Text = PageSearch.StatusText(results.Count,
             (PageSearchResults.SelectedItem as PageSearchEntry)?.Title);
         UpdateSearchOpenHint();
+    }
+
+    // Botão limpar do campo da paleta (30×30 da referência): apaga
+    // o texto e mantém foco e paleta aberta para digitar de novo.
+    private void PaletteSearchClear_Click(object sender, RoutedEventArgs e)
+    {
+        _searchClearing = true;
+        try { PaletteSearchBox.Text = ""; }
+        finally { _searchClearing = false; }
+        PaletteSearchBox.Focus();
+        UpdatePageSearchResults();
     }
 
     // Painel e véu andam juntos: o véu escurece o conteúdo atrás da
@@ -170,7 +236,7 @@ public partial class MainWindow
         }
     }
 
-    private void PageSearchBox_KeyDown(object sender, KeyEventArgs e)
+    private void PaletteSearchBox_KeyDown(object sender, KeyEventArgs e)
     {
         switch (e.Key)
         {
@@ -229,7 +295,7 @@ public partial class MainWindow
     private void ClearPageSearch()
     {
         _searchClearing = true;
-        try { PageSearchBox.Text = ""; }
+        try { PaletteSearchBox.Text = ""; PageSearchBox.Text = ""; }
         finally { _searchClearing = false; }
         PageSearchStatus.Text = "";
     }
@@ -247,7 +313,7 @@ public partial class MainWindow
         }
     }
 
-    private void PageSearchBox_LostKeyboardFocus(object sender,
+    private void PaletteSearchBox_LostKeyboardFocus(object sender,
         KeyboardFocusChangedEventArgs e) =>
         HideSearchPanelOnFocusLeave(e.NewFocus as DependencyObject);
 
@@ -257,13 +323,21 @@ public partial class MainWindow
 
     // Tab ou clique fora fecha o painel (antes ficava aberto sobre o
     // conteúdo); foco indo para dentro da busca mantém. A lista de
-    // resultados precisa da mesma regra da caixa (C-31): tabular dela
-    // para a barra superior não disparava o tratador da caixa, que já
+    // resultados precisa da mesma regra do campo (C-31): tabular dela
+    // para fora da paleta não disparava o tratador do campo, que já
     // tinha perdido o foco para a lista, e o painel ficava órfão.
+    // Desde a D3c o campo da regra é o da paleta (PaletteSearchBox).
+    // A caixa do topo também mantém aberto: ela é o gatilho da
+    // busca — o clique nela move o foco para ela (este Lost dispara
+    // antes do GotFocus dela) e o GotFocus devolve o foco à paleta
+    // na hora; fechar aqui faria a reabertura parecer abertura a
+    // partir do fechado e a cópia do gatilho apagaria a digitação
+    // da sessão (devolução da PR #1255, B1, caminho do clique).
     private void HideSearchPanelOnFocusLeave(DependencyObject? next)
     {
         if (next != null &&
-            (next == PageSearchBox || next == PageSearchResults ||
+            (next == PaletteSearchBox || next == PageSearchResults ||
+             next == PageSearchBox ||
              IsDescendantOf(next, PageSearchPanel)))
             return;
         SetSearchPanelOpen(false);
