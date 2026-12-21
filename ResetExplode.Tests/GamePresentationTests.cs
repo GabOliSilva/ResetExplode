@@ -22,10 +22,10 @@ public sealed class GamePresentationTests
     {
         var api = GamePresentation.SourceFor(true);
         Assert.Contains("dados reais", api.Title);
-        Assert.Equal("ATUALIZAR CHAVE", api.Button);
+        Assert.Equal("Atualizar chave", api.Button);
         var local = GamePresentation.SourceFor(false);
         Assert.Contains("estimativa local", local.Title);
-        Assert.Equal("SALVAR CHAVE", local.Button);
+        Assert.Equal("Salvar chave", local.Button);
         Assert.Contains("info@howmanyfps.com", local.Text);
         Assert.Equal("FPS esperado no seu PC · RTX 4070 · Ryzen 7",
             GamePresentation.Subtitle("RTX 4070", "Ryzen 7"));
@@ -93,3 +93,4 @@ public sealed class GamePresentationUnknownHardwareTests
         Assert.Contains("estimativa local", texto);
     }
 }
+
