@@ -108,6 +108,10 @@ public sealed class DesignV2GuardTests
         string Texto, string Fonte, double Valor, string Motivo)[]
         ExcecoesDeLiteral =
     {
+        ("MainWindow.xaml", "TextBlock", "", "{Binding Detail}", "", 12,
+            "estrutural: detalhe do dispositivo de iluminação em 12 + Faint (ficha-integra-o #20, frente S8)"),
+        ("MainWindow.xaml", "TextBlock", "LightEmptyStateText", "Nenhum dispositivo por aqui ainda — conecte uma integração acima e os aparelhos aparecem nesta lista.", "", 13,
+            "estrutural: texto do estado vazio desenhado dos Dispositivos (secundário 13, ficha-integra-o #22, frente S8)"),
         ("Theme.xaml", "TextBlock", "chev", "\uE70D", "{StaticResource Icons}", 10,
             "glifo: chevron do cabeçalho de grupo da lateral (fonte Icons)"),
         ("Theme.xaml", "TextBlock", "grpGlyph", "{TemplateBinding Tag}", "{StaticResource Icons}", 10,
