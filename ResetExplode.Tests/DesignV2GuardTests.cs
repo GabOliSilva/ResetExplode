@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Xunit;
@@ -154,6 +154,10 @@ public sealed class DesignV2GuardTests
             "estrutural: rótulo da legenda do gráfico da Visão geral (fatia PageDash)"),
         ("MainWindow.xaml", "TextBlock", "", "GPU", "", 12,
             "estrutural: rótulo da legenda do gráfico da Visão geral (fatia PageDash)"),
+        ("MainWindow.xaml", "TextBlock", "DashChartValue", "—", "{StaticResource Mono}", 12,
+            "estrutural: valor atual da CPU na legenda do gráfico em Mono 12 (ficha 1 §2, frente Visão geral da Onda Excelência Visual)"),
+        ("MainWindow.xaml", "TextBlock", "DashChartValue2", "—", "{StaticResource Mono}", 12,
+            "estrutural: valor atual da GPU na legenda do gráfico em Mono 12 (ficha 1 §2, frente Visão geral da Onda Excelência Visual)"),
         // D3c (ficha 1 §1/§3, Onda Excelência Visual): a casca
         // estrutural da referência Mac mede 11,5 na faixa de
         // sensores/subtítulo/versão e 13/13,5 na busca do topo; a

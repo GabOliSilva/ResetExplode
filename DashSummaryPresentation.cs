@@ -60,7 +60,10 @@ internal static class DashSummaryPresentation
 
     /// <summary>
     /// Nota principal = render com vários núcleos mais recente, com variação para o
-    /// anterior; linhas com um núcleo só e últimos resultados de GPU/simulação.
+    /// anterior (a régua calcula; o cartão da Visão geral não exibe o delta —
+    /// ficha 1 §2 da Onda Excelência Visual). Linhas com os nomes do mockup
+    /// aprovado: 1 núcleo, vários núcleos e a estimativa em jogo (simulação);
+    /// a cena de jogo (GPU) mora na página do benchmark.
     /// </summary>
     internal static Scores BuildScores(
         IReadOnlyList<BenchRun> runs, IReadOnlyList<BenchRecord> records, CultureInfo culture)
@@ -99,10 +102,12 @@ internal static class DashSummaryPresentation
         var rows = new[]
         {
             new KeyValuePair<string, string>(
-                "Render com um núcleo só",
+                "Render — 1 núcleo",
                 FiniteText.IsScore(single) ? $"{FiniteText.Score(single, "N0", culture)} pts" : "—"),
-            new KeyValuePair<string, string>("Cena de jogo (GPU)", Last("gpu")),
-            new KeyValuePair<string, string>("Simulação de jogo", Last("sim")),
+            new KeyValuePair<string, string>(
+                "Render — vários núcleos",
+                multi.Count > 0 ? $"{FiniteText.Score(multi[0].Multi, "N0", culture)} pts" : "—"),
+            new KeyValuePair<string, string>("Estimativa em jogo", Last("sim")),
         };
         return new Scores(score, subtitle, delta, rows);
     }
