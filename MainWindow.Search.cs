@@ -1,6 +1,9 @@
 ﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Effects;
+using System.Windows.Media.Imaging;
 
 namespace ResetExplode;
 
@@ -58,9 +61,97 @@ public partial class MainWindow
     // do destino no rodapé — ela é da seleção da sessão que acabou.
     private void SetSearchPanelOpen(bool open)
     {
+        // O snapshot do embaçado é capturado ANTES de véu e painel
+        // aparecerem (a captura enxerga a janela como ela está) e
+        // descartado em todo fechamento.
+        if (open) CaptureSearchBackdrop();
+        else ClearSearchBackdrop();
         PageSearchPanel.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
         PageSearchVeil.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
         if (!open) PageSearchOpenHint.Visibility = Visibility.Collapsed;
+    }
+
+    // Embaçado real da paleta (D2, decisão da Pesquisa A §7.1):
+    // snapshot + blur 100% WPF nativo. Captura o conteúdo da janela
+    // em RenderTargetBitmap a 0,30× de escala, aplica BlurEffect
+    // gaussiano (Radius 18, RenderingBias Quality) UMA vez sobre a
+    // imagem estática, congela o resultado e exibe na camada entre
+    // o véu e o painel — o painel segue nítido, sem efeito. Nunca
+    // blur vivo por frame. Divergência nomeada da rota nativa: sem
+    // o saturate 1.5 da referência (BlurEffect não satura).
+    // Quedas obrigatórias para o véu sólido atual, sem exceção
+    // visível: alto contraste do Windows, Modo Low ativo, render
+    // tier 0 e qualquer falha/exceção na captura.
+    private void CaptureSearchBackdrop()
+    {
+        if (PageSearchBlurLayer.Visibility == Visibility.Visible) return;
+        ClearSearchBackdrop();
+        try
+        {
+            if (SystemParameters.HighContrast) return;
+            if (_settings.LowModeEnabled) return;
+            if ((RenderCapability.Tier >> 16) == 0) return;
+            double width = Root.ActualWidth;
+            double height = Root.ActualHeight;
+            if (width <= 0 || height <= 0) return;
+            var dpi = VisualTreeHelper.GetDpi(Root);
+            const double scale = 0.30;
+            int pixelWidth = Math.Max(1,
+                (int)Math.Round(width * scale * dpi.DpiScaleX));
+            int pixelHeight = Math.Max(1,
+                (int)Math.Round(height * scale * dpi.DpiScaleY));
+            var raw = new RenderTargetBitmap(pixelWidth, pixelHeight,
+                96 * scale * dpi.DpiScaleX, 96 * scale * dpi.DpiScaleY,
+                PixelFormats.Pbgra32);
+            raw.Render(Root);
+            // A camada cobre só a linha 1 (abaixo da barra de título
+            // de 48 DIP): recorta a faixa da barra do snapshot para a
+            // imagem exibida casar com o conteúdo atrás do véu.
+            int cropY = Math.Min(pixelHeight - 1,
+                (int)Math.Round(48 * scale * dpi.DpiScaleY));
+            var cropped = new CroppedBitmap(raw,
+                new Int32Rect(0, cropY, pixelWidth, pixelHeight - cropY));
+            // O holder vive em DIP, NÃO em pixels (correção B1 da
+            // devolução da PR #1251): ele tem o tamanho de exibição
+            // da fonte recortada — largura Root.ActualWidth, altura
+            // Root.ActualHeight − 48 (a faixa recortada acima). O
+            // RenderTargetBitmap final converte esse tamanho DIP
+            // para os pixels do raw pelo DpiX/DpiY dele, e o borrado
+            // cobre a camada inteira na escala certa. Dimensionar o
+            // holder com pixelWidth/pixelHeight comprimia o borrado
+            // em ~30% × 30% do canto superior esquerdo.
+            var holder = new Image
+            {
+                Source = cropped,
+                Width = width,
+                Height = height - 48,
+                Effect = new BlurEffect
+                {
+                    Radius = 18,
+                    KernelType = KernelType.Gaussian,
+                    RenderingBias = RenderingBias.Quality,
+                },
+            };
+            holder.Measure(new Size(width, height - 48));
+            holder.Arrange(new Rect(0, 0, width, height - 48));
+            var blurred = new RenderTargetBitmap(pixelWidth, pixelHeight - cropY,
+                raw.DpiX, raw.DpiY, PixelFormats.Pbgra32);
+            blurred.Render(holder);
+            blurred.Freeze();
+            PageSearchBlurLayer.Source = blurred;
+            PageSearchBlurLayer.Visibility = Visibility.Visible;
+        }
+        catch
+        {
+            // Falha na captura nunca quebra o Ctrl+K: véu sólido.
+            ClearSearchBackdrop();
+        }
+    }
+
+    private void ClearSearchBackdrop()
+    {
+        PageSearchBlurLayer.Source = null;
+        PageSearchBlurLayer.Visibility = Visibility.Collapsed;
     }
 
     // Rodapé da paleta: "Abrir <destino> — Enter" acompanha a seleção,
