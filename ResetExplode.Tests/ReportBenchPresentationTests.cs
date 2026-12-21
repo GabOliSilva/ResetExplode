@@ -51,8 +51,8 @@ public sealed class ReportBenchPresentationTests
         Assert.Equal("NENHUM PROGRAMA NA INICIALIZAÇÃO", StartupPresentation.Summary(0, 0));
         Assert.Equal("10 PROGRAMAS · 3 ATIVADOS · 7 DESATIVADOS",
                      StartupPresentation.Summary(10, 3));
-        Assert.Equal("RESTAURAR REMOVIDOS", StartupPresentation.RestoreLabel(0));
-        Assert.Equal("RESTAURAR REMOVIDOS (2)", StartupPresentation.RestoreLabel(2));
+        Assert.Equal("Restaurar removidos", StartupPresentation.RestoreLabel(0));
+        Assert.Equal("Restaurar removidos (2)", StartupPresentation.RestoreLabel(2));
         Assert.Equal("Spotify: ativado. Vale na próxima inicialização do Windows.",
                      StartupPresentation.ToggleResult("Spotify", true));
         Assert.Equal("Spotify: desativado. Vale na próxima inicialização do Windows.",

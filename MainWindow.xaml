@@ -210,6 +210,7 @@
 
         <local:SensorGroupCountConverter x:Key="SensorGroupCount"/>
         <local:HistoryPillToneConverter x:Key="HistoryPillTone"/>
+        <local:StartupStateToneConverter x:Key="StartupStateTone"/>
         <local:HistoryDirectionTextConverter x:Key="HistoryDirectionText"/>
 
         <!-- Linha "rótulo ........ valor" (KeyValuePair) -->
@@ -4349,13 +4350,14 @@
 
                 <!-- ===== INICIALIZAÇÃO (programas que abrem com o Windows) ===== -->
                 <ScrollViewer x:Name="PageStartup" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-                    <StackPanel Margin="36,30,36,30">
+                    <StackPanel Margin="32,24,32,40" MaxWidth="1280" HorizontalAlignment="Center">
                         <Grid Margin="0,0,0,20">
                             <StackPanel Margin="0,0,190,0">
+                                <TextBlock Text="INICIALIZAÇÃO" Style="{StaticResource Eyebrow}"/>
                                 <TextBlock Text="Inicialização" Style="{StaticResource H1}"/>
                                 <TextBlock Text="Programas que abrem junto com o Windows · desative ou remova o que não precisa" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
                             </StackPanel>
-                            <Button x:Name="BtnStartupScan" Style="{StaticResource PrimaryButton}" Content="ATUALIZAR" AutomationProperties.Name="ATUALIZAR programas de inicialização" Padding="20,9"
+                            <Button x:Name="BtnStartupScan" Style="{StaticResource PrimaryButton}" Content="Atualizar" AutomationProperties.Name="Atualizar programas de inicialização"
                                     HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnStartupScan_Click"/>
                         </Grid>
 
@@ -4363,18 +4365,40 @@
                             <StackPanel>
                                 <Grid Margin="0,0,0,6">
                                     <TextBlock x:Name="StartupSummary" Text="PROGRAMAS DE INICIALIZAÇÃO" Style="{StaticResource Label}"/>
-                                    <Button x:Name="BtnStartupRestore" Style="{StaticResource OutlineButton}" Content="RESTAURAR REMOVIDOS" AutomationProperties.Name="RESTAURAR REMOVIDOS da inicialização" Padding="10,4" FontSize="14"
+                                    <Button x:Name="BtnStartupRestore" Style="{StaticResource OutlineButton}" Content="Restaurar removidos" AutomationProperties.Name="Restaurar removidos da inicialização" FontSize="14"
                                             HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnStartupRestore_Click"/>
                                 </Grid>
-                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="14" TextWrapping="Wrap" Margin="0,0,0,10">
+                                <TextBlock x:Name="StartupIntroNote" Foreground="{DynamicResource Faint}" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,10">
                                     O interruptor ativa ou desativa na hora, do mesmo jeito que o Gerenciador de Tarefas (a entrada continua
-                                    lá e pode ser religada). REMOVER apaga a entrada da inicialização; o programa continua instalado e
+                                    lá e pode ser religada). Remover apaga a entrada da inicialização; o programa continua instalado e
                                     dá para desfazer em "Restaurar removidos". Vale na próxima vez que o Windows iniciar.
                                 </TextBlock>
+                                <!-- Falha de listagem desenhada (S11, ficha #33, molde
+                                     HistoryWarning da S4): a mesma mensagem do
+                                     StartupResult, com tinta e ponto de erro; o
+                                     caminho de sucesso da varredura a recolhe. -->
+                                <Border x:Name="StartupErrorState" Visibility="Collapsed"
+                                        Background="{DynamicResource PillErrorSoft}" CornerRadius="10"
+                                        Padding="14,10" Margin="0,0,0,12">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Border Style="{StaticResource StatePillDotError}"/>
+                                        <TextBlock x:Name="StartupErrorText" Foreground="{DynamicResource DangerText}"
+                                                   FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Border>
                                 <ItemsControl x:Name="StartupList" AutomationProperties.Name="Programas de inicialização">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Border BorderBrush="{DynamicResource GlassLine}" BorderThickness="0,1,0,0" Padding="0,10">
+                                            <Border BorderBrush="{DynamicResource GlassLine}" BorderThickness="0,0,0,1" Padding="0,16">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Style.Triggers>
+                                                            <Trigger Property="IsMouseOver" Value="True">
+                                                                <Setter Property="Background" Value="{DynamicResource GlassSurface1}"/>
+                                                            </Trigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
                                                 <Grid>
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="Auto"/>
@@ -4385,26 +4409,104 @@
                                                               VerticalAlignment="Top" Margin="0,1,12,0" ToolTip="Ativar / desativar na inicialização"/>
                                                     <StackPanel Grid.Column="1">
                                                         <Grid>
-                                                            <TextBlock Text="{Binding FriendlyName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,0,150,0"/>
-                                                            <TextBlock Text="{Binding State}" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource Muted}"
-                                                                       HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,3,0,0"/>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*"/>
+                                                                <ColumnDefinition Width="Auto"/>
+                                                            </Grid.ColumnDefinitions>
+                                                            <TextBlock Text="{Binding FriendlyName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                                            <!-- Pílula de estado (S11, ficha #28, molde das
+                                                                 pílulas do Histórico): o tom nasce SÓ do texto
+                                                                 de estado, pela função pura
+                                                                 StartupPresentation.StateTone. -->
+                                                            <Border Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Top">
+                                                                <Border.Style>
+                                                                    <Style TargetType="Border" BasedOn="{StaticResource StatePill}">
+                                                                        <Setter Property="Background" Value="{DynamicResource PillNeutralSoft}"/>
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding State, Converter={StaticResource StartupStateTone}}" Value="Error">
+                                                                                <Setter Property="Background" Value="{DynamicResource PillErrorSoft}"/>
+                                                                            </DataTrigger>
+                                                                            <DataTrigger Binding="{Binding State, Converter={StaticResource StartupStateTone}}" Value="Warn">
+                                                                                <Setter Property="Background" Value="{DynamicResource PillWarnSoft}"/>
+                                                                            </DataTrigger>
+                                                                            <DataTrigger Binding="{Binding State, Converter={StaticResource StartupStateTone}}" Value="Ok">
+                                                                                <Setter Property="Background" Value="{DynamicResource PillOkSoft}"/>
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </Border.Style>
+                                                                <StackPanel Orientation="Horizontal">
+                                                                    <Border>
+                                                                        <Border.Style>
+                                                                            <Style TargetType="Border" BasedOn="{StaticResource StatePillDot}">
+                                                                                <Setter Property="Background" Value="{DynamicResource Muted}"/>
+                                                                                <Style.Triggers>
+                                                                                    <DataTrigger Binding="{Binding State, Converter={StaticResource StartupStateTone}}" Value="Error">
+                                                                                        <Setter Property="Background" Value="{DynamicResource DangerText}"/>
+                                                                                    </DataTrigger>
+                                                                                    <DataTrigger Binding="{Binding State, Converter={StaticResource StartupStateTone}}" Value="Warn">
+                                                                                        <Setter Property="Background" Value="{DynamicResource Warning}"/>
+                                                                                    </DataTrigger>
+                                                                                    <DataTrigger Binding="{Binding State, Converter={StaticResource StartupStateTone}}" Value="Ok">
+                                                                                        <Setter Property="Background" Value="{DynamicResource Success}"/>
+                                                                                    </DataTrigger>
+                                                                                </Style.Triggers>
+                                                                            </Style>
+                                                                        </Border.Style>
+                                                                    </Border>
+                                                                    <TextBlock Text="{Binding State}">
+                                                                        <TextBlock.Style>
+                                                                            <Style TargetType="TextBlock" BasedOn="{StaticResource StatePillText}">
+                                                                                <Setter Property="Foreground" Value="{DynamicResource PillNeutralText}"/>
+                                                                                <Style.Triggers>
+                                                                                    <DataTrigger Binding="{Binding State, Converter={StaticResource StartupStateTone}}" Value="Error">
+                                                                                        <Setter Property="Foreground" Value="{DynamicResource DangerText}"/>
+                                                                                    </DataTrigger>
+                                                                                    <DataTrigger Binding="{Binding State, Converter={StaticResource StartupStateTone}}" Value="Warn">
+                                                                                        <Setter Property="Foreground" Value="{DynamicResource Warning}"/>
+                                                                                    </DataTrigger>
+                                                                                    <DataTrigger Binding="{Binding State, Converter={StaticResource StartupStateTone}}" Value="Ok">
+                                                                                        <Setter Property="Foreground" Value="{DynamicResource SuccessText}"/>
+                                                                                    </DataTrigger>
+                                                                                </Style.Triggers>
+                                                                            </Style>
+                                                                        </TextBlock.Style>
+                                                                    </TextBlock>
+                                                                </StackPanel>
+                                                            </Border>
                                                         </Grid>
-                                                        <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Muted}" FontSize="14" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
-                                                        <TextBlock Text="{Binding SecondaryName}" Foreground="{DynamicResource Faint}" FontSize="14" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                                                        <TextBlock x:Name="StartupDetailText" Text="{Binding Detail}" Foreground="{DynamicResource Muted}" FontSize="12" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                                                        <TextBlock x:Name="StartupSecondaryText" Text="{Binding SecondaryName}" Foreground="{DynamicResource Faint}" FontSize="12" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
                                                         <TextBlock Text="{Binding Command}" Foreground="{DynamicResource Faint}" FontSize="14" TextWrapping="Wrap"
                                                                    ToolTip="{Binding Command}" Margin="0,2,0,0"/>
                                                         <TextBlock Text="{Binding Source}" Foreground="{DynamicResource Faint}" FontSize="14" Margin="0,1,0,0"/>
                                                     </StackPanel>
-                                                    <Button Grid.Column="2" Style="{StaticResource OutlineButton}" Content="REMOVER" AutomationProperties.Name="{Binding Name, StringFormat=REMOVER {0} da inicialização}" Padding="12,5" FontSize="14"
+                                                    <Button Grid.Column="2" Style="{StaticResource OutlineButton}" Content="Remover" AutomationProperties.Name="{Binding Name, StringFormat=Remover {0} da inicialização}" FontSize="14"
                                                             Tag="{Binding}" Click="StartupRemove_Click" VerticalAlignment="Center" Margin="14,0,0,0"/>
                                                 </Grid>
                                             </Border>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-                                <TextBlock x:Name="StartupResult" TextWrapping="Wrap" Margin="0,10,0,0"/>
+                                <!-- Estado vazio desenhado (S11, ficha #32, molde dos
+                                     estados das irmãs): título + sentença, sem ação
+                                     nova — o Atualizar do cabeçalho já é a ação.
+                                     Liga só com lista vazia E nenhuma fonte falhou;
+                                     com falha, quem fala é o resumo honesto. -->
+                                <Border x:Name="StartupEmptyState" Visibility="Collapsed"
+                                        Background="{DynamicResource PillNeutralSoft}" CornerRadius="10"
+                                        Padding="16,12" Margin="0,12,0,0">
+                                    <StackPanel>
+                                        <TextBlock Text="Nenhum programa na inicialização" FontWeight="SemiBold"/>
+                                        <TextBlock x:Name="StartupEmptyStateText" Foreground="{DynamicResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,3,0,0"
+                                                   Text="Nada abre sozinho junto com o Windows neste PC. Se um programa passar a abrir, ele aparece aqui."/>
+                                    </StackPanel>
+                                </Border>
+                                <TextBlock x:Name="StartupResult" FontSize="13" Foreground="{DynamicResource Faint}" TextWrapping="Wrap" Margin="0,10,0,0"/>
                             </StackPanel>
                         </Border>
+                        <TextBlock x:Name="StartupFootNote" FontSize="12" Foreground="{DynamicResource Faint}" TextWrapping="Wrap" Margin="2,14,0,0"
+                                   Text="Desativar não desinstala: o programa continua no PC, só não abre junto com o Windows."/>
                     </StackPanel>
                 </ScrollViewer>
 
@@ -4669,7 +4771,7 @@
                                         <TextBlock Text="DRIVERS INSTALADOS NO WINDOWS" Style="{StaticResource Label}" Margin="0,0,0,2"/>
                                         <TextBlock Text="Versões guardadas de cada chip" Style="{StaticResource H2}" Margin="0"/>
                                     </StackPanel>
-                                    <Button x:Name="BtnMakerRestore" Style="{StaticResource OutlineButton}" Content="RESTAURAR REMOVIDOS" AutomationProperties.Name="RESTAURAR REMOVIDOS do RESET MAKER" Padding="10,4" FontSize="14"
+                                    <Button x:Name="BtnMakerRestore" Style="{StaticResource OutlineButton}" Content="Restaurar removidos" AutomationProperties.Name="Restaurar removidos do RESET MAKER" FontSize="14"
                                             HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnMakerRestore_Click"/>
                                 </Grid>
                                 <TextBlock Foreground="{DynamicResource Faint}" FontSize="14" TextWrapping="Wrap" Margin="0,0,0,10">

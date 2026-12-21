@@ -11,10 +11,12 @@ namespace ResetExplode.Tests;
 /// de nascença (régua funcional da PR #1239, preservada), caixa-sentença
 /// nos botões, estado vazio desenhado e Prolific FORA dos drivers
 /// incluídos (Bundle = null no catálogo real — nada de driver inventado).
-/// Exceção nomeada: BtnMakerRestore mantém "RESTAURAR REMOVIDOS" —
-/// conteúdo duplicado com a página Inicialização, travado pela guarda
-/// preexistente de acessibilidade (nomes distintos por contexto); a
-/// caixa dele só muda junto com a da Inicialização, fora desta frente.
+/// Exceção nomeada RESOLVIDA na frente S11: BtnMakerRestore tinha
+/// "RESTAURAR REMOVIDOS" — conteúdo duplicado com a página
+/// Inicialização, travado pela guarda preexistente de acessibilidade
+/// (nomes distintos por contexto); a caixa dele só podia mudar junto
+/// com a da Inicialização, e mudou: os dois estão em caixa-sentença
+/// desde a S11, vigiados por InicializacaoPaginaGuardTests.
 /// A pílula de estado usa fonte 14 (piso de leitura da casa), não os
 /// 12 do desenho HTML do mockup.
 /// </summary>
