@@ -530,7 +530,7 @@ public sealed class AccessibilityTests
         Assert.Equal("Iniciar verificação de estabilidade", AccessibleName(ByName(main, "BtnOcCheck")));
         Assert.Equal("INSTALAR SELECIONADOS aplicativos", AccessibleName(ByName(main, "BtnAppsInstall")));
         // Conteúdo duplicado precisa de nome com contexto, sem repetir igual.
-        foreach (string content in new[] { "RESET OTIMIZA", "RESTAURAR REMOVIDOS" })
+        foreach (string content in new[] { "RESET OTIMIZA", "Restaurar removidos" })
         {
             string[] names = main.Descendants(Xaml + "Button")
                 .Where(e => (string?)e.Attribute("Content") == content)
