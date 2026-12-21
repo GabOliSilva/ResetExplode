@@ -26,12 +26,12 @@ internal static class GamePresentation
             "Fonte: HowManyFPS (dados reais)",
             "FPS médio e 1% low medidos em sessões reais de jogo. Respostas ficam em cache por 7 dias. " +
             "A API usa as configurações gráficas dela; \"Gráficos\" vale só para a estimativa.",
-            "ATUALIZAR CHAVE")
+            "Atualizar chave")
         : new Source(
             "Fonte: estimativa local (aproximada)",
             "Calculada a partir do desempenho relativo da sua GPU e CPU. Para FPS medido em jogo, " +
             "peça uma chave da API em info@howmanyfps.com e cole ao lado.",
-            "SALVAR CHAVE");
+            "Salvar chave");
 
     /// <summary>Subtítulo da página com GPU/CPU curtas.</summary>
     internal static string Subtitle(string gpuShort, string cpuShort) =>
