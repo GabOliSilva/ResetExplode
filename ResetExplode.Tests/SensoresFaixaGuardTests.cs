@@ -63,7 +63,7 @@ public sealed class SensoresFaixaGuardTests
         Assert.True(botao >= 0, "BtnSensorExpandAll não encontrado na faixa");
         int abre = faixa.LastIndexOf("<StackPanel", botao);
         Assert.True(abre >= 0, "StackPanel dos botões não encontrado na faixa");
-        int fechaTag = faixa.IndexOf(">", abre, StringComparison.Ordinal);
+        int fechaTag = faixa.IndexOf('>', abre);
         Assert.True(fechaTag > abre && fechaTag < botao, "tag do StackPanel dos botões não delimitada");
         string tag = faixa[abre..(fechaTag + 1)];
         Assert.Contains("Grid.Column=\"1\"", tag);
