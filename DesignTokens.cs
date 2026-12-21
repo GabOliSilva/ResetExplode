@@ -42,6 +42,9 @@ public static class DesignTokens
     public const string GlassSurface2 = "#0EFFFFFF";
     public const string GlassFloating = "#14FFFFFF";
     public const string GlassLine = "#14FFFFFF";
+    // Botão secundário em repouso (Theme.xaml: SecondaryGlass):
+    // vidro branco a .13 da gramática da Frente 0 (fila D4 §4.4).
+    public const string SecondaryGlass = "#21FFFFFF";
 
     /// <summary>Alfa (0–255) de um hex #AARRGGBB; -1 se o formato não for esse.</summary>
     public static int AlphaOf(string hex)
