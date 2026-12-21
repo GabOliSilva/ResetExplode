@@ -81,6 +81,7 @@ public static class ThemeManager
         // Busca do topo (D3c, ficha 1 §1): branco a 13% no escuro;
         // no claro, preto translúcido sobre o painel claro.
         ("SearchFieldBg", "#21FFFFFF", "#1A000000"),
+        ("SecondaryGlass", "#21FFFFFF", "#1A000000"),
         ("GlassLine", "#14FFFFFF", "#33000000"),
         // Pele Mac (acabamento oficial, 2026-12-19 19:03): cartão
         // agrupado no grafite quente, vidro da lateral sobre a aurora,
@@ -142,7 +143,7 @@ public static class ThemeManager
             ("GlassTop", surface), ("GlassBottom", surface),
             ("GlassSurface1", surface), ("GlassSurface2", surface),
             ("GlassFloating", surface), ("GlassLine", system.GrayText),
-            ("SearchFieldBg", surface),
+            ("SearchFieldBg", surface), ("SecondaryGlass", surface),
             ("CardWarm", surface), ("PanelWarm", surface), ("GlassWarm", surface),
             ("GlassEdge", system.GrayText),
             ("GlassSpecular", system.GrayText), ("PanelSpecular", system.GrayText),
