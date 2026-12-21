@@ -248,4 +248,37 @@ public sealed class TokensSistemicosD3bTests
         Assert.Contains("Property=\"FontSize\" Value=\"12\"", texto);
         Assert.Contains("Property=\"FontWeight\" Value=\"SemiBold\"", texto);
     }
+    // ---------- 10. Verde de estado: dois papéis (devolução da PR #1254, achado A1) ----------
+
+    [Fact]
+    public void VerdeDeEstado_DoisPapeis_StatusOkUsaSuccessTextComoTexto()
+    {
+        // Régua (Pesquisa C §4.2/§4.9): Success #30D158 é PONTO/fundo de
+        // estado; SuccessText #4ADE80 é a cor de TEXTO OK. Os dois
+        // valores ficam travados aqui e no espelho do ThemeManager.
+        Assert.Contains("x:Key=\"Success\" Color=\"#30D158\"", Tema());
+        Assert.Contains("x:Key=\"SuccessText\" Color=\"#4ADE80\"", Tema());
+        Assert.Contains("\"Success\", \"#30D158\"", Gerente());
+        Assert.Contains("\"SuccessText\", \"#4ADE80\"", Gerente());
+
+        // O estilo StatusOk é TEXTO (14 SemiBold, consumido via
+        // DataTrigger na lista de verificações da Visão geral): o
+        // Foreground dele é SuccessText, nunca o Success de ponto.
+        string statusOk = Trecho(Tema(),
+            "x:Key=\"StatusOk\"", "x:Key=\"StatusWarning\"");
+        Assert.Contains(
+            "Property=\"Foreground\" Value=\"{DynamicResource SuccessText}\"",
+            statusOk);
+        Assert.DoesNotContain("{DynamicResource Success}", statusOk);
+
+        // Separação de papéis no arquivo inteiro: nenhum estilo do
+        // Theme.xaml usa Success como Foreground de texto, e
+        // SuccessText nunca é ponto/preenchimento (Fill) nem no tema
+        // nem na casca.
+        Assert.DoesNotContain(
+            "Property=\"Foreground\" Value=\"{DynamicResource Success}\"",
+            Tema());
+        Assert.DoesNotContain("Fill=\"{DynamicResource SuccessText}\"", Tema());
+        Assert.DoesNotContain("Fill=\"{DynamicResource SuccessText}\"", JanelaTexto());
+    }
 }
