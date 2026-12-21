@@ -17,8 +17,11 @@ namespace ResetExplode.Tests;
 /// (nomes distintos por contexto); a caixa dele só podia mudar junto
 /// com a da Inicialização, e mudou: os dois estão em caixa-sentença
 /// desde a S11, vigiados por InicializacaoPaginaGuardTests.
-/// A pílula de estado usa fonte 14 (piso de leitura da casa), não os
-/// 12 do desenho HTML do mockup.
+/// Emenda declarada da frente S12: a pílula de estado passa a usar
+/// o estilo StatePillText da casa (12/600, piso estrutural nomeado
+/// em DesignV2GuardTests), seguindo o precedente da S11 — o
+/// comentário anterior, que travava a pílula em fonte 14, fica
+/// superado por esta emenda registrada no PR da S12.
 /// </summary>
 public sealed class PortasVisualGuardTests
 {
