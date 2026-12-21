@@ -22,16 +22,43 @@ public partial class MainWindow
         _energyBusy = true;
         DisableKeepingFocus(BtnEnergyRefresh);
         EnergyStatus.Text = "Lendo bateria e energia…";
+        // P0 Energia (2026-12-21): a leitura corre contra um PRAZO
+        // TOTAL. Sem ele, um provedor WMI travado deixava a página
+        // parada no carregamento por ~80 s (soma dos tetos de cada
+        // consulta em sequência). Prazo esgotado vira estado honesto
+        // na tela, e a trava de ocupado só libera quando a leitura de
+        // fundo realmente termina — nada de empilhar consultas novas
+        // sobre o provedor já travado.
+        bool liberarAoSair = true;
         try
         {
             var sensors = _monitor.Rows.ToList();
             bool batteryReadFailed = false;
-            var cards = await Task.Run(() =>
+            var readTask = Task.Run(() =>
             {
                 var read = BatteryInfo.Read(sensors, out bool failed);
                 batteryReadFailed = failed;
                 return read;
             });
+            if (await Task.WhenAny(readTask, Task.Delay(EnergyNetPresentation.ReadTimeout)) != readTask)
+            {
+                AppLog.Warn("energia", "Leitura de energia excedeu o prazo total e foi interrompida nesta tela.");
+                EnergyStatus.Text = EnergyNetPresentation.EnergyTimeoutStatus();
+                if (anunciar) AnnounceTerminal(EnergyStatus.Text);
+                liberarAoSair = false;
+                _ = readTask.ContinueWith(t =>
+                {
+                    if (t.IsFaulted && t.Exception != null)
+                        AppLog.Warn("energia", "Leitura de energia de fundo falhou após o prazo.", t.Exception.GetBaseException());
+                    Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        _energyBusy = false;
+                        EnableRestoringFocus(BtnEnergyRefresh);
+                    }));
+                }, TaskScheduler.Default);
+                return;
+            }
+            var cards = await readTask;
             _energyReadAt = DateTimeOffset.Now;
             EnergyCards.ItemsSource = cards;
             EnergyStatus.Text = EnergyNetPresentation.EnergyStatus(
@@ -42,8 +69,11 @@ public partial class MainWindow
         catch (Exception ex) { AppLog.Warn("energia", "Falha ao atualizar os cartões de energia.", ex); EnergyStatus.Text = "Falhou: " + UserErrorText.From(ex); if (anunciar) AnnounceTerminal(EnergyStatus.Text); }
         finally
         {
-            _energyBusy = false;
-            EnableRestoringFocus(BtnEnergyRefresh);
+            if (liberarAoSair)
+            {
+                _energyBusy = false;
+                EnableRestoringFocus(BtnEnergyRefresh);
+            }
         }
     }
 
