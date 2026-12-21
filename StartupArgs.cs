@@ -1,9 +1,10 @@
-﻿namespace ResetExplode;
+namespace ResetExplode;
 
 /// <summary>
 /// Argumentos de arranque em lista fechada: --versao (smoke do binário
 /// publicado: imprime a versão e sai), --resumo-historico &lt;arquivo&gt;
-/// (resumo de suporte em texto, sem janela) e os tokens da atualização
+/// (resumo de suporte em texto, sem janela), --capturar-paginas &lt;pasta&gt;
+/// (captura visual das páginas em PNG, sem mostrar a janela) e os tokens da atualização
 /// automática (ajudante que troca o executável, confirmação da versão
 /// nova e aviso de reversão). Nenhum usa rede ou administrador, e
 /// nenhum aceita caminho ou comando vindo da linha de comando: o
@@ -14,6 +15,7 @@ internal static class StartupArgs
 {
     internal const string VersionArgument = "--versao";
     internal const string HeadlessReportArgument = "--resumo-historico";
+    internal const string VisualCaptureArgument = "--capturar-paginas";
 
     internal static bool IsVersionRequest(IReadOnlyList<string> args) =>
         args.Count == 1 &&
@@ -41,6 +43,29 @@ internal static class StartupArgs
             System.IO.Path.GetFileNameWithoutExtension(candidate).Length == 0)
             return false;
         path = candidate;
+        return true;
+    }
+
+    /// <summary>
+    /// Só exatamente "--capturar-paginas &lt;pasta&gt;" com pasta não
+    /// vazia e sem curinga vira pedido de captura visual; o resto abre
+    /// a janela. A pasta é de SAÍDA (o modo cria a pasta e grava um
+    /// PNG por página e o manifesto capturas.txt dentro dela).
+    /// </summary>
+    internal static bool TryParseVisualCapture(
+        IReadOnlyList<string> args, out string dir)
+    {
+        dir = "";
+        if (args.Count != 2 ||
+            !string.Equals(args[0], VisualCaptureArgument, StringComparison.Ordinal))
+            return false;
+        string candidate = args[1].Trim();
+        if (candidate.Length == 0 || candidate.Length > 1024 ||
+            candidate.Contains('*', StringComparison.Ordinal) ||
+            candidate.Contains('?', StringComparison.Ordinal) ||
+            candidate.StartsWith("--", StringComparison.Ordinal))
+            return false;
+        dir = candidate;
         return true;
     }
 
