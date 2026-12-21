@@ -1710,7 +1710,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="RepeatButton">
                     <Grid Background="Transparent">
-                        <Border Height="4" Background="{TemplateBinding Background}" VerticalAlignment="Center"/>
+                        <Border Height="6" Background="{TemplateBinding Background}" VerticalAlignment="Center"/>
                     </Grid>
                 </ControlTemplate>
             </Setter.Value>
@@ -1754,7 +1754,7 @@
                 <ControlTemplate TargetType="Slider">
                     <Border x:Name="sliderFocus" BorderBrush="Transparent" BorderThickness="1" Padding="2,0">
                         <Grid x:Name="sliderRoot" Background="Transparent" VerticalAlignment="Center">
-                            <Border x:Name="sliderTrack" Height="4" Background="{DynamicResource Line}" VerticalAlignment="Center"/>
+                            <Border x:Name="sliderTrack" Height="6" Background="{DynamicResource Line}" VerticalAlignment="Center"/>
                             <Track x:Name="PART_Track">
                                 <Track.DecreaseRepeatButton>
                                     <RepeatButton x:Name="sliderFillButton" Style="{StaticResource SliderFill}" Command="Slider.DecreaseLarge" Background="{TemplateBinding Background}"/>
@@ -1780,12 +1780,14 @@
                             <Setter TargetName="sliderThumb" Property="BorderBrush" Value="{DynamicResource Accent}"/>
                             <Setter TargetName="sliderThumb" Property="BorderThickness" Value="2"/>
                         </Trigger>
-                        <!-- Desabilitado desenhado (T4): o controle continua
-                             presente e legível — o preenchimento some por
-                             Opacity (nunca Visibility, que deslocaria o pino
-                             no arranjo do Track) e trilho e pino ficam em 0,6. -->
+                        <!-- Desabilitado desenhado (T4, ficha S3 #8): o
+                             controle continua presente e legível — trilho
+                             de 6px e preenchimento, trilho e pino todos
+                             desenhados a 0,6 (nunca Visibility, que
+                             deslocaria o pino no arranjo do Track, e nunca
+                             preenchimento a 0, que deixava só o pino). -->
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter TargetName="sliderFillButton" Property="Opacity" Value="0"/>
+                            <Setter TargetName="sliderFillButton" Property="Opacity" Value="0.6"/>
                             <Setter TargetName="sliderTrack" Property="Opacity" Value="0.6"/>
                             <Setter TargetName="sliderThumb" Property="Opacity" Value="0.6"/>
                         </Trigger>
