@@ -6,14 +6,16 @@ namespace ResetExplode.Tests;
 /// P0 Energia (relato de Gabriel, 2026-12-21 13:23-13:24): a aba Energia
 /// ficou parada em "Lendo bateria e energia…" e a máquina dele congelou.
 /// Evidência no código da main 6994dd6: RefreshEnergyAsync aguardava
-/// BatteryInfo.Read sem prazo total, e o Read fazia 7 consultas WMI em
+/// BatteryInfo.Read sem prazo total, e o Read fazia 6 consultas WMI em
 /// sequência (cada uma com o teto de 10 s do WmiQuery) mais até 2 chamadas
-/// de powercfg de 5 s — pior caso ~80 s de página travada no carregamento.
-/// Estas guardas são estruturais (texto-fonte), compilam contra a main e
-/// falham por asserção sem a correção: (1) prazo total na página, com o
-/// texto de prazo vindo da apresentação pura; (2) consultas independentes
-/// da leitura em paralelo, para o pior caso ser o teto de UMA consulta,
-/// não a soma de todas.
+/// de powercfg de 5 s — pior caso nominal ~70 s de página travada no
+/// carregamento. Estas guardas são estruturais ancoradas (corpo do
+/// método, comparação exata, contagem de ocorrências), compilam contra
+/// a main e falham por asserção sem a correção: (1) prazo total na
+/// página, comparado e com ramo próprio; (2) prazo esgotado libera a
+/// trava na hora (a continuação não toca a UI nem a trava) e o cache só
+/// é marcado no caminho de sucesso; (3) consultas independentes da
+/// leitura em paralelo, as 6 nomeadas no WhenAll.
 /// </summary>
 public sealed class EnergiaPrazoGuardTests
 {
@@ -32,39 +34,54 @@ public sealed class EnergiaPrazoGuardTests
         return fonte[inicio..fim];
     }
 
+    private static int Ocorrencias(string texto, string trecho) =>
+        texto.Split(trecho).Length - 1;
+
     [Fact]
-    public void PaginaEnergia_TemPrazoTotalNaLeitura()
+    public void PaginaEnergia_TemPrazoTotalComparadoNaLeitura()
     {
         string corpo = CorpoMetodo(Fonte("MainWindow.Net.cs"),
             "private async Task RefreshEnergyAsync",
             "private void BtnEnergyRefresh_Click");
-        // A leitura corre contra um prazo nomeado da apresentação pura,
-        // não contra um número solto no code-behind.
-        Assert.Contains("Task.WhenAny", corpo);
-        Assert.Contains("EnergyNetPresentation.ReadTimeout", corpo);
-        Assert.Contains("Task.Delay(EnergyNetPresentation.ReadTimeout)", corpo);
+        // A leitura corre contra o prazo nomeado da apresentação pura,
+        // e o resultado do WhenAny é COMPARADO com a leitura: ignorar a
+        // comparação deixaria a página aguardando a leitura travada.
+        Assert.Contains(
+            "await Task.WhenAny(readTask, Task.Delay(EnergyNetPresentation.ReadTimeout)) != readTask",
+            corpo);
     }
 
     [Fact]
-    public void PaginaEnergia_PrazoEsgotadoViraEstadoHonesto()
+    public void PaginaEnergia_PrazoEsgotadoLiberaNaHoraENaoMarcaCache()
     {
         string corpo = CorpoMetodo(Fonte("MainWindow.Net.cs"),
             "private async Task RefreshEnergyAsync",
             "private void BtnEnergyRefresh_Click");
-        // Prazo esgotado não é sucesso nem silêncio: status próprio da
-        // apresentação, aviso no log e a trava de ocupado só libera
-        // quando a leitura de fundo realmente termina (nada de empilhar
-        // consultas WMI sobre um provedor já travado).
+        // Estado honesto do prazo, vindo da apresentação pura.
         Assert.Contains("EnergyNetPresentation.EnergyTimeoutStatus()", corpo);
         Assert.Contains("AppLog.Warn(\"energia\"", corpo);
-        Assert.Contains("ContinueWith", corpo);
+        // A liberação NÃO pode morar na continuação: ela só registra a
+        // falha tardia, sem tocar a UI, a trava ou o botão — quem libera
+        // é o finally do próprio método, na hora do prazo.
+        int cont = corpo.IndexOf("ContinueWith", StringComparison.Ordinal);
+        Assert.True(cont >= 0, "continuação da leitura abandonada não encontrada");
+        string continuacao = corpo[cont..];
+        Assert.DoesNotContain("Dispatcher", continuacao);
+        Assert.DoesNotContain("_energyBusy", continuacao);
+        Assert.DoesNotContain("EnableRestoringFocus", continuacao);
+        // O cache de 5 min só é marcado DEPOIS da comparação do prazo
+        // (caminho de sucesso): prazo esgotado não vira leitura válida.
+        int comparacao = corpo.IndexOf("!= readTask", StringComparison.Ordinal);
+        int marcaCache = corpo.IndexOf("_energyReadAt = DateTimeOffset.Now;", StringComparison.Ordinal);
+        Assert.True(comparacao >= 0 && marcaCache > comparacao,
+            "o cache só pode ser marcado após a comparação do prazo");
     }
 
     [Fact]
     public void Apresentacao_DefinePrazoETextoDePrazo()
     {
         string pres = Fonte("EnergyNetPresentation.cs");
-        Assert.Contains("ReadTimeout", pres);
+        Assert.Contains("TimeSpan.FromSeconds(35)", pres);
         Assert.Contains("EnergyTimeoutStatus", pres);
     }
 
@@ -75,8 +92,25 @@ public sealed class EnergiaPrazoGuardTests
             "public static List<DiskHealthCard> Read(\n        IEnumerable<SensorRow>? sensors, out bool batteryReadFailed)",
             "");
         // As 6 consultas WMI independentes (5 de bateria + plano) partem
-        // juntas; o corpo do Read espera o conjunto, não uma por uma.
-        Assert.Contains("Task.WhenAll", corpo);
-        Assert.Contains("Task.Run(() => Query(", corpo);
+        // juntas — contagem exata, não uma ocorrência qualquer — e o
+        // WhenAll nomeia as 6 tarefas.
+        Assert.Equal(6, Ocorrencias(corpo, "Task.Run(() => Query("));
+        Assert.Contains(
+            "Task.WhenAll(winT, statT, fullT, cycT, liveT, planT)", corpo);
+    }
+
+    [Fact]
+    public void ResgateDoPlano_TemOrcamentoProprio()
+    {
+        string corpo = CorpoMetodo(Fonte("BatteryInfo.cs"),
+            "private static string? PlanFromPowerCfg()",
+            "public static List<DiskHealthCard> Read(IEnumerable<SensorRow>? sensors = null)");
+        // Prazo por chamada de 3 s (o teto real do ExternalProcess é
+        // prazo + 15 s de kill/drenos) e a 2ª chamada condicionada ao
+        // relógio do resgate: sem isso, o resgate sozinho estoura o
+        // prazo total da página (veto 1001 D2 na PR #1274).
+        Assert.Equal(2, Ocorrencias(corpo, "TimeSpan.FromSeconds(3)"));
+        Assert.DoesNotContain("TimeSpan.FromSeconds(5)", corpo);
+        Assert.Contains("relogio.Elapsed.TotalSeconds > 5", corpo);
     }
 }
