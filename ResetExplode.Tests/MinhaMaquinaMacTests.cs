@@ -102,11 +102,12 @@ public sealed class MinhaMaquinaMacTests
             cartao.Attribute("Background")?.Value ?? "");
         Assert.Contains("DynamicResource GlassLine",
             cartao.Attribute("BorderBrush")?.Value ?? "");
-        // O percentual do anel sai do 15 px fora da escala para o
-        // degrau técnico de 14 px, em mono como sempre.
+        // O percentual do anel é a leitura em destaque do cartão:
+        // 20 px em mono (ficha 2 §1.1 da Onda Excelência Visual;
+        // antes, 14 herdado do degrau técnico da recomposição Mac).
         var percentual = unidades.Descendants(Xaml + "TextBlock")
             .Single(e => e.Attribute("Text")?.Value == "{Binding UsedPercent}");
-        Assert.Equal("14", percentual.Attribute("FontSize")?.Value);
+        Assert.Equal("20", percentual.Attribute("FontSize")?.Value);
         Assert.Contains("Mono",
             percentual.Attribute("FontFamily")?.Value ?? "");
     }
