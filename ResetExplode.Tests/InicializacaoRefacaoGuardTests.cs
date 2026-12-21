@@ -143,19 +143,21 @@ public sealed class InicializacaoRefacaoGuardTests
         var pagina = Pagina();
         string texto = pagina.ToString();
         Assert.Contains("{Binding Name, StringFormat={}{0} na inicialização do Windows}", texto);
-        Assert.Contains("{Binding Name, StringFormat=REMOVER {0} da inicialização}", texto);
+        Assert.Contains("{Binding Name, StringFormat=Remover {0} da inicialização}", texto);
     }
 
     [Fact]
-    public void Xaml_ParRestaurarRemovidosIntacto()
+    public void Xaml_ParRestaurarRemovidosEmCaixaSentenca()
     {
-        // Dívida cruzada Portas x Inicialização: esta frente NÃO toca o
-        // botão; o par segue travado por AccessibilityTests.
+        // Dívida cruzada Portas x Inicialização PAGA na frente S11:
+        // os dois botões "Restaurar removidos" mudaram juntos para a
+        // caixa-sentença; o par segue travado por AccessibilityTests
+        // (nomes distintos por contexto).
         var pagina = Pagina();
         var botao = pagina.Descendants(Xaml + "Button")
             .Single(b => (string?)b.Attribute(X + "Name") == "BtnStartupRestore");
-        Assert.Equal("RESTAURAR REMOVIDOS", (string?)botao.Attribute("Content"));
-        Assert.Contains("AutomationProperties.Name=\"RESTAURAR REMOVIDOS da inicialização\"",
+        Assert.Equal("Restaurar removidos", (string?)botao.Attribute("Content"));
+        Assert.Contains("AutomationProperties.Name=\"Restaurar removidos da inicialização\"",
             pagina.ToString());
     }
 }
