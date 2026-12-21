@@ -26,7 +26,13 @@ namespace ResetExplode.VisualTests;
 /// </summary>
 public sealed class CapturaVisualTests
 {
-    // Destinos de navegação: nome do Grid da página no MainWindow.xaml.
+    // Destinos de navegação: lista FIXA de 20 nomes, cópia de
+    // NavigationRules.Pages (internal, outra assembly — o projeto de
+    // captura não o referencia direto). A igualdade dos dois conjuntos
+    // é travada por guarda na suíte principal
+    // (VisualHarnessGuardTests.Captura_ListaDePaginasIgualANavegacao):
+    // página nova na navegação sem entrar aqui quebra o CI, não some
+    // em silêncio.
     private static readonly string[] Paginas =
     [
         "PageDash", "PageHistory", "PageSettings", "PageReport",
@@ -62,6 +68,10 @@ public sealed class CapturaVisualTests
             }
         });
         fio.SetApartmentState(ApartmentState.STA);
+        // Background: se a STA travar, a asserção do Join falha o teste
+        // e o processo consegue sair — sem isto a thread em primeiro
+        // plano seguraria o processo até o timeout do job (30 min).
+        fio.IsBackground = true;
         fio.Start();
         bool terminou = fio.Join(TimeSpan.FromMinutes(10));
         Assert.True(terminou, "A captura visual não terminou em 10 minutos (thread STA presa).");
@@ -79,6 +89,8 @@ public sealed class CapturaVisualTests
         }
 
         var janela = new MainWindow();
+        try
+        {
         MethodInfo showPage = typeof(MainWindow).GetMethod(
             "ShowPage", BindingFlags.NonPublic | BindingFlags.Instance)
             ?? throw new InvalidOperationException("ShowPage não encontrado na MainWindow.");
@@ -91,6 +103,18 @@ public sealed class CapturaVisualTests
                 if (janela.FindName(pagina) is not FrameworkElement elemento)
                 {
                     falhas.Add($"{pagina}: elemento não encontrado na MainWindow");
+                    continue;
+                }
+
+                // A página tem de estar VISÍVEL depois do ShowPage: sem
+                // esta asserção, uma página ScrollViewer renderizaria o
+                // conteúdo interno (cuja Visibility nunca muda) mesmo
+                // com a navegação quebrada e a página Collapsed para
+                // sempre — PNG "válido" de página que ninguém vê
+                // (veto do Fiscal 1001, D1).
+                if (elemento.Visibility != Visibility.Visible)
+                {
+                    falhas.Add($"{pagina}: página não ficou visível após ShowPage (Visibility={elemento.Visibility})");
                     continue;
                 }
 
@@ -136,9 +160,15 @@ public sealed class CapturaVisualTests
                 falhas.Add($"{pagina}: {real.GetType().Name}: {real.Message}");
             }
         }
-
-        janela.Close();
-        Dispatcher.CurrentDispatcher.InvokeShutdown();
+        }
+        finally
+        {
+            // Fechar sempre: o handler Closed para o timer do construtor
+            // e descarta o monitor; sem o finally, uma exceção fora do
+            // laço vazaria timer e dispatcher para o processo de teste.
+            janela.Close();
+            Dispatcher.CurrentDispatcher.InvokeShutdown();
+        }
     }
 
     // Amostra os pixels do bitmap e conta cores distintas: uma página
