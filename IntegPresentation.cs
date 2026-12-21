@@ -147,14 +147,25 @@ internal static class IntegPresentation
         if (string.IsNullOrWhiteSpace(status)) return IntegStatusKind.Neutral;
         bool Has(string trecho) =>
             status.Contains(trecho, StringComparison.OrdinalIgnoreCase);
-        if (Has("falhou") || Has("Não consegui") || Has("Não foi possível")
-            || Has("desconectou"))
+        // Erro: as formas REAIS dos produtores — as funções puras da
+        // Corsair ("Falhou: ", "Não consegui", "Não foi possível",
+        // "desconectou") e os retornos literais de LightBackends.cs
+        // ("falha na conversa…", "não respondeu", "não está com o
+        // servidor SDK ligado", "não abriu a sessão", "demorou para
+        // responder"). Rodada 1 do Fiscal 1001 provou que cobrir só
+        // "falhou" deixava OpenRGB/Razer em neutro: eles emitem
+        // "falha", nunca "falhou".
+        if (Has("falha") || Has("Não consegui") || Has("Não foi possível")
+            || Has("desconectou") || Has("não respondeu")
+            || Has("não está com o servidor") || Has("não abriu a sessão")
+            || Has("demorou para responder"))
             return IntegStatusKind.Error;
         if (Has("nenhum dispositivo foi listado"))
             return IntegStatusKind.Warn;
         if (Has("Conectado")) return IntegStatusKind.Ok;
         if (Has("Conectando") || Has("abrindo") || Has("cancelad")
-            || Has("ainda não está instalado") || Has("Aguardando"))
+            || Has("ainda não está instalado") || Has("Aguardando")
+            || Has("antigo") || Has("não encontrado"))
             return IntegStatusKind.Warn;
         return IntegStatusKind.Neutral;
     }
