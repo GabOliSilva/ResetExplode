@@ -4723,7 +4723,21 @@
                                                                             </Style>
                                                                         </Border.Style>
                                                                     </Border>
-                                                                    <TextBlock Text="{Binding State}" Style="{StaticResource StatePillText}"/>
+                                                                    <TextBlock Text="{Binding State}">
+                                                                        <TextBlock.Style>
+                                                                            <Style TargetType="TextBlock" BasedOn="{StaticResource StatePillText}">
+                                                                                <Setter Property="Foreground" Value="{DynamicResource PillNeutralText}"/>
+                                                                                <Style.Triggers>
+                                                                                    <DataTrigger Binding="{Binding State, Converter={StaticResource PortsStateTone}}" Value="Error">
+                                                                                        <Setter Property="Foreground" Value="{DynamicResource DangerText}"/>
+                                                                                    </DataTrigger>
+                                                                                    <DataTrigger Binding="{Binding State, Converter={StaticResource PortsStateTone}}" Value="Ok">
+                                                                                        <Setter Property="Foreground" Value="{DynamicResource SuccessText}"/>
+                                                                                    </DataTrigger>
+                                                                                </Style.Triggers>
+                                                                            </Style>
+                                                                        </TextBlock.Style>
+                                                                    </TextBlock>
                                                                 </StackPanel>
                                                             </Border>
                                                         </Grid>
@@ -4817,7 +4831,21 @@
                                                                             </Style>
                                                                         </Border.Style>
                                                                     </Border>
-                                                                    <TextBlock Text="{Binding State}" Style="{StaticResource StatePillText}"/>
+                                                                    <TextBlock Text="{Binding State}">
+                                                                        <TextBlock.Style>
+                                                                            <Style TargetType="TextBlock" BasedOn="{StaticResource StatePillText}">
+                                                                                <Setter Property="Foreground" Value="{DynamicResource PillNeutralText}"/>
+                                                                                <Style.Triggers>
+                                                                                    <DataTrigger Binding="{Binding State, Converter={StaticResource PortsStateTone}}" Value="Error">
+                                                                                        <Setter Property="Foreground" Value="{DynamicResource DangerText}"/>
+                                                                                    </DataTrigger>
+                                                                                    <DataTrigger Binding="{Binding State, Converter={StaticResource PortsStateTone}}" Value="Ok">
+                                                                                        <Setter Property="Foreground" Value="{DynamicResource SuccessText}"/>
+                                                                                    </DataTrigger>
+                                                                                </Style.Triggers>
+                                                                            </Style>
+                                                                        </TextBlock.Style>
+                                                                    </TextBlock>
                                                                 </StackPanel>
                                                             </Border>
                                                         </Grid>
