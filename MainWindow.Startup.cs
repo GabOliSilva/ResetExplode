@@ -57,7 +57,15 @@ public partial class MainWindow
             // erro de varredura velha não sobrescreve a tela da nova,
             // e janela fechada não recebe texto nem anúncio.
             if (gen != _startupScanGen || _closed) return;
-            AppLog.Warn("inicializacao", "Falha ao listar programas de inicialização.", ex); StartupResult.Text = $"Não foi possível listar: {UserErrorText.From(ex)}"; if (anunciar) AnnounceTerminal(StartupResult.Text); return;
+            AppLog.Warn("inicializacao", "Falha ao listar programas de inicialização.", ex);
+            StartupResult.Text = $"Não foi possível listar: {UserErrorText.From(ex)}";
+            // Estado de erro desenhado (S11, ficha #33): a mesma
+            // mensagem ganha a caixa com tinta e ponto de erro; a
+            // caixa de vazio não fala junto de uma falha de listagem.
+            StartupErrorText.Text = StartupResult.Text;
+            StartupErrorState.Visibility = Visibility.Visible;
+            StartupEmptyState.Visibility = Visibility.Collapsed;
+            if (anunciar) AnnounceTerminal(StartupResult.Text); return;
         }
         if (gen != _startupScanGen || _closed) return;
 
@@ -65,6 +73,13 @@ public partial class MainWindow
         int on = list.Count(e => e.Enabled && !e.ApprovalUnreadable);
         int stateUnread = list.Count(e => e.ApprovalUnreadable);
         StartupSummary.Text = StartupPresentation.Summary(list.Count, on, stateUnread, failedSources);
+        // Estados desenhados (S11, ficha #32/#33): sucesso recolhe a
+        // caixa de erro; o bloco de vazio só aparece com a lista
+        // vazia E nenhuma fonte falhou — com falha, quem fala é o
+        // resumo honesto acima, não o vazio.
+        StartupErrorState.Visibility = Visibility.Collapsed;
+        StartupEmptyState.Visibility = list.Count == 0 && failedSources.Count == 0
+            ? Visibility.Visible : Visibility.Collapsed;
         bool restoreHadFocus = BtnStartupRestore.IsKeyboardFocusWithin;
         SetEnabledKeepingFocus(BtnStartupRestore, _settings.StartupRemoved.Count > 0);
         if (restoreHadFocus && !BtnStartupRestore.IsEnabled)
