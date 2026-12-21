@@ -27,16 +27,16 @@ public sealed class VisualCaptureArgsTests
     }
 
     [Theory]
-    [InlineData(new string[] { "--capturar-paginas" })]
-    [InlineData(new string[] { "--capturar-paginas", "a", "b" })]
-    [InlineData(new string[] { "--capturar-paginas", "" })]
-    [InlineData(new string[] { "--capturar-paginas", "   " })]
-    [InlineData(new string[] { "--capturar-paginas", "cap*turas" })]
-    [InlineData(new string[] { "--capturar-paginas", "cap?turas" })]
-    [InlineData(new string[] { "--capturar-paginas", "--versao" })]
-    [InlineData(new string[] { "--versao", "capturas" })]
-    [InlineData(new string[] { })]
-    public void RejeitaDesvios(string[] args)
+    [InlineData("--capturar-paginas")]
+    [InlineData("--capturar-paginas", "a", "b")]
+    [InlineData("--capturar-paginas", "")]
+    [InlineData("--capturar-paginas", "   ")]
+    [InlineData("--capturar-paginas", "cap*turas")]
+    [InlineData("--capturar-paginas", "cap?turas")]
+    [InlineData("--capturar-paginas", "--versao")]
+    [InlineData("--versao", "capturas")]
+    [InlineData]
+    public void RejeitaDesvios(params string[] args)
     {
         Assert.False(StartupArgs.TryParseVisualCapture(args, out string dir));
         Assert.Equal("", dir);
