@@ -268,6 +268,13 @@ public sealed class DesignV2GuardTests
             // Frente 0 (fila D4 §4.5): o item do trilho segmentado
             // herda o degrau de rótulo do Chip (12,5 medido).
             ["SegItem"] = 12.5,
+            // Frente 0 (fila D4 §4.8): campos de texto e a busca do
+            // topo medem 13,5 na referência — exceções exatas
+            // nomeadas, com igualdade amarrada no
+            // Frente0FundacaoTests e no TypographyScaleTests.
+            ["TextBox"] = 13.5,
+            ["PasswordBox"] = 13.5,
+            ["SearchBox"] = 13.5,
         };
 
     // Glifo declarado em estilo: valor EXATO, nem piso — subir ou
