@@ -59,7 +59,7 @@ internal static class IntegPresentation
         : $"{PluralText.Count(count, "dispositivo", "dispositivos")}, {totalLeds} LEDs no total. Desmarque o que não quer controlar.";
 
     internal const string CorsairDllMissingText =
-        "O SDK da Corsair (iCUESDK.x64_2019.dll) ainda não está instalado. Clique em BAIXAR O SDK DA CORSAIR: " +
+        "O SDK da Corsair (iCUESDK.x64_2019.dll) ainda não está instalado. Clique em Baixar o SDK da Corsair: " +
         "o programa baixa só essa DLL do repositório oficial da Corsair e a instala para você.";
 
     /// <summary>Falha ao conectar no iCUE com a orientação.</summary>
@@ -74,7 +74,7 @@ internal static class IntegPresentation
 
     /// <summary>Desconexão do iCUE durante o controle.</summary>
     internal static string CorsairDisconnectedText(string state) =>
-        $"O iCUE desconectou ({state}). Clique em CONECTAR TUDO.";
+        $"O iCUE desconectou ({state}). Clique em Conectar tudo.";
 
     /// <summary>Estado da sessão Corsair que conta como conectado.</summary>
     internal static bool CorsairIsConnected(int state) => state == 6;
@@ -106,7 +106,7 @@ internal static class IntegPresentation
 
     /// <summary>Rótulo do botão do OpenRGB conforme ele exista no PC.</summary>
     internal static string OpenRgbButtonText(bool found) =>
-        found ? "ABRIR O OPENRGB" : "BAIXAR O OPENRGB";
+        found ? "Abrir o OpenRGB" : "Baixar o OpenRGB";
 
     /// <summary>Confirmação para baixar o SDK da Corsair.</summary>
     internal static string SdkInstallPrompt(string targetPath) =>
