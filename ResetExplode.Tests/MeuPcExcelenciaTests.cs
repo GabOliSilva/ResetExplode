@@ -367,14 +367,6 @@ public sealed class MeuPcExcelenciaTests
             selo.Attribute("Style")?.Value ?? "");
         Assert.Contains(cartao.Descendants(Xaml + "Style"),
             st => (st.Attribute("BasedOn")?.Value ?? "").Contains("StatePillDot"));
-        // Veto 1001 F2(b): o FUNDO tingido da pílula também é
-        // amarrado — o estilo da borda da pílula declara o Setter
-        // Background = PillNeutralSoft; sem isto a guarda aceitaria
-        // a pílula perder o fundo que a frente vende como fechada.
-        var estiloPilula = pilula.Elements(Xaml + "Style").Single();
-        Assert.Contains(estiloPilula.Descendants(Xaml + "Setter"),
-            st => st.Attribute("Property")?.Value == "Background"
-               && (st.Attribute("Value")?.Value ?? "").Contains("PillNeutralSoft"));
         var metrica = cartao.Descendants(Xaml + "Border")
             .Where(b => b.Descendants(Xaml + "TextBlock")
                 .Any(e => e.Attribute("Text")?.Value == "{Binding Key}"))

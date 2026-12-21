@@ -25,7 +25,7 @@
                             <ColumnDefinition Width="260"/>
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="{Binding Header}" Foreground="{DynamicResource Muted}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,16,0"/>
+                        <TextBlock Text="{Binding Header}" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,16,0"/>
                         <TextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap"/>
                     </Grid>
                 </Border>
@@ -1747,7 +1747,7 @@
                             </Border>
                         </StackPanel>
 
-<Border Style="{StaticResource GlassCard}" Margin="0,0,0,24" Padding="24">
+<Border Style="{StaticResource GlassCard}" Margin="0,0,0,14" Padding="24">
                             <StackPanel>
                                 <TextBlock Text="RECOMENDAR A UM AMIGO" Style="{StaticResource Label}"/>
                                 <TextBlock TextWrapping="Wrap" Margin="0,8,0,12">
@@ -1762,7 +1762,7 @@
                         </Border>
 
                         <StackPanel x:Name="NotebookStoresPanel" Visibility="Collapsed">
-                            <Border Style="{StaticResource GlassCard}" Margin="0,0,0,24" Padding="24">
+                            <Border Style="{StaticResource GlassCard}" Margin="0,0,0,14" Padding="24">
                                 <StackPanel>
                                     <TextBlock Text="ONDE PROCURAR O MESMO MODELO" Style="{StaticResource Label}"/>
                                     <TextBlock TextWrapping="Wrap" Margin="0,8,0,12">
@@ -2413,7 +2413,7 @@
                                                 <Setter Property="Template">
                                                     <Setter.Value>
                                                         <ControlTemplate TargetType="{x:Type GroupItem}">
-                                                            <Border Style="{StaticResource GlassCard}" Margin="0,0,0,16" Padding="24,2,24,14">
+                                                            <Border Style="{StaticResource GlassCard}" Margin="0,0,0,16" Padding="20,2,20,14">
                                                             <StackPanel>
                                                                 <ToggleButton x:Name="GroupToggle" Style="{StaticResource SensorToggle}" Padding="0,12,0,10"
                                                                               AutomationProperties.Name="{Binding Name}" IsChecked="True"
