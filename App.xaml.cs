@@ -87,6 +87,54 @@ public partial class App : Application
             return;
         }
 
+        // Captura visual das páginas sem mostrar a janela (arnês de
+        // conferência visual no CI, decisão de 2026-12-21): grava um
+        // PNG por página na pasta pedida e o manifesto capturas.txt, e
+        // sai antes do mutex (não interfere numa instância já aberta).
+        // Roda DENTRO do processo do app de propósito: recurso
+        // pack://application (ex.: Assets/logo.png do XAML) resolve
+        // contra o assembly de entrada — num processo de teste a
+        // entrada é o testhost e a janela nem constrói (provado nos
+        // dispatches do arnês em projeto separado, 2026-12-21).
+        // Código de saída: 0 = todas as páginas capturadas; 2 = falha
+        // nomeada no manifesto/erro padrão, nunca sucesso fingido.
+        if (StartupArgs.TryParseVisualCapture(e.Args, out string captureDir))
+        {
+            try
+            {
+                var janela = new MainWindow();
+                (var capturadas, var falhas) = janela.CapturarPaginas(captureDir);
+                janela.Close();
+                string manifestoPath = System.IO.Path.Combine(captureDir, "capturas.txt");
+                AppSettings.EnsureNotLinkFile(manifestoPath);
+                using (var stream = new System.IO.FileStream(manifestoPath,
+                    System.IO.FileMode.CreateNew, System.IO.FileAccess.Write,
+                    System.IO.FileShare.None))
+                using (var writer = new System.IO.StreamWriter(stream))
+                {
+                    writer.WriteLine($"Páginas capturadas: {capturadas.Count}");
+                    foreach (string nome in capturadas)
+                        writer.WriteLine("OK " + nome);
+                    foreach (string falha in falhas)
+                        writer.WriteLine("FALHA " + falha);
+                }
+                Console.WriteLine(
+                    $"Captura visual: {capturadas.Count} páginas em {captureDir}; {falhas.Count} falhas.");
+                Shutdown(falhas.Count == 0 ? 0 : 2);
+            }
+            catch (Exception ex)
+            {
+                // Modo headless de diagnóstico: qualquer exceção aqui
+                // vira saída 2 com a causa no erro padrão — deixar a
+                // exceção subir cairia no manipulador da interface, que
+                // mantém o processo aberto sem janela nenhuma.
+                Console.Error.WriteLine(
+                    "Não foi possível capturar as páginas: " + UserErrorText.From(ex));
+                Shutdown(2);
+            }
+            return;
+        }
+
         // Ajudante da atualização automática: cópia do executável anterior
         // trocando o arquivo com rollback, sem janela e sem mutex (ele
         // espera o app fechar). Só o token exato entra; os caminhos vêm
