@@ -46,6 +46,57 @@ internal static class HeavyUse
         return n;
     }
 
+    /// <summary>Nomes amigáveis fechados dos processos conhecidos
+    /// (Frente P, ficha D4 #31): a lista de diagnóstico fala a mesma
+    /// língua do cartão vizinho (Inicialização), não a do Gerenciador
+    /// de Tarefas. Processo fora do mapa mantém o nome como está —
+    /// é o nome do programa na máquina da pessoa, não chave interna.
+    /// Só apresentação: a agregação segue pelo nome base cru.</summary>
+    private static readonly Dictionary<string, string> FriendlyNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["dwm"] = "Janelas da área de trabalho",
+        ["ShellExperienceHost"] = "Interface do Windows",
+        ["StartMenuExperienceHost"] = "Menu Iniciar do Windows",
+        ["SearchHost"] = "Busca do Windows",
+        ["TextInputHost"] = "Entrada de texto do Windows",
+        ["RuntimeBroker"] = "Intermediário do Windows",
+        ["ApplicationFrameHost"] = "Moldura de aplicativos do Windows",
+        ["WmiPrvSE"] = "Instrumentação do Windows",
+        ["SystemSettings"] = "Configurações do Windows",
+        ["explorer"] = "Explorador de Arquivos",
+        ["svchost"] = "Serviços do Windows",
+        ["chrome"] = "Google Chrome",
+        ["msedge"] = "Microsoft Edge",
+        ["firefox"] = "Mozilla Firefox",
+        ["brave"] = "Brave",
+        ["opera"] = "Opera",
+        ["steam"] = "Steam",
+        ["EpicGamesLauncher"] = "Epic Games Launcher",
+        ["Discord"] = "Discord",
+        ["Spotify"] = "Spotify",
+        ["Code"] = "Visual Studio Code",
+        ["OneDrive"] = "OneDrive",
+        ["Teams"] = "Microsoft Teams",
+        ["ms-teams"] = "Microsoft Teams",
+        ["Skype"] = "Skype",
+        ["WhatsApp"] = "WhatsApp",
+        ["Telegram"] = "Telegram",
+        ["PhoneExperienceHost"] = "Vincular ao Celular",
+        ["Widgets"] = "Widgets do Windows",
+        ["RadeonSoftware"] = "Software da AMD (placa de vídeo)",
+        ["nvcontainer"] = "Painel da NVIDIA",
+    };
+
+    /// <summary>Nome de exibição do programa: amigável quando o
+    /// processo é conhecido; o próprio nome caso contrário.</summary>
+    internal static string FriendlyName(string? name)
+    {
+        string baseName = BaseName(name);
+        return FriendlyNames.TryGetValue(baseName, out var friendly)
+            ? friendly
+            : baseName;
+    }
+
     private sealed class Acc
     {
         public long CpuRaw; public bool HasCpu;
@@ -137,7 +188,7 @@ internal static class HeavyUse
             string value = $"CPU {e.CpuPercent!.Value.ToString("0", culture)}%";
             if (e.RamBytes is { } ram)
                 value += $" · {(ram / 1048576.0).ToString("N0", culture)} MB";
-            list.Add(new HeavyRow(e.Name, value));
+            list.Add(new HeavyRow(FriendlyName(e.Name), value));
         }
         var disk = TopByDisk(entries).Where(e => e.IoBytesPerSec is >= 1024).ToList();
         if (disk.Count > 0)
@@ -175,11 +226,11 @@ internal static class HeavyUse
         string cpuText = cpu.Count == 0
             ? "CPU: nenhum programa pesando de forma perceptível nesta amostra."
             : "CPU: " + string.Join(" · ", cpu.Select(e =>
-                $"{e.Name} ({e.CpuPercent!.Value.ToString("0", culture)}%)"));
+                $"{FriendlyName(e.Name)} ({e.CpuPercent!.Value.ToString("0", culture)}%)"));
         string diskText = disk.Count == 0
             ? "Disco: nenhum programa pesando de forma perceptível nesta amostra."
             : "Disco: " + string.Join(" · ", disk.Select(e =>
-                $"{e.Name} ({RateText(e.IoBytesPerSec!.Value, culture)})"));
+                $"{FriendlyName(e.Name)} ({RateText(e.IoBytesPerSec!.Value, culture)})"));
         return "Amostra deste momento (taxa que o Windows está medindo agora, " +
                "não média desde que o programa abriu):\n" + cpuText + "\n" + diskText;
     }
