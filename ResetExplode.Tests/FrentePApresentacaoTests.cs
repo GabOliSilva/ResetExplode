@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.IO;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -90,6 +89,23 @@ public sealed class FrentePApresentacaoTests
     }
 
     [Fact]
+    public void ReportRows_TituloEmFormatoDeChaveDiferenteDaChave_SemLinha()
+    {
+        // Fiscal 1001 (PR #1263): titulo importado em formato de chave
+        // DIFERENTE da Key da linha tambem nao e titulo humano — a
+        // chave crua nunca e texto de tela, venha de qual campo vier.
+        // Vale para chave conhecida ("multi") e para o formato
+        // prefixo:resto ("rede:ping"), mesmo sem rotulo fechado.
+        var rows = ReportComparison.Rows(new[]
+        {
+            new ReportCompareRow("bench:cpu", "rede:ping", 100, 120, 20, "outro PC melhor"),
+            new ReportCompareRow("bench:gpu", "multi", 100, 120, 20, "outro PC melhor"),
+            new ReportCompareRow("bench:disco", "score:gpu", 100, 120, 20, "outro PC melhor"),
+        }, Inv);
+        Assert.Empty(rows);
+    }
+
+    [Fact]
     public void ReportRows_TituloHumanoSemRotulo_MantemTituloEDetalheSemChave()
     {
         var rows = ReportComparison.Rows(new[]
@@ -160,16 +176,29 @@ public sealed class FrentePApresentacaoTests
     }
 
     [Fact]
-    public void ProgramasParaFechar_FallbackAmigavelNoProdutor()
+    public void ProgramasParaFechar_NomesConhecidos_ViramAmigaveisNoProdutor()
     {
-        // Sem FileDescription legível, o título da lista de programas
-        // para fechar cai no nome amigável do produtor (Optimizer),
-        // nunca no nome cru do processo para os casos conhecidos.
-        string raiz = GuardasContencaoTests.RaizPublica();
-        string cs = File.ReadAllText(Path.Combine(raiz, "Optimizer.cs"));
-        Assert.Contains("FriendlyNameFor", cs);
-        Assert.Contains("\"Vincular ao Celular\"", cs);
-        Assert.Contains("\"Widgets do Windows\"", cs);
-        Assert.Contains("FriendlyNameFor(name)", cs);
+        // Fiscal 1001 (PR #1263): guarda COMPORTAMENTAL do #33 — chama
+        // Optimizer.FriendlyNameFor de verdade (internal static, visivel
+        // aos testes pelo InternalsVisibleTo ja existente, como os
+        // demais produtores) e afirma o resultado, nao o texto-fonte.
+        // Mutacao do mapa (chave trocada, valor trocado, retorno nulo)
+        // fica vermelha aqui; grep de fonte nao ficava.
+        Assert.Equal("Vincular ao Celular", Optimizer.FriendlyNameFor("PhoneExperienceHost"));
+        Assert.Equal("Vincular ao Celular", Optimizer.FriendlyNameFor("YourPhone"));
+        Assert.Equal("Componente de navegação do Edge", Optimizer.FriendlyNameFor("msedgewebview2"));
+        Assert.Equal("Widgets do Windows", Optimizer.FriendlyNameFor("Widgets"));
+        Assert.Equal("Microsoft Teams", Optimizer.FriendlyNameFor("ms-teams"));
+    }
+
+    [Fact]
+    public void ProgramasParaFechar_ForaDoMapa_RetornaNulo()
+    {
+        // Fora do mapa fechado, o produtor devolve nulo: quem chama
+        // (ListApps) decide o fallback documentado — FileDescription
+        // quando existe, senao o nome do processo, como sempre.
+        Assert.Null(Optimizer.FriendlyNameFor("processo-fora-do-mapa"));
+        Assert.Null(Optimizer.FriendlyNameFor(null));
+        Assert.Null(Optimizer.FriendlyNameFor(""));
     }
 }
