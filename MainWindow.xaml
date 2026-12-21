@@ -84,12 +84,12 @@
                                 <Style TargetType="Border">
                                     <Setter Property="Background" Value="{DynamicResource GlassSurface2}"/>
                                     <Setter Property="BorderBrush" Value="{DynamicResource GlassLine}"/>
-                                    <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+                                    <Setter Property="TextElement.Foreground" Value="{DynamicResource Fg}"/>
                                     <Setter Property="CornerRadius" Value="{StaticResource RadiusPill}"/>
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding IsAlert}" Value="True">
                                             <Setter Property="Background" Value="{DynamicResource Warning}"/>
-                                            <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+                                            <Setter Property="TextElement.Foreground" Value="{DynamicResource Ink}"/>
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
