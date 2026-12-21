@@ -95,6 +95,102 @@ public sealed class CtrlKBlurGuardTests
         Assert.Contains("catch", codigo, StringComparison.Ordinal);
     }
 
+    // Geometria DIP × pixel (devolução da PR #1251, achados B1/A1):
+    // o bitmap reduzido vive em PIXELS (DIP × 0,30 × DpiScale), mas o
+    // holder que o BlurEffect renderiza vive em DIP. Dimensionar o
+    // holder pelos números de pixel comprime o borrado no canto
+    // superior esquerdo (~30% × 30% da camada) e deixa o resto da
+    // janela sem blur. O holder tem que ter o tamanho de EXIBIÇÃO da
+    // fonte recortada: largura = Root.ActualWidth, altura =
+    // Root.ActualHeight − 48 (a faixa da barra de título recortada).
+    private static string BlocoCaptura(string codigo) =>
+        Bloco(codigo, "private void CaptureSearchBackdrop()", 2600);
+
+    private static void AfirmaGeometriaDoHolder(string captura)
+    {
+        // Fonte em DIP: as dimensões de exibição nascem de Actual*.
+        Assert.Contains("double width = Root.ActualWidth;", captura, StringComparison.Ordinal);
+        Assert.Contains("double height = Root.ActualHeight;", captura, StringComparison.Ordinal);
+        // Holder em DIP da fonte recortada (largura cheia; altura sem
+        // os 48 DIP da barra de título).
+        Assert.Contains("Width = width,", captura, StringComparison.Ordinal);
+        Assert.Contains("Height = height - 48,", captura, StringComparison.Ordinal);
+        Assert.Contains("holder.Measure(new Size(width, height - 48))", captura, StringComparison.Ordinal);
+        Assert.Contains("holder.Arrange(new Rect(0, 0, width, height - 48))", captura, StringComparison.Ordinal);
+        // NUNCA os números de pixel do bitmap cru como se fossem DIP.
+        Assert.False(captura.Contains("Width = pixelWidth", StringComparison.Ordinal),
+            "holder dimensionado em pixels (defeito B1 da devolução)");
+        Assert.False(captura.Contains("Height = pixelHeight", StringComparison.Ordinal),
+            "holder dimensionado em pixels (defeito B1 da devolução)");
+        Assert.False(captura.Contains("new Size(pixelWidth", StringComparison.Ordinal),
+            "Measure do holder em pixels (defeito B1 da devolução)");
+        Assert.False(captura.Contains("new Rect(0, 0, pixelWidth", StringComparison.Ordinal),
+            "Arrange do holder em pixels (defeito B1 da devolução)");
+    }
+
+    [Fact]
+    public void Geometria_HolderEmDipDaFonteRecortada()
+    {
+        AfirmaGeometriaDoHolder(BlocoCaptura(Busca()));
+    }
+
+    [Fact]
+    public void Geometria_PlantadoComHolderEmPixels_EhReprovado()
+    {
+        // Plantado: reproduz a forma DEVOLVIDA (holder dimensionado
+        // pelos pixels do bitmap cru). A mesma afirmação aplicada ao
+        // código real TEM que reprovar este trecho — se um dia ela
+        // passar aqui, a guarda ficou cega de novo (falso verde).
+        const string plantado = """
+            private void CaptureSearchBackdrop()
+            {
+                double width = Root.ActualWidth;
+                double height = Root.ActualHeight;
+                var holder = new Image
+                {
+                    Width = pixelWidth,
+                    Height = pixelHeight - cropY,
+                };
+                holder.Measure(new Size(pixelWidth, pixelHeight - cropY));
+                holder.Arrange(new Rect(0, 0, pixelWidth, pixelHeight - cropY));
+            }
+            """;
+        Assert.ThrowsAny<Xunit.Sdk.XunitException>(
+            () => AfirmaGeometriaDoHolder(plantado));
+    }
+
+    [Fact]
+    public void Geometria_RecorteEBitmapFinalSeguemEmPixelsDoRaw()
+    {
+        string captura = BlocoCaptura(Busca());
+        // O snapshot reduzido é calculado em pixels a partir do DIP.
+        Assert.Contains("width * scale * dpi.DpiScaleX", captura, StringComparison.Ordinal);
+        Assert.Contains("height * scale * dpi.DpiScaleY", captura, StringComparison.Ordinal);
+        // O recorte da barra de título opera em pixels do raw
+        // (espaço do CroppedBitmap/WIC), não em DIP.
+        Assert.Contains("new Int32Rect(0, cropY, pixelWidth, pixelHeight - cropY)",
+            captura, StringComparison.Ordinal);
+        // O bitmap final mantém os pixels do raw recortado e o DPI
+        // reduzido do raw — quem muda é só o tamanho DIP do holder.
+        Assert.Contains("new RenderTargetBitmap(pixelWidth, pixelHeight - cropY,",
+            captura, StringComparison.Ordinal);
+        Assert.Contains("raw.DpiX, raw.DpiY", captura, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Captura_UnicaPorAberturaECatchLimpaACamada()
+    {
+        string captura = BlocoCaptura(Busca());
+        // Captura 1× por abertura: camada já visível → retorno.
+        Assert.Contains(
+            "if (PageSearchBlurLayer.Visibility == Visibility.Visible) return;",
+            captura, StringComparison.Ordinal);
+        // O catch da captura descarta a camada (véu sólido, sem
+        // bitmap preso nem camada visível pela metade).
+        string trechoCatch = Bloco(captura, "catch", 300);
+        Assert.Contains("ClearSearchBackdrop()", trechoCatch, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Fechamento_DescartaACaptura()
     {
