@@ -125,7 +125,7 @@ public sealed class CtrlKMacTests
         Assert.Equal("680", painel.Attribute("Width")?.Value);
         // O filete de luz especular no topo, como na lateral.
         Assert.Contains(painel.Descendants(Xaml + "Border"),
-            b => (b.Attribute("Background")?.Value.Contains("GlassEdge") ?? false)
+            b => (b.Attribute("Background")?.Value.Contains("GlassSpecular") ?? false)
                  && b.Attribute("Height")?.Value == "1");
         // A região ao vivo do status segue dentro do painel: é o
         // canal do leitor de tela (contagem + selecionada).

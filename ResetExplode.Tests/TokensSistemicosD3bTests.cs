@@ -123,9 +123,13 @@ public sealed class TokensSistemicosD3bTests
     {
         XDocument doc = Janela();
         XElement painel = PorNome(doc, "ContentPanel");
-        Assert.False(painel.Descendants(Xaml + "Border.Effect").Any(),
+        // O Effect proibido é o do PRÓPRIO ContentPanel (filho direto
+        // Border.Effect): dentro das páginas há irmãos de sombra
+        // legítimos do padrão D3a (ex. DashVerdictCardShadow), que
+        // não são Effect do painel.
+        Assert.False(painel.Elements(Xaml + "Border.Effect").Any(),
             "ContentPanel com Effect desliga o ClearType (Pesquisa B)");
-        Assert.False(painel.Descendants(Xaml + "DropShadowEffect").Any());
+        Assert.Null(painel.Attribute("Effect"));
 
         XElement sombra = PorNome(doc, "ContentPanelShadow");
         Assert.Equal("Border", sombra.Name.LocalName);

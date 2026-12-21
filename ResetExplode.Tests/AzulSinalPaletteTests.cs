@@ -20,18 +20,18 @@ public sealed class LinearRaycastPaletteTests
         .ToDictionary(p => (string)p.Key)[key].Dark;
 
     [Theory]
-    [InlineData("Bg", "#0B0E14")]          // Brush.App.Background
-    [InlineData("Panel", "#12151B")]       // Brush.Surface.Elevated
-    [InlineData("Card", "#181B21")]        // Brush.Surface.Card
-    [InlineData("Hover", "#1F2127")]       // Brush.Surface.Hero
+    [InlineData("Bg", "#101012")]          // Brush.App.Background
+    [InlineData("Panel", "#1B1B1E")]       // Brush.Surface.Elevated
+    [InlineData("Card", "#2A2A2E")]        // Brush.Surface.Card
+    [InlineData("Hover", "#242428")]       // Brush.Surface.Hero
     [InlineData("Line", "#14FFFFFF")]        // Brush.Border.Subtle
     [InlineData("LineStrong", "#24FFFFFF")]  // Brush.Border.Strong
-    [InlineData("Fg", "#F2F5F9")]          // Brush.Text.Primary
-    [InlineData("Muted", "#B8C0CC")]       // Brush.Text.Secondary
-    [InlineData("Faint", "#8A94A3")]       // Brush.Text.Muted
+    [InlineData("Fg", "#F5F5F7")]          // Brush.Text.Primary
+    [InlineData("Muted", "#B8B8BC")]       // Brush.Text.Secondary
+    [InlineData("Faint", "#98989F")]       // Brush.Text.Muted
     [InlineData("Accent", "#5EA8FF")]      // Brush.Accent
     [InlineData("AccentInk", "#0A1526")]   // Brush.Text.OnAccent
-    [InlineData("Success", "#6FCF97")]     // Brush.Status.Ok
+    [InlineData("Success", "#30D158")]     // Brush.Status.Ok
     [InlineData("Warning", "#E3B341")]     // Brush.Status.Warning
     [InlineData("GlassTop", "#1F2127")]    // topo do vidro = Surface.Hero
     [InlineData("GlassBottom", "#12151B")] // base do vidro = Surface.Inset

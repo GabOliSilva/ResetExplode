@@ -63,7 +63,7 @@ public sealed class MacSkinGuardTests
     [Fact]
     public void Raios_SaoOsDaPeleMac()
     {
-        Assert.Equal(16, DesignTokens.RadiusCard);
+        Assert.Equal(14, DesignTokens.RadiusCard);
         Assert.Equal(20, DesignTokens.RadiusModal);
         Assert.Equal(24, DesignTokens.RadiusShell);
         Assert.True(DesignTokens.RadiusPanel < DesignTokens.RadiusCard);
@@ -103,11 +103,16 @@ public sealed class MacSkinGuardTests
     }
 
     [Fact]
-    public void Fundacao_ChipMarcadoEhAcento_SemFgDeFundo()
+    public void Fundacao_ChipMarcadoEhDegradeCinzaDoSegmentado_SemFgDeFundo()
     {
+        // D3b (Pesquisa C §4.8 + fichas 1/3/5): a gramática .seg dos
+        // mockups aprovados substitui a seleção em Accent cheio — o
+        // chip marcado é o degradê cinza SegSelectedBrush sobre o
+        // trilho. A guarda antiga afirmava o Accent da direção
+        // anterior, superada pela régua nova.
         string chip = BlocoDoEstilo(TemaTexto(), "x:Key=\"Chip\"");
         Assert.Contains(
-            "Property=\"Background\" Value=\"{DynamicResource Accent}\"", chip);
+            "Property=\"Background\" Value=\"{StaticResource SegSelectedBrush}\"", chip);
         Assert.DoesNotContain(
             "Property=\"Background\" Value=\"{DynamicResource Fg}\"", chip);
     }
@@ -270,20 +275,28 @@ public sealed class MacSkinGuardTests
         Assert.Equal("2", aurora.Attribute("Grid.ColumnSpan")?.Value);
         Assert.Null(aurora.Attribute("Grid.Column"));
         string tema = TemaTexto();
-        Assert.Contains("x:Key=\"AuroraAzul\">#7A0A84FF</Color>", tema);
-        Assert.Contains("x:Key=\"AuroraRoxo\">#59BF5AF2</Color>", tema);
-        Assert.Contains("x:Key=\"AuroraVerde\">#4D30D158</Color>", tema);
+        // D3b (Pesquisa C §4.6): alfas recalibrados para os medidos
+        // nos mockups (.55/.30/.22) + 4ª mancha ciano .20 — a trava
+        // "sem subir alfa" era da D6 sobre os valores do T9; a régua
+        // nova aprovada os substitui (guarda detalhada: AuroraVidroTests).
+        Assert.Contains("x:Key=\"AuroraAzul\">#8C0A84FF</Color>", tema);
+        Assert.Contains("x:Key=\"AuroraRoxo\">#4DBF5AF2</Color>", tema);
+        Assert.Contains("x:Key=\"AuroraVerde\">#3830D158</Color>", tema);
+        Assert.Contains("x:Key=\"AuroraCiano\">#3364D2FF</Color>", tema);
     }
 
     [Fact]
-    public void Casca_VidroDaLateralDesceuUmDegrauDeAlfa()
+    public void Casca_VidroDaLateralNaTintaDaReferenciaD3b()
     {
         // D6, degrau 2: GlassWarm #D92A2A2E → #B82A2A2E (alfa
-        // 0xD9 → 0xB8) no tema; o espelho da Palette confere pela
-        // guarda genérica do ThemeManagerTests (XAML = escuro).
+        // 0xD9 → 0xB8). D3b (Pesquisa C §4.6): a tinta da referência
+        // é grafite a ~50% — GlassWarm desce a #802A2A2E (0x80);
+        // o espelho da Palette confere pela guarda genérica do
+        // ThemeManagerTests (XAML = escuro).
         Assert.Contains(
-            "x:Key=\"GlassWarm\" Color=\"#B82A2A2E\"", TemaTexto());
+            "x:Key=\"GlassWarm\" Color=\"#802A2A2E\"", TemaTexto());
         Assert.DoesNotContain("#D92A2A2E", TemaTexto());
+        Assert.DoesNotContain("#B82A2A2E", TemaTexto());
     }
 
     /// <summary>Verdadeiro quando o botão CORRIGIR da lateral
