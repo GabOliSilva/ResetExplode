@@ -108,6 +108,20 @@ public sealed class DesignV2GuardTests
         string Texto, string Fonte, double Valor, string Motivo)[]
         ExcecoesDeLiteral =
     {
+        ("MainWindow.xaml", "TextBlock", "StartupIntroNote", "", "", 13,
+            "estrutural: paragrafo explicativo da Inicializacao no degrau de apoio 13 (ficha-inicializa-o #18, frente S11)"),
+        ("MainWindow.xaml", "TextBlock", "StartupDetailText", "{Binding Detail}", "", 12,
+            "estrutural: fabricante/detalhe da linha da Inicializacao em 12 + Muted (ficha-inicializa-o #24, frente S11)"),
+        ("MainWindow.xaml", "TextBlock", "StartupSecondaryText", "{Binding SecondaryName}", "", 12,
+            "estrutural: nome cru da linha da Inicializacao em 12 + Faint (ficha-inicializa-o #25, frente S11)"),
+        ("MainWindow.xaml", "TextBlock", "StartupResult", "", "", 13,
+            "estrutural: linha de resultado da Inicializacao no degrau de apoio 13 + Faint (ficha-inicializa-o #34, frente S11)"),
+        ("MainWindow.xaml", "TextBlock", "StartupErrorText", "", "", 13,
+            "estrutural: texto da caixa de erro de listagem da Inicializacao em 13 (ficha-inicializa-o #33, frente S11)"),
+        ("MainWindow.xaml", "TextBlock", "StartupEmptyStateText", "Nada abre sozinho junto com o Windows neste PC. Se um programa passar a abrir, ele aparece aqui.", "", 13,
+            "estrutural: sentenca do estado vazio desenhado da Inicializacao em 13 (ficha-inicializa-o #32, frente S11)"),
+        ("MainWindow.xaml", "TextBlock", "StartupFootNote", "Desativar não desinstala: o programa continua no PC, só não abre junto com o Windows.", "", 12,
+            "estrutural: nota de rodape da Inicializacao em 12 + Faint (ficha-inicializa-o #35, frente S11)"),
         ("MainWindow.xaml", "TextBlock", "ReportFilesNote", "Os arquivos de cada página também continuam nas páginas deles, abaixo.", "", 12,
             "estrutural: nota discreta da pagina Relatorio em 12 + Faint (ficha-relat-rio #19, frente S10)"),
         ("MainWindow.xaml", "TextBlock", "", "O que o programa já registrou: testes, alertas e mudanças.", "", 12,
