@@ -2457,11 +2457,12 @@
                         <StackPanel Grid.Row="1" Margin="0,0,0,10">
                             <TextBox x:Name="LGameSearch" AutomationProperties.Name="Buscar jogo na biblioteca" Tag="Buscar jogo…" TextChanged="LGameSearch_Changed" Margin="0,0,0,8"/>
                             <WrapPanel>
-                                <Button x:Name="BtnScanGames" Style="{StaticResource OutlineButton}" Content="ATUALIZAR LISTA" Padding="14,8" Margin="0,0,8,0" Click="BtnScanGames_Click"/>
-                                <Button Style="{StaticResource OutlineButton}" Content="+ ADICIONAR .EXE" Padding="14,8" Click="BtnAddExe_Click"/>
+                                <Button x:Name="BtnScanGames" Style="{StaticResource OutlineButton}" Content="Atualizar lista" Padding="14,8" Margin="0,0,8,0" Click="BtnScanGames_Click"/>
+                                <Button Style="{StaticResource OutlineButton}" Content="+ Adicionar .exe" Padding="14,8" Click="BtnAddExe_Click"/>
                             </WrapPanel>
                         </StackPanel>
-                        <ListBox x:Name="LGameList" Grid.Row="2" AutomationProperties.Name="Jogos da biblioteca" AutomationProperties.HelpText="Use as setas para escolher o jogo" ItemContainerStyle="{StaticResource ListNavItem}" SelectionChanged="LGameList_Changed">
+                        <Border x:Name="LGameListCard" Grid.Row="2" Style="{StaticResource GlassCard}" Padding="8">
+                        <ListBox x:Name="LGameList" AutomationProperties.Name="Jogos da biblioteca" AutomationProperties.HelpText="Use as setas para escolher o jogo" ItemContainerStyle="{StaticResource ListNavItem}" SelectionChanged="LGameList_Changed">
                             <ListBox.ItemTemplate>
                                 <DataTemplate>
                                     <Grid>
@@ -2473,20 +2474,22 @@
                                             <TextBlock Text="{Binding Initials}" Foreground="White" FontWeight="SemiBold" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                         </Border>
                                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding Name}" FontSize="14" TextTrimming="CharacterEllipsis"/>
-                                            <TextBlock Text="{Binding Subtitle}" FontSize="14" Opacity="0.6"/>
+                                            <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding Subtitle}" FontSize="12" Foreground="{DynamicResource Faint}"/>
                                         </StackPanel>
+                                        <Border Grid.ColumnSpan="2" Height="1" Background="{DynamicResource GlassLine}" Margin="52,6,0,0" VerticalAlignment="Bottom"/>
                                     </Grid>
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
                         </ListBox>
+                        </Border>
                         <Border x:Name="LEmptyCard" Grid.Row="3" Style="{StaticResource GlassCard}" Padding="14" Margin="0,10,0,0" Visibility="Collapsed">
                             <TextBlock x:Name="LEmpty" Text="Escolha um jogo na lista." Foreground="{DynamicResource Muted}" FontSize="14" TextWrapping="Wrap"/>
                         </Border>
                     </Grid>
 
                     <!-- Detalhes do jogo -->
-                    <Border x:Name="LDetailEmpty" Grid.Column="2" Style="{StaticResource GlassCard}" Padding="24" VerticalAlignment="Top" AutomationProperties.Name="Nenhum jogo selecionado">
+                    <Border x:Name="LDetailEmpty" Grid.Column="2" Style="{StaticResource GlassCard}" Padding="32" VerticalAlignment="Stretch" AutomationProperties.Name="Nenhum jogo selecionado">
                         <StackPanel>
                             <Border Width="40" Height="40" CornerRadius="10" HorizontalAlignment="Left" Margin="0,0,0,16">
                                 <Border.Background>
@@ -2497,8 +2500,9 @@
                                 </Border.Background>
                                 <Path Data="M5,3 H18 V21 H5 Z M9,3 V21" Stroke="White" StrokeThickness="2.2" StrokeLineJoin="Round" Width="20" Height="20" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
-                            <TextBlock Text="Nenhum jogo selecionado" Style="{StaticResource H2}"/>
+                            <TextBlock Text="Nenhum jogo selecionado" Style="{StaticResource H2}" FontSize="30" FontWeight="Bold"/>
                             <TextBlock Text="Escolha um jogo na lista para ver desempenho, gráficos e programas auxiliares dele aqui." Style="{StaticResource Sub}" TextWrapping="Wrap" MaxWidth="520"/>
+                            <Button Style="{StaticResource PrimaryButton}" Content="+ Adicionar .exe" HorizontalAlignment="Left" Margin="0,16,0,0" Click="BtnAddExe_Click" AutomationProperties.Name="Adicionar um jogo à biblioteca"/>
                         </StackPanel>
                     </Border>
                     <ScrollViewer x:Name="LDetail" Grid.Column="2" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
@@ -2508,7 +2512,7 @@
                                     <TextBlock x:Name="LTitle" Style="{StaticResource H1}" TextWrapping="Wrap"/>
                                     <TextBlock x:Name="LSub" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
                                 </StackPanel>
-                                <Button x:Name="BtnPlay" Style="{StaticResource PrimaryButton}" Content="JOGAR" AutomationProperties.Name="JOGAR o jogo selecionado" Padding="40,14" FontSize="16"
+                                <Button x:Name="BtnPlay" Style="{StaticResource PrimaryButton}" Content="JOGAR" AutomationProperties.Name="JOGAR o jogo selecionado"
                                         HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnPlay_Click"/>
                             </Grid>
                             <TextBlock x:Name="LStatus" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,16"/>
@@ -2517,21 +2521,23 @@
                             <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,14">
                                 <StackPanel>
                                     <TextBlock Text="DESEMPENHO" Style="{StaticResource Label}"/>
-                                    <TextBlock Text="Prioridade do processo" Foreground="{DynamicResource Muted}" FontSize="14" Margin="0,8,0,0"/>
-                                    <WrapPanel x:Name="LPriorityPanel" Margin="0,4,0,10">
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LPriority" Content="Normal" AutomationProperties.Name="Normal (prioridade do jogo)" Tag="normal" IsChecked="True" Checked="LProfile_Changed"/>
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LPriority" Content="Acima do normal" AutomationProperties.Name="Acima do normal (prioridade do jogo)" Tag="above" Checked="LProfile_Changed"/>
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LPriority" Content="Alta" AutomationProperties.Name="Alta (prioridade do jogo)" Tag="high" Checked="LProfile_Changed"/>
-                                </WrapPanel>
+                                    <TextBlock Text="Prioridade do processo" Foreground="{DynamicResource Muted}" FontSize="13" Margin="0,8,0,0"/>
+                                    <Border Style="{StaticResource SegTrack}" HorizontalAlignment="Left" Margin="0,4,0,10">
+                                    <StackPanel x:Name="LPriorityPanel" Orientation="Horizontal">
+                                    <RadioButton Style="{StaticResource SegItem}" GroupName="LPriority" Content="Normal" AutomationProperties.Name="Normal (prioridade do jogo)" Tag="normal" IsChecked="True" Checked="LProfile_Changed"/>
+                                    <RadioButton Style="{StaticResource SegItem}" GroupName="LPriority" Content="Acima do normal" AutomationProperties.Name="Acima do normal (prioridade do jogo)" Tag="above" Checked="LProfile_Changed"/>
+                                    <RadioButton Style="{StaticResource SegItem}" GroupName="LPriority" Content="Alta" AutomationProperties.Name="Alta (prioridade do jogo)" Tag="high" Checked="LProfile_Changed"/>
+                                </StackPanel>
+                            </Border>
                                     <CheckBox x:Name="LChkPlan" Content="Plano de energia Alto desempenho enquanto joga (volta ao normal depois)" Margin="0,0,0,10" Click="LProfile_Changed"/>
                                     <CheckBox x:Name="LChkGpu" Content="Forçar a placa de vídeo dedicada (configuração gráfica do Windows)" Margin="0,0,0,10" Click="LProfile_Changed"/>
                                     <CheckBox x:Name="LChkFso" Content="Desativar otimizações de tela cheia do Windows" Margin="0,0,0,12" Click="LProfile_Changed"/>
-                                    <TextBlock x:Name="LExeText" Foreground="{DynamicResource Faint}" FontSize="14" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                                    <TextBlock x:Name="LExeText" Foreground="{DynamicResource Faint}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,8"/>
                                     <WrapPanel>
-                                        <Button Style="{StaticResource OutlineButton}" Content="ESCOLHER O .EXE" Padding="14,8" Margin="0,0,8,0" Click="BtnPickExe_Click"/>
-                                        <Button Style="{StaticResource OutlineButton}" Content="PERFIL PARA MAIS FPS" Padding="14,8" Click="BtnRecommended_Click"/>
+                                        <Button Style="{StaticResource OutlineButton}" Content="Escolher o .exe" Padding="14,8" Margin="0,0,8,0" Click="BtnPickExe_Click"/>
+                                        <Button Style="{StaticResource OutlineButton}" Content="Perfil para mais FPS" Padding="14,8" Click="BtnRecommended_Click"/>
                                     </WrapPanel>
-                                    <TextBlock Foreground="{DynamicResource Faint}" FontSize="14" TextWrapping="Wrap" Margin="0,8,0,0">
+                                    <TextBlock x:Name="LPerfNote" Foreground="{DynamicResource Faint}" FontSize="13" TextWrapping="Wrap" Margin="0,8,0,0">
                                         Prioridade e plano de energia valem só durante o jogo. As opções de GPU e tela cheia são gravadas para o .exe do jogo no Windows
                                         (o programa descobre o .exe sozinho; se errar, escolha o certo).
                                     </TextBlock>
@@ -2542,47 +2548,55 @@
                             <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,14">
                                 <StackPanel>
                                     <TextBlock Text="GRÁFICOS (ARGUMENTOS DE INICIALIZAÇÃO)" Style="{StaticResource Label}"/>
-                                    <TextBlock Text="Modo de janela" Foreground="{DynamicResource Muted}" FontSize="14" Margin="0,8,0,0"/>
-                                    <WrapPanel x:Name="LModePanel" Margin="0,4,0,10">
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LMode" Content="Padrão do jogo" AutomationProperties.Name="Padrão do jogo (modo de janela do jogo)" Tag="default" IsChecked="True" Checked="LProfile_Changed"/>
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LMode" Content="Tela cheia" AutomationProperties.Name="Tela cheia (modo de janela do jogo)" Tag="full" Checked="LProfile_Changed"/>
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LMode" Content="Sem bordas" AutomationProperties.Name="Sem bordas (modo de janela do jogo)" Tag="borderless" Checked="LProfile_Changed"/>
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LMode" Content="Janela" AutomationProperties.Name="Janela (modo de janela do jogo)" Tag="window" Checked="LProfile_Changed"/>
-                                </WrapPanel>
-                                    <TextBlock Text="Resolução" Foreground="{DynamicResource Muted}" FontSize="14"/>
-                                    <WrapPanel x:Name="LResPanel" Margin="0,4,0,10">
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LRes" Content="Padrão" AutomationProperties.Name="Padrão (resolução do jogo)" Tag="default" IsChecked="True" Checked="LProfile_Changed"/>
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LRes" Content="1280x720" AutomationProperties.Name="1280x720 (resolução do jogo)" Tag="1280x720" Checked="LProfile_Changed"/>
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LRes" Content="1920x1080" AutomationProperties.Name="1920x1080 (resolução do jogo)" Tag="1920x1080" Checked="LProfile_Changed"/>
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LRes" Content="2560x1440" AutomationProperties.Name="2560x1440 (resolução do jogo)" Tag="2560x1440" Checked="LProfile_Changed"/>
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LRes" Content="3840x2160" AutomationProperties.Name="3840x2160 (resolução do jogo)" Tag="3840x2160" Checked="LProfile_Changed"/>
-                                </WrapPanel>
-                                    <TextBlock Text="Taxa de atualização (Hz)" Foreground="{DynamicResource Muted}" FontSize="14"/>
-                                    <WrapPanel x:Name="LHzPanel" Margin="0,4,0,10">
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LHz" Content="Padrão" AutomationProperties.Name="Padrão (taxa de atualização em Hz)" Tag="0" IsChecked="True" Checked="LProfile_Changed"/>
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LHz" Content="60" AutomationProperties.Name="60 (taxa de atualização em Hz)" Tag="60" Checked="LProfile_Changed"/>
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LHz" Content="120" AutomationProperties.Name="120 (taxa de atualização em Hz)" Tag="120" Checked="LProfile_Changed"/>
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LHz" Content="144" AutomationProperties.Name="144 (taxa de atualização em Hz)" Tag="144" Checked="LProfile_Changed"/>
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LHz" Content="165" AutomationProperties.Name="165 (taxa de atualização em Hz)" Tag="165" Checked="LProfile_Changed"/>
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LHz" Content="240" AutomationProperties.Name="240 (taxa de atualização em Hz)" Tag="240" Checked="LProfile_Changed"/>
-                                </WrapPanel>
-                                    <TextBlock Text="Tipo de argumento (depende do jogo)" Foreground="{DynamicResource Muted}" FontSize="14"/>
-                                    <WrapPanel x:Name="LStylePanel" Margin="0,4,0,10">
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LStyle" Content="Source / CS2" AutomationProperties.Name="Source / CS2 (tipo de argumento do jogo)" Tag="source" IsChecked="True" Checked="LProfile_Changed"/>
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LStyle" Content="Unity" AutomationProperties.Name="Unity (tipo de argumento do jogo)" Tag="unity" Checked="LProfile_Changed"/>
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LStyle" Content="Unreal" AutomationProperties.Name="Unreal (tipo de argumento do jogo)" Tag="unreal" Checked="LProfile_Changed"/>
-                                </WrapPanel>
-                                    <TextBlock Text="Extras" Foreground="{DynamicResource Muted}" FontSize="14"/>
+                                    <TextBlock Text="Modo de janela" Foreground="{DynamicResource Muted}" FontSize="13" Margin="0,8,0,0"/>
+                                    <Border Style="{StaticResource SegTrack}" HorizontalAlignment="Left" Margin="0,4,0,10">
+                                    <StackPanel x:Name="LModePanel" Orientation="Horizontal">
+                                    <RadioButton Style="{StaticResource SegItem}" GroupName="LMode" Content="Padrão do jogo" AutomationProperties.Name="Padrão do jogo (modo de janela do jogo)" Tag="default" IsChecked="True" Checked="LProfile_Changed"/>
+                                    <RadioButton Style="{StaticResource SegItem}" GroupName="LMode" Content="Tela cheia" AutomationProperties.Name="Tela cheia (modo de janela do jogo)" Tag="full" Checked="LProfile_Changed"/>
+                                    <RadioButton Style="{StaticResource SegItem}" GroupName="LMode" Content="Sem bordas" AutomationProperties.Name="Sem bordas (modo de janela do jogo)" Tag="borderless" Checked="LProfile_Changed"/>
+                                    <RadioButton Style="{StaticResource SegItem}" GroupName="LMode" Content="Janela" AutomationProperties.Name="Janela (modo de janela do jogo)" Tag="window" Checked="LProfile_Changed"/>
+                                </StackPanel>
+                            </Border>
+                                    <TextBlock Text="Resolução" Foreground="{DynamicResource Muted}" FontSize="13"/>
+                                    <Border Style="{StaticResource SegTrack}" HorizontalAlignment="Left" Margin="0,4,0,10">
+                                    <StackPanel x:Name="LResPanel" Orientation="Horizontal">
+                                    <RadioButton Style="{StaticResource SegItem}" GroupName="LRes" Content="Padrão" AutomationProperties.Name="Padrão (resolução do jogo)" Tag="default" IsChecked="True" Checked="LProfile_Changed"/>
+                                    <RadioButton Style="{StaticResource SegItem}" GroupName="LRes" Content="1280x720" AutomationProperties.Name="1280x720 (resolução do jogo)" Tag="1280x720" Checked="LProfile_Changed"/>
+                                    <RadioButton Style="{StaticResource SegItem}" GroupName="LRes" Content="1920x1080" AutomationProperties.Name="1920x1080 (resolução do jogo)" Tag="1920x1080" Checked="LProfile_Changed"/>
+                                    <RadioButton Style="{StaticResource SegItem}" GroupName="LRes" Content="2560x1440" AutomationProperties.Name="2560x1440 (resolução do jogo)" Tag="2560x1440" Checked="LProfile_Changed"/>
+                                    <RadioButton Style="{StaticResource SegItem}" GroupName="LRes" Content="3840x2160" AutomationProperties.Name="3840x2160 (resolução do jogo)" Tag="3840x2160" Checked="LProfile_Changed"/>
+                                </StackPanel>
+                            </Border>
+                                    <TextBlock Text="Taxa de atualização (Hz)" Foreground="{DynamicResource Muted}" FontSize="13"/>
+                                    <Border Style="{StaticResource SegTrack}" HorizontalAlignment="Left" Margin="0,4,0,10">
+                                    <StackPanel x:Name="LHzPanel" Orientation="Horizontal">
+                                    <RadioButton Style="{StaticResource SegItem}" GroupName="LHz" Content="Padrão" AutomationProperties.Name="Padrão (taxa de atualização em Hz)" Tag="0" IsChecked="True" Checked="LProfile_Changed"/>
+                                    <RadioButton Style="{StaticResource SegItem}" GroupName="LHz" Content="60" AutomationProperties.Name="60 (taxa de atualização em Hz)" Tag="60" Checked="LProfile_Changed"/>
+                                    <RadioButton Style="{StaticResource SegItem}" GroupName="LHz" Content="120" AutomationProperties.Name="120 (taxa de atualização em Hz)" Tag="120" Checked="LProfile_Changed"/>
+                                    <RadioButton Style="{StaticResource SegItem}" GroupName="LHz" Content="144" AutomationProperties.Name="144 (taxa de atualização em Hz)" Tag="144" Checked="LProfile_Changed"/>
+                                    <RadioButton Style="{StaticResource SegItem}" GroupName="LHz" Content="165" AutomationProperties.Name="165 (taxa de atualização em Hz)" Tag="165" Checked="LProfile_Changed"/>
+                                    <RadioButton Style="{StaticResource SegItem}" GroupName="LHz" Content="240" AutomationProperties.Name="240 (taxa de atualização em Hz)" Tag="240" Checked="LProfile_Changed"/>
+                                </StackPanel>
+                            </Border>
+                                    <TextBlock Text="Tipo de argumento (depende do jogo)" Foreground="{DynamicResource Muted}" FontSize="13"/>
+                                    <Border Style="{StaticResource SegTrack}" HorizontalAlignment="Left" Margin="0,4,0,10">
+                                    <StackPanel x:Name="LStylePanel" Orientation="Horizontal">
+                                    <RadioButton Style="{StaticResource SegItem}" GroupName="LStyle" Content="Source / CS2" AutomationProperties.Name="Source / CS2 (tipo de argumento do jogo)" Tag="source" IsChecked="True" Checked="LProfile_Changed"/>
+                                    <RadioButton Style="{StaticResource SegItem}" GroupName="LStyle" Content="Unity" AutomationProperties.Name="Unity (tipo de argumento do jogo)" Tag="unity" Checked="LProfile_Changed"/>
+                                    <RadioButton Style="{StaticResource SegItem}" GroupName="LStyle" Content="Unreal" AutomationProperties.Name="Unreal (tipo de argumento do jogo)" Tag="unreal" Checked="LProfile_Changed"/>
+                                </StackPanel>
+                            </Border>
+                                    <TextBlock Text="Extras" Foreground="{DynamicResource Muted}" FontSize="13"/>
                                     <TextBox x:Name="LExtra" AutomationProperties.Name="Argumentos extras de inicialização do jogo" AutomationProperties.HelpText="Exemplo: -novid -high +fps_max 0" Tag="ex.: -novid -high +fps_max 0" Margin="0,4,0,8" TextChanged="LExtra_Changed"/>
                                     <WrapPanel x:Name="LExtraPresets" Margin="0,0,0,12"/>
                                     <TextBlock Text="LINHA FINAL" Style="{StaticResource Label}"/>
                                     <TextBlock x:Name="LPreview" FontFamily="{StaticResource Mono}" TextWrapping="Wrap" Margin="0,4,0,10"/>
                                     <StackPanel x:Name="LSteamBox" Visibility="Collapsed">
-                                        <TextBlock x:Name="LSteamNow" Foreground="{DynamicResource Muted}" FontSize="14" TextWrapping="Wrap" Margin="0,0,0,8"/>
-                                        <Button x:Name="BtnSteamApply" Style="{StaticResource PrimaryButton}" Content="APLICAR NAS OPÇÕES DA STEAM"
-                                                HorizontalAlignment="Left" Padding="20,9" Click="BtnSteamApply_Click"/>
+                                        <TextBlock x:Name="LSteamNow" Foreground="{DynamicResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                                        <Button x:Name="BtnSteamApply" Style="{StaticResource OutlineButton}" Content="Aplicar nas opções da Steam"
+                                                HorizontalAlignment="Left" Click="BtnSteamApply_Click"/>
                                     </StackPanel>
-                                    <TextBlock x:Name="LGfxNote" Foreground="{DynamicResource Faint}" FontSize="14" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                                    <TextBlock x:Name="LGfxNote" Foreground="{DynamicResource Faint}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"/>
                                 </StackPanel>
                             </Border>
 
@@ -2590,7 +2604,7 @@
                             <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,14">
                                 <StackPanel>
                                     <TextBlock Text="PROGRAMAS AUXILIARES" Style="{StaticResource Label}"/>
-                                    <TextBlock Foreground="{DynamicResource Muted}" FontSize="14" TextWrapping="Wrap" Margin="0,6,0,10">
+                                    <TextBlock x:Name="LAuxDesc" Foreground="{DynamicResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,6,0,10">
                                         Ferramentas de terceiros que abrem antes do jogo (monitoramento, comandos, mixer de áudio, script...). O RESET JOGOS as abre
                                         sozinho ao clicar em JOGAR e pode fechá-las junto com o jogo. Nada é escrito nas opções da Steam.
                                     </TextBlock>
@@ -2599,14 +2613,14 @@
                                             <DataTemplate>
                                                 <Grid Margin="0,0,0,6">
                                                     <TextBlock Text="{Binding Display}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,90,0"/>
-                                                    <Button Style="{StaticResource OutlineButton}" Content="REMOVER" AutomationProperties.Name="{Binding Display, StringFormat=REMOVER {0}}" Padding="10,4" FontSize="14" Tag="{Binding}"
+                                                    <Button Style="{StaticResource OutlineButton}" Content="Remover" AutomationProperties.Name="{Binding Display, StringFormat=Remover {0}}" Padding="10,4" FontSize="14" Tag="{Binding}"
                                                             HorizontalAlignment="Right" Click="BtnRemoveHelper_Click"/>
                                                 </Grid>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
                                     <WrapPanel Margin="0,6,0,0">
-                                        <Button x:Name="BtnAddHelper" Style="{StaticResource OutlineButton}" Content="+ ADICIONAR PROGRAMA" Padding="14,8" Margin="0,0,14,0" Click="BtnAddHelper_Click"/>
+                                        <Button x:Name="BtnAddHelper" Style="{StaticResource OutlineButton}" Content="+ Adicionar programa" Padding="14,8" Margin="0,0,14,0" Click="BtnAddHelper_Click"/>
                                         <CheckBox x:Name="LHelperClose" Content="Fechar junto com o jogo" IsChecked="True" VerticalAlignment="Center"/>
                                     </WrapPanel>
                                 </StackPanel>
