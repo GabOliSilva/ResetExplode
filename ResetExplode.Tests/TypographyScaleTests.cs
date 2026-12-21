@@ -59,12 +59,23 @@ public sealed class TypographyScaleTests
 
     [Theory]
     [InlineData("CheckBox")]
-    [InlineData("TextBox")]
-    [InlineData("PasswordBox")]
     [InlineData("DataGrid")]
     public void EstiloPadraoDeTexto_TemTamanhoDeCorpo(string tipo)
     {
         Assert.True(Fonte(EstiloPadrao(Tema(), tipo)) >= 14, tipo);
+    }
+
+    [Theory]
+    [InlineData("TextBox")]
+    [InlineData("PasswordBox")]
+    public void EstiloPadraoDeCampo_TemFonte13e5DaGramaticaDeCampo(string tipo)
+    {
+        // Frente 0 (fila D4 §4.8, Onda Excelência Visual): campo de
+        // texto mede 13,5 na referência — exceção EXATA e nomeada ao
+        // piso de corpo, amarrada por igualdade (forma mais forte
+        // que o >= 14 antigo neste ponto: descer ou subir reprova).
+        // O piso genérico de leitura e o mínimo de 12 não mudam.
+        Assert.Equal(13.5, Fonte(EstiloPadrao(Tema(), tipo)));
     }
 
     [Fact]
