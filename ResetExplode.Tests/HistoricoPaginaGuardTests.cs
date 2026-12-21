@@ -74,7 +74,7 @@ public sealed class HistoricoPaginaGuardTests
         Assert.Contains("Style=\"{StaticResource SegTrack}\"", pg, StringComparison.Ordinal);
         Assert.Equal(7, Conta(pg, "Style=\"{StaticResource SegItem}\""));
         Assert.Equal(7, Conta(pg, "Checked=\"HistoryFilter_Checked\""));
-        Assert.Contains("GroupName=\"HistoryFilter\"", pg, StringComparison.Ordinal);
+        Assert.Equal(7, Conta(pg, "GroupName=\"HistoryFilter\""));
         Assert.Contains("IsChecked=\"True\"", pg, StringComparison.Ordinal);
         foreach (string tag in new[] { "benchmark", "diagnostico", "jogo", "relatorio", "otimizacao", "sistema" })
             Assert.Contains($"Tag=\"{tag}\"", pg, StringComparison.Ordinal);
@@ -107,7 +107,7 @@ public sealed class HistoricoPaginaGuardTests
     }
 
     [Fact]
-    public void Limpar_DistintoComTintaDePerigo()
+    public void Limpar_DistintoComTintaDePerigoEPosicaoSeparada()
     {
         string pg = Pagina();
         int i = pg.IndexOf("Content=\"Limpar\"", StringComparison.Ordinal);
@@ -115,6 +115,10 @@ public sealed class HistoricoPaginaGuardTests
         string bloco = pg[i..Math.Min(pg.Length, i + 500)];
         Assert.Contains("DangerText", bloco, StringComparison.Ordinal);
         Assert.Contains("PillErrorSoft", bloco, StringComparison.Ordinal);
+        // Posição separada das ações comuns (item 24 da especificação):
+        // coluna própria do Grid, fora do WrapPanel das ações.
+        string antes = pg[Math.Max(0, i - 300)..i];
+        Assert.Contains("Grid.Column=\"1\"", antes, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -133,14 +137,26 @@ public sealed class HistoricoPaginaGuardTests
     public void Pilulas_TingidasPorConversorPuro()
     {
         string pg = Pagina();
-        Assert.Contains("ConverterParameter=Priority", pg, StringComparison.Ordinal);
-        Assert.Contains("ConverterParameter=Direction", pg, StringComparison.Ordinal);
+        // Delimitador final "}" ancorado (correção do Fiscal 1001):
+        // "ConverterParameter=PriorityX" NÃO pode passar — o conversor
+        // só reconhece o parâmetro exato e o resto cairia em neutro.
+        Assert.Contains("ConverterParameter=Priority}", pg, StringComparison.Ordinal);
+        Assert.Contains("ConverterParameter=Direction}", pg, StringComparison.Ordinal);
         Assert.Contains("{StaticResource HistoryPillTone}", pg, StringComparison.Ordinal);
         Assert.Contains("HistoryPillToneConverter", Janela(), StringComparison.Ordinal);
+        Assert.Contains("HistoryDirectionTextConverter", Janela(), StringComparison.Ordinal);
         Assert.Contains("Value=\"Ok\"", pg, StringComparison.Ordinal);
         Assert.Contains("Value=\"Warn\"", pg, StringComparison.Ordinal);
         Assert.Contains("Value=\"Error\"", pg, StringComparison.Ordinal);
         Assert.Contains("StatePillText", pg, StringComparison.Ordinal);
+        // Pílula sem ponto não passa: os três templates têm o ponto
+        // StatePillDot, e a tendência tem o seu nomeado.
+        Assert.True(Conta(pg, "{StaticResource StatePillDot}") >= 3,
+            "ponto de 6px nos templates de prioridade/direção");
+        // Dentro da pílula vai só o veredito; a régua segue como
+        // texto fora dela (correção C4 do Fiscal 1001).
+        Assert.Equal(2, Conta(pg, "ConverterParameter=Verdict}"));
+        Assert.Equal(2, Conta(pg, "ConverterParameter=Rule}"));
     }
 
     [Fact]
@@ -159,24 +175,54 @@ public sealed class HistoricoPaginaGuardTests
     public void VaziosEAviso_DesenhadosEFiados()
     {
         string pg = Pagina();
-        Assert.Contains("x:Name=\"HistoryEmpty\"", pg, StringComparison.Ordinal);
-        Assert.Contains("x:Name=\"HistoryWarning\"", pg, StringComparison.Ordinal);
+        // Cada bloco vazio amarrado ao SEU fundo desenhado (correção
+        // C5 do Fiscal 1001): nada de contagem global de PillNeutralSoft.
+        foreach (string nome in new[] { "RecommendationEmpty", "ComparisonEmpty", "HistoryEmpty" })
+        {
+            int i = pg.IndexOf($"x:Name=\"{nome}\"", StringComparison.Ordinal);
+            Assert.True(i >= 0, nome);
+            string bloco = pg[i..Math.Min(pg.Length, i + 400)];
+            Assert.Contains("PillNeutralSoft", bloco, StringComparison.Ordinal);
+        }
+        // O aviso de leitura tem tinta e ponto de erro no próprio bloco.
+        int w = pg.IndexOf("x:Name=\"HistoryWarning\"", StringComparison.Ordinal);
+        Assert.True(w >= 0, "HistoryWarning");
+        string blocoAviso = pg[w..Math.Min(pg.Length, w + 600)];
+        Assert.Contains("PillErrorSoft", blocoAviso, StringComparison.Ordinal);
+        Assert.Contains("StatePillDotError", blocoAviso, StringComparison.Ordinal);
         Assert.Contains("x:Name=\"HistoryWarningText\"", pg, StringComparison.Ordinal);
-        Assert.True(Conta(pg, "PillNeutralSoft") >= 3,
-            "vazios de recomendações, comparações e eventos em bloco desenhado");
         string cs = HistoryCs();
         Assert.Contains("HistoryEmpty.Visibility", cs, StringComparison.Ordinal);
         Assert.Contains("HistoryWarning.Visibility", cs, StringComparison.Ordinal);
+        // Texto do vazio por estado (correção C1): o bloco distingue
+        // histórico vazio de filtro vazio, e o anúncio volta a incluir
+        // o aviso de leitura (correção C3).
+        Assert.Contains("HistoryEmptyText.Text", cs, StringComparison.Ordinal);
+        Assert.Contains("Nenhum evento nesta categoria ainda", cs, StringComparison.Ordinal);
+        Assert.Contains("loadWarning", cs, StringComparison.Ordinal);
     }
 
     [Fact]
     public void Hierarquia_Detalhes13MetricasMono13TituloDeCartao()
     {
         string pg = Pagina();
-        Assert.True(Conta(pg, "Text=\"{Binding Detail}\" Foreground=\"{DynamicResource Muted}\" FontSize=\"13\"") >= 3
-                    || Conta(pg, "FontSize=\"13\"") >= 4,
-            "detalhes das listas em 13");
-        Assert.Contains("{Binding Metrics}", pg, StringComparison.Ordinal);
+        // Sem disjunção (correção C5 do Fiscal 1001): cada um dos 3
+        // detalhes é conferido na própria ocorrência.
+        Assert.Equal(3, Conta(pg, "Text=\"{Binding Detail}\""));
+        int pos = 0;
+        for (int n = 0; n < 3; n++)
+        {
+            int i = pg.IndexOf("Text=\"{Binding Detail}\"", pos, StringComparison.Ordinal);
+            Assert.True(i >= 0, "detalhe " + n);
+            string bloco = pg[i..Math.Min(pg.Length, i + 260)];
+            Assert.Contains("FontSize=\"13\"", bloco, StringComparison.Ordinal);
+            pos = i + 1;
+        }
+        int m = pg.IndexOf("{Binding Metrics}", StringComparison.Ordinal);
+        Assert.True(m >= 0, "métricas do evento");
+        string blocoMetricas = pg[m..Math.Min(pg.Length, m + 300)];
+        Assert.Contains("FontSize=\"13\"", blocoMetricas, StringComparison.Ordinal);
+        Assert.Contains("{StaticResource Mono}", blocoMetricas, StringComparison.Ordinal);
         Assert.Contains("{StaticResource CardTitle}", pg, StringComparison.Ordinal);
     }
 
@@ -219,6 +265,20 @@ public sealed class HistoricoPaginaGuardTests
     [InlineData(null, HistoryPillTone.Neutral)]
     public void PriorityTone_UrgenteEhErroImportanteEhAviso(string? label, HistoryPillTone esperado) =>
         Assert.Equal(esperado, HistoryPillPresentation.PriorityTone(label));
+
+    [Theory]
+    [InlineData("Maior é melhor · melhorou", "melhorou", "Maior é melhor")]
+    [InlineData("Menor é melhor · piorou", "piorou", "Menor é melhor")]
+    [InlineData("este PC melhor", "este PC melhor", "")]
+    [InlineData("sem par no relatório", "sem par no relatório", "")]
+    [InlineData("", "", "")]
+    [InlineData(null, "", "")]
+    public void DirecaoSeparada_VereditDentroDaPilulaReguaFora(
+        string? direction, string veredito, string regra)
+    {
+        Assert.Equal(veredito, HistoryPillPresentation.VerdictText(direction));
+        Assert.Equal(regra, HistoryPillPresentation.RuleText(direction));
+    }
 
     [Fact]
     public void Conversor_RetornaNomeDoTomPorParametro()
