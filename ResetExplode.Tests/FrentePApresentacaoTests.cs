@@ -150,8 +150,8 @@ public sealed class FrentePApresentacaoTests
     {
         string text = HeavyUse.Text(new[]
         {
-            new HeavyUse.Row("WmiPrvSE", 400, 3L * 1048576),
-            new HeavyUse.Row("dwm", 200, 0),
+            new HeavyUse.Row("WmiPrvSE", 400, 3L * 1048576, null),
+            new HeavyUse.Row("dwm", 200, 0, null),
         }, cores: 4, Inv);
         Assert.Contains("Instrumentação do Windows", text);
         Assert.Contains("Janelas da área de trabalho", text);
