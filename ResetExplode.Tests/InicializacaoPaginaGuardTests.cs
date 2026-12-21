@@ -177,15 +177,39 @@ public sealed class InicializacaoPaginaGuardTests
             .Single(b => (string?)b.Attribute("Text") == "{Binding FriendlyName}");
         var grade = titulo.Parent;
         Assert.NotNull(grade);
-        Assert.Equal(2, grade!.Elements(Xaml + "Grid.ColumnDefinitions")
-            .Single().Elements(Xaml + "ColumnDefinition").Count());
+        // Colunas NA ORDEM da especificação (rodada 2, veto 1001 D1):
+        // título na estrela, pílula na Auto — invertidas, a pílula
+        // longa espreme o título e a guarda precisa nascer vermelha.
+        var colunas = grade!.Elements(Xaml + "Grid.ColumnDefinitions")
+            .Single().Elements(Xaml + "ColumnDefinition").ToList();
+        Assert.Equal(2, colunas.Count);
+        Assert.Equal("*", (string?)colunas[0].Attribute("Width"));
+        Assert.Equal("Auto", (string?)colunas[1].Attribute("Width"));
+        // A pílula mora na coluna Auto, sobre o estilo StatePill da
+        // casa, com ponto StatePillDot e os três gatilhos de tom —
+        // presença solta do conversor não basta (veto 1001 D1).
+        var pilula = grade.Elements(Xaml + "Border")
+            .Single(e => (string?)e.Attribute("Grid.Column") == "1");
+        string pilulaTexto = pilula.ToString();
+        Assert.Contains("BasedOn=\"{StaticResource StatePill}\"", pilulaTexto, StringComparison.Ordinal);
+        Assert.Contains("BasedOn=\"{StaticResource StatePillDot}\"", pilulaTexto, StringComparison.Ordinal);
+        Assert.Contains("StatePillText", pilulaTexto, StringComparison.Ordinal);
+        foreach (string tom in new[] { "Error", "Warn", "Ok" })
+            Assert.Contains($"Value=\"{tom}\"", pilulaTexto, StringComparison.Ordinal);
+        foreach (string tinta in new[] { "PillErrorSoft", "PillWarnSoft", "PillOkSoft" })
+            Assert.Contains(tinta, pilulaTexto, StringComparison.Ordinal);
     }
 
     [Fact]
     public void ConversorDaPilula_RegistradoNosRecursosDaJanela()
     {
-        Assert.Contains("StartupStateToneConverter x:Key=\"StartupStateTone\"",
-            Janela().ToString(), StringComparison.Ordinal);
+        // Ancorado em Window.Resources (rodada 2, veto 1001 D4):
+        // presença solta na janela inteira não prova o registro.
+        var janela = Janela();
+        var recursos = janela.Root!.Descendants(Xaml + "Window.Resources").Single();
+        var conversor = recursos.Descendants()
+            .Single(e => e.Name.LocalName == "StartupStateToneConverter");
+        Assert.Equal("StartupStateTone", (string?)conversor.Attribute(X + "Key"));
     }
 
     [Theory]
@@ -229,7 +253,12 @@ public sealed class InicializacaoPaginaGuardTests
         var erro = PorNome(Pagina(), "StartupErrorState");
         Assert.Equal("Collapsed", (string?)erro.Attribute("Visibility"));
         Assert.Contains("PillErrorSoft", (string?)erro.Attribute("Background"), StringComparison.Ordinal);
-        PorNome(erro, "StartupErrorText");
+        // Texto da caixa com a tinta de erro da casa (observação D1
+        // do Auditor 13): sem ela, a caixa lê neutra e a guarda
+        // precisa nascer vermelha.
+        var textoErro = PorNome(erro, "StartupErrorText");
+        Assert.Contains("DangerText", (string?)textoErro.Attribute("Foreground"), StringComparison.Ordinal);
+        Assert.Equal("13", (string?)textoErro.Attribute("FontSize"));
     }
 
     [Fact]
@@ -257,6 +286,12 @@ public sealed class InicializacaoPaginaGuardTests
             StringComparison.Ordinal);
         Assert.True(resumo >= 0 && vazio > resumo,
             "o bloco de vazio liga depois do resumo, na varredura de sucesso");
+        // O ramo do ternário também é vigiado (rodada 2, veto 1001
+        // D2): condição certa com Visible/Collapsed trocados — ou o
+        // bloco sempre visível — precisa nascer vermelho.
+        int ramo = corpo.IndexOf(
+            "? Visibility.Visible : Visibility.Collapsed;", StringComparison.Ordinal);
+        Assert.True(ramo > vazio, "o ternário do vazio mostra e recolhe nos ramos certos");
         // Sucesso recolhe a caixa de erro; o catch a mostra DEPOIS do
         // log da falha (a guarda de geração do catch segue antes).
         int recolhe = corpo.IndexOf(
@@ -268,5 +303,17 @@ public sealed class InicializacaoPaginaGuardTests
             "StartupErrorState.Visibility = Visibility.Visible", StringComparison.Ordinal);
         Assert.True(logFalha >= 0 && mostra > logFalha,
             "a caixa de erro aparece no catch, depois do log da falha");
+        // A caixa mostra A MENSAGEM da falha, copiada do resultado
+        // depois do log, e o vazio é recolhido no catch (veto 1001
+        // D2 + observação D3 do Auditor 13): caixa visível e vazia,
+        // ou vazio falando junto da falha, nasce vermelho.
+        int copia = corpo.IndexOf(
+            "StartupErrorText.Text = StartupResult.Text", StringComparison.Ordinal);
+        Assert.True(copia > logFalha && mostra > copia,
+            "a mensagem da falha é copiada para a caixa depois do log");
+        int recolheVazio = corpo.IndexOf(
+            "StartupEmptyState.Visibility = Visibility.Collapsed", StringComparison.Ordinal);
+        Assert.True(recolheVazio > logFalha,
+            "o catch recolhe o bloco de vazio");
     }
 }
