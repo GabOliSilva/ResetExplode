@@ -281,4 +281,29 @@ public sealed class TokensSistemicosD3bTests
         Assert.DoesNotContain("Fill=\"{DynamicResource SuccessText}\"", Tema());
         Assert.DoesNotContain("Fill=\"{DynamicResource SuccessText}\"", JanelaTexto());
     }
+    // ---------- 11. Vidro e seleção sincronizados (devolução da PR #1254, achado B3/B4) ----------
+
+    [Fact]
+    public void VidroTopoBaseESelecao_SeguemOsDegrausNovos()
+    {
+        // GlassTop/GlassBottom nasceram como os antigos Hover/Panel;
+        // com a régua D3b acompanham os degraus novos: topo = Hover
+        // #242428, base = Panel #1B1B1E — no tema (pincel + Color) e
+        // no espelho escuro do ThemeManager.
+        Assert.Contains("x:Key=\"GlassTop\" Color=\"#242428\"", Tema());
+        Assert.Contains("x:Key=\"GlassBottom\" Color=\"#1B1B1E\"", Tema());
+        Assert.Contains("x:Key=\"GlassTopColor\">#242428<", Tema());
+        Assert.Contains("x:Key=\"GlassBottomColor\">#1B1B1E<", Tema());
+        Assert.Contains("\"GlassTop\", \"#242428\"", Gerente());
+        Assert.Contains("\"GlassBottom\", \"#1B1B1E\"", Gerente());
+        Assert.DoesNotContain("#1F2127", Tema());
+        Assert.DoesNotContain("#12151B", Tema());
+
+        // HighlightBrushKey escuro sincronizado com o novo Hover,
+        // no tema e na Palette (B4 da revisão).
+        Assert.Contains("SystemColors.HighlightBrushKey}\" Color=\"#242428\"", Tema());
+        Assert.Contains("SystemColors.InactiveSelectionHighlightBrushKey}\" Color=\"#242428\"", Tema());
+        Assert.Contains("(SystemColors.HighlightBrushKey, \"#242428\"", Gerente());
+        Assert.Contains("(SystemColors.InactiveSelectionHighlightBrushKey, \"#242428\"", Gerente());
+    }
 }
