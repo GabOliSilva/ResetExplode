@@ -230,6 +230,12 @@ public sealed class DesignV2GuardTests
             "estrutural: meta do cartão da Energia (ficha 2 §4.1)"),
         ("Theme.xaml", "TextBlock", "CardMetricKey", "{Binding Key}", "", 12,
             "estrutural: rótulo de métrica do cartão da Energia (ficha 2 §4.1, T1)"),
+        // S1 Overlay (ficha-overlay P28, Onda Excelência Visual):
+        // parágrafo secundário da grade "O que mostrar" em 13 Muted —
+        // degrau de secundário da referência, nomeado pela ocorrência
+        // exata (nome próprio OvItemsIntro, sem Text/Fonte literais).
+        ("MainWindow.xaml", "TextBlock", "OvItemsIntro", "", "", 13,
+            "estrutural: parágrafo da grade do overlay em 13 Muted (ficha-overlay P28, frente S1)"),
     };
 
     private static bool CasaExcecaoDeLiteral(
