@@ -33,8 +33,8 @@ public sealed class InicializacaoPaginaGuardTests
         Janela().Descendants(Xaml + "ScrollViewer")
             .Single(e => e.Attribute(X + "Name")?.Value == "PageStartup");
 
-    private static XElement PorNome(XElement raiz, string nome) =>
-        raiz.DescendantsAndSelf()
+    private static XElement PorNome(XContainer raiz, string nome) =>
+        raiz.Descendants()
             .Single(e => e.Attribute(X + "Name")?.Value == nome);
 
     private static string Fonte(string rel) =>
@@ -206,9 +206,9 @@ public sealed class InicializacaoPaginaGuardTests
         Assert.Equal("Warn", StartupPresentation.ToneName(StartupStateTone.Warn));
         var conversor = new StartupStateToneConverter();
         Assert.Equal("Ok", conversor.Convert(
-            "ATIVADO", typeof(string), null, CultureInfo.InvariantCulture));
+            "ATIVADO", typeof(string), null!, CultureInfo.InvariantCulture));
         Assert.Equal("Neutral", conversor.Convert(
-            null, typeof(string), null, CultureInfo.InvariantCulture));
+            null!, typeof(string), null!, CultureInfo.InvariantCulture));
     }
 
     // ---------- estados desenhados e rodapé (#32/#33/#35) ----------
