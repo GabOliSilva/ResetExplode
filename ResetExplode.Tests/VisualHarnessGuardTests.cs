@@ -56,10 +56,50 @@ public sealed class VisualHarnessGuardTests
     public void Captura_UsaRenderTargetBitmapStaComGuardaAntiBranco()
     {
         string fonte = Ler("ResetExplode.VisualTests", "CapturaVisualTests.cs");
-        Assert.Contains("RenderTargetBitmap", fonte);
-        Assert.Contains("PngBitmapEncoder", fonte);
-        Assert.Contains("ApartmentState.STA", fonte);
-        Assert.Contains("CoresDistintas", fonte);
+        // Trechos de CÓDIGO (não de comentário): construção do bitmap,
+        // render do elemento, STA e o limiar com a falha associada.
+        Assert.Contains("new RenderTargetBitmap(", fonte);
+        Assert.Contains("bitmap.Render(grade)", fonte);
+        Assert.Contains("new PngBitmapEncoder()", fonte);
+        Assert.Contains("fio.SetApartmentState(ApartmentState.STA)", fonte);
+        Assert.Contains("MinimoCoresDistintas = 24", fonte);
+        Assert.Contains("distintas < MinimoCoresDistintas", fonte);
         Assert.Contains("ShowPage", fonte);
+        // D1 do Fiscal 1001: a página precisa estar visível de verdade.
+        Assert.Contains("elemento.Visibility != Visibility.Visible", fonte);
+        // A captura é fora de tela por desenho: abrir a janela de
+        // verdade dispararia Loaded/hotkey/update — proibido aqui.
+        Assert.DoesNotContain(".Show(", fonte);
+        Assert.DoesNotContain(".Run(", fonte);
+    }
+
+    [Fact]
+    public void WorkflowVisualQa_SemGatilhoAutomaticoEPermissaoMinima()
+    {
+        string yml = Ler(".github", "workflows", "visual-qa.yml");
+        // O workflow é manual: nenhum gatilho automático pode aparecer.
+        Assert.DoesNotContain("push:", yml);
+        Assert.DoesNotContain("pull_request", yml);
+        Assert.DoesNotContain("schedule:", yml);
+        // Permissão mínima e credencial não persistida, como no ci.yml.
+        Assert.Contains("contents: read", yml);
+        Assert.Contains("persist-credentials: false", yml);
+    }
+
+    [Fact]
+    public void Captura_ListaDePaginasIgualANavegacao()
+    {
+        string fonte = Ler("ResetExplode.VisualTests", "CapturaVisualTests.cs");
+        int inicio = fonte.IndexOf("Paginas =", StringComparison.Ordinal);
+        Assert.True(inicio >= 0, "Lista Paginas não encontrada na captura.");
+        int fim = fonte.IndexOf("];", inicio, StringComparison.Ordinal);
+        Assert.True(fim > inicio, "Fim da lista Paginas não encontrado.");
+        string bloco = fonte.Substring(inicio, fim - inicio);
+        var listadas = System.Text.RegularExpressions.Regex
+            .Matches(bloco, "\"(Page\\w+)\"")
+            .Select(m => m.Groups[1].Value)
+            .ToHashSet();
+        var navegacao = NavigationRules.Pages.ToHashSet();
+        Assert.Equal(navegacao, listadas);
     }
 }
