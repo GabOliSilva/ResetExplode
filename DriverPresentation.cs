@@ -140,4 +140,70 @@ internal static class DriverPresentation
         "AMD" => VendorCheck.Amd,
         _ => VendorCheck.Other,
     };
+
+    /// <summary>
+    /// Notas por fabricante do cartão da placa de vídeo (frente S5,
+    /// ficha-drivers item 17): cada nota só aparece quando há GPU do
+    /// fabricante — sem GPU NVIDIA, nada de texto NVIDIA na tela (e o
+    /// mesmo para AMD/Intel). Sem nenhuma GPU lida, todas aparecem:
+    /// é o estado pré-verificação, igual ao comportamento anterior.
+    /// </summary>
+    internal static (bool Nvidia, bool Amd, bool Intel) VendorNotes(
+        IEnumerable<string?>? vendors)
+    {
+        var list = vendors?.Where(v => !string.IsNullOrEmpty(v)).ToList()
+            ?? new List<string?>();
+        if (list.Count == 0) return (true, true, true);
+        return (list.Contains("NVIDIA"), list.Contains("AMD"), list.Contains("Intel"));
+    }
+}
+
+/// <summary>Tom de cor da pílula de estado da página de Drivers.
+/// Público porque os testes de guarda o usam como parâmetro de
+/// teoria (método público de teste não aceita tipo interno).</summary>
+public enum DriverStatusTone
+{
+    Ok,
+    Warn,
+    Error,
+    Neutral,
+}
+
+/// <summary>
+/// Apresentação pura da pílula de estado da página de Drivers (frente
+/// S5 da Onda Excelência Visual, ficha-drivers item 12): o tom nasce
+/// SÓ do texto de estado que a página já produz — nenhuma regra de
+/// negócio, limiar ou veredito muda. Texto fora do mapa conhecido cai
+/// em neutro, nunca em cor inventada.
+/// </summary>
+internal static class DriverStatusPresentation
+{
+    internal static DriverStatusTone ToneFor(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return DriverStatusTone.Neutral;
+        string t = text.Trim();
+        if (t.StartsWith("Falhou", StringComparison.Ordinal)) return DriverStatusTone.Error;
+        if (t.StartsWith("Pronto", StringComparison.Ordinal)) return DriverStatusTone.Ok;
+        if (t.StartsWith("Cancelad", StringComparison.Ordinal)) return DriverStatusTone.Warn;
+        if (t.Contains("PARAR registrado", StringComparison.Ordinal)) return DriverStatusTone.Warn;
+        return DriverStatusTone.Neutral;
+    }
+
+    /// <summary>Chave do estilo da pílula para o tom (Theme.xaml).</summary>
+    internal static string PillStyleKey(DriverStatusTone tone) => tone switch
+    {
+        DriverStatusTone.Ok => "StatePillOk",
+        DriverStatusTone.Warn => "StatePillWarn",
+        DriverStatusTone.Error => "StatePillError",
+        _ => "StatePillNeutral",
+    };
+
+    /// <summary>Chave do estilo do ponto da pílula para o tom.</summary>
+    internal static string DotStyleKey(DriverStatusTone tone) => tone switch
+    {
+        DriverStatusTone.Ok => "StatePillDotOk",
+        DriverStatusTone.Warn => "StatePillDotWarn",
+        DriverStatusTone.Error => "StatePillDotError",
+        _ => "StatePillDotNeutral",
+    };
 }
