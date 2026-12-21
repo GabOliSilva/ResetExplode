@@ -3356,27 +3356,27 @@
                 </ScrollViewer>
 
                 <!-- ===== RESET BENCH ===== -->
-                <Grid x:Name="PageBench" Margin="36,30,36,30" Visibility="Collapsed">
+                <Grid x:Name="PageBench" Margin="32,24,32,40" MaxWidth="1280" HorizontalAlignment="Center" Visibility="Collapsed">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
                     <StackPanel Margin="0,0,0,16">
-                        <TextBlock Text="DESEMPENHO" Style="{StaticResource Eyebrow}"/>
-                        <TextBlock Text="Benchmark" Style="{StaticResource H1}"/>
                         <TextBlock x:Name="BenchSub" Text="Benchmark de CPU por renderização 3D (path tracing), no mesmo princípio do Cinebench" Style="{StaticResource Sub}"/>
                     </StackPanel>
 
                     <!-- Seletor de teste -->
-                    <WrapPanel x:Name="BenchTestPanel" Grid.Row="1" Margin="0,0,0,16">
-                        <RadioButton Style="{StaticResource Chip}" GroupName="BenchTest" Content="Render (CPU)" AutomationProperties.Name="Render (CPU) (teste do RESET BENCH)" Tag="render" IsChecked="True" Checked="BenchTest_Checked"/>
-                        <RadioButton Style="{StaticResource Chip}" GroupName="BenchTest" Content="Cena de jogo (GPU)" AutomationProperties.Name="Cena de jogo (GPU) (teste do RESET BENCH)" Tag="gpu" Checked="BenchTest_Checked"/>
-                        <RadioButton Style="{StaticResource Chip}" GroupName="BenchTest" Content="Ray tracing (GPU)" AutomationProperties.Name="Ray tracing (GPU) (teste do RESET BENCH)" Tag="rt" Checked="BenchTest_Checked"/>
-                        <RadioButton Style="{StaticResource Chip}" GroupName="BenchTest" Content="Simulação de jogo (CPU)" AutomationProperties.Name="Simulação de jogo (CPU) (teste do RESET BENCH)" Tag="sim" Checked="BenchTest_Checked"/>
-                        <RadioButton Style="{StaticResource Chip}" GroupName="BenchTest" Content="Memória e carregamento" AutomationProperties.Name="Memória e carregamento (teste do RESET BENCH)" Tag="mem" Checked="BenchTest_Checked"/>
-                        <RadioButton Style="{StaticResource Chip}" GroupName="BenchTest" Content="Disco" AutomationProperties.Name="Disco (teste do RESET BENCH)" Tag="disk" Checked="BenchTest_Checked"/>
-                    </WrapPanel>
+                    <Border Style="{StaticResource SegTrack}" Grid.Row="1" Margin="0,0,0,16">
+                            <StackPanel x:Name="BenchTestPanel" Orientation="Horizontal">
+                        <RadioButton Style="{StaticResource SegItem}" GroupName="BenchTest" Content="Render (CPU)" AutomationProperties.Name="Render (CPU) (teste do RESET BENCH)" Tag="render" IsChecked="True" Checked="BenchTest_Checked"/>
+                        <RadioButton Style="{StaticResource SegItem}" GroupName="BenchTest" Content="Cena de jogo (GPU)" AutomationProperties.Name="Cena de jogo (GPU) (teste do RESET BENCH)" Tag="gpu" Checked="BenchTest_Checked"/>
+                        <RadioButton Style="{StaticResource SegItem}" GroupName="BenchTest" Content="Ray tracing (GPU)" AutomationProperties.Name="Ray tracing (GPU) (teste do RESET BENCH)" Tag="rt" Checked="BenchTest_Checked"/>
+                        <RadioButton Style="{StaticResource SegItem}" GroupName="BenchTest" Content="Simulação de jogo (CPU)" AutomationProperties.Name="Simulação de jogo (CPU) (teste do RESET BENCH)" Tag="sim" Checked="BenchTest_Checked"/>
+                        <RadioButton Style="{StaticResource SegItem}" GroupName="BenchTest" Content="Memória e carregamento" AutomationProperties.Name="Memória e carregamento (teste do RESET BENCH)" Tag="mem" Checked="BenchTest_Checked"/>
+                        <RadioButton Style="{StaticResource SegItem}" GroupName="BenchTest" Content="Disco" AutomationProperties.Name="Disco (teste do RESET BENCH)" Tag="disk" Checked="BenchTest_Checked"/>
+                    </StackPanel>
+                        </Border>
 
                     <Grid x:Name="BenchPanelRender" Grid.Row="2">
                         <Grid.ColumnDefinitions>
@@ -3386,19 +3386,19 @@
                         </Grid.ColumnDefinitions>
 
                         <!-- Render -->
-                        <Border Style="{StaticResource GlassCard}" Padding="14" VerticalAlignment="Top">
+                        <Border Style="{StaticResource GlassCard}" Padding="24" VerticalAlignment="Top">
                             <StackPanel>
                                 <Border Background="{DynamicResource Bg}">
                                     <Viewbox Stretch="Uniform">
                                         <Grid Width="960" Height="540">
                                             <Image x:Name="BenchImage" Width="960" Height="540" RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="Cena do benchmark de CPU" AutomationProperties.HelpText="O estado e o resultado aparecem no texto abaixo da cena."/>
                                             <Canvas x:Name="BenchBuckets" Width="960" Height="540" AutomationProperties.Name="Gráfico de distribuição de frametime do benchmark de CPU" AutomationProperties.HelpText="Os valores do benchmark estão nos textos acima do gráfico."/>
-                                            <TextBlock x:Name="BenchIdle" Text="Pressione INICIAR para renderizar a cena"
+                                            <TextBlock x:Name="BenchIdle" Text="Pressione Iniciar para renderizar a cena"
                                                        Foreground="{DynamicResource Faint}" FontSize="22" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                         </Grid>
                                     </Viewbox>
                                 </Border>
-                                <ProgressBar x:Name="BenchProgress" Style="{StaticResource ThinProgress}" Height="3" Margin="0,12,0,8"
+                                <ProgressBar x:Name="BenchProgress" Style="{StaticResource ThinProgress}" Height="6" Margin="0,12,0,8"
                                              Minimum="0" Maximum="100" Value="0" AutomationProperties.Name="Progresso do benchmark de CPU"/>
                                 <Grid>
                                     <TextBlock x:Name="BenchStatus" Text="Pronto" Foreground="{DynamicResource Muted}"/>
@@ -3410,38 +3410,48 @@
                         <!-- Painel lateral -->
                         <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
                             <StackPanel>
-                                <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,12">
+                                <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,24">
                                     <StackPanel>
                                         <TextBlock Text="TESTE" Style="{StaticResource Label}"/>
-                                        <WrapPanel x:Name="BenchModePanel">
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="BenchMode" Content="Vários núcleos" AutomationProperties.Name="Vários núcleos (modo do benchmark de CPU)" Tag="mt"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="BenchMode" Content="Um núcleo só" AutomationProperties.Name="Um núcleo só (modo do benchmark de CPU)" Tag="st"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="BenchMode" Content="Ambos" AutomationProperties.Name="Ambos (modo do benchmark de CPU)" Tag="both" IsChecked="True"/>
-                                        </WrapPanel>
+                                        <Border Style="{StaticResource SegTrack}">
+                            <StackPanel x:Name="BenchModePanel" Orientation="Horizontal">
+                                            <RadioButton Style="{StaticResource SegItem}" GroupName="BenchMode" Content="Vários núcleos" AutomationProperties.Name="Vários núcleos (modo do benchmark de CPU)" Tag="mt"/>
+                                            <RadioButton Style="{StaticResource SegItem}" GroupName="BenchMode" Content="Um núcleo só" AutomationProperties.Name="Um núcleo só (modo do benchmark de CPU)" Tag="st"/>
+                                            <RadioButton Style="{StaticResource SegItem}" GroupName="BenchMode" Content="Ambos" AutomationProperties.Name="Ambos (modo do benchmark de CPU)" Tag="both" IsChecked="True"/>
+                                        </StackPanel>
+                        </Border>
                                         <TextBlock Text="DURAÇÃO" Style="{StaticResource Label}" Margin="0,10,0,8"/>
-                                        <WrapPanel x:Name="BenchDurationPanel">
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="BenchDur" Content="1 passada" AutomationProperties.Name="1 passada (duração do benchmark de CPU)" Tag="0" IsChecked="True"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="BenchDur" Content="Mínimo 10 min" AutomationProperties.Name="Mínimo 10 min (duração do benchmark de CPU)" Tag="10"/>
-                                        </WrapPanel>
-                                        <Button x:Name="BtnBench" Style="{StaticResource PrimaryButton}" Content="INICIAR" AutomationProperties.Name="INICIAR benchmark de CPU" Margin="0,12,0,0" Click="BtnBench_Click"/>
+                                        <Border Style="{StaticResource SegTrack}">
+                            <StackPanel x:Name="BenchDurationPanel" Orientation="Horizontal">
+                                            <RadioButton Style="{StaticResource SegItem}" GroupName="BenchDur" Content="1 passada" AutomationProperties.Name="1 passada (duração do benchmark de CPU)" Tag="0" IsChecked="True"/>
+                                            <RadioButton Style="{StaticResource SegItem}" GroupName="BenchDur" Content="Mínimo 10 min" AutomationProperties.Name="Mínimo 10 min (duração do benchmark de CPU)" Tag="10"/>
+                                        </StackPanel>
+                        </Border>
+                                        <Button x:Name="BtnBench" Style="{StaticResource PrimaryButton}" Content="Iniciar" AutomationProperties.Name="Iniciar benchmark de CPU" Margin="0,12,0,0" Click="BtnBench_Click"/>
                                         <TextBlock x:Name="BenchHint" Foreground="{DynamicResource Muted}" FontSize="14" TextWrapping="Wrap" Margin="0,8,0,0"/>
                                     </StackPanel>
                                 </Border>
 
-                                <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,12">
+                                <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,24">
                                     <StackPanel>
                                         <TextBlock Text="RESULTADO" Style="{StaticResource Label}"/>
+                                        <Border x:Name="BenchStatePill" Style="{StaticResource StatePillNeutral}" HorizontalAlignment="Left" Margin="0,8,0,4">
+                                            <StackPanel Orientation="Horizontal">
+                                                <Border x:Name="BenchStatePillDot" Style="{StaticResource StatePillDotNeutral}"/>
+                                                <TextBlock x:Name="BenchStatePillText" Style="{StaticResource StatePillText}" Text="Pronto"/>
+                                            </StackPanel>
+                                        </Border>
                                         <Grid>
                                             <TextBlock Text="Vários núcleos" Foreground="{DynamicResource Muted}" VerticalAlignment="Bottom" Margin="0,0,0,5"/>
                                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                                <TextBlock x:Name="BenchMt" Text="—" FontFamily="{StaticResource Mono}" FontSize="30"/>
+                                                <TextBlock x:Name="BenchMt" Text="—" FontFamily="{StaticResource Mono}" FontSize="40"/>
                                                 <TextBlock Text=" pts" Foreground="{DynamicResource Muted}" VerticalAlignment="Bottom" Margin="0,0,0,6"/>
                                             </StackPanel>
                                         </Grid>
                                         <Grid Margin="0,6,0,0">
                                             <TextBlock Text="Um núcleo só" Foreground="{DynamicResource Muted}" VerticalAlignment="Bottom" Margin="0,0,0,5"/>
                                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                                <TextBlock x:Name="BenchSt" Text="—" FontFamily="{StaticResource Mono}" FontSize="30"/>
+                                                <TextBlock x:Name="BenchSt" Text="—" FontFamily="{StaticResource Mono}" FontSize="40"/>
                                                 <TextBlock Text=" pts" Foreground="{DynamicResource Muted}" VerticalAlignment="Bottom" Margin="0,0,0,6"/>
                                             </StackPanel>
                                         </Grid>
@@ -3449,7 +3459,7 @@
                                     </StackPanel>
                                 </Border>
 
-                                <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,12">
+                                <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,24">
                                     <StackPanel>
                                         <TextBlock Text="DURANTE O TESTE" Style="{StaticResource Label}"/>
                                         <ItemsControl x:Name="BenchLive" AutomationProperties.Name="Leituras ao vivo do benchmark">
@@ -3468,7 +3478,7 @@
                                 <Border Style="{StaticResource GlassCard}" Padding="24">
                                     <StackPanel>
                                         <TextBlock Text="HISTÓRICO" Style="{StaticResource Label}"/>
-                                        <TextBlock x:Name="BenchHistoryEmpty" Text="Nenhum teste do processador registrado ainda. Aperte INICIAR nesta página para criar o primeiro resultado." Foreground="{DynamicResource Faint}" TextWrapping="Wrap"/>
+                                        <TextBlock x:Name="BenchHistoryEmpty" Text="Nenhum teste do processador registrado ainda. Aperte Iniciar nesta página para criar o primeiro resultado." Foreground="{DynamicResource Faint}" TextWrapping="Wrap"/>
                                         <ItemsControl x:Name="BenchHistory" AutomationProperties.Name="Histórico do benchmark de CPU" ItemTemplate="{StaticResource Meter}"/>
                                     </StackPanel>
                                 </Border>
@@ -3495,37 +3505,41 @@
                                 <Grid Margin="0,22,0,0">
                                     <StackPanel>
                                         <TextBlock Text="FPS AGORA" Style="{StaticResource Label}"/>
-                                        <TextBlock x:Name="GbFpsNow" Text="—" FontFamily="{StaticResource Mono}" FontSize="44"/>
+                                        <TextBlock x:Name="GbFpsNow" Text="—" FontFamily="{StaticResource Mono}" FontSize="30"/>
                                     </StackPanel>
                                     <StackPanel HorizontalAlignment="Right">
                                         <TextBlock Text="GPU" Style="{StaticResource Label}" HorizontalAlignment="Right"/>
                                         <TextBlock x:Name="GbGpuNow" Text="—" FontFamily="{StaticResource Mono}" FontSize="20" HorizontalAlignment="Right"/>
                                     </StackPanel>
                                 </Grid>
-                                <ProgressBar x:Name="GbProgress" Style="{StaticResource ThinProgress}" Height="3" Margin="0,14,0,8"
+                                <ProgressBar x:Name="GbProgress" Style="{StaticResource ThinProgress}" Height="6" Margin="0,14,0,8"
                                              Minimum="0" Maximum="100" Value="0" AutomationProperties.Name="Progresso do benchmark de jogo"/>
                                 <TextBlock x:Name="GbStatus" Text="Pronto" Foreground="{DynamicResource Muted}"/>
                             </StackPanel>
                         </Border>
                         <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
                             <StackPanel>
-                                <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,12">
+                                <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,24">
                                     <StackPanel>
                                         <TextBlock Text="RESOLUÇÃO" Style="{StaticResource Label}"/>
-                                        <WrapPanel x:Name="GbResPanel">
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="GbRes" Content="1080p" AutomationProperties.Name="1080p (resolução do benchmark de GPU)" Tag="1920x1080" IsChecked="True"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="GbRes" Content="1440p" AutomationProperties.Name="1440p (resolução do benchmark de GPU)" Tag="2560x1440"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="GbRes" Content="4K" AutomationProperties.Name="4K (resolução do benchmark de GPU)" Tag="3840x2160"/>
-                                        </WrapPanel>
+                                        <Border Style="{StaticResource SegTrack}">
+                            <StackPanel x:Name="GbResPanel" Orientation="Horizontal">
+                                            <RadioButton Style="{StaticResource SegItem}" GroupName="GbRes" Content="1080p" AutomationProperties.Name="1080p (resolução do benchmark de GPU)" Tag="1920x1080" IsChecked="True"/>
+                                            <RadioButton Style="{StaticResource SegItem}" GroupName="GbRes" Content="1440p" AutomationProperties.Name="1440p (resolução do benchmark de GPU)" Tag="2560x1440"/>
+                                            <RadioButton Style="{StaticResource SegItem}" GroupName="GbRes" Content="4K" AutomationProperties.Name="4K (resolução do benchmark de GPU)" Tag="3840x2160"/>
+                                        </StackPanel>
+                        </Border>
                                         <TextBlock Text="DURAÇÃO" Style="{StaticResource Label}" Margin="0,10,0,8"/>
-                                        <WrapPanel x:Name="GbDurPanel">
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="GbDur" Content="30 s" AutomationProperties.Name="30 s (duração do benchmark de GPU)" Tag="30"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="GbDur" Content="60 s" AutomationProperties.Name="60 s (duração do benchmark de GPU)" Tag="60" IsChecked="True"/>
-                                        </WrapPanel>
-                                        <Button x:Name="BtnGpuBench" Style="{StaticResource PrimaryButton}" Content="INICIAR" AutomationProperties.Name="INICIAR benchmark de GPU" Margin="0,12,0,0" Click="BtnGpuBench_Click"/>
+                                        <Border Style="{StaticResource SegTrack}">
+                            <StackPanel x:Name="GbDurPanel" Orientation="Horizontal">
+                                            <RadioButton Style="{StaticResource SegItem}" GroupName="GbDur" Content="30 s" AutomationProperties.Name="30 s (duração do benchmark de GPU)" Tag="30"/>
+                                            <RadioButton Style="{StaticResource SegItem}" GroupName="GbDur" Content="60 s" AutomationProperties.Name="60 s (duração do benchmark de GPU)" Tag="60" IsChecked="True"/>
+                                        </StackPanel>
+                        </Border>
+                                        <Button x:Name="BtnGpuBench" Style="{StaticResource PrimaryButton}" Content="Iniciar" AutomationProperties.Name="Iniciar benchmark de GPU" Margin="0,12,0,0" Click="BtnGpuBench_Click"/>
                                     </StackPanel>
                                 </Border>
-                                <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,12">
+                                <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,24">
                                     <StackPanel>
                                         <TextBlock Text="RESULTADO" Style="{StaticResource Label}"/>
                                         <ItemsControl x:Name="GbResult" AutomationProperties.Name="Resultado do benchmark de GPU" ItemTemplate="{StaticResource KeyValueRow}"/>
@@ -3534,7 +3548,7 @@
                                 <Border Style="{StaticResource GlassCard}" Padding="24">
                                     <StackPanel>
                                         <TextBlock Text="HISTÓRICO" Style="{StaticResource Label}"/>
-                                        <TextBlock x:Name="GbHistoryEmpty" Text="Nenhum teste da placa de vídeo registrado ainda. Aperte INICIAR nesta página para criar o primeiro resultado." Foreground="{DynamicResource Faint}" TextWrapping="Wrap"/>
+                                        <TextBlock x:Name="GbHistoryEmpty" Text="Nenhum teste da placa de vídeo registrado ainda. Aperte Iniciar nesta página para criar o primeiro resultado." Foreground="{DynamicResource Faint}" TextWrapping="Wrap"/>
                                         <ItemsControl x:Name="GbHistory" AutomationProperties.Name="Histórico do benchmark de GPU" ItemTemplate="{StaticResource Meter}"/>
                                     </StackPanel>
                                 </Border>
@@ -3551,7 +3565,7 @@
                         </Grid.ColumnDefinitions>
                         <ScrollViewer VerticalScrollBarVisibility="Auto">
                             <StackPanel>
-                                <Border Style="{StaticResource GlassCard}" VerticalAlignment="Top" Padding="24,20" Margin="0,0,0,12">
+                                <Border Style="{StaticResource GlassCard}" VerticalAlignment="Top" Padding="24,20" Margin="0,0,0,24">
                                     <StackPanel>
                                         <TextBlock Text="CIDADE DE OBJETOS · RAY TRACING POR HARDWARE" Style="{StaticResource Label}"/>
                                         <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource Muted}">
@@ -3563,14 +3577,14 @@
                                         <Grid Margin="0,22,0,0">
                                             <StackPanel>
                                                 <TextBlock Text="FPS AGORA" Style="{StaticResource Label}"/>
-                                                <TextBlock x:Name="RtFpsNow" Text="—" FontFamily="{StaticResource Mono}" FontSize="44"/>
+                                                <TextBlock x:Name="RtFpsNow" Text="—" FontFamily="{StaticResource Mono}" FontSize="30"/>
                                             </StackPanel>
                                             <StackPanel HorizontalAlignment="Right">
                                                 <TextBlock Text="ETAPA" Style="{StaticResource Label}" HorizontalAlignment="Right"/>
                                                 <TextBlock x:Name="RtPhase" Text="—" FontFamily="{StaticResource Mono}" FontSize="20" HorizontalAlignment="Right"/>
                                             </StackPanel>
                                         </Grid>
-                                        <ProgressBar x:Name="RtProgress" Style="{StaticResource ThinProgress}" Height="3" Margin="0,14,0,8"
+                                        <ProgressBar x:Name="RtProgress" Style="{StaticResource ThinProgress}" Height="6" Margin="0,14,0,8"
                                                      Minimum="0" Maximum="100" Value="0" AutomationProperties.Name="Progresso do benchmark de ray tracing"/>
                                         <TextBlock x:Name="RtStatus" Text="Pronto" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
                                     </StackPanel>
@@ -3595,34 +3609,40 @@
                         </ScrollViewer>
                         <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
                             <StackPanel>
-                                <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,12">
+                                <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,24">
                                     <StackPanel>
                                         <TextBlock Text="RESOLUÇÃO" Style="{StaticResource Label}"/>
-                                        <WrapPanel x:Name="RtResPanel">
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="RtRes" Content="1080p" AutomationProperties.Name="1080p (resolução do benchmark de ray tracing)" Tag="1920x1080"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="RtRes" Content="1440p" AutomationProperties.Name="1440p (resolução do benchmark de ray tracing)" Tag="2560x1440" IsChecked="True"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="RtRes" Content="4K" AutomationProperties.Name="4K (resolução do benchmark de ray tracing)" Tag="3840x2160"/>
-                                        </WrapPanel>
+                                        <Border Style="{StaticResource SegTrack}">
+                            <StackPanel x:Name="RtResPanel" Orientation="Horizontal">
+                                            <RadioButton Style="{StaticResource SegItem}" GroupName="RtRes" Content="1080p" AutomationProperties.Name="1080p (resolução do benchmark de ray tracing)" Tag="1920x1080"/>
+                                            <RadioButton Style="{StaticResource SegItem}" GroupName="RtRes" Content="1440p" AutomationProperties.Name="1440p (resolução do benchmark de ray tracing)" Tag="2560x1440" IsChecked="True"/>
+                                            <RadioButton Style="{StaticResource SegItem}" GroupName="RtRes" Content="4K" AutomationProperties.Name="4K (resolução do benchmark de ray tracing)" Tag="3840x2160"/>
+                                        </StackPanel>
+                        </Border>
                                         <TextBlock Text="PRESET" Style="{StaticResource Label}" Margin="0,10,0,8"/>
-                                        <WrapPanel x:Name="RtPresetPanel">
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="RtPreset" Content="Normal" AutomationProperties.Name="Normal (qualidade do benchmark de ray tracing)" Tag="normal"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="RtPreset" Content="Alta" AutomationProperties.Name="Alta (qualidade do benchmark de ray tracing)" Tag="alta" IsChecked="True"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="RtPreset" Content="Extrema" AutomationProperties.Name="Extrema (qualidade do benchmark de ray tracing)" Tag="extrema"/>
-                                        </WrapPanel>
+                                        <Border Style="{StaticResource SegTrack}">
+                            <StackPanel x:Name="RtPresetPanel" Orientation="Horizontal">
+                                            <RadioButton Style="{StaticResource SegItem}" GroupName="RtPreset" Content="Normal" AutomationProperties.Name="Normal (qualidade do benchmark de ray tracing)" Tag="normal"/>
+                                            <RadioButton Style="{StaticResource SegItem}" GroupName="RtPreset" Content="Alta" AutomationProperties.Name="Alta (qualidade do benchmark de ray tracing)" Tag="alta" IsChecked="True"/>
+                                            <RadioButton Style="{StaticResource SegItem}" GroupName="RtPreset" Content="Extrema" AutomationProperties.Name="Extrema (qualidade do benchmark de ray tracing)" Tag="extrema"/>
+                                        </StackPanel>
+                        </Border>
                                         <TextBlock Foreground="{DynamicResource Faint}" FontSize="14" TextWrapping="Wrap" Margin="0,4,0,0">
                                             Normal: 2 amostras e 2 rebatidas por pixel · Alta: 4 e 3 · Extrema: 8 e 4.
                                         </TextBlock>
                                         <TextBlock Text="MODO" Style="{StaticResource Label}" Margin="0,10,0,8"/>
-                                        <WrapPanel x:Name="RtModePanel">
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="RtMode" Content="Padrão" AutomationProperties.Name="Padrão (modo do benchmark de ray tracing)" Tag="std" IsChecked="True"
+                                        <Border Style="{StaticResource SegTrack}">
+                            <StackPanel x:Name="RtModePanel" Orientation="Horizontal">
+                                            <RadioButton Style="{StaticResource SegItem}" GroupName="RtMode" Content="Padrão" AutomationProperties.Name="Padrão (modo do benchmark de ray tracing)" Tag="std" IsChecked="True"
                                                          ToolTip="Aquece 20 s e mede 3 passadas de 30 s (~2 min). Use para comparar."/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="RtMode" Content="Rápido" AutomationProperties.Name="Rápido (modo do benchmark de ray tracing)" Tag="quick"
+                                            <RadioButton Style="{StaticResource SegItem}" GroupName="RtMode" Content="Rápido" AutomationProperties.Name="Rápido (modo do benchmark de ray tracing)" Tag="quick"
                                                          ToolTip="Aquece 5 s e mede 3 passadas de 10 s (~35 s). Só para uma ideia rápida."/>
-                                        </WrapPanel>
-                                        <Button x:Name="BtnRtBench" Style="{StaticResource PrimaryButton}" Content="INICIAR" AutomationProperties.Name="INICIAR benchmark de ray tracing" Margin="0,12,0,0" Click="BtnRtBench_Click"/>
+                                        </StackPanel>
+                        </Border>
+                                        <Button x:Name="BtnRtBench" Style="{StaticResource PrimaryButton}" Content="Iniciar" AutomationProperties.Name="Iniciar benchmark de ray tracing" Margin="0,12,0,0" Click="BtnRtBench_Click"/>
                                     </StackPanel>
                                 </Border>
-                                <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,12">
+                                <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,24">
                                     <StackPanel>
                                         <TextBlock Text="RESULTADO" Style="{StaticResource Label}"/>
                                         <TextBlock x:Name="RtVerdict" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,6"/>
@@ -3632,7 +3652,7 @@
                                 <Border Style="{StaticResource GlassCard}" Padding="24">
                                     <StackPanel>
                                         <TextBlock Text="HISTÓRICO" Style="{StaticResource Label}"/>
-                                        <TextBlock x:Name="RtHistoryEmpty" Text="Nenhum teste de ray tracing registrado ainda. Aperte INICIAR nesta página para criar o primeiro resultado." Foreground="{DynamicResource Faint}" TextWrapping="Wrap"/>
+                                        <TextBlock x:Name="RtHistoryEmpty" Text="Nenhum teste de ray tracing registrado ainda. Aperte Iniciar nesta página para criar o primeiro resultado." Foreground="{DynamicResource Faint}" TextWrapping="Wrap"/>
                                         <ItemsControl x:Name="RtHistory" AutomationProperties.Name="Histórico do benchmark de ray tracing" ItemTemplate="{StaticResource Meter}"/>
                                     </StackPanel>
                                 </Border>
@@ -3647,7 +3667,7 @@
                             <ColumnDefinition Width="16"/>
                             <ColumnDefinition Width="310"/>
                         </Grid.ColumnDefinitions>
-                        <Border Style="{StaticResource GlassCard}" Padding="14" VerticalAlignment="Top">
+                        <Border Style="{StaticResource GlassCard}" Padding="24" VerticalAlignment="Top">
                             <StackPanel>
                                 <Grid>
                                     <Border Background="{DynamicResource Bg}" HorizontalAlignment="Center">
@@ -3656,7 +3676,7 @@
                                     <TextBlock x:Name="SimIdle" Text="30 mil unidades em batalha" Foreground="{DynamicResource Faint}" FontSize="18"
                                                HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Grid>
-                                <ProgressBar x:Name="SimProgress" Style="{StaticResource ThinProgress}" Height="3" Margin="0,12,0,8"
+                                <ProgressBar x:Name="SimProgress" Style="{StaticResource ThinProgress}" Height="6" Margin="0,12,0,8"
                                              Minimum="0" Maximum="100" Value="0" AutomationProperties.Name="Progresso da simulação de jogo"/>
                                 <Grid>
                                     <TextBlock x:Name="SimStatus" Text="Pronto" Foreground="{DynamicResource Muted}"/>
@@ -3666,7 +3686,7 @@
                         </Border>
                         <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
                             <StackPanel>
-                                <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,12">
+                                <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,24">
                                     <StackPanel>
                                         <TextBlock Foreground="{DynamicResource Muted}" FontSize="14" TextWrapping="Wrap" Margin="0,0,0,10">
                                             Simula o trabalho de CPU de um jogo: a thread principal monta a grade espacial, roda a lógica
@@ -3674,14 +3694,16 @@
                                             A nota é quantos frames por segundo a CPU aguenta.
                                         </TextBlock>
                                         <TextBlock Text="DURAÇÃO" Style="{StaticResource Label}"/>
-                                        <WrapPanel x:Name="SimDurPanel">
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="SimDur" Content="20 s" AutomationProperties.Name="20 s (duração da simulação de jogo)" Tag="20" IsChecked="True"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="SimDur" Content="60 s" AutomationProperties.Name="60 s (duração da simulação de jogo)" Tag="60"/>
-                                        </WrapPanel>
-                                        <Button x:Name="BtnSimBench" Style="{StaticResource PrimaryButton}" Content="INICIAR" AutomationProperties.Name="INICIAR simulação de jogo" Margin="0,12,0,0" Click="BtnSimBench_Click"/>
+                                        <Border Style="{StaticResource SegTrack}">
+                            <StackPanel x:Name="SimDurPanel" Orientation="Horizontal">
+                                            <RadioButton Style="{StaticResource SegItem}" GroupName="SimDur" Content="20 s" AutomationProperties.Name="20 s (duração da simulação de jogo)" Tag="20" IsChecked="True"/>
+                                            <RadioButton Style="{StaticResource SegItem}" GroupName="SimDur" Content="60 s" AutomationProperties.Name="60 s (duração da simulação de jogo)" Tag="60"/>
+                                        </StackPanel>
+                        </Border>
+                                        <Button x:Name="BtnSimBench" Style="{StaticResource PrimaryButton}" Content="Iniciar" AutomationProperties.Name="Iniciar simulação de jogo" Margin="0,12,0,0" Click="BtnSimBench_Click"/>
                                     </StackPanel>
                                 </Border>
-                                <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,12">
+                                <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,24">
                                     <StackPanel>
                                         <TextBlock Text="RESULTADO" Style="{StaticResource Label}"/>
                                         <ItemsControl x:Name="SimResult" AutomationProperties.Name="Resultado da simulação de jogo" ItemTemplate="{StaticResource KeyValueRow}"/>
@@ -3690,7 +3712,7 @@
                                 <Border Style="{StaticResource GlassCard}" Padding="24">
                                     <StackPanel>
                                         <TextBlock Text="HISTÓRICO" Style="{StaticResource Label}"/>
-                                        <TextBlock x:Name="SimHistoryEmpty" Text="Nenhuma simulação de jogo registrada ainda. Aperte INICIAR nesta página para criar o primeiro resultado." Foreground="{DynamicResource Faint}" TextWrapping="Wrap"/>
+                                        <TextBlock x:Name="SimHistoryEmpty" Text="Nenhuma simulação de jogo registrada ainda. Aperte Iniciar nesta página para criar o primeiro resultado." Foreground="{DynamicResource Faint}" TextWrapping="Wrap"/>
                                         <ItemsControl x:Name="SimHistory" AutomationProperties.Name="Histórico da simulação de jogo" ItemTemplate="{StaticResource Meter}"/>
                                     </StackPanel>
                                 </Border>
@@ -3723,27 +3745,27 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-                                <ProgressBar x:Name="MemProgress" Style="{StaticResource ThinProgress}" Height="3" Margin="0,16,0,8"
+                                <ProgressBar x:Name="MemProgress" Style="{StaticResource ThinProgress}" Height="6" Margin="0,16,0,8"
                                              Minimum="0" Maximum="100" Value="0" AutomationProperties.Name="Progresso do benchmark de memória"/>
                                 <TextBlock x:Name="MemStatus" Text="Pronto" Foreground="{DynamicResource Muted}"/>
                             </StackPanel>
                         </Border>
                         <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
                             <StackPanel>
-                                <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,12">
+                                <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,24">
                                     <StackPanel>
                                         <TextBlock Foreground="{DynamicResource Muted}" FontSize="14" TextWrapping="Wrap" Margin="0,0,0,12">
                                             Mede a latência e a banda da RAM e simula o carregamento de um mapa: um pacote de 512 MB e
                                             mil arquivos de 64 KB, lidos do disco sem o cache do Windows. Os arquivos de teste ficam na
                                             pasta temporária e são apagados no final.
                                         </TextBlock>
-                                        <Button x:Name="BtnMemBench" Style="{StaticResource PrimaryButton}" Content="INICIAR" AutomationProperties.Name="INICIAR benchmark de memória" Click="BtnMemBench_Click"/>
+                                        <Button x:Name="BtnMemBench" Style="{StaticResource PrimaryButton}" Content="Iniciar" AutomationProperties.Name="Iniciar benchmark de memória" Click="BtnMemBench_Click"/>
                                     </StackPanel>
                                 </Border>
                                 <Border Style="{StaticResource GlassCard}" Padding="24">
                                     <StackPanel>
                                         <TextBlock Text="HISTÓRICO" Style="{StaticResource Label}"/>
-                                        <TextBlock x:Name="MemHistoryEmpty" Text="Nenhum teste de memória registrado ainda. Aperte INICIAR nesta página para criar o primeiro resultado." Foreground="{DynamicResource Faint}" TextWrapping="Wrap"/>
+                                        <TextBlock x:Name="MemHistoryEmpty" Text="Nenhum teste de memória registrado ainda. Aperte Iniciar nesta página para criar o primeiro resultado." Foreground="{DynamicResource Faint}" TextWrapping="Wrap"/>
                                         <ItemsControl x:Name="MemHistory" AutomationProperties.Name="Histórico do benchmark de memória" ItemTemplate="{StaticResource Meter}"/>
                                     </StackPanel>
                                 </Border>
@@ -3776,48 +3798,52 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-                                <ProgressBar x:Name="DiskProgress" Style="{StaticResource ThinProgress}" Height="3" Margin="0,16,0,8"
+                                <ProgressBar x:Name="DiskProgress" Style="{StaticResource ThinProgress}" Height="6" Margin="0,16,0,8"
                                              Minimum="0" Maximum="100" Value="0" AutomationProperties.Name="Progresso da tarefa de disco"/>
                                 <TextBlock x:Name="DiskStatus" Text="Pronto" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
                             </StackPanel>
                         </Border>
                         <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
                             <StackPanel>
-                                <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,12">
+                                <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,24">
                                     <StackPanel>
                                         <TextBlock Text="UNIDADE" Style="{StaticResource Label}"/>
                                         <WrapPanel x:Name="DiskDrivePanel"/>
                                         <TextBlock Text="TAMANHO DO TESTE" Style="{StaticResource Label}" Margin="0,10,0,8"/>
-                                        <WrapPanel x:Name="DiskSizePanel">
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="DiskSize" Content="512 MB" AutomationProperties.Name="512 MB (tamanho do arquivo do benchmark de disco)" Tag="512"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="DiskSize" Content="1 GB" AutomationProperties.Name="1 GB (tamanho do arquivo do benchmark de disco)" Tag="1024" IsChecked="True"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="DiskSize" Content="4 GB" AutomationProperties.Name="4 GB (tamanho do arquivo do benchmark de disco)" Tag="4096"/>
-                                        </WrapPanel>
+                                        <Border Style="{StaticResource SegTrack}">
+                            <StackPanel x:Name="DiskSizePanel" Orientation="Horizontal">
+                                            <RadioButton Style="{StaticResource SegItem}" GroupName="DiskSize" Content="512 MB" AutomationProperties.Name="512 MB (tamanho do arquivo do benchmark de disco)" Tag="512"/>
+                                            <RadioButton Style="{StaticResource SegItem}" GroupName="DiskSize" Content="1 GB" AutomationProperties.Name="1 GB (tamanho do arquivo do benchmark de disco)" Tag="1024" IsChecked="True"/>
+                                            <RadioButton Style="{StaticResource SegItem}" GroupName="DiskSize" Content="4 GB" AutomationProperties.Name="4 GB (tamanho do arquivo do benchmark de disco)" Tag="4096"/>
+                                        </StackPanel>
+                        </Border>
                                         <TextBlock Foreground="{DynamicResource Muted}" FontSize="14" TextWrapping="Wrap" Margin="0,12,0,12">
                                             Mede leitura e escrita sequenciais e acessos aleatórios de 4 KB, direto no disco (sem o cache do Windows).
                                             Grava um arquivo temporário na unidade escolhida e o apaga no final. Feche outros programas pesados antes.
                                         </TextBlock>
-                                        <Button x:Name="BtnDiskBench" Style="{StaticResource PrimaryButton}" Content="INICIAR" AutomationProperties.Name="INICIAR benchmark de disco" Click="BtnDiskBench_Click"/>
+                                        <Button x:Name="BtnDiskBench" Style="{StaticResource PrimaryButton}" Content="Iniciar" AutomationProperties.Name="Iniciar benchmark de disco" Click="BtnDiskBench_Click"/>
                                     </StackPanel>
                                 </Border>
-                                <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,12">
+                                <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,24">
                                     <StackPanel>
                                         <TextBlock Text="SETORES DEFEITUOSOS" Style="{StaticResource Label}"/>
-                                        <WrapPanel x:Name="DiskScanPanel" Margin="0,0,0,0">
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="DiskScan" Content="Rápido (10%)" AutomationProperties.Name="Rápido (10%) (modo da verificação de superfície do disco)" Tag="quick" IsChecked="True"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="DiskScan" Content="Completo" AutomationProperties.Name="Completo (modo da verificação de superfície do disco)" Tag="full"/>
-                                        </WrapPanel>
+                                        <Border Style="{StaticResource SegTrack}" Margin="0,0,0,0">
+                            <StackPanel x:Name="DiskScanPanel" Orientation="Horizontal">
+                                            <RadioButton Style="{StaticResource SegItem}" GroupName="DiskScan" Content="Rápido (10%)" AutomationProperties.Name="Rápido (10%) (modo da verificação de superfície do disco)" Tag="quick" IsChecked="True"/>
+                                            <RadioButton Style="{StaticResource SegItem}" GroupName="DiskScan" Content="Completo" AutomationProperties.Name="Completo (modo da verificação de superfície do disco)" Tag="full"/>
+                                        </StackPanel>
+                        </Border>
                                         <TextBlock Foreground="{DynamicResource Muted}" FontSize="14" TextWrapping="Wrap" Margin="0,12,0,12">
                                             Só lê a unidade escolhida acima (não grava nada) e anota setores ilegíveis e leituras muito lentas.
                                             O modo completo de um disco grande pode levar horas; dá para cancelar.
                                         </TextBlock>
-                                        <Button x:Name="BtnDiskScan" Style="{StaticResource PrimaryButton}" Content="VERIFICAR" AutomationProperties.Name="VERIFICAR superfície do disco" Click="BtnDiskScan_Click"/>
+                                        <Button x:Name="BtnDiskScan" Style="{StaticResource OutlineButton}" Content="Verificar" AutomationProperties.Name="Verificar superfície do disco" Click="BtnDiskScan_Click"/>
                                     </StackPanel>
                                 </Border>
                                 <Border Style="{StaticResource GlassCard}" Padding="24">
                                     <StackPanel>
                                         <TextBlock Text="HISTÓRICO" Style="{StaticResource Label}"/>
-                                        <TextBlock x:Name="DiskHistoryEmpty" Text="Nenhum teste de disco registrado ainda. Aperte INICIAR nesta página para criar o primeiro resultado." Foreground="{DynamicResource Faint}" TextWrapping="Wrap"/>
+                                        <TextBlock x:Name="DiskHistoryEmpty" Text="Nenhum teste de disco registrado ainda. Aperte Iniciar nesta página para criar o primeiro resultado." Foreground="{DynamicResource Faint}" TextWrapping="Wrap"/>
                                         <ItemsControl x:Name="DiskHistory" AutomationProperties.Name="Histórico do benchmark de disco" ItemTemplate="{StaticResource Meter}"/>
                                     </StackPanel>
                                 </Border>

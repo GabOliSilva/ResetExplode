@@ -37,6 +37,31 @@ internal static class BenchCpuPresentation
         return $"{phase} · {f.ToString("P0", culture)}{eta}";
     }
 
+    /// <summary>Tom da pílula de estado do Render (S7): o status é
+    /// texto livre do fluxo ("Concluído em…", "Falhou", "Cancelado",
+    /// status de progresso com "·"); o tom sai do começo do texto,
+    /// sem inventar estado que o fluxo não declarou.</summary>
+    internal enum StatusKind { Ok, Warn, Error, Neutral }
+
+    internal static StatusKind StatusKindFor(string? status) =>
+        string.IsNullOrWhiteSpace(status) ? StatusKind.Neutral
+        : status.StartsWith("Concluído", StringComparison.Ordinal) ? StatusKind.Ok
+        : status.StartsWith("Falhou", StringComparison.Ordinal) ? StatusKind.Error
+        : status.StartsWith("Cancelado", StringComparison.Ordinal) ? StatusKind.Warn
+        : StatusKind.Neutral;
+
+    /// <summary>Rótulo curto da pílula: o status de progresso é longo
+    /// (fase + percentual + ETA) e vira "Rodando"; os terminais usam a
+    /// primeira palavra do próprio status; vazio é o repouso.</summary>
+    internal static string StatusPillText(string? status) =>
+        StatusKindFor(status) switch
+        {
+            StatusKind.Ok => "Concluído",
+            StatusKind.Error => "Falhou",
+            StatusKind.Warn => "Cancelado",
+            _ => string.IsNullOrWhiteSpace(status) || status == "Pronto" ? "Pronto" : "Rodando",
+        };
+
     /// <summary>Tempo decorrido do bench (minutos totais:segundos).</summary>
     internal static string ElapsedText(TimeSpan elapsed, CultureInfo culture) =>
         FiniteText.MinutesSeconds(elapsed, padMinutes: true);
