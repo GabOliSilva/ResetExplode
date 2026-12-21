@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Xml.Linq;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -25,7 +26,14 @@ namespace ResetExplode.Tests;
 /// SegItem da Frente 0 não traz a sombra da referência. P29 (prévia
 /// do overlay) — bloqueio de mockup do CEO, fora da frente.
 /// P15: o chip kbd usa Mono 14 (o rodapé do Ctrl+K da casa), não os
-/// 11px da ficha — piso de leitura da casa (nenhum FontSize &lt; 12).
+/// 11px da ficha — piso de leitura da casa (nenhum FontSize &lt; 12);
+/// divergência nomeada, NÃO é PASSA na régua binária da ficha.
+/// P26: a grade segue em cartão único (a referência pede 1 assunto
+/// por cartão) — divergência nomeada, NÃO fechada; esta frente fecha
+/// o agrupamento/respiro (P27) dentro do cartão único.
+/// Correção pós-veto do Fiscal 1001 na #1262 (F2): a filiação direta
+/// dos RadioButton aos painéis nomeados é amarrada estruturalmente
+/// (XDocument), não só por Contains/Split.
 /// </summary>
 public sealed class OverlayPaginaGuardTests
 {
@@ -135,6 +143,37 @@ public sealed class OverlayPaginaGuardTests
         Assert.Contains("Tag=\"TL\"", pg, StringComparison.Ordinal);
         Assert.Contains("Tag=\"1.3\"", pg, StringComparison.Ordinal);
         Assert.Contains("Checked=\"OvOption_Changed\"", pg, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Segmentados_RadioButtonsFilhosDiretosDosPaineisNoTrilho()
+    {
+        // Amarra estrutural (correção F2 do Fiscal 1001 na #1262): não
+        // basta o texto existir — o painel nomeado precisa ser o pai
+        // direto dos RadioButton (Children.OfType<RadioButton>() no
+        // code-behind depende disso) e o pai do painel precisa ser o
+        // Border do trilho SegTrack.
+        XNamespace wpf = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
+        XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+        var doc = XDocument.Load(Path.Combine(Raiz, "MainWindow.xaml"));
+        foreach (var (painel, grupo, esperado) in new[]
+        {
+            ("OvCornerPanel", "OvCorner", 4),
+            ("OvScalePanel", "OvScale", 3),
+        })
+        {
+            var panel = doc.Descendants(wpf + "StackPanel")
+                .Single(e => e.Attribute(x + "Name")?.Value == painel);
+            var radios = panel.Elements(wpf + "RadioButton").ToList();
+            Assert.Equal(esperado, radios.Count);
+            Assert.All(radios, r =>
+                Assert.Equal(grupo, r.Attribute("GroupName")?.Value));
+            var trilho = panel.Parent;
+            Assert.NotNull(trilho);
+            Assert.Equal(wpf + "Border", trilho!.Name);
+            Assert.Equal("{StaticResource SegTrack}",
+                trilho.Attribute("Style")?.Value);
+        }
     }
 
     [Fact]
