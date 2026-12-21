@@ -111,6 +111,8 @@ public sealed class DriversPaginaGuardTests
     [InlineData("Pronto às 21:28:10.", DriverStatusTone.Ok)]
     [InlineData("Falhou: sem acesso", DriverStatusTone.Error)]
     [InlineData("Cancelado.", DriverStatusTone.Warn)]
+    [InlineData("Busca cancelada.", DriverStatusTone.Warn)]
+    [InlineData("Cancelado antes de instalar: nada foi instalado nesta rodada.", DriverStatusTone.Warn)]
     [InlineData("Cancelando…", DriverStatusTone.Neutral)]
     [InlineData("PARAR registrado: a busca atual termina", DriverStatusTone.Warn)]
     [InlineData("Lendo drivers instalados…", DriverStatusTone.Neutral)]
@@ -147,8 +149,8 @@ public sealed class DriversPaginaGuardTests
     public void Gpu_VersoesComRotulo12EValorMono()
     {
         string pg = Pagina();
-        Assert.Contains("x:Name=\"DrvGpuVersions\"", pg, StringComparison.Ordinal);
-        Assert.Contains("FontSize=\"12\"", pg, StringComparison.Ordinal);
+        Assert.Contains("x:Name=\"DrvGpuVersions\" Foreground=\"{DynamicResource Muted}\" FontSize=\"12\"",
+            pg, StringComparison.Ordinal);
         Assert.Contains("{Binding Installed, Mode=OneWay}\" FontFamily=\"{StaticResource Mono}\"",
             pg, StringComparison.Ordinal);
         Assert.Contains("{Binding Latest, Mode=OneWay}\" FontFamily=\"{StaticResource Mono}\"",
@@ -168,9 +170,16 @@ public sealed class DriversPaginaGuardTests
         Assert.DoesNotContain("NVIDIA e AMD automáticos", pg, StringComparison.Ordinal);
         string cs = DriverCs();
         Assert.Contains("DriverPresentation.VendorNotes(", cs, StringComparison.Ordinal);
-        Assert.Contains("DrvNoteNvidia.Visibility", cs, StringComparison.Ordinal);
-        Assert.Contains("DrvNoteAmd.Visibility", cs, StringComparison.Ordinal);
-        Assert.Contains("DrvNoteIntel.Visibility", cs, StringComparison.Ordinal);
+        foreach (string nota in new[] { "DrvNoteNvidia", "DrvNoteAmd", "DrvNoteIntel" })
+        {
+            string campo = nota.Replace("DrvNote", "").Replace("Nvidia", "Nvidia");
+            string ancora = $"{nota}.Visibility = drvNotes.{campo}";
+            int i = cs.IndexOf(ancora, StringComparison.Ordinal);
+            Assert.True(i >= 0, ancora);
+            string trecho = cs[i..cs.IndexOf(';', i)];
+            Assert.Contains("? Visibility.Visible : Visibility.Collapsed", trecho,
+                StringComparison.Ordinal);
+        }
     }
 
     [Theory]
@@ -204,8 +213,8 @@ public sealed class DriversPaginaGuardTests
         string pg = Pagina();
         Assert.Contains("x:Name=\"DrvBoardNote\" Foreground=\"{DynamicResource Faint}\" FontSize=\"12\"",
             pg, StringComparison.Ordinal);
-        Assert.Contains("x:Name=\"DrvBackupDesc\"", pg, StringComparison.Ordinal);
-        Assert.Contains("FontSize=\"13\"", pg, StringComparison.Ordinal);
+        Assert.Contains("x:Name=\"DrvBackupDesc\" Margin=\"0,10,0,0\" TextWrapping=\"Wrap\" Foreground=\"{DynamicResource Muted}\" FontSize=\"13\"",
+            pg, StringComparison.Ordinal);
         Assert.Contains("x:Name=\"DrvWuList\" FontSize=\"13\"", pg, StringComparison.Ordinal);
         Assert.Contains("Text=\"Ainda não pesquisado.\"", pg, StringComparison.Ordinal);
     }
@@ -224,7 +233,7 @@ public sealed class DriversPaginaGuardTests
             pg, StringComparison.Ordinal);
         Assert.Contains("x:Name=\"DrvListEmpty\" Background=\"{DynamicResource PillNeutralSoft}\"",
             pg, StringComparison.Ordinal);
-        Assert.Contains("Text=\"Nenhum driver de terceiros encontrado neste PC.\"",
+        Assert.Contains("<TextBlock FontSize=\"13\" TextWrapping=\"Wrap\" Text=\"Nenhum driver de terceiros encontrado neste PC.\"/>",
             pg, StringComparison.Ordinal);
     }
 }
