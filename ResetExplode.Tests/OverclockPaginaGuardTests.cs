@@ -9,10 +9,11 @@ namespace ResetExplode.Tests;
 /// página Overclock (PageOc) em MainWindow.xaml, contra a pele Mac
 /// congelada e a fundação da Frente 0 (#1259/#1261):
 /// respiro 1280 centrado no padrão da casa, gap 24 entre cartões,
-/// título de cartão CardTitle 15/600 sob o Label, cartão NVIDIA
-/// recolhido a uma linha de estado (pílula) quando não há NVIDIA —
-/// os controles somem da primeira tela, sem remover nada de quem
-/// tem NVIDIA —, slider desabilitado com o preenchimento DESENHADO
+/// título de cartão CardTitle 15/600 sob o Label, linha de estado
+/// da GPU desenhada como pílula neutra com ponto (só o DESENHO do
+/// estado muda; recolher os controles por fabricante é o
+/// divergente nomeado #7, NÃO implementado — decisão separada),
+/// slider desabilitado com o preenchimento DESENHADO
 /// (trilha de 6px; desabilitado esmaece a 0,6, nunca some), botões
 /// em caixa-sentença, TESTAR/DURAÇÃO no trilho único SegTrack/
 /// SegItem, progresso sem a sobrescrita de 4px, pílula de estado
@@ -21,15 +22,21 @@ namespace ResetExplode.Tests;
 /// e padding 11/0, cartões aninhados virando linhas e selo do guia
 /// BIOS 36x36 raio 10.
 ///
-/// Divergências nomeadas (não são PASSA e não entram nestas
-/// guardas): #2 cabeçalho interno — superado pelo padrão da casa
-/// confirmado em S1/S2 (eyebrow+H1+Sub ficam); #6 estrutura de
-/// conteúdo dos 5 cartões — reestruturação de conteúdo é frente
-/// própria, fora da apresentação; #19 quatro primários, um por
-/// cartão — critério declarado no corpo da PR (a guarda
-/// PrimarioPorPaginaTests segue sem vigiar esta página, como
-/// pendência nomeada dela). Fundação/residual fora desta página:
-/// #4, #5, #11, #12, #27, #32.
+/// Divergências nomeadas (não são PASSA): #2 cabeçalho interno —
+/// superado pelo padrão da casa confirmado em S1/S2
+/// (eyebrow+H1+Sub ficam); #6 estrutura de conteúdo dos 5 cartões
+/// — reestruturação de conteúdo é frente própria, fora da
+/// apresentação; #7 recolher os controles da GPU por fabricante —
+/// comportamento, decisão separada (veto do Fiscal 1001 à PR
+/// #1266: a guarda desta página afirma o NÃO recolhimento);
+/// #19 quatro primários, um por cartão — critério declarado no
+/// corpo da PR (a guarda PrimarioPorPaginaTests segue sem vigiar
+/// esta página, como pendência nomeada dela). #31 PARCIAL: erro
+/// desenhado na pílula do veredito e no resultado bloqueado da
+/// GPU (OcGpuResult); OcRecentErrors e GuidedDiagnosisSummary
+/// carregam estados mistos e o tom por estado exige código —
+/// parcial nomeado no corpo da PR. Fundação/residual fora desta
+/// página: #4, #5, #11, #12, #27, #32.
 /// Efeito visual aguardando captura no PC de Gabriel (rodízio).
 /// </summary>
 public sealed class OverclockPaginaGuardTests
@@ -91,23 +98,30 @@ public sealed class OverclockPaginaGuardTests
     }
 
     [Fact]
-    public void Gpu_SemNvidiaRecolheControles_UmaLinhaDeEstado()
+    public void Gpu_LinhaDeEstadoDesenhada_SemRecolherControles()
     {
         string pg = Pagina();
-        // A linha de estado é a pílula neutra com ponto, contendo o
-        // próprio OcGpuState (o código só troca o texto dela).
+        // #7 DIVERGENTE NOMEADO (especificação remedida + veto do
+        // Fiscal 1001 à PR #1266, rodada 2): ocultar/recolher os
+        // controles por fabricante é comportamento, decisão
+        // separada — NÃO implementado nesta frente. O que a S3
+        // desenha é a linha de estado: pílula neutra com ponto
+        // contendo o OcGpuState (o código só troca o texto dela).
         Assert.Contains("x:Name=\"OcGpuPill\"", pg, StringComparison.Ordinal);
         Assert.Contains("Style=\"{StaticResource StatePillNeutral}\"", pg, StringComparison.Ordinal);
         Assert.Contains("Style=\"{StaticResource StatePillDotNeutral}\"", pg, StringComparison.Ordinal);
         Assert.Contains("x:Name=\"OcGpuState\"", pg, StringComparison.Ordinal);
-        // Os controles da GPU vivem num painel nomeado que a
-        // apresentação recolhe quando não há NVIDIA (InitOc).
+        // O painel de controles existe nomeado, nasce VISÍVEL no
+        // XAML (sem Visibility inicial) e nenhum código o recolhe:
+        // a guarda afirma o NÃO recolhimento, nos dois ramos.
         Assert.Contains("x:Name=\"OcGpuControls\"", pg, StringComparison.Ordinal);
+        int i = pg.IndexOf("x:Name=\"OcGpuControls\"", StringComparison.Ordinal);
+        string painel = pg[i..Math.Min(pg.Length, i + 100)];
+        Assert.DoesNotContain("Visibility", painel, StringComparison.Ordinal);
         string codigo = CodigoOc();
-        Assert.Contains("OcGpuControls.Visibility = Visibility.Collapsed",
-            codigo, StringComparison.Ordinal);
-        // Quem tem NVIDIA segue com os controles: o recolhimento é
-        // só no ramo sem NVML e os valores/handlers não mudam.
+        Assert.DoesNotContain("OcGpuControls.Visibility", codigo, StringComparison.Ordinal);
+        // Valores e handlers do slider intactos: o painel inteiro
+        // segue desenhado para qualquer fabricante.
         Assert.Contains("Minimum=\"175\"", pg, StringComparison.Ordinal);
         Assert.Contains("Maximum=\"300\"", pg, StringComparison.Ordinal);
         Assert.Contains("ValueChanged=\"OcPower_Changed\"", pg, StringComparison.Ordinal);
@@ -193,6 +207,28 @@ public sealed class OverclockPaginaGuardTests
         string elemento = pg[i..Math.Min(pg.Length, i + 400)];
         Assert.DoesNotContain("Height=\"4\"", elemento, StringComparison.Ordinal);
         Assert.Contains("Style=\"{StaticResource ThinProgress}\"", elemento, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Erro_DesenhoProprio_ResultadoBloqueadoDaGpu()
+    {
+        string pg = Pagina();
+        // #31 PARCIAL (veto do Fiscal 1001, rodada 2): o erro/
+        // resultado ganha desenho próprio onde o desenho é
+        // puramente apresentacional. OcGpuResult só recebe os
+        // avisos de contenção (ApplyBlockedText/ResetBlockedText
+        // em MainWindow.Oc.cs): nasce desenhado em âmbar de
+        // atenção (Warning), nunca texto Muted puro como uma
+        // legenda qualquer.
+        int i = pg.IndexOf("x:Name=\"OcGpuResult\"", StringComparison.Ordinal);
+        Assert.True(i >= 0);
+        string elemento = pg[i..Math.Min(pg.Length, i + 200)];
+        Assert.Contains("Foreground=\"{DynamicResource Warning}\"", elemento, StringComparison.Ordinal);
+        // OcRecentErrors e GuidedDiagnosisSummary seguem texto
+        // por ora: carregam estados mistos (nenhum erro / com
+        // erro / progresso / resumo) e o tom por estado exige
+        // código — parcial nomeado no corpo da PR, fora desta
+        // guarda (não cristalizar o parcial como forma final).
     }
 
     [Fact]
