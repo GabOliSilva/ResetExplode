@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -72,9 +72,9 @@ public sealed class AccessibleProgressTests
     [Fact]
     public void NomeRestaurarRemovidos_IncluiContagem()
     {
-        Assert.Equal("RESTAURAR REMOVIDOS da inicialização",
+        Assert.Equal("Restaurar removidos da inicialização",
             StartupPresentation.RestoreAccessibleName(0));
-        Assert.Equal("RESTAURAR REMOVIDOS da inicialização (3)",
+        Assert.Equal("Restaurar removidos da inicialização (3)",
             StartupPresentation.RestoreAccessibleName(3));
     }
 
