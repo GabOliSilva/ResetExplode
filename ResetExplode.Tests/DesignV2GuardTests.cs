@@ -260,6 +260,11 @@ public sealed class DesignV2GuardTests
             // estrutural nomeado, não como leitura de 14.
             ["Chip"] = 12.5,
             ["StatePillText"] = 12,
+            // Frente 0 (fila D4 §4.3, Onda Excelência Visual): o
+            // primário mede 13,5/550 na referência — exceção exata
+            // nomeada, com o valor EXATO amarrado no
+            // Frente0FundacaoTests (aqui é piso; lá é igualdade).
+            ["PrimaryButton"] = 13.5,
         };
 
     // Glifo declarado em estilo: valor EXATO, nem piso — subir ou
