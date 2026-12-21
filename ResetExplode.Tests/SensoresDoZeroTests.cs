@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Xml.Linq;
 using LibreHardwareMonitor.Hardware;
 using Xunit;
@@ -174,13 +174,34 @@ public sealed class SensoresDoZeroTests : IDisposable
         // degraus da gramática — mín./máx. e categoria em 13 e o
         // texto da pílula SEM LEITURA na anatomia única da casa
         // (12/600). Os valores são EXATOS aqui: subir ou descer sem
-        // atualizar a ficha e esta guarda falha. Nada abaixo de 12
-        // em nenhum texto do cartão.
+        // atualizar a ficha e esta guarda falha.
+        //
+        // Correção do veto do Fiscal 1001 (F1): a varredura genérica
+        // NÃO desce a 12. O piso genérico do cartão segue >= 14 para
+        // TODO TextBlock com FontSize explícito que NÃO esteja
+        // enumerado abaixo; os únicos textos abaixo de 14 são os
+        // quatro elementos nomeados da ficha (SensorDetail, RangeText
+        // e CategoryText em 13; NoReadingText/SEM LEITURA em 12),
+        // travados um a um pelas asserções exatas deste mesmo fato.
+        // Justificativa técnica: uma varredura em >= 12 aceitaria em
+        // silêncio qualquer texto novo a 12/13 dentro do cartão —
+        // foi exatamente esse afrouxamento que o veto apontou. A
+        // forma restaurada é estritamente mais forte: enumerado passa
+        // só pelo valor exato; não enumerado, só com >= 14.
+        var enumerados = new HashSet<string>
+        {
+            "SensorDetail", "RangeText", "CategoryText", "NoReadingText",
+        };
         foreach (var bloco in cartao.Descendants(Xaml + "TextBlock"))
         {
             string? fonte = bloco.Attribute("FontSize")?.Value;
-            Assert.True(fonte == null || double.Parse(fonte, CultureInfo.InvariantCulture) >= 12,
-                $"TextBlock do cartão com FontSize {fonte}");
+            if (fonte == null)
+                continue;
+            string? nome = bloco.Attribute(X + "Name")?.Value;
+            if (nome != null && enumerados.Contains(nome))
+                continue;
+            Assert.True(double.Parse(fonte, CultureInfo.InvariantCulture) >= 14,
+                $"TextBlock não enumerado do cartão com FontSize {fonte} (piso genérico 14)");
         }
         string modelo = cartao.ToString();
         Assert.Contains("Binding MinText", modelo);

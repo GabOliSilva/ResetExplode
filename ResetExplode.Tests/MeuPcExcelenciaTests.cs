@@ -19,6 +19,19 @@ namespace ResetExplode.Tests;
 /// exige trocar a fiação da vista no código, fora do escopo visual
 /// desta frente; a separação das ressalvas do USB em foot-note
 /// (§1.3.5) exige mudar o produtor das strings no coletor.
+/// Correção do veto do Fiscal 1001 (F1–F6), nomeados aqui também:
+/// o "Medido nos testes" (§1.3.4) é PARCIAL — linhas com filete e
+/// respiro 11 entregues, mas a anatomia bench-row (rótulo 14 à
+/// esquerda, valor mono 600 à direita, sem o prefixo `• `) falta:
+/// as medições chegam como string única ("Rótulo: valor") de
+/// NotebookProfile (IReadOnlyList<string>) e dividi-las exige tipo
+/// estruturado novo no produtor, fora do escopo seguro desta
+/// correção; o reagrupamento da GPU 8 -> 2 cartões (§3.3.1) exige
+/// reagrupar o produtor das seções; o botão EXPORTAR RELATÓRIO
+/// (§1.3.1) NÃO desce ao cartão-herói porque o NotebookCard é o
+/// elemento renderizado em PNG por BtnNotebookPng_Click — um botão
+/// dentro dele entraria na imagem salva (regressão de comportamento
+/// aprovado); ele permanece no cabeçalho da página, ao lado do H1.
 /// </summary>
 public sealed class MeuPcExcelenciaTests
 {
@@ -170,6 +183,12 @@ public sealed class MeuPcExcelenciaTests
         var borda = folha.Descendants(Xaml + "Border")
             .Single(e => e.Attribute(X + "Name")?.Value == "leaf");
         Assert.Equal("0,16", borda.Attribute("Padding")?.Value);
+        // Ficha §1.1, segunda metade do delta (veto 1001 F3): a
+        // chave ganha PESO — SemiBold sobre o Muted — para não
+        // continuar no mesmo degrau visual do valor.
+        var chave = borda.Descendants(Xaml + "TextBlock")
+            .Single(e => e.Attribute("Text")?.Value == "{Binding Header}");
+        Assert.Equal("SemiBold", chave.Attribute("FontWeight")?.Value);
     }
 
     [Fact]
@@ -214,6 +233,12 @@ public sealed class MeuPcExcelenciaTests
             .Single(e => (e.Attribute("Text")?.Value ?? "")
                 .Contains("SensorGroupCount"));
         Assert.Equal("12", contagem.Attribute("FontSize")?.Value);
+        // Ficha §2.2 (veto 1001 F3): a célula do cabeçalho do grupo
+        // — onde mora o chevron — respira 24 na horizontal (a entrega
+        // original parou em 20).
+        var cartaoGrupo = modelo.Descendants(Xaml + "Border")
+            .First(b => (b.Attribute("Style")?.Value ?? "").Contains("GlassCard"));
+        Assert.Equal("24,2,24,14", cartaoGrupo.Attribute("Padding")?.Value);
     }
 
     [Fact]
@@ -342,6 +367,14 @@ public sealed class MeuPcExcelenciaTests
             selo.Attribute("Style")?.Value ?? "");
         Assert.Contains(cartao.Descendants(Xaml + "Style"),
             st => (st.Attribute("BasedOn")?.Value ?? "").Contains("StatePillDot"));
+        // Veto 1001 F2(b): o FUNDO tingido da pílula também é
+        // amarrado — o estilo da borda da pílula declara o Setter
+        // Background = PillNeutralSoft; sem isto a guarda aceitaria
+        // a pílula perder o fundo que a frente vende como fechada.
+        var estiloPilula = pilula.Elements(Xaml + "Style").Single();
+        Assert.Contains(estiloPilula.Descendants(Xaml + "Setter"),
+            st => st.Attribute("Property")?.Value == "Background"
+               && (st.Attribute("Value")?.Value ?? "").Contains("PillNeutralSoft"));
         var metrica = cartao.Descendants(Xaml + "Border")
             .Where(b => b.Descendants(Xaml + "TextBlock")
                 .Any(e => e.Attribute("Text")?.Value == "{Binding Key}"))
@@ -424,6 +457,14 @@ public sealed class MeuPcExcelenciaTests
             pilula.Attribute("CornerRadius")?.Value ?? "");
         Assert.Contains(cartao.Descendants(Xaml + "Style"),
             st => (st.Attribute("BasedOn")?.Value ?? "").Contains("StatePillDot"));
+        // Veto 1001 F2(b): o FUNDO tingido da pílula também é
+        // amarrado — o estilo da borda da pílula declara o Setter
+        // Background = PillNeutralSoft; sem isto a guarda aceitaria
+        // a pílula perder o fundo que a frente vende como fechada.
+        var estiloPilula = pilula.Elements(Xaml + "Style").Single();
+        Assert.Contains(estiloPilula.Descendants(Xaml + "Setter"),
+            st => st.Attribute("Property")?.Value == "Background"
+               && (st.Attribute("Value")?.Value ?? "").Contains("PillNeutralSoft"));
         var metrica = cartao.Descendants(Xaml + "Border")
             .Where(b => b.Descendants(Xaml + "TextBlock")
                 .Any(e => e.Attribute("Text")?.Value == "{Binding Key}"))
@@ -435,5 +476,23 @@ public sealed class MeuPcExcelenciaTests
         var valor = metrica.Descendants(Xaml + "TextBlock")
             .Single(e => e.Attribute("Text")?.Value == "{Binding Value}");
         Assert.Equal("SemiBold", valor.Attribute("FontWeight")?.Value);
+    }
+
+    [Fact]
+    public void Transversal_Respiro24_RecomendarECardTemplateDaEnergia()
+    {
+        // Veto 1001 F4: a afirmação transversal "T2 (respiro 24)
+        // fechado" era falsa — dois cartões do grupo Meu PC seguiam
+        // com Margin inferior 14. Amarrados aqui pelo nome/rótulo:
+        // o cartão RECOMENDAR A UM AMIGO (Minha máquina) e o
+        // CardTemplate da Energia (Theme.xaml).
+        var pagina = Pagina(Janela(), "PageSystem");
+        var recomendar = pagina.Descendants(Xaml + "Border")
+            .Single(b => b.Descendants(Xaml + "TextBlock")
+                .Any(e => e.Attribute("Text")?.Value == "RECOMENDAR A UM AMIGO"));
+        Assert.Equal("0,0,0,24", recomendar.Attribute("Margin")?.Value);
+        var cartao = Modelo(Tema(), "CardTemplate");
+        var borda = cartao.Descendants(Xaml + "Border").First();
+        Assert.Equal("0,0,0,24", borda.Attribute("Margin")?.Value);
     }
 }
