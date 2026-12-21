@@ -159,7 +159,11 @@ public sealed class BibliotecaRefacaoGuardTests
         var pagina = Pagina();
         var lista = Nomeado(pagina, "LGameList");
         var modelo = lista.Descendants(Xaml + "DataTemplate").Single();
-        var ladrilho = modelo.Descendants(Xaml + "Border").Single();
+        // EMENDA S9: o modelo ganhou a hairline da lista em cartão
+        // (#11) — o ladrilho é o Border do monograma, identificado
+        // pelo fundo ligado, não mais o único Border do modelo.
+        var ladrilho = modelo.Descendants(Xaml + "Border")
+            .Single(b => (string?)b.Attribute("Background") == "{Binding MonogramBrush}");
         Assert.Equal("40", (string?)ladrilho.Attribute("Width"));
         Assert.Equal("40", (string?)ladrilho.Attribute("Height"));
         Assert.Equal("10", (string?)ladrilho.Attribute("CornerRadius"));
