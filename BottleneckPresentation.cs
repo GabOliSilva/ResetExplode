@@ -22,6 +22,8 @@ internal static class BottleneckPresentation
         return Math.Clamp((Math.Log(ratio) - Math.Log(0.4)) / (Math.Log(2.5) - Math.Log(0.4)), 0, 1);
     }
 
+    internal static string BalanceTone(double ratio) => "SemLeitura"; // STUB guarda-primeiro S2
+
     /// <summary>Medidor percentual: "—" sem leitura, barra limitada a 0..1.</summary>
     internal static MeterItem Meter(string label, double? pct, string? suffix = null)
     {
