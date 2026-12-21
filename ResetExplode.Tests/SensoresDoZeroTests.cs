@@ -633,8 +633,29 @@ public sealed class SensoresDoZeroTests : IDisposable
             int persiste = handler.IndexOf("PersistSensorCollapsedGroups()", StringComparison.Ordinal);
             if (aplica < 0 || persiste < 0 || aplica > persiste) return false;
         }
-        // (2) Sem retorno seco: a guarda de status reagenda a aplicacao.
-        if (!aplicar.Contains("Dispatcher.BeginInvoke")) return false;
+        // (2) Sem retorno seco: a guarda de status reagenda a aplicacao,
+        // com o BeginInvoke JUNTO a guarda de status (entre a checagem
+        // de ContainersGenerated e a enumeracao dos grupos).
+        int statusIdx = aplicar.IndexOf("ContainersGenerated", StringComparison.Ordinal);
+        int beginIdx = aplicar.IndexOf("Dispatcher.BeginInvoke", StringComparison.Ordinal);
+        if (statusIdx < 0 || beginIdx < 0 || beginIdx < statusIdx) return false;
+        int gruposIdx = aplicar.IndexOf("_view.Groups", StringComparison.Ordinal);
+        if (gruposIdx < 0 || beginIdx > gruposIdx) return false;
+        // (2b) Trava anti-laco COM termino garantido (devolucao B1 da
+        // revisao da PR #1250): a trava e armada (= true) antes de
+        // postar e so e liberada (= false) no caminho de sucesso,
+        // DEPOIS do return do ramo de status — nunca no inicio do
+        // callback reagendado. Se a trava fosse zerada dentro do
+        // callback, antes de reaplicar, cada tentativa repostaria a
+        // proxima indefinidamente quando o gerador nunca chega a
+        // ContainersGenerated.
+        if (!aplicar.Contains("if (!_sensorGroupStateReagendado)")) return false;
+        int armaIdx = aplicar.IndexOf("_sensorGroupStateReagendado = true;", StringComparison.Ordinal);
+        if (armaIdx < 0 || armaIdx > beginIdx) return false;
+        int liberaIdx = aplicar.IndexOf("_sensorGroupStateReagendado = false;", StringComparison.Ordinal);
+        if (liberaIdx < 0) return false;
+        int returnIdx = aplicar.IndexOf("return;", beginIdx, StringComparison.Ordinal);
+        if (returnIdx < 0 || liberaIdx < returnIdx) return false;
         // (3) Enumeracao pelos grupos da vista, contêiner pelo item —
         // nunca por indice do gerador.
         if (!aplicar.Contains("_view.Groups")) return false;
@@ -643,6 +664,13 @@ public sealed class SensoresDoZeroTests : IDisposable
         if (aplicar.Contains("gen.Items.Count")) return false;
         // (4) Nenhum caminho sem registro: grupo sem alternador se loga.
         if (!aplicar.Contains("AppLog")) return false;
+        // (4b) Log UMA VEZ POR CHAVE (devolucao A2): o registro e
+        // condicionado ao Add no conjunto de chaves ja registradas e a
+        // marca e REMOVIDA quando o alternador aparece — sem o Add, o
+        // log inundaria a cada StatusChanged; sem o Remove, uma chave
+        // que voltasse a ficar sem alternador nunca logaria de novo.
+        if (!aplicar.Contains("if (_sensorGroupKeysSemAlternador.Add(key))")) return false;
+        if (!aplicar.Contains("_sensorGroupKeysSemAlternador.Remove(key)")) return false;
         // (5) Persistir nao pode matar o efeito: falha de disco contida
         // em try/catch com registro.
         if (!persistir.Contains("try")) return false;
@@ -691,5 +719,34 @@ public sealed class SensoresDoZeroTests : IDisposable
         // Plantado 5 — persistencia sem a contencao da falha de disco.
         string semContencao = codigo.Replace("catch (Exception ex)", "capturaRemovida (Exception ex)");
         Assert.False(AplicacaoDeEstadoDosGruposConfere(semContencao));
+
+        // Plantado 6 — devolucao B1: a trava zerada no INICIO do
+        // callback reagendado, antes de reaplicar (a forma devolvida
+        // pela revisao). Sem garantia de termino: se o gerador nunca
+        // chegar a ContainersGenerated, cada tentativa reposta a
+        // proxima indefinidamente.
+        string travaNoCallback = codigo
+            .Replace("Dispatcher.BeginInvoke(new Action(ApplySensorGroupStates), DispatcherPriority.Loaded);",
+                     "Dispatcher.BeginInvoke(new Action(() =>\n                {\n                    _sensorGroupStateReagendado = false;\n                    ApplySensorGroupStates();\n                }), DispatcherPriority.Loaded);")
+            .Replace("            return;\n        }\n        _sensorGroupStateReagendado = false;",
+                     "            return;\n        }");
+        Assert.False(AplicacaoDeEstadoDosGruposConfere(travaNoCallback));
+
+        // Plantado 7 — devolucao B1, variante: trava anti-laco removida
+        // por completo (reagendamento sem nenhuma trava).
+        string semTrava = codigo.Replace("_sensorGroupStateReagendado", "_travaRemovida");
+        Assert.False(AplicacaoDeEstadoDosGruposConfere(semTrava));
+
+        // Plantado 8 — devolucao A2: deduplicacao do log removida
+        // (registro a cada passagem, sem o Add que o condiciona).
+        string semDedup = codigo.Replace("if (_sensorGroupKeysSemAlternador.Add(key))",
+                                         "if (key != null)");
+        Assert.False(AplicacaoDeEstadoDosGruposConfere(semDedup));
+
+        // Plantado 9 — devolucao A2: a marca nunca sai quando o
+        // alternador aparece (Remove removido).
+        string semRemoverMarca = codigo.Replace("_sensorGroupKeysSemAlternador.Remove(key);",
+                                                "_sensorGroupKeysSemAlternador.Clear();");
+        Assert.False(AplicacaoDeEstadoDosGruposConfere(semRemoverMarca));
     }
 }
