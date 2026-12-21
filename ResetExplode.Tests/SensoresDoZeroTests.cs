@@ -170,19 +170,54 @@ public sealed class SensoresDoZeroTests : IDisposable
     public void Cartao_PisoDeFonteDoRodape()
     {
         var cartao = Cartao(Janela());
-        // Mín./máx., categoria e SEM LEITURA a 14 (eram 12 na #1218).
+        // Ficha 2 §2.2 (Onda Excelência Visual): o rodapé desce aos
+        // degraus da gramática — mín./máx. e categoria em 13 e o
+        // texto da pílula SEM LEITURA na anatomia única da casa
+        // (12/600). Os valores são EXATOS aqui: subir ou descer sem
+        // atualizar a ficha e esta guarda falha.
+        //
+        // Correção do veto do Fiscal 1001 (F1): a varredura genérica
+        // NÃO desce a 12. O piso genérico do cartão segue >= 14 para
+        // TODO TextBlock com FontSize explícito que NÃO esteja
+        // enumerado abaixo; os únicos textos abaixo de 14 são os
+        // quatro elementos nomeados da ficha (SensorDetail, RangeText
+        // e CategoryText em 13; NoReadingText/SEM LEITURA em 12),
+        // travados um a um pelas asserções exatas deste mesmo fato.
+        // Justificativa técnica: uma varredura em >= 12 aceitaria em
+        // silêncio qualquer texto novo a 12/13 dentro do cartão —
+        // foi exatamente esse afrouxamento que o veto apontou. A
+        // forma restaurada é estritamente mais forte: enumerado passa
+        // só pelo valor exato; não enumerado, só com >= 14.
+        var enumerados = new HashSet<string>
+        {
+            "SensorDetail", "RangeText", "CategoryText", "NoReadingText",
+        };
         foreach (var bloco in cartao.Descendants(Xaml + "TextBlock"))
         {
             string? fonte = bloco.Attribute("FontSize")?.Value;
-            Assert.True(fonte == null || double.Parse(fonte, CultureInfo.InvariantCulture) >= 14,
-                $"TextBlock do cartão com FontSize {fonte}");
+            if (fonte == null)
+                continue;
+            string? nome = bloco.Attribute(X + "Name")?.Value;
+            if (nome != null && enumerados.Contains(nome))
+                continue;
+            Assert.True(double.Parse(fonte, CultureInfo.InvariantCulture) >= 14,
+                $"TextBlock não enumerado do cartão com FontSize {fonte} (piso genérico 14)");
         }
         string modelo = cartao.ToString();
         Assert.Contains("Binding MinText", modelo);
         Assert.Contains("Binding MaxText", modelo);
+        foreach (string nome in new[] { "RangeText", "CategoryText" })
+        {
+            var bloco = cartao.Descendants(Xaml + "TextBlock")
+                .Single(e => e.Attribute(X + "Name")?.Value == nome);
+            Assert.Equal("13", bloco.Attribute("FontSize")?.Value);
+        }
+        var detalhe = cartao.Descendants(Xaml + "TextBlock")
+            .Single(e => e.Attribute("Text")?.Value == "{Binding Detail}");
+        Assert.Equal("13", detalhe.Attribute("FontSize")?.Value);
         var pilula = cartao.Descendants(Xaml + "TextBlock")
             .Single(e => e.Attribute("Text")?.Value == "SEM LEITURA");
-        Assert.Equal("14", pilula.Attribute("FontSize")?.Value);
+        Assert.Equal("12", pilula.Attribute("FontSize")?.Value);
     }
 
     // ---------- §9.5 — ordenação dentro do grupo ----------

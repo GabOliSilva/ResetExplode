@@ -1610,20 +1610,22 @@
 
     <!-- Cartão com selo de veredito, motivos e métricas (Energia) -->
     <DataTemplate x:Key="CardTemplate">
-        <Border Style="{StaticResource GlassCard}" Margin="0,0,0,14">
+        <Border Style="{StaticResource GlassCard}" Margin="0,0,0,24" Padding="24">
             <StackPanel>
                 <Grid>
                     <StackPanel Margin="0,0,130,0">
-                        <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                        <TextBlock Text="{Binding Meta}" Foreground="{DynamicResource Muted}" FontSize="14" Margin="0,3,0,0" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="CardMeta" Text="{Binding Meta}" Foreground="{DynamicResource Muted}" FontSize="13" Margin="0,3,0,0" TextWrapping="Wrap"/>
                     </StackPanel>
-                    <Border HorizontalAlignment="Right" VerticalAlignment="Top" BorderBrush="{DynamicResource Fg}" BorderThickness="1" Padding="12,4">
+                    <Border HorizontalAlignment="Right" VerticalAlignment="Top" Padding="10,3" CornerRadius="{StaticResource RadiusPill}">
                         <Border.Style>
                             <Style TargetType="Border">
-                                <Setter Property="Background" Value="Transparent"/>
+                                <Setter Property="Background" Value="{DynamicResource PillNeutralSoft}"/>
+                                <Setter Property="TextElement.Foreground" Value="{DynamicResource Fg}"/>
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding IsAlert}" Value="True">
                                         <Setter Property="Background" Value="{DynamicResource Warning}"/>
+                                        <Setter Property="TextElement.Foreground" Value="{DynamicResource Ink}"/>
                                     </DataTrigger>
                                     <!-- Selo vazio some de verdade (Energia em
                                          desktop, Bloco E-A): sem este gatilho,
@@ -1636,18 +1638,21 @@
                                 </Style.Triggers>
                             </Style>
                         </Border.Style>
-                        <TextBlock Text="{Binding VerdictText}" FontSize="14" FontWeight="SemiBold">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsAlert}" Value="True">
-                                            <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
+                        <StackPanel Orientation="Horizontal">
+                            <Border VerticalAlignment="Center">
+                                <Border.Style>
+                                    <Style TargetType="Border" BasedOn="{StaticResource StatePillDot}">
+                                        <Setter Property="Background" Value="{DynamicResource Muted}"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsAlert}" Value="True">
+                                                <Setter Property="Background" Value="{DynamicResource Ink}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                            </Border>
+                            <TextBlock Text="{Binding VerdictText}" Style="{StaticResource StatePillText}"/>
+                        </StackPanel>
                     </Border>
                 </Grid>
                 <TextBlock Text="{Binding Reasons}" TextWrapping="Wrap" Margin="0,12,0,12"/>
@@ -1659,10 +1664,10 @@
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,8,16,8">
+                            <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,16,16,16">
                                 <StackPanel>
-                                    <TextBlock Text="{Binding Key}" Foreground="{DynamicResource Muted}" FontSize="14"/>
-                                    <TextBlock Text="{Binding Value}" FontFamily="{StaticResource Mono}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                    <TextBlock x:Name="CardMetricKey" Text="{Binding Key}" Foreground="{DynamicResource Muted}" FontSize="12"/>
+                                    <TextBlock Text="{Binding Value}" FontFamily="{StaticResource Mono}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,2,0,0"/>
                                 </StackPanel>
                             </Border>
                         </DataTemplate>

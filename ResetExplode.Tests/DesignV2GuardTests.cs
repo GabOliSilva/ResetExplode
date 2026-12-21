@@ -185,6 +185,51 @@ public sealed class DesignV2GuardTests
             "estrutural: valor da RAM na faixa de sensores do rodapé (D3c, ficha 1 §1)"),
         ("MainWindow.xaml", "TextBlock", "SideVersion", "", "{StaticResource Mono}", 12,
             "estrutural: versão na linha do rodapé da lateral (referência 11,5; D3c usa o piso estrutural 12)"),
+        // Meu PC (ficha 2, Onda Excelência Visual): os degraus
+        // intermediários da gramática que a ficha mediu AUSENTES —
+        // rótulo de campo e foot-note em 12, sub/meta em 13 —
+        // nomeados ocorrência a ocorrência; o piso de leitura (14)
+        // e o mínimo (12) não mudam.
+        ("MainWindow.xaml", "TextBlock", "NotebookStatus", "Abrindo a leitura da máquina…", "", 12,
+            "estrutural: meta do herói da ficha da máquina (ficha 2 §1.1)"),
+        ("MainWindow.xaml", "TextBlock", "NotebookConfigKey", "{Binding Key}", "", 12,
+            "estrutural: rótulo de campo da configuração da máquina (ficha 2 §1.1, T1)"),
+        ("MainWindow.xaml", "TextBlock", "NotebookNoModelText", "", "", 12,
+            "estrutural: foot-note da ficha sem modelo identificado (ficha 2 §1.1)"),
+        ("MainWindow.xaml", "TextBlock", "DriveMeta", "{Binding Meta}", "", 12,
+            "estrutural: meta do cartão de unidade (ficha 2 §1.1)"),
+        ("MainWindow.xaml", "TextBlock", "GpuTileHeader", "{Binding Header}", "", 12,
+            "estrutural: rótulo de campo da GPU (ficha 2 §3.1, T1)"),
+        ("MainWindow.xaml", "TextBlock", "HealthMeta", "{Binding Meta}", "", 13,
+            "estrutural: meta do cartão de saúde (ficha 2 §3.1)"),
+        ("MainWindow.xaml", "TextBlock", "HealthMetricKey", "{Binding Key}", "", 12,
+            "estrutural: rótulo de métrica do cartão de saúde (ficha 2 §3.1, T1)"),
+        ("MainWindow.xaml", "TextBlock", "SensorDetail", "{Binding Detail}", "", 13,
+            "estrutural: detalhe do cartão de sensor (ficha 2 §2.2)"),
+        ("MainWindow.xaml", "TextBlock", "RangeText", "", "", 13,
+            "estrutural: mín./máx. do cartão de sensor (ficha 2 §2.2)"),
+        ("MainWindow.xaml", "TextBlock", "CategoryText", "{Binding Category}", "", 13,
+            "estrutural: categoria do cartão de sensor (ficha 2 §2.2)"),
+        ("MainWindow.xaml", "TextBlock", "NoReadingText", "SEM LEITURA", "", 12,
+            "estrutural: texto da pílula SEM LEITURA na anatomia da casa (ficha 2 §2.2, T4)"),
+        ("MainWindow.xaml", "TextBlock", "", "{Binding ItemCount, Converter={StaticResource SensorGroupCount}}", "", 12,
+            "estrutural: contagem do grupo de sensores (ficha 2 §2.2)"),
+        ("MainWindow.xaml", "TextBlock", "SensorEmpty", "", "", 13,
+            "estrutural: estado vazio da busca de sensores (ficha 2 §2.2)"),
+        ("MainWindow.xaml", "TextBlock", "SessionIntro", "Grave temperatura, carga e consumo de CPU/GPU a cada segundo (até 2 horas) com marcadores tipados (início de carga, travamento, tela apagou, clique/barulho), para diagnosticar travamento ou desligamento com dados; se o PC desligar durante a gravação, a sessão interrompida é recuperada aqui na próxima abertura. O CSV exportado não leva nome da máquina, série nem caminho.", "", 13,
+            "estrutural: parágrafo de abertura da gravação de sessão (ficha 2 §2.2)"),
+        ("MainWindow.xaml", "TextBlock", "GpuSubtitle", "", "", 13,
+            "estrutural: subtítulo do destaque da GPU (ficha 2 §3.1)"),
+        ("MainWindow.xaml", "TextBlock", "DiskFootnote", "", "", 12,
+            "estrutural: foot-note S.M.A.R.T. de Componentes (ficha 2 §3.1)"),
+        ("MainWindow.xaml", "TextBlock", "NetFootnote", "", "", 12,
+            "estrutural: foot-note do teste de rede (ficha 2 §3.1)"),
+        ("MainWindow.xaml", "TextBlock", "EnergyFootnote", "", "", 12,
+            "estrutural: foot-note WMI/PSU da Energia (ficha 2 §4.1)"),
+        ("Theme.xaml", "TextBlock", "CardMeta", "{Binding Meta}", "", 13,
+            "estrutural: meta do cartão da Energia (ficha 2 §4.1)"),
+        ("Theme.xaml", "TextBlock", "CardMetricKey", "{Binding Key}", "", 12,
+            "estrutural: rótulo de métrica do cartão da Energia (ficha 2 §4.1, T1)"),
     };
 
     private static bool CasaExcecaoDeLiteral(
@@ -667,13 +712,16 @@ public sealed class DesignV2GuardTests
     }
 
     [Fact]
-    public void CartoesDeSensor_RodapeEm14_AntiRegressao()
+    public void CartoesDeSensor_RodapeNosDegrausDaFicha2_AntiRegressao()
     {
         // Amarração com a spec de Sensores: mín./máx. (RangeText),
         // categoria (CategoryText) e a pílula SEM LEITURA do
-        // SensorCardTemplate. Já nasceram em 14 na frente de Sensores
-        // (#1221) — aqui é só a trava de regressão (ajuste N7 da
-        // conferência da spec), para ninguém "procurar" o que subir.
+        // SensorCardTemplate. Nasceram em 14 na frente de Sensores
+        // (#1221, ajuste N7) e a ficha 2 da Onda Excelência Visual
+        // os desceu aos degraus da gramática — 13 no rodapé e 12 no
+        // texto da pílula da casa. Aqui é a trava de regressão com
+        // os valores EXATOS novos: nem voltar a 14 (hierarquia
+        // achatada da ficha) nem descer abaixo do piso de rótulo.
         XDocument janela = XDocument.Load(
             Path.Combine(Raiz, "MainWindow.xaml"));
         XElement cartao = janela.Descendants(XamlNs + "DataTemplate")
@@ -686,15 +734,15 @@ public sealed class DesignV2GuardTests
             double valor = double.Parse(
                 bloco.Attribute("FontSize")!.Value,
                 CultureInfo.InvariantCulture);
-            Assert.True(valor >= PisoLeitura,
-                $"{nome} do cartão de sensor em {valor} (piso 14)");
+            Assert.True(valor == 13,
+                $"{nome} do cartão de sensor em {valor} (ficha 2: 13)");
         }
         XElement pilula = cartao.Descendants(XamlNs + "TextBlock")
             .Single(e => e.Attribute("Text")?.Value == "SEM LEITURA");
         double fontePilula = double.Parse(
             pilula.Attribute("FontSize")!.Value,
             CultureInfo.InvariantCulture);
-        Assert.True(fontePilula >= PisoLeitura,
-            $"SEM LEITURA do cartão de sensor em {fontePilula} (piso 14)");
+        Assert.True(fontePilula == 12,
+            $"SEM LEITURA do cartão de sensor em {fontePilula} (ficha 2: 12)");
     }
 }

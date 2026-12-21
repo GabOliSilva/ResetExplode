@@ -125,16 +125,18 @@ public sealed class ComponentesMacTests
     public void Gpu_DestaqueSemMarcaDecorativaGigante()
     {
         var pagina = Pagina(Janela());
-        // A marca do fabricante vira metadado comum à direita do
-        // cartão-herói: nada de 30 px em peso Black esmaecido.
-        // Fonte 14 desde a frente T1 (piso de leitura): era 13.
+        // A marca do fabricante vira a pílula da casa à direita do
+        // destaque (ficha 2 §3.1/§3.3.1, T4): texto no estilo
+        // StatePillText (12/600) — nada de 30 px em peso Black
+        // esmaecido, que era o defeito original desta guarda.
         var marca = PorNome(pagina, "GpuVendor");
-        Assert.Equal("14", marca.Attribute("FontSize")?.Value);
+        Assert.Contains("StatePillText",
+            marca.Attribute("Style")?.Value ?? "");
         Assert.DoesNotContain("Black",
             marca.Attribute("FontWeight")?.Value ?? "");
-        // E o nome da placa fica no papel de título do cartão.
+        // E o nome da placa sobe ao degrau do herói (30).
         var nome = PorNome(pagina, "GpuName");
-        Assert.Equal("20", nome.Attribute("FontSize")?.Value);
+        Assert.Equal("30", nome.Attribute("FontSize")?.Value);
     }
 
     [Fact]
