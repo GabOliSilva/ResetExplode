@@ -22,9 +22,23 @@ namespace ResetExplode.Tests;
 /// senha da chave de API dividindo o cartão Fonte) — a gramática não
 /// tem campo de credencial em cartão de conteúdo; registrado na ficha
 /// para decisão separada, fora da correção mecânica desta fila.
-/// Itens 12/15/16/24/29/34 (tracking, subtítulo 13, line-height,
-/// borda .05, relevo do chip, sombra do primário) — débito de precisão
-/// sem diferença visível isolada, fora da régua desta frente.
+/// Item 25 (filete de luz inset no topo dos cartões) — NÃO PASSA
+/// VISÍVEL não corrigido nesta frente: a página segue em GlassCard
+/// porque a guarda pré-existente
+/// AccessibilityTests.PaginasInternas_CartoesDeVidroSemCartaoFosco
+/// exige GlassCard por página; adotar o CardFrame da Frente 0 pede
+/// decisão da coordenação sobre aquela guarda, como na S1.
+/// Itens 8/9 (padding do cartão de jogo 16,14 e gap da grade 12) e
+/// 12/15/16/24/29/34 (tracking, subtítulo 13, line-height, borda .05,
+/// relevo do chip, sombra do primário) — débito de precisão sem
+/// diferença visível isolada, fora da régua desta frente; seguem
+/// NÃO PASSA de precisão. Itens 13/14 (H1/H2): a fundação da Frente 0
+/// já trocou família/tamanho do H1 e o tamanho do H2; o H2 segue na
+/// família Display no Theme.xaml (fundação compartilhada), fora do
+/// escopo de página desta frente — os títulos de cartão da página
+/// usam o degrau medido onde a ficha cobrava (veredito, item 21).
+/// Item 40 entregue PARCIAL: o estado vazio virou cartão com o texto,
+/// sem o título/ação do desenho completo da ficha.
 /// Efeito visual aguardando captura no PC de Gabriel (rodízio final).
 /// </summary>
 public sealed class FpsGargaloPaginaGuardTests
@@ -120,6 +134,19 @@ public sealed class FpsGargaloPaginaGuardTests
         // selo "Sem leitura" aparece no lugar.
         Assert.Contains("Value=\"\"", pg, StringComparison.Ordinal);
         Assert.Contains("Sem leitura", pg, StringComparison.Ordinal);
+        // O mapa veredito -> tinta é amarrado par a par: cada gatilho de
+        // Rating precisa carregar a tinta do seu estado na mesma janela.
+        foreach (var (rating, tinta) in new[]
+        {
+            ("EXCELENTE", "PillOkSoft"), ("ÓTIMO", "PillOkSoft"),
+            ("FRACO", "PillWarnSoft"), ("INJOGÁVEL", "PillErrorSoft"),
+        })
+        {
+            int i = pg.IndexOf($"Value=\"{rating}\"", StringComparison.Ordinal);
+            Assert.True(i >= 0, rating);
+            string janela = pg[i..Math.Min(pg.Length, i + 300)];
+            Assert.Contains(tinta, janela, StringComparison.Ordinal);
+        }
     }
 
     [Fact]
@@ -145,6 +172,10 @@ public sealed class FpsGargaloPaginaGuardTests
         Assert.Contains("Height=\"6\"", bloco, StringComparison.Ordinal);
         Assert.Contains("Background=\"{DynamicResource Accent}\"", bloco, StringComparison.Ordinal);
         Assert.DoesNotContain("Background=\"{DynamicResource Fg}\"", bloco, StringComparison.Ordinal);
+        Assert.Contains("Text=\"{Binding Label}\" Foreground=\"{DynamicResource Muted}\" FontSize=\"13\"",
+            bloco, StringComparison.Ordinal);
+        Assert.Contains("Text=\"{Binding Value}\" FontFamily=\"{StaticResource Mono}\" FontSize=\"13\"",
+            bloco, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -158,7 +189,7 @@ public sealed class FpsGargaloPaginaGuardTests
             grade, StringComparison.Ordinal);
         Assert.Contains("Text=\"{Binding Source}\" Foreground=\"{DynamicResource Faint}\" FontSize=\"12\"",
             grade, StringComparison.Ordinal);
-        Assert.Contains("Text=\"{Binding Detail}\" Foreground=\"{DynamicResource Faint}\" FontSize=\"13\"",
+        Assert.Contains("Text=\"{Binding Detail}\" FontSize=\"13\"",
             grade, StringComparison.Ordinal);
     }
 
@@ -166,10 +197,17 @@ public sealed class FpsGargaloPaginaGuardTests
     public void TitulosDoVeredito_ForaDaSora()
     {
         string pg = Pagina();
-        Assert.DoesNotContain("BnLiveTitle\" Text=\"Aguardando jogo\" FontFamily=\"{StaticResource Display}\"",
-            pg, StringComparison.Ordinal);
-        Assert.Contains("x:Name=\"BnLiveTitle\"", pg, StringComparison.Ordinal);
+        int a = pg.IndexOf("x:Name=\"BnLiveTitle\"", StringComparison.Ordinal);
+        Assert.True(a >= 0);
+        string aoVivo = pg[a..Math.Min(pg.Length, a + 200)];
         Assert.Contains("FontFamily=\"{StaticResource Text}\" FontSize=\"15\"",
+            aoVivo, StringComparison.Ordinal);
+        int b = pg.IndexOf("x:Name=\"BnResultTitle\"", StringComparison.Ordinal);
+        Assert.True(b >= 0);
+        string resultado = pg[b..Math.Min(pg.Length, b + 200)];
+        Assert.Contains("FontFamily=\"{StaticResource Text}\" FontSize=\"15\"",
+            resultado, StringComparison.Ordinal);
+        Assert.DoesNotContain("FontFamily=\"{StaticResource Display}\"",
             pg, StringComparison.Ordinal);
     }
 
@@ -177,8 +215,13 @@ public sealed class FpsGargaloPaginaGuardTests
     public void EstadoVazioDaBusca_DesenhadoEmCartao()
     {
         string pg = Pagina();
-        Assert.Contains("x:Name=\"GameSearchEmptyCard\"", pg, StringComparison.Ordinal);
-        Assert.Contains("x:Name=\"GameSearchEmpty\"", pg, StringComparison.Ordinal);
+        int i = pg.IndexOf("x:Name=\"GameSearchEmptyCard\"", StringComparison.Ordinal);
+        Assert.True(i >= 0);
+        string cartao = pg[i..Math.Min(pg.Length, i + 300)];
+        Assert.Contains("Style=\"{StaticResource GlassCard}\"", cartao, StringComparison.Ordinal);
+        Assert.Contains("x:Name=\"GameSearchEmpty\"", cartao, StringComparison.Ordinal);
+        string cs = File.ReadAllText(Path.Combine(Raiz, "MainWindow.xaml.cs"));
+        Assert.Contains("GameSearchEmptyCard.Visibility", cs, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -219,5 +262,7 @@ public sealed class FpsGargaloPaginaGuardTests
         string cs = File.ReadAllText(Path.Combine(Raiz, "MainWindow.xaml.cs"));
         Assert.Contains("BalanceTone", cs, StringComparison.Ordinal);
         Assert.Contains("BnBalanceDot.Fill", cs, StringComparison.Ordinal);
+        Assert.Contains("\"Equilibrado\" => \"Success\"", cs, StringComparison.Ordinal);
+        Assert.Contains("\"Desbalanceado\" => \"Warning\"", cs, StringComparison.Ordinal);
     }
 }
