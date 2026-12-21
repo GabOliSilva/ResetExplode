@@ -1142,7 +1142,7 @@
                                                                        HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                                         </Border>
                                                         <StackPanel VerticalAlignment="Center">
-                                                            <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold"/>
+                                                            <TextBlock Text="{Binding Name}" FontSize="14"/>
                                                             <TextBlock Text="{Binding Model}" Foreground="{DynamicResource Faint}" FontSize="14" TextTrimming="CharacterEllipsis"/>
                                                         </StackPanel>
                                                     </StackPanel>
@@ -2294,7 +2294,7 @@
                                 </Border>
                                 <Button x:Name="BtnLightSdk" Style="{StaticResource OutlineButton}" Content="Baixar o SDK da Corsair" Visibility="Collapsed"
                                         HorizontalAlignment="Left" Padding="20,9" Margin="0,10,0,0" Click="BtnLightSdk_Click"/>
-                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0">
+                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="14" TextWrapping="Wrap" Margin="0,4,0,0">
                                     Requer o iCUE aberto com o SDK ativado nas configurações (manual, dentro do iCUE). A DLL do SDK é baixada pelo botão acima.
                                 </TextBlock>
 
@@ -2309,7 +2309,7 @@
                                         </Border>
                                         <Button x:Name="BtnOrgbOpen" Style="{StaticResource OutlineButton}" Content="Abrir o OpenRGB"
                                                 HorizontalAlignment="Left" Padding="20,9" Margin="0,10,0,0" Click="BtnOrgbOpen_Click"/>
-                                        <TextBlock Foreground="{DynamicResource Faint}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0">
+                                        <TextBlock Foreground="{DynamicResource Faint}" FontSize="14" TextWrapping="Wrap" Margin="0,4,0,0">
                                             A MSI, a Gigabyte e a ASUS não oferecem SDK público; o OpenRGB (gratuito, openrgb.org) conversa com os controladores delas.
                                             Ele precisa estar aberto com o servidor SDK ligado, e o MSI Center, o Armoury Crate e o RGB Fusion devem estar fechados.
                                         </TextBlock>
@@ -2325,7 +2325,7 @@
                                                 <TextBlock x:Name="RazerStatus" Text="Aguardando…" Style="{StaticResource StatePillText}" TextWrapping="Wrap"/>
                                             </StackPanel>
                                         </Border>
-                                        <TextBlock Foreground="{DynamicResource Faint}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0">
+                                        <TextBlock Foreground="{DynamicResource Faint}" FontSize="14" TextWrapping="Wrap" Margin="0,4,0,0">
                                             Requer o Razer Synapse instalado e aberto. Controla cada categoria (teclado, mouse, headset...) com uma cor só.
                                         </TextBlock>
                                     </StackPanel>
@@ -2340,7 +2340,7 @@
                                 <Border x:Name="LightEmptyState" Visibility="Collapsed" Background="{DynamicResource PillNeutralSoft}" CornerRadius="10" Padding="14,10" Margin="0,0,0,8">
                                     <StackPanel Orientation="Horizontal">
                                         <Border Style="{StaticResource StatePillDotNeutral}"/>
-                                        <TextBlock Text="Nenhum dispositivo por aqui ainda — conecte uma integração acima e os aparelhos aparecem nesta lista." Foreground="{DynamicResource PillNeutralText}" FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="LightEmptyStateText" Text="Nenhum dispositivo por aqui ainda — conecte uma integração acima e os aparelhos aparecem nesta lista." Foreground="{DynamicResource PillNeutralText}" FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center"/>
                                     </StackPanel>
                                 </Border>
                                 <ItemsControl x:Name="LightDevices" AutomationProperties.Name="Dispositivos de iluminação">
@@ -2350,7 +2350,7 @@
                                                 <StackPanel Orientation="Horizontal">
                                                     <CheckBox IsChecked="{Binding Selected}" Style="{StaticResource SquareCheckBox}" AutomationProperties.Name="{Binding Name, StringFormat=Selecionar dispositivo {0}}" VerticalAlignment="Center" Margin="0,0,14,0"/>
                                                     <StackPanel VerticalAlignment="Center">
-                                                        <TextBlock Text="{Binding Name}" FontSize="14"/>
+                                                        <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold"/>
                                                         <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Faint}" FontSize="12"/>
                                                     </StackPanel>
                                                 </StackPanel>
@@ -2377,7 +2377,7 @@
                                     <RadioButton Style="{StaticResource SegItem}" GroupName="LightFx" Content="Apagar" AutomationProperties.Name="Apagar (efeito de iluminação)" Tag="off" Checked="LightFx_Checked"/>
                                     </StackPanel>
                                 </Border>
-                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,16">
+                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="14" TextWrapping="Wrap" Margin="0,0,0,16">
                                     Temperatura e carga mudam a cor sozinhas (azul = frio/ocioso, verde, amarelo, vermelho = quente/carga alta).
                                     Cor fixa e Respiração usam a cor escolhida abaixo.
                                 </TextBlock>
@@ -2408,7 +2408,7 @@
 
                                 <Grid Margin="0,16,0,0">
                                     <TextBlock Text="Controle exclusivo (Corsair: se não mudar nada, desmarque e tente de novo)" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,16,0"/>
-                                    <CheckBox x:Name="LightExclusive" Style="{StaticResource SettingsSwitch}" AutomationProperties.Name="Controle exclusivo" IsChecked="True" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                    <CheckBox x:Name="LightExclusive" Style="{StaticResource SettingsSwitch}" Content="Controle exclusivo" AutomationProperties.Name="Controle exclusivo" IsChecked="True" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                                 </Grid>
 
                                 <WrapPanel Margin="0,14,0,0">
@@ -2425,7 +2425,7 @@
                                 <TextBlock Text="DIAGNÓSTICO" Style="{StaticResource Label}"/>
                                 <TextBox x:Name="LightDiag" AutomationProperties.Name="Diagnóstico da iluminação" IsReadOnly="True" FontFamily="{StaticResource Mono}" FontSize="14" TextWrapping="Wrap"
                                          MinHeight="90" MaxHeight="260" VerticalScrollBarVisibility="Auto" AcceptsReturn="True" VerticalContentAlignment="Top"/>
-                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="13" TextWrapping="Wrap" Margin="0,6,0,0">
+                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="14" TextWrapping="Wrap" Margin="0,6,0,0">
                                     Se as luzes não mudarem, copie este quadro e me envie.
                                 </TextBlock>
                             </StackPanel>
