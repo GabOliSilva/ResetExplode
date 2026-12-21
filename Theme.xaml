@@ -345,7 +345,7 @@
                             <ContentPresenter/>
                         </Border>
                         <Border Height="1" Margin="14,1,14,0" VerticalAlignment="Top" IsHitTestVisible="False"
-                                Background="{StaticResource CardSpecular}"/>
+                                Background="{DynamicResource CardSpecular}"/>
                     </Grid>
                 </ControlTemplate>
             </Setter.Value>
