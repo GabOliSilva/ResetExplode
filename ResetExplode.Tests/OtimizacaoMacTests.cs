@@ -1,4 +1,4 @@
-﻿using System.Xml.Linq;
+using System.Xml.Linq;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -35,19 +35,22 @@ public sealed class OtimizacaoMacTests
             .Single(e => e.Attribute(X + "Name")?.Value == nome);
 
     [Fact]
-    public void Cabecalho_TemEyebrowTituloDaPaginaEResumoHonesto()
+    public void Cabecalho_AbsorvidoPeloHeroi_SemH1Duplicado()
     {
+        // Emenda S6 (ficha-otimiza-o, item 4): o mockup aprovado não
+        // tem cabeçalho de página — o herói absorve o título. A guarda
+        // antiga afirmava o cabeçalho que a ficha manda remover.
         var pagina = Pagina(Janela());
         var textos = pagina.Descendants(Xaml + "TextBlock").ToList();
+        Assert.DoesNotContain(textos, e =>
+            (e.Attribute("Style")?.Value.Contains("H1") ?? false));
         Assert.Contains(textos, e =>
-            e.Attribute("Text")?.Value == "DESEMPENHO" &&
+            e.Attribute("Text")?.Value == "DESEMPENHO · LIMPEZA DE MEMÓRIA" &&
             (e.Attribute("Style")?.Value.Contains("Eyebrow") ?? false));
-        var titulo = textos.Single(e => e.Attribute("Text")?.Value == "Otimização");
-        Assert.Contains("H1", titulo.Attribute("Style")?.Value ?? "");
-        // O resumo é o do desenho aprovado: blocos separados, sem
-        // placar único somando efeitos diferentes.
+        // O resumo honesto segue na página, no rodapé do herói:
+        // blocos separados, sem placar único somando efeitos diferentes.
         Assert.Contains(textos, e =>
-            (e.Attribute("Text")?.Value.Contains("Sem placar único somando tudo") ?? false));
+            (e.Attribute("Text")?.Value.Contains("Sem placar único") ?? false));
     }
 
     [Fact]
@@ -57,7 +60,12 @@ public sealed class OtimizacaoMacTests
         var heroi = PorNome(pagina, "OptHeroCard");
         Assert.Contains("RadiusModal", heroi.Attribute("CornerRadius")?.Value ?? "");
         string texto = heroi.ToString();
-        Assert.Contains("Limpeza de memória", texto);
+        // Emenda S6 (item 8): o título interno "Limpeza de memória"
+        // (H2) competia com a headline de estado e saiu; quem nomeia
+        // o herói é o eyebrow da limpeza de memória.
+        Assert.Contains("DESEMPENHO · LIMPEZA DE MEMÓRIA", texto);
+        Assert.DoesNotContain(heroi.Descendants(), e =>
+            (e.Attribute("Style")?.Value.Contains("H2") ?? false));
         Assert.Contains("OptRamText", texto);
         Assert.Contains("OptResult", texto);
         // A barra da RAM é preenchida no acento da pele, não no Fg
@@ -104,11 +112,15 @@ public sealed class OtimizacaoMacTests
     }
 
     [Fact]
-    public void Checagens_TemNotaDeSoLeituraAntesDaLista()
+    public void Checagens_AvisoDeSoLeituraUmaVezNoCabecalhoDoCartao()
     {
+        // Emenda S6 (ficha-otimiza-o, item 30): o aviso aparecia 3
+        // vezes no mesmo cartão; a ficha manda 1 vez, no cabeçalho
+        // (eyebrow + pílula). A caixa repetida antes da lista saiu.
         var pagina = Pagina(Janela());
         var cartao = PorNome(pagina, "OptChecksCard");
-        Assert.Contains("(SÓ LEITURA) — nada é alterado", cartao.ToString());
+        Assert.Contains("SÓ LEITURA · NADA É ALTERADO", cartao.ToString());
+        Assert.DoesNotContain("(SÓ LEITURA) — nada é alterado", cartao.ToString());
         Assert.Contains("Checagens rápidas", cartao.ToString());
     }
 
@@ -116,7 +128,12 @@ public sealed class OtimizacaoMacTests
     public void ListasAgrupadas_DivisoriaRecuadaAlinhadaAoTexto()
     {
         var pagina = Pagina(Janela());
-        foreach (string lista in new[] { "OptApps", "OptTweaks" })
+        // Emenda S6 (itens 32/34): a divisória recua até onde o texto
+        // começa em cada lista — programas: caixa de marcação de 20px
+        // + margem de 12 = 32; ajustes: o texto abre a linha (o
+        // interruptor foi para a direita), recuo 0.
+        foreach ((string lista, string recuo) in new[]
+                 { ("OptApps", "32,0,0,0"), ("OptTweaks", "0") })
         {
             var divisoria = PorNome(pagina, lista)
                 .Descendants(Xaml + "Border")
@@ -124,29 +141,33 @@ public sealed class OtimizacaoMacTests
                 .ToList();
             Assert.True(divisoria.Count > 0, $"{lista} sem divisória de lista agrupada");
             Assert.All(divisoria, e =>
-                Assert.Equal("56,0,0,0", e.Attribute("Margin")?.Value));
+                Assert.Equal(recuo, e.Attribute("Margin")?.Value));
         }
     }
 
     [Fact]
-    public void Interruptores_SemModeloLocal_UsamOPadraoVerdeDaPele()
+    public void GestosDaCasa_AjusteEhInterruptorEProgramaEhMarcacao()
     {
+        // Emenda S6 (ficha-otimiza-o, itens 32/34): marcar-para-fechar
+        // e ligar-ajuste eram o mesmo gesto visual (a cápsula
+        // implícita). Agora cada gesto tem a peça nomeada da casa:
+        // ajuste = SettingsSwitch 51×31 à direita; programa =
+        // SquareCheckBox de marcação. Sem Template local em nenhum.
         var pagina = Pagina(Janela());
-        // Ajustes: interruptor do estado real (OneWay + clique da
-        // casa), sem Template nem Style locais — quem desenha é o
-        // estilo implícito de CheckBox do tema (verde SwitchOn).
         var ajustes = PorNome(pagina, "OptTweaks")
             .Descendants(Xaml + "CheckBox").Single();
         Assert.Equal("{Binding IsOn, Mode=OneWay}",
             ajustes.Attribute("IsChecked")?.Value);
         Assert.Equal("Tweak_Click", ajustes.Attribute("Click")?.Value);
-        Assert.Null(ajustes.Attribute("Style"));
+        Assert.Contains("SettingsSwitch",
+            ajustes.Attribute("Style")?.Value ?? "");
+        Assert.Equal("1", ajustes.Attribute("Grid.Column")?.Value);
         Assert.Null(ajustes.Attribute("Template"));
-        // Programas: a marcação continua ligada à seleção do item.
         var programas = PorNome(pagina, "OptApps")
             .Descendants(Xaml + "CheckBox").Single();
         Assert.Equal("{Binding Selected}", programas.Attribute("IsChecked")?.Value);
-        Assert.Null(programas.Attribute("Style"));
+        Assert.Contains("SquareCheckBox",
+            programas.Attribute("Style")?.Value ?? "");
         Assert.Null(programas.Attribute("Template"));
     }
 
