@@ -1610,7 +1610,7 @@
 
     <!-- Cartão com selo de veredito, motivos e métricas (Energia) -->
     <DataTemplate x:Key="CardTemplate">
-        <Border Style="{StaticResource GlassCard}" Margin="0,0,0,14" Padding="24">
+        <Border Style="{StaticResource GlassCard}" Margin="0,0,0,24" Padding="24">
             <StackPanel>
                 <Grid>
                     <StackPanel Margin="0,0,130,0">
