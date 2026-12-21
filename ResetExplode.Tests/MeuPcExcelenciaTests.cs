@@ -499,5 +499,14 @@ public sealed class MeuPcExcelenciaTests
             .Single(b => b.Descendants(Xaml + "TextBlock")
                 .Any(e => e.Attribute("Text")?.Value == "SENSORES AO VIVO"));
         Assert.Equal("0,0,0,24", aoVivo.Attribute("Margin")?.Value);
+        // F8/B1-R2-1 (rodada 2 do Fiscal 1001 sobre a #1257): o
+        // cartão ONDE PROCURAR O MESMO MODELO já estava com 24 no
+        // XAML, mas fora desta guarda, embora o corpo da PR o
+        // listasse entre os cartões "amarrados". Amarrado aqui
+        // pelo rótulo, como os demais deste fato.
+        var ondeProcurar = pagina.Descendants(Xaml + "Border")
+            .Single(b => b.Descendants(Xaml + "TextBlock")
+                .Any(e => e.Attribute("Text")?.Value == "ONDE PROCURAR O MESMO MODELO"));
+        Assert.Equal("0,0,0,24", ondeProcurar.Attribute("Margin")?.Value);
     }
 }
