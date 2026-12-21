@@ -111,11 +111,20 @@ public partial class MainWindow
                 (int)Math.Round(48 * scale * dpi.DpiScaleY));
             var cropped = new CroppedBitmap(raw,
                 new Int32Rect(0, cropY, pixelWidth, pixelHeight - cropY));
+            // O holder vive em DIP, NÃO em pixels (correção B1 da
+            // devolução da PR #1251): ele tem o tamanho de exibição
+            // da fonte recortada — largura Root.ActualWidth, altura
+            // Root.ActualHeight − 48 (a faixa recortada acima). O
+            // RenderTargetBitmap final converte esse tamanho DIP
+            // para os pixels do raw pelo DpiX/DpiY dele, e o borrado
+            // cobre a camada inteira na escala certa. Dimensionar o
+            // holder com pixelWidth/pixelHeight comprimia o borrado
+            // em ~30% × 30% do canto superior esquerdo.
             var holder = new Image
             {
                 Source = cropped,
-                Width = pixelWidth,
-                Height = pixelHeight - cropY,
+                Width = width,
+                Height = height - 48,
                 Effect = new BlurEffect
                 {
                     Radius = 18,
@@ -123,8 +132,8 @@ public partial class MainWindow
                     RenderingBias = RenderingBias.Quality,
                 },
             };
-            holder.Measure(new Size(pixelWidth, pixelHeight - cropY));
-            holder.Arrange(new Rect(0, 0, pixelWidth, pixelHeight - cropY));
+            holder.Measure(new Size(width, height - 48));
+            holder.Arrange(new Rect(0, 0, width, height - 48));
             var blurred = new RenderTargetBitmap(pixelWidth, pixelHeight - cropY,
                 raw.DpiX, raw.DpiY, PixelFormats.Pbgra32);
             blurred.Render(holder);
