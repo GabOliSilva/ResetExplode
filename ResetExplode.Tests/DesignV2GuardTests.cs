@@ -248,7 +248,7 @@ public sealed class DesignV2GuardTests
         ("MainWindow.xaml", "TextBlock", "", "{Binding Source}", "", 12,
             "estrutural: fonte do cartão de jogo, metadado 12–13 da referência (ficha-fps-e-gargalo item 20, frente S2)"),
         ("MainWindow.xaml", "TextBlock", "", "{Binding Detail}", "", 13,
-            "estrutural: detalhe do cartão de jogo, metadado 12–13 da referência (ficha-fps-e-gargalo item 20, frente S2)"),
+            "estrutural: detalhe em 13 da referência — cartão de jogo (ficha-fps-e-gargalo item 20, frente S2) e detalhes das listas do Histórico (ficha-hist-rico item 29, frente S4); o casamento da guarda é por tupla no arquivo inteiro, sem distinção de página, e esta exceção é a que cobre as duas frentes"),
         ("MainWindow.xaml", "TextBlock", "", "{Binding Label}", "", 13,
             "estrutural: rótulo do medidor (template Meter compartilhado) em 13 da referência (ficha-fps-e-gargalo item 38, frente S2)"),
         ("MainWindow.xaml", "TextBlock", "", "{Binding Value}", "{StaticResource Mono}", 13,
