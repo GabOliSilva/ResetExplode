@@ -128,8 +128,23 @@ public sealed class IntegracaoPaginaGuardTests
     [InlineData("O iCUE desconectou (fechado). Clique em Conectar tudo.", "Error")]
     [InlineData("Conectando ao iCUE…", "Warn")]
     [InlineData("Não consegui conectar ao iCUE (erro). Abra o iCUE.", "Error")]
-    [InlineData("OpenRGB: falhou: tempo esgotado", "Error")]
-    [InlineData("Razer Chroma: falhou: sem Synapse", "Error")]
+    [InlineData("Falhou: acesso negado", "Error")]
+    // Literais REAIS de LightBackends.cs (correção do veto D1 do
+    // Fiscal 1001, rodada 1): os backends OpenRGB/Razer emitem
+    // "falha", nunca "falhou" — a teoria anterior testava textos
+    // inventados e a guarda ficava verde com o defeito presente.
+    // Prefixos "OpenRGB: "/"Razer Chroma: " são os de OpenRgbStatusText
+    // e da concatenação em MainWindow.Integ.cs, como o usuário lê.
+    [InlineData("OpenRGB: o OpenRGB não está com o servidor SDK ligado em 127.0.0.1:6742.", "Error")]
+    [InlineData("OpenRGB: falha na conversa com o OpenRGB: tempo esgotado", "Error")]
+    [InlineData("OpenRGB: o OpenRGB não respondeu na porta 6742.", "Error")]
+    [InlineData("OpenRGB: o OpenRGB é antigo demais (sem negociação de protocolo). Atualize para a versão 0.9 ou mais nova.", "Warn")]
+    [InlineData("OpenRGB: conectado (protocolo 4) · 2 dispositivos com LEDs de 30.", "Ok")]
+    [InlineData("Razer Chroma: falha no Razer Chroma: tempo esgotado", "Error")]
+    [InlineData("Razer Chroma: o Razer Synapse respondeu, mas não abriu a sessão do Chroma. Ative o Chroma Connect no Synapse.", "Error")]
+    [InlineData("Razer Chroma: O Razer Synapse demorou para responder. Confira se ele está aberto e tente conectar de novo.", "Error")]
+    [InlineData("Razer Chroma: Razer Chroma não encontrado. Instale o Razer Synapse (com o módulo Chroma) e deixe-o aberto.", "Warn")]
+    [InlineData("Razer Chroma: conectado ao Razer Synapse (Chroma). A lista mostra as categorias; as que você não tem simplesmente não reagem.", "Ok")]
     [InlineData("Instalação do SDK cancelada.", "Warn")]
     [InlineData("Não foi possível instalar o SDK: acesso negado", "Error")]
     [InlineData("Aguardando…", "Warn")]
