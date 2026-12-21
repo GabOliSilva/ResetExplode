@@ -22,7 +22,17 @@ internal static class BottleneckPresentation
         return Math.Clamp((Math.Log(ratio) - Math.Log(0.4)) / (Math.Log(2.5) - Math.Log(0.4)), 0, 1);
     }
 
-    internal static string BalanceTone(double ratio) => "SemLeitura"; // STUB guarda-primeiro S2
+    /// <summary>
+    /// Tom do marcador de equilíbrio para a cor do ponto: perto do
+    /// centro da escala (fração 0,4–0,6) é "Equilibrado"; fora dele,
+    /// "Desbalanceado"; sem índice válido, "SemLeitura" (o ponto some).
+    /// </summary>
+    internal static string BalanceTone(double ratio)
+    {
+        double? f = BalanceFraction(ratio);
+        if (f is not double v) return "SemLeitura";
+        return v is >= 0.4 and <= 0.6 ? "Equilibrado" : "Desbalanceado";
+    }
 
     /// <summary>Medidor percentual: "—" sem leitura, barra limitada a 0..1.</summary>
     internal static MeterItem Meter(string label, double? pct, string? suffix = null)
