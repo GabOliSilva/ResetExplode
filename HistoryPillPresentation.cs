@@ -64,6 +64,27 @@ internal static class HistoryPillPresentation
 
     /// <summary>Nome do tom, como os DataTriggers dos templates leem.</summary>
     internal static string ToneName(HistoryPillTone tone) => tone.ToString();
+
+    /// <summary>
+    /// Só o veredito da direção ("melhorou", "este PC melhor") — é o
+    /// texto que vai DENTRO da pílula (correção C4 do Fiscal 1001).
+    /// </summary>
+    internal static string VerdictText(string? direction)
+    {
+        if (string.IsNullOrWhiteSpace(direction)) return "";
+        return direction.Split('·')[^1].Trim();
+    }
+
+    /// <summary>
+    /// A régua da direção ("Maior é melhor"), que segue como texto
+    /// FORA da pílula; vazio quando a direção não é composta.
+    /// </summary>
+    internal static string RuleText(string? direction)
+    {
+        if (string.IsNullOrWhiteSpace(direction)) return "";
+        string[] partes = direction.Split('·');
+        return partes.Length > 1 ? partes[0].Trim() : "";
+    }
 }
 
 /// <summary>
@@ -84,6 +105,26 @@ public sealed class HistoryPillToneConverter : IValueConverter
             _ => HistoryPillPresentation.DirectionTone(text),
         };
         return HistoryPillPresentation.ToneName(tone);
+    }
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
+/// <summary>
+/// Conversor dos templates de comparação da página de Histórico:
+/// separa a direção composta em veredito (dentro da pílula) e régua
+/// (texto ao lado). ConverterParameter="Verdict" devolve o veredito;
+/// "Rule" devolve a régua. ConvertBack não existe: é só leitura.
+/// </summary>
+public sealed class HistoryDirectionTextConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        string? text = value as string;
+        return (parameter as string) == "Rule"
+            ? HistoryPillPresentation.RuleText(text)
+            : HistoryPillPresentation.VerdictText(text);
     }
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
