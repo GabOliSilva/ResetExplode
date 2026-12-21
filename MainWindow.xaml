@@ -210,6 +210,7 @@
 
         <local:SensorGroupCountConverter x:Key="SensorGroupCount"/>
         <local:HistoryPillToneConverter x:Key="HistoryPillTone"/>
+        <local:HistoryDirectionTextConverter x:Key="HistoryDirectionText"/>
 
         <!-- Linha "rótulo ........ valor" (KeyValuePair) -->
         <DataTemplate x:Key="KeyValueRow">
@@ -1319,14 +1320,22 @@
                                 <RadioButton Style="{StaticResource SegItem}" GroupName="HistoryFilter" Content="Sistema" Tag="sistema" AutomationProperties.Name="Filtrar histórico: sistema (categoria do histórico)" Margin="0" Checked="HistoryFilter_Checked"/>
                             </StackPanel>
                         </Border>
-                        <WrapPanel Margin="0,0,0,24">
-                            <Button Style="{StaticResource OutlineButton}" Content="Atualizar" AutomationProperties.Name="Atualizar histórico e recomendações" Padding="16,8" Margin="0,0,8,8" Click="BtnHistoryRefresh_Click"/>
-                            <Button Style="{StaticResource OutlineButton}" Content="Exportar" AutomationProperties.Name="Exportar histórico em JSON" Padding="16,8" Margin="0,0,8,8" Click="BtnHistoryExport_Click"/>
-                            <Button Style="{StaticResource OutlineButton}" Content="Importar" AutomationProperties.Name="Importar histórico de arquivo JSON validado" Padding="16,8" Margin="0,0,8,8" Click="BtnHistoryImport_Click"/>
-                            <Button Style="{StaticResource OutlineButton}" Content="Comparar relatório" AutomationProperties.Name="Comparar com relatório JSON de outro PC, sem mesclar no histórico" Padding="16,8" Margin="0,0,8,8" Click="BtnReportCompare_Click"/>
-                            <Button Style="{StaticResource OutlineButton}" Content="Limpar" AutomationProperties.Name="Limpar todo o histórico local" Padding="16,8" Margin="0,0,8,8" Click="BtnHistoryClear_Click"
+                        <Grid Margin="0,0,0,24">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <WrapPanel>
+                                <Button Style="{StaticResource OutlineButton}" Content="Atualizar" AutomationProperties.Name="Atualizar histórico e recomendações" Padding="16,8" Margin="0,0,8,8" Click="BtnHistoryRefresh_Click"/>
+                                <Button Style="{StaticResource OutlineButton}" Content="Exportar" AutomationProperties.Name="Exportar histórico em JSON" Padding="16,8" Margin="0,0,8,8" Click="BtnHistoryExport_Click"/>
+                                <Button Style="{StaticResource OutlineButton}" Content="Importar" AutomationProperties.Name="Importar histórico de arquivo JSON validado" Padding="16,8" Margin="0,0,8,8" Click="BtnHistoryImport_Click"/>
+                                <Button Style="{StaticResource OutlineButton}" Content="Comparar relatório" AutomationProperties.Name="Comparar com relatório JSON de outro PC, sem mesclar no histórico" Padding="16,8" Margin="0,0,8,8" Click="BtnReportCompare_Click"/>
+                            </WrapPanel>
+                            <!-- Limpar separado das acoes comuns (item 24 da ficha):
+                                 coluna propria, alinhado a direita, com tinta de perigo. -->
+                            <Button Grid.Column="1" Style="{StaticResource OutlineButton}" Content="Limpar" AutomationProperties.Name="Limpar todo o histórico local" Padding="16,8" Margin="8,0,0,8" VerticalAlignment="Top" Click="BtnHistoryClear_Click"
                                     Foreground="{DynamicResource DangerText}" Background="{DynamicResource PillErrorSoft}"/>
-                        </WrapPanel>
+                        </Grid>
 
                         <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,24">
                             <StackPanel>
@@ -1485,7 +1494,7 @@
                                                                     </Style>
                                                                 </Border.Style>
                                                             </Border>
-                                                            <TextBlock Text="{Binding Direction}">
+                                                            <TextBlock Text="{Binding Direction, Converter={StaticResource HistoryDirectionText}, ConverterParameter=Verdict}">
                                                                 <TextBlock.Style>
                                                                     <Style TargetType="TextBlock" BasedOn="{StaticResource StatePillText}">
                                                                         <Setter Property="Foreground" Value="{DynamicResource PillNeutralText}"/>
@@ -1505,6 +1514,8 @@
                                                             </TextBlock>
                                                         </StackPanel>
                                                     </Border>
+                                                    <TextBlock Text="{Binding Direction, Converter={StaticResource HistoryDirectionText}, ConverterParameter=Rule}" Foreground="{DynamicResource Muted}"
+                                                               FontSize="14" TextWrapping="Wrap" Margin="0,6,0,0"/>
                                                     <TextBlock Text="{Binding Title}" Foreground="{DynamicResource Fg}"
                                                                FontSize="15" FontWeight="SemiBold" Margin="0,6,0,4"/>
                                                     <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Muted}"
@@ -1563,7 +1574,7 @@
                                                                     </Style>
                                                                 </Border.Style>
                                                             </Border>
-                                                            <TextBlock Text="{Binding Direction}">
+                                                            <TextBlock Text="{Binding Direction, Converter={StaticResource HistoryDirectionText}, ConverterParameter=Verdict}">
                                                                 <TextBlock.Style>
                                                                     <Style TargetType="TextBlock" BasedOn="{StaticResource StatePillText}">
                                                                         <Setter Property="Foreground" Value="{DynamicResource PillNeutralText}"/>
@@ -1583,6 +1594,8 @@
                                                             </TextBlock>
                                                         </StackPanel>
                                                     </Border>
+                                                    <TextBlock Text="{Binding Direction, Converter={StaticResource HistoryDirectionText}, ConverterParameter=Rule}" Foreground="{DynamicResource Muted}"
+                                                               FontSize="14" TextWrapping="Wrap" Margin="0,6,0,0"/>
                                                     <TextBlock Text="{Binding Title}" Foreground="{DynamicResource Fg}"
                                                                FontSize="15" FontWeight="SemiBold" Margin="0,6,0,4"/>
                                                     <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Muted}"
@@ -1601,7 +1614,7 @@
                                 <Border x:Name="HistoryEmpty" Visibility="Collapsed" IsHitTestVisible="False"
                                         Background="{DynamicResource PillNeutralSoft}" CornerRadius="10"
                                         Padding="14,10" Margin="0,12,0,0">
-                                    <TextBlock Foreground="{DynamicResource Muted}" FontSize="14" TextWrapping="Wrap"
+                                    <TextBlock x:Name="HistoryEmptyText" Foreground="{DynamicResource Muted}" FontSize="14" TextWrapping="Wrap"
                                                Text="Nenhum evento registrado ainda. Benchmarks, relatórios, diagnósticos e verificações passarão a aparecer aqui."/>
                                 </Border>
                                 <ItemsControl x:Name="HistoryList" AutomationProperties.Name="Histórico de medições" Margin="0,6,0,0">
