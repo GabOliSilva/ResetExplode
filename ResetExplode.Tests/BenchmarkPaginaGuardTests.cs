@@ -87,6 +87,79 @@ public sealed class BenchmarkPaginaGuardTests
             e => Estilo(e).Contains("Chip"));
     }
 
+
+    [Fact]
+    public void Seletores_IdentidadeDas31OpcoesPreservada()
+    {
+        // Correção do veto do Fiscal 1001 (rodada 1): a conversão para
+        // SegItem não pode trocar Tag, perder o IsChecked padrão nem
+        // soltar o handler Checked — CheckedTag e a troca de painéis
+        // dependem disso em runtime. Tabela = estado da base (main
+        // 84dfba4), opção por opção, na ordem.
+        var esperado = new Dictionary<string, (string Grupo, string Tag, string Marcado, string Handler)[]>
+        {
+            ["BenchTestPanel"] = new[]
+            {
+                ("BenchTest", "render", "True", "BenchTest_Checked"),
+                ("BenchTest", "gpu", "", "BenchTest_Checked"),
+                ("BenchTest", "rt", "", "BenchTest_Checked"),
+                ("BenchTest", "sim", "", "BenchTest_Checked"),
+                ("BenchTest", "mem", "", "BenchTest_Checked"),
+                ("BenchTest", "disk", "", "BenchTest_Checked"),
+            },
+            ["BenchModePanel"] = new[]
+            {
+                ("BenchMode", "mt", "", ""), ("BenchMode", "st", "", ""),
+                ("BenchMode", "both", "True", ""),
+            },
+            ["BenchDurationPanel"] = new[]
+            {
+                ("BenchDur", "0", "True", ""), ("BenchDur", "10", "", ""),
+            },
+            ["GbResPanel"] = new[]
+            {
+                ("GbRes", "1920x1080", "True", ""), ("GbRes", "2560x1440", "", ""),
+                ("GbRes", "3840x2160", "", ""),
+            },
+            ["GbDurPanel"] = new[] { ("GbDur", "30", "", ""), ("GbDur", "60", "True", "") },
+            ["RtResPanel"] = new[]
+            {
+                ("RtRes", "1920x1080", "", ""), ("RtRes", "2560x1440", "True", ""),
+                ("RtRes", "3840x2160", "", ""),
+            },
+            ["RtPresetPanel"] = new[]
+            {
+                ("RtPreset", "normal", "", ""), ("RtPreset", "alta", "True", ""),
+                ("RtPreset", "extrema", "", ""),
+            },
+            ["RtModePanel"] = new[] { ("RtMode", "std", "True", ""), ("RtMode", "quick", "", "") },
+            ["SimDurPanel"] = new[] { ("SimDur", "20", "True", ""), ("SimDur", "60", "", "") },
+            ["DiskSizePanel"] = new[]
+            {
+                ("DiskSize", "512", "", ""), ("DiskSize", "1024", "True", ""),
+                ("DiskSize", "4096", "", ""),
+            },
+            ["DiskScanPanel"] = new[] { ("DiskScan", "quick", "True", ""), ("DiskScan", "full", "", "") },
+        };
+        var pagina = Pagina();
+        int total = 0;
+        foreach ((string grupo, var itens) in esperado)
+        {
+            var painel = PorNome(pagina, grupo);
+            var atuais = painel.Elements(Xaml + "RadioButton")
+                .Select(o => (o.Attribute("GroupName")?.Value ?? "",
+                              o.Attribute("Tag")?.Value ?? "",
+                              o.Attribute("IsChecked")?.Value ?? "",
+                              o.Attribute("Checked")?.Value ?? ""))
+                .ToList();
+            Assert.Equal(itens.Length, atuais.Count);
+            for (int i = 0; i < itens.Length; i++)
+                Assert.Equal(itens[i], atuais[i]);
+            total += atuais.Count;
+        }
+        Assert.Equal(31, total);
+    }
+
     [Fact]
     public void Barras_ProgressoDe6pxEmTodosOsPaineis()
     {
@@ -161,9 +234,14 @@ public sealed class BenchmarkPaginaGuardTests
             var cena = PorNome(pagina, painel).Elements(Xaml + "Border").First();
             Assert.Equal("24", cena.Attribute("Padding")?.Value);
         }
-        // Nenhum cartão do trilho com gap de 12: o respiro é 24.
-        Assert.DoesNotContain(pagina.Descendants(Xaml + "Border"),
-            b => Estilo(b).Contains("GlassCard") && b.Attribute("Margin")?.Value == "0,0,0,12");
+        // Todo cartão GlassCard da página com margem declarada usa o
+        // respiro 24 (correção do veto: proibir só o "12" deixava a
+        // mutação 24→16 passar verde).
+        var comMargem = pagina.Descendants(Xaml + "Border")
+            .Where(b => Estilo(b).Contains("GlassCard") && b.Attribute("Margin") != null)
+            .ToList();
+        Assert.NotEmpty(comMargem);
+        Assert.All(comMargem, b => Assert.Equal("0,0,0,24", b.Attribute("Margin")?.Value));
     }
 
     [Fact]
@@ -223,6 +301,10 @@ public sealed class BenchmarkPaginaGuardTests
         Assert.Contains("SetActionState(BtnBench, true, \"Iniciar\", \"Iniciar benchmark de CPU\", \"PARAR\"", codigo);
         Assert.Contains("SetActionState(BtnBench, false, \"Iniciar\", \"Iniciar benchmark de CPU\", \"PARAR\"", codigo);
         Assert.Contains("\"BtnGpuBench\" => (\"Iniciar\", \"Iniciar benchmark de GPU\"", codigo);
+        Assert.Contains("\"BtnRtBench\" => (\"Iniciar\", \"Iniciar benchmark de ray tracing\"", codigo);
+        Assert.Contains("\"BtnSimBench\" => (\"Iniciar\", \"Iniciar simulação de jogo\"", codigo);
+        Assert.Contains("\"BtnMemBench\" => (\"Iniciar\", \"Iniciar benchmark de memória\"", codigo);
+        Assert.Contains("\"BtnDiskBench\" => (\"Iniciar\", \"Iniciar benchmark de disco\"", codigo);
         Assert.Contains("\"BtnDiskScan\" => (\"Verificar\", \"Verificar superfície do disco\"", codigo);
         Assert.DoesNotContain("\"INICIAR benchmark", codigo);
         Assert.DoesNotContain("\"VERIFICAR superfície", codigo);
