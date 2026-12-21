@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -8,13 +8,51 @@ namespace ResetExplode;
 /// <summary>Aba RESET FERRAMENTAS · Inicialização: programas que abrem junto com o Windows.</summary>
 public partial class MainWindow
 {
+    /// <summary>Geração da varredura de inicialização: varredura nova
+    /// invalida a anterior (alternar/remover/restaurar disparam outra),
+    /// e resultado de varredura velha nunca sobrescreve lista nem foco.</summary>
+    private int _startupScanGen;
+
     private void ScanStartup(bool anunciar = false,
-        string? focusKey = null, int focusIndex = -1)
+        string? focusKey = null, int focusIndex = -1) =>
+        _ = ScanStartupContidoAsync(anunciar, focusKey, focusIndex);
+
+    /// <summary>Rede de segurança da varredura: falha inesperada fora
+    /// do caminho tratado registra no log em vez de escapar do
+    /// fire-and-forget (mesmo padrão de ScanUsbContidoAsync).</summary>
+    private async Task ScanStartupContidoAsync(bool anunciar,
+        string? focusKey, int focusIndex)
     {
+        try { await ScanStartupAsync(anunciar, focusKey, focusIndex); }
+        catch (Exception ex)
+        {
+            AppLog.Warn("inicializacao", "Falha ao varrer programas de inicialização.", ex);
+        }
+    }
+
+    private async Task ScanStartupAsync(bool anunciar,
+        string? focusKey, int focusIndex)
+    {
+        int gen = ++_startupScanGen;
         List<StartupEntry> list;
         IReadOnlyList<string> failedSources;
-        try { list = StartupManager.List(out failedSources); }
+        try
+        {
+            // StartupManager.List abre chaves do registro por item,
+            // lê metadados de arquivo e resolve atalhos via COM: fora
+            // da UI — a varredura síncrona congelava a janela na
+            // abertura da aba e após cada ação (mesmo perfil do P0;
+            // a página Otimização já lista assim, em Task.Run).
+            var scan = await Task.Run(() =>
+            {
+                var l = StartupManager.List(out var f);
+                return (List: l, Failed: f);
+            });
+            list = scan.List;
+            failedSources = scan.Failed;
+        }
         catch (Exception ex) { AppLog.Warn("inicializacao", "Falha ao listar programas de inicialização.", ex); StartupResult.Text = $"Não foi possível listar: {UserErrorText.From(ex)}"; if (anunciar) AnnounceTerminal(StartupResult.Text); return; }
+        if (gen != _startupScanGen || _closed) return;
 
         StartupList.ItemsSource = list;
         int on = list.Count(e => e.Enabled && !e.ApprovalUnreadable);
@@ -153,3 +191,4 @@ public partial class MainWindow
         ScanStartup();
     }
 }
+
