@@ -108,6 +108,20 @@ public sealed class DesignV2GuardTests
         string Texto, string Fonte, double Valor, string Motivo)[]
         ExcecoesDeLiteral =
     {
+        ("MainWindow.xaml", "TextBlock", "ReportFilesNote", "Os arquivos de cada página também continuam nas páginas deles, abaixo.", "", 12,
+            "estrutural: nota discreta da pagina Relatorio em 12 + Faint (ficha-relat-rio #19, frente S10)"),
+        ("MainWindow.xaml", "TextBlock", "", "O que o programa já registrou: testes, alertas e mudanças.", "", 12,
+            "estrutural: subtitulo da linha Historico na tabela do Relatorio em 12 + Faint (ficha-relat-rio #22, frente S10)"),
+        ("MainWindow.xaml", "TextBlock", "", "A gravação de temperaturas e leituras, se você gravou uma.", "", 12,
+            "estrutural: subtitulo da linha Sessao de sensores na tabela do Relatorio em 12 + Faint (ficha-relat-rio #22, frente S10)"),
+        ("MainWindow.xaml", "TextBlock", "", "A última análise de jogo concluída, se houver.", "", 12,
+            "estrutural: subtitulo da linha Sessao de jogo na tabela do Relatorio em 12 + Faint (ficha-relat-rio #22, frente S10)"),
+        ("MainWindow.xaml", "TextBlock", "", "O pacote de suporte de desligamentos e travamentos.", "", 12,
+            "estrutural: subtitulo da linha Resumo do episodio na tabela do Relatorio em 12 + Faint (ficha-relat-rio #22, frente S10)"),
+        ("MainWindow.xaml", "TextBlock", "", "As suas escolhas no programa (sem chave de API).", "", 12,
+            "estrutural: subtitulo da linha Preferencias na tabela do Relatorio em 12 + Faint (ficha-relat-rio #22, frente S10)"),
+        ("MainWindow.xaml", "TextBlock", "", "O resumo da página Meu notebook, se foi gerado.", "", 12,
+            "estrutural: subtitulo da linha Resumo do notebook na tabela do Relatorio em 12 + Faint (ficha-relat-rio #22, frente S10)"),
         ("MainWindow.xaml", "TextBlock", "", "{Binding Detail}", "", 12,
             "estrutural: detalhe do dispositivo de iluminação em 12 + Faint (ficha-integra-o #20, frente S8)"),
         ("MainWindow.xaml", "TextBlock", "LightEmptyStateText", "Nenhum dispositivo por aqui ainda — conecte uma integração acima e os aparelhos aparecem nesta lista.", "", 13,
@@ -880,4 +894,5 @@ public sealed class DesignV2GuardTests
             $"SEM LEITURA do cartão de sensor em {fontePilula} (ficha 2: 12)");
     }
 }
+
 

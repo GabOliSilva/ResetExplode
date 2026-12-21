@@ -1808,56 +1808,180 @@
                 </ScrollViewer>
 
 <ScrollViewer x:Name="PageReport" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-                    <StackPanel Margin="36,30,36,30">
+                    <ScrollViewer.Resources>
+                        <Style x:Key="ReportRowButton" TargetType="Button">
+                            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+                            <Setter Property="Background" Value="Transparent"/>
+                            <Setter Property="BorderThickness" Value="0"/>
+                            <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+                            <Setter Property="Cursor" Value="Hand"/>
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="b" Background="{TemplateBinding Background}" CornerRadius="10" Padding="10,8">
+                                            <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="b" Property="Background" Value="{DynamicResource GlassSurface1}"/>
+                                            </Trigger>
+                                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                                <Setter TargetName="b" Property="Background" Value="{DynamicResource GlassSurface1}"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </ScrollViewer.Resources>
+                    <StackPanel Margin="32,24,32,40" MaxWidth="1280" HorizontalAlignment="Center">
+                        <TextBlock Text="EXPORTAR" Style="{StaticResource Eyebrow}"/>
                         <TextBlock Text="Relatório" Style="{StaticResource H1}"/>
                         <TextBlock Text="Salve o relatório do seu PC e envie o arquivo para quem está te ajudando. Ele não tem dado pessoal."
                                    Style="{StaticResource Sub}" TextWrapping="Wrap"/>
-                        <Border Style="{StaticResource GlassCard}" Margin="0,16,0,0" Padding="24">
+                        <Border Style="{StaticResource GlassCard}" Margin="0,24,0,0" Padding="24">
                             <StackPanel>
                                 <TextBlock Text="RELATÓRIO DO PC" Style="{StaticResource Label}"/>
                                 <TextBlock Text="O relatório completo: peças, temperaturas e saúde do PC, no formato que você escolher (HTML, JSON ou CSV)."
                                            Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
-                                <Button x:Name="BtnReportMain" Style="{StaticResource PrimaryButton}" Content="EXPORTAR RELATÓRIO"
+                                <Button x:Name="BtnReportMain" Style="{StaticResource PrimaryButton}" Content="Exportar relatório"
                                         AutomationProperties.Name="Exportar relatório do PC"
-                                        Padding="20,12" Margin="0,12,0,0" HorizontalAlignment="Left" Click="BtnReportMain_Click"/>
+                                        Margin="0,12,0,0" HorizontalAlignment="Left" Click="BtnReportMain_Click"/>
+                                <Border BorderBrush="{DynamicResource GlassLine}" BorderThickness="0,1,0,0" Margin="0,16,0,0" Padding="0,16,0,0">
+                                    <StackPanel>
+                                        <TextBlock Text="TUDO DE UMA VEZ" Style="{StaticResource Label}"/>
+                                        <TextBlock Text="Junta tudo o que já existe em um arquivo só, para mandar sem procurar aba por aba. O que ainda não existe fica de fora e é avisado no fim."
+                                                   Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
+                                        <Button x:Name="BtnReportBundle" Style="{StaticResource OutlineButton}" Content="Exportar tudo de uma vez"
+                                                AutomationProperties.Name="Exportar tudo de uma vez em um arquivo só"
+                                                Margin="0,12,0,0" HorizontalAlignment="Left" Click="BtnReportBundle_Click"/>
+                                    </StackPanel>
+                                </Border>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource GlassCard}" Margin="0,16,0,0" Padding="24">
+                        <Border x:Name="ReportStatusPill" Style="{StaticResource StatePillNeutral}" HorizontalAlignment="Left" Margin="0,12,0,0" Visibility="Collapsed">
+                            <StackPanel Orientation="Horizontal">
+                                <Border x:Name="ReportStatusDot" Style="{StaticResource StatePillDotNeutral}"/>
+                                <TextBlock x:Name="ReportPageStatus" Style="{StaticResource StatePillText}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+                        <TextBlock x:Name="ReportFilesNote" Text="Os arquivos de cada página também continuam nas páginas deles, abaixo."
+                                   Foreground="{DynamicResource Faint}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                        <Border x:Name="ReportIndividualCard" Style="{StaticResource GlassCard}" Margin="0,24,0,0" Padding="24">
                             <StackPanel>
-                                <TextBlock Text="TUDO DE UMA VEZ" Style="{StaticResource Label}"/>
-                                <TextBlock Text="Junta tudo o que já existe em um arquivo só, para mandar sem procurar aba por aba. O que ainda não existe fica de fora e é avisado no fim."
+                                <TextBlock Text="EXPORTAR UM POR UM" Style="{StaticResource Label}"/>
+                                <TextBlock Text="Cada item abre a página onde ele é gerado — o botão de exportar continua lá."
                                            Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
-                                <Button x:Name="BtnReportBundle" Style="{StaticResource OutlineButton}" Content="EXPORTAR TUDO DE UMA VEZ"
-                                        AutomationProperties.Name="Exportar tudo de uma vez em um arquivo só"
-                                        Padding="20,12" Margin="0,12,0,0" HorizontalAlignment="Left" Click="BtnReportBundle_Click"/>
+                                <Button Style="{StaticResource ReportRowButton}" Tag="PageHistory"
+                                        AutomationProperties.Name="Abrir a página do histórico para exportar o histórico"
+                                        Click="BtnReportGoto_Click">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Width="36" Height="36" CornerRadius="10" Background="{DynamicResource SecondaryGlass}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Text="Histórico" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource Fg}"/>
+                                            <TextBlock Text="O que o programa já registrou: testes, alertas e mudanças." FontSize="12" Foreground="{DynamicResource Faint}" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="2" Text="›" FontSize="18" Foreground="{DynamicResource Faint}" VerticalAlignment="Center" Margin="12,0,2,0"/>
+                                    </Grid>
+                                </Button>
+                                <Border Height="1" Background="{DynamicResource GlassLine}" Margin="58,2,10,2"/>
+                                <Button Style="{StaticResource ReportRowButton}" Tag="PageSensors"
+                                        AutomationProperties.Name="Abrir a página de sensores para exportar a sessão de sensores"
+                                        Click="BtnReportGoto_Click">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Width="36" Height="36" CornerRadius="10" Background="{DynamicResource SecondaryGlass}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Text="Sessão de sensores" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource Fg}"/>
+                                            <TextBlock Text="A gravação de temperaturas e leituras, se você gravou uma." FontSize="12" Foreground="{DynamicResource Faint}" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="2" Text="›" FontSize="18" Foreground="{DynamicResource Faint}" VerticalAlignment="Center" Margin="12,0,2,0"/>
+                                    </Grid>
+                                </Button>
+                                <Border Height="1" Background="{DynamicResource GlassLine}" Margin="58,2,10,2"/>
+                                <Button Style="{StaticResource ReportRowButton}" Tag="PageGames"
+                                        AutomationProperties.Name="Abrir a página de FPS e gargalo para exportar a sessão de jogo"
+                                        Click="BtnReportGoto_Click">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Width="36" Height="36" CornerRadius="10" Background="{DynamicResource SecondaryGlass}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Text="Sessão de jogo (gargalo)" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource Fg}"/>
+                                            <TextBlock Text="A última análise de jogo concluída, se houver." FontSize="12" Foreground="{DynamicResource Faint}" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="2" Text="›" FontSize="18" Foreground="{DynamicResource Faint}" VerticalAlignment="Center" Margin="12,0,2,0"/>
+                                    </Grid>
+                                </Button>
+                                <Border Height="1" Background="{DynamicResource GlassLine}" Margin="58,2,10,2"/>
+                                <Button Style="{StaticResource ReportRowButton}" Tag="PageOc"
+                                        AutomationProperties.Name="Abrir a página de overclock para exportar o resumo do episódio"
+                                        Click="BtnReportGoto_Click">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Width="36" Height="36" CornerRadius="10" Background="{DynamicResource SecondaryGlass}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Text="Resumo do episódio" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource Fg}"/>
+                                            <TextBlock Text="O pacote de suporte de desligamentos e travamentos." FontSize="12" Foreground="{DynamicResource Faint}" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="2" Text="›" FontSize="18" Foreground="{DynamicResource Faint}" VerticalAlignment="Center" Margin="12,0,2,0"/>
+                                    </Grid>
+                                </Button>
+                                <Border Height="1" Background="{DynamicResource GlassLine}" Margin="58,2,10,2"/>
+                                <Button Style="{StaticResource ReportRowButton}" Tag="PageSettings"
+                                        AutomationProperties.Name="Abrir a página de ajustes para exportar as preferências"
+                                        Click="BtnReportGoto_Click">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Width="36" Height="36" CornerRadius="10" Background="{DynamicResource SecondaryGlass}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Text="Preferências" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource Fg}"/>
+                                            <TextBlock Text="As suas escolhas no programa (sem chave de API)." FontSize="12" Foreground="{DynamicResource Faint}" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="2" Text="›" FontSize="18" Foreground="{DynamicResource Faint}" VerticalAlignment="Center" Margin="12,0,2,0"/>
+                                    </Grid>
+                                </Button>
+                                <Border Height="1" Background="{DynamicResource GlassLine}" Margin="58,2,10,2"/>
+                                <Button Style="{StaticResource ReportRowButton}" Tag="PageSystem"
+                                        AutomationProperties.Name="Abrir a página Minha máquina para salvar o resumo do notebook"
+                                        Click="BtnReportGoto_Click">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Width="36" Height="36" CornerRadius="10" Background="{DynamicResource SecondaryGlass}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Text="Resumo do notebook" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource Fg}"/>
+                                            <TextBlock Text="O resumo da página Meu notebook, se foi gerado." FontSize="12" Foreground="{DynamicResource Faint}" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="2" Text="›" FontSize="18" Foreground="{DynamicResource Faint}" VerticalAlignment="Center" Margin="12,0,2,0"/>
+                                    </Grid>
+                                </Button>
                             </StackPanel>
                         </Border>
-                        <TextBlock x:Name="ReportPageStatus" Foreground="{DynamicResource Muted}" FontSize="14"
-                                   TextWrapping="Wrap" Margin="0,12,0,0"
-                                   Text="Os arquivos de cada página também continuam nas páginas deles, abaixo."/>
-                        <TextBlock Text="EXPORTAR UM POR UM" Style="{StaticResource Label}" Margin="0,20,0,0"/>
-                        <TextBlock Text="Cada item abre a página onde ele é gerado — o botão de exportar continua lá."
-                                   Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
-                        <WrapPanel Margin="0,10,0,0">
-                            <Button Style="{StaticResource OutlineButton}" Content="HISTÓRICO" Tag="PageHistory"
-                                    AutomationProperties.Name="Abrir a página do histórico para exportar o histórico"
-                                    Padding="16,8" Margin="0,0,8,8" Click="BtnReportGoto_Click"/>
-                            <Button Style="{StaticResource OutlineButton}" Content="SESSÃO DE SENSORES" Tag="PageSensors"
-                                    AutomationProperties.Name="Abrir a página de sensores para exportar a sessão de sensores"
-                                    Padding="16,8" Margin="0,0,8,8" Click="BtnReportGoto_Click"/>
-                            <Button Style="{StaticResource OutlineButton}" Content="SESSÃO DE JOGO" Tag="PageGames"
-                                    AutomationProperties.Name="Abrir a página de FPS e gargalo para exportar a sessão de jogo"
-                                    Padding="16,8" Margin="0,0,8,8" Click="BtnReportGoto_Click"/>
-                            <Button Style="{StaticResource OutlineButton}" Content="RESUMO DO EPISÓDIO" Tag="PageOc"
-                                    AutomationProperties.Name="Abrir a página de overclock para exportar o resumo do episódio"
-                                    Padding="16,8" Margin="0,0,8,8" Click="BtnReportGoto_Click"/>
-                            <Button Style="{StaticResource OutlineButton}" Content="PREFERÊNCIAS" Tag="PageSettings"
-                                    AutomationProperties.Name="Abrir a página de ajustes para exportar as preferências"
-                                    Padding="16,8" Margin="0,0,8,8" Click="BtnReportGoto_Click"/>
-                            <Button Style="{StaticResource OutlineButton}" Content="RESUMO DA MÁQUINA" Tag="PageSystem"
-                                    AutomationProperties.Name="Abrir a página Minha máquina para salvar o resumo"
-                                    Padding="16,8" Margin="0,0,8,8" Click="BtnReportGoto_Click"/>
-                        </WrapPanel>
                     </StackPanel>
                 </ScrollViewer>
                 <ScrollViewer x:Name="PageSystem" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
@@ -5078,6 +5202,7 @@
         </Grid>
     </Border>
 </Window>
+
 
 
 
