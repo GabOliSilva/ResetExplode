@@ -187,9 +187,13 @@ public sealed class ReportComparisonTests
     [Fact]
     public void Compare_ImportadoExtremo_NaoGeraInfinito()
     {
+        // Frente P: a chave do cenário virou "rede:pingInternetMs"
+        // (chave real com rótulo fechado) porque Rows não gera mais
+        // linha para título igual à chave crua — a asserção sobre o
+        // detalhe exibido segue a mesma, agora sobre a linha humana.
         var other = ReportComparison.Parse(Relatorio(
-            """{ "chave": "rede:ping", "titulo": "Ping", "atual": 1e308, "menor_e_melhor": true }"""), out _)!;
-        var rows = ReportComparison.Compare(new[] { Local("rede:ping", 10, lower: true) }, other);
+            """{ "chave": "rede:pingInternetMs", "titulo": "Ping", "atual": 1e308, "menor_e_melhor": true }"""), out _)!;
+        var rows = ReportComparison.Compare(new[] { Local("rede:pingInternetMs", 10, lower: true) }, other);
         var row = Assert.Single(rows);
         Assert.NotNull(row.DeltaPercent);
         Assert.True(double.IsFinite(row.DeltaPercent!.Value));
