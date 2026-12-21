@@ -66,11 +66,17 @@ public sealed class GargaloMacTests
     }
 
     [Fact]
-    public void VereditoAoVivo_EhDestaqueComRaioDeModal()
+    public void VereditoAoVivo_RaioUnicoDeCartao_SemRadiusModal()
     {
+        // Supersessão nomeada (frente S2, ficha-fps-e-gargalo item 10):
+        // esta guarda exigia RadiusModal como "destaque"; a ficha D4
+        // mais recente mede raios misturados 14 x 20 na mesma página
+        // como NÃO PASSA visível — um raio de cartão por página vence.
+        // A guarda não afrouxa: passa a exigir a AUSÊNCIA do raio
+        // divergente (o cartão herda o RadiusCard do GlassCard).
         var pagina = Pagina(Janela());
         var aoVivo = PorNome(pagina, "BnLiveCard");
-        Assert.Contains("RadiusModal",
+        Assert.DoesNotContain("RadiusModal",
             aoVivo.Attribute("CornerRadius")?.Value ?? "");
         // O estado de nascença continua em palavra: sem jogo, o
         // cartão abre "Aguardando jogo" — nunca um zero inventado.
@@ -79,11 +85,13 @@ public sealed class GargaloMacTests
     }
 
     [Fact]
-    public void Sessao_EhOCartaoDeDestaqueDaMedicao()
+    public void Sessao_RaioUnicoDeCartao_SemRadiusModal()
     {
+        // Supersessão nomeada (frente S2, ficha-fps-e-gargalo item 10):
+        // ver VereditoAoVivo_RaioUnicoDeCartao_SemRadiusModal.
         var pagina = Pagina(Janela());
         var sessao = PorNome(pagina, "BnSessionCard");
-        Assert.Contains("RadiusModal",
+        Assert.DoesNotContain("RadiusModal",
             sessao.Attribute("CornerRadius")?.Value ?? "");
         string texto = sessao.ToString();
         Assert.Contains("BtnBnSession", texto);
@@ -191,3 +199,4 @@ public sealed class GargaloMacTests
             "controle sem Style na PageGames: " + string.Join(" | ", semEstilo));
     }
 }
+
