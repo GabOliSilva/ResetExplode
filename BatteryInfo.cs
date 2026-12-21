@@ -244,17 +244,26 @@ public static class BatteryInfo
     /// o nome, tenta /list e o item marcado como ativo. Exit diferente
     /// de zero ou timeout (OutputOrThrow) e qualquer exceção viram
     /// null — "não identificado" continua sendo a verdade da tela.
-    /// Leitura apenas: nenhum /setactive novo.</summary>
+    /// Leitura apenas: nenhum /setactive novo.
+    /// Orçamento do resgate (P0 Energia, veto 1001 D2): o teto REAL de
+    /// uma chamada do ExternalProcess não é o prazo pedido — no caminho
+    /// de timeout somam espera pós-kill de 5 s e dois drenos de 5 s,
+    /// ou seja, prazo + 15 s por chamada. Por isso o prazo por chamada
+    /// é 3 s (teto real 18 s) e a 2ª chamada só parte se a 1ª voltou
+    /// rápida (≤5 s, sem caminho de timeout): resgate ≤ 5 + 18 = 23 s
+    /// no pior caso, conta que o prazo total da página cobre.</summary>
     private static string? PlanFromPowerCfg()
     {
         try
         {
+            var relogio = System.Diagnostics.Stopwatch.StartNew();
             string scheme = PowerCfgRules.OutputOrThrow(
-                ExternalProcess.Run("powercfg.exe", "/getactivescheme", TimeSpan.FromSeconds(5)),
+                ExternalProcess.Run("powercfg.exe", "/getactivescheme", TimeSpan.FromSeconds(3)),
                 "ler o plano de energia");
             if (PowerCfgRules.ParseActiveScheme(scheme) is { } ativo) return ativo.Name;
+            if (relogio.Elapsed.TotalSeconds > 5) return null;
             string list = PowerCfgRules.OutputOrThrow(
-                ExternalProcess.Run("powercfg.exe", "/list", TimeSpan.FromSeconds(5)),
+                ExternalProcess.Run("powercfg.exe", "/list", TimeSpan.FromSeconds(3)),
                 "listar os planos de energia");
             return PowerCfgRules.ParseActiveSchemeFromList(list)?.Name;
         }
