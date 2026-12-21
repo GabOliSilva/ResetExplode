@@ -1762,7 +1762,7 @@
                         </Border>
 
                         <StackPanel x:Name="NotebookStoresPanel" Visibility="Collapsed">
-                            <Border Style="{StaticResource GlassCard}" Margin="0,0,0,24" Padding="24">
+                            <Border Style="{StaticResource GlassCard}" Margin="0,0,0,14" Padding="24">
                                 <StackPanel>
                                     <TextBlock Text="ONDE PROCURAR O MESMO MODELO" Style="{StaticResource Label}"/>
                                     <TextBlock TextWrapping="Wrap" Margin="0,8,0,12">
