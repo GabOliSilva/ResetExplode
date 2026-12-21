@@ -167,7 +167,9 @@ public sealed class CamposDeTextoTests
         Assert.True(inicio >= 0, "estilo SearchBox não encontrado no Theme.xaml");
         var fim = tema.IndexOf("</Style>", inicio, StringComparison.Ordinal);
         var bloco = tema[inicio..(fim + "</Style>".Length)];
-        Assert.Contains("<Setter Property=\"Background\" Value=\"{DynamicResource GlassSurface1}\"/>", bloco);
+        // D3c (ficha 1 §1): o fundo da busca do topo é o de 13% da
+        // referência (token SearchFieldBg), não mais o degrau de 3%.
+        Assert.Contains("<Setter Property=\"Background\" Value=\"{DynamicResource SearchFieldBg}\"/>", bloco);
         Assert.Contains("<Setter Property=\"BorderBrush\" Value=\"{DynamicResource GlassLine}\"/>", bloco);
     }
 }

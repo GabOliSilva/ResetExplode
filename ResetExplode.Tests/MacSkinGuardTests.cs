@@ -161,8 +161,10 @@ public sealed class MacSkinGuardTests
     public void Casca_RodapeDaLateralSegueCompleto()
     {
         // A casca nova envolve o conteúdo da lateral num Grid (vidro +
-        // filete): o rodapé inteiro — aviso de sensores, minipainel e
-        // versão — e a nota do Low precisam continuar dentro dela.
+        // filete): o rodapé inteiro — aviso de sensores, a faixa de
+        // sensores em linha única (D3c, ficha 1 §1: SideSensorsLine
+        // substitui o cartão SideSensorsCard) e a versão — e a nota
+        // do Low precisam continuar dentro dela.
         XElement lateral = Janela().Descendants(Xaml + "Border")
             .Single(e => e.Attribute(X + "Name")?.Value == "Sidebar");
         var nomes = lateral.Descendants()
@@ -170,7 +172,7 @@ public sealed class MacSkinGuardTests
             .Where(n => n is not null)
             .ToHashSet();
         Assert.Contains("CpuSensorWarn", nomes);
-        Assert.Contains("SideSensorsCard", nomes);
+        Assert.Contains("SideSensorsLine", nomes);
         Assert.Contains("SideVersion", nomes);
         Assert.Contains("LowModeNote", nomes);
         Assert.Contains("NavScroll", nomes);
@@ -341,12 +343,17 @@ public sealed class MacSkinGuardTests
     }
 
     [Fact]
-    public void Casca_BuscaSuperiorEhPilulaDaCasa()
+    public void Casca_BuscaSuperiorEhRetanguloRaio10DaReferencia()
     {
+        // D3c (ficha 1 §1): a busca do topo da referência Mac é um
+        // retângulo de raio 10 com fundo de 13% — a pílula total
+        // (RadiusPill) renderizava como elipse vazia gigante nos
+        // prints do rodízio e esta guarda passa a vigiar o retângulo.
         XElement busca = Janela().Descendants(Xaml + "TextBox")
             .Single(e => e.Attribute(X + "Name")?.Value == "PageSearchBox");
         Assert.Contains("SearchBox", busca.Attribute("Style")?.Value ?? "");
         string estilo = BlocoDoEstilo(TemaTexto(), "x:Key=\"SearchBox\"");
-        Assert.Contains("RadiusPill", estilo);
+        Assert.Contains("CornerRadius=\"10\"", estilo);
+        Assert.DoesNotContain("RadiusPill", estilo);
     }
 }
