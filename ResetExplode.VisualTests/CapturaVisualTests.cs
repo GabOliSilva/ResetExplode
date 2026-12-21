@@ -82,6 +82,23 @@ public sealed class CapturaVisualTests
 
     private static void Capturar(string saida, List<string> falhas)
     {
+        // Recursos "pack://application:,,,/..." (ex.: Assets/logo.png do
+        // XAML) resolvem contra o assembly de ENTRADA do processo. No
+        // app real a entrada é o próprio ResetExplode; no processo de
+        // teste a entrada é o testhost, que não tem recurso nenhum — o
+        // primeiro dispatch real quebrou na construção da janela com
+        // IOException "Cannot locate resource 'assets/logo.png'"
+        // (diagnóstico 50869475711). Apontar o ResourceAssembly para o
+        // assembly do app antes de criar qualquer janela.
+        try
+        {
+            Application.ResourceAssembly = typeof(MainWindow).Assembly;
+        }
+        catch (InvalidOperationException)
+        {
+            // Já definido neste processo: vale o que está lá.
+        }
+
         if (Application.Current is null)
         {
             var app = new App();
