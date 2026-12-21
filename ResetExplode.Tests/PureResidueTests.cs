@@ -49,7 +49,7 @@ public sealed class PureResidueTests
 
     [Fact]
     public void CorsairDisconnectedText_NomeiaEstadoEAcao() =>
-        Assert.Equal("O iCUE desconectou (fechado). Clique em CONECTAR TUDO.",
+        Assert.Equal("O iCUE desconectou (fechado). Clique em Conectar tudo.",
             IntegPresentation.CorsairDisconnectedText("fechado"));
 
     [Fact]
