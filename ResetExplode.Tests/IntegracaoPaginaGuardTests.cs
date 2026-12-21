@@ -323,7 +323,12 @@ public sealed class IntegracaoPaginaGuardTests
         Assert.Equal("True", exclusivo.Attribute("IsChecked")?.Value);
         Assert.Equal("Controle exclusivo",
             exclusivo.Attribute("AutomationProperties.Name")?.Value);
-        Assert.Null(exclusivo.Attribute("Content"));
+        // Content presente como nas irmãs de Ajustes (o modelo do
+        // SettingsSwitch não o desenha; o rótulo visível é o texto
+        // ao lado) — e é ele que tira o controle da varredura de
+        // controles de LINHA da guarda de acessibilidade.
+        Assert.Equal("Controle exclusivo",
+            exclusivo.Attribute("Content")?.Value);
         // O rótulo completo segue visível como texto ao lado.
         Assert.Contains(pagina.Descendants(Xaml + "TextBlock"),
             e => (e.Attribute("Text")?.Value ?? "")
