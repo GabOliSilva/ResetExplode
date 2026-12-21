@@ -45,7 +45,7 @@ public sealed class ThemeManagerTests
             // translúcida, pelo mesmo motivo (cor sobre cor) — e a
             // paleta Ctrl+K soma o acento suave do selecionado e o
             // véu sobre o conteúdo, idem.
-            if (entry.Key is "OverlayBg" or "OverlayLine" or "GlassSurface1" or "GlassSurface2" or "GlassFloating" or "GlassLine" or "Line" or "LineStrong" or "ThumbBrush" or "ThumbHover" or "GlassWarm" or "GlassEdge" or "GlassSpecular" or "PanelSpecular" or "WarnEdge" or "WarnSoft" or "AccentSoft" or "Veil" or "SearchFieldBg") return;
+            if (entry.Key is "OverlayBg" or "OverlayLine" or "GlassSurface1" or "GlassSurface2" or "GlassFloating" or "GlassLine" or "Line" or "LineStrong" or "ThumbBrush" or "ThumbHover" or "GlassWarm" or "GlassEdge" or "GlassSpecular" or "PanelSpecular" or "WarnEdge" or "WarnSoft" or "AccentSoft" or "Veil" or "SearchFieldBg" or "SecondaryGlass") return;
             Assert.Equal(255, Parse(entry.Dark).A);
             Assert.Equal(255, Parse(entry.Light).A);
         });
