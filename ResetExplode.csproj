@@ -73,6 +73,12 @@
     <Compile Remove="ResetExplode.Tests\**\*.cs" />
     <None Remove="ResetExplode.Tests\**\*" />
     <Content Remove="ResetExplode.Tests\**\*" />
+    <!-- Idem para o arnês de captura visual: sem isto o glob padrão
+         compila as capturas dentro do app (visto no CI da branch do
+         arnês: 'Fact'/'Xunit' não encontrados no projeto principal). -->
+    <Compile Remove="ResetExplode.VisualTests\**\*.cs" />
+    <None Remove="ResetExplode.VisualTests\**\*" />
+    <Content Remove="ResetExplode.VisualTests\**\*" />
   </ItemGroup>
 
 </Project>
