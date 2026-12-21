@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 
 namespace ResetExplode;
 
@@ -30,6 +30,15 @@ internal static class OptimizePresentation
         double used = total - Math.Clamp(available, 0, total);
         return $"Memória em {(used / total).ToString("P0", culture)} de uso.";
     }
+
+    /// <summary>Meta do rodapé do herói (mockup aprovado): a máquina
+    /// em uma linha — CPU · GPU · uso de RAM já formatado. Parte
+    /// vazia ou só com espaços é pulada; sem nenhuma parte, a linha
+    /// some (""). Só apresentação: nenhum número é calculado aqui.</summary>
+    internal static string HeroMeta(string? cpu, string? gpu, string? ramText) =>
+        string.Join(" · ", new[] { cpu, gpu, ramText }
+            .Select(p => (p ?? "").Trim())
+            .Where(p => p.Length > 0));
 
     /// <summary>Um bloco do resultado da limpeza no herói: rótulo,
     /// valor grande e detalhe — nunca somados num placar único.</summary>

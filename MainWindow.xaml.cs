@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -1613,6 +1613,8 @@ public partial class MainWindow : Window
         if (OptimizePresentation.RamStatus(total, avail, CultureInfo.CurrentCulture) is not { } ram) return;
         OptRamText.Text = ram.Text;
         OptRamBar.ScaleX = ram.Fraction;
+        OptHeroMeta.Text = OptimizePresentation.HeroMeta(
+            GameCatalog.ShortCpuName(_cpuName), GameCatalog.ShortGpuName(_gpuName), ram.Text);
         if (OptimizePresentation.RamHeadline(total, avail, CultureInfo.CurrentCulture) is { } headline)
             OptRamHeadline.Text = headline;
     }
@@ -1624,11 +1626,14 @@ public partial class MainWindow : Window
     {
         int gen = ++_optAppsGen;
         OptAppsStatus.Text = OptimizePresentation.AppsStatus(loading: true, count: 0);
+        OptAppsStatusBox.Visibility = Visibility.Visible;
         var apps = await Task.Run(Optimizer.ListApps);
         if (gen != _optAppsGen) return;
         _apps = apps;
         OptApps.ItemsSource = _apps;
         OptAppsStatus.Text = OptimizePresentation.AppsStatus(loading: false, count: _apps.Count);
+        OptAppsStatusBox.Visibility = _apps.Count == 0
+            ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private async void BtnRefreshApps_Click(object sender, RoutedEventArgs e)
@@ -1660,6 +1665,7 @@ public partial class MainWindow : Window
         System.Windows.Automation.AutomationProperties.SetName(BtnOptimize, "OTIMIZANDO (otimização em andamento)");
         OptResult.Text = "";
         OptResultBlocks.ItemsSource = null;
+        OptResultEmpty.Visibility = Visibility.Visible;
         AnnounceImmediate("Otimização iniciada.");
         CloseResult closeResult;
         CleanupResult mem;
@@ -1699,6 +1705,7 @@ public partial class MainWindow : Window
         string resultText = OptimizePresentation.ResultText(mem, closeResult, CultureInfo.CurrentCulture, closedBytes);
         OptResult.Text = "";
         OptResultBlocks.ItemsSource = OptimizePresentation.ResultBlocks(mem, closeResult, CultureInfo.CurrentCulture, closedBytes);
+        OptResultEmpty.Visibility = Visibility.Collapsed;
         AnnounceTerminal("Otimização concluída. " + resultText);
         History.RecordSafe("otimizacao", "Otimização executada",
             OptimizePresentation.HistorySummary(mem, closeResult, CultureInfo.CurrentCulture),
@@ -1789,6 +1796,9 @@ public partial class MainWindow : Window
     {
         OptProfileText.Text = PlayProfile.StatusText(_settings.PlayProfileSnapshot);
         OptProfilePill.Text = PlayProfile.PillText(_settings.PlayProfileSnapshot);
+        bool perfilAtivo = PlayProfile.IsActive(_settings.PlayProfileSnapshot);
+        OptProfilePillBorder.Style = (Style)FindResource(perfilAtivo ? "StatePillOk" : "StatePillNeutral");
+        OptProfilePillDot.Style = (Style)FindResource(perfilAtivo ? "StatePillDotOk" : "StatePillDotNeutral");
     }
 
     /// <summary>Âncora do herói: leva à lista de programas para fechar
