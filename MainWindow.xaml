@@ -4231,21 +4231,28 @@
 
                 <!-- ===== RESET OC ===== -->
                 <ScrollViewer x:Name="PageOc" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-                    <StackPanel Margin="36,30,36,30">
-                        <StackPanel Margin="0,0,0,20">
+                    <StackPanel Margin="32,24,32,40" MaxWidth="1280" HorizontalAlignment="Center">
+                        <StackPanel Margin="0,0,0,24">
                             <TextBlock Text="DESEMPENHO" Style="{StaticResource Eyebrow}"/>
                             <TextBlock Text="Overclock" Style="{StaticResource H1}"/>
                             <TextBlock Text="Ajustes da GPU, verificador de estabilidade e guia de overclock na BIOS" Style="{StaticResource Sub}"/>
                         </StackPanel>
 
                         <!-- GPU: limite de energia e teto de clock -->
-                        <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,14">
+                        <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,24">
                             <StackPanel>
                                 <TextBlock x:Name="OcGpuTitle" Style="{StaticResource Label}"/>
-                                <TextBlock x:Name="OcGpuState" Text="Detectando a placa de vídeo…" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,16"/>
+                                <TextBlock Text="Limite de energia e teto de clock" Style="{StaticResource CardTitle}" Margin="0,0,0,4"/>
+                                <Border x:Name="OcGpuPill" Style="{StaticResource StatePillNeutral}" HorizontalAlignment="Left" Margin="0,4,0,16">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Border Style="{StaticResource StatePillDotNeutral}"/>
+                                        <TextBlock x:Name="OcGpuState" Text="Detectando a placa de vídeo…" Style="{StaticResource StatePillText}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </Border>
+                                <StackPanel x:Name="OcGpuControls">
 
                                 <Grid>
-                                    <TextBlock Text="LIMITE DE ENERGIA" Style="{StaticResource Label}"/>
+                                    <TextBlock Text="Limite de energia" Style="{StaticResource Label}"/>
                                     <TextBlock x:Name="OcPowerValue" FontFamily="{StaticResource Mono}" HorizontalAlignment="Right"/>
                                 </Grid>
                                 <Slider x:Name="OcPower" AutomationProperties.Name="Limite de energia da GPU em watts" Minimum="175" Maximum="300" Value="175" TickFrequency="5" IsEnabled="False"
@@ -4254,7 +4261,7 @@
                                     Mais energia = clocks mais altos sustentados (e mais calor). Menos energia = PC mais frio e silencioso.
                                 </TextBlock>
 
-                                <TextBlock Text="TETO DE CLOCK (UNDERVOLT)" Style="{StaticResource Label}"/>
+                                <TextBlock Text="Teto de clock (undervolt)" Style="{StaticResource Label}"/>
                                 <WrapPanel x:Name="OcClockPanel" Margin="0,4,0,0"/>
                                 <TextBlock Foreground="{DynamicResource Faint}" FontSize="14" TextWrapping="Wrap" Margin="0,8,0,16">
                                     Limitar o clock máximo faz a placa usar menos tensão: costuma perder 1–3% de FPS e economizar bastante
@@ -4262,9 +4269,9 @@
                                 </TextBlock>
 
                                 <WrapPanel>
-                                    <Button x:Name="BtnOcApply" Style="{StaticResource PrimaryButton}" Content="APLICAR" AutomationProperties.Name="APLICAR limite de energia e teto de clock da GPU"
+                                    <Button x:Name="BtnOcApply" Style="{StaticResource PrimaryButton}" Content="Aplicar" AutomationProperties.Name="Aplicar limite de energia e teto de clock da GPU"
                                             Padding="20,9" Margin="0,0,10,8" Click="BtnOcApply_Click"/>
-                                    <Button x:Name="BtnOcReset" Style="{StaticResource OutlineButton}" Content="RESTAURAR PADRÃO" IsEnabled="False"
+                                    <Button x:Name="BtnOcReset" Style="{StaticResource OutlineButton}" Content="Restaurar padrão" IsEnabled="False"
                                             Padding="20,9" Margin="0,0,10,8" Click="BtnOcReset_Click"/>
                                 </WrapPanel>
                                 <TextBlock x:Name="OcGpuResult" TextWrapping="Wrap"/>
@@ -4272,97 +4279,114 @@
                                     Nesta fase nada é aplicado: os controles acima são só leitura do estado atual da placa.
                                     Offset de clock/memória não é liberado pelos controles oficiais do driver NVIDIA (NVML) no Windows.
                                 </TextBlock>
+                                </StackPanel>
                             </StackPanel>
                         </Border>
 
                         <!-- Verificador de estabilidade -->
-                        <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,14">
+                        <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,24">
                             <StackPanel>
                                 <TextBlock Text="VERIFICADOR DE ESTABILIDADE" Style="{StaticResource Label}"/>
+                                <TextBlock Text="Teste de estabilidade do ajuste" Style="{StaticResource CardTitle}" Margin="0,0,0,4"/>
                                 <TextBlock Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,12">
                                     Depois de mudar algo (aqui ou na BIOS): mede a nota, roda stress, vigia temperatura e procura erros de
                                     hardware (WHEA) e reinícios do driver de vídeo no registro do Windows.
                                 </TextBlock>
 
-                                <TextBlock Text="CONFIGURAÇÃO TESTADA" Style="{StaticResource Label}"/>
+                                <TextBlock Text="Configuração testada" Style="{StaticResource Label}"/>
                                 <TextBox x:Name="OcLabel" AutomationProperties.Name="Configuração testada" AutomationProperties.HelpText="Exemplo: PBO + Curve Optimizer -15, GPU 220 W" Tag="ex.: PBO + Curve Optimizer -15, GPU 220 W" Margin="0,0,0,12"/>
 
                                 <WrapPanel>
                                     <StackPanel Margin="0,0,36,0">
-                                        <TextBlock Text="TESTAR" Style="{StaticResource Label}"/>
-                                        <StackPanel x:Name="OcTargetPanel" Orientation="Horizontal">
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="OcTarget" Content="CPU + RAM" AutomationProperties.Name="CPU + RAM (alvo da verificação de overclock)" Tag="cpu" Margin="0,0,6,0" IsChecked="True"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="OcTarget" Content="GPU" AutomationProperties.Name="GPU (alvo da verificação de overclock)" Tag="gpu" Margin="0,0,6,0"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="OcTarget" Content="Ambos" AutomationProperties.Name="Ambos (alvo da verificação de overclock)" Tag="both" Margin="0"/>
-                                        </StackPanel>
+                                        <TextBlock Text="Testar" Style="{StaticResource Label}"/>
+                                        <Border Style="{StaticResource SegTrack}">
+                                            <StackPanel x:Name="OcTargetPanel" Orientation="Horizontal">
+                                                <RadioButton Style="{StaticResource SegItem}" GroupName="OcTarget" Content="CPU + RAM" AutomationProperties.Name="CPU + RAM (alvo da verificação de overclock)" Tag="cpu" IsChecked="True"/>
+                                                <RadioButton Style="{StaticResource SegItem}" GroupName="OcTarget" Content="GPU" AutomationProperties.Name="GPU (alvo da verificação de overclock)" Tag="gpu"/>
+                                                <RadioButton Style="{StaticResource SegItem}" GroupName="OcTarget" Content="Ambos" AutomationProperties.Name="Ambos (alvo da verificação de overclock)" Tag="both" Margin="0"/>
+                                            </StackPanel>
+                                        </Border>
                                     </StackPanel>
                                     <StackPanel>
-                                        <TextBlock Text="DURAÇÃO" Style="{StaticResource Label}"/>
-                                        <StackPanel x:Name="OcDurPanel" Orientation="Horizontal">
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="OcDur" Content="5 min" AutomationProperties.Name="5 min (duração da verificação de overclock)" Tag="5" Margin="0,0,6,0"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="OcDur" Content="15 min" AutomationProperties.Name="15 min (duração da verificação de overclock)" Tag="15" Margin="0,0,6,0" IsChecked="True"/>
-                                            <RadioButton Style="{StaticResource Chip}" GroupName="OcDur" Content="30 min" AutomationProperties.Name="30 min (duração da verificação de overclock)" Tag="30" Margin="0"/>
-                                        </StackPanel>
+                                        <TextBlock Text="Duração" Style="{StaticResource Label}"/>
+                                        <Border Style="{StaticResource SegTrack}">
+                                            <StackPanel x:Name="OcDurPanel" Orientation="Horizontal">
+                                                <RadioButton Style="{StaticResource SegItem}" GroupName="OcDur" Content="5 min" AutomationProperties.Name="5 min (duração da verificação de overclock)" Tag="5"/>
+                                                <RadioButton Style="{StaticResource SegItem}" GroupName="OcDur" Content="15 min" AutomationProperties.Name="15 min (duração da verificação de overclock)" Tag="15" IsChecked="True"/>
+                                                <RadioButton Style="{StaticResource SegItem}" GroupName="OcDur" Content="30 min" AutomationProperties.Name="30 min (duração da verificação de overclock)" Tag="30" Margin="0"/>
+                                            </StackPanel>
+                                        </Border>
                                     </StackPanel>
                                 </WrapPanel>
 
-                                <Button x:Name="BtnOcCheck" Style="{StaticResource PrimaryButton}" Content="INICIAR VERIFICAÇÃO" AutomationProperties.Name="INICIAR VERIFICAÇÃO de estabilidade"
+                                <Button x:Name="BtnOcCheck" Style="{StaticResource PrimaryButton}" Content="Iniciar verificação" AutomationProperties.Name="Iniciar verificação de estabilidade"
                                         HorizontalAlignment="Left" Padding="24,10" Margin="0,14,0,0" Click="BtnOcCheck_Click"/>
 
-                                <ProgressBar x:Name="OcProgress" Style="{StaticResource ThinProgress}" Height="4" Margin="0,12,0,8"
+                                <ProgressBar x:Name="OcProgress" Style="{StaticResource ThinProgress}" Margin="0,12,0,8"
                                              Minimum="0" Maximum="100" Value="0" AutomationProperties.Name="Progresso da verificação de estabilidade"/>
                                 <TextBlock x:Name="OcStatus" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
 
-                                <Border x:Name="OcVerdictCard" Style="{StaticResource GlassCard}"
-                                        Padding="14,10" Margin="0,12,0,0" Visibility="Collapsed">
+                                <Border x:Name="OcVerdictCard" BorderBrush="{DynamicResource GlassLine}" BorderThickness="0,1,0,0"
+                                        Padding="0,12,0,0" Margin="0,12,0,0" Visibility="Collapsed">
                                     <StackPanel>
-                                        <TextBlock x:Name="OcVerdict" FontSize="22" FontWeight="SemiBold"/>
+                                        <Grid>
+                                            <TextBlock x:Name="OcVerdict" FontFamily="{StaticResource Mono}" FontSize="40" FontWeight="SemiBold"/>
+                                            <Border x:Name="OcVerdictPill" Style="{StaticResource StatePillNeutral}" HorizontalAlignment="Right" VerticalAlignment="Top">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Border x:Name="OcVerdictDot" Style="{StaticResource StatePillDotNeutral}"/>
+                                                    <TextBlock x:Name="OcVerdictPillText" Style="{StaticResource StatePillText}"/>
+                                                </StackPanel>
+                                            </Border>
+                                        </Grid>
                                         <TextBlock x:Name="OcVerdictWhy" TextWrapping="Wrap" Margin="0,3,0,8"/>
                                         <ItemsControl x:Name="OcResult" AutomationProperties.Name="Resultado da verificação de overclock">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
-                                                    <Grid Margin="0,2">
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="Auto"/>
-                                                            <ColumnDefinition Width="*"/>
-                                                        </Grid.ColumnDefinitions>
-                                                        <TextBlock Text="{Binding Key}" Opacity="0.7" Margin="0,0,16,0"/>
-                                                        <TextBlock Grid.Column="1" Text="{Binding Value}" FontFamily="{StaticResource Mono}"
-                                                                   HorizontalAlignment="Right" TextWrapping="Wrap"/>
-                                                    </Grid>
+                                                    <Border Padding="0,11" BorderBrush="{DynamicResource GlassLine}" BorderThickness="0,0,0,1">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="Auto"/>
+                                                                <ColumnDefinition Width="*"/>
+                                                            </Grid.ColumnDefinitions>
+                                                            <TextBlock Text="{Binding Key}" Foreground="{DynamicResource Muted}" Margin="0,0,16,0"/>
+                                                            <TextBlock Grid.Column="1" Text="{Binding Value}" FontFamily="{StaticResource Mono}" FontWeight="SemiBold"
+                                                                       HorizontalAlignment="Right" TextWrapping="Wrap"/>
+                                                        </Grid>
+                                                    </Border>
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
                                     </StackPanel>
                                 </Border>
 
-                                <TextBlock Text="ERROS DE HARDWARE RECENTES" Style="{StaticResource Label}" Margin="0,16,0,4"/>
+                                <TextBlock Text="Erros de hardware recentes" Style="{StaticResource Label}" Margin="0,16,0,4"/>
                                 <TextBlock x:Name="OcRecentErrors" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
 
-                                <TextBlock Text="HISTÓRICO" Style="{StaticResource Label}" Margin="0,16,0,8"/>
-                                <TextBlock x:Name="OcHistoryEmpty" Text="Nenhuma verificação de estabilidade registrada ainda. Rode INICIAR VERIFICAÇÃO para criar a primeira." Foreground="{DynamicResource Faint}" TextWrapping="Wrap"/>
+                                <TextBlock Text="Histórico" Style="{StaticResource Label}" Margin="0,16,0,8"/>
+                                <TextBlock x:Name="OcHistoryEmpty" Text="Nenhuma verificação de estabilidade registrada ainda. Rode Iniciar verificação para criar a primeira." Foreground="{DynamicResource Faint}" TextWrapping="Wrap"/>
                                 <ItemsControl x:Name="OcHistory" AutomationProperties.Name="Histórico de overclock" ItemTemplate="{StaticResource Meter}"/>
                             </StackPanel>
                         </Border>
 
                         <!-- Diagnóstico guiado: desligando / travando -->
-                        <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,14">
+                        <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,24">
                             <StackPanel>
                                 <TextBlock Text="DIAGNÓSTICO GUIADO · DESLIGANDO OU TRAVANDO" Style="{StaticResource Label}"/>
+                                <TextBlock Text="Desligamentos e travamentos" Style="{StaticResource CardTitle}" Margin="0,0,0,4"/>
                                 <TextBlock Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,12">
                                     Lê o registro do Windows dos últimos 30 dias (cortes de energia, telas azuis, erros WHEA e
                                     reinícios do driver de vídeo) e mostra indícios ordenados com próximos passos seguros.
                                     Indício não é causa afirmada. Somente leitura: nada é alterado.
                                 </TextBlock>
                                 <WrapPanel>
-                                    <Button x:Name="BtnGuidedDiagnosis" Style="{StaticResource PrimaryButton}" Content="ANALISAR DESLIGAMENTOS"
-                                            AutomationProperties.Name="ANALISAR DESLIGAMENTOS e travamentos no registro do Windows"
+                                    <Button x:Name="BtnGuidedDiagnosis" Style="{StaticResource PrimaryButton}" Content="Analisar desligamentos"
+                                            AutomationProperties.Name="Analisar desligamentos e travamentos no registro do Windows"
                                             Padding="24,10" Margin="0,0,8,0" Click="BtnGuidedDiagnosis_Click"/>
-                                    <Button x:Name="BtnPowerAudit" Style="{StaticResource OutlineButton}" Content="AUDITAR ENERGIA (SOMENTE LEITURA)"
-                                            AutomationProperties.Name="AUDITAR ENERGIA somente leitura, sem alterar nada"
+                                    <Button x:Name="BtnPowerAudit" Style="{StaticResource OutlineButton}" Content="Auditar energia (somente leitura)"
+                                            AutomationProperties.Name="Auditar energia somente leitura, sem alterar nada"
                                             Padding="18,9" Click="BtnPowerAudit_Click"/>
-                                    <Button x:Name="BtnCrashEvidence" Style="{StaticResource OutlineButton}" Content="EVIDÊNCIA DE TELA AZUL (SOMENTE LEITURA)"
-                                            AutomationProperties.Name="EVIDÊNCIA DE TELA AZUL somente leitura, sem alterar nada"
+                                    <Button x:Name="BtnCrashEvidence" Style="{StaticResource OutlineButton}" Content="Evidência de tela azul (somente leitura)"
+                                            AutomationProperties.Name="Evidência de tela azul somente leitura, sem alterar nada"
                                             Padding="18,9" Margin="8,0,0,0" Click="BtnCrashEvidence_Click"/>
                                 </WrapPanel>
                                 <TextBlock x:Name="GuidedDiagnosisSummary" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,12,0,0"
@@ -4370,7 +4394,7 @@
                                 <ItemsControl x:Name="GuidedDiagnosisList" AutomationProperties.Name="Indícios do diagnóstico guiado" Margin="0,10,0,0">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Border Style="{StaticResource GlassCard}" Margin="0,0,0,10" Padding="18">
+                                            <Border Padding="0,11" BorderBrush="{DynamicResource GlassLine}" BorderThickness="0,0,0,1">
                                                 <StackPanel>
                                                     <TextBlock Text="{Binding Title}" Foreground="{DynamicResource Fg}"
                                                                FontSize="15" FontWeight="SemiBold" Margin="0,0,0,4"/>
@@ -4387,9 +4411,10 @@
                         </Border>
 
                         <!-- Checklist experimental de energia -->
-                        <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,14">
+                        <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,24">
                             <StackPanel>
                                 <TextBlock Text="CHECKLIST EXPERIMENTAL · ENERGIA" Style="{StaticResource Label}"/>
+                                <TextBlock Text="Experimento de energia, um passo por vez" Style="{StaticResource CardTitle}" Margin="0,0,0,4"/>
                                 <TextBlock Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,12">
                                     Um passo por vez, uma variável por vez, com o desfecho registrado.
                                     Passo com carga só é sugerido depois dos passos sem carga, e bloqueio
@@ -4399,7 +4424,7 @@
                                 <ItemsControl x:Name="PowerExperimentList" AutomationProperties.Name="Passos do checklist experimental de energia" Margin="0,10,0,0">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Border Style="{StaticResource GlassCard}" Margin="0,0,0,10" Padding="18">
+                                            <Border Padding="0,11" BorderBrush="{DynamicResource GlassLine}" BorderThickness="0,0,0,1">
                                                 <StackPanel>
                                                     <TextBlock Text="{Binding Title}" Foreground="{DynamicResource Fg}"
                                                                FontSize="15" FontWeight="SemiBold" Margin="0,0,0,4"/>
@@ -4417,23 +4442,23 @@
                                 <TextBox x:Name="PowerExperimentNote" AutomationProperties.Name="Nota do teste de energia"
                                          Tag="Nota curta do teste (opcional)" Margin="0,4,0,10"/>
                                 <WrapPanel>
-                                    <Button x:Name="BtnPowerStart" Style="{StaticResource PrimaryButton}" Content="COMEÇAR TESTE"
-                                            AutomationProperties.Name="COMEÇAR TESTE do próximo passo do checklist de energia"
+                                    <Button x:Name="BtnPowerStart" Style="{StaticResource PrimaryButton}" Content="Começar teste"
+                                            AutomationProperties.Name="Começar teste do próximo passo do checklist de energia"
                                             Padding="18,9" Margin="0,0,8,8" Click="BtnPowerStart_Click"/>
-                                    <Button x:Name="BtnPowerCut" Style="{StaticResource OutlineButton}" Content="CORTOU"
+                                    <Button x:Name="BtnPowerCut" Style="{StaticResource OutlineButton}" Content="Cortou"
                                             AutomationProperties.Name="Registrar que cortou no teste de energia"
                                             Padding="18,9" Margin="0,0,8,8" Click="BtnPowerCut_Click"/>
-                                    <Button x:Name="BtnPowerStable" Style="{StaticResource OutlineButton}" Content="FICOU ESTÁVEL"
+                                    <Button x:Name="BtnPowerStable" Style="{StaticResource OutlineButton}" Content="Ficou estável"
                                             AutomationProperties.Name="Registrar que ficou estável no teste de energia"
                                             Padding="18,9" Margin="0,0,8,8" Click="BtnPowerStable_Click"/>
-                                    <Button x:Name="BtnPowerInconclusive" Style="{StaticResource OutlineButton}" Content="INCONCLUSIVO"
+                                    <Button x:Name="BtnPowerInconclusive" Style="{StaticResource OutlineButton}" Content="Inconclusivo"
                                             AutomationProperties.Name="Registrar teste de energia inconclusivo"
                                             Padding="18,9" Margin="0,0,8,8" Click="BtnPowerInconclusive_Click"/>
-                                    <Button x:Name="BtnPowerBlocked" Style="{StaticResource OutlineButton}" Content="BLOQUEIO DE SEGURANÇA"
+                                    <Button x:Name="BtnPowerBlocked" Style="{StaticResource OutlineButton}" Content="Bloqueio de segurança"
                                             AutomationProperties.Name="Registrar bloqueio de segurança no checklist de energia"
                                             Padding="18,9" Margin="0,0,8,8" Click="BtnPowerBlocked_Click"/>
-                                    <Button x:Name="BtnEpisodePack" Style="{StaticResource OutlineButton}" Content="EXPORTAR RESUMO DO EPISÓDIO"
-                                            AutomationProperties.Name="EXPORTAR RESUMO DO EPISÓDIO anonimizado para pedido de ajuda"
+                                    <Button x:Name="BtnEpisodePack" Style="{StaticResource OutlineButton}" Content="Exportar resumo do episódio"
+                                            AutomationProperties.Name="Exportar resumo do episódio anonimizado para pedido de ajuda"
                                             Padding="18,9" Margin="0,0,8,8" Click="BtnEpisodePack_Click"/>
                                 </WrapPanel>
                             </StackPanel>
@@ -4443,16 +4468,18 @@
                         <Border Style="{StaticResource GlassCard}" Padding="24">
                             <StackPanel>
                                 <TextBlock x:Name="OcGuideTitle" Text="GUIA: OVERCLOCK NA BIOS" Style="{StaticResource Label}"/>
+                                <TextBlock Text="Passo a passo na BIOS" Style="{StaticResource CardTitle}" Margin="0,0,0,4"/>
                                 <TextBlock x:Name="OcGuideIntro" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,10"/>
                                 <ItemsControl x:Name="OcGuide" AutomationProperties.Name="Guia de overclock">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Grid Margin="0,12,0,0">
+                                            <Border Padding="0,11" BorderBrush="{DynamicResource GlassLine}" BorderThickness="0,0,0,1">
+                                            <Grid>
                                                 <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="36"/>
+                                                    <ColumnDefinition Width="48"/>
                                                     <ColumnDefinition Width="*"/>
                                                 </Grid.ColumnDefinitions>
-                                                <Border Width="24" Height="24" BorderBrush="{DynamicResource LineStrong}" BorderThickness="1"
+                                                <Border Width="36" Height="36" CornerRadius="10" BorderBrush="{DynamicResource LineStrong}" BorderThickness="1"
                                                         VerticalAlignment="Top" HorizontalAlignment="Left">
                                                     <TextBlock Text="{Binding Number}" FontFamily="{StaticResource Mono}" FontWeight="SemiBold"
                                                                HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -4464,6 +4491,7 @@
                                                     <TextBlock Text="{Binding Text}" FontSize="14" TextWrapping="Wrap" Margin="0,5,0,0"/>
                                                 </StackPanel>
                                             </Grid>
+                                            </Border>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
