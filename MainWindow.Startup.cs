@@ -51,7 +51,14 @@ public partial class MainWindow
             list = scan.List;
             failedSources = scan.Failed;
         }
-        catch (Exception ex) { AppLog.Warn("inicializacao", "Falha ao listar programas de inicialização.", ex); StartupResult.Text = $"Não foi possível listar: {UserErrorText.From(ex)}"; if (anunciar) AnnounceTerminal(StartupResult.Text); return; }
+        catch (Exception ex)
+        {
+            // Mesma guarda do caminho de sucesso (padrão ScanUsbAsync):
+            // erro de varredura velha não sobrescreve a tela da nova,
+            // e janela fechada não recebe texto nem anúncio.
+            if (gen != _startupScanGen || _closed) return;
+            AppLog.Warn("inicializacao", "Falha ao listar programas de inicialização.", ex); StartupResult.Text = $"Não foi possível listar: {UserErrorText.From(ex)}"; if (anunciar) AnnounceTerminal(StartupResult.Text); return;
+        }
         if (gen != _startupScanGen || _closed) return;
 
         StartupList.ItemsSource = list;
