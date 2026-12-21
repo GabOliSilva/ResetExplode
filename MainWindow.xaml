@@ -1310,13 +1310,13 @@
                              filtrar e segmentado; agir e botao, em linha propria. -->
                         <Border Style="{StaticResource SegTrack}" HorizontalAlignment="Left" Margin="0,0,0,12">
                             <StackPanel Orientation="Horizontal">
-                                <RadioButton Style="{StaticResource SegItem}" GroupName="HistoryFilter" Content="Todos" Tag="" AutomationProperties.Name="Filtrar histórico: todos" IsChecked="True" Checked="HistoryFilter_Checked"/>
-                                <RadioButton Style="{StaticResource SegItem}" GroupName="HistoryFilter" Content="Benchmarks" Tag="benchmark" AutomationProperties.Name="Filtrar histórico: benchmarks" Checked="HistoryFilter_Checked"/>
-                                <RadioButton Style="{StaticResource SegItem}" GroupName="HistoryFilter" Content="Diagnósticos" Tag="diagnostico" AutomationProperties.Name="Filtrar histórico: diagnósticos" Checked="HistoryFilter_Checked"/>
-                                <RadioButton Style="{StaticResource SegItem}" GroupName="HistoryFilter" Content="Jogos" Tag="jogo" AutomationProperties.Name="Filtrar histórico: jogos" Checked="HistoryFilter_Checked"/>
-                                <RadioButton Style="{StaticResource SegItem}" GroupName="HistoryFilter" Content="Relatórios" Tag="relatorio" AutomationProperties.Name="Filtrar histórico: relatórios" Checked="HistoryFilter_Checked"/>
-                                <RadioButton Style="{StaticResource SegItem}" GroupName="HistoryFilter" Content="Otimizações" Tag="otimizacao" AutomationProperties.Name="Filtrar histórico: otimizações" Checked="HistoryFilter_Checked"/>
-                                <RadioButton Style="{StaticResource SegItem}" GroupName="HistoryFilter" Content="Sistema" Tag="sistema" AutomationProperties.Name="Filtrar histórico: sistema" Margin="0" Checked="HistoryFilter_Checked"/>
+                                <RadioButton Style="{StaticResource SegItem}" GroupName="HistoryFilter" Content="Todos" Tag="" AutomationProperties.Name="Filtrar histórico: todos (categoria do histórico)" IsChecked="True" Checked="HistoryFilter_Checked"/>
+                                <RadioButton Style="{StaticResource SegItem}" GroupName="HistoryFilter" Content="Benchmarks" Tag="benchmark" AutomationProperties.Name="Filtrar histórico: benchmarks (categoria do histórico)" Checked="HistoryFilter_Checked"/>
+                                <RadioButton Style="{StaticResource SegItem}" GroupName="HistoryFilter" Content="Diagnósticos" Tag="diagnostico" AutomationProperties.Name="Filtrar histórico: diagnósticos (categoria do histórico)" Checked="HistoryFilter_Checked"/>
+                                <RadioButton Style="{StaticResource SegItem}" GroupName="HistoryFilter" Content="Jogos" Tag="jogo" AutomationProperties.Name="Filtrar histórico: jogos (categoria do histórico)" Checked="HistoryFilter_Checked"/>
+                                <RadioButton Style="{StaticResource SegItem}" GroupName="HistoryFilter" Content="Relatórios" Tag="relatorio" AutomationProperties.Name="Filtrar histórico: relatórios (categoria do histórico)" Checked="HistoryFilter_Checked"/>
+                                <RadioButton Style="{StaticResource SegItem}" GroupName="HistoryFilter" Content="Otimizações" Tag="otimizacao" AutomationProperties.Name="Filtrar histórico: otimizações (categoria do histórico)" Checked="HistoryFilter_Checked"/>
+                                <RadioButton Style="{StaticResource SegItem}" GroupName="HistoryFilter" Content="Sistema" Tag="sistema" AutomationProperties.Name="Filtrar histórico: sistema (categoria do histórico)" Margin="0" Checked="HistoryFilter_Checked"/>
                             </StackPanel>
                         </Border>
                         <WrapPanel Margin="0,0,0,24">
