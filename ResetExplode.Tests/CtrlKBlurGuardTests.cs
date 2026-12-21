@@ -103,8 +103,19 @@ public sealed class CtrlKBlurGuardTests
     // janela sem blur. O holder tem que ter o tamanho de EXIBIÇÃO da
     // fonte recortada: largura = Root.ActualWidth, altura =
     // Root.ActualHeight − 48 (a faixa da barra de título recortada).
-    private static string BlocoCaptura(string codigo) =>
-        Bloco(codigo, "private void CaptureSearchBackdrop()", 2600);
+    // O bloco da captura vai do método até o método seguinte
+    // (ClearSearchBackdrop): tamanho fixo em caracteres truncava o
+    // fim do método quando o comentário da correção B1 cresceu.
+    private static string BlocoCaptura(string codigo)
+    {
+        int i = codigo.IndexOf("private void CaptureSearchBackdrop()",
+            StringComparison.Ordinal);
+        Assert.True(i >= 0, "método CaptureSearchBackdrop não encontrado");
+        int fim = codigo.IndexOf("private void ClearSearchBackdrop()", i,
+            StringComparison.Ordinal);
+        Assert.True(fim > i, "fim do método de captura não encontrado");
+        return codigo.Substring(i, fim - i);
+    }
 
     private static void AfirmaGeometriaDoHolder(string captura)
     {
