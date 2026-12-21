@@ -2270,24 +2270,29 @@
 
                 <!-- ===== RESET INTEGRAÇÃO (iluminação) ===== -->
                 <ScrollViewer x:Name="PageInteg" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-                    <StackPanel Margin="36,30,36,30">
+                    <StackPanel Margin="32,24,32,40" MaxWidth="1280" HorizontalAlignment="Center">
                         <Grid Margin="0,0,0,20">
                             <StackPanel Margin="0,0,190,0">
                                 <TextBlock Text="AVANÇADO" Style="{StaticResource Eyebrow}"/>
                                 <TextBlock Text="Integração" Style="{StaticResource H1}"/>
                                 <TextBlock Text="Iluminação e efeitos do PC · Corsair iCUE, OpenRGB (MSI, Gigabyte, ASUS...) e Razer Chroma (em teste)" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
                             </StackPanel>
-                            <Button x:Name="BtnLightConnect" Style="{StaticResource OutlineButton}" Content="CONECTAR TUDO" Padding="20,9"
+                            <Button x:Name="BtnLightConnect" Style="{StaticResource OutlineButton}" Content="Conectar tudo" Padding="20,9"
                                     HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnLightConnect_Click"/>
                         </Grid>
 
-                        <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,14">
+                        <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,24">
                             <StackPanel>
                                 <TextBlock Text="INTEGRAÇÕES" Style="{StaticResource Label}"/>
 
-                                <TextBlock Text="Corsair iCUE / iCUE LINK" FontSize="14" FontWeight="SemiBold" Margin="0,8,0,2"/>
-                                <TextBlock x:Name="LightStatus" Text="Aguardando…" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"/>
-                                <Button x:Name="BtnLightSdk" Style="{StaticResource OutlineButton}" Content="BAIXAR O SDK DA CORSAIR" Visibility="Collapsed"
+                                <TextBlock Text="Corsair iCUE / iCUE LINK" Style="{StaticResource CardTitle}" Margin="0,8,0,2"/>
+                                <Border x:Name="LightStatusPill" Style="{StaticResource StatePillNeutral}" HorizontalAlignment="Left" Margin="0,2,0,0">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Border x:Name="LightStatusPillDot" Style="{StaticResource StatePillDotNeutral}"/>
+                                        <TextBlock x:Name="LightStatus" Text="Aguardando…" Style="{StaticResource StatePillText}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </Border>
+                                <Button x:Name="BtnLightSdk" Style="{StaticResource OutlineButton}" Content="Baixar o SDK da Corsair" Visibility="Collapsed"
                                         HorizontalAlignment="Left" Padding="20,9" Margin="0,10,0,0" Click="BtnLightSdk_Click"/>
                                 <TextBlock Foreground="{DynamicResource Faint}" FontSize="14" TextWrapping="Wrap" Margin="0,4,0,0">
                                     Requer o iCUE aberto com o SDK ativado nas configurações (manual, dentro do iCUE). A DLL do SDK é baixada pelo botão acima.
@@ -2295,9 +2300,14 @@
 
                                 <Border BorderBrush="{DynamicResource GlassLine}" BorderThickness="0,1,0,0" Margin="0,14,0,0" Padding="0,12,0,0">
                                     <StackPanel>
-                                        <TextBlock Text="OpenRGB · MSI Mystic Light, Gigabyte RGB Fusion, ASUS Aura, RAM, Razer, Logitech e outras" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,2"/>
-                                        <TextBlock x:Name="OrgbStatus" Text="Aguardando…" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"/>
-                                        <Button x:Name="BtnOrgbOpen" Style="{StaticResource OutlineButton}" Content="ABRIR O OPENRGB"
+                                        <TextBlock Text="OpenRGB · MSI Mystic Light, Gigabyte RGB Fusion, ASUS Aura, RAM, Razer, Logitech e outras" Style="{StaticResource CardTitle}" TextWrapping="Wrap" Margin="0,0,0,2"/>
+                                        <Border x:Name="OrgbStatusPill" Style="{StaticResource StatePillNeutral}" HorizontalAlignment="Left" Margin="0,2,0,0">
+                                            <StackPanel Orientation="Horizontal">
+                                                <Border x:Name="OrgbStatusPillDot" Style="{StaticResource StatePillDotNeutral}"/>
+                                                <TextBlock x:Name="OrgbStatus" Text="Aguardando…" Style="{StaticResource StatePillText}" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <Button x:Name="BtnOrgbOpen" Style="{StaticResource OutlineButton}" Content="Abrir o OpenRGB"
                                                 HorizontalAlignment="Left" Padding="20,9" Margin="0,10,0,0" Click="BtnOrgbOpen_Click"/>
                                         <TextBlock Foreground="{DynamicResource Faint}" FontSize="14" TextWrapping="Wrap" Margin="0,4,0,0">
                                             A MSI, a Gigabyte e a ASUS não oferecem SDK público; o OpenRGB (gratuito, openrgb.org) conversa com os controladores delas.
@@ -2308,8 +2318,13 @@
 
                                 <Border BorderBrush="{DynamicResource GlassLine}" BorderThickness="0,1,0,0" Margin="0,14,0,0" Padding="0,12,0,0">
                                     <StackPanel>
-                                        <TextBlock Text="Razer Chroma" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,2"/>
-                                        <TextBlock x:Name="RazerStatus" Text="Aguardando…" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"/>
+                                        <TextBlock Text="Razer Chroma" Style="{StaticResource CardTitle}" Margin="0,0,0,2"/>
+                                        <Border x:Name="RazerStatusPill" Style="{StaticResource StatePillNeutral}" HorizontalAlignment="Left" Margin="0,2,0,0">
+                                            <StackPanel Orientation="Horizontal">
+                                                <Border x:Name="RazerStatusPillDot" Style="{StaticResource StatePillDotNeutral}"/>
+                                                <TextBlock x:Name="RazerStatus" Text="Aguardando…" Style="{StaticResource StatePillText}" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                        </Border>
                                         <TextBlock Foreground="{DynamicResource Faint}" FontSize="14" TextWrapping="Wrap" Margin="0,4,0,0">
                                             Requer o Razer Synapse instalado e aberto. Controla cada categoria (teclado, mouse, headset...) com uma cor só.
                                         </TextBlock>
@@ -2318,19 +2333,25 @@
                             </StackPanel>
                         </Border>
 
-                        <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,14">
+                        <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,24">
                             <StackPanel>
                                 <TextBlock Text="DISPOSITIVOS" Style="{StaticResource Label}"/>
                                 <TextBlock x:Name="LightDevicesHint" Text="Procurando dispositivos de iluminação…" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                                <Border x:Name="LightEmptyState" Visibility="Collapsed" Background="{DynamicResource PillNeutralSoft}" CornerRadius="10" Padding="14,10" Margin="0,0,0,8">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Border Style="{StaticResource StatePillDotNeutral}"/>
+                                        <TextBlock x:Name="LightEmptyStateText" Text="Nenhum dispositivo por aqui ainda — conecte uma integração acima e os aparelhos aparecem nesta lista." Foreground="{DynamicResource PillNeutralText}" FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Border>
                                 <ItemsControl x:Name="LightDevices" AutomationProperties.Name="Dispositivos de iluminação">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <Border BorderBrush="{DynamicResource GlassLine}" BorderThickness="0,1,0,0" Padding="0,10">
                                                 <StackPanel Orientation="Horizontal">
-                                                    <CheckBox IsChecked="{Binding Selected}" AutomationProperties.Name="{Binding Name, StringFormat=Selecionar dispositivo {0}}" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                                                    <CheckBox IsChecked="{Binding Selected}" Style="{StaticResource SquareCheckBox}" AutomationProperties.Name="{Binding Name, StringFormat=Selecionar dispositivo {0}}" VerticalAlignment="Center" Margin="0,0,14,0"/>
                                                     <StackPanel VerticalAlignment="Center">
-                                                        <TextBlock Text="{Binding Name}" FontSize="14"/>
-                                                        <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Muted}" FontSize="14"/>
+                                                        <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold"/>
+                                                        <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Faint}" FontSize="12"/>
                                                     </StackPanel>
                                                 </StackPanel>
                                             </Border>
@@ -2340,20 +2361,22 @@
                             </StackPanel>
                         </Border>
 
-                        <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,14">
+                        <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,24">
                             <StackPanel>
                                 <TextBlock x:Name="LightNoDeviceHint" Text="Nenhum dispositivo de iluminação conectado. Conecte um teclado, mouse ou fita compatível para configurar efeito e cor." Foreground="{DynamicResource Muted}" FontSize="14" TextWrapping="Wrap" Visibility="Collapsed" Margin="0,0,0,12"/>
                                 <StackPanel x:Name="LightControls">
                                 <TextBlock Text="EFEITO" Style="{StaticResource Label}"/>
-                                <WrapPanel x:Name="LightFxPanel" Margin="0,4,0,12">
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LightFx" Content="Cor fixa" AutomationProperties.Name="Cor fixa (efeito de iluminação)" Tag="static" IsChecked="True" Checked="LightFx_Checked"/>
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LightFx" Content="Respiração" AutomationProperties.Name="Respiração (efeito de iluminação)" Tag="breath" Checked="LightFx_Checked"/>
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LightFx" Content="Arco-íris" AutomationProperties.Name="Arco-íris (efeito de iluminação)" Tag="rainbow" Checked="LightFx_Checked"/>
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LightFx" Content="Temperatura da CPU" AutomationProperties.Name="Temperatura da CPU (efeito de iluminação)" Tag="cpu" Checked="LightFx_Checked"/>
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LightFx" Content="Temperatura da GPU" AutomationProperties.Name="Temperatura da GPU (efeito de iluminação)" Tag="gpu" Checked="LightFx_Checked"/>
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LightFx" Content="Carga da CPU" AutomationProperties.Name="Carga da CPU (efeito de iluminação)" Tag="load" Checked="LightFx_Checked"/>
-                                    <RadioButton Style="{StaticResource Chip}" GroupName="LightFx" Content="Apagar" AutomationProperties.Name="Apagar (efeito de iluminação)" Tag="off" Checked="LightFx_Checked"/>
-                                </WrapPanel>
+                                <Border Style="{StaticResource SegTrack}" HorizontalAlignment="Left" Margin="0,4,0,12">
+                                    <StackPanel x:Name="LightFxPanel" Orientation="Horizontal">
+                                    <RadioButton Style="{StaticResource SegItem}" GroupName="LightFx" Content="Cor fixa" AutomationProperties.Name="Cor fixa (efeito de iluminação)" Tag="static" IsChecked="True" Checked="LightFx_Checked"/>
+                                    <RadioButton Style="{StaticResource SegItem}" GroupName="LightFx" Content="Respiração" AutomationProperties.Name="Respiração (efeito de iluminação)" Tag="breath" Checked="LightFx_Checked"/>
+                                    <RadioButton Style="{StaticResource SegItem}" GroupName="LightFx" Content="Arco-íris" AutomationProperties.Name="Arco-íris (efeito de iluminação)" Tag="rainbow" Checked="LightFx_Checked"/>
+                                    <RadioButton Style="{StaticResource SegItem}" GroupName="LightFx" Content="Temperatura da CPU" AutomationProperties.Name="Temperatura da CPU (efeito de iluminação)" Tag="cpu" Checked="LightFx_Checked"/>
+                                    <RadioButton Style="{StaticResource SegItem}" GroupName="LightFx" Content="Temperatura da GPU" AutomationProperties.Name="Temperatura da GPU (efeito de iluminação)" Tag="gpu" Checked="LightFx_Checked"/>
+                                    <RadioButton Style="{StaticResource SegItem}" GroupName="LightFx" Content="Carga da CPU" AutomationProperties.Name="Carga da CPU (efeito de iluminação)" Tag="load" Checked="LightFx_Checked"/>
+                                    <RadioButton Style="{StaticResource SegItem}" GroupName="LightFx" Content="Apagar" AutomationProperties.Name="Apagar (efeito de iluminação)" Tag="off" Checked="LightFx_Checked"/>
+                                    </StackPanel>
+                                </Border>
                                 <TextBlock Foreground="{DynamicResource Faint}" FontSize="14" TextWrapping="Wrap" Margin="0,0,0,16">
                                     Temperatura e carga mudam a cor sozinhas (azul = frio/ocioso, verde, amarelo, vermelho = quente/carga alta).
                                     Cor fixa e Respiração usam a cor escolhida abaixo.
@@ -2361,14 +2384,14 @@
 
                                 <TextBlock Text="COR" Style="{StaticResource Label}"/>
                                 <StackPanel Orientation="Horizontal" Margin="0,6,0,8">
-                                    <Border x:Name="LightPreview" Width="46" Height="46" Margin="0,0,16,0" BorderBrush="{DynamicResource LineStrong}" BorderThickness="1" VerticalAlignment="Top"/>
+                                    <Border x:Name="LightPreview" Width="46" Height="46" CornerRadius="10" Margin="0,0,16,0" BorderBrush="{DynamicResource LineStrong}" BorderThickness="1" VerticalAlignment="Top"/>
                                     <WrapPanel x:Name="LightSwatches" Width="360" AutomationProperties.Name="Cores rápidas de iluminação"/>
                                 </StackPanel>
-                                <Grid Margin="0,0,0,2"><TextBlock Text="VERMELHO" Style="{StaticResource Label}"/></Grid>
+                                <Grid Margin="0,0,0,2"><TextBlock Text="VERMELHO" Style="{StaticResource Label}"/><TextBlock x:Name="LightRText" FontFamily="{StaticResource Mono}" HorizontalAlignment="Right"/></Grid>
                                 <Slider x:Name="LightR" Style="{StaticResource SliderR}" AutomationProperties.Name="Vermelho da cor da iluminação" Minimum="0" Maximum="255" Value="255" ValueChanged="LightColor_Changed"/>
-                                <Grid Margin="0,8,0,2"><TextBlock Text="VERDE" Style="{StaticResource Label}"/></Grid>
+                                <Grid Margin="0,8,0,2"><TextBlock Text="VERDE" Style="{StaticResource Label}"/><TextBlock x:Name="LightGText" FontFamily="{StaticResource Mono}" HorizontalAlignment="Right"/></Grid>
                                 <Slider x:Name="LightG" Style="{StaticResource SliderG}" AutomationProperties.Name="Verde da cor da iluminação" Minimum="0" Maximum="255" Value="255" ValueChanged="LightColor_Changed"/>
-                                <Grid Margin="0,8,0,2"><TextBlock Text="AZUL" Style="{StaticResource Label}"/></Grid>
+                                <Grid Margin="0,8,0,2"><TextBlock Text="AZUL" Style="{StaticResource Label}"/><TextBlock x:Name="LightBText" FontFamily="{StaticResource Mono}" HorizontalAlignment="Right"/></Grid>
                                 <Slider x:Name="LightB" Style="{StaticResource SliderB}" AutomationProperties.Name="Azul da cor da iluminação" Minimum="0" Maximum="255" Value="255" ValueChanged="LightColor_Changed"/>
 
                                 <Grid Margin="0,16,0,2">
@@ -2383,18 +2406,21 @@
                                 <Slider x:Name="LightSpeed" AutomationProperties.Name="Velocidade da respiração e do arco-íris" Minimum="1" Maximum="10" Value="5" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="LightColor_Changed"/>
                                 </StackPanel>
 
-                                <CheckBox x:Name="LightExclusive" Content="Controle exclusivo (Corsair: se não mudar nada, desmarque e tente de novo)" IsChecked="True" Margin="0,16,0,0"/>
+                                <Grid Margin="0,16,0,0">
+                                    <TextBlock Text="Controle exclusivo (Corsair: se não mudar nada, desmarque e tente de novo)" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                                    <CheckBox x:Name="LightExclusive" Style="{StaticResource SettingsSwitch}" Content="Controle exclusivo" AutomationProperties.Name="Controle exclusivo" IsChecked="True" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                </Grid>
 
                                 <WrapPanel Margin="0,14,0,0">
-                                    <Button x:Name="BtnLightRun" Style="{StaticResource PrimaryButton}" Content="ATIVAR CONTROLE"
-                                            Padding="24,10" Margin="0,0,14,0" Click="BtnLightRun_Click"/>
+                                    <Button x:Name="BtnLightRun" Style="{StaticResource PrimaryButton}" Content="Ativar controle"
+                                            Margin="0,0,14,0" Click="BtnLightRun_Click"/>
                                     <TextBlock x:Name="LightLive" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" FontFamily="{StaticResource Mono}"/>
                                 </WrapPanel>
                                 <TextBlock x:Name="LightRunHint" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,10,0,0"/>
                             </StackPanel>
                         </Border>
 
-                        <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,14">
+                        <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,24">
                             <StackPanel>
                                 <TextBlock Text="DIAGNÓSTICO" Style="{StaticResource Label}"/>
                                 <TextBox x:Name="LightDiag" AutomationProperties.Name="Diagnóstico da iluminação" IsReadOnly="True" FontFamily="{StaticResource Mono}" FontSize="14" TextWrapping="Wrap"

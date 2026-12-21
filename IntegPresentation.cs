@@ -26,6 +26,9 @@ internal sealed class DiagLog
     internal int Count => _lines.Count;
 }
 
+/// <summary>Tom da pílula de estado de uma integração (S8).</summary>
+internal enum IntegStatusKind { Neutral, Ok, Warn, Error }
+
 /// <summary>
 /// Apresentação pura da aba RESET INTEGRAÇÃO: cores rápidas, status das
 /// pontes (Corsair/OpenRGB/Razer), controle e sliders. Sem UI e sem rede.
@@ -56,7 +59,7 @@ internal static class IntegPresentation
         : $"{PluralText.Count(count, "dispositivo", "dispositivos")}, {totalLeds} LEDs no total. Desmarque o que não quer controlar.";
 
     internal const string CorsairDllMissingText =
-        "O SDK da Corsair (iCUESDK.x64_2019.dll) ainda não está instalado. Clique em BAIXAR O SDK DA CORSAIR: " +
+        "O SDK da Corsair (iCUESDK.x64_2019.dll) ainda não está instalado. Clique em Baixar o SDK da Corsair: " +
         "o programa baixa só essa DLL do repositório oficial da Corsair e a instala para você.";
 
     /// <summary>Falha ao conectar no iCUE com a orientação.</summary>
@@ -71,7 +74,7 @@ internal static class IntegPresentation
 
     /// <summary>Desconexão do iCUE durante o controle.</summary>
     internal static string CorsairDisconnectedText(string state) =>
-        $"O iCUE desconectou ({state}). Clique em CONECTAR TUDO.";
+        $"O iCUE desconectou ({state}). Clique em Conectar tudo.";
 
     /// <summary>Estado da sessão Corsair que conta como conectado.</summary>
     internal static bool CorsairIsConnected(int state) => state == 6;
@@ -103,7 +106,7 @@ internal static class IntegPresentation
 
     /// <summary>Rótulo do botão do OpenRGB conforme ele exista no PC.</summary>
     internal static string OpenRgbButtonText(bool found) =>
-        found ? "ABRIR O OPENRGB" : "BAIXAR O OPENRGB";
+        found ? "Abrir o OpenRGB" : "Baixar o OpenRGB";
 
     /// <summary>Confirmação para baixar o SDK da Corsair.</summary>
     internal static string SdkInstallPrompt(string targetPath) =>
@@ -128,6 +131,50 @@ internal static class IntegPresentation
     /// <summary>Cor a partir dos sliders RGB.</summary>
     internal static (byte R, byte G, byte B) RgbFromSliders(double r, double g, double b) =>
         ((byte)r, (byte)g, (byte)b);
+
+    /// <summary>Valor numérico de um canal RGB como se lê ao lado do
+    /// slider (S8, item 29 da ficha): a mesma conversão de
+    /// RgbFromSliders, formatada na cultura dada.</summary>
+    internal static string ChannelText(double value, CultureInfo culture) =>
+        ((byte)value).ToString("0", culture);
+
+    /// <summary>Tom da pílula de estado de uma integração (S8, itens
+    /// 14/37 da ficha): erro vence, o aviso específico de "conectado
+    /// sem dispositivo" vem antes do OK genérico e o restante é
+    /// neutro. A janela só pinta; quem classifica é esta função.</summary>
+    internal static IntegStatusKind StatusKindFor(string? status)
+    {
+        if (string.IsNullOrWhiteSpace(status)) return IntegStatusKind.Neutral;
+        bool Has(string trecho) =>
+            status.Contains(trecho, StringComparison.OrdinalIgnoreCase);
+        // Erro: as formas REAIS dos produtores — as funções puras da
+        // Corsair ("Falhou: ", "Não consegui", "Não foi possível",
+        // "desconectou") e os retornos literais de LightBackends.cs
+        // ("falha na conversa…", "não respondeu", "não está com o
+        // servidor SDK ligado", "não abriu a sessão", "demorou para
+        // responder"). Rodada 1 do Fiscal 1001 provou que cobrir só
+        // "falhou" deixava OpenRGB/Razer em neutro: eles emitem
+        // "falha", nunca "falhou".
+        // O caminho prob de CorsairSdk.ReadDevices (rodada 2 do
+        // Fiscal 1001, defeito D2): o prefixo "CorsairGetDevices:" só
+        // existe em erro, "SDK não carregado." é falha seca e
+        // "não conectado" NÃO pode cair no ramo Ok pela substring
+        // "Conectado" — a negação é testada aqui, antes do Ok.
+        if (Has("falh") || Has("Não consegui") || Has("Não foi possível")
+            || Has("desconectou") || Has("não respondeu")
+            || Has("não está com o servidor") || Has("não abriu a sessão")
+            || Has("demorou para responder") || Has("não conectado")
+            || Has("não carregado") || Has("CorsairGetDevices:"))
+            return IntegStatusKind.Error;
+        if (Has("nenhum dispositivo foi listado"))
+            return IntegStatusKind.Warn;
+        if (Has("Conectado")) return IntegStatusKind.Ok;
+        if (Has("Conectando") || Has("abrindo") || Has("cancelad")
+            || Has("ainda não está instalado") || Has("Aguardando")
+            || Has("antigo") || Has("não encontrado"))
+            return IntegStatusKind.Warn;
+        return IntegStatusKind.Neutral;
+    }
 
     /// <summary>Texto do brilho.</summary>
     internal static string BrightnessText(double value, CultureInfo culture) =>
