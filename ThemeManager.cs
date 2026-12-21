@@ -255,6 +255,40 @@ public static class ThemeManager
                 (Color)ColorConverter.ConvertFromString("#6D6D72"),
                 (Color)ColorConverter.ConvertFromString("#5A5A60"),
                 new Point(0, 0), new Point(0, 1));
+        // Filete do cartao (Frente 0, B1 da revisao da PR #1259):
+        // o CardSpecular nasceu so no Theme.xaml, sem espelho, e
+        // era o unico token novo fora do sistema de temas. Espelho
+        // pelo mecanismo especial dos degradês acima: no escuro,
+        // o gradiente branco .05 do XAML; no claro, o pico preto
+        // .15 dos especulares irmaos (GlassSpecular/PanelSpecular
+        // na Palette); no alto contraste, a cor de texto apagado
+        // do sistema (GrayText), como os irmaos no Resolve. O
+        // CardFrame consome por DynamicResource: a troca vale na
+        // hora, sem recarregar.
+        res["CardSpecular"] = IsHighContrast
+            ? (Brush)new SolidColorBrush((Color)ColorConverter.ConvertFromString(system.GrayText))
+            : CardSpecularBrush(light);
+    }
+
+    /// <summary>Gradiente horizontal do filete do cartao: pico no
+    /// centro (0,5) e zero nas pontas, congelado como no XAML.</summary>
+    private static LinearGradientBrush CardSpecularBrush(bool light)
+    {
+        string zero = light ? "#00000000" : "#00FFFFFF";
+        string pico = light ? "#26000000" : "#0DFFFFFF";
+        var pincel = new LinearGradientBrush
+        {
+            StartPoint = new Point(0, 0),
+            EndPoint = new Point(1, 0),
+        };
+        pincel.GradientStops.Add(new GradientStop(
+            (Color)ColorConverter.ConvertFromString(zero), 0));
+        pincel.GradientStops.Add(new GradientStop(
+            (Color)ColorConverter.ConvertFromString(pico), 0.5));
+        pincel.GradientStops.Add(new GradientStop(
+            (Color)ColorConverter.ConvertFromString(zero), 1));
+        pincel.Freeze();
+        return pincel;
     }
 
     private static string Hex(Color color) =>
