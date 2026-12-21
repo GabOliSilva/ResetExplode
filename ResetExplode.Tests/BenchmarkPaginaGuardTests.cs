@@ -182,16 +182,18 @@ public sealed class BenchmarkPaginaGuardTests
     }
 
     [Theory]
-    [InlineData("Concluído em 01:23", BenchCpuPresentation.StatusKind.Ok, "Concluído")]
-    [InlineData("Falhou", BenchCpuPresentation.StatusKind.Error, "Falhou")]
-    [InlineData("Cancelado", BenchCpuPresentation.StatusKind.Warn, "Cancelado")]
-    [InlineData("Vários núcleos · 45%", BenchCpuPresentation.StatusKind.Neutral, "Rodando")]
-    [InlineData("Pronto", BenchCpuPresentation.StatusKind.Neutral, "Pronto")]
-    [InlineData(null, BenchCpuPresentation.StatusKind.Neutral, "Pronto")]
-    [InlineData("", BenchCpuPresentation.StatusKind.Neutral, "Pronto")]
-    public void Status_TomETextoDaPilula(string? status, BenchCpuPresentation.StatusKind tom, string texto)
+    [InlineData("Concluído em 01:23", "Ok", "Concluído")]
+    [InlineData("Falhou", "Error", "Falhou")]
+    [InlineData("Cancelado", "Warn", "Cancelado")]
+    [InlineData("Vários núcleos · 45%", "Neutral", "Rodando")]
+    [InlineData("Pronto", "Neutral", "Pronto")]
+    [InlineData(null, "Neutral", "Pronto")]
+    [InlineData("", "Neutral", "Pronto")]
+    public void Status_TomETextoDaPilula(string? status, string tom, string texto)
     {
-        Assert.Equal(tom, BenchCpuPresentation.StatusKindFor(status));
+        // Tom comparado por nome: o enum é interno e a assinatura
+        // pública da teoria não pode expô-lo (CS0051).
+        Assert.Equal(tom, BenchCpuPresentation.StatusKindFor(status).ToString());
         Assert.Equal(texto, BenchCpuPresentation.StatusPillText(status));
     }
 
