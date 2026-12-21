@@ -90,6 +90,11 @@ public sealed class OverlayPaginaGuardTests
         Assert.Contains("Style=\"{StaticResource SettingsSwitch}\"", chk, StringComparison.Ordinal);
         Assert.Contains("Grid.Column=\"1\"", chk, StringComparison.Ordinal);
         Assert.Contains("AutomationProperties.Name=\"Mostrar overlay\"", chk, StringComparison.Ordinal);
+        // Content presente (sem ContentPresenter no SettingsSwitch, nada
+        // aparece): é o padrão das linhas de Ajustes e o que a guarda de
+        // acessibilidade ControlesDeLinha usa para distinguir o
+        // interruptor nomeado do controle de linha ligado por Binding.
+        Assert.Contains("Content=\"Mostrar overlay\"", chk, StringComparison.Ordinal);
         Assert.Contains("Checked=\"ChkOverlay_Changed\"", chk, StringComparison.Ordinal);
         Assert.DoesNotContain("FontSize=\"15\"", pg, StringComparison.Ordinal);
         Assert.DoesNotContain("46,6,0,0", pg, StringComparison.Ordinal);
