@@ -44,8 +44,22 @@ public partial class MainWindow
     // paleta é um gesto só. A atualização de resultados roda com
     // o painel já aberto (SetSearchPanelOpen dentro dela lê o foco
     // do campo da paleta).
+    // A cópia do gatilho só vale na abertura A PARTIR DO FECHADO
+    // (correção da devolução da PR #1255, bloqueante B1): com a
+    // paleta já aberta, quem digita é a paleta e a caixa do topo
+    // guarda texto vazio/antigo — copiar de novo apagaria a
+    // digitação da sessão. Os gestos de reabertura passam por
+    // esta função única (o Ctrl+K repetido e o clique na caixa
+    // do topo, que move o foco e dispara o GotFocus dela), então
+    // a guarda mora aqui: paleta aberta, a reabertura só devolve
+    // o foco ao campo da paleta, sem tocar no texto.
     private void OpenSearchPalette()
     {
+        if (PageSearchPanelOpen())
+        {
+            PaletteSearchBox.Focus();
+            return;
+        }
         _searchClearing = true;
         try { PaletteSearchBox.Text = PageSearchBox.Text; }
         finally { _searchClearing = false; }
@@ -312,12 +326,18 @@ public partial class MainWindow
     // resultados precisa da mesma regra do campo (C-31): tabular dela
     // para fora da paleta não disparava o tratador do campo, que já
     // tinha perdido o foco para a lista, e o painel ficava órfão.
-    // Desde a D3c o campo da regra é o da paleta (PaletteSearchBox);
-    // a caixa do topo é descendente verificada à parte no GotFocus.
+    // Desde a D3c o campo da regra é o da paleta (PaletteSearchBox).
+    // A caixa do topo também mantém aberto: ela é o gatilho da
+    // busca — o clique nela move o foco para ela (este Lost dispara
+    // antes do GotFocus dela) e o GotFocus devolve o foco à paleta
+    // na hora; fechar aqui faria a reabertura parecer abertura a
+    // partir do fechado e a cópia do gatilho apagaria a digitação
+    // da sessão (devolução da PR #1255, B1, caminho do clique).
     private void HideSearchPanelOnFocusLeave(DependencyObject? next)
     {
         if (next != null &&
             (next == PaletteSearchBox || next == PageSearchResults ||
+             next == PageSearchBox ||
              IsDescendantOf(next, PageSearchPanel)))
             return;
         SetSearchPanelOpen(false);
