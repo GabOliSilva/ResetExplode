@@ -133,8 +133,8 @@ public sealed class HistoricoPaginaGuardTests
     public void Pilulas_TingidasPorConversorPuro()
     {
         string pg = Pagina();
-        Assert.Contains("ConverterParameter=\"Priority\"", pg, StringComparison.Ordinal);
-        Assert.Contains("ConverterParameter=\"Direction\"", pg, StringComparison.Ordinal);
+        Assert.Contains("ConverterParameter=Priority", pg, StringComparison.Ordinal);
+        Assert.Contains("ConverterParameter=Direction", pg, StringComparison.Ordinal);
         Assert.Contains("{StaticResource HistoryPillTone}", pg, StringComparison.Ordinal);
         Assert.Contains("HistoryPillToneConverter", Janela(), StringComparison.Ordinal);
         Assert.Contains("Value=\"Ok\"", pg, StringComparison.Ordinal);
