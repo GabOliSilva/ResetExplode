@@ -120,19 +120,57 @@ public sealed class OtimizacaoPaginaGuardTests
             e => (e.Attribute("Text")?.Value ?? "").StartsWith("(SÓ LEITURA)", StringComparison.Ordinal));
     }
 
+    // Um DataTrigger ancorado: Binding no StateText, Value = estado,
+    // e o Setter filho com a propriedade e o valor esperados. Trocar
+    // os tons entre OK e Atenção derruba estas asserções (D1/1001).
+    private static void AssertTrigger(XElement estilo, string estado,
+        string propriedade, string valor)
+    {
+        var gatilhos = estilo.Descendants()
+            .Where(e => e.Name.LocalName == "DataTrigger" &&
+                        (e.Attribute("Binding")?.Value.Contains("StateText") ?? false) &&
+                        e.Attribute("Value")?.Value == estado)
+            .ToList();
+        Assert.NotEmpty(gatilhos);
+        Assert.Contains(gatilhos.SelectMany(g => g.Elements()), setter =>
+            setter.Name.LocalName == "Setter" &&
+            setter.Attribute("Property")?.Value == propriedade &&
+            (setter.Attribute("Value")?.Value.Contains(valor) ?? false));
+    }
+
+    private static XElement EstiloLocal(XElement elemento) =>
+        elemento.Elements().Single(e => e.Name.LocalName == elemento.Name.LocalName + ".Style")
+            .Elements().Single(e => e.Name.LocalName == "Style");
+
     [Fact]
     public void Checagens_PilulaDaLinha_TemTomPorEstadoComPonto()
     {
-        var lista = PorNome(Pagina(), "OptChecksList").ToString();
-        // Tom por estado via DataTrigger sobre o StateText da linha
-        // (molde S4): os três tons e o ponto tingido estão na fatia
-        // da lista, não numa pílula neutra única.
-        Assert.Contains("DataTrigger", lista);
-        Assert.Contains("PillOkSoft", lista);
-        Assert.Contains("PillWarnSoft", lista);
-        Assert.Contains("PillNeutralSoft", lista);
-        Assert.Contains("StatePillDot", lista);
-        Assert.Contains("Binding StateText", lista);
+        var lista = PorNome(Pagina(), "OptChecksList");
+        // A pílula da linha: Border com CornerRadius RadiusPill dentro
+        // do template; fundo, ponto e texto têm estilo local com
+        // DataTrigger pareado por estado (OK verde, Atenção âmbar,
+        // padrão neutro) — mutação que troca os tons fica vermelha.
+        var pilula = lista.Descendants(Xaml + "Border")
+            .Single(b => (b.Attribute("CornerRadius")?.Value.Contains("RadiusPill") ?? false) &&
+                         b.Descendants().Any(e => e.Name.LocalName == "Border.Style"));
+        var estiloFundo = EstiloLocal(pilula);
+        Assert.Equal("{DynamicResource PillNeutralSoft}",
+            estiloFundo.Elements().Single(e => e.Name.LocalName == "Setter" &&
+                e.Attribute("Property")?.Value == "Background").Attribute("Value")?.Value);
+        AssertTrigger(estiloFundo, "OK", "Background", "PillOkSoft");
+        AssertTrigger(estiloFundo, "Atenção", "Background", "PillWarnSoft");
+
+        var ponto = pilula.Descendants(Xaml + "Border")
+            .Single(b => b.Elements().Any(e => e.Name.LocalName == "Border.Style"));
+        var estiloPonto = EstiloLocal(ponto);
+        AssertTrigger(estiloPonto, "OK", "Background", "Success");
+        AssertTrigger(estiloPonto, "Atenção", "Background", "Warning");
+
+        var texto = pilula.Descendants(Xaml + "TextBlock")
+            .Single(t => (t.Attribute("Text")?.Value.Contains("StateText") ?? false));
+        var estiloTexto = EstiloLocal(texto);
+        AssertTrigger(estiloTexto, "OK", "Foreground", "SuccessText");
+        AssertTrigger(estiloTexto, "Atenção", "Foreground", "Warning");
     }
 
     [Fact]
@@ -173,15 +211,24 @@ public sealed class OtimizacaoPaginaGuardTests
     [Fact]
     public void Ajustes_SelosSeparadosComVisibilidadePorCondicao_SemBadgeFundido()
     {
-        var lista = PorNome(Pagina(), "OptTweaks").ToString();
-        Assert.Contains("Binding BadgeAdmin", lista);
-        Assert.Contains("Binding BadgeRestart", lista);
-        Assert.Contains("Binding NeedsAdmin", lista);
-        Assert.Contains("Binding NeedsRestart", lista);
-        Assert.Contains("BoolVis", lista);
+        var template = PorNome(Pagina(), "OptTweaks");
+        // Pareamento ancorado (D2/1001): a pílula que mostra o texto
+        // BadgeAdmin é a MESMA cuja Visibility liga em NeedsAdmin;
+        // idem BadgeRestart/NeedsRestart. Trocar as visibilidades
+        // entre as pílulas fica vermelho.
+        foreach ((string textoSelo, string condicao) in new[]
+                 { ("BadgeAdmin", "NeedsAdmin"), ("BadgeRestart", "NeedsRestart") })
+        {
+            var pilulaSelo = template.Descendants(Xaml + "Border").Single(b =>
+                b.Descendants(Xaml + "TextBlock").Any(t =>
+                    (t.Attribute("Text")?.Value.Contains(textoSelo) ?? false)));
+            string vis = pilulaSelo.Attribute("Visibility")?.Value ?? "";
+            Assert.Contains(condicao, vis);
+            Assert.Contains("BoolVis", vis);
+        }
         // O texto fundido antigo ("{Binding Badge}") não é mais o que
         // a linha desenha: sem ele, linha sem selo não desenha pílula.
-        Assert.DoesNotContain("{Binding Badge}", lista);
+        Assert.DoesNotContain("{Binding Badge}", template.ToString());
     }
 
     [Fact]
@@ -191,6 +238,122 @@ public sealed class OtimizacaoPaginaGuardTests
         Assert.Equal("Border", caixa.Name.LocalName);
         Assert.Contains(caixa.Descendants(),
             e => e.Attribute(X + "Name")?.Value == "OptAppsStatus");
+    }
+
+    // ---------- fiação em MainWindow.xaml.cs (D3/1001) ----------
+    // As guardas de XAML não veem a fiação: cada asserção abaixo lê o
+    // trecho do método nomeado e afirma a atribuição dentro dele —
+    // apagar ou inverter a fiação fora do método não é o alvo; dentro
+    // dele, fica vermelho.
+
+    private static string Metodo(string nome, string proximo)
+    {
+        string codigo = File.ReadAllText(Path.Combine(Raiz, "MainWindow.xaml.cs"));
+        int ini = codigo.IndexOf(nome, StringComparison.Ordinal);
+        Assert.True(ini >= 0, $"método {nome} não encontrado");
+        int fim = codigo.IndexOf(proximo, ini, StringComparison.Ordinal);
+        Assert.True(fim > ini, $"fim do método {nome} não encontrado");
+        return codigo[ini..fim];
+    }
+
+    [Fact]
+    public void Fiacao_PilulaDoPerfil_TrocaTomPorIsActive()
+    {
+        string m = Metodo("private void UpdatePlayProfileStatus()",
+                          "private void BtnOptSeeApps_Click");
+        Assert.Contains("PlayProfile.IsActive(_settings.PlayProfileSnapshot)", m);
+        Assert.Contains("OptProfilePillBorder.Style", m);
+        Assert.Contains("\"StatePillOk\"", m);
+        Assert.Contains("\"StatePillNeutral\"", m);
+        Assert.Contains("OptProfilePillDot.Style", m);
+        Assert.Contains("\"StatePillDotOk\"", m);
+        Assert.Contains("\"StatePillDotNeutral\"", m);
+    }
+
+    [Fact]
+    public void Fiacao_MetaDoHeroi_CpuCurtaGpuCurtaEUsoDeRam()
+    {
+        string m = Metodo("private void UpdateRamStatus()",
+                          "private async Task RefreshAppsAsync()");
+        int meta = m.IndexOf("OptHeroMeta.Text = OptimizePresentation.HeroMeta(", StringComparison.Ordinal);
+        Assert.True(meta >= 0, "atribuição da meta do herói não encontrada");
+        string chamada = m[meta..];
+        int cpu = chamada.IndexOf("GameCatalog.ShortCpuName(_cpuName)", StringComparison.Ordinal);
+        int gpu = chamada.IndexOf("GameCatalog.ShortGpuName(_gpuName)", StringComparison.Ordinal);
+        Assert.True(cpu >= 0 && gpu > cpu,
+            "HeroMeta deve receber ShortCpuName(_cpuName) antes de ShortGpuName(_gpuName)");
+        Assert.Contains("ram.Text", chamada);
+    }
+
+    [Fact]
+    public void Fiacao_VazioDoResultado_SomeQuandoOsBlocosChegam()
+    {
+        string m = Metodo("private async void BtnOptimize_Click",
+                          "private bool _tweakBusy;");
+        Assert.Contains("OptResultBlocks.ItemsSource = null;", m);
+        Assert.Contains("OptResultEmpty.Visibility = Visibility.Visible;", m);
+        int blocos = m.IndexOf("OptResultBlocks.ItemsSource = OptimizePresentation.ResultBlocks(", StringComparison.Ordinal);
+        int some = m.IndexOf("OptResultEmpty.Visibility = Visibility.Collapsed;", StringComparison.Ordinal);
+        Assert.True(blocos >= 0 && some > blocos,
+            "o vazio deve sumir depois que os blocos do resultado são atribuídos");
+    }
+
+    [Fact]
+    public void Fiacao_CaixaDeStatusDeProgramas_VisivelSoComAlgoADizer()
+    {
+        string m = Metodo("private async Task RefreshAppsAsync()",
+                          "private async void BtnRefreshApps_Click");
+        Assert.Contains("OptAppsStatusBox.Visibility = Visibility.Visible;", m);
+        Assert.Contains("_apps.Count == 0", m);
+        Assert.Contains("Visibility.Collapsed", m);
+    }
+
+    // ---------- itens sem guarda na rodada 1 (D4/1001) ----------
+
+    [Fact]
+    public void Cartoes_RespiroDe24EntreBlocos()
+    {
+        var pagina = Pagina();
+        foreach (string cartao in new[] { "OptHeroCard", "OptProfileCard",
+                     "OptChecksCard", "OptAppsCard" })
+        {
+            string margem = PorNome(pagina, cartao).Attribute("Margin")?.Value ?? "";
+            Assert.EndsWith(",24", margem);
+        }
+        var grade = pagina.Descendants(Xaml + "Grid")
+            .Single(g => g.Descendants().Any(e =>
+                e.Attribute(X + "Name")?.Value == "OptHeavyCard"));
+        Assert.Equal("0,0,0,24", grade.Attribute("Margin")?.Value);
+    }
+
+    [Fact]
+    public void Heroi_ParagrafoEm15pxSobAHeadline()
+    {
+        var heroi = PorNome(Pagina(), "OptHeroCard");
+        var paragrafo = heroi.Descendants(Xaml + "TextBlock").Single(t =>
+            (t.Attribute("Text")?.Value.StartsWith("Um clique limpa a memória em espera") ?? false));
+        Assert.Equal("15", paragrafo.Attribute("FontSize")?.Value);
+    }
+
+    [Fact]
+    public void Checagens_PilulaDoCabecalho_EhStatePillComPonto()
+    {
+        var pilula = PorNome(Pagina(), "OptChecksPill");
+        Assert.Contains("StatePill", Estilo(pilula));
+        Assert.Contains(pilula.Descendants(),
+            e => Estilo(e).Contains("StatePillDot"));
+        Assert.Contains(pilula.Descendants(Xaml + "TextBlock"),
+            t => (t.Attribute("Text")?.Value.Contains("Não muda configuração") ?? false) &&
+                 Estilo(t).Contains("StatePillText"));
+    }
+
+    [Fact]
+    public void Diagnostico_NotaEmCaixaDesenhada()
+    {
+        var nota = PorNome(Pagina(), "OptHeavyText");
+        var caixa = nota.Parent!;
+        Assert.Equal("Border", caixa.Name.LocalName);
+        Assert.Contains("PillNeutralSoft", caixa.Attribute("Background")?.Value ?? "");
     }
 
     // ---------- comportamento puro (molde do veto da Frente P) ----------
