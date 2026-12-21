@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
@@ -571,7 +571,11 @@ public partial class MainWindow
             sensorExplanation = SensorMonitor.Explain(sensorProblem.Value);
         }
 
-        var errs = OcCheck.ErrorsSince(DateTime.Now.AddDays(-7));
+        // ErrorsSince varre o registro de eventos do Windows: fora
+        // da UI (o prefixo deste método async roda na thread da
+        // janela até o primeiro await, e a varredura síncrona
+        // travava o painel — mesmo perfil do P0 Energia).
+        var errs = await Task.Run(() => OcCheck.ErrorsSince(DateTime.Now.AddDays(-7)));
         var gm = _tweaks.FirstOrDefault(t => t.Id == "gamemode");
         var dvr = _tweaks.FirstOrDefault(t => t.Id == "gamedvr");
         try { gm?.Refresh(); dvr?.Refresh(); }
@@ -620,5 +624,6 @@ public partial class MainWindow
         DashHealthStatus.Text = "";
     }
 }
+
 
 

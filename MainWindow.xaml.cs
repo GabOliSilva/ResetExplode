@@ -626,7 +626,7 @@ public partial class MainWindow : Window
                 case PageOpenAction.Energy: _ = RefreshEnergyAsync(); break;
                 case PageOpenAction.Notebook: _ = RefreshNotebookAsync(); break;
                 case PageOpenAction.OcGpuState: UpdateOcGpuState(); break;
-                case PageOpenAction.RecentErrors: UpdateRecentErrors(); break;
+                case PageOpenAction.RecentErrors: _ = UpdateRecentErrorsAsync(); break;
                 case PageOpenAction.Integ: InitInteg(); break;
                 case PageOpenAction.Launcher: InitLauncher(); break;
                 case PageOpenAction.Driver: InitDriver(); break;
@@ -3498,6 +3498,7 @@ public partial class MainWindow : Window
         Series(layout.Cpu, Fg, fill: true);
     }
 }
+
 
 
 
