@@ -2114,33 +2114,39 @@
 
                 <!-- ===== RESET DRIVER ===== -->
                 <ScrollViewer x:Name="PageDriver" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-                    <StackPanel Margin="36,30,36,30">
+                    <StackPanel Margin="32,24,32,40" MaxWidth="1280" HorizontalAlignment="Center">
                         <Grid Margin="0,0,0,20">
                             <StackPanel Margin="0,0,190,0">
                                 <TextBlock Text="CUIDADOS" Style="{StaticResource Eyebrow}"/>
                                 <TextBlock Text="Drivers" Style="{StaticResource H1}"/>
-                                <TextBlock Text="Verifique, baixe e instale drivers · NVIDIA e AMD automáticos, fabricantes pela página oficial" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
+                                <TextBlock Text="Verifique, baixe e instale drivers · fabricantes pela página oficial" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
                             </StackPanel>
-                            <Button x:Name="BtnDrvScan" Style="{StaticResource PrimaryButton}" Content="VERIFICAR TUDO" Padding="20,9"
+                            <Button x:Name="BtnDrvScan" Style="{StaticResource PrimaryButton}" Content="Verificar tudo" Padding="20,9"
                                     HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnDrvScan_Click"/>
                         </Grid>
-                        <ProgressBar x:Name="DrvProgress" Style="{StaticResource ThinProgress}" Height="3" Margin="0,0,0,8" Visibility="Collapsed"
+                        <ProgressBar x:Name="DrvProgress" Style="{StaticResource ThinProgress}" Margin="0,0,0,8" Visibility="Collapsed"
                                      Minimum="0" Maximum="100" Value="0" AutomationProperties.Name="Progresso da verificação de drivers"/>
-                        <TextBlock x:Name="DrvStatus" Text="Clique em VERIFICAR TUDO." Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,8"/>
-                        <Button x:Name="BtnDrvStop" Style="{StaticResource OutlineButton}" Content="PARAR" AutomationProperties.Name="PARAR a tarefa de drivers em andamento"
+                        <Border x:Name="DrvStatus" Style="{StaticResource StatePillNeutral}" HorizontalAlignment="Left" Margin="0,0,0,8">
+                            <StackPanel Orientation="Horizontal">
+                                <Border x:Name="DrvStatusDot" Style="{StaticResource StatePillDotNeutral}"/>
+                                <TextBlock x:Name="DrvStatusText" Style="{StaticResource StatePillText}" Text="Clique em Verificar tudo." TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+                        <Button x:Name="BtnDrvStop" Style="{StaticResource OutlineButton}" Content="Parar" AutomationProperties.Name="Parar a tarefa de drivers em andamento"
                                 Padding="18,8" Margin="0,0,0,16" HorizontalAlignment="Left" Visibility="Collapsed" Click="BtnDrvStop_Click"/>
 
-                        <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,14">
+                        <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,24">
                             <StackPanel>
                                 <TextBlock Text="PLACA DE VÍDEO" Style="{StaticResource Label}"/>
+                                <TextBlock Text="Placa de vídeo" Style="{StaticResource CardTitle}" Margin="0,4,0,0"/>
                                 <ItemsControl x:Name="DrvGpus" AutomationProperties.Name="Placas de vídeo para driver">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <StackPanel Margin="0,12,0,0">
                                                 <TextBlock Text="{Binding GpuName}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                                                <TextBlock Foreground="{DynamicResource Muted}" FontSize="14" Margin="0,2,0,0">
-                                                    <Run Text="Instalado: "/><Run Text="{Binding Installed, Mode=OneWay}"/>
-                                                    <Run Text="  ·  Mais recente: "/><Run Text="{Binding Latest, Mode=OneWay}"/>
+                                                <TextBlock x:Name="DrvGpuVersions" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,2,0,0">
+                                                    <Run Text="Instalado: "/><Run Text="{Binding Installed, Mode=OneWay}" FontFamily="{StaticResource Mono}"/>
+                                                    <Run Text="  ·  Mais recente: "/><Run Text="{Binding Latest, Mode=OneWay}" FontFamily="{StaticResource Mono}"/>
                                                 </TextBlock>
                                                 <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Margin="0,4,0,0"/>
                                             </StackPanel>
@@ -2149,102 +2155,111 @@
                                 </ItemsControl>
                                 <CheckBox x:Name="DrvStudio" Content="Driver Studio (criação) em vez de Game Ready" Margin="0,14,0,0" Visibility="Collapsed"/>
                                 <WrapPanel Margin="0,14,0,0">
-                                    <Button x:Name="BtnDrvInstall" Style="{StaticResource PrimaryButton}" Content="BAIXAR E INSTALAR" Padding="18,8" Margin="0,0,10,8" Click="BtnDrvInstall_Click" IsEnabled="False"/>
-                                    <Button x:Name="BtnDrvGpuPage" Style="{StaticResource OutlineButton}" Content="ABRIR PÁGINA OFICIAL" Padding="18,8" Margin="0,0,10,8" Click="BtnDrvGpuPage_Click"/>
+                                    <Button x:Name="BtnDrvInstall" Style="{StaticResource OutlineButton}" Content="Baixar e instalar" Padding="18,8" Margin="0,0,10,8" Click="BtnDrvInstall_Click" IsEnabled="False"/>
+                                    <Button x:Name="BtnDrvGpuPage" Style="{StaticResource OutlineButton}" Content="Abrir página oficial" Padding="18,8" Margin="0,0,10,8" Click="BtnDrvGpuPage_Click"/>
                                 </WrapPanel>
-                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="14" TextWrapping="Wrap">
-                                    NVIDIA: o instalador é baixado do servidor oficial, a assinatura digital é conferida e um ponto de restauração é criado antes de abrir.
-                                    AMD: o programa procura o instalador na página oficial do seu modelo (RX 400/500, RX Vega e RX série 5000 a 9000); se o site bloquear, use ABRIR PÁGINA OFICIAL. Intel: só a página oficial.
-                                </TextBlock>
+                                <TextBlock x:Name="DrvNoteNvidia" Foreground="{DynamicResource Faint}" FontSize="12" TextWrapping="Wrap" Visibility="Collapsed" Text="NVIDIA: o instalador é baixado do servidor oficial, a assinatura digital é conferida e um ponto de restauração é criado antes de abrir."/>
+                                <TextBlock x:Name="DrvNoteAmd" Foreground="{DynamicResource Faint}" FontSize="12" TextWrapping="Wrap" Visibility="Collapsed" Text="AMD: o programa procura o instalador na página oficial do seu modelo (RX 400/500, RX Vega e RX série 5000 a 9000); se o site bloquear, use Abrir página oficial."/>
+                                <TextBlock x:Name="DrvNoteIntel" Foreground="{DynamicResource Faint}" FontSize="12" TextWrapping="Wrap" Visibility="Collapsed" Text="Intel: só a página oficial."/>
                             </StackPanel>
                         </Border>
 
-                        <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,14">
+                        <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,24">
                             <StackPanel>
                                 <TextBlock Text="LIMPEZA PROFUNDA COM DDU (GUIADO)" Style="{StaticResource Label}"/>
+                                <TextBlock Text="Limpeza profunda com DDU (guiado)" Style="{StaticResource CardTitle}" Margin="0,4,0,0"/>
                                 <TextBlock x:Name="DduWhen" Margin="0,10,0,0" TextWrapping="Wrap"/>
                                 <TextBlock x:Name="DduNotOurs" Margin="0,8,0,0" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"/>
                                 <WrapPanel Margin="0,14,0,0">
-                                    <Button x:Name="BtnDduPage" Style="{StaticResource OutlineButton}" Content="ABRIR PÁGINA OFICIAL DO DDU" AutomationProperties.Name="ABRIR PÁGINA OFICIAL DO DDU no navegador" Padding="18,8" Margin="0,0,10,8" Click="BtnDduPage_Click"/>
-                                    <Button x:Name="BtnDduGuide" Style="{StaticResource OutlineButton}" Content="GUIA OFICIAL" AutomationProperties.Name="GUIA OFICIAL de uso do DDU no navegador" Padding="18,8" Margin="0,0,10,8" Click="BtnDduGuide_Click"/>
-                                    <Button x:Name="BtnDduLocate" Style="{StaticResource OutlineButton}" Content="LOCALIZAR DDU BAIXADO" AutomationProperties.Name="LOCALIZAR DDU BAIXADO e extraído por você" Padding="18,8" Margin="0,0,10,8" Click="BtnDduLocate_Click"/>
+                                    <Button x:Name="BtnDduPage" Style="{StaticResource OutlineButton}" Content="Abrir página oficial do DDU" AutomationProperties.Name="Abrir página oficial do DDU no navegador" Padding="18,8" Margin="0,0,10,8" Click="BtnDduPage_Click"/>
+                                    <Button x:Name="BtnDduGuide" Style="{StaticResource OutlineButton}" Content="Guia oficial" AutomationProperties.Name="Guia oficial de uso do DDU no navegador" Padding="18,8" Margin="0,0,10,8" Click="BtnDduGuide_Click"/>
+                                    <Button x:Name="BtnDduLocate" Style="{StaticResource OutlineButton}" Content="Localizar DDU baixado" AutomationProperties.Name="Localizar DDU baixado e extraído por você" Padding="18,8" Margin="0,0,10,8" Click="BtnDduLocate_Click"/>
                                 </WrapPanel>
-                                <TextBlock Text="PREPARO — confira cada item antes de abrir o DDU" Style="{StaticResource Label}" Margin="0,10,0,6"/>
-                                <CheckBox x:Name="DduCheck1" Margin="0,4,0,0" Checked="DduCheck_Changed" Unchecked="DduCheck_Changed"
+                                <Border Height="1" Background="{DynamicResource GlassLine}" Margin="0,8,0,16"/>
+                                <TextBlock Text="PREPARO — confira cada item antes de abrir o DDU" Style="{StaticResource Label}" Margin="0,0,0,6"/>
+                                <CheckBox x:Name="DduCheck1" Style="{StaticResource SquareCheckBox}" Margin="0,4,0,0" Checked="DduCheck_Changed" Unchecked="DduCheck_Changed"
                                           Content="Já baixei o driver novo da placa pela página oficial do fabricante e sei onde ele está, sem instalar ainda."/>
-                                <CheckBox x:Name="DduCheck2" Margin="0,4,0,0" Checked="DduCheck_Changed" Unchecked="DduCheck_Changed"
+                                <CheckBox x:Name="DduCheck2" Style="{StaticResource SquareCheckBox}" Margin="0,4,0,0" Checked="DduCheck_Changed" Unchecked="DduCheck_Changed"
                                           Content="Fiz backup do importante e/ou criei um ponto de restauração."/>
-                                <CheckBox x:Name="DduCheck3" Margin="0,4,0,0" Checked="DduCheck_Changed" Unchecked="DduCheck_Changed"
+                                <CheckBox x:Name="DduCheck3" Style="{StaticResource SquareCheckBox}" Margin="0,4,0,0" Checked="DduCheck_Changed" Unchecked="DduCheck_Changed"
                                           Content="Se uso BitLocker, tenho a chave de recuperação em mãos; também sei minha senha do Windows (o PIN pode não funcionar no modo de segurança)."/>
-                                <CheckBox x:Name="DduCheck4" Margin="0,4,0,0" Checked="DduCheck_Changed" Unchecked="DduCheck_Changed"
+                                <CheckBox x:Name="DduCheck4" Style="{StaticResource SquareCheckBox}" Margin="0,4,0,0" Checked="DduCheck_Changed" Unchecked="DduCheck_Changed"
                                           Content="Vou desconectar a internet antes de limpar e só reconectar depois de instalar o driver novo."/>
-                                <CheckBox x:Name="DduCheck5" Margin="0,4,0,0" Checked="DduCheck_Changed" Unchecked="DduCheck_Changed"
+                                <CheckBox x:Name="DduCheck5" Style="{StaticResource SquareCheckBox}" Margin="0,4,0,0" Checked="DduCheck_Changed" Unchecked="DduCheck_Changed"
                                           Content="Salvei meu trabalho, fechei os programas e, se for notebook, ele está na tomada. Entendi: modo de segurança, só GPU e a marca certa, Clean and restart (Clean and shutdown só ao trocar a placa)."/>
                                 <TextBlock x:Name="DduStatus" Margin="0,12,0,0" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"/>
+                                <Border Height="1" Background="{DynamicResource GlassLine}" Margin="0,16,0,0"/>
                                 <WrapPanel Margin="0,14,0,0">
-                                    <Button x:Name="BtnDduOpen" Style="{StaticResource PrimaryButton}" Content="ABRIR DDU" AutomationProperties.Name="ABRIR DDU localizado com preparo completo" Padding="18,8" Margin="0,0,10,8" Click="BtnDduOpen_Click" IsEnabled="False"/>
-                                    <Button x:Name="BtnDduVerify" Style="{StaticResource OutlineButton}" Content="CONFERIR DRIVER AGORA" AutomationProperties.Name="CONFERIR DRIVER AGORA depois da limpeza e reinstalação" Padding="18,8" Margin="0,0,10,8" Click="BtnDduVerify_Click"/>
+                                    <Button x:Name="BtnDduOpen" Style="{StaticResource OutlineButton}" Content="Abrir DDU" AutomationProperties.Name="Abrir DDU localizado com preparo completo" Padding="18,8" Margin="0,0,10,8" Click="BtnDduOpen_Click" IsEnabled="False"/>
+                                    <Button x:Name="BtnDduVerify" Style="{StaticResource OutlineButton}" Content="Conferir driver agora" AutomationProperties.Name="Conferir driver agora depois da limpeza e reinstalação" Padding="18,8" Margin="0,0,10,8" Click="BtnDduVerify_Click"/>
                                 </WrapPanel>
-                                <TextBlock x:Name="DduSteps" Margin="0,6,0,0" TextWrapping="Wrap" Foreground="{DynamicResource Faint}" FontSize="14" LineHeight="20"/>
+                                <TextBlock x:Name="DduSteps" Margin="0,6,0,0" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" FontSize="14" LineHeight="20"/>
                             </StackPanel>
                         </Border>
 
-                        <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,14">
+                        <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,24">
                             <StackPanel>
                                 <TextBlock Text="PLACA-MÃE / FABRICANTE" Style="{StaticResource Label}"/>
+                                <TextBlock Text="Placa-mãe e fabricante" Style="{StaticResource CardTitle}" Margin="0,4,0,0"/>
                                 <TextBlock x:Name="DrvBoard" Margin="0,10,0,0" TextWrapping="Wrap"/>
-                                <Button x:Name="BtnDrvBoardPage" Style="{StaticResource OutlineButton}" Content="ABRIR SUPORTE DO FABRICANTE" Padding="18,8" Margin="0,14,0,8"
+                                <Button x:Name="BtnDrvBoardPage" Style="{StaticResource OutlineButton}" Content="Abrir suporte do fabricante" Padding="18,8" Margin="0,14,0,8"
                                         HorizontalAlignment="Left" Click="BtnDrvBoardPage_Click" IsEnabled="False"/>
-                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="14" TextWrapping="Wrap">
-                                    ASUS, MSI, Gigabyte e outros não têm API pública de versões. Abrimos o suporte oficial do fabricante detectado
-                                    (chipset, áudio, rede, BIOS). Se a página não abrir no seu modelo, digite o modelo mostrado acima na busca do site.
-                                </TextBlock>
+                                <TextBlock x:Name="DrvBoardNote" Foreground="{DynamicResource Faint}" FontSize="12" TextWrapping="Wrap" Text="ASUS, MSI, Gigabyte e outros não têm API pública de versões. Abrimos o suporte oficial do fabricante detectado (chipset, áudio, rede, BIOS). Se a página não abrir no seu modelo, digite o modelo mostrado acima na busca do site."/>
                             </StackPanel>
                         </Border>
 
-                        <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,14">
+                        <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,24">
                             <StackPanel>
                                 <TextBlock Text="WINDOWS UPDATE (DRIVERS CERTIFICADOS)" Style="{StaticResource Label}"/>
-                                <TextBlock x:Name="DrvWuList" Margin="0,10,0,0" TextWrapping="Wrap" Text="Ainda não pesquisado."/>
+                                <TextBlock Text="Windows Update — drivers certificados" Style="{StaticResource CardTitle}" Margin="0,4,0,0"/>
+                                <Border Background="{DynamicResource PillNeutralSoft}" CornerRadius="10" Padding="16,12" Margin="0,10,0,0">
+                                    <TextBlock x:Name="DrvWuList" FontSize="13" TextWrapping="Wrap" Text="Ainda não pesquisado."/>
+                                </Border>
                                 <WrapPanel Margin="0,14,0,0">
-                                    <Button x:Name="BtnDrvWuSearch" Style="{StaticResource OutlineButton}" Content="PROCURAR" AutomationProperties.Name="PROCURAR drivers no Windows Update" Padding="18,8" Margin="0,0,10,8" Click="BtnDrvWuSearch_Click"/>
-                                    <Button x:Name="BtnDrvWuInstall" Style="{StaticResource PrimaryButton}" Content="INSTALAR TODOS" AutomationProperties.Name="INSTALAR TODOS os drivers do Windows Update" Padding="18,8" Margin="0,0,10,8" Click="BtnDrvWuInstall_Click" IsEnabled="False"/>
+                                    <Button x:Name="BtnDrvWuSearch" Style="{StaticResource OutlineButton}" Content="Procurar" AutomationProperties.Name="Procurar drivers no Windows Update" Padding="18,8" Margin="0,0,10,8" Click="BtnDrvWuSearch_Click"/>
+                                    <Button x:Name="BtnDrvWuInstall" Style="{StaticResource OutlineButton}" Content="Instalar todos" AutomationProperties.Name="Instalar todos os drivers do Windows Update" Padding="18,8" Margin="0,0,10,8" Click="BtnDrvWuInstall_Click" IsEnabled="False"/>
                                 </WrapPanel>
                             </StackPanel>
                         </Border>
 
-                        <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,14">
+                        <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,24">
                             <StackPanel>
                                 <TextBlock Text="BACKUP DOS DRIVERS" Style="{StaticResource Label}"/>
-                                <TextBlock Margin="0,10,0,0" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"
+                                <TextBlock Text="Backup dos drivers" Style="{StaticResource CardTitle}" Margin="0,4,0,0"/>
+                                <TextBlock x:Name="DrvBackupDesc" Margin="0,10,0,0" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" FontSize="13"
                                            Text="Exporta todos os drivers de terceiros para Documentos\ResetExplode-Drivers. Útil antes de formatar ou de trocar um driver."/>
-                                <Button x:Name="BtnDrvBackup" Style="{StaticResource OutlineButton}" Content="FAZER BACKUP" Padding="18,8" Margin="0,14,0,0"
+                                <Button x:Name="BtnDrvBackup" Style="{StaticResource OutlineButton}" Content="Fazer backup" Padding="18,8" Margin="0,14,0,0"
                                         HorizontalAlignment="Left" Click="BtnDrvBackup_Click"/>
                             </StackPanel>
                         </Border>
 
-                        <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,14">
+                        <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,0">
                             <StackPanel>
                                 <TextBlock Text="DRIVERS INSTALADOS" Style="{StaticResource Label}"/>
-                                <TextBlock x:Name="DrvListEmpty" Text="Nenhum driver de terceiros encontrado neste PC." Foreground="{DynamicResource Faint}" Margin="0,10,0,0" Visibility="Collapsed"/>
+                                <TextBlock Text="Drivers instalados" Style="{StaticResource CardTitle}" Margin="0,4,0,0"/>
+                                <Border x:Name="DrvListEmpty" Background="{DynamicResource PillNeutralSoft}" CornerRadius="10" Padding="16,12" Margin="0,10,0,0" Visibility="Collapsed">
+                                    <TextBlock FontSize="13" TextWrapping="Wrap" Text="Nenhum driver de terceiros encontrado neste PC."/>
+                                </Border>
                                 <ItemsControl x:Name="DrvList" AutomationProperties.Name="Drivers encontrados" Margin="0,10,0,0">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Grid Margin="0,0,0,8">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="*"/>
-                                                    <ColumnDefinition Width="Auto"/>
-                                                </Grid.ColumnDefinitions>
-                                                <StackPanel>
-                                                    <TextBlock Text="{Binding Device}" TextWrapping="Wrap"/>
-                                                    <TextBlock Foreground="{DynamicResource Muted}" FontSize="14">
-                                                        <Run Text="{Binding Class, Mode=OneWay}"/><Run Text=" · "/><Run Text="{Binding Vendor, Mode=OneWay}"/>
+                                            <Border BorderBrush="{DynamicResource GlassLine}" BorderThickness="0,0,0,1" Padding="24,16">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding Device}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                                        <TextBlock x:Name="DrvRowSub" Foreground="{DynamicResource Muted}" FontSize="12">
+                                                            <Run Text="{Binding Class, Mode=OneWay}"/><Run Text=" · "/><Run Text="{Binding Vendor, Mode=OneWay}"/>
+                                                        </TextBlock>
+                                                    </StackPanel>
+                                                    <TextBlock Grid.Column="1" Foreground="{DynamicResource Muted}" FontFamily="{StaticResource Mono}" TextAlignment="Right" Margin="12,0,0,0">
+                                                        <Run Text="{Binding Version, Mode=OneWay}"/><LineBreak/><Run Text="{Binding Date, Mode=OneWay}"/><Run Text=" · "/><Run Text="{Binding SignedText, Mode=OneWay}"/>
                                                     </TextBlock>
-                                                </StackPanel>
-                                                <TextBlock Grid.Column="1" Foreground="{DynamicResource Muted}" FontSize="14" TextAlignment="Right" Margin="12,0,0,0">
-                                                    <Run Text="{Binding Version, Mode=OneWay}"/><LineBreak/><Run Text="{Binding Date, Mode=OneWay}"/><Run Text=" · "/><Run Text="{Binding SignedText, Mode=OneWay}"/>
-                                                </TextBlock>
-                                            </Grid>
+                                                </Grid>
+                                            </Border>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>

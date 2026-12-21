@@ -290,6 +290,32 @@ public sealed class DesignV2GuardTests
             "estrutural: texto do aviso de leitura do Histórico em 13 no bloco desenhado (ficha-hist-rico item 38, frente S4)"),
         ("MainWindow.xaml", "TextBlock", "", "O histórico fica salvo somente neste PC e pode ser exportado ou apagado a qualquer momento no botão Limpar acima.", "", 12,
             "estrutural: rodapé da página Histórico em 12 Faint (ficha-hist-rico item 39, frente S4)"),
+        // S5 Drivers (ficha-drivers, Onda Excelência Visual): rótulos
+        // da linha de versões da GPU em 12 com valores em Mono (item
+        // 15), notas por fabricante e nota da placa-mãe em 12 Faint
+        // (itens 16/17/23), descrição do Backup em 13 (item 25),
+        // estado do Windows Update e vazio da lista em 13 nas caixas
+        // desenhadas (itens 24/28) e sub da linha da lista em 12
+        // (item 27) — nomeados ocorrência a ocorrência; o piso de
+        // leitura (14) não muda.
+        ("MainWindow.xaml", "TextBlock", "DrvGpuVersions", "", "", 12,
+            "estrutural: rótulos Instalado/Mais recente da linha de versões da GPU em 12 Muted, valores em Mono no mesmo degrau (ficha-drivers item 15, frente S5)"),
+        ("MainWindow.xaml", "TextBlock", "DrvNoteNvidia", "NVIDIA: o instalador é baixado do servidor oficial, a assinatura digital é conferida e um ponto de restauração é criado antes de abrir.", "", 12,
+            "estrutural: nota NVIDIA do cartão da placa de vídeo em 12 Faint, visível só com GPU NVIDIA (ficha-drivers itens 16/17, frente S5)"),
+        ("MainWindow.xaml", "TextBlock", "DrvNoteAmd", "AMD: o programa procura o instalador na página oficial do seu modelo (RX 400/500, RX Vega e RX série 5000 a 9000); se o site bloquear, use Abrir página oficial.", "", 12,
+            "estrutural: nota AMD do cartão da placa de vídeo em 12 Faint, visível só com GPU AMD (ficha-drivers itens 16/17, frente S5)"),
+        ("MainWindow.xaml", "TextBlock", "DrvNoteIntel", "Intel: só a página oficial.", "", 12,
+            "estrutural: nota Intel do cartão da placa de vídeo em 12 Faint, visível só com GPU Intel (ficha-drivers itens 16/17, frente S5)"),
+        ("MainWindow.xaml", "TextBlock", "DrvBoardNote", "ASUS, MSI, Gigabyte e outros não têm API pública de versões. Abrimos o suporte oficial do fabricante detectado (chipset, áudio, rede, BIOS). Se a página não abrir no seu modelo, digite o modelo mostrado acima na busca do site.", "", 12,
+            "estrutural: nota do cartão Placa-mãe em 12 Faint (ficha-drivers item 23, frente S5)"),
+        ("MainWindow.xaml", "TextBlock", "DrvBackupDesc", "Exporta todos os drivers de terceiros para Documentos\\ResetExplode-Drivers. Útil antes de formatar ou de trocar um driver.", "", 13,
+            "estrutural: descrição do cartão Backup dos drivers no degrau secundário 13 (ficha-drivers item 25, frente S5)"),
+        ("MainWindow.xaml", "TextBlock", "DrvWuList", "Ainda não pesquisado.", "", 13,
+            "estrutural: estado/lista do Windows Update em 13 na caixa de estado desenhada (ficha-drivers item 24, frente S5)"),
+        ("MainWindow.xaml", "TextBlock", "", "Nenhum driver de terceiros encontrado neste PC.", "", 13,
+            "estrutural: texto do vazio da lista de drivers em 13 na caixa-sentença desenhada (ficha-drivers item 28, frente S5)"),
+        ("MainWindow.xaml", "TextBlock", "DrvRowSub", "", "", 12,
+            "estrutural: classe e fornecedor da linha da lista de drivers em 12 Muted (ficha-drivers item 27, frente S5)"),
     };
 
     private static bool CasaExcecaoDeLiteral(
