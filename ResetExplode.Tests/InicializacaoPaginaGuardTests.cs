@@ -219,7 +219,8 @@ public sealed class InicializacaoPaginaGuardTests
         var vazio = PorNome(Pagina(), "StartupEmptyState");
         Assert.Equal("Collapsed", (string?)vazio.Attribute("Visibility"));
         Assert.Contains("PillNeutralSoft", (string?)vazio.Attribute("Background"), StringComparison.Ordinal);
-        Assert.Contains("Nenhum programa na inicialização", vazio.Value, StringComparison.Ordinal);
+        Assert.Contains(vazio.Descendants(Xaml + "TextBlock"),
+            b => (string?)b.Attribute("Text") == "Nenhum programa na inicialização");
     }
 
     [Fact]
