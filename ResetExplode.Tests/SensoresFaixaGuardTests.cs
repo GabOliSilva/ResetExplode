@@ -1,3 +1,4 @@
+using System.Xml.Linq;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -9,63 +10,71 @@ namespace ResetExplode.Tests;
 /// dos botões). Causa provada no XAML da main bf9b474: a grade da linha 1
 /// da página é de célula única — o WrapPanel CategoryChips e o
 /// StackPanel dos botões moram na MESMA célula, e o painel alinhado à
-/// direita pinta sobre os chips. Estas guardas são estruturais sobre o
-/// trecho exato da faixa: compilam contra a main e falham por asserção
-/// sem a correção — (1) a grade da faixa tem duas colunas nomeadas
-/// (chips com o espaço restante, botões com a largura própria); (2) os
-/// chips moram na coluna 0; (3) o painel dos botões mora na coluna 1.
-/// Com colunas separadas, sobreposição é impossível por construção.
+/// direita pinta sobre os chips. Estas guardas leem o XAML como XML
+/// (comentários não contam), ancoradas na página PageSensors, e falham
+/// por asserção sem a correção: (1) a grade da faixa tem exatamente 2
+/// colunas, nesta ordem: "*" (chips, espaço restante) e depois "Auto"
+/// (botões, largura própria) — coluna em WPF é posicional, ordem
+/// trocada devolve o defeito em outra forma; (2) os filhos diretos da
+/// grade são só os chips na coluna 0 e o painel de botões na coluna 1,
+/// nenhum com Grid.ColumnSpan; (3) os DOIS botões moram dentro desse
+/// painel da coluna 1. Com colunas separadas, sobreposição é
+/// impossível por construção.
+/// Rodada 2 (veto do Fiscal 1001 na rodada 1): a guarda textual virou
+/// estrutural em XML, com ordem/contagem das colunas, os dois botões
+/// ancorados e a busca ancorada em PageSensors.
 /// </summary>
 public sealed class SensoresFaixaGuardTests
 {
     private static string Raiz => GuardasContencaoTests.RaizPublica();
 
-    private static string Fonte(string rel) =>
-        File.ReadAllText(Path.Combine(Raiz, rel)).Replace("\r\n", "\n");
+    private static readonly XNamespace Xaml = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
+    private static readonly XNamespace X = "http://schemas.microsoft.com/winfx/2006/xaml";
 
-    private static string FaixaSensores()
+    private static XElement Faixa()
     {
-        string xaml = Fonte("MainWindow.xaml");
-        int inicio = xaml.IndexOf("<Grid Grid.Row=\"1\" Margin=\"0,0,0,16\">", StringComparison.Ordinal);
-        Assert.True(inicio >= 0, "grade da faixa de filtros dos Sensores não encontrada");
-        int fim = xaml.IndexOf("<ScrollViewer Grid.Row=\"2\"", inicio, StringComparison.Ordinal);
-        Assert.True(fim > inicio, "fim da faixa de filtros dos Sensores não encontrado");
-        return xaml[inicio..fim];
+        var doc = XDocument.Load(Path.Combine(Raiz, "MainWindow.xaml"));
+        var pagina = doc.Descendants(Xaml + "Grid")
+            .Single(e => e.Attribute(X + "Name")?.Value == "PageSensors");
+        return pagina.Elements(Xaml + "Grid")
+            .Single(e => e.Attribute("Grid.Row")?.Value == "1");
     }
 
     [Fact]
-    public void FaixaSensores_TemDuasColunasNomeadas()
+    public void FaixaSensores_TemDuasColunasNaOrdemCerta()
     {
-        string faixa = FaixaSensores();
-        Assert.Contains("<Grid.ColumnDefinitions>", faixa);
-        Assert.Contains("<ColumnDefinition Width=\"*\"/>", faixa);
-        Assert.Contains("<ColumnDefinition Width=\"Auto\"/>", faixa);
+        var definicoes = Faixa().Elements(Xaml + "Grid.ColumnDefinitions").Single()
+            .Elements(Xaml + "ColumnDefinition").ToList();
+        Assert.Equal(2, definicoes.Count);
+        Assert.Equal("*", definicoes[0].Attribute("Width")?.Value);
+        Assert.Equal("Auto", definicoes[1].Attribute("Width")?.Value);
     }
 
     [Fact]
-    public void FaixaSensores_ChipsNaColunaZero()
+    public void FaixaSensores_FilhosDiretosUmPorColunaSemSpan()
     {
-        string faixa = FaixaSensores();
-        int chips = faixa.IndexOf("x:Name=\"CategoryChips\"", StringComparison.Ordinal);
-        Assert.True(chips >= 0, "WrapPanel CategoryChips não encontrado na faixa");
-        int abre = faixa.LastIndexOf("<WrapPanel", chips);
-        int fecha = faixa.IndexOf("/>", chips, StringComparison.Ordinal);
-        Assert.True(abre >= 0 && fecha > chips, "tag do CategoryChips não delimitada");
-        string tag = faixa[abre..(fecha + 2)];
-        Assert.Contains("Grid.Column=\"0\"", tag);
+        var filhos = Faixa().Elements()
+            .Where(e => e.Name != Xaml + "Grid.ColumnDefinitions").ToList();
+        Assert.Equal(2, filhos.Count);
+        var chips = filhos[0];
+        Assert.Equal("WrapPanel", chips.Name.LocalName);
+        Assert.Equal("CategoryChips", chips.Attribute(X + "Name")?.Value);
+        Assert.Equal("0", chips.Attribute("Grid.Column")?.Value);
+        var painel = filhos[1];
+        Assert.Equal("StackPanel", painel.Name.LocalName);
+        Assert.Equal("1", painel.Attribute("Grid.Column")?.Value);
+        Assert.All(filhos, f => Assert.Null(f.Attribute("Grid.ColumnSpan")));
     }
 
     [Fact]
-    public void FaixaSensores_BotoesNaColunaUm()
+    public void FaixaSensores_DoisBotoesDentroDoPainelDaColunaUm()
     {
-        string faixa = FaixaSensores();
-        int botao = faixa.IndexOf("x:Name=\"BtnSensorExpandAll\"", StringComparison.Ordinal);
-        Assert.True(botao >= 0, "BtnSensorExpandAll não encontrado na faixa");
-        int abre = faixa.LastIndexOf("<StackPanel", botao);
-        Assert.True(abre >= 0, "StackPanel dos botões não encontrado na faixa");
-        int fechaTag = faixa.IndexOf('>', abre);
-        Assert.True(fechaTag > abre && fechaTag < botao, "tag do StackPanel dos botões não delimitada");
-        string tag = faixa[abre..(fechaTag + 1)];
-        Assert.Contains("Grid.Column=\"1\"", tag);
+        var painel = Faixa().Elements()
+            .Single(e => e.Attribute("Grid.Column")?.Value == "1");
+        var botoes = painel.Elements(Xaml + "Button")
+            .Select(b => b.Attribute(X + "Name")?.Value).ToList();
+        Assert.Equal(2, botoes.Count);
+        Assert.Contains("BtnSensorExpandAll", botoes);
+        Assert.Contains("BtnSensorCollapseAll", botoes);
     }
 }
