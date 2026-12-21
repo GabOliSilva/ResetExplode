@@ -180,22 +180,48 @@ internal static class ReportComparison
         };
     }
 
-    /// <summary>Linhas prontas para a lista da tela de Histórico.</summary>
+    /// <summary>
+    /// Linhas prontas para a lista da tela de Histórico. A chave crua
+    /// nunca é texto de tela (Frente P, padrão P-H1a): chave com
+    /// rótulo fechado em HistoryPresentation.TryMetricLabel vira o
+    /// rótulo (e os valores ganham a unidade da tabela); sem rótulo,
+    /// vale o título humano da linha — título vazio ou igual à
+    /// própria chave não é título humano, e a linha não é gerada.
+    /// O detalhe abre pelos valores ("este PC … · outro PC …"),
+    /// nunca pela chave.
+    /// </summary>
     internal static List<ComparisonRow> Rows(
         IReadOnlyList<ReportCompareRow> rows, CultureInfo? culture = null)
     {
         CultureInfo c = culture ?? CultureInfo.CurrentCulture;
-        static string Num(double? value, CultureInfo c) =>
-            value?.ToString("N1", c) ?? "—";
-        return rows.Select(r =>
+        static string Num(double? value, string unit, CultureInfo c) =>
+            value is { } v
+                ? (unit.Length > 0 ? $"{v.ToString("N1", c)} {unit}" : v.ToString("N1", c))
+                : "—";
+        var result = new List<ComparisonRow>();
+        foreach (var r in rows)
         {
+            string unit = "";
+            string title;
+            if (HistoryPresentation.TryMetricLabel(r.Key, out string label, out string mappedUnit))
+            {
+                title = label;
+                unit = mappedUnit;
+            }
+            else if (!string.IsNullOrWhiteSpace(r.Title)
+                     && !string.Equals(r.Title.Trim(), r.Key, StringComparison.OrdinalIgnoreCase))
+            {
+                title = r.Title;
+            }
+            else continue; // sem rótulo nem título humano: sem linha
             string delta = r.DeltaPercent is { } d
                 ? $" · {FiniteText.SignedDelta(d, 1, "N1", c)}% no outro PC"
                 : "";
-            return new ComparisonRow(
-                string.IsNullOrWhiteSpace(r.Title) ? r.Key : r.Title,
-                $"{r.Key} · este PC {Num(r.Local, c)} · outro PC {Num(r.Other, c)}{delta}",
-                r.Verdict);
-        }).ToList();
+            result.Add(new ComparisonRow(
+                title,
+                $"este PC {Num(r.Local, unit, c)} · outro PC {Num(r.Other, unit, c)}{delta}",
+                r.Verdict));
+        }
+        return result;
     }
 }
