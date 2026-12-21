@@ -47,10 +47,23 @@ public sealed class InicializacaoForaDaUiGuardTests
         string corpo = CorpoMetodo(Fonte("MainWindow.Startup.cs"),
             "private async Task ScanStartupAsync(",
             "private void FocusStartupCheckBox");
-        Assert.Contains("await Task.Run(() =>", corpo);
-        Assert.Contains("StartupManager.List(out var f)", corpo);
         Assert.Contains("list = scan.List;", corpo);
         Assert.Contains("failedSources = scan.Failed;", corpo);
+        // Ancoragem de ordem e de lugar (rodada 2, veto 1001 D2):
+        // o incremento da geração vem ANTES do await (geração
+        // tirada depois faria resultado velho passar na guarda) e
+        // a ÚNICA chamada de List do método mora DENTRO da lambda
+        // do Task.Run (chamada síncrona fora dela, com a lambda só
+        // embrulhando variáveis prontas, congelaria igual).
+        int gen = corpo.IndexOf("int gen = ++_startupScanGen;", StringComparison.Ordinal);
+        int run = corpo.IndexOf("await Task.Run(() =>", StringComparison.Ordinal);
+        Assert.True(gen >= 0 && run > gen,
+            "a geração é tirada antes de disparar a leitura de fundo");
+        int fimLambda = corpo.IndexOf("});", run, StringComparison.Ordinal);
+        Assert.True(fimLambda > run, "fim da lambda do Task.Run não encontrado");
+        string lambda = corpo[run..fimLambda];
+        Assert.Contains("StartupManager.List(out var f)", lambda);
+        Assert.Equal(1, corpo.Split("StartupManager.List(").Length - 1);
     }
 
     [Fact]
