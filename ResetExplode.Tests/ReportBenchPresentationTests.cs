@@ -83,7 +83,11 @@ public sealed class ReportBenchPresentationTests
     {
         string ui = File.ReadAllText(Path.Combine(
             GuardasContencaoTests.RaizPublica(), "MainWindow.Startup.cs"));
-        Assert.Contains("StartupManager.List(out failedSources)", ui);
+        // P0c: a listagem roda fora da UI (Task.Run) e o resultado
+        // alimenta as mesmas variáveis que o resumo consome.
+        Assert.Contains("StartupManager.List(out var f)", ui);
+        Assert.Contains("list = scan.List;", ui);
+        Assert.Contains("failedSources = scan.Failed;", ui);
         Assert.Contains(
             "StartupPresentation.Summary(list.Count, on, stateUnread, failedSources)", ui);
         string manager = File.ReadAllText(Path.Combine(
@@ -187,3 +191,4 @@ public sealed class ReportBenchPresentationTests
         Assert.Contains("StartupPresentation.HistoryRestore(restoredCount, failed.Count)", ui);
     }
 }
+
