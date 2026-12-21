@@ -122,15 +122,29 @@ public partial class App : Application
                     $"Captura visual: {capturadas.Count} páginas em {captureDir}; {falhas.Count} falhas.");
                 Shutdown(falhas.Count == 0 ? 0 : 2);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is System.IO.IOException
+                or UnauthorizedAccessException or ArgumentException
+                or NotSupportedException)
             {
-                // Modo headless de diagnóstico: qualquer exceção aqui
-                // vira saída 2 com a causa no erro padrão — deixar a
-                // exceção subir cairia no manipulador da interface, que
-                // mantém o processo aberto sem janela nenhuma.
+                // Falha esperada do modo (pasta, link, manifesto já
+                // existente): saída 2, como nos demais modos headless.
                 Console.Error.WriteLine(
                     "Não foi possível capturar as páginas: " + UserErrorText.From(ex));
                 Shutdown(2);
+            }
+            catch (Exception ex)
+            {
+                // Bug nosso, não falha do modo: registra com tipo e
+                // pilha no log do app e sai com código DISTINTO (3),
+                // para ninguém confundir "modo quebrado" com "página
+                // falhou". Sem o registro, a exceção subiria ao
+                // manipulador da interface, que manteria o processo
+                // aberto sem janela nenhuma.
+                AppLog.Error("captura-visual",
+                    "Falha inesperada no modo de captura visual.", ex);
+                Console.Error.WriteLine(
+                    "Falha inesperada na captura visual: " + ex.GetType().Name);
+                Shutdown(3);
             }
             return;
         }
