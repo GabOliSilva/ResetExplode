@@ -225,9 +225,9 @@ public sealed class PortasPaginaGuardTests
                 ?.Element(Xaml + "Style")?.Attribute("BasedOn")?.Value
                 == "{StaticResource StatePillDot}");
         string pontoTexto = ponto.ToString();
-        Assert.Contains("Value="Error"", pontoTexto, StringComparison.Ordinal);
+        Assert.Contains("Value=\"Error\"", pontoTexto, StringComparison.Ordinal);
         Assert.Contains("DangerText", pontoTexto, StringComparison.Ordinal);
-        Assert.Contains("Value="Ok"", pontoTexto, StringComparison.Ordinal);
+        Assert.Contains("Value=\"Ok\"", pontoTexto, StringComparison.Ordinal);
         Assert.Contains("Success", pontoTexto, StringComparison.Ordinal);
         // Texto no StatePillText COM o Foreground por tom (rework
         // Auditor 13: fundo e ponto mudarem sem o texto nao fecha).
