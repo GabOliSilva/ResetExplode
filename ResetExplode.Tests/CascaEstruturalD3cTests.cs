@@ -87,8 +87,10 @@ public sealed class CascaEstruturalD3cTests
                  && t.Attribute("FontSize")?.Value == "12");
         // A marca miúda de 22px sai da barra de título: na referência
         // o topo do conteúdo só tem o título da página (a marca é da
-        // lateral). TitlePage (título da página) permanece.
-        Assert.DoesNotContain("TitleLogo", Texto("MainWindow.xaml"));
+        // lateral). O TitleLogo (com a troca por tema de
+        // UpdateThemeButton) muda de lugar junto: vive dentro do
+        // tile da lateral. TitlePage (título da página) permanece.
+        _ = PorNome(lateral, "TitleLogo");
         _ = PorNome(janela, "TitlePage");
     }
 

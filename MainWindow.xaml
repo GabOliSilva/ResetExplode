@@ -568,7 +568,12 @@
                                     <GradientStop Color="#5E5CE6" Offset="1"/>
                                 </LinearGradientBrush>
                             </Border.Background>
-                            <TextBlock Text="&#xE7E8;" FontFamily="{StaticResource Icons}" FontSize="17" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            <!-- O logo é o TitleLogo de sempre (a troca
+                                 por tema em UpdateThemeButton segue
+                                 valendo, agora sobre o tile da lateral):
+                                 20px centrado no tile de 32. -->
+                            <Image x:Name="TitleLogo" Source="Assets/logo.png" Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.Name="" AutomationProperties.HelpText="Logotipo decorativo do RESET EXPLODE"
+                                   RenderOptions.BitmapScalingMode="HighQuality"/>
                         </Border>
                         <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
                             <TextBlock Text="RESET EXPLODE" FontSize="14" FontWeight="Bold"/>
