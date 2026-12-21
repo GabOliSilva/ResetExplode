@@ -193,7 +193,9 @@ public sealed class RelatorioPaginaGuardTests
         Assert.Contains("\"StatePillOk\", \"StatePillDotOk\"", report);
         Assert.Contains("\"StatePillError\", \"StatePillDotError\"", report);
         Assert.Contains("\"StatePillNeutral\", \"StatePillDotNeutral\"", report);
-        Assert.DoesNotContain("ReportPageStatus.Text =", report);
+        // So o ajudante escreve o texto (1 ocorrencia); os
+        // desfechos passam por ele.
+        Assert.Equal(1, report.Split("ReportPageStatus.Text =").Length - 1);
 
         // O nucleo compartilhado restaura o texto que o botao ja
         // tinha (a pagina Relatorio nao regride para caixa alta e a
