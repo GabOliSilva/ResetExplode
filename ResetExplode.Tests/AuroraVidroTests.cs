@@ -31,7 +31,13 @@ namespace ResetExplode.Tests;
 ///    GlowColor): brilho decorativo não compete com o sistema.
 ///    GlowColorSoft e a aurora valem o mesmo nos dois modos normais —
 ///    nasceram literais no XAML, iguais com ou sem modo claro.
-/// 2. UM DEGRAU DE INTENSIDADE (o da spec, e nenhum outro):
+/// 2. UM DEGRAU DE INTENSIDADE (o da spec, e nenhum outro).
+///    ATUALIZAÇÃO D3b (2026-12-20, Pesquisa C §4.6 — régua nova
+///    aprovada sobre a T9): a aurora é recalibrada para os alfas
+///    medidos nos mockups — azul .55 (#8C0A84FF), roxo .30
+///    (#4DBF5AF2), verde .22 (#3830D158) — e ganha a 4ª mancha,
+///    ciano .20 (#3364D2FF). Esta guarda passa a afirmar os
+///    valores NOVOS; os plantados seguem provando a troca.
 ///      AuroraAzul  alfa 0x59 → 0x7A (#7A0A84FF)
 ///      AuroraRoxo  alfa 0x40 → 0x59 (#59BF5AF2)
 ///      AuroraVerde alfa 0x33 → 0x4D (#4D30D158)
@@ -63,9 +69,10 @@ public sealed class AuroraVidroTests
     {
         ("GlowColor", "#1A5EA8FF"),
         ("GlowColorSoft", "#145EA8FF"),
-        ("AuroraAzul", "#7A0A84FF"),
-        ("AuroraRoxo", "#59BF5AF2"),
-        ("AuroraVerde", "#4D30D158"),
+        ("AuroraAzul", "#8C0A84FF"),
+        ("AuroraRoxo", "#4DBF5AF2"),
+        ("AuroraVerde", "#3830D158"),
+        ("AuroraCiano", "#3364D2FF"),
     };
 
     /// <summary>Os quatro literais antigos da casca: nenhum pode voltar
@@ -117,6 +124,7 @@ public sealed class AuroraVidroTests
         ("AuroraAzul", "0"),
         ("AuroraRoxo", "0"),
         ("AuroraVerde", "0"),
+        ("AuroraCiano", "0"),
     };
 
     /// <summary>Nenhum literal antigo na casca, e os stops nomeados
@@ -211,8 +219,8 @@ public sealed class AuroraVidroTests
         // atribuição por chave enxerga a troca.
         string gerenteTrocado = gerente
             .Replace("#7A0A84FF", "__ParTemporario__")
-            .Replace("#4D30D158", "#7A0A84FF")
-            .Replace("__ParTemporario__", "#4D30D158");
+            .Replace("#3830D158", "#8C0A84FF")
+            .Replace("__ParTemporario__", "#3830D158");
         Assert.False(TudoConfere(tema, janela, gerenteTrocado));
 
         // A-P3 (M2): alto contraste da AuroraVerde vira Colors.Red —
@@ -232,7 +240,7 @@ public sealed class AuroraVidroTests
         // AuroraAzul (some só no claro, valor certo no escuro). O
         // regex exige o valor direto no ConvertFromString e reprova.
         string gerenteSoNoClaro = gerente.Replace(
-            "ConvertFromString(\"#7A0A84FF\")",
+            "ConvertFromString(\"#8C0A84FF\")",
             "ConvertFromString(light ? \"#00000000\" : \"#7A0A84FF\")");
         Assert.False(TudoConfere(tema, janela, gerenteSoNoClaro));
 
@@ -288,7 +296,7 @@ public sealed class AuroraVidroTests
         Assert.False(TudoConfere(tema, janelaSemRef, gerente));
 
         // Alfa da aurora baixado de volta no recurso.
-        string temaAlfaBaixo = tema.Replace("#7A0A84FF", "#590A84FF");
+        string temaAlfaBaixo = tema.Replace("#8C0A84FF", "#590A84FF");
         Assert.False(TudoConfere(temaAlfaBaixo, janela, gerente));
 
         // Alfa do GlowColor baixado no recurso.
