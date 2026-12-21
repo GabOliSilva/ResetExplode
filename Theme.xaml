@@ -51,9 +51,22 @@
     <SolidColorBrush x:Key="Success" Color="#30D158"/>
     <SolidColorBrush x:Key="Warning" Color="#E3B341"/>
     <SolidColorBrush x:Key="OverlayBg" Color="#E6080808"/>
-    <SolidColorBrush x:Key="OverlayFg" Color="#F5F5F5"/>
-    <SolidColorBrush x:Key="OverlayMuted" Color="#9A9A9A"/>
-    <SolidColorBrush x:Key="OverlayLine" Color="#40FFFFFF"/>
+    <SolidColorBrush x:Key="OverlayFg" Color="#F5F5F7"/>
+    <SolidColorBrush x:Key="OverlayMuted" Color="#B8B8BC"/>
+    <SolidColorBrush x:Key="OverlayLine" Color="#33FFFFFF"/>
+    <SolidColorBrush x:Key="OverlayFaint" Color="#98989F"/>
+    <!-- Vidro da JANELA do overlay (Frente J, ficha-overlay J1): degradê
+         grafite 160° de 58% a 46% (rgba(72,72,80,.58) → .46), o vidro
+         flutuante da pele Mac. Blur real atrás dele não existe em WPF
+         sobre conteúdo externo (o jogo) — ver a divergência nomeada J2
+         na PR da Frente J; a legibilidade vem desta tinta + borda
+         OverlayLine a 20%. Espelho no ThemeManager.Apply: nos modos
+         normais o degradê é reconstruído com os mesmos stops; no alto
+         contraste vira a superfície do sistema. -->
+    <LinearGradientBrush x:Key="OverlayGlass" StartPoint="0,0" EndPoint="0.7,1">
+        <GradientStop Offset="0" Color="#94484850"/>
+        <GradientStop Offset="1" Color="#75484850"/>
+    </LinearGradientBrush>
     <SolidColorBrush x:Key="GlassTop" Color="#242428"/>
     <SolidColorBrush x:Key="GlassBottom" Color="#1B1B1E"/>
     <Color x:Key="GlassTopColor">#242428</Color>
@@ -2043,4 +2056,5 @@
     </Style>
 
 </ResourceDictionary>
+
 
