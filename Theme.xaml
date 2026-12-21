@@ -112,6 +112,15 @@
     <SolidColorBrush x:Key="GlassEdge" Color="#29FFFFFF"/>
     <SolidColorBrush x:Key="GlassSpecular" Color="#61FFFFFF"/>
     <SolidColorBrush x:Key="PanelSpecular" Color="#0FFFFFFF"/>
+    <!-- Filete de luz do cartão (Frente 0, fila D4 §4.9; receita §4b da
+         pesquisa de vidro premium): gradiente horizontal com pico
+         branco .05 (#0DFFFFFF, alfa 0x0D) no centro e 0 nas pontas,
+         congelado — a luz "assenta" no meio do topo do cartão. -->
+    <LinearGradientBrush x:Key="CardSpecular" StartPoint="0,0" EndPoint="1,0" PresentationOptions:Freeze="True">
+        <GradientStop Color="#00FFFFFF" Offset="0"/>
+        <GradientStop Color="#0DFFFFFF" Offset="0.5"/>
+        <GradientStop Color="#00FFFFFF" Offset="1"/>
+    </LinearGradientBrush>
     <!-- Paleta Ctrl+K na pele Mac: o selecionado é o acento em véu
          suave (16% sobre o vidro, como no desenho aprovado) e o véu
          escurece o conteúdo atrás da paleta flutuante. Translúcidos
@@ -176,6 +185,7 @@
          casca flutuante 24, pílula total. -->
     <CornerRadius x:Key="RadiusCard">14</CornerRadius>
     <CornerRadius x:Key="RadiusPanel">12</CornerRadius>
+    <CornerRadius x:Key="RadiusInput">10</CornerRadius>
     <CornerRadius x:Key="RadiusModal">20</CornerRadius>
     <CornerRadius x:Key="RadiusShell">24</CornerRadius>
     <CornerRadius x:Key="RadiusPill">999</CornerRadius>
@@ -300,13 +310,46 @@
         <Setter Property="BorderBrush" Value="{DynamicResource GlassLine}"/>
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="CornerRadius" Value="{StaticResource RadiusCard}"/>
-        <Setter Property="Padding" Value="20"/>
+        <Setter Property="Padding" Value="24"/>
     </Style>
 
     <!-- GlassCard herda o cartão agrupado: mesma superfície quente e
          mesma borda; o nome fica porque as telas o consomem. -->
     <Style x:Key="GlassCard" TargetType="Border" BasedOn="{StaticResource CardBorder}">
         <Setter Property="BorderBrush" Value="{DynamicResource GlassLine}"/>
+    </Style>
+    <!-- Título de cartão dedicado (Frente 0, fila D4 §4.9): 15/600 na
+         família do corpo — o degrau de cartão, distinto do H2 de
+         seção. Aditivo: as páginas adotam nas frentes S. -->
+    <Style x:Key="CardTitle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource Text}"/>
+        <Setter Property="FontSize" Value="15"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+    </Style>
+
+    <!-- Cartão com filete de luz inset (Frente 0, fila D4 §4.9): um
+         Style de Border não desenha linha interna (Border não tem
+         Template), então o filete vive neste elemento estrutural —
+         cartão RadiusCard/Padding 24 com a linha CardSpecular
+         sobreposta no topo, inset de 1px (receita §4b). Aditivo:
+         os cartões das páginas migram nas frentes S. -->
+    <Style x:Key="CardFrame" TargetType="ContentControl">
+        <Setter Property="Padding" Value="24"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ContentControl">
+                    <Grid>
+                        <Border Background="{DynamicResource CardWarm}" BorderBrush="{DynamicResource GlassLine}"
+                                BorderThickness="1" CornerRadius="{StaticResource RadiusCard}" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter/>
+                        </Border>
+                        <Border Height="1" Margin="14,1,14,0" VerticalAlignment="Top" IsHitTestVisible="False"
+                                Background="{StaticResource CardSpecular}"/>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 
     <!-- ===== Botões ===== -->
@@ -1235,7 +1278,7 @@
     <!-- ===== TextBox (Tag = placeholder) ===== -->
     <Style TargetType="TextBox">
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
-        <Setter Property="Background" Value="{DynamicResource GlassSurface2}"/>
+        <Setter Property="Background" Value="{DynamicResource SearchFieldBg}"/>
         <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource GlassLine}"/>
         <Setter Property="BorderThickness" Value="1"/>
@@ -1246,7 +1289,7 @@
              texto selecionado some sobre o fundo: contraste validado e
              o da cor cheia. -->
         <Setter Property="SelectionOpacity" Value="1"/>
-        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="FontSize" Value="13.5"/>
         <Setter Property="Padding" Value="8,4"/>
         <Setter Property="MinHeight" Value="34"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
@@ -1254,7 +1297,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="TextBox">
                     <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{StaticResource RadiusPanel}">
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{StaticResource RadiusInput}">
                         <Grid>
                             <TextBlock x:Name="ph" Text="{TemplateBinding Tag}" Foreground="{DynamicResource Faint}"
                                        Margin="{TemplateBinding Padding}" Padding="2,0,0,0" Visibility="Collapsed"
@@ -1284,7 +1327,7 @@
     <!-- ===== PasswordBox (mesmo visual do TextBox) ===== -->
     <Style TargetType="PasswordBox">
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
-        <Setter Property="Background" Value="{DynamicResource GlassSurface2}"/>
+        <Setter Property="Background" Value="{DynamicResource SearchFieldBg}"/>
         <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource GlassLine}"/>
         <Setter Property="BorderThickness" Value="1"/>
@@ -1292,7 +1335,7 @@
         <Setter Property="SelectionBrush" Value="{DynamicResource Accent}"/>
         <Setter Property="SelectionTextBrush" Value="{DynamicResource AccentInk}"/>
         <Setter Property="SelectionOpacity" Value="1"/>
-        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="FontSize" Value="13.5"/>
         <Setter Property="Padding" Value="8,4"/>
         <Setter Property="MinHeight" Value="34"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
@@ -1300,7 +1343,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="PasswordBox">
                     <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{StaticResource RadiusPanel}">
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{StaticResource RadiusInput}">
                         <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="Stretch" Focusable="False"/>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -1325,14 +1368,14 @@
         <Setter Property="Background" Value="{DynamicResource SearchFieldBg}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource GlassLine}"/>
         <Setter Property="FontFamily" Value="{StaticResource Text}"/>
-        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="FontSize" Value="13.5"/>
         <Setter Property="Padding" Value="12,8"/>
         <Setter Property="MinHeight" Value="38"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TextBox">
                     <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="10">
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{StaticResource RadiusInput}">
                         <Grid>
                             <TextBlock x:Name="ph" Text="{TemplateBinding Tag}" Foreground="{DynamicResource Faint}"
                                        Margin="{TemplateBinding Padding}" Padding="2,0,0,0" Visibility="Collapsed"
