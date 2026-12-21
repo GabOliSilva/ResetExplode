@@ -71,18 +71,44 @@ public sealed class VisualHarnessGuardTests
         Assert.Contains("new PngBitmapEncoder()", fonte);
         Assert.Contains("NavigationRules.Pages", fonte);
         Assert.Contains("elemento.Visibility != Visibility.Visible", fonte);
+        Assert.Contains("alvo.Visibility != Visibility.Visible", fonte);
         Assert.Contains("MinimoCoresDistintas = 24", fonte);
         Assert.Contains("distintas < MinimoCoresDistintas", fonte);
+        // Contenção de escrita (veto 1001 D1/D2): anti-branco conta
+        // ANTES de gravar, e a gravação é CreateNew + recusa de link,
+        // nunca File.Create truncando.
+        Assert.Contains("FileMode.CreateNew", fonte);
+        Assert.Contains("AppSettings.EnsureNotLinkFile", fonte);
+        Assert.Contains("FileAttributes.ReparsePoint", fonte);
+        Assert.DoesNotContain("File.Create(", fonte);
+        int conta = fonte.IndexOf("CoresDistintas(bitmap)", StringComparison.Ordinal);
+        int grava = fonte.IndexOf("GravarPng(bitmap", StringComparison.Ordinal);
+        Assert.True(conta >= 0 && grava > conta,
+            "A contagem anti-branco precisa vir antes da gravação do PNG.");
+    }
+
+    [Fact]
+    public void ModoHeadless_SaidasDistintasParaFalhaEsperadaEBug()
+    {
+        string app = Ler("App.xaml.cs");
+        // Falha esperada do modo sai 2; bug nosso é registrado no log
+        // e sai 3 — ninguém confunde os dois (veto 1001 D5).
+        Assert.Contains("AppLog.Error(\"captura-visual\"", app);
+        Assert.Contains("Shutdown(3)", app);
     }
 
     [Fact]
     public void RotaDoProjetoSeparado_NaoVolta()
     {
         // A rota do projeto de teste separado morreu provada: o
-        // testhost não tem os recursos pack do app. Se a pasta voltar,
-        // alguém está reabrindo a rota errada.
-        string csproj = Path.Combine(Raiz, "ResetExplode.VisualTests", "ResetExplode.VisualTests.csproj");
-        Assert.False(File.Exists(csproj),
+        // testhost não tem os recursos pack do app. Se a pasta voltar
+        // (com qualquer nome de projeto dentro dela) ou o csproj
+        // principal voltar a referenciá-la, alguém está reabrindo a
+        // rota errada.
+        string pasta = Path.Combine(Raiz, "ResetExplode.VisualTests");
+        Assert.False(Directory.Exists(pasta),
             "ResetExplode.VisualTests voltou: a captura é dentro do app (modo --capturar-paginas).");
+        string csproj = Ler("ResetExplode.csproj");
+        Assert.DoesNotContain("VisualTests", csproj);
     }
 }
