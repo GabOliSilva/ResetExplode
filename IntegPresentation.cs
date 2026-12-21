@@ -155,10 +155,16 @@ internal static class IntegPresentation
         // responder"). Rodada 1 do Fiscal 1001 provou que cobrir só
         // "falhou" deixava OpenRGB/Razer em neutro: eles emitem
         // "falha", nunca "falhou".
+        // O caminho prob de CorsairSdk.ReadDevices (rodada 2 do
+        // Fiscal 1001, defeito D2): o prefixo "CorsairGetDevices:" só
+        // existe em erro, "SDK não carregado." é falha seca e
+        // "não conectado" NÃO pode cair no ramo Ok pela substring
+        // "Conectado" — a negação é testada aqui, antes do Ok.
         if (Has("falh") || Has("Não consegui") || Has("Não foi possível")
             || Has("desconectou") || Has("não respondeu")
             || Has("não está com o servidor") || Has("não abriu a sessão")
-            || Has("demorou para responder"))
+            || Has("demorou para responder") || Has("não conectado")
+            || Has("não carregado") || Has("CorsairGetDevices:"))
             return IntegStatusKind.Error;
         if (Has("nenhum dispositivo foi listado"))
             return IntegStatusKind.Warn;
