@@ -66,6 +66,10 @@ public sealed class InicializacaoForaDaUiGuardTests
         int aplica = corpo.IndexOf("StartupList.ItemsSource = list;", StringComparison.Ordinal);
         Assert.True(guarda >= 0 && aplica > guarda,
             "a guarda de geração/janela fechada precede a aplicação na tela");
+        // Ao virar async, o método passou a enxergar CS4014 (erro
+        // neste repo) no BeginInvoke pré-existente: o descarte
+        // explícito é parte da correção, não enfeite.
+        Assert.Contains("_ = Dispatcher.BeginInvoke(DispatcherPriority.Background,", corpo);
     }
 
     [Fact]
