@@ -519,7 +519,7 @@ public sealed class AccessibilityTests
     {
         XDocument main = Load("MainWindow.xaml");
         Assert.Equal("TESTAR rede", AccessibleName(ByName(main, "BtnNetTest")));
-        Assert.Equal("INICIAR ANÁLISE de gargalo", AccessibleName(ByName(main, "BtnBnSession")));
+        Assert.Equal("Iniciar análise de gargalo", AccessibleName(ByName(main, "BtnBnSession")));
         Assert.Equal("INICIAR VERIFICAÇÃO de estabilidade", AccessibleName(ByName(main, "BtnOcCheck")));
         Assert.Equal("INSTALAR SELECIONADOS aplicativos", AccessibleName(ByName(main, "BtnAppsInstall")));
         // Conteúdo duplicado precisa de nome com contexto, sem repetir igual.
@@ -974,3 +974,4 @@ public sealed class AlertAnnouncerGuardTests
         Assert.Contains("AnnounceAlert(ToastRules.Announcement(title, text))", code);
     }
 }
+
