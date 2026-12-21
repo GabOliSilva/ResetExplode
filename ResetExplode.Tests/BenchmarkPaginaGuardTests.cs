@@ -205,7 +205,8 @@ public sealed class BenchmarkPaginaGuardTests
         Assert.Contains("SetBenchStatus(\"Cancelado\")", codigo);
         Assert.Contains("SetBenchStatus(BenchCpuPresentation.CompletedText(", codigo);
         Assert.Contains("SetBenchStatus(\n                BenchCpuPresentation.StatusText(", codigo.Replace("\r\n", "\n"));
-        Assert.DoesNotContain("BenchStatus.Text =", codigo);
+        // A única atribuição direta que resta é a de dentro do helper.
+        Assert.Equal(1, codigo.Split("BenchStatus.Text =").Length - 1);
         // O helper resolve o tom pela função pura e aplica fundo+ponto.
         Assert.Contains("BenchCpuPresentation.StatusKindFor(status)", codigo);
         Assert.Contains("BenchStatePill.Style = (Style)FindResource(pilula)", codigo);
