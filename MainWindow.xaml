@@ -2928,7 +2928,7 @@
                                         <TextBlock Text="liga e desliga, inclusive dentro do jogo." Foreground="{DynamicResource Muted}" VerticalAlignment="Center" TextWrapping="Wrap"/>
                                     </StackPanel>
                                 </StackPanel>
-                                <CheckBox x:Name="ChkOverlay" Grid.Column="1" Style="{StaticResource SettingsSwitch}"
+                                <CheckBox x:Name="ChkOverlay" Grid.Column="1" Content="Mostrar overlay" Style="{StaticResource SettingsSwitch}"
                                           AutomationProperties.Name="Mostrar overlay" VerticalAlignment="Center"
                                           Checked="ChkOverlay_Changed" Unchecked="ChkOverlay_Changed"/>
                             </Grid>
