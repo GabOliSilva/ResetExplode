@@ -49,7 +49,7 @@ public sealed class TypographyScaleTests
     [InlineData("NavHeader", 12)]
     [InlineData("NavGroup", 12)]
     [InlineData("Chip", 12)]
-    [InlineData("PrimaryButton", 14)]
+    [InlineData("PrimaryButton", 13.5)] // Frente 0 (fila D4 §4.3): primário em 13,5/550, exceção exata amarrada no Frente0FundacaoTests
     [InlineData("NavItem", 14)]
     [InlineData("TopTab", 14)]
     public void EstiloDeTexto_RespeitaAEscalaAprovada(string chave, double minimo)
