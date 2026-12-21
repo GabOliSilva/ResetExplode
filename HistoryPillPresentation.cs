@@ -3,8 +3,10 @@ using System.Windows.Data;
 
 namespace ResetExplode;
 
-/// <summary>Tom de cor de uma pílula de estado da página de Histórico.</summary>
-internal enum HistoryPillTone
+/// <summary>Tom de cor de uma pílula de estado da página de Histórico.
+/// Público porque os testes de guarda o usam como parâmetro de
+/// teoria (método público de teste não aceita tipo interno).</summary>
+public enum HistoryPillTone
 {
     Ok,
     Warn,
