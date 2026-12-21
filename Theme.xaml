@@ -53,10 +53,10 @@
     <SolidColorBrush x:Key="OverlayFg" Color="#F5F5F5"/>
     <SolidColorBrush x:Key="OverlayMuted" Color="#9A9A9A"/>
     <SolidColorBrush x:Key="OverlayLine" Color="#40FFFFFF"/>
-    <SolidColorBrush x:Key="GlassTop" Color="#1F2127"/>
-    <SolidColorBrush x:Key="GlassBottom" Color="#12151B"/>
-    <Color x:Key="GlassTopColor">#1F2127</Color>
-    <Color x:Key="GlassBottomColor">#12151B</Color>
+    <SolidColorBrush x:Key="GlassTop" Color="#242428"/>
+    <SolidColorBrush x:Key="GlassBottom" Color="#1B1B1E"/>
+    <Color x:Key="GlassTopColor">#242428</Color>
+    <Color x:Key="GlassBottomColor">#1B1B1E</Color>
     <Color x:Key="GlowColor">#1A5EA8FF</Color>
     <!-- Brilho global e aurora da lateral (T9): cores nomeadas como
          Color (o tipo que os GradientStop consomem, precedente do
@@ -124,7 +124,7 @@
          o claro acompanhando o parente (Accent e Success) e o
          alto contraste no texto do sistema. SuccessText é o verde
          de TEXTO das pílulas OK (#4ADE80 do mockup; o Success da
-         casa, #6FCF97, segue como cor do ponto). PillOkSoft/
+         casa, #30D158, segue como cor do ponto). PillOkSoft/
          PillWarnSoft são os fundos TINGIDOS das pílulas (16% do
          verde de estado e 15% do âmbar, sem borda), SegTrackBrush
          é a trilha do segmentado (rgba(118,118,128,.24)) e os dois
@@ -190,8 +190,8 @@
 
     <!-- Canto entre as barras de rolagem e afins -->
     <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="#101012"/>
-    <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#182940"/>
-    <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="#182940"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#242428"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="#242428"/>
     <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="#F5F5F7"/>
     <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="#F5F5F7"/>
 
@@ -249,7 +249,7 @@
     <Style x:Key="StatusOk" TargetType="TextBlock">
         <Setter Property="FontSize" Value="14"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
-        <Setter Property="Foreground" Value="{DynamicResource Success}"/>
+        <Setter Property="Foreground" Value="{DynamicResource SuccessText}"/>
     </Style>
     <Style x:Key="StatusWarning" TargetType="TextBlock">
         <Setter Property="FontSize" Value="14"/>
