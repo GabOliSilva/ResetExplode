@@ -382,11 +382,14 @@ public partial class MainWindow
         if (ocGpu == IntPtr.Zero)
         {
             OcGpuState.Text = OcPresentation.NoNvidiaText;
-            // Sem NVIDIA, o cartão recolhe a uma linha de estado (a
-            // pílula OcGpuState): os controles NVML não ocupam a
-            // primeira tela de um PC AMD. Só apresentação — quem tem
-            // NVIDIA segue com o painel inteiro visível.
-            OcGpuControls.Visibility = Visibility.Collapsed;
+            // #7 DIVERGENTE NOMEADO (especificação remedida; veto do
+            // Fiscal 1001 à PR #1266, rodada 2): recolher os controles
+            // por fabricante é comportamento, decisão separada — NÃO
+            // implementado. Aqui só o texto da linha de estado (a
+            // pílula OcGpuState) muda; o painel inteiro segue
+            // desenhado, como na base. (O estado exibido depende do
+            // handle NVML: PickNvmlHandle devolve Zero também em
+            // ambiguidade/falha de enumeração, mesmo com NVIDIA.)
             BtnOcApply.IsEnabled = false;
             OcPower.IsEnabled = false;
         }
