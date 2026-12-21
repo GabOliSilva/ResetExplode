@@ -177,6 +177,13 @@ public sealed class DesignV2GuardTests
             ["Eyebrow"] = 12,
             ["NavHeader"] = 12,
             ["NavGroup"] = 12,
+            // D3b (Pesquisa C §4.1/§4.8/§4.9): chip do segmentado é
+            // rótulo de 12.5 medido (FsSegChip) e o texto da pílula
+            // de estado é rótulo de 12 (FsPill) — ambos acima do
+            // piso de rótulo (12) aprovado; entram como piso
+            // estrutural nomeado, não como leitura de 14.
+            ["Chip"] = 12.5,
+            ["StatePillText"] = 12,
         };
 
     // Glifo declarado em estilo: valor EXATO, nem piso — subir ou
@@ -539,7 +546,7 @@ public sealed class DesignV2GuardTests
     [InlineData("Caption", 14)]
     [InlineData("StatusOk", 14)]
     [InlineData("StatusWarning", 14)]
-    [InlineData("Chip", 14)]
+    [InlineData("Chip", 12.5)]
     public void Tema_EstiloDeLeitura_NoValorDaSpecT1(string chave, double esperado)
     {
         Assert.Equal(esperado, FonteDoEstilo(

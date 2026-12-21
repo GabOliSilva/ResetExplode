@@ -13,7 +13,7 @@ public static class DesignTokens
 {
     // Raios (Theme.xaml: RadiusPanel/RadiusCard/RadiusModal/RadiusShell/RadiusPill).
     public const double RadiusPanel = 12;
-    public const double RadiusCard = 16;
+    public const double RadiusCard = 14;
     public const double RadiusModal = 20;
     public const double RadiusShell = 24;
     public const double RadiusPill = 999;

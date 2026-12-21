@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Media;
 
 namespace ResetExplode;
@@ -23,15 +23,15 @@ public static class ThemeManager
     // contraste de leitura nos dois modos (ver ThemeManagerTests).
     internal static readonly (object Key, string Dark, string Light)[] Palette =
     {
-        ("Bg", "#0B0E14", "#FFFFFF"),
-        ("Panel", "#12151B", "#F2F2F2"),
-        ("Card", "#181B21", "#FFFFFF"),
-        ("Hover", "#1F2127", "#E4E4E4"),
+        ("Bg", "#101012", "#FFFFFF"),
+        ("Panel", "#1B1B1E", "#F2F2F2"),
+        ("Card", "#2A2A2E", "#FFFFFF"),
+        ("Hover", "#242428", "#E4E4E4"),
         ("Line", "#14FFFFFF", "#CFCFCF"),
         ("LineStrong", "#24FFFFFF", "#8A8A8A"),
-        ("Fg", "#F2F5F9", "#111111"),
-        ("Muted", "#B8C0CC", "#3F3F3F"),
-        ("Faint", "#8A94A3", "#5C5C5C"),
+        ("Fg", "#F5F5F7", "#111111"),
+        ("Muted", "#B8B8BC", "#3F3F3F"),
+        ("Faint", "#98989F", "#5C5C5C"),
         ("Ink", "#000000", "#FFFFFF"),
         ("ThumbBrush", "#33FFFFFF", "#CFCFCF"),
         ("ThumbHover", "#59FFFFFF", "#A5A5A5"),
@@ -61,7 +61,7 @@ public static class ThemeManager
         // literal sobre fundo Window era branco sobre branco).
         ("DashOnPrimary", "#FFFFFF", "#FFFFFF"),
         ("AccentInk", "#0A1526", "#FFFFFF"),
-        ("Success", "#6FCF97", "#067647"),
+        ("Success", "#30D158", "#067647"),
         ("Warning", "#E3B341", "#8A5A00"),
         // Overlay/aviso sobre o jogo: escuros nos dois modos normais;
         // no alto contraste seguem o sistema (ver Resolve).
@@ -69,8 +69,8 @@ public static class ThemeManager
         ("OverlayFg", "#F5F5F5", "#F5F5F5"),
         ("OverlayMuted", "#9A9A9A", "#9A9A9A"),
         ("OverlayLine", "#40FFFFFF", "#40FFFFFF"),
-        ("GlassTop", "#1F2127", "#FFFFFF"),
-        ("GlassBottom", "#12151B", "#F4F7FC"),
+        ("GlassTop", "#242428", "#FFFFFF"),
+        ("GlassBottom", "#1B1B1E", "#F4F7FC"),
         // Vidro v2 (Linear x Raycast): translúcido nos dois modos normais
         // (escuro sobre fundo escuro; branco sobre fundo claro); no alto
         // contraste vira superfície opaca do sistema (ver Resolve).
@@ -87,8 +87,10 @@ public static class ThemeManager
         // Painel de conteúdo da casca (D6): #1B1B1E do mockup
         // no escuro; no claro segue o parente Panel (#F2F2F2).
         ("PanelWarm", "#1B1B1E", "#F2F2F2"),
-        ("GlassWarm", "#B82A2A2E", "#D9FFFFFF"),
-        ("GlassEdge", "#61FFFFFF", "#26000000"),
+        ("GlassWarm", "#802A2A2E", "#D9FFFFFF"),
+        ("GlassEdge", "#29FFFFFF", "#26000000"),
+        ("GlassSpecular", "#61FFFFFF", "#26000000"),
+        ("PanelSpecular", "#0FFFFFFF", "#26000000"),
         ("SwitchOn", "#30D158", "#1E8E3E"),
         ("SwitchOff", "#48484C", "#D1D1D6"),
         ("WarnEdge", "#8CE3B341", "#8C8A5A00"),
@@ -98,14 +100,14 @@ public static class ThemeManager
         // vidro (ver ThemeManagerTests).
         ("AccentSoft", "#295EA8FF", "#29005FCC"),
         ("Veil", "#6B08080C", "#6B08080C"),
-        (SystemColors.ControlBrushKey, "#0B0E14", "#FFFFFF"),
-        (SystemColors.HighlightBrushKey, "#1F2127", "#E4E4E4"),
-        (SystemColors.InactiveSelectionHighlightBrushKey, "#1F2127", "#E4E4E4"),
+        (SystemColors.ControlBrushKey, "#101012", "#FFFFFF"),
+        (SystemColors.HighlightBrushKey, "#242428", "#E4E4E4"),
+        (SystemColors.InactiveSelectionHighlightBrushKey, "#242428", "#E4E4E4"),
         // Texto sobre a seleção do sistema acompanha o fundo acima: sem
         // isto, item selecionado sumia no modo claro (texto claro sobre
         // fundo claro).
-        (SystemColors.HighlightTextBrushKey, "#F2F5F9", "#111111"),
-        (SystemColors.InactiveSelectionHighlightTextBrushKey, "#F2F5F9", "#111111"),
+        (SystemColors.HighlightTextBrushKey, "#F5F5F7", "#111111"),
+        (SystemColors.InactiveSelectionHighlightTextBrushKey, "#F5F5F7", "#111111"),
     };
 
     /// <summary>
@@ -138,6 +140,7 @@ public static class ThemeManager
             ("GlassFloating", surface), ("GlassLine", system.GrayText),
             ("CardWarm", surface), ("PanelWarm", surface), ("GlassWarm", surface),
             ("GlassEdge", system.GrayText),
+            ("GlassSpecular", system.GrayText), ("PanelSpecular", system.GrayText),
             ("SwitchOn", text), ("SwitchOff", system.GrayText),
             ("WarnEdge", text), ("WarnSoft", surface),
             // No alto contraste a seleção da paleta é o realce do
@@ -190,13 +193,16 @@ public static class ThemeManager
             : (Color)ColorConverter.ConvertFromString("#145EA8FF");
         res["AuroraAzul"] = IsHighContrast
             ? Colors.Transparent
-            : (Color)ColorConverter.ConvertFromString("#7A0A84FF");
+            : (Color)ColorConverter.ConvertFromString("#8C0A84FF");
         res["AuroraRoxo"] = IsHighContrast
             ? Colors.Transparent
-            : (Color)ColorConverter.ConvertFromString("#59BF5AF2");
+            : (Color)ColorConverter.ConvertFromString("#4DBF5AF2");
         res["AuroraVerde"] = IsHighContrast
             ? Colors.Transparent
-            : (Color)ColorConverter.ConvertFromString("#4D30D158");
+            : (Color)ColorConverter.ConvertFromString("#3830D158");
+        res["AuroraCiano"] = IsHighContrast
+            ? Colors.Transparent
+            : (Color)ColorConverter.ConvertFromString("#3364D2FF");
         // Recursos da Visão geral (fatia PageDash) que a Palette
         // não carrega — fundos tingidos translúcidos das pílulas,
         // a trilha do segmentado e os dois degradês — espelhados
@@ -213,6 +219,9 @@ public static class ThemeManager
         res["PillOkSoft"] = IsHighContrast
             ? new SolidColorBrush((Color)ColorConverter.ConvertFromString(system.Window))
             : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#2930D158"));
+        res["PillNeutralSoft"] = IsHighContrast
+            ? new SolidColorBrush((Color)ColorConverter.ConvertFromString(system.Window))
+            : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#1AFFFFFF"));
         res["PillWarnSoft"] = IsHighContrast
             ? new SolidColorBrush((Color)ColorConverter.ConvertFromString(system.Window))
             : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#26E3B341"));

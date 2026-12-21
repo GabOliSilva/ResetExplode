@@ -296,25 +296,33 @@
             <Grid Grid.RowSpan="2" Grid.ColumnSpan="2" IsHitTestVisible="False">
                 <Border>
                     <Border.Background>
-                        <RadialGradientBrush Center="0.05,0.02" GradientOrigin="0.05,0.02" RadiusX="1.15" RadiusY="0.55">
+                        <RadialGradientBrush Center="0.06,-0.08" GradientOrigin="0.06,-0.08" RadiusX="0.55" RadiusY="0.62">
                             <GradientStop Offset="0" Color="{DynamicResource AuroraAzul}"/>
-                            <GradientStop Offset="1" Color="#00000000"/>
+                            <GradientStop Offset="0.63" Color="#00000000"/>
                         </RadialGradientBrush>
                     </Border.Background>
                 </Border>
                 <Border>
                     <Border.Background>
-                        <RadialGradientBrush Center="0.25,0.48" GradientOrigin="0.25,0.48" RadiusX="1.15" RadiusY="0.55">
+                        <RadialGradientBrush Center="0.34,0.38" GradientOrigin="0.34,0.38" RadiusX="0.44" RadiusY="0.57">
                             <GradientStop Offset="0" Color="{DynamicResource AuroraRoxo}"/>
-                            <GradientStop Offset="1" Color="#00000000"/>
+                            <GradientStop Offset="0.63" Color="#00000000"/>
                         </RadialGradientBrush>
                     </Border.Background>
                 </Border>
                 <Border>
                     <Border.Background>
-                        <RadialGradientBrush Center="0.10,0.98" GradientOrigin="0.10,0.98" RadiusX="1.15" RadiusY="0.55">
+                        <RadialGradientBrush Center="0.22,1.12" GradientOrigin="0.22,1.12" RadiusX="0.48" RadiusY="0.67">
                             <GradientStop Offset="0" Color="{DynamicResource AuroraVerde}"/>
-                            <GradientStop Offset="1" Color="#00000000"/>
+                            <GradientStop Offset="0.63" Color="#00000000"/>
+                        </RadialGradientBrush>
+                    </Border.Background>
+                </Border>
+                <Border>
+                    <Border.Background>
+                        <RadialGradientBrush Center="0,0.62" GradientOrigin="0,0.62" RadiusX="0.39" RadiusY="0.50">
+                            <GradientStop Offset="0" Color="{DynamicResource AuroraCiano}"/>
+                            <GradientStop Offset="0.63" Color="#00000000"/>
                         </RadialGradientBrush>
                     </Border.Background>
                 </Border>
@@ -401,7 +409,7 @@
                     <!-- Filete de luz especular no topo do vidro, o
                          mesmo gesto da lateral da casca. -->
                     <Border Height="1" Margin="20,1,20,0" VerticalAlignment="Top" CornerRadius="1"
-                            Background="{DynamicResource GlassEdge}" IsHitTestVisible="False" Panel.ZIndex="1"/>
+                            Background="{DynamicResource GlassSpecular}" IsHitTestVisible="False" Panel.ZIndex="1"/>
                     <StackPanel>
                         <TextBlock x:Name="PageSearchStatus" Style="{StaticResource Caption}"
                                    AutomationProperties.LiveSetting="Polite" Margin="18,14,18,4"/>
@@ -499,7 +507,7 @@
                 <!-- Filete de luz especular no topo do vidro (o detalhe
                      que separa vidro de retângulo translúcido na pele). -->
                 <Border Height="1" Margin="20,1,20,0" VerticalAlignment="Top" CornerRadius="1"
-                        Background="{DynamicResource GlassEdge}" IsHitTestVisible="False"/>
+                        Background="{DynamicResource GlassSpecular}" IsHitTestVisible="False"/>
                 <DockPanel>
                     <!-- Rodapé: aviso de sensores + leitura ao vivo compacta -->
                     <StackPanel DockPanel.Dock="Bottom" Margin="16,12,16,16">
@@ -699,11 +707,28 @@
                  lateral (16 à direita/abaixo). O véu e a paleta
                  do Ctrl+K são irmãos FORA deste painel (raiz,
                  ZIndex 15/20) e seguem por cima, intactos. -->
+            <!-- Sombra do painel de conteúdo em Border IRMÃO sem
+                 filhos (D3b, Pesquisa C §4.4; padrão D3a/Pesquisa B):
+                 0 24px 60px rgba(0,0,0,.45) da referência. Effect
+                 sobre o ContentPanel desligaria o ClearType de todas
+                 as páginas — o painel em si segue SEM Effect. -->
+            <Border x:Name="ContentPanelShadow" Grid.Row="1" Grid.Column="1"
+                    Background="{DynamicResource PanelWarm}"
+                    CornerRadius="{StaticResource RadiusShell}" Margin="0,0,16,16"
+                    IsHitTestVisible="False">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="52" ShadowDepth="20" Direction="270" Opacity="0.45" Color="#000000"/>
+                </Border.Effect>
+            </Border>
             <Border x:Name="ContentPanel" Grid.Row="1" Grid.Column="1"
                     Background="{DynamicResource PanelWarm}"
                     BorderBrush="{DynamicResource GlassLine}" BorderThickness="1"
                     CornerRadius="{StaticResource RadiusShell}" Margin="0,0,16,16">
-                <Grid>
+                <Grid MaxWidth="1280" HorizontalAlignment="Center">
+                <!-- Filete de luz do painel (D3b): linha de 1px no topo
+                     interno, pela borda do próprio painel — sem Effect. -->
+                <Border Height="1" Margin="24,1,24,0" VerticalAlignment="Top" CornerRadius="1"
+                        Background="{DynamicResource PanelSpecular}" IsHitTestVisible="False" Panel.ZIndex="5"/>
 
                 <!-- ===== VISÃO GERAL (painel) =====
                      Refação Mac (fatia PageDash): sem H1 dentro

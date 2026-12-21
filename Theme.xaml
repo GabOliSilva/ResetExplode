@@ -8,15 +8,15 @@
          2026-12-19 19:03 (vidro quente sobre cor, ladrilhos coloridos,
          seleção em azul cheio): os tokens Mac vivem mais abaixo, na
          seção própria; a paleta neutra daqui segue como base. -->
-    <SolidColorBrush x:Key="Bg" Color="#0B0E14"/>
-    <SolidColorBrush x:Key="Panel" Color="#12151B"/>
-    <SolidColorBrush x:Key="Card" Color="#181B21"/>
-    <SolidColorBrush x:Key="Hover" Color="#1F2127"/>
+    <SolidColorBrush x:Key="Bg" Color="#101012"/>
+    <SolidColorBrush x:Key="Panel" Color="#1B1B1E"/>
+    <SolidColorBrush x:Key="Card" Color="#2A2A2E"/>
+    <SolidColorBrush x:Key="Hover" Color="#242428"/>
     <SolidColorBrush x:Key="Line" Color="#14FFFFFF"/>
     <SolidColorBrush x:Key="LineStrong" Color="#24FFFFFF"/>
-    <SolidColorBrush x:Key="Fg" Color="#F2F5F9"/>
-    <SolidColorBrush x:Key="Muted" Color="#B8C0CC"/>
-    <SolidColorBrush x:Key="Faint" Color="#8A94A3"/>
+    <SolidColorBrush x:Key="Fg" Color="#F5F5F7"/>
+    <SolidColorBrush x:Key="Muted" Color="#B8B8BC"/>
+    <SolidColorBrush x:Key="Faint" Color="#98989F"/>
     <SolidColorBrush x:Key="Ink" Color="#000000"/>
     <!-- Rolagem alinhada ao vidro v2: polegar branco translúcido e
          discreto; no arraste, o acento único assume. -->
@@ -47,16 +47,16 @@
         </Setter>
     </Style>
     <SolidColorBrush x:Key="AccentInk" Color="#0A1526"/>
-    <SolidColorBrush x:Key="Success" Color="#6FCF97"/>
+    <SolidColorBrush x:Key="Success" Color="#30D158"/>
     <SolidColorBrush x:Key="Warning" Color="#E3B341"/>
     <SolidColorBrush x:Key="OverlayBg" Color="#E6080808"/>
     <SolidColorBrush x:Key="OverlayFg" Color="#F5F5F5"/>
     <SolidColorBrush x:Key="OverlayMuted" Color="#9A9A9A"/>
     <SolidColorBrush x:Key="OverlayLine" Color="#40FFFFFF"/>
-    <SolidColorBrush x:Key="GlassTop" Color="#1F2127"/>
-    <SolidColorBrush x:Key="GlassBottom" Color="#12151B"/>
-    <Color x:Key="GlassTopColor">#1F2127</Color>
-    <Color x:Key="GlassBottomColor">#12151B</Color>
+    <SolidColorBrush x:Key="GlassTop" Color="#242428"/>
+    <SolidColorBrush x:Key="GlassBottom" Color="#1B1B1E"/>
+    <Color x:Key="GlassTopColor">#242428</Color>
+    <Color x:Key="GlassBottomColor">#1B1B1E</Color>
     <Color x:Key="GlowColor">#1A5EA8FF</Color>
     <!-- Brilho global e aurora da lateral (T9): cores nomeadas como
          Color (o tipo que os GradientStop consomem, precedente do
@@ -73,9 +73,10 @@
          não mudam e nenhum cartão de conteúdo vira translúcido:
          vidro é a camada que flutua; o conteúdo segue opaco. -->
     <Color x:Key="GlowColorSoft">#145EA8FF</Color>
-    <Color x:Key="AuroraAzul">#7A0A84FF</Color>
-    <Color x:Key="AuroraRoxo">#59BF5AF2</Color>
-    <Color x:Key="AuroraVerde">#4D30D158</Color>
+    <Color x:Key="AuroraAzul">#8C0A84FF</Color>
+    <Color x:Key="AuroraRoxo">#4DBF5AF2</Color>
+    <Color x:Key="AuroraVerde">#3830D158</Color>
+    <Color x:Key="AuroraCiano">#3364D2FF</Color>
 
     <!-- ===== Design system v2 — Linear x Raycast (ordem de Gabriel, 2026-12-19) =====
          Tokens aditivos: nenhum estilo existente muda nesta frente.
@@ -95,14 +96,16 @@
          escuros daqui são espelhados no ThemeManager (paleta), que
          troca escuro/claro/alto contraste em tempo de execução. -->
     <SolidColorBrush x:Key="CardWarm" Color="#2A2A2E"/>
-    <SolidColorBrush x:Key="GlassWarm" Color="#B82A2A2E"/>
+    <SolidColorBrush x:Key="GlassWarm" Color="#802A2A2E"/>
     <!-- Painel de conteúdo da casca (D6): superfície quente
          #1B1B1E do mockup atrás de TODAS as páginas, raio 24
          (RadiusShell). Espelhado na Palette do ThemeManager
          (claro segue o parente Panel; alto contraste = a
          superfície do sistema, no Resolve). -->
     <SolidColorBrush x:Key="PanelWarm" Color="#1B1B1E"/>
-    <SolidColorBrush x:Key="GlassEdge" Color="#61FFFFFF"/>
+    <SolidColorBrush x:Key="GlassEdge" Color="#29FFFFFF"/>
+    <SolidColorBrush x:Key="GlassSpecular" Color="#61FFFFFF"/>
+    <SolidColorBrush x:Key="PanelSpecular" Color="#0FFFFFFF"/>
     <!-- Paleta Ctrl+K na pele Mac: o selecionado é o acento em véu
          suave (16% sobre o vidro, como no desenho aprovado) e o véu
          escurece o conteúdo atrás da paleta flutuante. Translúcidos
@@ -121,7 +124,7 @@
          o claro acompanhando o parente (Accent e Success) e o
          alto contraste no texto do sistema. SuccessText é o verde
          de TEXTO das pílulas OK (#4ADE80 do mockup; o Success da
-         casa, #6FCF97, segue como cor do ponto). PillOkSoft/
+         casa, #30D158, segue como cor do ponto). PillOkSoft/
          PillWarnSoft são os fundos TINGIDOS das pílulas (16% do
          verde de estado e 15% do âmbar, sem borda), SegTrackBrush
          é a trilha do segmentado (rgba(118,118,128,.24)) e os dois
@@ -141,6 +144,7 @@
     <SolidColorBrush x:Key="PillNeutralText" Color="#C7C7CC"/>
     <SolidColorBrush x:Key="DashOnPrimary" Color="#FFFFFF"/>
     <SolidColorBrush x:Key="PillOkSoft" Color="#2930D158"/>
+    <SolidColorBrush x:Key="PillNeutralSoft" Color="#1AFFFFFF"/>
     <SolidColorBrush x:Key="PillWarnSoft" Color="#26E3B341"/>
     <SolidColorBrush x:Key="SegTrackBrush" Color="#3D767680"/>
     <LinearGradientBrush x:Key="DashHeroPrimaryBrush" StartPoint="0,0" EndPoint="0,1">
@@ -160,9 +164,9 @@
         <GradientStop Offset="0" Color="#6D6D72"/>
         <GradientStop Offset="1" Color="#5A5A60"/>
     </LinearGradientBrush>
-    <!-- Raios da pele Mac: cartão agrupado 16, modal/paleta 20,
+    <!-- Raios da pele Mac: cartão agrupado 14, modal/paleta 20,
          casca flutuante 24, pílula total. -->
-    <CornerRadius x:Key="RadiusCard">16</CornerRadius>
+    <CornerRadius x:Key="RadiusCard">14</CornerRadius>
     <CornerRadius x:Key="RadiusPanel">12</CornerRadius>
     <CornerRadius x:Key="RadiusModal">20</CornerRadius>
     <CornerRadius x:Key="RadiusShell">24</CornerRadius>
@@ -185,11 +189,11 @@
     <FontFamily x:Key="Icons">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 
     <!-- Canto entre as barras de rolagem e afins -->
-    <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="#070B14"/>
-    <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#182940"/>
-    <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="#182940"/>
-    <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="#F2F6FF"/>
-    <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="#F2F6FF"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="#101012"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#242428"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="#242428"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="#F5F5F7"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="#F5F5F7"/>
 
     <!-- ===== Tipografia ===== -->
     <Style x:Key="H1" TargetType="TextBlock">
@@ -226,8 +230,8 @@
     </Style>
     <Style x:Key="Eyebrow" TargetType="TextBlock">
         <Setter Property="FontSize" Value="12"/>
-        <Setter Property="FontWeight" Value="Bold"/>
-        <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Foreground" Value="{DynamicResource Faint}"/>
         <Setter Property="Margin" Value="0,0,0,6"/>
     </Style>
     <Style x:Key="Body" TargetType="TextBlock">
@@ -245,7 +249,7 @@
     <Style x:Key="StatusOk" TargetType="TextBlock">
         <Setter Property="FontSize" Value="14"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
-        <Setter Property="Foreground" Value="{DynamicResource Success}"/>
+        <Setter Property="Foreground" Value="{DynamicResource SuccessText}"/>
     </Style>
     <Style x:Key="StatusWarning" TargetType="TextBlock">
         <Setter Property="FontSize" Value="14"/>
@@ -279,7 +283,7 @@
     <!-- ===== Cartão ===== -->
     <!-- Cartão agrupado da pele Mac: superfície opaca no grafite
          quente CardWarm (#2A2A2E da amostra aprovada), borda de 1px em
-         GlassLine e raio pelo token RadiusCard (16). Substitui o degrau
+         GlassLine e raio pelo token RadiusCard (14). Substitui o degrau
          de vidro flutuante que o cartão usava por engano (inventário
          da onda Interface do Zero, causa sistêmica 3). -->
     <Style x:Key="CardBorder" TargetType="Border">
@@ -299,19 +303,18 @@
     <!-- ===== Botões ===== -->
     <Style x:Key="PrimaryButton" TargetType="Button">
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
-        <Setter Property="Background" Value="{DynamicResource Accent}"/>
-        <Setter Property="Foreground" Value="{DynamicResource AccentInk}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource Accent}"/>
-        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Background" Value="{StaticResource DashHeroPrimaryBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource DashOnPrimary}"/>
+        <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="FontSize" Value="14"/>
-        <Setter Property="Padding" Value="28,11"/>
+        <Setter Property="Padding" Value="16,8"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{StaticResource RadiusPanel}" Padding="{TemplateBinding Padding}">
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="9" Padding="{TemplateBinding Padding}">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -355,7 +358,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{StaticResource RadiusPanel}" Padding="{TemplateBinding Padding}">
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="9" Padding="{TemplateBinding Padding}">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -834,15 +837,15 @@
     <Style x:Key="Chip" TargetType="RadioButton">
         <Setter Property="TextBlock.LineHeight" Value="18"/>
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
-        <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
-        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="Foreground" Value="#E8E8EC"/>
+        <Setter Property="FontSize" Value="12.5"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="Margin" Value="0,0,6,6"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
-                    <Border x:Name="b" BorderBrush="{DynamicResource GlassLine}" BorderThickness="1" CornerRadius="{StaticResource RadiusPill}"
-                            Padding="13,5" Background="Transparent">
+                    <Border x:Name="b" BorderBrush="#12FFFFFF" BorderThickness="1" CornerRadius="{StaticResource RadiusPill}"
+                            Padding="13,5" Background="{DynamicResource SegTrackBrush}">
                         <ContentPresenter VerticalAlignment="Center"/>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -851,9 +854,10 @@
                             <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="b" Property="Background" Value="{DynamicResource Accent}"/>
-                            <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Accent}"/>
-                            <Setter Property="Foreground" Value="{DynamicResource AccentInk}"/>
+                            <Setter TargetName="b" Property="Background" Value="{StaticResource SegSelectedBrush}"/>
+                            <Setter TargetName="b" Property="BorderBrush" Value="Transparent"/>
+                            <Setter Property="Foreground" Value="{DynamicResource DashOnPrimary}"/>
+                            <Setter Property="FontWeight" Value="SemiBold"/>
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Fg}"/>
@@ -979,7 +983,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
                     <Border x:Name="b" BorderBrush="{DynamicResource GlassLine}" BorderThickness="1" CornerRadius="{StaticResource RadiusPill}"
-                            Padding="13,5" Background="Transparent">
+                            Padding="13,5" Background="{DynamicResource SegTrackBrush}">
                         <ContentPresenter VerticalAlignment="Center"/>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -1752,6 +1756,29 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+    </Style>
+
+    <!-- ===== Pílulas de estado da casa (D3b, gramática medida da
+         Pesquisa C §4.9): forma única para as frentes de página
+         consumirem — raio total, padding 3/10, ponto de 6px e texto
+         12/600; o fundo tingido por estado vem dos tokens
+         PillOkSoft/PillWarnSoft/PillNeutralSoft. Esta frente só
+         entrega o estilo; aplicar às páginas é das frentes delas. -->
+    <Style x:Key="StatePill" TargetType="Border">
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusPill}"/>
+        <Setter Property="Padding" Value="10,3"/>
+    </Style>
+    <Style x:Key="StatePillDot" TargetType="Border">
+        <Setter Property="Width" Value="6"/>
+        <Setter Property="Height" Value="6"/>
+        <Setter Property="CornerRadius" Value="3"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="Margin" Value="0,0,6,0"/>
+    </Style>
+    <Style x:Key="StatePillText" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
 
 </ResourceDictionary>
