@@ -1,4 +1,4 @@
-namespace ResetExplode;
+﻿namespace ResetExplode;
 
 /// <summary>
 /// Apresentação pura da aba RESET MAKER: textos de status, confirmações e
