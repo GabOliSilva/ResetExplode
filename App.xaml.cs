@@ -112,6 +112,7 @@ public partial class App : Application
                     System.IO.FileShare.None))
                 using (var writer = new System.IO.StreamWriter(stream))
                 {
+                    writer.WriteLine("Nota: cada PNG é o conteúdo interno da página, sem a casca da janela (sem lateral nem barra de título), no estado inicial (janela nunca mostrada, sem Loaded).");
                     writer.WriteLine($"Páginas capturadas: {capturadas.Count}");
                     foreach (string nome in capturadas)
                         writer.WriteLine("OK " + nome);
