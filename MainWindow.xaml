@@ -268,7 +268,7 @@
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
             <Grid.ColumnDefinitions>
-                <ColumnDefinition x:Name="SideCol" Width="264"/>
+                <ColumnDefinition x:Name="SideCol" Width="278"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 
@@ -328,13 +328,12 @@
                 </Border>
             </Grid>
 
-            <!-- ===== Barra de título (marca + página atual + botões da janela) ===== -->
+            <!-- ===== Barra de título (página atual + botões da janela) =====
+                 D3c (ficha 1 §1): a marca saiu daqui — na referência ela
+                 vive DENTRO da lateral (tile 32 + nome + subtítulo); o
+                 topo mantém o título da página e as regiões ao vivo. -->
             <StackPanel Grid.ColumnSpan="2" Orientation="Horizontal" Margin="24,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center">
-                <Image x:Name="TitleLogo" Source="Assets/logo.png" Width="22" Height="22" Margin="0,0,12,0" VerticalAlignment="Center" AutomationProperties.Name="" AutomationProperties.HelpText="Logotipo decorativo do RESET EXPLODE"
-                       RenderOptions.BitmapScalingMode="HighQuality"/>
-                <TextBlock Text="RESET" FontWeight="Bold" FontSize="14" VerticalAlignment="Center"/>
-                <TextBlock Text=" EXPLODE" FontWeight="Light" FontSize="14" VerticalAlignment="Center"/>
-                <TextBlock x:Name="TitlePage" Foreground="{DynamicResource Faint}" FontSize="14" Margin="16,0,0,0" VerticalAlignment="Center"/>
+                <TextBlock x:Name="TitlePage" Foreground="{DynamicResource Faint}" FontSize="14" VerticalAlignment="Center"/>
                 <!-- Região ao vivo dos marcos de progresso (invisível; só o leitor de tela ouve) -->
                 <TextBlock x:Name="ProgressAnnouncer" Width="0" Height="0" Opacity="0"
                            AutomationProperties.LiveSetting="Polite"/>
@@ -345,18 +344,24 @@
                 <TextBlock x:Name="AlertAnnouncer" Width="0" Height="0" Opacity="0"
                            AutomationProperties.LiveSetting="Assertive"/>
             </StackPanel>
-            <TextBox x:Name="PageSearchBox" Grid.Column="1" Width="440" MinHeight="36" Style="{StaticResource SearchBox}"
-                     Background="{DynamicResource GlassSurface1}" BorderBrush="{DynamicResource GlassLine}" Padding="16,6" FontSize="14"
+            <!-- Busca do topo (D3c, ficha 1 §1): retângulo de raio 10,
+                 fundo de 13% e largura 420 da referência. Ela é o
+                 GATILHO VISUAL da paleta: ao receber foco, a paleta
+                 abre e a digitação continua no campo de 52 dela
+                 (PaletteSearchBox), aproveitando o texto já digitado
+                 aqui. Os handlers antigos de digitação saem; ficam o
+                 GotFocus que abre a paleta e o PreviewMouseDown que
+                 garante a abertura também no clique repetido. -->
+            <TextBox x:Name="PageSearchBox" Grid.Column="1" Width="420" MinHeight="36" Style="{StaticResource SearchBox}"
+                     Background="{DynamicResource SearchFieldBg}" BorderBrush="{DynamicResource GlassLine}" Padding="11,7" FontSize="13.5"
                      HorizontalAlignment="Center" VerticalAlignment="Center"
-                     Margin="0,0,150,0" Tag="Buscar página…  (Ctrl+K)"
+                     Margin="0" Tag="Buscar página…  (Ctrl+K)"
                      AutomationProperties.Name="Buscar página do RESET EXPLODE"
                      AutomationProperties.AcceleratorKey="Ctrl+K"
-                     AutomationProperties.HelpText="Atalho Ctrl+K. Digite para filtrar páginas. Use as setas para escolher, Enter para abrir e Esc para fechar."
+                     AutomationProperties.HelpText="Atalho Ctrl+K. Ao focar, a paleta de busca abre e a digitação continua no campo dela. Use as setas para escolher, Enter para abrir e Esc para fechar."
                      WindowChrome.IsHitTestVisibleInChrome="True"
-                     TextChanged="PageSearchBox_TextChanged"
                      GotFocus="PageSearchBox_GotFocus"
-                     LostKeyboardFocus="PageSearchBox_LostKeyboardFocus"
-                     KeyDown="PageSearchBox_KeyDown"/>
+                     PreviewMouseLeftButtonDown="PageSearchBox_PreviewMouseLeftButtonDown"/>
             <!-- Véu da paleta Ctrl+K: escurece o conteúdo (lateral e
                  página) atrás do vidro flutuante, como no desenho
                  aprovado. Só visual: sem hit test, o clique continua
@@ -381,8 +386,12 @@
                  de luz e sombra profunda, itens com o ladrilho
                  colorido do destino, grupo PÁGINAS e rodapé com o
                  destino selecionado e as teclas em chips de vidro.
-                 A caixa de busca segue na barra superior (contrato de
-                 foco da C-31/GAB-5); a paleta é o painel dela. -->
+                  D3c (ficha 1 §3): a digitação mora DENTRO da paleta,
+                  no campo de 52 do topo dela (PaletteSearchBox); a
+                  caixa da barra superior é o gatilho visual que abre
+                  a paleta e entrega o texto já digitado. O contrato
+                  de foco da C-31/GAB-5 segue, agora sobre o campo da
+                  paleta. -->
                         <!-- Sombra da paleta em Border irmao sem filhos (D3a,
                  Pesquisa B A4/A6.2): DropShadowEffect sobre o
                  conteiner COM texto desliga o ClearType de toda a
@@ -411,8 +420,44 @@
                     <Border Height="1" Margin="20,1,20,0" VerticalAlignment="Top" CornerRadius="1"
                             Background="{DynamicResource GlassSpecular}" IsHitTestVisible="False" Panel.ZIndex="1"/>
                     <StackPanel>
-                        <TextBlock x:Name="PageSearchStatus" Style="{StaticResource Caption}"
-                                   AutomationProperties.LiveSetting="Polite" Margin="18,14,18,4"/>
+                        <!-- Campo de busca da paleta (D3c, ficha 1 §3;
+                             ctrlk-mac.html): linha de 52 com lupa 19,
+                             texto 16 com caret azul e botão limpar
+                             30×30. É ELE quem dirige a busca: os
+                             handlers de texto/tecla/foco da C-31
+                             vivem nele (MainWindow.Search.cs). -->
+                        <Border x:Name="PaletteSearchRow" Height="52" Padding="18,0,14,0"
+                                BorderBrush="{DynamicResource GlassLine}" BorderThickness="0,0,0,1"
+                                CornerRadius="24,24,0,0">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="&#xE721;" FontFamily="{StaticResource Icons}" FontSize="19"
+                                           Foreground="{DynamicResource Muted}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                <TextBox x:Name="PaletteSearchBox" Grid.Column="1" Style="{StaticResource PaletteSearchBox}"
+                                         FontSize="16" CaretBrush="{DynamicResource Accent}" Tag="Buscar página…"
+                                         VerticalAlignment="Center"
+                                         AutomationProperties.Name="Buscar página"
+                                         AutomationProperties.HelpText="Digite para filtrar páginas. Use as setas para escolher, Enter para abrir e Esc para fechar."
+                                         TextChanged="PaletteSearchBox_TextChanged"
+                                         KeyDown="PaletteSearchBox_KeyDown"
+                                         LostKeyboardFocus="PaletteSearchBox_LostKeyboardFocus"/>
+                                <Button x:Name="PaletteSearchClear" Grid.Column="2" Style="{StaticResource CaptionButton}"
+                                        Width="30" Height="30" FontSize="12" Content="&#xE8BB;"
+                                        Click="PaletteSearchClear_Click" ToolTip="Limpar busca"
+                                        AutomationProperties.Name="Limpar busca"/>
+                            </Grid>
+                        </Border>
+                        <!-- Status da busca: canal do leitor de tela
+                             (contagem + selecionada), sem ocupar o topo
+                             visual da paleta (ficha 1 §3) — 0×0 e
+                             invisível, como as outras regiões ao vivo
+                             da casca. -->
+                        <TextBlock x:Name="PageSearchStatus" Width="0" Height="0" Opacity="0"
+                                   AutomationProperties.LiveSetting="Polite"/>
                         <TextBlock Text="PÁGINAS" Style="{StaticResource Label}" Margin="20,6,20,0"/>
                         <ListBox x:Name="PageSearchResults" MaxHeight="440" Margin="10,2,10,8"
                                  ScrollViewer.VerticalScrollBarVisibility="Auto"
@@ -509,41 +554,96 @@
                 <Border Height="1" Margin="20,1,20,0" VerticalAlignment="Top" CornerRadius="1"
                         Background="{DynamicResource GlassSpecular}" IsHitTestVisible="False"/>
                 <DockPanel>
+                    <!-- Marca da lateral (D3c, ficha 1 §1;
+                         visao-geral-mac.html .brand): tile 32×32
+                         raio 9 em gradiente #0A84FF→#5E5CE6 com o
+                         glifo do raio em 17, nome 14 Bold e
+                         subtítulo em 12 (a referência usa 11,5;
+                         piso da casa = 12, divergência nomeada). -->
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="20,18,16,14">
+                        <Border x:Name="SideBrandTile" Width="32" Height="32" CornerRadius="9" VerticalAlignment="Center">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                    <GradientStop Color="#0A84FF" Offset="0"/>
+                                    <GradientStop Color="#5E5CE6" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <TextBlock Text="&#xE7E8;" FontFamily="{StaticResource Icons}" FontSize="17" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="RESET EXPLODE" FontSize="14" FontWeight="Bold"/>
+                            <TextBlock Text="Windows 11 Pro" FontSize="12" Foreground="{DynamicResource Muted}"/>
+                        </StackPanel>
+                    </StackPanel>
                     <!-- Rodapé: aviso de sensores + leitura ao vivo compacta -->
-                    <StackPanel DockPanel.Dock="Bottom" Margin="16,12,16,16">
+                    <StackPanel x:Name="SideFooter" DockPanel.Dock="Bottom" Margin="16,12,16,16">
+                        <!-- Aviso de elevação (D3c, ficha 1 §1): a
+                             FUNÇÃO é funcional e não some — cartão
+                             compacto ACIMA da faixa de sensores,
+                             com a mesma visibilidade (Collapsed até
+                             UpdateCpuSensorWarning ligar), o mesmo
+                             texto e o CORRIGIR com o handler de
+                             sempre. Fontes em 12 (piso da casa). -->
                         <Border x:Name="CpuSensorWarn" Visibility="Collapsed" BorderBrush="{DynamicResource WarnEdge}" BorderThickness="1"
                                 Background="{DynamicResource WarnSoft}"
-                                CornerRadius="12" Padding="12,10" Margin="0,0,0,12">
+                                CornerRadius="12" Padding="12,8" Margin="0,0,0,10">
                             <StackPanel>
-                                <TextBlock Text="Sem temperatura e consumo da CPU" FontWeight="SemiBold" FontSize="14" TextWrapping="Wrap"/>
-                                <TextBlock x:Name="CpuSensorWarnText" Foreground="{DynamicResource Muted}" FontSize="14" TextWrapping="Wrap" Margin="0,3,0,8"/>
-                                <Button x:Name="BtnFixCpuSensors" Style="{StaticResource OutlineButton}" Content="CORRIGIR" AutomationProperties.Name="CORRIGIR sensores da CPU" Padding="10,5" FontSize="14"
+                                <TextBlock Text="Sem temperatura e consumo da CPU" FontWeight="SemiBold" FontSize="12" TextWrapping="Wrap"/>
+                                <TextBlock x:Name="CpuSensorWarnText" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,3,0,8"/>
+                                <Button x:Name="BtnFixCpuSensors" Style="{StaticResource OutlineButton}" Content="CORRIGIR" AutomationProperties.Name="CORRIGIR sensores da CPU" Padding="10,5" FontSize="12"
                                         Click="BtnFixCpuSensors_Click"/>
                             </StackPanel>
                         </Border>
-                        <Border x:Name="SideSensorsCard" Style="{StaticResource GlassCard}" CornerRadius="{StaticResource RadiusPanel}" Padding="14,10">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="46"/>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition/>
-                                    <RowDefinition/>
-                                    <RowDefinition/>
-                                </Grid.RowDefinitions>
-                                <TextBlock Text="CPU" Foreground="{DynamicResource Faint}" FontSize="14" FontWeight="Bold" Margin="0,3" VerticalAlignment="Center"/>
-                                <TextBlock x:Name="SideTemp" Grid.Column="1" Text="—" FontFamily="{StaticResource Mono}" FontSize="14" Margin="0,3"/>
-                                <TextBlock x:Name="SideLoad" Grid.Column="2" Text="—" FontFamily="{StaticResource Mono}" FontSize="14" Foreground="{DynamicResource Muted}" Margin="0,3"/>
-                                <TextBlock Grid.Row="1" Text="GPU" Foreground="{DynamicResource Faint}" FontSize="14" FontWeight="Bold" Margin="0,3" VerticalAlignment="Center"/>
-                                <TextBlock x:Name="SideGpuTemp" Grid.Row="1" Grid.Column="1" Text="—" FontFamily="{StaticResource Mono}" FontSize="14" Margin="0,3"/>
-                                <TextBlock x:Name="SideGpuLoad" Grid.Row="1" Grid.Column="2" Text="—" FontFamily="{StaticResource Mono}" FontSize="14" Foreground="{DynamicResource Muted}" Margin="0,3"/>
-                                <TextBlock Grid.Row="2" Text="TESTE" Foreground="{DynamicResource Faint}" FontSize="14" FontWeight="Bold" Margin="0,3" VerticalAlignment="Center"/>
-                                <TextBlock x:Name="SideStress" Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Text="parado" FontFamily="{StaticResource Mono}" FontSize="14" Margin="0,3"/>
-                            </Grid>
+                        <!-- Faixa de sensores em LINHA ÚNICA (D3c,
+                             ficha 1 §1; .mini-reads da referência):
+                             CPU · GPU · RAM em 12px (referência:
+                             11,5; piso da casa = 12, divergência
+                             nomeada) sobre a hairline do rodapé. A
+                             RAM espelha a leitura da Visão geral
+                             (DashLiveRamValue/Unit, atualizada pela
+                             mesma rotina de 1s) — nada de leitura
+                             nova nem número inventado. -->
+                        <Border x:Name="SideSensorsLine" BorderBrush="{DynamicResource GlassLine}" BorderThickness="0,1,0,0" Padding="2,10,2,10">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="CPU" FontSize="12" Foreground="{DynamicResource Faint}" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="SideTemp" Text="—" FontFamily="{StaticResource Mono}" FontSize="12" FontWeight="SemiBold" Margin="5,0,14,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="GPU" FontSize="12" Foreground="{DynamicResource Faint}" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="SideGpuTemp" Text="—" FontFamily="{StaticResource Mono}" FontSize="12" FontWeight="SemiBold" Margin="5,0,14,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="RAM" FontSize="12" Foreground="{DynamicResource Faint}" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="SideRamValue" FontFamily="{StaticResource Mono}" FontSize="12" FontWeight="SemiBold" Margin="5,0,0,0" VerticalAlignment="Center"><Run Text="{Binding Text, ElementName=DashLiveRamValue}"/><Run Text="{Binding Text, ElementName=DashLiveRamUnit}"/></TextBlock>
+                            </StackPanel>
                         </Border>
-                        <TextBlock x:Name="SideVersion" Foreground="{DynamicResource Faint}" FontSize="14" FontFamily="{StaticResource Mono}" Margin="4,10,0,0"/>
+                        <!-- Fontes de dados das páginas próprias,
+                             fora da faixa visível: a carga da CPU/GPU
+                             e o estado do teste seguem atualizados
+                             pelos mesmos caminhos de código
+                             (UpdateStressPanel/UpdateGpuLive) e
+                             exibidos nas páginas de Sensores/Estresse;
+                             a faixa do rodapé mostra só CPU/GPU/RAM,
+                             como a referência. -->
+                        <StackPanel Visibility="Collapsed">
+                            <TextBlock x:Name="SideLoad" Text="—"/>
+                            <TextBlock x:Name="SideGpuLoad" Text="—"/>
+                            <TextBlock x:Name="SideStress" Text="parado"/>
+                        </StackPanel>
+                        <!-- Linha do rodapé (D3c, ficha 1 §1): Ajustes
+                             mora AQUI, ao lado da versão — não mais
+                             no topo da navegação. Mesmo x:Name,
+                             mesmo estilo/ladrilho e mesmo handler
+                             Nav_Checked de sempre. -->
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <RadioButton x:Name="NavSettings" Style="{StaticResource NavItem}" Tag="PageSettings" Checked="Nav_Checked" AutomationProperties.Name="Ajustes">
+                                <StackPanel Orientation="Horizontal">
+                                    <Border Style="{StaticResource NavTileSettings}"><TextBlock Text="&#xE713;" FontFamily="{StaticResource Icons}" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                    <TextBlock Text="Ajustes" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </RadioButton>
+                            <TextBlock x:Name="SideVersion" Grid.Column="1" Foreground="{DynamicResource Faint}" FontSize="12" FontFamily="{StaticResource Mono}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                        </Grid>
                     </StackPanel>
 
                     <!-- Nota do Low: declarada ANTES da navegacao. No DockPanel
@@ -563,12 +663,6 @@
                                 <StackPanel Orientation="Horizontal">
                                     <Border Style="{StaticResource NavTileDash}"><TextBlock Text="&#xE80F;" FontFamily="{StaticResource Icons}" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
                                     <TextBlock Text="Visão geral" Margin="10,0,0,0" VerticalAlignment="Center"/>
-                                </StackPanel>
-                            </RadioButton>
-                            <RadioButton x:Name="NavSettings" Style="{StaticResource NavItem}" Tag="PageSettings" Checked="Nav_Checked" AutomationProperties.Name="Ajustes">
-                                <StackPanel Orientation="Horizontal">
-                                    <Border Style="{StaticResource NavTileSettings}"><TextBlock Text="&#xE713;" FontFamily="{StaticResource Icons}" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-                                    <TextBlock Text="Ajustes" Margin="10,0,0,0" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </RadioButton>
                             <ToggleButton x:Name="GrpExplode" Style="{StaticResource NavGroup}" Content="MEU PC" IsChecked="True"/>
