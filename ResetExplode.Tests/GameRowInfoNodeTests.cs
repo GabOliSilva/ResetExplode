@@ -94,7 +94,7 @@ public sealed class GameRowTests : IDisposable
         row.PropertyChanged += (_, e) => notified.Add(e.PropertyName);
         row.Set(60, 45, "Estimativa", "detalhe");
         Assert.Equal(
-            new[] { "FpsText", "LowText", "Source", "Detail", "Rating", "Bar" },
+            new[] { "FpsText", "LowText", "Source", "Detail", "IsErrorDetail", "Rating", "Bar" },
             notified.ToArray());
     }
 }

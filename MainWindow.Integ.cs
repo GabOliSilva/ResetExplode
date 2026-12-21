@@ -51,6 +51,39 @@ public partial class MainWindow
         if (LightDiag != null) { LightDiag.Text = text; LightDiag.ScrollToEnd(); }
     }
 
+    // ---------- Status das integrações (S8): texto + pílula ----------
+
+    private void PaintStatusPill(Border pill, Border dot, string status)
+    {
+        var (pilula, ponto) = IntegPresentation.StatusKindFor(status) switch
+        {
+            IntegStatusKind.Error => ("StatePillError", "StatePillDotError"),
+            IntegStatusKind.Ok => ("StatePillOk", "StatePillDotOk"),
+            IntegStatusKind.Warn => ("StatePillWarn", "StatePillDotWarn"),
+            _ => ("StatePillNeutral", "StatePillDotNeutral"),
+        };
+        pill.Style = (Style)FindResource(pilula);
+        dot.Style = (Style)FindResource(ponto);
+    }
+
+    private void SetLightStatus(string status)
+    {
+        LightStatus.Text = status;
+        PaintStatusPill(LightStatusPill, LightStatusPillDot, status);
+    }
+
+    private void SetOrgbStatus(string status)
+    {
+        OrgbStatus.Text = status;
+        PaintStatusPill(OrgbStatusPill, OrgbStatusPillDot, status);
+    }
+
+    private void SetRazerStatus(string status)
+    {
+        RazerStatus.Text = status;
+        PaintStatusPill(RazerStatusPill, RazerStatusPillDot, status);
+    }
+
     private void InitInteg()
     {
         if (_lightInited) return;
@@ -79,7 +112,7 @@ public partial class MainWindow
     private static ControlTemplate SwatchTemplate()
     {
         var border = new FrameworkElementFactory(typeof(Border));
-        border.SetValue(Border.CornerRadiusProperty, new CornerRadius(15));
+        border.SetValue(Border.CornerRadiusProperty, new CornerRadius(10));
         border.SetBinding(Border.BackgroundProperty, new System.Windows.Data.Binding("Background") { RelativeSource = System.Windows.Data.RelativeSource.TemplatedParent });
         border.SetBinding(Border.BorderBrushProperty, new System.Windows.Data.Binding("BorderBrush") { RelativeSource = System.Windows.Data.RelativeSource.TemplatedParent });
         border.SetValue(Border.BorderThicknessProperty, new Thickness(1));
@@ -132,6 +165,8 @@ public partial class MainWindow
         int totalLeds = _lightVms.Sum(v => v.Device.LedCount);
         LightDevicesHint.Text = IntegPresentation.DevicesHint(
             _lightVms.Count, totalLeds);
+        LightEmptyState.Visibility = _lightVms.Count == 0
+            ? Visibility.Visible : Visibility.Collapsed;
         // Linha de estado do cartão EFEITO/COR: visível quando não há
         // dispositivo com LED na lista. A régua é só LedCount, SEM
         // Selected — propositalmente diferente da régua do clique de
@@ -153,7 +188,7 @@ public partial class MainWindow
                 _cue.StateChanged += s => Dispatcher.BeginInvoke(new Action(() =>
                 {
                     if (!IntegPresentation.CorsairIsConnected(s) && _lightRunning)
-                    { _corsair?.EndSession(); StopLighting(false); LightStatus.Text = IntegPresentation.CorsairDisconnectedText(CorsairSdk.StateText(s)); }
+                    { _corsair?.EndSession(); StopLighting(false); SetLightStatus(IntegPresentation.CorsairDisconnectedText(CorsairSdk.StateText(s))); }
                 }));
             }
             _devsByBackend.Remove(_corsair!.Name);
@@ -161,13 +196,13 @@ public partial class MainWindow
             BtnLightSdk.Visibility = dllProblem != null ? Visibility.Visible : Visibility.Collapsed;
             if (dllProblem != null)
             {
-                LightStatus.Text = IntegPresentation.CorsairDllMissingText;
+                SetLightStatus(IntegPresentation.CorsairDllMissingText);
                 return;
             }
 
             if (!IntegPresentation.CorsairIsConnected(_cue.State))
             {
-                LightStatus.Text = "Conectando ao iCUE…";
+                SetLightStatus("Conectando ao iCUE…");
                 var tcs = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
                 void OnState(int s) { if (IntegPresentation.CorsairIsTerminal(s)) tcs.TrySetResult(s); }
                 _cue.StateChanged += OnState;
@@ -182,8 +217,8 @@ public partial class MainWindow
                 if (_lightShutdown) { _corsair.Shutdown(); return; }
                 if (!IntegPresentation.CorsairIsConnected(_cue.State))
                 {
-                    LightStatus.Text = IntegPresentation.CorsairConnectFailedText(
-                        err != 0 ? CorsairSdk.ErrorText(err) : CorsairSdk.StateText(_cue.State));
+                    SetLightStatus(IntegPresentation.CorsairConnectFailedText(
+                        err != 0 ? CorsairSdk.ErrorText(err) : CorsairSdk.StateText(_cue.State)));
                     return;
                 }
             }
@@ -192,7 +227,7 @@ public partial class MainWindow
             string? prob = null;
             var devs = await Task.Run(() => _cue.ReadDevices(out prob));
             if (_lightShutdown) { _corsair.Shutdown(); return; }
-            if (prob != null) { LightStatus.Text = prob; return; }
+            if (prob != null) { SetLightStatus(prob); return; }
             _devsByBackend[_corsair.Name] = _corsair.Wrap(devs);
 
             Diag($"iCUE · DLL: {_cue.LoadedFrom} · sessão: {CorsairSdk.StateText(_cue.State)} · {PluralText.Count(devs.Count, "dispositivo", "dispositivos")}");
@@ -202,44 +237,44 @@ public partial class MainWindow
                     d.LedCount > 0 ? (int)d.LedIds[0] : null,
                     d.LedCount > 0 ? d.LedX[0] : null, d.LedReadInfo,
                     System.Globalization.CultureInfo.CurrentCulture));
-            LightStatus.Text = IntegPresentation.CorsairConnectedText(
-                devs.Count, devs.Sum(d => d.LedCount));
+            SetLightStatus(IntegPresentation.CorsairConnectedText(
+                devs.Count, devs.Sum(d => d.LedCount)));
         }
-        catch (Exception ex) { AppLog.Warn("integracao", "Falha na ação de iluminação.", ex); LightStatus.Text = "Falhou: " + UserErrorText.From(ex); }
+        catch (Exception ex) { AppLog.Warn("integracao", "Falha na ação de iluminação.", ex); SetLightStatus("Falhou: " + UserErrorText.From(ex)); }
     }
 
     private async Task ConnectOrgbAsync()
     {
         try
         {
-            OrgbStatus.Text = "Conectando ao OpenRGB…";
+            SetOrgbStatus("Conectando ao OpenRGB…");
             _orgb ??= new OpenRgbBackend();
             _devsByBackend.Remove(_orgb.Name);
             var (devs, status) = await Task.Run(() => _orgb.Connect("127.0.0.1", 6742));
             if (_lightShutdown) { _orgb.Shutdown(); return; }
             if (devs.Count > 0) _devsByBackend[_orgb.Name] = devs;
-            OrgbStatus.Text = IntegPresentation.OpenRgbStatusText(status, devs.Count > 0);
+            SetOrgbStatus(IntegPresentation.OpenRgbStatusText(status, devs.Count > 0));
             Diag("OpenRGB · " + status);
             foreach (var d in devs) Diag($"  {d.Name} · {d.Detail}");
         }
-        catch (Exception ex) { AppLog.Warn("integracao", "Falha na ação do OpenRGB.", ex); OrgbStatus.Text = "OpenRGB: falhou: " + UserErrorText.From(ex); }
+        catch (Exception ex) { AppLog.Warn("integracao", "Falha na ação do OpenRGB.", ex); SetOrgbStatus("OpenRGB: falhou: " + UserErrorText.From(ex)); }
     }
 
     private async Task ConnectRazerAsync()
     {
         try
         {
-            RazerStatus.Text = "Conectando ao Razer Synapse…";
+            SetRazerStatus("Conectando ao Razer Synapse…");
             _razer ??= new RazerChromaBackend();
             _razer.EndSession();
             _devsByBackend.Remove(_razer.Name);
             var (devs, status) = await _razer.ConnectAsync();
             if (_lightShutdown) { _razer.Shutdown(); return; }
             if (devs.Count > 0) _devsByBackend[_razer.Name] = devs;
-            RazerStatus.Text = "Razer Chroma: " + status;
+            SetRazerStatus("Razer Chroma: " + status);
             Diag("Razer Chroma · " + status);
         }
-        catch (Exception ex) { AppLog.Warn("integracao", "Falha na ação do Razer Chroma.", ex); RazerStatus.Text = "Razer Chroma: falhou: " + UserErrorText.From(ex); }
+        catch (Exception ex) { AppLog.Warn("integracao", "Falha na ação do Razer Chroma.", ex); SetRazerStatus("Razer Chroma: falhou: " + UserErrorText.From(ex)); }
     }
 
     private async void BtnLightConnect_Click(object sender, RoutedEventArgs e)
@@ -316,9 +351,9 @@ public partial class MainWindow
         {
             bool abriu = true;
             try { if (!OfficialUrl.Open("https://openrgb.org/")) throw new InvalidOperationException("URL recusada."); } catch (Exception ex) { abriu = false; AppLog.Warn("integracao", "Falha ao abrir o site do OpenRGB no navegador.", ex); }
-            OrgbStatus.Text = abriu
+            SetOrgbStatus(abriu
                 ? "OpenRGB: abri o site openrgb.org no navegador. Baixe, descompacte (pode ser em Downloads ou Documentos), e volte aqui."
-                : "OpenRGB: não consegui abrir o navegador. Acesse openrgb.org, baixe, descompacte (pode ser em Downloads ou Documentos), e volte aqui.";
+                : "OpenRGB: não consegui abrir o navegador. Acesse openrgb.org, baixe, descompacte (pode ser em Downloads ou Documentos), e volte aqui.");
             AnnounceTerminal(OrgbStatus.Text);
             return;
         }
@@ -330,7 +365,7 @@ public partial class MainWindow
                 "RESET EXPLODE · OpenRGB", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
             if (confirm != MessageBoxResult.Yes)
             {
-                OrgbStatus.Text = "OpenRGB: abertura cancelada. Se não foi você que baixou esse arquivo, apague a pasta.";
+                SetOrgbStatus("OpenRGB: abertura cancelada. Se não foi você que baixou esse arquivo, apague a pasta.");
                 AnnounceTerminal(OrgbStatus.Text);
                 return;
             }
@@ -342,7 +377,7 @@ public partial class MainWindow
                 "RESET EXPLODE · OpenRGB", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
             if (confirmElevated != MessageBoxResult.Yes)
             {
-                OrgbStatus.Text = "OpenRGB: abertura cancelada para não rodar como administrador.";
+                SetOrgbStatus("OpenRGB: abertura cancelada para não rodar como administrador.");
                 AnnounceTerminal(OrgbStatus.Text);
                 return;
             }
@@ -350,7 +385,7 @@ public partial class MainWindow
         try
         {
             Process.Start(new ProcessStartInfo(exe, "--server --startminimized") { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(exe)! })?.Dispose();
-            OrgbStatus.Text = "OpenRGB: abrindo o servidor…";
+            SetOrgbStatus("OpenRGB: abrindo o servidor…");
             AnnounceImmediate(OrgbStatus.Text);
             await Task.Delay(4000);
             if (_lightRunBusy)
@@ -361,7 +396,7 @@ public partial class MainWindow
             if (_lightRunning) await StopLightingAsync(anunciar: false);
             await ConnectAllAsync(anunciar: true);
         }
-        catch (Exception ex) { AppLog.Warn("integracao", "Falha ao abrir o OpenRGB.", ex); OrgbStatus.Text = "OpenRGB: não consegui abrir: " + UserErrorText.From(ex); AnnounceTerminal(OrgbStatus.Text); }
+        catch (Exception ex) { AppLog.Warn("integracao", "Falha ao abrir o OpenRGB.", ex); SetOrgbStatus("OpenRGB: não consegui abrir: " + UserErrorText.From(ex)); AnnounceTerminal(OrgbStatus.Text); }
     }
 
     private async void BtnLightSdk_Click(object sender, RoutedEventArgs e)
@@ -380,13 +415,13 @@ public partial class MainWindow
         try
         {
             string msg = await CorsairSdkInstaller.InstallAsync(
-                t => Dispatcher.BeginInvoke(new Action(() => LightStatus.Text = t)), cts.Token);
-            LightStatus.Text = msg;
+                t => Dispatcher.BeginInvoke(new Action(() => SetLightStatus(t))), cts.Token);
+            SetLightStatus(msg);
             AnnounceTerminal(msg);
             BtnLightSdk.Visibility = Visibility.Collapsed;
         }
-        catch (OperationCanceledException) { LightStatus.Text = "Instalação do SDK cancelada."; return; }
-        catch (Exception ex) { AppLog.Warn("integracao", "Falha ao baixar/instalar o SDK Corsair.", ex); LightStatus.Text = "Não foi possível instalar o SDK: " + UserErrorText.From(ex); AnnounceTerminal(LightStatus.Text); return; }
+        catch (OperationCanceledException) { SetLightStatus("Instalação do SDK cancelada."); return; }
+        catch (Exception ex) { AppLog.Warn("integracao", "Falha ao baixar/instalar o SDK Corsair.", ex); SetLightStatus("Não foi possível instalar o SDK: " + UserErrorText.From(ex)); AnnounceTerminal(LightStatus.Text); return; }
         finally
         {
             cts.Dispose(); if (_sdkCts == cts) _sdkCts = null;
@@ -464,7 +499,7 @@ public partial class MainWindow
             _lightLast.Clear();
             _smoothValue = float.NaN;
             _lightRunning = true;
-            BtnLightRun.Content = "DEVOLVER AO ORIGINAL";
+            BtnLightRun.Content = "Devolver ao original";
             LightRunHint.Text = IntegPresentation.RunHint(sel.Count, problems);
             AnnounceTerminal(LightRunHint.Text);
             _lightTimer!.Start();
@@ -541,7 +576,7 @@ public partial class MainWindow
         var selected = _lightVms.Where(v => v.Selected).ToList();
         _lightTimer?.Stop();
         _lightRunning = false;
-        BtnLightRun.Content = "ATIVAR CONTROLE";
+        BtnLightRun.Content = "Ativar controle";
         LightLive.Text = "";
         DisableKeepingFocus(BtnLightRun);
         try { await Task.Run(() => ReleaseLighting(selected)); }
@@ -558,7 +593,7 @@ public partial class MainWindow
     {
         _lightTimer?.Stop();
         _lightRunning = false;
-        BtnLightRun.Content = "ATIVAR CONTROLE";
+        BtnLightRun.Content = "Ativar controle";
         LightLive.Text = "";
         if (!release) return;
         ReleaseLighting(_lightVms.Where(v => v.Selected).ToList());
@@ -598,6 +633,9 @@ public partial class MainWindow
         System.Windows.Automation.AutomationProperties.SetName(LightPreview,
             IntegPresentation.CurrentColorName(_lightColor.R, _lightColor.G, _lightColor.B));
         var culture = System.Globalization.CultureInfo.CurrentCulture;
+        LightRText.Text = IntegPresentation.ChannelText(LightR.Value, culture);
+        LightGText.Text = IntegPresentation.ChannelText(LightG.Value, culture);
+        LightBText.Text = IntegPresentation.ChannelText(LightB.Value, culture);
         LightBrightText.Text = IntegPresentation.BrightnessText(LightBright.Value, culture);
         LightSpeedText.Text = IntegPresentation.SpeedText(LightSpeed.Value, culture);
         _lightLast.Clear();

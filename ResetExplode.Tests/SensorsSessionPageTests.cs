@@ -98,8 +98,11 @@ public sealed class SensorsSessionPageTests
     [Fact]
     public void Relatorio_BotaoDaSessaoAbreSensores()
     {
+        // S10: o item virou linha de tabela (sem Content em caixa
+        // alta); o destino segue no Tag da linha-botao.
         var botao = PaginaScroll(Janela(), "PageReport").Descendants(Xaml + "Button")
-            .Single(b => b.Attribute("Content")?.Value == "SESSÃO DE SENSORES");
-        Assert.Equal("PageSensors", botao.Attribute("Tag")!.Value);
+            .Single(b => b.Attribute("Tag")?.Value == "PageSensors");
+        Assert.Equal("BtnReportGoto_Click", botao.Attribute("Click")!.Value);
     }
 }
+

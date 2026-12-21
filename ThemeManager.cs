@@ -67,9 +67,10 @@ public static class ThemeManager
         // Overlay/aviso sobre o jogo: escuros nos dois modos normais;
         // no alto contraste seguem o sistema (ver Resolve).
         ("OverlayBg", "#E6080808", "#E6080808"),
-        ("OverlayFg", "#F5F5F5", "#F5F5F5"),
-        ("OverlayMuted", "#9A9A9A", "#9A9A9A"),
-        ("OverlayLine", "#40FFFFFF", "#40FFFFFF"),
+        ("OverlayFg", "#F5F5F7", "#F5F5F7"),
+        ("OverlayMuted", "#B8B8BC", "#B8B8BC"),
+        ("OverlayLine", "#33FFFFFF", "#33FFFFFF"),
+        ("OverlayFaint", "#98989F", "#98989F"),
         ("GlassTop", "#242428", "#FFFFFF"),
         ("GlassBottom", "#1B1B1E", "#F4F7FC"),
         // Vidro v2 (Linear x Raycast): translúcido nos dois modos normais
@@ -165,6 +166,7 @@ public static class ThemeManager
             ("AccentSoft", system.Highlight), ("Veil", "#00000000"),
             ("OverlayBg", surface), ("OverlayFg", text),
             ("OverlayMuted", text), ("OverlayLine", text),
+            ("OverlayFaint", text),
             (SystemColors.ControlBrushKey, surface),
             (SystemColors.HighlightBrushKey, system.Highlight),
             (SystemColors.InactiveSelectionHighlightBrushKey, system.Highlight),
@@ -218,6 +220,18 @@ public static class ThemeManager
         gradienteCard.GradientStops.Add(new GradientStop(pontaCard, 1));
         gradienteCard.Freeze();
         res["CardSpecular"] = gradienteCard;
+        // Vidro da janela do overlay (Frente J): o degradê OverlayGlass
+        // não é chave da Palette (que só carrega pincéis sólidos), então
+        // é espelhado aqui pelo mecanismo especial dos degradês: nos
+        // modos normais, os mesmos stops do Theme.xaml (grafite
+        // 58% → 46%); no alto contraste, a superfície do sistema —
+        // o vidro some e quem separa a janela do jogo é a borda.
+        res["OverlayGlass"] = IsHighContrast
+            ? (Brush)new SolidColorBrush((Color)ColorConverter.ConvertFromString(system.Window))
+            : new LinearGradientBrush(
+                (Color)ColorConverter.ConvertFromString("#94484850"),
+                (Color)ColorConverter.ConvertFromString("#75484850"),
+                new Point(0, 0), new Point(0.7, 1));
         res["GlowColor"] = IsHighContrast
             ? Colors.Transparent
             : (Color)ColorConverter.ConvertFromString(light ? "#1A005FCC" : "#1A5EA8FF");
@@ -297,3 +311,4 @@ public static class ThemeManager
     private static string Hex(Color color) =>
         $"#{color.R:X2}{color.G:X2}{color.B:X2}";
 }
+

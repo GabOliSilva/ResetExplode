@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Xunit;
@@ -108,6 +108,24 @@ public sealed class DesignV2GuardTests
         string Texto, string Fonte, double Valor, string Motivo)[]
         ExcecoesDeLiteral =
     {
+        ("MainWindow.xaml", "TextBlock", "ReportFilesNote", "Os arquivos de cada página também continuam nas páginas deles, abaixo.", "", 12,
+            "estrutural: nota discreta da pagina Relatorio em 12 + Faint (ficha-relat-rio #19, frente S10)"),
+        ("MainWindow.xaml", "TextBlock", "", "O que o programa já registrou: testes, alertas e mudanças.", "", 12,
+            "estrutural: subtitulo da linha Historico na tabela do Relatorio em 12 + Faint (ficha-relat-rio #22, frente S10)"),
+        ("MainWindow.xaml", "TextBlock", "", "A gravação de temperaturas e leituras, se você gravou uma.", "", 12,
+            "estrutural: subtitulo da linha Sessao de sensores na tabela do Relatorio em 12 + Faint (ficha-relat-rio #22, frente S10)"),
+        ("MainWindow.xaml", "TextBlock", "", "A última análise de jogo concluída, se houver.", "", 12,
+            "estrutural: subtitulo da linha Sessao de jogo na tabela do Relatorio em 12 + Faint (ficha-relat-rio #22, frente S10)"),
+        ("MainWindow.xaml", "TextBlock", "", "O pacote de suporte de desligamentos e travamentos.", "", 12,
+            "estrutural: subtitulo da linha Resumo do episodio na tabela do Relatorio em 12 + Faint (ficha-relat-rio #22, frente S10)"),
+        ("MainWindow.xaml", "TextBlock", "", "As suas escolhas no programa (sem chave de API).", "", 12,
+            "estrutural: subtitulo da linha Preferencias na tabela do Relatorio em 12 + Faint (ficha-relat-rio #22, frente S10)"),
+        ("MainWindow.xaml", "TextBlock", "", "O resumo da página Meu notebook, se foi gerado.", "", 12,
+            "estrutural: subtitulo da linha Resumo do notebook na tabela do Relatorio em 12 + Faint (ficha-relat-rio #22, frente S10)"),
+        ("MainWindow.xaml", "TextBlock", "", "{Binding Detail}", "", 12,
+            "estrutural: detalhe do dispositivo de iluminação em 12 + Faint (ficha-integra-o #20, frente S8)"),
+        ("MainWindow.xaml", "TextBlock", "LightEmptyStateText", "Nenhum dispositivo por aqui ainda — conecte uma integração acima e os aparelhos aparecem nesta lista.", "", 13,
+            "estrutural: texto do estado vazio desenhado dos Dispositivos (secundário 13, ficha-integra-o #22, frente S8)"),
         ("Theme.xaml", "TextBlock", "chev", "\uE70D", "{StaticResource Icons}", 10,
             "glifo: chevron do cabeçalho de grupo da lateral (fonte Icons)"),
         ("Theme.xaml", "TextBlock", "grpGlyph", "{TemplateBinding Tag}", "{StaticResource Icons}", 10,
@@ -230,6 +248,121 @@ public sealed class DesignV2GuardTests
             "estrutural: meta do cartão da Energia (ficha 2 §4.1)"),
         ("Theme.xaml", "TextBlock", "CardMetricKey", "{Binding Key}", "", 12,
             "estrutural: rótulo de métrica do cartão da Energia (ficha 2 §4.1, T1)"),
+        // S1 Overlay (ficha-overlay P28, Onda Excelência Visual):
+        // parágrafo secundário da grade "O que mostrar" em 13 Muted —
+        // degrau de secundário da referência, nomeado pela ocorrência
+        // exata (nome próprio OvItemsIntro, sem Text/Fonte literais).
+        ("MainWindow.xaml", "TextBlock", "OvItemsIntro", "", "", 13,
+            "estrutural: parágrafo da grade do overlay em 13 Muted (ficha-overlay P28, frente S1)"),
+        // S2 FPS e gargalo (ficha-fps-e-gargalo, Onda Excelência
+        // Visual): metadados do cartão de jogo e rótulo/valor dos
+        // medidores no degrau 12–13 da referência (itens 20 e 38) e
+        // rótulos da escala de equilíbrio em 13 (item 39) — nomeados
+        // ocorrência a ocorrência; o piso de leitura (14) não muda.
+        ("MainWindow.xaml", "TextBlock", "", "{Binding Genre}", "", 13,
+            "estrutural: gênero do cartão de jogo, metadado 12–13 da referência (ficha-fps-e-gargalo item 20, frente S2)"),
+        ("MainWindow.xaml", "TextBlock", "", "{Binding LowText}", "", 13,
+            "estrutural: mínimos do cartão de jogo, metadado 12–13 da referência (ficha-fps-e-gargalo item 20, frente S2)"),
+        ("MainWindow.xaml", "TextBlock", "", "{Binding Source}", "", 12,
+            "estrutural: fonte do cartão de jogo, metadado 12–13 da referência (ficha-fps-e-gargalo item 20, frente S2)"),
+        ("MainWindow.xaml", "TextBlock", "", "{Binding Detail}", "", 13,
+            "estrutural: detalhe em 13 da referência — cartão de jogo (ficha-fps-e-gargalo item 20, frente S2) e detalhes das listas do Histórico (ficha-hist-rico item 29, frente S4); o casamento da guarda é por tupla no arquivo inteiro, sem distinção de página, e esta exceção é a que cobre as duas frentes"),
+        ("MainWindow.xaml", "TextBlock", "", "{Binding Label}", "", 13,
+            "estrutural: rótulo do medidor (template Meter compartilhado) em 13 da referência (ficha-fps-e-gargalo item 38, frente S2)"),
+        ("MainWindow.xaml", "TextBlock", "", "{Binding Value}", "{StaticResource Mono}", 13,
+            "estrutural: valor do medidor (template Meter compartilhado) em Mono 13 da referência (ficha-fps-e-gargalo item 38, frente S2)"),
+        ("MainWindow.xaml", "TextBlock", "", "limita a GPU", "", 13,
+            "estrutural: rótulo da escala de equilíbrio CPU x GPU em 13 (ficha-fps-e-gargalo item 39, frente S2)"),
+        ("MainWindow.xaml", "TextBlock", "", "equilibrado", "", 13,
+            "estrutural: rótulo central da escala de equilíbrio CPU x GPU em 13 (ficha-fps-e-gargalo item 39, frente S2)"),
+        ("MainWindow.xaml", "TextBlock", "", "limita a CPU", "", 13,
+            "estrutural: rótulo da escala de equilíbrio CPU x GPU em 13 (ficha-fps-e-gargalo item 39, frente S2)"),
+        // Frente J (ficha-overlay §2, JANELA do overlay): os degraus
+        // secundários da janela sobre o jogo que a ficha mede —
+        // frametime e 1% low em 13 Mono, rótulo de sensor e rodapé
+        // em 12 — nomeados ocorrência a ocorrência, no piso
+        // estrutural da casa (12); o destaque (FPS) é 28.
+        ("OverlayWindow.xaml", "TextBlock", "OFrameTime", "", "{StaticResource Mono}", 13,
+            "estrutural: frametime da janela do overlay em 13 Mono Muted (ficha-overlay J13, frente J)"),
+        ("OverlayWindow.xaml", "TextBlock", "OLow", "1% low —", "{StaticResource Mono}", 13,
+            "estrutural: 1% low da janela do overlay em 13 Mono Muted (ficha-overlay J13, frente J)"),
+        ("OverlayWindow.xaml", "TextBlock", "", "{Binding Label}", "", 12,
+            "estrutural: rótulo de sensor da janela do overlay em 12 Muted (ficha-overlay J12, frente J)"),
+        ("OverlayWindow.xaml", "TextBlock", "OGame", "", "", 12,
+            "estrutural: rodapé (nome do jogo) da janela do overlay em 12 Faint (ficha-overlay J14, frente J)"),
+        // S4 Histórico (ficha-hist-rico, Onda Excelência Visual):
+        // detalhes/introduções no degrau secundário 13 da referência
+        // (item 29), métricas do evento em Mono 13 (itens 29/30),
+        // texto do aviso de leitura em 13 (item 38) e rodapé em 12
+        // (item 39) — nomeados ocorrência a ocorrência; o piso de
+        // leitura (14) não muda.
+        ("MainWindow.xaml", "TextBlock", "", "{Binding Summary}", "", 13,
+            "estrutural: resumo do evento do Histórico, secundário 13 da referência (ficha-hist-rico item 29, frente S4)"),
+        ("MainWindow.xaml", "TextBlock", "", "{Binding Metrics}", "{StaticResource Mono}", 13,
+            "estrutural: métricas do evento do Histórico em Mono 13 (ficha-hist-rico itens 29/30, frente S4)"),
+        ("MainWindow.xaml", "TextBlock", "", "Medição mais recente contra as anteriores comparáveis, com a direção de cada métrica.", "", 13,
+            "estrutural: introdução do Antes/Depois, secundário 13 da referência (ficha-hist-rico item 29, frente S4)"),
+        ("MainWindow.xaml", "TextBlock", "ReportCompareSummary", "Use Comparar relatório para abrir o relatório JSON de outro PC (ou de antes de um upgrade) e comparar as métricas lado a lado, sem mesclar nada no seu histórico.", "", 13,
+            "estrutural: introdução da Comparação com outro PC, secundário 13 da referência (ficha-hist-rico item 29, frente S4)"),
+        ("MainWindow.xaml", "TextBlock", "HistoryWarningText", "", "", 13,
+            "estrutural: texto do aviso de leitura do Histórico em 13 no bloco desenhado (ficha-hist-rico item 38, frente S4)"),
+        ("MainWindow.xaml", "TextBlock", "", "O histórico fica salvo somente neste PC e pode ser exportado ou apagado a qualquer momento no botão Limpar acima.", "", 12,
+            "estrutural: rodapé da página Histórico em 12 Faint (ficha-hist-rico item 39, frente S4)"),
+        // S5 Drivers (ficha-drivers, Onda Excelência Visual): rótulos
+        // da linha de versões da GPU em 12 com valores em Mono (item
+        // 15), notas por fabricante e nota da placa-mãe em 12 Faint
+        // (itens 16/17/23), descrição do Backup em 13 (item 25),
+        // estado do Windows Update e vazio da lista em 13 nas caixas
+        // desenhadas (itens 24/28) e sub da linha da lista em 12
+        // (item 27) — nomeados ocorrência a ocorrência; o piso de
+        // leitura (14) não muda.
+        ("MainWindow.xaml", "TextBlock", "DrvGpuVersions", "", "", 12,
+            "estrutural: rótulos Instalado/Mais recente da linha de versões da GPU em 12 Muted, valores em Mono no mesmo degrau (ficha-drivers item 15, frente S5)"),
+        ("MainWindow.xaml", "TextBlock", "DrvNoteNvidia", "NVIDIA: o instalador é baixado do servidor oficial, a assinatura digital é conferida e um ponto de restauração é criado antes de abrir.", "", 12,
+            "estrutural: nota NVIDIA do cartão da placa de vídeo em 12 Faint, visível só com GPU NVIDIA (ficha-drivers itens 16/17, frente S5)"),
+        ("MainWindow.xaml", "TextBlock", "DrvNoteAmd", "AMD: o programa procura o instalador na página oficial do seu modelo (RX 400/500, RX Vega e RX série 5000 a 9000); se o site bloquear, use Abrir página oficial.", "", 12,
+            "estrutural: nota AMD do cartão da placa de vídeo em 12 Faint, visível só com GPU AMD (ficha-drivers itens 16/17, frente S5)"),
+        ("MainWindow.xaml", "TextBlock", "DrvNoteIntel", "Intel: só a página oficial.", "", 12,
+            "estrutural: nota Intel do cartão da placa de vídeo em 12 Faint, visível só com GPU Intel (ficha-drivers itens 16/17, frente S5)"),
+        ("MainWindow.xaml", "TextBlock", "DrvBoardNote", "ASUS, MSI, Gigabyte e outros não têm API pública de versões. Abrimos o suporte oficial do fabricante detectado (chipset, áudio, rede, BIOS). Se a página não abrir no seu modelo, digite o modelo mostrado acima na busca do site.", "", 12,
+            "estrutural: nota do cartão Placa-mãe em 12 Faint (ficha-drivers item 23, frente S5)"),
+        ("MainWindow.xaml", "TextBlock", "DrvBackupDesc", "Exporta todos os drivers de terceiros para Documentos\\ResetExplode-Drivers. Útil antes de formatar ou de trocar um driver.", "", 13,
+            "estrutural: descrição do cartão Backup dos drivers no degrau secundário 13 (ficha-drivers item 25, frente S5)"),
+        ("MainWindow.xaml", "TextBlock", "DrvWuList", "Ainda não pesquisado.", "", 13,
+            "estrutural: estado/lista do Windows Update em 13 na caixa de estado desenhada (ficha-drivers item 24, frente S5)"),
+        ("MainWindow.xaml", "TextBlock", "", "Nenhum driver de terceiros encontrado neste PC.", "", 13,
+            "estrutural: texto do vazio da lista de drivers em 13 na caixa-sentença desenhada (ficha-drivers item 28, frente S5)"),
+        ("MainWindow.xaml", "TextBlock", "DrvRowSub", "", "", 12,
+            "estrutural: classe e fornecedor da linha da lista de drivers em 12 Muted (ficha-drivers item 27, frente S5)"),
+        // Biblioteca (ficha-biblioteca #15/#33, frente S9): a
+        // hierarquia 14/13/12 do detalhe e o sub da linha da lista —
+        // rótulos de campo e textos secundários nomeados em 13,
+        // caminho do .exe e nota de gráficos em 12; o piso de
+        // leitura (14) não muda.
+        ("MainWindow.xaml", "TextBlock", "", "{Binding Subtitle}", "", 12,
+            "estrutural: subtítulo (loja) da linha da lista da Biblioteca em 12 + Faint (ficha-biblioteca #15, frente S9)"),
+        ("MainWindow.xaml", "TextBlock", "LExeText", "", "", 12,
+            "estrutural: caminho do .exe do detalhe da Biblioteca em 12 + Faint (ficha-biblioteca #33, frente S9)"),
+        ("MainWindow.xaml", "TextBlock", "LGfxNote", "", "", 12,
+            "estrutural: nota de gráficos do detalhe da Biblioteca em 12 + Faint (ficha-biblioteca #33, frente S9)"),
+        ("MainWindow.xaml", "TextBlock", "", "Prioridade do processo", "", 13,
+            "estrutural: rótulo de campo do detalhe da Biblioteca no degrau secundário 13 (ficha-biblioteca #33, frente S9)"),
+        ("MainWindow.xaml", "TextBlock", "", "Modo de janela", "", 13,
+            "estrutural: rótulo de campo do detalhe da Biblioteca no degrau secundário 13 (ficha-biblioteca #33, frente S9)"),
+        ("MainWindow.xaml", "TextBlock", "", "Resolução", "", 13,
+            "estrutural: rótulo de campo do detalhe da Biblioteca no degrau secundário 13 (ficha-biblioteca #33, frente S9)"),
+        ("MainWindow.xaml", "TextBlock", "", "Taxa de atualização (Hz)", "", 13,
+            "estrutural: rótulo de campo do detalhe da Biblioteca no degrau secundário 13 (ficha-biblioteca #33, frente S9)"),
+        ("MainWindow.xaml", "TextBlock", "", "Tipo de argumento (depende do jogo)", "", 13,
+            "estrutural: rótulo de campo do detalhe da Biblioteca no degrau secundário 13 (ficha-biblioteca #33, frente S9)"),
+        ("MainWindow.xaml", "TextBlock", "", "Extras", "", 13,
+            "estrutural: rótulo de campo do detalhe da Biblioteca no degrau secundário 13 (ficha-biblioteca #33, frente S9)"),
+        ("MainWindow.xaml", "TextBlock", "LPerfNote", "", "", 13,
+            "estrutural: nota de desempenho do detalhe da Biblioteca no degrau secundário 13 (ficha-biblioteca #33, frente S9)"),
+        ("MainWindow.xaml", "TextBlock", "LAuxDesc", "", "", 13,
+            "estrutural: descrição de Programas auxiliares da Biblioteca no degrau secundário 13 (ficha-biblioteca #33, frente S9)"),
+        ("MainWindow.xaml", "TextBlock", "LSteamNow", "", "", 13,
+            "estrutural: estado atual das opções da Steam no detalhe da Biblioteca em 13 (ficha-biblioteca #33, frente S9)"),
     };
 
     private static bool CasaExcecaoDeLiteral(
@@ -761,3 +894,5 @@ public sealed class DesignV2GuardTests
             $"SEM LEITURA do cartão de sensor em {fontePilula} (ficha 2: 12)");
     }
 }
+
+

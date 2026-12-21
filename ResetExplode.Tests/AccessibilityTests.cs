@@ -477,8 +477,11 @@ public sealed class AccessibilityTests
         XElement corrigir = main.Descendants(Xaml + "Button")
             .Single(e => (string?)e.Attribute("Content") == "CORRIGIR");
         Assert.Equal("CORRIGIR sensores da CPU", AccessibleName(corrigir));
-        foreach (XElement filtro in main.Descendants(Xaml + "Button")
-                     .Where(e => (string?)e.Attribute("Click") == "HistoryFilter_Click"))
+        // S4: os filtros do historico viraram radios do segmentado
+        // (SegItem com Checked), nao botoes com Click; a exigencia de
+        // nome acessivel "Filtrar histórico: ..." segue a mesma.
+        foreach (XElement filtro in main.Descendants(Xaml + "RadioButton")
+                     .Where(e => (string?)e.Attribute("Checked") == "HistoryFilter_Checked"))
             Assert.StartsWith("Filtrar histórico:", AccessibleName(filtro));
     }
 
@@ -519,8 +522,12 @@ public sealed class AccessibilityTests
     {
         XDocument main = Load("MainWindow.xaml");
         Assert.Equal("TESTAR rede", AccessibleName(ByName(main, "BtnNetTest")));
-        Assert.Equal("INICIAR ANÁLISE de gargalo", AccessibleName(ByName(main, "BtnBnSession")));
-        Assert.Equal("INICIAR VERIFICAÇÃO de estabilidade", AccessibleName(ByName(main, "BtnOcCheck")));
+        Assert.Equal("Iniciar análise de gargalo", AccessibleName(ByName(main, "BtnBnSession")));
+        // S3 (ficha do Overclock #18): o nome acessível do botão da
+        // verificação segue a caixa-sentença dos botões da página —
+        // a asserção é a mesma (nome inicial exato do botão que muda
+        // de função), só o texto esperado acompanha a nova forma.
+        Assert.Equal("Iniciar verificação de estabilidade", AccessibleName(ByName(main, "BtnOcCheck")));
         Assert.Equal("INSTALAR SELECIONADOS aplicativos", AccessibleName(ByName(main, "BtnAppsInstall")));
         // Conteúdo duplicado precisa de nome com contexto, sem repetir igual.
         foreach (string content in new[] { "RESET OTIMIZA", "RESTAURAR REMOVIDOS" })
@@ -974,3 +981,4 @@ public sealed class AlertAnnouncerGuardTests
         Assert.Contains("AnnounceAlert(ToastRules.Announcement(title, text))", code);
     }
 }
+

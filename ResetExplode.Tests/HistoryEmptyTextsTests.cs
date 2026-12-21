@@ -9,7 +9,7 @@ namespace ResetExplode.Tests;
 /// disco) mostravam o mesmo "Nenhum resultado ainda.", sem dizer qual
 /// ação cria o primeiro resultado — o padrão bom já existia no mesmo
 /// XAML (OcHistoryEmpty e ComparisonEmpty). Cada texto agora nomeia o
-/// teste da própria página e o botão INICIAR dela.
+/// teste da própria página e o botão Iniciar dela.
 /// </summary>
 public sealed class HistoryEmptyTextsTests
 {
@@ -42,7 +42,10 @@ public sealed class HistoryEmptyTextsTests
     {
         string texto = TextoDe(Xaml(), nome);
         Assert.Contains(termo, texto);
-        Assert.Contains("INICIAR", texto);
+        Assert.Contains("Iniciar", texto);
+        // Emenda S7 (2026-12-21): o botão da página virou sentence
+        // case ("Iniciar"); o invariante é o texto nomear o botão
+        // real da página, então a expectativa acompanha o rótulo.
         Assert.Contains("primeiro resultado", texto);
     }
 

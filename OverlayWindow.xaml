@@ -4,22 +4,26 @@
         Title="RESET EXPLODE overlay" WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         Topmost="True" ShowInTaskbar="False" ShowActivated="False" ResizeMode="NoResize" Focusable="False"
         SizeToContent="WidthAndHeight" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
-    <!-- Vidro flutuante Raycast sobre o jogo: GlassFloating (degrau de modal) com
-         linha de 1px GlassLine. A paleta Overlay* segue nos textos, pensada para
-         legibilidade sobre a cena do jogo. Raio RadiusCard (14): a janela é
-         pequena (~200px), então o RadiusModal (18) viraria quase pílula. -->
-    <Border x:Name="Box" Background="{DynamicResource GlassFloating}" BorderBrush="{DynamicResource GlassLine}" BorderThickness="1" CornerRadius="{StaticResource RadiusCard}" Padding="16,12">
+    <!-- Vidro flutuante sobre o jogo (Frente J, ficha-overlay J1–J3): degradê
+         grafite OverlayGlass (58% → 46%) com linha de 1px OverlayLine (20%).
+         Blur atrás do vidro: divergência nomeada J2 — WPF não tem
+         backdrop-filter e o conteúdo atrás é o jogo (HWND externo), fora do
+         alcance de snapshot/VisualBrush; a legibilidade vem da tinta.
+         A paleta Overlay* segue nos textos, alinhada aos tokens normativos
+         (Fg/Muted/Faint). Raio RadiusCard (14): a janela é pequena (~200px),
+         então o RadiusModal (20) viraria quase pílula. -->
+    <Border x:Name="Box" Background="{DynamicResource OverlayGlass}" BorderBrush="{DynamicResource OverlayLine}" BorderThickness="1" CornerRadius="{StaticResource RadiusCard}" Padding="16,12">
         <Border.LayoutTransform>
             <ScaleTransform x:Name="Scale" ScaleX="1" ScaleY="1"/>
         </Border.LayoutTransform>
         <StackPanel TextElement.FontFamily="{StaticResource Text}" TextElement.FontSize="14" TextElement.Foreground="{DynamicResource OverlayFg}">
             <!-- FPS em destaque (cada parte aparece só se escolhida na aba Overlay) -->
             <StackPanel x:Name="OFpsRow" Orientation="Horizontal">
-                <TextBlock x:Name="OFps" Text="—" FontFamily="{StaticResource Mono}" FontSize="24" FontWeight="Bold"/>
-                <TextBlock x:Name="OFpsUnit" Text=" FPS" Foreground="{DynamicResource OverlayMuted}" VerticalAlignment="Bottom" Margin="0,0,0,4"/>
-                <TextBlock x:Name="OFrameTime" Text="" FontFamily="{StaticResource Mono}" Foreground="{DynamicResource OverlayMuted}" VerticalAlignment="Bottom" Margin="12,0,0,4"/>
+                <TextBlock x:Name="OFps" Text="—" FontFamily="{StaticResource Mono}" FontSize="28" FontWeight="SemiBold"/>
+                <TextBlock x:Name="OFpsUnit" Text=" FPS" FontSize="15" Foreground="{DynamicResource OverlayMuted}" VerticalAlignment="Bottom" Margin="0,0,0,4"/>
+                <TextBlock x:Name="OFrameTime" Text="" FontSize="13" FontFamily="{StaticResource Mono}" Foreground="{DynamicResource OverlayMuted}" VerticalAlignment="Bottom" Margin="12,0,0,4"/>
             </StackPanel>
-            <TextBlock x:Name="OLow" Text="1% low —" FontFamily="{StaticResource Mono}" Foreground="{DynamicResource OverlayMuted}"/>
+            <TextBlock x:Name="OLow" Text="1% low —" FontSize="13" FontFamily="{StaticResource Mono}" Foreground="{DynamicResource OverlayMuted}"/>
             <!-- Gráfico de frametime -->
             <Canvas x:Name="OGraph" Width="190" Height="30" Margin="0,8,0,4" ClipToBounds="True"/>
             <!-- Linhas de sensores: GPU, VRAM, CPU, RAM... montadas pelo que foi escolhido -->
@@ -31,13 +35,14 @@
                                 <ColumnDefinition Width="44"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="{Binding Label}" Foreground="{DynamicResource OverlayMuted}"/>
-                            <TextBlock Grid.Column="1" Text="{Binding Value}" FontFamily="{StaticResource Mono}"/>
+                            <TextBlock Text="{Binding Label}" FontSize="12" Foreground="{DynamicResource OverlayMuted}"/>
+                            <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="14" FontFamily="{StaticResource Mono}" Foreground="{DynamicResource OverlayFg}"/>
                         </Grid>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
-            <TextBlock x:Name="OGame" Text="" Foreground="{DynamicResource OverlayMuted}" FontSize="14" Margin="0,4,0,0"/>
+            <TextBlock x:Name="OGame" Text="" Foreground="{DynamicResource OverlayFaint}" FontSize="12" Margin="0,4,0,0"/>
         </StackPanel>
     </Border>
 </Window>
+

@@ -18,13 +18,30 @@ namespace ResetExplode;
 /// </summary>
 public partial class MainWindow
 {
+    /// <summary>Escreve o estado da pagina Relatorio e pinta a
+    /// pilula (S10): sucesso verde, cancelamento/aviso neutro e
+    /// falha vermelha — o mesmo elemento, tres desfechos desenhados.
+    /// O anuncio ao Narrador segue pelo caminho de sempre.</summary>
+    private void SetReportStatus(string text, string pillStyle, string dotStyle)
+    {
+        ReportPageStatus.Text = text;
+        ReportStatusPill.Style = (Style)FindResource(pillStyle);
+        ReportStatusDot.Style = (Style)FindResource(dotStyle);
+        ReportStatusPill.Visibility = Visibility.Visible;
+        AnnounceTerminal(text);
+    }
+
     private async void BtnReportMain_Click(object sender, RoutedEventArgs e)
     {
         string? path = await ExportMainReportAsync(BtnReportMain);
-        ReportPageStatus.Text = path != null
-            ? $"Relatório salvo em {path}. Envie esse arquivo para quem está te ajudando."
-            : "O relatório não foi salvo. Se você cancelou, é só tentar de novo.";
-        AnnounceTerminal(ReportPageStatus.Text);
+        if (path != null)
+            SetReportStatus(
+                $"Relatório salvo em {path}. Envie esse arquivo para quem está te ajudando.",
+                "StatePillOk", "StatePillDotOk");
+        else
+            SetReportStatus(
+                "O relatório não foi salvo. Se você cancelou, é só tentar de novo.",
+                "StatePillNeutral", "StatePillDotNeutral");
     }
 
     /// <summary>Abre a página de origem de um export individual
@@ -37,10 +54,10 @@ public partial class MainWindow
         {
             // C-19: no Low, item individual nao leva a pagina fora
             // do mapa simples (gargalo/overclock); explica no lugar.
-            ReportPageStatus.Text =
+            SetReportStatus(
                 "Essa área fica no modo completo. No modo Low, use o " +
-                "relatório principal, que já junta o essencial.";
-            AnnounceTerminal(ReportPageStatus.Text);
+                "relatório principal, que já junta o essencial.",
+                "StatePillNeutral", "StatePillDotNeutral");
             return;
         }
         if (HistoryPresentation.NavNameFor(page) is { } navName
@@ -72,8 +89,8 @@ public partial class MainWindow
         var skipped = ReportPage.BundleSkipped(available);
         if (plan.Count == 0)
         {
-            ReportPageStatus.Text = ReportPage.BundleSummary(plan, skipped);
-            AnnounceTerminal(ReportPageStatus.Text);
+            SetReportStatus(ReportPage.BundleSummary(plan, skipped),
+                "StatePillNeutral", "StatePillDotNeutral");
             return;
         }
 
@@ -84,10 +101,17 @@ public partial class MainWindow
             DefaultExt = ".zip",
             FileName = ReportPage.BundleFileName(DateTime.Now),
         };
-        if (dlg.ShowDialog(this) != true) return;
+        if (dlg.ShowDialog(this) != true)
+        {
+            // Cancelar tambem e desfecho desenhado (S10, ficha #25):
+            // a pilula neutra diz que nada foi salvo.
+            SetReportStatus("Exportação cancelada — nenhum arquivo foi salvo.",
+                "StatePillNeutral", "StatePillDotNeutral");
+            return;
+        }
 
         DisableKeepingFocus(BtnReportBundle);
-        BtnReportBundle.Content = "JUNTANDO…";
+        BtnReportBundle.Content = "Juntando…";
         AnnounceImmediate("Juntando os relatórios em um arquivo só…");
         try
         {
@@ -128,9 +152,9 @@ public partial class MainWindow
                     i => !ReportPage.ExportVisibleInLow(i.Kind))
                 ? " No modo Low, sessão de jogo e resumo do episódio ficam fora do pacote."
                 : "";
-            ReportPageStatus.Text = summary + lowNote +
-                $" Arquivo: {dlg.FileName}. Envie esse arquivo para quem está te ajudando.";
-            AnnounceTerminal(ReportPageStatus.Text);
+            SetReportStatus(summary + lowNote +
+                $" Arquivo: {dlg.FileName}. Envie esse arquivo para quem está te ajudando.",
+                "StatePillOk", "StatePillDotOk");
         }
         catch (Exception ex)
         {
@@ -142,9 +166,9 @@ public partial class MainWindow
             // "JUNTANDO..." sem veredito. O export principal ja
             // captura Exception pelo mesmo motivo.
             AppLog.Warn("relatorio", "Falha ao montar ou gravar o pacote de relatórios.", ex);
-            ReportPageStatus.Text =
-                "Não foi possível juntar o pacote: " + UserErrorText.From(ex);
-            AnnounceTerminal(ReportPageStatus.Text);
+            SetReportStatus(
+                "Não foi possível juntar o pacote: " + UserErrorText.From(ex),
+                "StatePillError", "StatePillDotError");
         }
         finally
         {
@@ -170,5 +194,6 @@ public partial class MainWindow
         return ms.ToArray();
     }
 }
+
 
 

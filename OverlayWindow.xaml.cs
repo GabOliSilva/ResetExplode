@@ -85,11 +85,12 @@ public partial class OverlayWindow : Window
     }
 
     /// <summary>Atualiza o overlay. <paramref name="show"/> = itens escolhidos (chaves de OverlayMetrics).</summary>
-    public void Update(FrameStats? f, IReadOnlyList<OverlayLine> lines, IReadOnlySet<string> show, string? extra)
+    public void Update(FrameStats? f, IReadOnlyList<OverlayLine> lines, IReadOnlySet<string> show, string? extra,
+        string? error = null)
     {
         static Visibility V(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
         var view = OverlayPlacement.BuildView(f, lines.Count, show, extra,
-            System.Globalization.CultureInfo.CurrentCulture);
+            System.Globalization.CultureInfo.CurrentCulture, error);
         OFpsRow.Visibility = V(view.FpsRow);
         OFps.Visibility = OFpsUnit.Visibility = V(view.Fps);
         OFrameTime.Visibility = V(view.FrameTime);
@@ -99,6 +100,11 @@ public partial class OverlayWindow : Window
         OFps.Text = view.FpsText;
         OFrameTime.Text = view.FrameTimeText;
         OLow.Text = view.LowText;
+        // J19: erro de detecção ganha a cor de erro na linha do 1% low;
+        // sem erro, volta o secundário da paleta do overlay.
+        OLow.Foreground = view.DetectionError
+            ? (Brush)FindResource("DangerText")
+            : (Brush)FindResource("OverlayMuted");
         OGame.Text = view.Footer;
         OGame.Visibility = V(view.FooterVisible);
 
@@ -112,10 +118,16 @@ public partial class OverlayWindow : Window
     {
         OGraph.Children.Clear();
         double w = OGraph.Width, h = OGraph.Height;
-        OGraph.Children.Add(new Line { X1 = 0, X2 = w, Y1 = h - 0.5, Y2 = h - 0.5, Stroke = new SolidColorBrush(Color.FromArgb(0x30, 0xFF, 0xFF, 0xFF)) });
+        // Grade quase invisível (rgba .06) e base na linha da janela
+        // (OverlayLine, 20%) — gramática do gráfico da Visão geral (J15).
+        var grade = new SolidColorBrush(Color.FromArgb(0x0F, 0xFF, 0xFF, 0xFF));
+        foreach (double gy in new[] { h / 3, 2 * h / 3 })
+            OGraph.Children.Add(new Line { X1 = 0, X2 = w, Y1 = gy, Y2 = gy, Stroke = grade, StrokeThickness = 1 });
+        OGraph.Children.Add(new Line { X1 = 0, X2 = w, Y1 = h - 0.5, Y2 = h - 0.5, Stroke = (Brush)FindResource("OverlayLine") });
         var points = ChartGeometry.FrameTimes(ft, w, h);
         if (points.Count < 2) return;
-        var line = new Polyline { Stroke = Brushes.White, StrokeThickness = 1 };
+        // Linha da série: 2px na cor da série (Accent), nunca branco literal.
+        var line = new Polyline { Stroke = (Brush)FindResource("Accent"), StrokeThickness = 2 };
         foreach (var p in points) line.Points.Add(new Point(p.X, p.Y));
         OGraph.Children.Add(line);
     }
@@ -146,3 +158,4 @@ public partial class OverlayWindow : Window
     [DllImport("user32.dll")] private static extern IntPtr SetWinEventHook(uint min, uint max, IntPtr module, WinEventProc proc, uint pid, uint thread, uint flags);
     [DllImport("user32.dll")] private static extern bool UnhookWinEvent(IntPtr hook);
 }
+

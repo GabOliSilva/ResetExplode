@@ -38,14 +38,56 @@ public partial class MainWindow
         ChkAutoUpdate.IsChecked = _settings.AutoUpdateEnabled;
         ChkLowMode.IsChecked = _settings.LowModeEnabled;
         RefreshSettingsPills();
+        // S4 (item 38 da ficha): o aviso de leitura sai do fim do
+        // resumo e ganha bloco desenhado proprio (HistoryWarning);
+        // a funcao pura Summary nao muda, so o destino do aviso.
+        string? loadWarning = History.LoadWarningSafe;
         HistorySummary.Text = HistoryPresentation.Summary(
-            all.Count, shown.Count, _historyCategory, History.LoadWarningSafe);
+            all.Count, shown.Count, _historyCategory, null);
+        HistoryWarningText.Text = loadWarning ?? "";
+        HistoryWarning.Visibility = loadWarning is { Length: > 0 }
+            ? Visibility.Visible : Visibility.Collapsed;
         // So filtro/atualizar explicitos anunciam: abrir a pagina e o
         // meio de uma importacao nao enfileiram resumo obsoleto.
-        if (anunciar) AnnounceTerminal(HistorySummary.Text);
+        // O anuncio inclui o aviso de leitura (correcao C3 do Fiscal
+        // 1001): na tela o aviso mora no bloco HistoryWarning, mas o
+        // texto anunciado preserva a paridade com o comportamento
+        // anterior, em que o aviso ia anexado ao resumo.
+        if (anunciar) AnnounceTerminal(loadWarning is { Length: > 0 }
+            ? HistorySummary.Text + " " + loadWarning
+            : HistorySummary.Text);
         HealthTrendResult trend = HealthTrend.Build(all, DateTimeOffset.UtcNow);
         HealthTrendText.Text = trend.Text;
-        HistoryList.ItemsSource = HistoryPresentation.Rows(shown);
+        // S4 (item 16 da ficha): pilula da tendencia tingida pelo tom
+        // puro da direcao ja calculada; direcao fora do mapa fica
+        // neutra, nunca ganha cor inventada.
+        HistoryPillTone trendTone = HistoryPillPresentation.TrendTone(trend.Direction);
+        HealthTrendPill.Style = (Style)FindResource(trendTone switch
+        {
+            HistoryPillTone.Ok => "StatePillOk",
+            HistoryPillTone.Warn => "StatePillWarn",
+            _ => "StatePillNeutral",
+        });
+        HealthTrendDot.Style = (Style)FindResource(trendTone switch
+        {
+            HistoryPillTone.Ok => "StatePillDotOk",
+            HistoryPillTone.Warn => "StatePillDotWarn",
+            _ => "StatePillDotNeutral",
+        });
+        HealthTrendPillText.Text = trend.Direction;
+        var historyRows = HistoryPresentation.Rows(shown);
+        HistoryList.ItemsSource = historyRows;
+        // S4 (item 37 da ficha): lista vazia tem estado desenhado,
+        // nao fundo vazio sem explicacao.
+        HistoryEmpty.Visibility = historyRows.Count == 0
+            ? Visibility.Visible : Visibility.Collapsed;
+        // Texto por estado (correcao C1 do Fiscal 1001): historico
+        // vazio de verdade e filtro sem eventos sao estados
+        // diferentes; o bloco nao afirma "nenhum evento registrado"
+        // quando so a categoria filtrada esta vazia.
+        HistoryEmptyText.Text = all.Count == 0
+            ? "Nenhum evento registrado ainda. Benchmarks, relatórios, diagnósticos e verificações passarão a aparecer aqui."
+            : "Nenhum evento nesta categoria ainda. Troque o filtro acima para ver os demais eventos do histórico.";
         var recomendacoes = RecommendationEngine.Build(
             all, powerRuns: _settings.PowerExperiments);
         RecommendationList.ItemsSource = recomendacoes;
@@ -102,11 +144,16 @@ public partial class MainWindow
     private void SessionExpander_Click(object sender, RoutedEventArgs e) =>
         UpdateSessionButtons();
 
-    private void HistoryFilter_Click(object sender, RoutedEventArgs e)
+    private void HistoryFilter_Checked(object sender, RoutedEventArgs e)
     {
         string? tag = (sender as FrameworkElement)?.Tag as string;
         _historyCategory = string.IsNullOrWhiteSpace(tag) ? null : tag;
-        RefreshHistory(anunciar: true);
+        // O item "Todos" nasce marcado no segmentado e o Checked
+        // dispara ainda durante o InitializeComponent, antes de a
+        // pagina existir inteira: nesse disparo so a categoria fica
+        // registrada e a atualizacao visual acontece na abertura da
+        // pagina (RefreshHistory pelo PageOpenAction.History).
+        if (IsLoaded) RefreshHistory(anunciar: true);
     }
 
     private void BtnHistoryRefresh_Click(object sender, RoutedEventArgs e) => RefreshHistory(anunciar: true);

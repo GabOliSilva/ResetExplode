@@ -38,12 +38,13 @@ internal static class OverlayPlacement
         bool FpsRow, bool Fps, bool FrameTime, double FrameTimeMarginLeft,
         double FrameTimeMarginBottom, bool Low, bool Graph,
         string FpsText, string FrameTimeText, string LowText,
-        string Footer, bool FooterVisible, bool RowsVisible);
+        string Footer, bool FooterVisible, bool RowsVisible,
+        bool DetectionError = false);
 
     /// <summary>Monta o estado a partir das chaves escolhidas e das estatísticas.</summary>
     internal static ViewState BuildView(
         FrameStats? f, int lineCount, IReadOnlySet<string> show, string? extra,
-        CultureInfo culture)
+        CultureInfo culture, string? error = null)
     {
         bool fps = show.Contains("fps"), ft = show.Contains("frametime");
         string fpsText, frameTimeText, lowText;
@@ -52,6 +53,17 @@ internal static class OverlayPlacement
             fpsText = FiniteText.Positive(f.Fps, "0", culture);
             frameTimeText = $"{FiniteText.Positive(f.FrameTimeMs, "0.0", culture)} ms";
             lowText = $"1% low (10 s) {FiniteText.Positive(f.Low1Fps, "0", culture)}";
+        }
+        else if (error != null)
+        {
+            // J19 (ficha-overlay): erro de detecção (ETW) não pode ter a
+            // mesma cara do "sem jogo" dentro da janela — a linha do 1% low
+            // vira o aviso de detecção indisponível e a janela pinta o
+            // estado com a cor de erro. Só apresentação: quem detecta o
+            // erro é o FrameMonitor, que já expõe FrameMonitor.Error.
+            fpsText = "—";
+            frameTimeText = fps ? "" : "— ms";
+            lowText = "detecção indisponível";
         }
         else
         {
@@ -66,6 +78,8 @@ internal static class OverlayPlacement
             fps || ft, fps, ft, fps ? 12 : 0, fps ? 4 : 0,
             show.Contains("low1"), show.Contains("graph"),
             fpsText, frameTimeText, lowText,
-            string.Join("  ·  ", foot), foot.Count > 0, lineCount > 0);
+            string.Join("  ·  ", foot), foot.Count > 0, lineCount > 0,
+            error != null && f == null);
     }
 }
+

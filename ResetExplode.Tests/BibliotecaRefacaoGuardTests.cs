@@ -11,6 +11,10 @@ namespace ResetExplode.Tests;
 /// único em ApplyGameFilter (constante nomeada DefaultEmptyText), a
 /// alternância de LGameList_Changed sai do LEmpty e o item da lista
 /// ganha monograma determinístico (iniciais + degradê por FNV-1a).
+/// EMENDA S9 (2026-12-21, especificacao-s9-biblioteca.md #19/#20/#23):
+/// o cartão do vazio passa a ocupar a coluna (Padding 32, Stretch)
+/// com título de herói e 1 primário — as asserções de desenho abaixo
+/// acompanham o desenho novo; o restante da guarda não muda.
 ///
 /// BLOQUEIO REGISTRADO: capas/arte oficial das lojas estão FORA por
 /// decisão pendente de Gabriel (capas oficiais × monogramas). Esta PR
@@ -66,9 +70,9 @@ public sealed class BibliotecaRefacaoGuardTests
         var cartao = Nomeado(pagina, "LDetailEmpty");
         Assert.Equal("Border", cartao.Name.LocalName);
         Assert.Equal("{StaticResource GlassCard}", (string?)cartao.Attribute("Style"));
-        Assert.Equal("24", (string?)cartao.Attribute("Padding"));
+        Assert.Equal("32", (string?)cartao.Attribute("Padding"));
         Assert.Equal("2", (string?)cartao.Attribute("Grid.Column"));
-        Assert.Equal("Top", (string?)cartao.Attribute("VerticalAlignment"));
+        Assert.Equal("Stretch", (string?)cartao.Attribute("VerticalAlignment"));
         Assert.Equal("Nenhum jogo selecionado",
             (string?)cartao.Attribute("AutomationProperties.Name"));
         // Nasce VISÍVEL (estado inicial da página é "nada selecionado"),
@@ -155,7 +159,11 @@ public sealed class BibliotecaRefacaoGuardTests
         var pagina = Pagina();
         var lista = Nomeado(pagina, "LGameList");
         var modelo = lista.Descendants(Xaml + "DataTemplate").Single();
-        var ladrilho = modelo.Descendants(Xaml + "Border").Single();
+        // EMENDA S9: o modelo ganhou a hairline da lista em cartão
+        // (#11) — o ladrilho é o Border do monograma, identificado
+        // pelo fundo ligado, não mais o único Border do modelo.
+        var ladrilho = modelo.Descendants(Xaml + "Border")
+            .Single(b => (string?)b.Attribute("Background") == "{Binding MonogramBrush}");
         Assert.Equal("40", (string?)ladrilho.Attribute("Width"));
         Assert.Equal("40", (string?)ladrilho.Attribute("Height"));
         Assert.Equal("10", (string?)ladrilho.Attribute("CornerRadius"));

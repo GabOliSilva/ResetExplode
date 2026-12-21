@@ -39,8 +39,8 @@ public sealed class IntegPresentationTests
         Assert.False(IntegPresentation.CorsairIsTerminal(1));
         Assert.Contains("SDK Server", IntegPresentation.OpenRgbStatusText("sem servidor", false));
         Assert.Equal("OpenRGB: ok", IntegPresentation.OpenRgbStatusText("ok", true));
-        Assert.Equal("ABRIR O OPENRGB", IntegPresentation.OpenRgbButtonText(true));
-        Assert.Equal("BAIXAR O OPENRGB", IntegPresentation.OpenRgbButtonText(false));
+        Assert.Equal("Abrir o OpenRGB", IntegPresentation.OpenRgbButtonText(true));
+        Assert.Equal("Baixar o OpenRGB", IntegPresentation.OpenRgbButtonText(false));
         Assert.Contains("C:\\sdk", IntegPresentation.SdkInstallPrompt("C:\\sdk"));
     }
 

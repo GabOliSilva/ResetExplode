@@ -129,7 +129,9 @@ public sealed class TitulosPadraoTests
     [InlineData("Inicialização")]
     [InlineData("Instalar apps")]
     [InlineData("Portas e dispositivos seriais")]
-    [InlineData("Benchmark")]
+    // Emenda S7 (2026-12-21): "Benchmark" sai da lista — a frente
+    // removeu o H1 interno da PageBench (título só na topbar, como
+    // nas irmãs S1–S6); a guarda segue valendo para as demais.
     [InlineData("Drivers")]
     [InlineData("Biblioteca")]
     [InlineData("Integração")]
@@ -144,7 +146,8 @@ public sealed class TitulosPadraoTests
     }
 
     [Theory]
-    [InlineData("Benchmark", "DESEMPENHO")]
+    // Emenda S7 (2026-12-21): idem — sem eyebrow interno na
+    // PageBench, não há par eyebrow→H1 para conferir nela.
     [InlineData("Drivers", "CUIDADOS")]
     [InlineData("Biblioteca", "JOGOS")]
     [InlineData("Integração", "AVANÇADO")]

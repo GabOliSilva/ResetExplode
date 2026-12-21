@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.Globalization;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
@@ -28,6 +28,12 @@ public sealed class Tweak : INotifyPropertyChanged
     public bool IsOn { get => _isOn; set { _isOn = value; Changed(nameof(IsOn)); } }
     private string _status = "";
     public string Status { get => _status; set { _status = value; Changed(nameof(Status)); } }
+    /// <summary>Selo de administrador separado (S6): a página mostra
+    /// um selo por condição, nunca um texto fundido; vazio = sem selo
+    /// (a linha não desenha pílula nenhuma nesse caso).</summary>
+    public string BadgeAdmin => NeedsAdmin ? "REQUER ADMINISTRADOR" : "";
+    /// <summary>Selo de reinício separado (S6), mesmo molde do de administrador.</summary>
+    public string BadgeRestart => NeedsRestart ? "REQUER REINICIAR" : "";
     public string Badge => string.Join(" · ", new[] { NeedsAdmin ? "REQUER ADMINISTRADOR" : "", NeedsRestart ? "REQUER REINICIAR" : "" }.Where(p => p.Length > 0));
 
     public void Refresh() => IsOn = ReadState();

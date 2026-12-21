@@ -2,6 +2,7 @@
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Media;
 using LibreHardwareMonitor.Hardware;
 
 namespace ResetExplode;
@@ -13,15 +14,31 @@ public partial class MainWindow
     private HashSet<string> OvShow => _ovShow ??=
         DashOverlayRules.InitialSelection(_settings.OverlayItems, OverlayMetrics.Defaults);
 
+    /// <summary>Atualiza o resumo "N de 26 ligados" da grade (S1/P30).</summary>
+    private void RefreshOverlaySummary() =>
+        OvSummary.Text = OverlayLines.SelectionSummary(OvShow);
+
     /// <summary>Cria as caixas de seleção da aba Overlay, agrupadas por componente.</summary>
     private void BuildOverlayPicker()
     {
         OvItemsPanel.Children.Clear();
+        bool primeiroGrupo = true;
         foreach (var group in OverlayMetrics.All.GroupBy(m => m.Group))
         {
+            // Hairline entre grupos (S1/P27): a grade inteira segue num
+            // cartão só, mas cada grupo respira separado do anterior.
+            if (!primeiroGrupo)
+            {
+                OvItemsPanel.Children.Add(new Border
+                {
+                    Height = 1, Margin = new Thickness(0, 16, 0, 0),
+                    Background = (Brush)FindResource("Line"),
+                });
+            }
+            primeiroGrupo = false;
             OvItemsPanel.Children.Add(new TextBlock
             {
-                Text = group.Key.ToUpperInvariant(), Style = (Style)FindResource("Label"), Margin = new Thickness(0, 10, 0, 4),
+                Text = group.Key.ToUpperInvariant(), Style = (Style)FindResource("Label"), Margin = new Thickness(0, 12, 0, 6),
             });
             var wrap = new WrapPanel();
             foreach (var m in group)
@@ -37,6 +54,7 @@ public partial class MainWindow
             }
             OvItemsPanel.Children.Add(wrap);
         }
+        RefreshOverlaySummary();
     }
 
     private void SaveOverlayItems()
@@ -44,6 +62,7 @@ public partial class MainWindow
         _settings.OverlayItems = OverlayLines.OrderedSelection(OvShow);
         _settings.Save();
         UpdateOverlay();
+        RefreshOverlaySummary();
     }
 
     private void OvPreset_Click(object sender, RoutedEventArgs e)

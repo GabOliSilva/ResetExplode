@@ -20,6 +20,10 @@ public sealed class GameRow : INotifyPropertyChanged
     public string Source => _source;   // "HowManyFPS" ou "Estimativa"
     public string Detail => _detail;   // gargalo, erro da API...
 
+    /// <summary>Detalhe é erro da fonte/API (prefixo "API:" da busca):
+    /// a tela pinta com cor de erro, nunca como metadado comum.</summary>
+    public bool IsErrorDetail => _detail.StartsWith("API:", StringComparison.Ordinal);
+
     /// <summary>Faixas comuns em calculadoras de FPS: 144+ excelente, 90+ ótimo, 60+ jogável.</summary>
     public string Rating => Math.Round(_fps, MidpointRounding.AwayFromZero) switch
     {
@@ -41,7 +45,7 @@ public sealed class GameRow : INotifyPropertyChanged
         _fps = double.IsFinite(fps) ? fps : 0;
         _low = double.IsFinite(low) ? low : 0;
         _source = source ?? ""; _detail = detail ?? "";
-        foreach (var p in new[] { nameof(FpsText), nameof(LowText), nameof(Source), nameof(Detail), nameof(Rating), nameof(Bar) })
+        foreach (var p in new[] { nameof(FpsText), nameof(LowText), nameof(Source), nameof(Detail), nameof(IsErrorDetail), nameof(Rating), nameof(Bar) })
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(p));
     }
 

@@ -173,7 +173,8 @@ public partial class MainWindow
         string format = DiskPresentation.ReportFormat(ext);
 
         DisableKeepingFocus(button);
-        button.Content = "GERANDO…";
+        object conteudoOriginal = button.Content;
+        button.Content = "Gerando…";
         AnnounceImmediate("Gerando o relatório…");
         try
         {
@@ -200,7 +201,7 @@ public partial class MainWindow
         }
         finally
         {
-            button.Content = "EXPORTAR RELATÓRIO";
+            button.Content = conteudoOriginal;
             EnableRestoringFocus(button);
         }
     }
@@ -253,5 +254,6 @@ public partial class MainWindow
         catch (Exception ex) { AppLog.WarnOnce("relatorio", "Falha ao carregar o logo para o relatório.", ex); return null; }
     }
 }
+
 
 

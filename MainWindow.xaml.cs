@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -1048,7 +1048,7 @@ public partial class MainWindow : Window
         string empty = GamePresentation.SearchEmptyText(
             q, _gameRows.Count, _gameView.Count);
         GameSearchEmpty.Text = empty;
-        GameSearchEmpty.Visibility = empty.Length == 0
+        GameSearchEmptyCard.Visibility = empty.Length == 0
             ? Visibility.Collapsed : Visibility.Visible;
         if (empty.Length > 0 && !_gameSearchEmptyAnnounced)
         {
@@ -1192,6 +1192,15 @@ public partial class MainWindow : Window
         BnBalanceDot.Visibility = t == null
             ? System.Windows.Visibility.Collapsed
             : System.Windows.Visibility.Visible;
+        // Cor semantica do ponto: verde equilibrado, ambar desbalanceado
+        // (BalanceTone decide; sem indice o ponto ja esta oculto acima).
+        BnBalanceDot.Fill = (System.Windows.Media.Brush)FindResource(
+            BottleneckPresentation.BalanceTone(_balanceRatio) switch
+            {
+                "Equilibrado" => "Success",
+                "Desbalanceado" => "Warning",
+                _ => "Accent",
+            });
         if (t is { } fraction)
             Canvas.SetLeft(BnBalanceDot, fraction * (w - BnBalanceDot.Width));
     }
@@ -1364,7 +1373,7 @@ public partial class MainWindow : Window
 
         var cts = _benchCts = new CancellationTokenSource();
         var ct = cts.Token;
-        SetActionState(BtnBench, true, "INICIAR", "INICIAR benchmark de CPU", "PARAR", "PARAR benchmark de CPU");
+        SetActionState(BtnBench, true, "Iniciar", "Iniciar benchmark de CPU", "PARAR", "PARAR benchmark de CPU");
         AnnounceImmediate("Benchmark de CPU iniciado. O botão agora para o teste.");
         BtnBench.Style = (Style)FindResource("OutlineButton");
         SetEnabledKeepingFocus(BenchModePanel, false); SetEnabledKeepingFocus(BenchDurationPanel, false); SetEnabledKeepingFocus(BenchTestPanel, false);
@@ -1413,7 +1422,7 @@ public partial class MainWindow : Window
         UpdateBenchView();
         bool cancelled = ct.IsCancellationRequested;
         cts.Dispose(); if (_benchCts == cts) _benchCts = null;
-        SetActionState(BtnBench, false, "INICIAR", "INICIAR benchmark de CPU", "PARAR", "PARAR benchmark de CPU");
+        SetActionState(BtnBench, false, "Iniciar", "Iniciar benchmark de CPU", "PARAR", "PARAR benchmark de CPU");
         BtnBench.Style = (Style)FindResource("PrimaryButton");
         SetEnabledKeepingFocus(BenchModePanel, true); SetEnabledKeepingFocus(BenchDurationPanel, true); SetEnabledKeepingFocus(BenchTestPanel, true);
         BenchBuckets.Children.Clear();
@@ -1423,16 +1432,16 @@ public partial class MainWindow : Window
         {
             // Falha não é conclusão: sem status de sucesso, sem nota no
             // histórico e sem métrica parcial gravada como medida.
-            BenchStatus.Text = "Falhou";
+            SetBenchStatus("Falhou");
             return;
         }
         if (cancelled)
         {
-            BenchStatus.Text = "Cancelado";
+            SetBenchStatus("Cancelado");
             AnnounceTerminal("Benchmark de CPU cancelado.");
             return;
         }
-        BenchStatus.Text = BenchCpuPresentation.CompletedText(total, CultureInfo.CurrentCulture);
+        SetBenchStatus(BenchCpuPresentation.CompletedText(total, CultureInfo.CurrentCulture));
         AnnounceTerminal(BenchStatus.Text);
         BenchRatio.Text = BenchCpuPresentation.RatioText(
             mt, st, threads, Environment.ProcessorCount, CultureInfo.CurrentCulture);
@@ -1449,6 +1458,26 @@ public partial class MainWindow : Window
         BenchCpuRules.Trim(_settings.BenchRuns);
         _settings.Save();
         UpdateBenchHistory();
+    }
+
+    /// <summary>Status do Render (S7): o texto continua no BenchStatus
+    /// (leitor de tela e textos existentes) e a pílula do cartão
+    /// Resultado mostra o mesmo estado com ponto e tom da casa,
+    /// resolvidos pela função pura — falha ganha estado desenhado
+    /// próprio (tom Error), sem texto novo inventado.</summary>
+    private void SetBenchStatus(string status)
+    {
+        BenchStatus.Text = status;
+        var (pilula, ponto) = BenchCpuPresentation.StatusKindFor(status) switch
+        {
+            BenchCpuPresentation.StatusKind.Error => ("StatePillError", "StatePillDotError"),
+            BenchCpuPresentation.StatusKind.Ok => ("StatePillOk", "StatePillDotOk"),
+            BenchCpuPresentation.StatusKind.Warn => ("StatePillWarn", "StatePillDotWarn"),
+            _ => ("StatePillNeutral", "StatePillDotNeutral"),
+        };
+        BenchStatePill.Style = (Style)FindResource(pilula);
+        BenchStatePillDot.Style = (Style)FindResource(ponto);
+        BenchStatePillText.Text = BenchCpuPresentation.StatusPillText(status);
     }
 
     /// <summary>Copia a imagem parcial e desenha o contorno dos blocos que cada thread está renderizando.</summary>
@@ -1473,8 +1502,9 @@ public partial class MainWindow : Window
             double frac = BenchCpuPresentation.Fraction(_bench.BucketsDone, _bench.BucketsTotal);
             BenchProgress.Value = AccessibleProgress.Percent(frac);
             AnnounceProgress("Benchmark de CPU", frac, ref _benchMilestone);
-            BenchStatus.Text = BenchCpuPresentation.StatusText(
-                _benchPhase, frac, System.Diagnostics.Stopwatch.GetElapsedTime(_benchPhaseStart), CultureInfo.CurrentCulture);
+            SetBenchStatus(
+                BenchCpuPresentation.StatusText(
+                _benchPhase, frac, System.Diagnostics.Stopwatch.GetElapsedTime(_benchPhaseStart), CultureInfo.CurrentCulture));
             BenchElapsed.Text = BenchCpuPresentation.ElapsedText(
                 System.Diagnostics.Stopwatch.GetElapsedTime(_benchStart), CultureInfo.CurrentCulture);
         }
@@ -1604,6 +1634,8 @@ public partial class MainWindow : Window
         if (OptimizePresentation.RamStatus(total, avail, CultureInfo.CurrentCulture) is not { } ram) return;
         OptRamText.Text = ram.Text;
         OptRamBar.ScaleX = ram.Fraction;
+        OptHeroMeta.Text = OptimizePresentation.HeroMeta(
+            GameCatalog.ShortCpuName(_cpuName), GameCatalog.ShortGpuName(_gpuName), ram.Text);
         if (OptimizePresentation.RamHeadline(total, avail, CultureInfo.CurrentCulture) is { } headline)
             OptRamHeadline.Text = headline;
     }
@@ -1615,11 +1647,14 @@ public partial class MainWindow : Window
     {
         int gen = ++_optAppsGen;
         OptAppsStatus.Text = OptimizePresentation.AppsStatus(loading: true, count: 0);
+        OptAppsStatusBox.Visibility = Visibility.Visible;
         var apps = await Task.Run(Optimizer.ListApps);
         if (gen != _optAppsGen) return;
         _apps = apps;
         OptApps.ItemsSource = _apps;
         OptAppsStatus.Text = OptimizePresentation.AppsStatus(loading: false, count: _apps.Count);
+        OptAppsStatusBox.Visibility = _apps.Count == 0
+            ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private async void BtnRefreshApps_Click(object sender, RoutedEventArgs e)
@@ -1651,6 +1686,7 @@ public partial class MainWindow : Window
         System.Windows.Automation.AutomationProperties.SetName(BtnOptimize, "OTIMIZANDO (otimização em andamento)");
         OptResult.Text = "";
         OptResultBlocks.ItemsSource = null;
+        OptResultEmpty.Visibility = Visibility.Visible;
         AnnounceImmediate("Otimização iniciada.");
         CloseResult closeResult;
         CleanupResult mem;
@@ -1690,6 +1726,7 @@ public partial class MainWindow : Window
         string resultText = OptimizePresentation.ResultText(mem, closeResult, CultureInfo.CurrentCulture, closedBytes);
         OptResult.Text = "";
         OptResultBlocks.ItemsSource = OptimizePresentation.ResultBlocks(mem, closeResult, CultureInfo.CurrentCulture, closedBytes);
+        OptResultEmpty.Visibility = Visibility.Collapsed;
         AnnounceTerminal("Otimização concluída. " + resultText);
         History.RecordSafe("otimizacao", "Otimização executada",
             OptimizePresentation.HistorySummary(mem, closeResult, CultureInfo.CurrentCulture),
@@ -1780,6 +1817,9 @@ public partial class MainWindow : Window
     {
         OptProfileText.Text = PlayProfile.StatusText(_settings.PlayProfileSnapshot);
         OptProfilePill.Text = PlayProfile.PillText(_settings.PlayProfileSnapshot);
+        bool perfilAtivo = PlayProfile.IsActive(_settings.PlayProfileSnapshot);
+        OptProfilePillBorder.Style = (Style)FindResource(perfilAtivo ? "StatePillOk" : "StatePillNeutral");
+        OptProfilePillDot.Style = (Style)FindResource(perfilAtivo ? "StatePillDotOk" : "StatePillDotNeutral");
     }
 
     /// <summary>Âncora do herói: leva à lista de programas para fechar
@@ -2478,16 +2518,23 @@ public partial class MainWindow : Window
         } : GameBenchOwner.None;
         (string startContent, string startName, string stopName) = btn.Name switch
         {
-            "BtnGpuBench" => ("INICIAR", "INICIAR benchmark de GPU", "CANCELAR benchmark de GPU"),
-            "BtnRtBench" => ("INICIAR", "INICIAR benchmark de ray tracing", "CANCELAR benchmark de ray tracing"),
-            "BtnSimBench" => ("INICIAR", "INICIAR simulação de jogo", "CANCELAR simulação de jogo"),
-            "BtnMemBench" => ("INICIAR", "INICIAR benchmark de memória", "CANCELAR benchmark de memória"),
-            "BtnDiskBench" => ("INICIAR", "INICIAR benchmark de disco", "CANCELAR benchmark de disco"),
-            "BtnDiskScan" => ("VERIFICAR", "VERIFICAR superfície do disco", "CANCELAR verificação de superfície do disco"),
-            _ => ("INICIAR", "INICIAR", "CANCELAR"),
+            "BtnGpuBench" => ("Iniciar", "Iniciar benchmark de GPU", "CANCELAR benchmark de GPU"),
+            "BtnRtBench" => ("Iniciar", "Iniciar benchmark de ray tracing", "CANCELAR benchmark de ray tracing"),
+            "BtnSimBench" => ("Iniciar", "Iniciar simulação de jogo", "CANCELAR simulação de jogo"),
+            "BtnMemBench" => ("Iniciar", "Iniciar benchmark de memória", "CANCELAR benchmark de memória"),
+            "BtnDiskBench" => ("Iniciar", "Iniciar benchmark de disco", "CANCELAR benchmark de disco"),
+            "BtnDiskScan" => ("Verificar", "Verificar superfície do disco", "CANCELAR verificação de superfície do disco"),
+            _ => ("Iniciar", "Iniciar", "CANCELAR"),
         };
         SetActionState(btn, running, startContent, startName, "CANCELAR", stopName);
-        btn.Style = (Style)FindResource(running ? "OutlineButton" : "PrimaryButton");
+        // Repouso do BtnDiskScan é Outline (S7: um primário por contexto
+        // no painel Disco); os demais voltam ao PrimaryButton.
+        string repouso = btn.Name switch
+        {
+            "BtnDiskScan" => "OutlineButton",
+            _ => "PrimaryButton",
+        };
+        btn.Style = (Style)FindResource(running ? "OutlineButton" : repouso);
         SetEnabledKeepingFocus(BenchTestPanel, !running);
     }
 
@@ -2826,7 +2873,7 @@ public partial class MainWindow : Window
         var f = _frames.GetForegroundStats();
         if (_overlay != null && _overlay.IsVisible)
         {
-            _overlay.Update(f, BuildOverlayLines(f), OvShow, OvShow.Contains("clock") ? DateTime.Now.ToString("HH:mm", CultureInfo.CurrentCulture) : null);
+            _overlay.Update(f, BuildOverlayLines(f), OvShow, OvShow.Contains("clock") ? DateTime.Now.ToString("HH:mm", CultureInfo.CurrentCulture) : null, _frames.Error);
             _overlay.KeepOnTop(); // o jogo pode ter passado na frente (janela sem borda "sempre no topo")
         }
         UpdateOverlayStatus(f);
@@ -2837,6 +2884,21 @@ public partial class MainWindow : Window
     {
         OvStatus.Text = ShellPresentation.OverlayStatus(_frames.Error,
             f?.ProcessName, f?.Fps, f?.FrameTimeMs, f?.Low1Fps, CultureInfo.CurrentCulture);
+        // Pílula única da Frente 0 (S1/P33): o mesmo status, agora com
+        // ponto e cor por tipo — erro, ativa e espera não têm mais a
+        // mesma cara. Só apresentação: o texto acima não muda.
+        var (pilula, ponto) =
+            ShellPresentation.OverlayStatusKindFor(_frames.Error,
+                f?.ProcessName, f?.Fps, f?.FrameTimeMs) switch
+            {
+                ShellPresentation.OverlayStatusKind.Error =>
+                    ("StatePillError", "StatePillDotError"),
+                ShellPresentation.OverlayStatusKind.Active =>
+                    ("StatePillOk", "StatePillDotOk"),
+                _ => ("StatePillNeutral", "StatePillDotNeutral"),
+            };
+        OvStatusPill.Style = (Style)FindResource(pilula);
+        OvStatusDot.Style = (Style)FindResource(ponto);
     }
 
     [System.Runtime.InteropServices.DllImport("user32.dll")]

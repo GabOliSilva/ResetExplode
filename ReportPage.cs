@@ -37,8 +37,8 @@ internal static class ReportPage
         "Salve o relatório do seu PC e envie o arquivo para quem está " +
         "te ajudando. Ele não tem dado pessoal.";
 
-    internal const string MainButtonText = "EXPORTAR RELATÓRIO";
-    internal const string BundleButtonText = "EXPORTAR TUDO DE UMA VEZ";
+    internal const string MainButtonText = "Exportar relatório";
+    internal const string BundleButtonText = "Exportar tudo de uma vez";
 
     /// <summary>Explicação curta do pacote único.</summary>
     internal const string BundleHint =
@@ -153,4 +153,5 @@ internal static class ReportPage
     internal static string ItemStateText(bool available) =>
         available ? "" : "Ainda não existe — use a página dele primeiro.";
 }
+
 

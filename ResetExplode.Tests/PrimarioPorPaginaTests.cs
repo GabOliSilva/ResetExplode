@@ -12,10 +12,11 @@ namespace ResetExplode.Tests;
 /// (quem não declara estilo nasce azul).
 ///
 /// Escopo declarado: a contagem estática não sabe o que está visível ao
-/// mesmo tempo, então a guarda vigia SOMENTE as quatro páginas
-/// auditadas por esta frente — Visão geral (PageDash), Histórico
-/// (PageHistory), Ajustes (PageSettings) e Portas (PageMakerPorts) —
-/// com teto 1. Benchmark, Drivers e Overclock ficam FORA como pendência
+/// mesmo tempo, então a guarda vigia SOMENTE as páginas auditadas
+/// pelas frentes — Visão geral (PageDash), Histórico
+/// (PageHistory), Ajustes (PageSettings), Portas (PageMakerPorts)
+/// e Drivers (PageDriver, frente S5) —
+/// com teto 1. Benchmark e Overclock ficam FORA como pendência
 /// nomeada de auditoria de vista própria (quantos primários o usuário
 /// vê de uma vez em cada estado), registrada no corpo da PR da frente;
 /// não é exceção silenciosa: página nova auditada entra nesta lista.
@@ -47,13 +48,14 @@ public sealed class PrimarioPorPaginaTests
     private static readonly XNamespace XNs =
         "http://schemas.microsoft.com/winfx/2006/xaml";
 
-    /// <summary>As quatro páginas auditadas: x:Name do bloco → nome legível.</summary>
+    /// <summary>As páginas auditadas: x:Name do bloco → nome legível.</summary>
     private static readonly (string Bloco, string Pagina)[] PaginasAuditadas =
     {
         ("PageDash", "Visão geral"),
         ("PageHistory", "Histórico"),
         ("PageSettings", "Ajustes"),
         ("PageMakerPorts", "Portas"),
+        ("PageDriver", "Drivers"),
     };
 
     private static XDocument Janela() => XDocument.Load(
@@ -131,6 +133,7 @@ public sealed class PrimarioPorPaginaTests
     [InlineData("PageDash", "BtnDashElevate")]
     [InlineData("PageSettings", "EXPORTAR PREFERÊNCIAS")]
     [InlineData("PageMakerPorts", "BtnMakerScan")]
+    [InlineData("PageDriver", "BtnDrvScan")]
     public void PrimarioSobrevivente_EhOEsperado(string bloco, string esperado)
     {
         // Teto 1 sozinho aceitaria a página perder o primário errado:

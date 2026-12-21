@@ -56,16 +56,34 @@ internal static class ShellPresentation
     internal static string FirstLine(string? text) =>
         (text ?? "").Split('\n')[0];
 
+    /// <summary>Tipo do status da detecção de FPS, para a pílula da
+    /// página Overlay (frente S1): erro, ativa com leitura ou espera.
+    /// A classificação segue exatamente as condições do texto de
+    /// <see cref="OverlayStatus"/> — apresentação, não comportamento.</summary>
+    internal enum OverlayStatusKind { Error, Active, Waiting }
+
+    /// <summary>Classifica o status da detecção nas mesmas condições
+    /// em que o texto é montado: erro tem precedência; ativa exige
+    /// processo com FPS e frametime finitos e positivos.</summary>
+    internal static OverlayStatusKind OverlayStatusKindFor(
+        string? error, string? processName, double? fps, double? frameTimeMs) =>
+        error != null
+            ? OverlayStatusKind.Error
+            : processName != null && fps is double f && double.IsFinite(f) && f > 0 &&
+              frameTimeMs is double ft && double.IsFinite(ft) && ft > 0
+                ? OverlayStatusKind.Active
+                : OverlayStatusKind.Waiting;
+
     /// <summary>Status da detecção de FPS do overlay.</summary>
     internal static string OverlayStatus(
         string? error, string? processName, double? fps, double? frameTimeMs,
         double? low1, CultureInfo culture)
     {
-        if (error != null) return $"Detecção de FPS indisponível: {error}";
-        if (processName != null && fps is double f && double.IsFinite(f) && f > 0 &&
-            frameTimeMs is double ft && double.IsFinite(ft) && ft > 0)
-            return $"Ativa · {processName}: {f.ToString("0", culture)} FPS " +
-                   $"({ft.ToString("0.0", culture)} ms) · 1% low " +
+        var kind = OverlayStatusKindFor(error, processName, fps, frameTimeMs);
+        if (kind == OverlayStatusKind.Error) return $"Detecção de FPS indisponível: {error}";
+        if (kind == OverlayStatusKind.Active)
+            return $"Ativa · {processName}: {fps!.Value.ToString("0", culture)} FPS " +
+                   $"({frameTimeMs!.Value.ToString("0.0", culture)} ms) · 1% low " +
                    (low1 is double l && double.IsFinite(l) && l > 0
                        ? l.ToString("0", culture) : "sem leitura");
         return "Ativa · aguardando um jogo em primeiro plano";

@@ -38,7 +38,15 @@ public partial class MainWindow
 
     private void DrvSet(string text, double? frac = null)
     {
-        DrvStatus.Text = text;
+        // Pilula de estado da S5 (ficha-drivers item 12): o texto segue
+        // o mesmo, quem muda e a forma — pilula tingida com ponto, tom
+        // puro derivado do proprio texto em DriverStatusPresentation.
+        DrvStatusText.Text = text;
+        var drvTone = DriverStatusPresentation.ToneFor(text);
+        DrvStatus.Style = (System.Windows.Style)FindResource(
+            DriverStatusPresentation.PillStyleKey(drvTone));
+        DrvStatusDot.Style = (System.Windows.Style)FindResource(
+            DriverStatusPresentation.DotStyleKey(drvTone));
         if (frac.HasValue)
         {
             double f = DriverPresentation.ClampFraction(frac.Value);
@@ -140,6 +148,18 @@ public partial class MainWindow
                 DriverPresentation.CheckFor(g.Vendor) == DriverPresentation.VendorCheck.Nvidia)
                 ? Visibility.Visible : Visibility.Collapsed;
 
+            // Notas por fabricante (S5, ficha-drivers item 17): a nota
+            // de cada fabricante so aparece com GPU dele presente —
+            // nada de texto NVIDIA em PC so AMD, como o Studio acima.
+            var drvNotes = DriverPresentation.VendorNotes(
+                _drvGpus.Select(g => g.Vendor));
+            DrvNoteNvidia.Visibility = drvNotes.Nvidia
+                ? Visibility.Visible : Visibility.Collapsed;
+            DrvNoteAmd.Visibility = drvNotes.Amd
+                ? Visibility.Visible : Visibility.Collapsed;
+            DrvNoteIntel.Visibility = drvNotes.Intel
+                ? Visibility.Visible : Visibility.Collapsed;
+
             bool studio = DrvStudio.IsChecked == true;
             int i = 0;
             foreach (var g in _drvGpus)
@@ -233,7 +253,7 @@ public partial class MainWindow
         DrvProgressName("drivers-wu-buscar");
         _drvWuStage = "buscar";
         DrvSet("Procurando drivers no Windows Update (pode levar 1 minuto)…", 0.3);
-        AnnounceImmediate(DrvStatus.Text);
+        AnnounceImmediate(DrvStatusText.Text);
         var cts = _drvCts = new CancellationTokenSource();
         try
         {
@@ -244,12 +264,12 @@ public partial class MainWindow
                 _drvWu.Select(w => (w.Title, w.SizeBytes)),
                 System.Globalization.CultureInfo.CurrentCulture);
             DrvSet(DriverPresentation.WuFoundText(_drvWu.Count), 1);
-            AnnounceTerminal(DrvStatus.Text);
+            AnnounceTerminal(DrvStatusText.Text);
         }
         catch (OperationCanceledException)
         {
             DrvSet(DriverPresentation.WuCancelledText(_drvWuStage), 0);
-            AnnounceTerminal(DrvStatus.Text);
+            AnnounceTerminal(DrvStatusText.Text);
         }
         catch (Exception ex) { AppLog.Warn("drivers", "Falha ao buscar drivers no Windows Update.", ex); DrvWuList.Text = "Falhou: " + UserErrorText.From(ex); DrvSet("Falhou: " + UserErrorText.From(ex), 0); AnnounceTerminal("Busca no Windows Update falhou: " + UserErrorText.From(ex)); }
         finally { cts.Dispose(); if (_drvCts == cts) _drvCts = null; _drvWuStage = null; DrvBusy(false); }
@@ -286,7 +306,7 @@ public partial class MainWindow
         catch (OperationCanceledException)
         {
             DrvSet(DriverPresentation.WuCancelledText(_drvWuStage), 0);
-            AnnounceTerminal(DrvStatus.Text);
+            AnnounceTerminal(DrvStatusText.Text);
         }
         catch (Exception ex) { AppLog.Warn("drivers", "Falha ao instalar drivers pelo Windows Update.", ex); DrvSet("Falhou: " + UserErrorText.From(ex), 0); AnnounceTerminal("Instalação pelo Windows Update falhou: " + UserErrorText.From(ex)); }
         finally { cts.Dispose(); if (_drvCts == cts) _drvCts = null; _drvWuStage = null; DrvBusy(false); }
