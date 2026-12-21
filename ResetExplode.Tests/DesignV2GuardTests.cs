@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Xunit;
@@ -272,6 +272,24 @@ public sealed class DesignV2GuardTests
             "estrutural: rótulo de sensor da janela do overlay em 12 Muted (ficha-overlay J12, frente J)"),
         ("OverlayWindow.xaml", "TextBlock", "OGame", "", "", 12,
             "estrutural: rodapé (nome do jogo) da janela do overlay em 12 Faint (ficha-overlay J14, frente J)"),
+        // S4 Histórico (ficha-hist-rico, Onda Excelência Visual):
+        // detalhes/introduções no degrau secundário 13 da referência
+        // (item 29), métricas do evento em Mono 13 (itens 29/30),
+        // texto do aviso de leitura em 13 (item 38) e rodapé em 12
+        // (item 39) — nomeados ocorrência a ocorrência; o piso de
+        // leitura (14) não muda.
+        ("MainWindow.xaml", "TextBlock", "", "{Binding Summary}", "", 13,
+            "estrutural: resumo do evento do Histórico, secundário 13 da referência (ficha-hist-rico item 29, frente S4)"),
+        ("MainWindow.xaml", "TextBlock", "", "{Binding Metrics}", "{StaticResource Mono}", 13,
+            "estrutural: métricas do evento do Histórico em Mono 13 (ficha-hist-rico itens 29/30, frente S4)"),
+        ("MainWindow.xaml", "TextBlock", "", "Medição mais recente contra as anteriores comparáveis, com a direção de cada métrica.", "", 13,
+            "estrutural: introdução do Antes/Depois, secundário 13 da referência (ficha-hist-rico item 29, frente S4)"),
+        ("MainWindow.xaml", "TextBlock", "ReportCompareSummary", "Use Comparar relatório para abrir o relatório JSON de outro PC (ou de antes de um upgrade) e comparar as métricas lado a lado, sem mesclar nada no seu histórico.", "", 13,
+            "estrutural: introdução da Comparação com outro PC, secundário 13 da referência (ficha-hist-rico item 29, frente S4)"),
+        ("MainWindow.xaml", "TextBlock", "HistoryWarningText", "", "", 13,
+            "estrutural: texto do aviso de leitura do Histórico em 13 no bloco desenhado (ficha-hist-rico item 38, frente S4)"),
+        ("MainWindow.xaml", "TextBlock", "", "O histórico fica salvo somente neste PC e pode ser exportado ou apagado a qualquer momento no botão Limpar acima.", "", 12,
+            "estrutural: rodapé da página Histórico em 12 Faint (ficha-hist-rico item 39, frente S4)"),
     };
 
     private static bool CasaExcecaoDeLiteral(
