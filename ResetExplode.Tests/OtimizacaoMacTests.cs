@@ -50,7 +50,8 @@ public sealed class OtimizacaoMacTests
         // O resumo honesto segue na página, no rodapé do herói:
         // blocos separados, sem placar único somando efeitos diferentes.
         Assert.Contains(textos, e =>
-            (e.Attribute("Text")?.Value.Contains("Sem placar único") ?? false));
+            (e.Attribute("Text")?.Value.Contains("Sem placar único") ?? false) &&
+            (e.Attribute("Text")?.Value.Contains("nunca somam num número só") ?? false));
     }
 
     [Fact]
@@ -119,8 +120,14 @@ public sealed class OtimizacaoMacTests
         // (eyebrow + pílula). A caixa repetida antes da lista saiu.
         var pagina = Pagina(Janela());
         var cartao = PorNome(pagina, "OptChecksCard");
-        Assert.Contains("SÓ LEITURA · NADA É ALTERADO", cartao.ToString());
-        Assert.DoesNotContain("(SÓ LEITURA) — nada é alterado", cartao.ToString());
+        string fatia = cartao.ToString();
+        Assert.Contains("SÓ LEITURA · NADA É ALTERADO", fatia);
+        Assert.DoesNotContain("(SÓ LEITURA) — nada é alterado", fatia);
+        // Posição (restaurada na rodada 2 da S6): o aviso é do
+        // cabeçalho do cartão, antes da lista de checagens.
+        Assert.True(fatia.IndexOf("SÓ LEITURA · NADA É ALTERADO", StringComparison.Ordinal) <
+                    fatia.IndexOf("OptChecksList", StringComparison.Ordinal),
+            "o aviso de só leitura deve vir antes da lista, no cabeçalho do cartão");
         Assert.Contains("Checagens rápidas", cartao.ToString());
     }
 
