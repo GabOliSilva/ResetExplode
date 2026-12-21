@@ -1373,7 +1373,7 @@ public partial class MainWindow : Window
 
         var cts = _benchCts = new CancellationTokenSource();
         var ct = cts.Token;
-        SetActionState(BtnBench, true, "INICIAR", "INICIAR benchmark de CPU", "PARAR", "PARAR benchmark de CPU");
+        SetActionState(BtnBench, true, "Iniciar", "Iniciar benchmark de CPU", "PARAR", "PARAR benchmark de CPU");
         AnnounceImmediate("Benchmark de CPU iniciado. O botão agora para o teste.");
         BtnBench.Style = (Style)FindResource("OutlineButton");
         SetEnabledKeepingFocus(BenchModePanel, false); SetEnabledKeepingFocus(BenchDurationPanel, false); SetEnabledKeepingFocus(BenchTestPanel, false);
@@ -1422,7 +1422,7 @@ public partial class MainWindow : Window
         UpdateBenchView();
         bool cancelled = ct.IsCancellationRequested;
         cts.Dispose(); if (_benchCts == cts) _benchCts = null;
-        SetActionState(BtnBench, false, "INICIAR", "INICIAR benchmark de CPU", "PARAR", "PARAR benchmark de CPU");
+        SetActionState(BtnBench, false, "Iniciar", "Iniciar benchmark de CPU", "PARAR", "PARAR benchmark de CPU");
         BtnBench.Style = (Style)FindResource("PrimaryButton");
         SetEnabledKeepingFocus(BenchModePanel, true); SetEnabledKeepingFocus(BenchDurationPanel, true); SetEnabledKeepingFocus(BenchTestPanel, true);
         BenchBuckets.Children.Clear();
@@ -1432,16 +1432,16 @@ public partial class MainWindow : Window
         {
             // Falha não é conclusão: sem status de sucesso, sem nota no
             // histórico e sem métrica parcial gravada como medida.
-            BenchStatus.Text = "Falhou";
+            SetBenchStatus("Falhou");
             return;
         }
         if (cancelled)
         {
-            BenchStatus.Text = "Cancelado";
+            SetBenchStatus("Cancelado");
             AnnounceTerminal("Benchmark de CPU cancelado.");
             return;
         }
-        BenchStatus.Text = BenchCpuPresentation.CompletedText(total, CultureInfo.CurrentCulture);
+        SetBenchStatus(BenchCpuPresentation.CompletedText(total, CultureInfo.CurrentCulture));
         AnnounceTerminal(BenchStatus.Text);
         BenchRatio.Text = BenchCpuPresentation.RatioText(
             mt, st, threads, Environment.ProcessorCount, CultureInfo.CurrentCulture);
@@ -1458,6 +1458,26 @@ public partial class MainWindow : Window
         BenchCpuRules.Trim(_settings.BenchRuns);
         _settings.Save();
         UpdateBenchHistory();
+    }
+
+    /// <summary>Status do Render (S7): o texto continua no BenchStatus
+    /// (leitor de tela e textos existentes) e a pílula do cartão
+    /// Resultado mostra o mesmo estado com ponto e tom da casa,
+    /// resolvidos pela função pura — falha ganha estado desenhado
+    /// próprio (tom Error), sem texto novo inventado.</summary>
+    private void SetBenchStatus(string status)
+    {
+        BenchStatus.Text = status;
+        var (pilula, ponto) = BenchCpuPresentation.StatusKindFor(status) switch
+        {
+            BenchCpuPresentation.StatusKind.Error => ("StatePillError", "StatePillDotError"),
+            BenchCpuPresentation.StatusKind.Ok => ("StatePillOk", "StatePillDotOk"),
+            BenchCpuPresentation.StatusKind.Warn => ("StatePillWarn", "StatePillDotWarn"),
+            _ => ("StatePillNeutral", "StatePillDotNeutral"),
+        };
+        BenchStatePill.Style = (Style)FindResource(pilula);
+        BenchStatePillDot.Style = (Style)FindResource(ponto);
+        BenchStatePillText.Text = BenchCpuPresentation.StatusPillText(status);
     }
 
     /// <summary>Copia a imagem parcial e desenha o contorno dos blocos que cada thread está renderizando.</summary>
@@ -1482,8 +1502,9 @@ public partial class MainWindow : Window
             double frac = BenchCpuPresentation.Fraction(_bench.BucketsDone, _bench.BucketsTotal);
             BenchProgress.Value = AccessibleProgress.Percent(frac);
             AnnounceProgress("Benchmark de CPU", frac, ref _benchMilestone);
-            BenchStatus.Text = BenchCpuPresentation.StatusText(
-                _benchPhase, frac, System.Diagnostics.Stopwatch.GetElapsedTime(_benchPhaseStart), CultureInfo.CurrentCulture);
+            SetBenchStatus(
+                BenchCpuPresentation.StatusText(
+                _benchPhase, frac, System.Diagnostics.Stopwatch.GetElapsedTime(_benchPhaseStart), CultureInfo.CurrentCulture));
             BenchElapsed.Text = BenchCpuPresentation.ElapsedText(
                 System.Diagnostics.Stopwatch.GetElapsedTime(_benchStart), CultureInfo.CurrentCulture);
         }
@@ -2497,16 +2518,23 @@ public partial class MainWindow : Window
         } : GameBenchOwner.None;
         (string startContent, string startName, string stopName) = btn.Name switch
         {
-            "BtnGpuBench" => ("INICIAR", "INICIAR benchmark de GPU", "CANCELAR benchmark de GPU"),
-            "BtnRtBench" => ("INICIAR", "INICIAR benchmark de ray tracing", "CANCELAR benchmark de ray tracing"),
-            "BtnSimBench" => ("INICIAR", "INICIAR simulação de jogo", "CANCELAR simulação de jogo"),
-            "BtnMemBench" => ("INICIAR", "INICIAR benchmark de memória", "CANCELAR benchmark de memória"),
-            "BtnDiskBench" => ("INICIAR", "INICIAR benchmark de disco", "CANCELAR benchmark de disco"),
-            "BtnDiskScan" => ("VERIFICAR", "VERIFICAR superfície do disco", "CANCELAR verificação de superfície do disco"),
-            _ => ("INICIAR", "INICIAR", "CANCELAR"),
+            "BtnGpuBench" => ("Iniciar", "Iniciar benchmark de GPU", "CANCELAR benchmark de GPU"),
+            "BtnRtBench" => ("Iniciar", "Iniciar benchmark de ray tracing", "CANCELAR benchmark de ray tracing"),
+            "BtnSimBench" => ("Iniciar", "Iniciar simulação de jogo", "CANCELAR simulação de jogo"),
+            "BtnMemBench" => ("Iniciar", "Iniciar benchmark de memória", "CANCELAR benchmark de memória"),
+            "BtnDiskBench" => ("Iniciar", "Iniciar benchmark de disco", "CANCELAR benchmark de disco"),
+            "BtnDiskScan" => ("Verificar", "Verificar superfície do disco", "CANCELAR verificação de superfície do disco"),
+            _ => ("Iniciar", "Iniciar", "CANCELAR"),
         };
         SetActionState(btn, running, startContent, startName, "CANCELAR", stopName);
-        btn.Style = (Style)FindResource(running ? "OutlineButton" : "PrimaryButton");
+        // Repouso do BtnDiskScan é Outline (S7: um primário por contexto
+        // no painel Disco); os demais voltam ao PrimaryButton.
+        string repouso = btn.Name switch
+        {
+            "BtnDiskScan" => "OutlineButton",
+            _ => "PrimaryButton",
+        };
+        btn.Style = (Style)FindResource(running ? "OutlineButton" : repouso);
         SetEnabledKeepingFocus(BenchTestPanel, !running);
     }
 
