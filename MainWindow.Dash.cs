@@ -261,12 +261,12 @@ public partial class MainWindow
         DashVerdictPillDot.Fill = brush;
         // Fundo tingido sem borda, como nas pílulas de leitura:
         // OK e atenção/problemas nos fundos suaves do estado e o
-        // neutro no vidro flutuante.
+        // neutro no PillNeutralSoft (branco a 10% da referência).
         DashVerdictPill.Background = kind switch
         {
             HomeVerdictKind.AllOk => (Brush)FindResource("PillOkSoft"),
             HomeVerdictKind.Attention or HomeVerdictKind.Problem => (Brush)FindResource("PillWarnSoft"),
-            _ => (Brush)FindResource("GlassFloating"),
+            _ => (Brush)FindResource("PillNeutralSoft"),
         };
         DashVerdictPillText.Foreground = kind == HomeVerdictKind.AllOk
             ? (Brush)FindResource("SuccessText") : brush;
@@ -279,7 +279,6 @@ public partial class MainWindow
             System.Globalization.CultureInfo.CurrentCulture);
         DashScore.Text = scores.Score;
         DashScoreSub.Text = scores.Subtitle;
-        DashScoreDelta.Text = scores.Delta;
         DashScores.ItemsSource = scores.Rows;
         // Linha da máquina no cartão-herói (composição Mac): os
         // nomes curtos das peças e a memória instalada, sem
