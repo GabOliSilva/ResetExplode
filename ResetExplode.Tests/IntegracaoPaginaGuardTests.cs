@@ -148,6 +148,18 @@ public sealed class IntegracaoPaginaGuardTests
     [InlineData("Instalação do SDK cancelada.", "Warn")]
     [InlineData("Não foi possível instalar o SDK: acesso negado", "Error")]
     [InlineData("Aguardando…", "Warn")]
+    // Literais REAIS do caminho prob de CorsairSdk.ReadDevices
+    // (correção do veto D2 do Fiscal 1001, rodada 2): o prefixo
+    // "CorsairGetDevices: " + ErrorText(1..7) e o "SDK não
+    // carregado." — incluindo o falso Ok de "não conectado ao iCUE".
+    [InlineData("SDK não carregado.", "Error")]
+    [InlineData("CorsairGetDevices: não conectado ao iCUE", "Error")]
+    [InlineData("CorsairGetDevices: sem controle do dispositivo (outro programa o controla)", "Error")]
+    [InlineData("CorsairGetDevices: versão do SDK incompatível com o iCUE", "Error")]
+    [InlineData("CorsairGetDevices: argumentos inválidos", "Error")]
+    [InlineData("CorsairGetDevices: operação inválida", "Error")]
+    [InlineData("CorsairGetDevices: dispositivo não encontrado", "Error")]
+    [InlineData("CorsairGetDevices: o iCUE não permitiu (SDK desativado nas configurações?)", "Error")]
     [InlineData("Procurando dispositivos…", "Neutral")]
     [InlineData(null, "Neutral")]
     [InlineData("", "Neutral")]
