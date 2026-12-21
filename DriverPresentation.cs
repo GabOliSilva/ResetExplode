@@ -184,7 +184,7 @@ internal static class DriverStatusPresentation
         string t = text.Trim();
         if (t.StartsWith("Falhou", StringComparison.Ordinal)) return DriverStatusTone.Error;
         if (t.StartsWith("Pronto", StringComparison.Ordinal)) return DriverStatusTone.Ok;
-        if (t.StartsWith("Cancelad", StringComparison.Ordinal)) return DriverStatusTone.Warn;
+        if (t.Contains("cancelad", StringComparison.OrdinalIgnoreCase)) return DriverStatusTone.Warn;
         if (t.Contains("PARAR registrado", StringComparison.Ordinal)) return DriverStatusTone.Warn;
         return DriverStatusTone.Neutral;
     }
