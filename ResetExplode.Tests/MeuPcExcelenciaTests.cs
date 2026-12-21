@@ -453,7 +453,7 @@ public sealed class MeuPcExcelenciaTests
         // amarrado — o estilo da borda da pílula declara o Setter
         // Background = PillNeutralSoft; sem isto a guarda aceitaria
         // a pílula perder o fundo que a frente vende como fechada.
-        var estiloPilula = pilula.Elements(Xaml + "Style").Single();
+        var estiloPilula = pilula.Descendants(Xaml + "Style").First();
         Assert.Contains(estiloPilula.Descendants(Xaml + "Setter"),
             st => st.Attribute("Property")?.Value == "Background"
                && (st.Attribute("Value")?.Value ?? "").Contains("PillNeutralSoft"));
@@ -486,5 +486,18 @@ public sealed class MeuPcExcelenciaTests
         var cartao = Modelo(Tema(), "CardTemplate");
         var borda = cartao.Descendants(Xaml + "Border").First();
         Assert.Equal("0,0,0,24", borda.Attribute("Margin")?.Value);
+        // Autoanálise da correção (varredura própria, além dos dois
+        // cartões nomeados pelo Fiscal): em Componentes, o cartão de
+        // destaque da GPU e o cartão SENSORES AO VIVO também seguiam
+        // com Margin inferior 14 — mesma exceção viva ao T2.
+        var componentes = Pagina(Janela(), "PageComponents");
+        var destaque = componentes.Descendants(Xaml + "Border")
+            .Single(b => b.Descendants(Xaml + "TextBlock")
+                .Any(e => e.Attribute(X + "Name")?.Value == "GpuName"));
+        Assert.Equal("0,0,0,24", destaque.Attribute("Margin")?.Value);
+        var aoVivo = componentes.Descendants(Xaml + "Border")
+            .Single(b => b.Descendants(Xaml + "TextBlock")
+                .Any(e => e.Attribute("Text")?.Value == "SENSORES AO VIVO"));
+        Assert.Equal("0,0,0,24", aoVivo.Attribute("Margin")?.Value);
     }
 }
