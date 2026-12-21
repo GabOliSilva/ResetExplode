@@ -95,6 +95,10 @@ public sealed class VisualHarnessGuardTests
         // e sai 3 — ninguém confunde os dois (veto 1001 D5).
         Assert.Contains("AppLog.Error(\"captura-visual\"", app);
         Assert.Contains("Shutdown(3)", app);
+        // O manifesto DECLARA o que o PNG é (veto 1001 D6): conteúdo
+        // interno da página, sem a casca da janela — quem baixar o
+        // artefato não precisa ler o código para saber.
+        Assert.Contains("conteúdo interno da página, sem a casca da janela", app);
     }
 
     [Fact]
