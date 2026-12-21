@@ -111,6 +111,37 @@ public static class Optimizer
     internal static string? SuggestedDetail(string? processName) =>
         !string.IsNullOrEmpty(processName) && SuggestedApps.TryGetValue(processName, out var detail) ? detail : null;
 
+    /// <summary>Nomes amigáveis fechados para o título da lista de
+    /// programas para fechar (Frente P, ficha D4 #33): quando a
+    /// descrição do arquivo (FileDescription) não pode ser lida, o
+    /// título cai neste mapa — nunca no nome cru do processo para
+    /// os casos conhecidos. Fora do mapa, nulo: quem chama decide
+    /// o fallback (o nome do processo, como sempre).</summary>
+    private static readonly Dictionary<string, string> FriendlyNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["PhoneExperienceHost"] = "Vincular ao Celular",
+        ["YourPhone"] = "Vincular ao Celular",
+        ["Widgets"] = "Widgets do Windows",
+        ["WidgetService"] = "Widgets do Windows",
+        ["msedgewebview2"] = "Componente de navegação do Edge",
+        ["CCXProcess"] = "Adobe Creative Cloud",
+        ["Creative Cloud"] = "Adobe Creative Cloud",
+        ["AdobeARM"] = "Atualizador da Adobe",
+        ["AdobeIPCBroker"] = "Adobe (processo auxiliar)",
+        ["GoogleDriveFS"] = "Google Drive",
+        ["Dropbox"] = "Dropbox",
+        ["OneDrive"] = "OneDrive",
+        ["ms-teams"] = "Microsoft Teams",
+        ["Teams"] = "Microsoft Teams",
+        ["Skype"] = "Skype",
+        ["Cortana"] = "Cortana",
+        ["OfficeClickToRun"] = "Atualizador do Office",
+    };
+
+    /// <summary>Nome amigável do processo para exibição; nulo fora do mapa.</summary>
+    internal static string? FriendlyNameFor(string? processName) =>
+        !string.IsNullOrEmpty(processName) && FriendlyNames.TryGetValue(processName, out var friendly) ? friendly : null;
+
     public static List<BackgroundApp> ListApps()
     {
         int session;
@@ -136,8 +167,8 @@ public static class Optimizer
             bool suggested = suggestedDetail != null;
             if (!hasWindow && !suggested) continue; // processos auxiliares sem janela ficam de fora
 
-            string title = name, detail;
-            try { using ProcessModule? module = procs[0].MainModule; title = module?.FileVersionInfo.FileDescription is { Length: > 0 } d ? d : name; } catch { } // sem acesso ao módulo: fica o nome do processo
+            string title = FriendlyNameFor(name) ?? name, detail;
+            try { using ProcessModule? module = procs[0].MainModule; title = module?.FileVersionInfo.FileDescription is { Length: > 0 } d ? d : title; } catch { } // sem acesso ao módulo: fica o nome amigável do mapa ou o nome do processo
             detail = suggestedDetail ?? (hasWindow ? "Programa aberto" : "");
             if (procs.Count > 1) detail += $" · {procs.Count} processos";
             // Leitura que falha (sem permissao, processo que saiu)

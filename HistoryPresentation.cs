@@ -86,17 +86,27 @@ internal static class HistoryPresentation
             MetricsText(e.Metrics, culture ?? CultureInfo.CurrentCulture))).ToList();
 
     /// <summary>
-    /// Métricas do evento em uma linha ("multi: 12.345 · single: 678"),
-    /// em ordem de chave; vazio quando não há métrica finita.
+    /// Métricas do evento em uma linha, em ordem de chave, com o
+    /// RÓTULO humano da métrica ("Benchmark de CPU — vários núcleos:
+    /// 12.345 pontos"): a chave crua nunca é texto de tela (Frente P,
+    /// padrão P-H1a do Antes/Depois) — métrica sem rótulo fechado em
+    /// <see cref="TryMetricLabel"/> não gera trecho, some da linha;
+    /// vazio quando não há métrica finita com rótulo.
     /// </summary>
     internal static string MetricsText(
-        IReadOnlyDictionary<string, double>? metrics, CultureInfo culture) =>
-        metrics == null
-            ? ""
-            : string.Join(" · ", metrics
-                .Where(m => !string.IsNullOrWhiteSpace(m.Key) && double.IsFinite(m.Value))
-                .OrderBy(m => m.Key, StringComparer.OrdinalIgnoreCase)
-                .Select(m => $"{m.Key}: {m.Value.ToString("N0", culture)}"));
+        IReadOnlyDictionary<string, double>? metrics, CultureInfo culture)
+    {
+        if (metrics == null) return "";
+        var parts = new List<string>();
+        foreach (var m in metrics
+            .Where(m => !string.IsNullOrWhiteSpace(m.Key) && double.IsFinite(m.Value))
+            .OrderBy(m => m.Key, StringComparer.OrdinalIgnoreCase))
+        {
+            if (!TryMetricLabel(m.Key, out string label, out string unit)) continue;
+            parts.Add($"{label}: {m.Value.ToString("N0", culture)} {unit}");
+        }
+        return string.Join(" · ", parts);
+    }
 
     /// <summary>
     /// Mapa chave comparável -> (rótulo, unidade) da linha do

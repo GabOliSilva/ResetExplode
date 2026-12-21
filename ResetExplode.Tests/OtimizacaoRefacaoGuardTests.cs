@@ -91,7 +91,9 @@ public sealed class OtimizacaoRefacaoGuardTests
             ReadOnlyChecks.RamChannels(0, null),
         });
         Assert.Equal(3, rows.Count);
-        Assert.Equal("Monitor", rows[0].Title);
+        // Frente P (ficha D4 #28): o nome exibido da checagem do
+        // monitor é o do mockup aprovado, "Taxa do monitor".
+        Assert.Equal("Taxa do monitor", rows[0].Title);
         Assert.Contains("60 Hz", rows[0].Detail);
         Assert.DoesNotContain("Monitor:", rows[0].Detail);
         Assert.Equal("Atenção", rows[0].StateText);
@@ -108,7 +110,9 @@ public sealed class OtimizacaoRefacaoGuardTests
             new HeavyUse.Row("idle", 0, 0, 0),
         }, cores: 8, Inv);
         Assert.Equal(2, rows.Count);
-        Assert.Equal("chrome", rows[0].Name);
+        // Frente P (ficha D4 #31): a lista de diagnóstico exibe o
+        // nome amigável do programa, não o nome cru do processo.
+        Assert.Equal("Google Chrome", rows[0].Name);
         Assert.Equal("CPU 50% · 800 MB", rows[0].Value);
         Assert.Equal("Disco — maior leitura agora", rows[1].Name);
         Assert.Equal("12.0 MB/s", rows[1].Value);
