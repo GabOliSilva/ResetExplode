@@ -477,8 +477,11 @@ public sealed class AccessibilityTests
         XElement corrigir = main.Descendants(Xaml + "Button")
             .Single(e => (string?)e.Attribute("Content") == "CORRIGIR");
         Assert.Equal("CORRIGIR sensores da CPU", AccessibleName(corrigir));
-        foreach (XElement filtro in main.Descendants(Xaml + "Button")
-                     .Where(e => (string?)e.Attribute("Click") == "HistoryFilter_Click"))
+        // S4: os filtros do historico viraram radios do segmentado
+        // (SegItem com Checked), nao botoes com Click; a exigencia de
+        // nome acessivel "Filtrar histórico: ..." segue a mesma.
+        foreach (XElement filtro in main.Descendants(Xaml + "RadioButton")
+                     .Where(e => (string?)e.Attribute("Checked") == "HistoryFilter_Checked"))
             Assert.StartsWith("Filtrar histórico:", AccessibleName(filtro));
     }
 
