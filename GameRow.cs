@@ -19,6 +19,7 @@ public sealed class GameRow : INotifyPropertyChanged
     public string LowText => _low > 0 ? $"mínimos {_low:0}" : "";
     public string Source => _source;   // "HowManyFPS" ou "Estimativa"
     public string Detail => _detail;   // gargalo, erro da API...
+    public bool IsErrorDetail => false; // STUB guarda-primeiro S2
 
     /// <summary>Faixas comuns em calculadoras de FPS: 144+ excelente, 90+ ótimo, 60+ jogável.</summary>
     public string Rating => Math.Round(_fps, MidpointRounding.AwayFromZero) switch
