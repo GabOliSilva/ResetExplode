@@ -195,6 +195,16 @@ public sealed class PortasPaginaGuardTests
     private static Dictionary<string, string> GatilhosDeFundo(XElement pilula)
     {
         var estilo = pilula.Element(Xaml + "Border.Style")!.Element(Xaml + "Style")!;
+        return MapaDeGatilhos(estilo, "Background");
+    }
+
+    // Mapa tom->valor do Setter da propriedade dada, lido do MESMO
+    // DataTrigger (rodada 3, veto 1001: pareamento valor->tinta, nao
+    // presenca solta — trocar Error<->Ok em qualquer camada da
+    // pilula nasce vermelho).
+    private static Dictionary<string, string> MapaDeGatilhos(
+        XElement estilo, string propriedade)
+    {
         var mapa = new Dictionary<string, string>();
         foreach (var gatilho in estilo.Element(Xaml + "Style.Triggers")!
                      .Elements(Xaml + "DataTrigger"))
@@ -204,10 +214,9 @@ public sealed class PortasPaginaGuardTests
                 !ligacao.Contains("PortsStateTone", StringComparison.Ordinal))
                 continue;
             string tom = gatilho.Attribute("Value")?.Value ?? "";
-            string fundo = gatilho.Elements(Xaml + "Setter")
-                .Single(s => s.Attribute("Property")?.Value == "Background")
+            mapa[tom] = gatilho.Elements(Xaml + "Setter")
+                .Single(s => s.Attribute("Property")?.Value == propriedade)
                 .Attribute("Value")?.Value ?? "";
-            mapa[tom] = fundo;
         }
         return mapa;
     }
@@ -219,18 +228,20 @@ public sealed class PortasPaginaGuardTests
         var fundo = GatilhosDeFundo(pilula);
         Assert.Equal("{DynamicResource PillErrorSoft}", fundo["Error"]);
         Assert.Equal("{DynamicResource PillOkSoft}", fundo["Ok"]);
-        // Ponto StatePillDot com a tinta por tom (veto 1001 D1).
+        // Ponto StatePillDot com a tinta PAREADA por tom (veto 1001
+        // D1 + rodada 3: mapa tom->Background do proprio gatilho).
         var ponto = pilula.Descendants(Xaml + "Border")
             .Single(b => b.Element(Xaml + "Border.Style")
                 ?.Element(Xaml + "Style")?.Attribute("BasedOn")?.Value
                 == "{StaticResource StatePillDot}");
-        string pontoTexto = ponto.ToString();
-        Assert.Contains("Value=\"Error\"", pontoTexto, StringComparison.Ordinal);
-        Assert.Contains("DangerText", pontoTexto, StringComparison.Ordinal);
-        Assert.Contains("Value=\"Ok\"", pontoTexto, StringComparison.Ordinal);
-        Assert.Contains("Success", pontoTexto, StringComparison.Ordinal);
-        // Texto no StatePillText COM o Foreground por tom (rework
-        // Auditor 13: fundo e ponto mudarem sem o texto nao fecha).
+        var estiloPonto = ponto.Element(Xaml + "Border.Style")!
+            .Element(Xaml + "Style")!;
+        var tintaPonto = MapaDeGatilhos(estiloPonto, "Background");
+        Assert.Equal("{DynamicResource DangerText}", tintaPonto["Error"]);
+        Assert.Equal("{DynamicResource Success}", tintaPonto["Ok"]);
+        // Texto no StatePillText COM o Foreground PAREADO por tom
+        // (rework Auditor 13 + rodada 3 do 1001: mapa tom->Foreground
+        // e o Setter padrao neutro fora dos gatilhos).
         var texto = pilula.Descendants(Xaml + "TextBlock")
             .Single(b => (string?)b.Attribute("Text") == "{Binding State}");
         var estiloTexto = texto.Element(Xaml + "TextBlock.Style")
@@ -238,10 +249,13 @@ public sealed class PortasPaginaGuardTests
         Assert.NotNull(estiloTexto);
         Assert.Equal("{StaticResource StatePillText}",
             estiloTexto!.Attribute("BasedOn")?.Value);
-        string estiloTextoStr = estiloTexto.ToString();
-        Assert.Contains("PillNeutralText", estiloTextoStr, StringComparison.Ordinal);
-        Assert.Contains("DangerText", estiloTextoStr, StringComparison.Ordinal);
-        Assert.Contains("SuccessText", estiloTextoStr, StringComparison.Ordinal);
+        string padrao = estiloTexto.Elements(Xaml + "Setter")
+            .Single(s => s.Attribute("Property")?.Value == "Foreground")
+            .Attribute("Value")?.Value ?? "";
+        Assert.Equal("{DynamicResource PillNeutralText}", padrao);
+        var tintaTexto = MapaDeGatilhos(estiloTexto, "Foreground");
+        Assert.Equal("{DynamicResource DangerText}", tintaTexto["Error"]);
+        Assert.Equal("{DynamicResource SuccessText}", tintaTexto["Ok"]);
     }
 
     // ---------- pílulas de estado (#34/#35) ----------
@@ -361,6 +375,10 @@ public sealed class PortasPaginaGuardTests
                 "Nenhum driver de chip serial instalado além dos do próprio Windows.");
         Assert.Equal("15", (string?)titulo.Attribute("FontSize"));
         Assert.Equal("SemiBold", (string?)titulo.Attribute("FontWeight"));
+        // Texto secundario do vazio tambem e forma (rodada 3, 1001 D4).
+        Assert.Contains(
+            "Instale um driver incluído acima ou conecte uma placa.",
+            texto, StringComparison.Ordinal);
     }
 
 }
