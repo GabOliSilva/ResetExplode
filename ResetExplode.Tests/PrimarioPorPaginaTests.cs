@@ -14,8 +14,9 @@ namespace ResetExplode.Tests;
 /// Escopo declarado: a contagem estática não sabe o que está visível ao
 /// mesmo tempo, então a guarda vigia SOMENTE as páginas auditadas
 /// pelas frentes — Visão geral (PageDash), Histórico
-/// (PageHistory), Ajustes (PageSettings), Portas (PageMakerPorts)
-/// e Drivers (PageDriver, frente S5) —
+/// (PageHistory), Ajustes (PageSettings), Portas (PageMakerPorts),
+/// Drivers (PageDriver, frente S5) e Inicialização (PageStartup,
+/// frente S11) —
 /// com teto 1. Benchmark e Overclock ficam FORA como pendência
 /// nomeada de auditoria de vista própria (quantos primários o usuário
 /// vê de uma vez em cada estado), registrada no corpo da PR da frente;
@@ -56,6 +57,7 @@ public sealed class PrimarioPorPaginaTests
         ("PageSettings", "Ajustes"),
         ("PageMakerPorts", "Portas"),
         ("PageDriver", "Drivers"),
+        ("PageStartup", "Inicialização"),
     };
 
     private static XDocument Janela() => XDocument.Load(
