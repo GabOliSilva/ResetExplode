@@ -65,7 +65,9 @@ public sealed class EnergiaPrazoGuardTests
         // é o finally do próprio método, na hora do prazo.
         int cont = corpo.IndexOf("ContinueWith", StringComparison.Ordinal);
         Assert.True(cont >= 0, "continuação da leitura abandonada não encontrada");
-        string continuacao = corpo[cont..];
+        int fimContinuacao = corpo.IndexOf("return;", cont, StringComparison.Ordinal);
+        Assert.True(fimContinuacao > cont, "o ramo de prazo deve retornar após registrar a continuação");
+        string continuacao = corpo[cont..fimContinuacao];
         Assert.DoesNotContain("Dispatcher", continuacao);
         Assert.DoesNotContain("_energyBusy", continuacao);
         Assert.DoesNotContain("EnableRestoringFocus", continuacao);
