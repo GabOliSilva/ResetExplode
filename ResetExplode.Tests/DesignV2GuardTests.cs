@@ -299,7 +299,7 @@ public sealed class DesignV2GuardTests
         // (item 27) — nomeados ocorrência a ocorrência; o piso de
         // leitura (14) não muda.
         ("MainWindow.xaml", "TextBlock", "DrvGpuVersions", "", "", 12,
-            "estrutural: rótulos Instalado/Mais recente da linha de versões da GPU em 12 Muted, valores em Mono 14 (ficha-drivers item 15, frente S5)"),
+            "estrutural: rótulos Instalado/Mais recente da linha de versões da GPU em 12 Muted, valores em Mono no mesmo degrau (ficha-drivers item 15, frente S5)"),
         ("MainWindow.xaml", "TextBlock", "DrvNoteNvidia", "NVIDIA: o instalador é baixado do servidor oficial, a assinatura digital é conferida e um ponto de restauração é criado antes de abrir.", "", 12,
             "estrutural: nota NVIDIA do cartão da placa de vídeo em 12 Faint, visível só com GPU NVIDIA (ficha-drivers itens 16/17, frente S5)"),
         ("MainWindow.xaml", "TextBlock", "DrvNoteAmd", "AMD: o programa procura o instalador na página oficial do seu modelo (RX 400/500, RX Vega e RX série 5000 a 9000); se o site bloquear, use Abrir página oficial.", "", 12,
