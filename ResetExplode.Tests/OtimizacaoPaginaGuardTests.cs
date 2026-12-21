@@ -268,6 +268,11 @@ public sealed class OtimizacaoPaginaGuardTests
         Assert.Contains("OptProfilePillDot.Style", m);
         Assert.Contains("\"StatePillDotOk\"", m);
         Assert.Contains("\"StatePillDotNeutral\"", m);
+        // Pareamento ancorado (R1/1001, rodada 2): os ternários exatos
+        // ligam ativo -> Ok e inativo -> Neutral; trocar os ramos de
+        // qualquer um dos dois ternários fica vermelho.
+        Assert.Contains("perfilAtivo ? \"StatePillOk\" : \"StatePillNeutral\"", m);
+        Assert.Contains("perfilAtivo ? \"StatePillDotOk\" : \"StatePillDotNeutral\"", m);
     }
 
     [Fact]
