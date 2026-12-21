@@ -13,6 +13,9 @@ public static class DesignTokens
 {
     // Raios (Theme.xaml: RadiusPanel/RadiusCard/RadiusModal/RadiusShell/RadiusPill).
     public const double RadiusPanel = 12;
+    // Campo de texto (Theme.xaml: RadiusInput): raio 10 da gramática
+    // de campo da Frente 0 (fila D4 §4.8).
+    public const double RadiusInput = 10;
     public const double RadiusCard = 14;
     public const double RadiusModal = 20;
     public const double RadiusShell = 24;
