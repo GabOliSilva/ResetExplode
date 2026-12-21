@@ -382,6 +382,11 @@ public partial class MainWindow
         if (ocGpu == IntPtr.Zero)
         {
             OcGpuState.Text = OcPresentation.NoNvidiaText;
+            // Sem NVIDIA, o cartão recolhe a uma linha de estado (a
+            // pílula OcGpuState): os controles NVML não ocupam a
+            // primeira tela de um PC AMD. Só apresentação — quem tem
+            // NVIDIA segue com o painel inteiro visível.
+            OcGpuControls.Visibility = Visibility.Collapsed;
             BtnOcApply.IsEnabled = false;
             OcPower.IsEnabled = false;
         }
@@ -507,7 +512,7 @@ public partial class MainWindow
         _ocRunning = true;
         bool gpuScenePaused = false;
         _ocMilestone = 0;
-        SetActionState(BtnOcCheck, true, "INICIAR VERIFICAÇÃO", "INICIAR VERIFICAÇÃO de estabilidade", "CANCELAR", "CANCELAR verificação de estabilidade");
+        SetActionState(BtnOcCheck, true, "Iniciar verificação", "Iniciar verificação de estabilidade", "Cancelar", "Cancelar verificação de estabilidade");
         AnnounceImmediate("Verificação de estabilidade iniciada. O botão agora cancela a verificação.");
         BtnOcCheck.Style = (Style)FindResource("OutlineButton");
         OcVerdictCard.Visibility = Visibility.Collapsed;
@@ -647,7 +652,7 @@ public partial class MainWindow
         cts.Dispose(); if (_ocCts == cts) _ocCts = null;
         _ocLoadOrphan = BenchGuardRules.OcStillRunningAfterStop(ocStopped);
         _ocRunning = _ocLoadOrphan;
-        SetActionState(BtnOcCheck, false, "INICIAR VERIFICAÇÃO", "INICIAR VERIFICAÇÃO de estabilidade", "CANCELAR", "CANCELAR verificação de estabilidade");
+        SetActionState(BtnOcCheck, false, "Iniciar verificação", "Iniciar verificação de estabilidade", "Cancelar", "Cancelar verificação de estabilidade");
         BtnOcCheck.Style = (Style)FindResource("PrimaryButton");
         SetEnabledKeepingFocus(OcTargetPanel, !_ocLoadOrphan); SetEnabledKeepingFocus(OcDurPanel, !_ocLoadOrphan);
         OcProgress.Value = AccessibleProgress.Percent(0.0);
@@ -671,6 +676,11 @@ public partial class MainWindow
         OcStatus.Text = OcPresentation.CompletedText(
             System.Diagnostics.Stopwatch.GetElapsedTime(startTimestamp), culture);
         OcVerdict.Text = OcPresentation.VerdictTitle(flag4);
+        // Pílula do veredito tingida pelo desfecho (apresentação):
+        // estável = ok; instável = erro desenhado, não texto puro.
+        OcVerdictPill.Style = (Style)FindResource(flag4 ? "StatePillOk" : "StatePillError");
+        OcVerdictDot.Style = (Style)FindResource(flag4 ? "StatePillDotOk" : "StatePillDotError");
+        OcVerdictPillText.Text = flag4 ? "Estável" : "Instável";
         OcVerdictWhy.Text = OcPresentation.VerdictWhy(flag4, duration, fail, culture);
         // Aprovado: vidro do estilo (limpa o fundo local); reprovado:
         // cartão invertido, como antes.
