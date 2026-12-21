@@ -32,6 +32,15 @@ public partial class MainWindow : Window
     /// (emenda de 2026-12-20 à spec de Sensores do zero).</summary>
     private readonly HashSet<string> _collapsedSensorGroups = new(StringComparer.Ordinal);
 
+    /// <summary>Chaves de grupo ja registradas como sem alternador ao
+    /// aplicar o estado (log uma vez por chave, sem inundar a cada
+    /// regeneracao de conteineres).</summary>
+    private readonly HashSet<string> _sensorGroupKeysSemAlternador = new(StringComparer.Ordinal);
+
+    /// <summary>Reagendamento pendente de ApplySensorGroupStates:
+    /// uma unica tentativa extra por chamada, nunca em laco.</summary>
+    private bool _sensorGroupStateReagendado;
+
     // Placa de vídeo
     private List<GpuInfo> _gpus = new();
     private GpuInfo? _gpu;
@@ -2891,9 +2900,18 @@ public partial class MainWindow : Window
 
     private void PersistSensorCollapsedGroups()
     {
-        _settings.SensorCollapsedGroups =
-            _collapsedSensorGroups.OrderBy(x => x, StringComparer.Ordinal).ToList();
-        _settings.Save();
+        try
+        {
+            _settings.SensorCollapsedGroups =
+                _collapsedSensorGroups.OrderBy(x => x, StringComparer.Ordinal).ToList();
+            _settings.Save();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Persistencia e consequencia, nunca pre-condicao do efeito
+            // visual: a falha fica registrada e o estado da sessao vale.
+            AppLog.Warn("sensores", "Falha ao salvar os grupos de sensores recolhidos.", ex);
+        }
     }
 
     /// <summary>Alternador do cabeçalho de grupo: registra o estado
@@ -2914,8 +2932,8 @@ public partial class MainWindow : Window
     private void SensorExpandAll_Click(object sender, RoutedEventArgs e)
     {
         _collapsedSensorGroups.Clear();
-        PersistSensorCollapsedGroups();
         ApplySensorGroupStates();
+        PersistSensorCollapsedGroups();
     }
 
     private void SensorCollapseAll_Click(object sender, RoutedEventArgs e)
@@ -2925,8 +2943,8 @@ public partial class MainWindow : Window
             string? key = group.Items.OfType<SensorRow>().FirstOrDefault()?.Hardware;
             if (key != null) _collapsedSensorGroups.Add(key);
         }
-        PersistSensorCollapsedGroups();
         ApplySensorGroupStates();
+        PersistSensorCollapsedGroups();
     }
 
     /// <summary>Reaplica o estado recolhido/expandido aos alternadores
@@ -2937,15 +2955,34 @@ public partial class MainWindow : Window
     {
         var gen = SensorGrid.ItemContainerGenerator;
         if (gen.Status != System.Windows.Controls.Primitives.GeneratorStatus.ContainersGenerated)
-            return;
-        for (int i = 0; i < gen.Items.Count; i++)
         {
-            if (gen.ContainerFromIndex(i) is not GroupItem item
-                || item.DataContext is not CollectionViewGroup group)
-                continue;
+            // Sem retorno seco: reagenda uma unica tentativa; se o
+            // gerador nunca gerar (pagina nunca exibida), ela e inocua.
+            if (!_sensorGroupStateReagendado)
+            {
+                _sensorGroupStateReagendado = true;
+                Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    _sensorGroupStateReagendado = false;
+                    ApplySensorGroupStates();
+                }), DispatcherPriority.Loaded);
+            }
+            return;
+        }
+        foreach (CollectionViewGroup group in _view.Groups)
+        {
             string? key = group.Items.OfType<SensorRow>().FirstOrDefault()?.Hardware;
-            var toggle = Descendants(item).OfType<System.Windows.Controls.Primitives.ToggleButton>().FirstOrDefault();
-            if (toggle == null || key == null) continue;
+            if (key == null) continue;
+            var toggle = gen.ContainerFromItem(group) is GroupItem item
+                ? Descendants(item).OfType<System.Windows.Controls.Primitives.ToggleButton>().FirstOrDefault()
+                : null;
+            if (toggle == null)
+            {
+                if (_sensorGroupKeysSemAlternador.Add(key))
+                    AppLog.Warn("sensores", $"Grupo sem alternador ao aplicar estado: {key}");
+                continue;
+            }
+            _sensorGroupKeysSemAlternador.Remove(key);
             bool expanded = !_collapsedSensorGroups.Contains(key);
             if (toggle.IsChecked != expanded) toggle.IsChecked = expanded;
         }
