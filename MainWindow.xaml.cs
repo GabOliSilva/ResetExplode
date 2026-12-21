@@ -38,7 +38,9 @@ public partial class MainWindow : Window
     private readonly HashSet<string> _sensorGroupKeysSemAlternador = new(StringComparer.Ordinal);
 
     /// <summary>Reagendamento pendente de ApplySensorGroupStates:
-    /// uma unica tentativa extra por chamada, nunca em laco.</summary>
+    /// no maximo uma tentativa extra por cadeia de chamadas; a trava
+    /// so libera quando o gerador alcanca ContainersGenerated, entao
+    /// a cadeia sempre termina (nunca se reposta indefinidamente).</summary>
     private bool _sensorGroupStateReagendado;
 
     // Placa de vídeo
@@ -2956,19 +2958,19 @@ public partial class MainWindow : Window
         var gen = SensorGrid.ItemContainerGenerator;
         if (gen.Status != System.Windows.Controls.Primitives.GeneratorStatus.ContainersGenerated)
         {
-            // Sem retorno seco: reagenda uma unica tentativa; se o
-            // gerador nunca gerar (pagina nunca exibida), ela e inocua.
+            // Sem retorno seco: reagenda UMA tentativa extra por cadeia.
+            // A trava NAO libera no callback: ela so libera no caminho
+            // de sucesso abaixo. Se o gerador nunca gerar (pagina nunca
+            // exibida), a tentativa extra ve a trava ocupada e a cadeia
+            // termina — nunca se reposta indefinidamente.
             if (!_sensorGroupStateReagendado)
             {
                 _sensorGroupStateReagendado = true;
-                Dispatcher.BeginInvoke(new Action(() =>
-                {
-                    _sensorGroupStateReagendado = false;
-                    ApplySensorGroupStates();
-                }), DispatcherPriority.Loaded);
+                Dispatcher.BeginInvoke(new Action(ApplySensorGroupStates), DispatcherPriority.Loaded);
             }
             return;
         }
+        _sensorGroupStateReagendado = false;
         foreach (CollectionViewGroup group in _view.Groups)
         {
             string? key = group.Items.OfType<SensorRow>().FirstOrDefault()?.Hardware;
