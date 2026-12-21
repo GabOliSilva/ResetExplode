@@ -586,4 +586,110 @@ public sealed class SensoresDoZeroTests : IDisposable
         Assert.False(PaineisDosGruposConferem(
             PorNome(Pagina(XDocument.Parse(escondido)), "SensorGrid")));
     }
+    // ---------- Expandir/Recolher tudo: aplicar antes de persistir ----------
+    // Defeito de 2026-12-20 (rodizio de Gabriel): os dois botoes nao
+    // faziam nada visivel. Causa provada: os handlers so mutavam o
+    // conjunto e delegavam o efeito a ApplySensorGroupStates, que
+    // tinha tres saidas silenciosas (retorno seco sem reagendar,
+    // enumeracao por ContainerFromIndex/gen.Items e nenhum registro),
+    // e a persistencia rodava ANTES de aplicar — AppSettings.Save()
+    // sem catch podia abortar o handler antes do efeito visual.
+    // Presenca do handler nao e handler funcionando: esta guarda
+    // confere o MECANISMO (ordem, reagendamento, enumeracao pelos
+    // grupos da vista, registro e persistencia que nao mata o efeito).
+
+    /// <summary>Extrai o corpo { ... } de um metodo pelo balanceamento
+    /// de chaves a partir da assinatura (predicado puro sobre texto).</summary>
+    private static string? CorpoDoMetodo(string codigo, string assinatura)
+    {
+        int inicio = codigo.IndexOf(assinatura, StringComparison.Ordinal);
+        if (inicio < 0) return null;
+        int abre = codigo.IndexOf('{', inicio);
+        if (abre < 0) return null;
+        int profundidade = 0;
+        for (int i = abre; i < codigo.Length; i++)
+        {
+            if (codigo[i] == '{') profundidade++;
+            else if (codigo[i] == '}' && --profundidade == 0)
+                return codigo.Substring(abre, i - abre + 1);
+        }
+        return null;
+    }
+
+    /// <summary>Predicado puro: o caminho Expandir/Recolher tudo
+    /// aplica o estado antes de persistir, sem saida silenciosa.</summary>
+    private static bool AplicacaoDeEstadoDosGruposConfere(string codigo)
+    {
+        string? expandir = CorpoDoMetodo(codigo, "private void SensorExpandAll_Click");
+        string? recolher = CorpoDoMetodo(codigo, "private void SensorCollapseAll_Click");
+        string? aplicar = CorpoDoMetodo(codigo, "private void ApplySensorGroupStates()");
+        string? persistir = CorpoDoMetodo(codigo, "private void PersistSensorCollapsedGroups()");
+        if (expandir == null || recolher == null || aplicar == null || persistir == null)
+            return false;
+        // (1) Nos dois handlers, aplicar vem ANTES de persistir.
+        foreach (string handler in new[] { expandir, recolher })
+        {
+            int aplica = handler.IndexOf("ApplySensorGroupStates()", StringComparison.Ordinal);
+            int persiste = handler.IndexOf("PersistSensorCollapsedGroups()", StringComparison.Ordinal);
+            if (aplica < 0 || persiste < 0 || aplica > persiste) return false;
+        }
+        // (2) Sem retorno seco: a guarda de status reagenda a aplicacao.
+        if (!aplicar.Contains("Dispatcher.BeginInvoke")) return false;
+        // (3) Enumeracao pelos grupos da vista, contêiner pelo item —
+        // nunca por indice do gerador.
+        if (!aplicar.Contains("_view.Groups")) return false;
+        if (!aplicar.Contains("ContainerFromItem")) return false;
+        if (aplicar.Contains("ContainerFromIndex")) return false;
+        if (aplicar.Contains("gen.Items.Count")) return false;
+        // (4) Nenhum caminho sem registro: grupo sem alternador se loga.
+        if (!aplicar.Contains("AppLog")) return false;
+        // (5) Persistir nao pode matar o efeito: falha de disco contida
+        // em try/catch com registro.
+        if (!persistir.Contains("try")) return false;
+        if (!persistir.Contains("catch")) return false;
+        if (!persistir.Contains("IOException")) return false;
+        if (!persistir.Contains("AppLog")) return false;
+        return true;
+    }
+
+    [Fact]
+    public void Grupo_ExpandirRecolherTudo_AplicaAntesDePersistir_SemSaidaSilenciosa()
+    {
+        string codigo = Codigo("MainWindow.xaml.cs").Replace("\r\n", "\n");
+        Assert.True(AplicacaoDeEstadoDosGruposConfere(codigo),
+            "Expandir/Recolher tudo: aplicar antes de persistir, reagendar " +
+            "sem retorno seco, enumerar _view.Groups com ContainerFromItem e registrar");
+    }
+
+    [Fact]
+    public void Guarda_ReprovaPlantado_AplicacaoDeEstadoDosGrupos()
+    {
+        // Normaliza para \n antes dos Replace, como a guarda dos
+        // paineis aprendeu na CI (checkout Windows pode entregar CRLF).
+        string codigo = Codigo("MainWindow.xaml.cs").Replace("\r\n", "\n");
+        Assert.True(AplicacaoDeEstadoDosGruposConfere(codigo));
+
+        // Plantado 1 — a ordem defeituosa restaurada nos dois handlers:
+        // persistir antes de aplicar.
+        string ordemInvertida = codigo
+            .Replace("ApplySensorGroupStates();\n        PersistSensorCollapsedGroups();",
+                     "PersistSensorCollapsedGroups();\n        ApplySensorGroupStates();");
+        Assert.False(AplicacaoDeEstadoDosGruposConfere(ordemInvertida));
+
+        // Plantado 2 — reagendamento removido: sobra o retorno seco.
+        string semReagendar = codigo.Replace("Dispatcher.BeginInvoke", "DispatcherSemReagendar");
+        Assert.False(AplicacaoDeEstadoDosGruposConfere(semReagendar));
+
+        // Plantado 3 — enumeracao por indice de volta.
+        string porIndice = codigo.Replace("ContainerFromItem", "ContainerFromIndex");
+        Assert.False(AplicacaoDeEstadoDosGruposConfere(porIndice));
+
+        // Plantado 4 — registro removido do caminho de aplicacao.
+        string semRegistro = codigo.Replace("AppLog", "SemRegistro");
+        Assert.False(AplicacaoDeEstadoDosGruposConfere(semRegistro));
+
+        // Plantado 5 — persistencia sem a contencao da falha de disco.
+        string semContencao = codigo.Replace("catch (Exception ex)", "capturaRemovida (Exception ex)");
+        Assert.False(AplicacaoDeEstadoDosGruposConfere(semContencao));
+    }
 }
