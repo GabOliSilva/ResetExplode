@@ -155,7 +155,7 @@ internal static class IntegPresentation
         // responder"). Rodada 1 do Fiscal 1001 provou que cobrir só
         // "falhou" deixava OpenRGB/Razer em neutro: eles emitem
         // "falha", nunca "falhou".
-        if (Has("falha") || Has("Não consegui") || Has("Não foi possível")
+        if (Has("falh") || Has("Não consegui") || Has("Não foi possível")
             || Has("desconectou") || Has("não respondeu")
             || Has("não está com o servidor") || Has("não abriu a sessão")
             || Has("demorou para responder"))
