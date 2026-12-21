@@ -48,6 +48,11 @@ public static class DesignTokens
     // Botão secundário em repouso (Theme.xaml: SecondaryGlass):
     // vidro branco a .13 da gramática da Frente 0 (fila D4 §4.4).
     public const string SecondaryGlass = "#21FFFFFF";
+    // Pico do filete do cartao (Theme.xaml: CardSpecular): branco
+    // .05 no escuro; no claro o especular irmao usa preto a .15
+    // (#26000000, precedente de GlassSpecular/PanelSpecular).
+    public const string CardSpecularPicoEscuro = "#0DFFFFFF";
+    public const string CardSpecularPicoClaro = "#26000000";
 
     /// <summary>Alfa (0–255) de um hex #AARRGGBB; -1 se o formato não for esse.</summary>
     public static int AlphaOf(string hex)
