@@ -182,6 +182,68 @@ public sealed class PortasPaginaGuardTests
         }
     }
 
+
+    // ---------- helpers das pílulas (rodada 2, veto Fiscal 1001) ----------
+
+    private static List<XElement> Pilulas(XContainer raiz) =>
+        raiz.Descendants(Xaml + "Border")
+            .Where(b => b.Element(Xaml + "Border.Style")
+                ?.Element(Xaml + "Style")?.Attribute("BasedOn")?.Value
+                == "{StaticResource StatePill}")
+            .ToList();
+
+    private static Dictionary<string, string> GatilhosDeFundo(XElement pilula)
+    {
+        var estilo = pilula.Element(Xaml + "Border.Style")!.Element(Xaml + "Style")!;
+        var mapa = new Dictionary<string, string>();
+        foreach (var gatilho in estilo.Element(Xaml + "Style.Triggers")!
+                     .Elements(Xaml + "DataTrigger"))
+        {
+            string? ligacao = gatilho.Attribute("Binding")?.Value;
+            if (ligacao is null ||
+                !ligacao.Contains("PortsStateTone", StringComparison.Ordinal))
+                continue;
+            string tom = gatilho.Attribute("Value")?.Value ?? "";
+            string fundo = gatilho.Elements(Xaml + "Setter")
+                .Single(s => s.Attribute("Property")?.Value == "Background")
+                .Attribute("Value")?.Value ?? "";
+            mapa[tom] = fundo;
+        }
+        return mapa;
+    }
+
+    private static void AssertPilulaCompleta(XElement pilula)
+    {
+        // Fundo por tom, amarrado valor->pincel (veto 1001 D2: trocar
+        // Ok<->Error nasce vermelho aqui).
+        var fundo = GatilhosDeFundo(pilula);
+        Assert.Equal("{DynamicResource PillErrorSoft}", fundo["Error"]);
+        Assert.Equal("{DynamicResource PillOkSoft}", fundo["Ok"]);
+        // Ponto StatePillDot com a tinta por tom (veto 1001 D1).
+        var ponto = pilula.Descendants(Xaml + "Border")
+            .Single(b => b.Element(Xaml + "Border.Style")
+                ?.Element(Xaml + "Style")?.Attribute("BasedOn")?.Value
+                == "{StaticResource StatePillDot}");
+        string pontoTexto = ponto.ToString();
+        Assert.Contains("Value="Error"", pontoTexto, StringComparison.Ordinal);
+        Assert.Contains("DangerText", pontoTexto, StringComparison.Ordinal);
+        Assert.Contains("Value="Ok"", pontoTexto, StringComparison.Ordinal);
+        Assert.Contains("Success", pontoTexto, StringComparison.Ordinal);
+        // Texto no StatePillText COM o Foreground por tom (rework
+        // Auditor 13: fundo e ponto mudarem sem o texto nao fecha).
+        var texto = pilula.Descendants(Xaml + "TextBlock")
+            .Single(b => (string?)b.Attribute("Text") == "{Binding State}");
+        var estiloTexto = texto.Element(Xaml + "TextBlock.Style")
+            ?.Element(Xaml + "Style");
+        Assert.NotNull(estiloTexto);
+        Assert.Equal("{StaticResource StatePillText}",
+            estiloTexto!.Attribute("BasedOn")?.Value);
+        string estiloTextoStr = estiloTexto.ToString();
+        Assert.Contains("PillNeutralText", estiloTextoStr, StringComparison.Ordinal);
+        Assert.Contains("DangerText", estiloTextoStr, StringComparison.Ordinal);
+        Assert.Contains("SuccessText", estiloTextoStr, StringComparison.Ordinal);
+    }
+
     // ---------- pílulas de estado (#34/#35) ----------
 
     [Fact]
@@ -190,7 +252,6 @@ public sealed class PortasPaginaGuardTests
         string texto = TextoPagina();
         Assert.Contains("Converter={StaticResource PortsStateTone}",
             texto, StringComparison.Ordinal);
-        Assert.Contains("StatePillText", texto, StringComparison.Ordinal);
         Assert.Contains("{Binding State}", texto, StringComparison.Ordinal);
         // As pílulas neutras antigas (fundo sólido + fonte 14 solta)
         // e as reservas fixas de título somem.
@@ -198,26 +259,34 @@ public sealed class PortasPaginaGuardTests
             texto, StringComparison.Ordinal);
         Assert.DoesNotContain("0,0,110,0", texto, StringComparison.Ordinal);
         Assert.DoesNotContain("0,0,100,0", texto, StringComparison.Ordinal);
-        int pilulas = texto.Split(new[] { "BasedOn=\"{StaticResource StatePill}\"" },
-            StringSplitOptions.None).Length - 1;
-        Assert.True(pilulas >= 2, "pílula nos dispositivos e nos incluídos");
-        foreach (string tinta in new[] { "PillErrorSoft", "PillOkSoft" })
-            Assert.Contains(tinta, texto, StringComparison.Ordinal);
+        // Por bloco (rodada 2): exatamente 2 pílulas, cada uma
+        // completa — fundo, ponto e texto amarrados ao tom.
+        var pilulas = Pilulas(Pagina());
+        Assert.Equal(2, pilulas.Count);
+        foreach (var pilula in pilulas)
+            AssertPilulaCompleta(pilula);
     }
 
     [Fact]
     public void PilulaDosIncluidos_RecolheComStateVazio()
     {
-        // A pílula fantasma do #35: BundledDriver.State vazio não
-        // desenha borda nenhuma — o recolhimento é gatilho sobre o
-        // próprio State, sem tocar em BundledDriver.
-        string texto = TextoPagina();
-        int incluidos = texto.IndexOf("x:Name=\"MakerBundled\"",
-            StringComparison.Ordinal);
-        string fatia = texto[incluidos..];
-        Assert.Contains("Value=\"\"", fatia, StringComparison.Ordinal);
-        Assert.Contains("Visibility", fatia, StringComparison.Ordinal);
-        Assert.Contains("Collapsed", fatia, StringComparison.Ordinal);
+        // Ancorado NO BLOCO da pílula dos incluídos (rodada 2, veto
+        // 1001 D3): o gatilho é sobre o próprio State, com Setter de
+        // Visibility = Collapsed — Hidden ou presença solta na
+        // página nasce vermelho.
+        var incluidos = PorNome(Pagina(), "MakerBundled");
+        var pilula = Pilulas(incluidos).Single();
+        var estilo = pilula.Element(Xaml + "Border.Style")!.Element(Xaml + "Style")!;
+        var gatilho = estilo.Element(Xaml + "Style.Triggers")!
+            .Elements(Xaml + "DataTrigger")
+            .Single(g => g.Attribute("Value")?.Value == "" &&
+                (g.Attribute("Binding")?.Value ?? "")
+                    .Contains("State", StringComparison.Ordinal) &&
+                !(g.Attribute("Binding")?.Value ?? "")
+                    .Contains("Converter", StringComparison.Ordinal));
+        var setter = gatilho.Elements(Xaml + "Setter")
+            .Single(s => s.Attribute("Property")?.Value == "Visibility");
+        Assert.Equal("Collapsed", setter.Attribute("Value")?.Value);
     }
 
     [Fact]
@@ -263,6 +332,7 @@ public sealed class PortasPaginaGuardTests
                 .Contains("NavTilePorts", StringComparison.Ordinal));
         Assert.Equal("36", (string?)ladrilho.Attribute("Width"));
         Assert.Equal("36", (string?)ladrilho.Attribute("Height"));
+        Assert.Equal("10", (string?)ladrilho.Attribute("CornerRadius"));
         Assert.Contains(ladrilho.Descendants(Xaml + "TextBlock"),
             b => (string?)b.Attribute("Text") == "\uE88E");
     }
@@ -279,5 +349,18 @@ public sealed class PortasPaginaGuardTests
         Assert.Contains(
             "Nenhum driver de chip serial instalado além dos do próprio Windows.",
             texto, StringComparison.Ordinal);
+        // Pinos de forma (rodada 2, veto 1001 D4): ladrilho 44x44 e
+        // título em 15 SemiBold — encolher qualquer um nasce vermelho.
+        var ladrilho = vazio.Descendants(Xaml + "Border")
+            .Single(b => ((string?)b.Attribute("Style") ?? "")
+                .Contains("NavTilePorts", StringComparison.Ordinal));
+        Assert.Equal("44", (string?)ladrilho.Attribute("Width"));
+        Assert.Equal("44", (string?)ladrilho.Attribute("Height"));
+        var titulo = vazio.Descendants(Xaml + "TextBlock")
+            .Single(b => (string?)b.Attribute("Text") ==
+                "Nenhum driver de chip serial instalado além dos do próprio Windows.");
+        Assert.Equal("15", (string?)titulo.Attribute("FontSize"));
+        Assert.Equal("SemiBold", (string?)titulo.Attribute("FontWeight"));
     }
+
 }
