@@ -154,6 +154,33 @@ public sealed class DesignV2GuardTests
             "estrutural: rótulo da legenda do gráfico da Visão geral (fatia PageDash)"),
         ("MainWindow.xaml", "TextBlock", "", "GPU", "", 12,
             "estrutural: rótulo da legenda do gráfico da Visão geral (fatia PageDash)"),
+        // D3c (ficha 1 §1/§3, Onda Excelência Visual): a casca
+        // estrutural da referência Mac mede 11,5 na faixa de
+        // sensores/subtítulo/versão e 13/13,5 na busca do topo; a
+        // coordenação fixou 12 (piso estrutural) e 13,5 nomeados
+        // aqui, ocorrência a ocorrência.
+        ("MainWindow.xaml", "TextBox", "PageSearchBox", "", "", 13.5,
+            "estrutural: texto da busca do topo em 13,5 da referência (D3c, ficha 1 §1)"),
+        ("MainWindow.xaml", "Button", "PaletteSearchClear", "\uE8BB", "", 12,
+            "glifo: limpar do campo da paleta é o caractere de fechar, não é texto (D3c, ficha 1 §3)"),
+        ("MainWindow.xaml", "TextBlock", "", "Windows 11 Pro", "", 12,
+            "estrutural: subtítulo da marca da lateral (referência 11,5; D3c usa o piso estrutural 12)"),
+        ("MainWindow.xaml", "TextBlock", "", "Sem temperatura e consumo da CPU", "", 12,
+            "estrutural: título do aviso de elevação compacto do rodapé (D3c, ficha 1 §1)"),
+        ("MainWindow.xaml", "TextBlock", "CpuSensorWarnText", "", "", 12,
+            "estrutural: detalhe do aviso de elevação compacto do rodapé (D3c, ficha 1 §1)"),
+        ("MainWindow.xaml", "Button", "BtnFixCpuSensors", "CORRIGIR", "", 12,
+            "estrutural: ação do aviso de elevação compacto do rodapé (D3c, ficha 1 §1)"),
+        ("MainWindow.xaml", "TextBlock", "", "RAM", "", 12,
+            "estrutural: rótulo da faixa de sensores do rodapé (D3c, ficha 1 §1)"),
+        ("MainWindow.xaml", "TextBlock", "SideTemp", "—", "{StaticResource Mono}", 12,
+            "estrutural: valor da CPU na faixa de sensores do rodapé (D3c, ficha 1 §1)"),
+        ("MainWindow.xaml", "TextBlock", "SideGpuTemp", "—", "{StaticResource Mono}", 12,
+            "estrutural: valor da GPU na faixa de sensores do rodapé (D3c, ficha 1 §1)"),
+        ("MainWindow.xaml", "TextBlock", "SideRamValue", "", "{StaticResource Mono}", 12,
+            "estrutural: valor da RAM na faixa de sensores do rodapé (D3c, ficha 1 §1)"),
+        ("MainWindow.xaml", "TextBlock", "SideVersion", "", "{StaticResource Mono}", 12,
+            "estrutural: versão na linha do rodapé da lateral (referência 11,5; D3c usa o piso estrutural 12)"),
     };
 
     private static bool CasaExcecaoDeLiteral(
