@@ -1,4 +1,4 @@
-﻿namespace ResetExplode;
+namespace ResetExplode;
 
 /// <summary>
 /// Apresentação pura da aba RESET MAKER: textos de status, confirmações e
@@ -127,4 +127,48 @@ internal static class MakerPresentation
             "Feche a Arduino IDE antes (salve o sketch) e clique de novo.",
         _ => "",
     };
+
+    /// <summary>
+    /// Tom da pílula de estado das listas de Portas (frente S12, ficha
+    /// de Portas itens 34/35): nasce SÓ do texto de estado que
+    /// SerialDeviceRow.State e BundledDriver.State já produzem —
+    /// nenhuma regra muda. Mapa fechado dos valores reais:
+    /// FUNCIONANDO e JÁ INSTALADO são o verde; COM PROBLEMA é erro;
+    /// qualquer outro texto, vazio ou ausente cai em neutro, nunca
+    /// em cor inventada (nos incluídos, o vazio recolhe a pílula).
+    /// </summary>
+    internal static MakerStateTone PortsStateTone(string? state) =>
+        state?.Trim() switch
+        {
+            "FUNCIONANDO" => MakerStateTone.Ok,
+            "JÁ INSTALADO" => MakerStateTone.Ok,
+            "COM PROBLEMA" => MakerStateTone.Error,
+            _ => MakerStateTone.Neutral,
+        };
+
+    /// <summary>Nome do tom, como os DataTriggers do template leem.</summary>
+    internal static string ToneName(MakerStateTone tone) => tone.ToString();
+}
+
+/// <summary>Tom da pílula de estado das listas da página Portas (S12).</summary>
+public enum MakerStateTone
+{
+    Neutral,
+    Ok,
+    Error,
+}
+
+/// <summary>
+/// Conversor dos templates das listas de Portas: liga o texto de
+/// estado da linha ao nome do tom da pílula (frente S12, molde do
+/// StartupStateToneConverter da S11). ConvertBack não existe: a
+/// pílula é só leitura.
+/// </summary>
+public sealed class PortsStateToneConverter : System.Windows.Data.IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture) =>
+        MakerPresentation.ToneName(MakerPresentation.PortsStateTone(value as string));
+
+    public object ConvertBack(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture) =>
+        throw new NotSupportedException();
 }
