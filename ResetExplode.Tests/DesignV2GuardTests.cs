@@ -236,6 +236,19 @@ public sealed class DesignV2GuardTests
         // exata (nome próprio OvItemsIntro, sem Text/Fonte literais).
         ("MainWindow.xaml", "TextBlock", "OvItemsIntro", "", "", 13,
             "estrutural: parágrafo da grade do overlay em 13 Muted (ficha-overlay P28, frente S1)"),
+        // Frente J (ficha-overlay §2, JANELA do overlay): os degraus
+        // secundários da janela sobre o jogo que a ficha mede —
+        // frametime e 1% low em 13 Mono, rótulo de sensor e rodapé
+        // em 12 — nomeados ocorrência a ocorrência, no piso
+        // estrutural da casa (12); o destaque (FPS) é 28.
+        ("OverlayWindow.xaml", "TextBlock", "OFrameTime", "", "{StaticResource Mono}", 13,
+            "estrutural: frametime da janela do overlay em 13 Mono Muted (ficha-overlay J13, frente J)"),
+        ("OverlayWindow.xaml", "TextBlock", "OLow", "1% low —", "{StaticResource Mono}", 13,
+            "estrutural: 1% low da janela do overlay em 13 Mono Muted (ficha-overlay J13, frente J)"),
+        ("OverlayWindow.xaml", "TextBlock", "", "{Binding Label}", "", 12,
+            "estrutural: rótulo de sensor da janela do overlay em 12 Muted (ficha-overlay J12, frente J)"),
+        ("OverlayWindow.xaml", "TextBlock", "OGame", "", "", 12,
+            "estrutural: rodapé (nome do jogo) da janela do overlay em 12 Faint (ficha-overlay J14, frente J)"),
     };
 
     private static bool CasaExcecaoDeLiteral(
@@ -767,3 +780,4 @@ public sealed class DesignV2GuardTests
             $"SEM LEITURA do cartão de sensor em {fontePilula} (ficha 2: 12)");
     }
 }
+
