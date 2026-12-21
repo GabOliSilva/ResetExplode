@@ -1048,7 +1048,7 @@ public partial class MainWindow : Window
         string empty = GamePresentation.SearchEmptyText(
             q, _gameRows.Count, _gameView.Count);
         GameSearchEmpty.Text = empty;
-        GameSearchEmpty.Visibility = empty.Length == 0
+        GameSearchEmptyCard.Visibility = empty.Length == 0
             ? Visibility.Collapsed : Visibility.Visible;
         if (empty.Length > 0 && !_gameSearchEmptyAnnounced)
         {
@@ -1192,6 +1192,15 @@ public partial class MainWindow : Window
         BnBalanceDot.Visibility = t == null
             ? System.Windows.Visibility.Collapsed
             : System.Windows.Visibility.Visible;
+        // Cor semantica do ponto: verde equilibrado, ambar desbalanceado
+        // (BalanceTone decide; sem indice o ponto ja esta oculto acima).
+        BnBalanceDot.Fill = (System.Windows.Media.Brush)FindResource(
+            BottleneckPresentation.BalanceTone(_balanceRatio) switch
+            {
+                "Equilibrado" => "Success",
+                "Desbalanceado" => "Warning",
+                _ => "Accent",
+            });
         if (t is { } fraction)
             Canvas.SetLeft(BnBalanceDot, fraction * (w - BnBalanceDot.Width));
     }

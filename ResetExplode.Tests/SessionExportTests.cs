@@ -146,6 +146,7 @@ public sealed class SessionExportTests
         Assert.True(finish >= 0 && record > finish,
             "o evento de jogo precisa nascer só na conclusão da sessão");
         string xaml = File.ReadAllText(Path.Combine(root, "MainWindow.xaml"));
-        Assert.Contains("EXPORTAR SESSÃO (CSV)", xaml);
+        Assert.Contains("Exportar sessão (CSV)", xaml);
     }
 }
+
