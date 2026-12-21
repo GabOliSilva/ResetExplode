@@ -205,4 +205,57 @@ public sealed class RelatorioPaginaGuardTests
         Assert.Contains("button.Content = conteudoOriginal;", disks);
         Assert.DoesNotContain("button.Content = \"EXPORTAR RELATÓRIO\"", disks);
     }
+
+    private static string CorpoMetodo(string fonte, string assinatura, string proxima)
+    {
+        int i = fonte.IndexOf(assinatura, StringComparison.Ordinal);
+        Assert.True(i >= 0, "assinatura nao encontrada: " + assinatura);
+        int j = fonte.IndexOf(proxima, i + assinatura.Length, StringComparison.Ordinal);
+        Assert.True(j > i, "fim do metodo nao encontrado: " + proxima);
+        return fonte[i..j];
+    }
+
+    [Fact]
+    public void Pilula_CorpoDoAjudanteEODesfechoDeCancelamentoVigiados()
+    {
+        // Rodada 2 (veto do Fiscal 1001, D1/D2): nao basta o literal
+        // StatePill* existir no arquivo — o CORPO do ajudante e o
+        // ramo de cancelamento do pacote sao vigiados por metodo.
+        string report = Fonte("MainWindow.Report.cs");
+        string ajudante = CorpoMetodo(report,
+            "private void SetReportStatus(", "private async void BtnReportMain_Click");
+        Assert.Contains("ReportPageStatus.Text = text;", ajudante);
+        Assert.Contains("ReportStatusPill.Style = (Style)FindResource(pillStyle);", ajudante);
+        Assert.Contains("ReportStatusDot.Style = (Style)FindResource(dotStyle);", ajudante);
+        Assert.Contains("ReportStatusPill.Visibility = Visibility.Visible;", ajudante);
+        Assert.Contains("AnnounceTerminal(text);", ajudante);
+
+        string pacote = CorpoMetodo(report,
+            "private async void BtnReportBundle_Click", "private static byte[] BuildBundleZip");
+        // O desfecho novo da frente: cancelar o pacote vira estado
+        // neutro desenhado, nao silencio (ficha #25).
+        Assert.Contains(
+            "SetReportStatus(\"Exportação cancelada — nenhum arquivo foi salvo.\"", pacote);
+        Assert.Contains("BtnReportBundle.Content = \"Juntando…\";", pacote);
+        Assert.Contains("BtnReportBundle.Content = ReportPage.BundleButtonText;", pacote);
+    }
+
+    [Fact]
+    public void NucleoDoRelatorio_CapturaTransitorioERestauracaoNoFinally()
+    {
+        // Rodada 2 (veto do Fiscal 1001, D3): captura, transitorio e
+        // restauracao ancorados DENTRO de ExportMainReportAsync, na
+        // ordem captura -> transitorio -> finally -> restauracao.
+        string disks = Fonte("MainWindow.Disks.cs");
+        string metodo = CorpoMetodo(disks,
+            "ExportMainReportAsync(Button button)",
+            "private async Task<ReportData> BuildReportDataAsync");
+        int captura = metodo.IndexOf("object conteudoOriginal = button.Content;", StringComparison.Ordinal);
+        int transitorio = metodo.IndexOf("button.Content = \"Gerando…\";", StringComparison.Ordinal);
+        int fim = metodo.IndexOf("finally", StringComparison.Ordinal);
+        int restauracao = metodo.IndexOf("button.Content = conteudoOriginal;", StringComparison.Ordinal);
+        Assert.True(captura >= 0 && transitorio > captura &&
+                    fim > transitorio && restauracao > fim,
+            "ordem captura/transitorio/finally/restauracao quebrada no nucleo");
+    }
 }
