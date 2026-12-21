@@ -69,8 +69,8 @@ public static class ThemeManager
         ("OverlayFg", "#F5F5F5", "#F5F5F5"),
         ("OverlayMuted", "#9A9A9A", "#9A9A9A"),
         ("OverlayLine", "#40FFFFFF", "#40FFFFFF"),
-        ("GlassTop", "#1F2127", "#FFFFFF"),
-        ("GlassBottom", "#12151B", "#F4F7FC"),
+        ("GlassTop", "#242428", "#FFFFFF"),
+        ("GlassBottom", "#1B1B1E", "#F4F7FC"),
         // Vidro v2 (Linear x Raycast): translúcido nos dois modos normais
         // (escuro sobre fundo escuro; branco sobre fundo claro); no alto
         // contraste vira superfície opaca do sistema (ver Resolve).
@@ -101,8 +101,8 @@ public static class ThemeManager
         ("AccentSoft", "#295EA8FF", "#29005FCC"),
         ("Veil", "#6B08080C", "#6B08080C"),
         (SystemColors.ControlBrushKey, "#101012", "#FFFFFF"),
-        (SystemColors.HighlightBrushKey, "#1F2127", "#E4E4E4"),
-        (SystemColors.InactiveSelectionHighlightBrushKey, "#1F2127", "#E4E4E4"),
+        (SystemColors.HighlightBrushKey, "#242428", "#E4E4E4"),
+        (SystemColors.InactiveSelectionHighlightBrushKey, "#242428", "#E4E4E4"),
         // Texto sobre a seleção do sistema acompanha o fundo acima: sem
         // isto, item selecionado sumia no modo claro (texto claro sobre
         // fundo claro).
