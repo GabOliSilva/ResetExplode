@@ -416,7 +416,7 @@ public partial class MainWindow
         RefreshPowerExperiment();
         BuildOcGuide();
         UpdateOcHistory();
-        UpdateRecentErrors();
+        _ = UpdateRecentErrorsAsync();
         void Chip(string label, bool on)
         {
             RadioButton radioButton = new RadioButton
@@ -459,10 +459,20 @@ public partial class MainWindow
     private void BtnOcReset_Click(object sender, RoutedEventArgs e) =>
         OcGpuResult.Text = OcPresentation.ResetBlockedText;
 
-    private void UpdateRecentErrors()
+    private async Task UpdateRecentErrorsAsync()
     {
-        OcRecentErrors.Text = OcPresentation.RecentErrorsText(
-            OcCheck.ErrorsSince(DateTime.Now.AddDays(-7.0)));
+        // ErrorsSince varre o registro de eventos do Windows: fora
+        // da UI — a leitura síncrona travava a janela na abertura
+        // da aba e ao fim da verificação (mesmo perfil do P0).
+        HardwareErrors errs;
+        try { errs = await Task.Run(() => OcCheck.ErrorsSince(DateTime.Now.AddDays(-7.0))); }
+        catch (Exception ex)
+        {
+            AppLog.Warn("oc", "Falha ao ler os erros recentes de hardware.", ex);
+            return;
+        }
+        if (_closed) return;
+        OcRecentErrors.Text = OcPresentation.RecentErrorsText(errs);
     }
 
     private void UpdateOcHistory()
@@ -609,7 +619,7 @@ public partial class MainWindow
                               stale ? null : MainGpuPower());
                     // Erros de hardware só são lidos a cada 5 s (registro de eventos é caro).
                     HardwareErrors? hardwareErrors = OcPresentation.ShouldPollHardware(sw.Elapsed)
-                        ? OcCheck.ErrorsSince(start) : null;
+                        ? await Task.Run(() => OcCheck.ErrorsSince(start)) : null;
                     // Decisão antes do cosmético: exceção no texto de
                     // progresso não pode pular a avaliação de falha.
                     fail = OcStabilityRules.EvaluateFailure(
@@ -666,7 +676,7 @@ public partial class MainWindow
             return;
         }
         HardwareErrors hardwareErrors2;
-        try { hardwareErrors2 = OcCheck.ErrorsSince(start); }
+        try { hardwareErrors2 = await Task.Run(() => OcCheck.ErrorsSince(start)); }
         catch (Exception ex)
         {
             AppLog.Warn("oc", "Falha ao ler erros de hardware após a verificação.", ex);
@@ -705,7 +715,7 @@ public partial class MainWindow
                            OcPresentation.HistoryOutcome(flag4));
         _settings.Save();
         UpdateOcHistory();
-        UpdateRecentErrors();
+        _ = UpdateRecentErrorsAsync();
     }
 
     private void BuildOcGuide()
@@ -717,4 +727,5 @@ public partial class MainWindow
         OcGuide.ItemsSource = guide.Steps;
     }
 }
+
 
