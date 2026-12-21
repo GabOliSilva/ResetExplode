@@ -2837,6 +2837,21 @@ public partial class MainWindow : Window
     {
         OvStatus.Text = ShellPresentation.OverlayStatus(_frames.Error,
             f?.ProcessName, f?.Fps, f?.FrameTimeMs, f?.Low1Fps, CultureInfo.CurrentCulture);
+        // Pílula única da Frente 0 (S1/P33): o mesmo status, agora com
+        // ponto e cor por tipo — erro, ativa e espera não têm mais a
+        // mesma cara. Só apresentação: o texto acima não muda.
+        var (pilula, ponto) =
+            ShellPresentation.OverlayStatusKindFor(_frames.Error,
+                f?.ProcessName, f?.Fps, f?.FrameTimeMs) switch
+            {
+                ShellPresentation.OverlayStatusKind.Error =>
+                    ("StatePillError", "StatePillDotError"),
+                ShellPresentation.OverlayStatusKind.Active =>
+                    ("StatePillOk", "StatePillDotOk"),
+                _ => ("StatePillNeutral", "StatePillDotNeutral"),
+            };
+        OvStatusPill.Style = (Style)FindResource(pilula);
+        OvStatusDot.Style = (Style)FindResource(ponto);
     }
 
     [System.Runtime.InteropServices.DllImport("user32.dll")]

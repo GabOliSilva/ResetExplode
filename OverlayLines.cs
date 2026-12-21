@@ -37,6 +37,14 @@ internal static class OverlayLines
         _ => "padrão",
     };
 
+    /// <summary>Resumo da grade da página Overlay: "N de 26 ligados",
+    /// contando só chaves do catálogo (frente S1, item P30 da ficha).</summary>
+    internal static string SelectionSummary(IReadOnlySet<string> show)
+    {
+        int n = OrderedSelection(show).Count;
+        return $"{n} de {OverlayMetrics.All.Length} {(n == 1 ? "ligado" : "ligados")}";
+    }
+
     /// <summary>Seleção na ordem do catálogo, para salvar nas configurações.</summary>
     internal static List<string> OrderedSelection(IReadOnlySet<string> show) =>
         OverlayMetrics.All.Select(m => m.Key).Where(show.Contains).ToList();
