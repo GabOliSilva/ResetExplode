@@ -6,10 +6,12 @@ namespace ResetExplode;
 /// (resumo de suporte em texto, sem janela), --capturar-paginas &lt;pasta&gt;
 /// (captura visual das páginas em PNG, sem mostrar a janela) e os tokens da atualização
 /// automática (ajudante que troca o executável, confirmação da versão
-/// nova e aviso de reversão). Nenhum usa rede ou administrador, e
-/// nenhum aceita caminho ou comando vindo da linha de comando: o
-/// ajudante lê o journal gravado pelo próprio programa. Qualquer outra
-/// coisa segue o fluxo normal.
+/// nova e aviso de reversão). Nenhum usa rede ou administrador. Os
+/// tokens da atualização não aceitam caminho nem comando da linha de
+/// comando (o ajudante lê o journal gravado pelo próprio programa);
+/// os modos headless aceitam só o caminho de saída fechado de cada
+/// um, com a contenção descrita no parse. Qualquer outra coisa segue
+/// o fluxo normal.
 /// </summary>
 internal static class StartupArgs
 {
