@@ -185,8 +185,10 @@ internal static class ReportComparison
     /// nunca é texto de tela (Frente P, padrão P-H1a): chave com
     /// rótulo fechado em HistoryPresentation.TryMetricLabel vira o
     /// rótulo (e os valores ganham a unidade da tabela); sem rótulo,
-    /// vale o título humano da linha — título vazio ou igual à
-    /// própria chave não é título humano, e a linha não é gerada.
+    /// vale o título humano da linha — título vazio, igual à
+    /// própria chave ou em formato de chave (chave conhecida ou
+    /// "prefixo:resto", Fiscal 1001 da PR #1263) não é título
+    /// humano, e a linha não é gerada.
     /// O detalhe abre pelos valores ("este PC … · outro PC …"),
     /// nunca pela chave.
     /// </summary>
@@ -209,7 +211,8 @@ internal static class ReportComparison
                 unit = mappedUnit;
             }
             else if (!string.IsNullOrWhiteSpace(r.Title)
-                     && !string.Equals(r.Title.Trim(), r.Key, StringComparison.OrdinalIgnoreCase))
+                     && !string.Equals(r.Title.Trim(), r.Key, StringComparison.OrdinalIgnoreCase)
+                     && !EhFormatoDeChave(r.Title))
             {
                 title = r.Title;
             }
@@ -223,5 +226,18 @@ internal static class ReportComparison
                 r.Verdict));
         }
         return result;
+    }
+
+    /// <summary>Título importado em formato de chave não é título
+    /// humano: ou é uma chave conhecida do mapa fechado de rótulos
+    /// (ex.: "multi"), ou segue o formato "prefixo:resto" das chaves
+    /// do sistema (ex.: "rede:ping", "score:gpu"). Título humano de
+    /// verdade ("CPU", "Só outro") não tem ":" nem consta do mapa.</summary>
+    private static bool EhFormatoDeChave(string? title)
+    {
+        string trimmed = (title ?? "").Trim();
+        if (trimmed.Length == 0) return false;
+        if (HistoryPresentation.TryMetricLabel(trimmed, out _, out _)) return true;
+        return trimmed.Contains(':', StringComparison.Ordinal);
     }
 }
