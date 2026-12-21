@@ -70,6 +70,17 @@ public sealed class InicializacaoForaDaUiGuardTests
         // neste repo) no BeginInvoke pré-existente: o descarte
         // explícito é parte da correção, não enfeite.
         Assert.Contains("_ = Dispatcher.BeginInvoke(DispatcherPriority.Background,", corpo);
+        // O caminho de ERRO também é guardado (REWORK do Auditor 13
+        // na PR #1281): sem guarda no catch, a falha tardia de uma
+        // varredura velha sobrescrevia a tela da nova e escrevia em
+        // janela fechada — a guarda aparece DUAS vezes no método
+        // (catch e sucesso), a do catch antes do log da falha.
+        Assert.Equal(2, corpo.Split("if (gen != _startupScanGen || _closed) return;").Length - 1);
+        int cat = corpo.IndexOf("catch (Exception ex)", StringComparison.Ordinal);
+        int guardaCatch = corpo.IndexOf("if (gen != _startupScanGen || _closed) return;", cat, StringComparison.Ordinal);
+        int logFalha = corpo.IndexOf("AppLog.Warn(\"inicializacao\", \"Falha ao listar", StringComparison.Ordinal);
+        Assert.True(cat >= 0 && guardaCatch > cat && logFalha > guardaCatch,
+            "a guarda do catch precede o log e a escrita na tela");
     }
 
     [Fact]
