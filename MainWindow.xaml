@@ -2158,9 +2158,9 @@
                                     <Button x:Name="BtnDrvInstall" Style="{StaticResource OutlineButton}" Content="Baixar e instalar" Padding="18,8" Margin="0,0,10,8" Click="BtnDrvInstall_Click" IsEnabled="False"/>
                                     <Button x:Name="BtnDrvGpuPage" Style="{StaticResource OutlineButton}" Content="Abrir página oficial" Padding="18,8" Margin="0,0,10,8" Click="BtnDrvGpuPage_Click"/>
                                 </WrapPanel>
-                                <TextBlock x:Name="DrvNoteNvidia" Foreground="{DynamicResource Faint}" FontSize="12" TextWrapping="Wrap" Text="NVIDIA: o instalador é baixado do servidor oficial, a assinatura digital é conferida e um ponto de restauração é criado antes de abrir."/>
-                                <TextBlock x:Name="DrvNoteAmd" Foreground="{DynamicResource Faint}" FontSize="12" TextWrapping="Wrap" Text="AMD: o programa procura o instalador na página oficial do seu modelo (RX 400/500, RX Vega e RX série 5000 a 9000); se o site bloquear, use Abrir página oficial."/>
-                                <TextBlock x:Name="DrvNoteIntel" Foreground="{DynamicResource Faint}" FontSize="12" TextWrapping="Wrap" Text="Intel: só a página oficial."/>
+                                <TextBlock x:Name="DrvNoteNvidia" Foreground="{DynamicResource Faint}" FontSize="12" TextWrapping="Wrap" Visibility="Collapsed" Text="NVIDIA: o instalador é baixado do servidor oficial, a assinatura digital é conferida e um ponto de restauração é criado antes de abrir."/>
+                                <TextBlock x:Name="DrvNoteAmd" Foreground="{DynamicResource Faint}" FontSize="12" TextWrapping="Wrap" Visibility="Collapsed" Text="AMD: o programa procura o instalador na página oficial do seu modelo (RX 400/500, RX Vega e RX série 5000 a 9000); se o site bloquear, use Abrir página oficial."/>
+                                <TextBlock x:Name="DrvNoteIntel" Foreground="{DynamicResource Faint}" FontSize="12" TextWrapping="Wrap" Visibility="Collapsed" Text="Intel: só a página oficial."/>
                             </StackPanel>
                         </Border>
 
