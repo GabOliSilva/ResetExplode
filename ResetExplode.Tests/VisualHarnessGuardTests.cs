@@ -72,6 +72,11 @@ public sealed class VisualHarnessGuardTests
         // verdade dispararia Loaded/hotkey/update — proibido aqui.
         Assert.DoesNotContain(".Show(", fonte);
         Assert.DoesNotContain(".Run(", fonte);
+        // Recursos pack://application resolvem contra o assembly de
+        // entrada (no teste, o testhost): sem apontar o
+        // ResourceAssembly para o app, a janela nem constrói
+        // (IOException de recurso no 2º dispatch real, 2026-12-21).
+        Assert.Contains("Application.ResourceAssembly", fonte);
     }
 
     [Fact]
