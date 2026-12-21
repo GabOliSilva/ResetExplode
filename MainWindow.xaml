@@ -2568,7 +2568,7 @@
 
                     <!-- Destaque -->
                     <Grid>
-                    <Border Style="{StaticResource GlassCard}" Margin="0,0,0,14" Padding="24,20">
+                    <Border Style="{StaticResource GlassCard}" Margin="0,0,0,24" Padding="24,20">
                         <Grid>
                             <StackPanel>
                                 <TextBlock x:Name="GpuName" FontSize="30" FontWeight="SemiBold"/>
@@ -2604,7 +2604,7 @@
                     <ItemsControl x:Name="GpuSections" AutomationProperties.Name="Seções da placa de vídeo" ItemTemplate="{StaticResource GpuSection}"/>
 
                     <!-- Sensores (equivalente à aba Sensors do GPU-Z) -->
-                    <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,14">
+                    <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,24">
                         <StackPanel>
                             <TextBlock Text="SENSORES AO VIVO" Style="{StaticResource Label}" Margin="0,0,0,6"/>
                             <ItemsControl x:Name="GpuExtras" AutomationProperties.Name="Detalhes extras da placa de vídeo" Margin="0,0,0,10">
