@@ -1,4 +1,4 @@
-﻿<Window x:Class="ResetExplode.MainWindow"
+<Window x:Class="ResetExplode.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:ResetExplode"
@@ -209,6 +209,7 @@
         </Style>
 
         <local:SensorGroupCountConverter x:Key="SensorGroupCount"/>
+        <local:HistoryPillToneConverter x:Key="HistoryPillTone"/>
 
         <!-- Linha "rótulo ........ valor" (KeyValuePair) -->
         <DataTemplate x:Key="KeyValueRow">
@@ -1281,127 +1282,352 @@
                 <!-- ===== SISTEMA ===== -->
                 <!-- ===== HISTÓRICO E RECOMENDAÇÕES ===== -->
                 <ScrollViewer x:Name="PageHistory" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-                    <StackPanel Margin="36,30,36,30">
+                    <StackPanel Margin="32,24,32,40" MaxWidth="1280" HorizontalAlignment="Center">
+                        <TextBlock Text="HISTÓRICO" Style="{StaticResource Eyebrow}"/>
                         <TextBlock Text="Histórico e recomendações" Style="{StaticResource H1}"/>
                         <TextBlock Text="Eventos locais do RESET EXPLODE e próximos passos derivados somente desses registros. Sem telemetria externa."
                                    Style="{StaticResource Sub}" TextWrapping="Wrap"/>
-                        
+
                         <!-- Sem LiveSetting: quem anuncia e o ProgressAnnouncer (AnnounceTerminal);
                                      regiao ao vivo aqui duplicava cada anuncio no Narrador. -->
                         <TextBlock x:Name="HistorySummary" Foreground="{DynamicResource Muted}" FontSize="14"
                                    TextWrapping="Wrap" Margin="0,14,0,14"/>
-                        <WrapPanel Margin="0,0,0,16">
-                            <Button Style="{StaticResource OutlineButton}" Content="TODOS" Tag="" AutomationProperties.Name="Filtrar histórico: todos" Padding="16,8" Margin="0,0,8,8" Click="HistoryFilter_Click"/>
-                            <Button Style="{StaticResource OutlineButton}" Content="BENCHMARKS" Tag="benchmark" AutomationProperties.Name="Filtrar histórico: benchmarks" Padding="16,8" Margin="0,0,8,8" Click="HistoryFilter_Click"/>
-                            <Button Style="{StaticResource OutlineButton}" Content="DIAGNÓSTICOS" Tag="diagnostico" AutomationProperties.Name="Filtrar histórico: diagnósticos" Padding="16,8" Margin="0,0,8,8" Click="HistoryFilter_Click"/>
-                            <Button Style="{StaticResource OutlineButton}" Content="JOGOS" Tag="jogo" AutomationProperties.Name="Filtrar histórico: jogos" Padding="16,8" Margin="0,0,8,8" Click="HistoryFilter_Click"/>
-                            <Button Style="{StaticResource OutlineButton}" Content="RELATÓRIOS" Tag="relatorio" AutomationProperties.Name="Filtrar histórico: relatórios" Padding="16,8" Margin="0,0,8,8" Click="HistoryFilter_Click"/>
-                            <Button Style="{StaticResource OutlineButton}" Content="OTIMIZAÇÕES" Tag="otimizacao" AutomationProperties.Name="Filtrar histórico: otimizações" Padding="16,8" Margin="0,0,8,8" Click="HistoryFilter_Click"/>
-                            <Button Style="{StaticResource OutlineButton}" Content="SISTEMA" Tag="sistema" AutomationProperties.Name="Filtrar histórico: sistema" Padding="16,8" Margin="0,0,8,8" Click="HistoryFilter_Click"/>
-                            <Button Style="{StaticResource OutlineButton}" Content="ATUALIZAR" AutomationProperties.Name="ATUALIZAR histórico e recomendações" Padding="16,8" Margin="0,0,8,8" Click="BtnHistoryRefresh_Click"/>
-                            <Button Style="{StaticResource OutlineButton}" Content="EXPORTAR" AutomationProperties.Name="EXPORTAR histórico em JSON" Padding="16,8" Margin="0,0,8,8" Click="BtnHistoryExport_Click"/>
-                            <Button Style="{StaticResource OutlineButton}" Content="IMPORTAR" AutomationProperties.Name="IMPORTAR histórico de arquivo JSON validado" Padding="16,8" Margin="0,0,8,8" Click="BtnHistoryImport_Click"/>
-                            <Button Style="{StaticResource OutlineButton}" Content="COMPARAR RELATÓRIO" AutomationProperties.Name="COMPARAR com relatório JSON de outro PC, sem mesclar no histórico" Padding="16,8" Margin="0,0,8,8" Click="BtnReportCompare_Click"/>
-                            <Button Style="{StaticResource OutlineButton}" Content="LIMPAR" AutomationProperties.Name="LIMPAR todo o histórico local" Padding="16,8" Margin="0,0,8,8" Click="BtnHistoryClear_Click"/>
+
+                        <!-- Aviso de leitura do histórico (S4, item 38 da ficha):
+                             bloco desenhado com tinta de erro; o texto vem do
+                             aviso real da leitura (History.LoadWarningSafe). -->
+                        <Border x:Name="HistoryWarning" Visibility="Collapsed"
+                                Background="{DynamicResource PillErrorSoft}" CornerRadius="10"
+                                Padding="14,10" Margin="0,0,0,16">
+                            <StackPanel Orientation="Horizontal">
+                                <Border Style="{StaticResource StatePillDotError}"/>
+                                <TextBlock x:Name="HistoryWarningText" Foreground="{DynamicResource DangerText}"
+                                           FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Filtros em segmentado de trilho unico (S4, itens 07/09/10):
+                             filtrar e segmentado; agir e botao, em linha propria. -->
+                        <Border Style="{StaticResource SegTrack}" HorizontalAlignment="Left" Margin="0,0,0,12">
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton Style="{StaticResource SegItem}" GroupName="HistoryFilter" Content="Todos" Tag="" AutomationProperties.Name="Filtrar histórico: todos" IsChecked="True" Checked="HistoryFilter_Checked"/>
+                                <RadioButton Style="{StaticResource SegItem}" GroupName="HistoryFilter" Content="Benchmarks" Tag="benchmark" AutomationProperties.Name="Filtrar histórico: benchmarks" Checked="HistoryFilter_Checked"/>
+                                <RadioButton Style="{StaticResource SegItem}" GroupName="HistoryFilter" Content="Diagnósticos" Tag="diagnostico" AutomationProperties.Name="Filtrar histórico: diagnósticos" Checked="HistoryFilter_Checked"/>
+                                <RadioButton Style="{StaticResource SegItem}" GroupName="HistoryFilter" Content="Jogos" Tag="jogo" AutomationProperties.Name="Filtrar histórico: jogos" Checked="HistoryFilter_Checked"/>
+                                <RadioButton Style="{StaticResource SegItem}" GroupName="HistoryFilter" Content="Relatórios" Tag="relatorio" AutomationProperties.Name="Filtrar histórico: relatórios" Checked="HistoryFilter_Checked"/>
+                                <RadioButton Style="{StaticResource SegItem}" GroupName="HistoryFilter" Content="Otimizações" Tag="otimizacao" AutomationProperties.Name="Filtrar histórico: otimizações" Checked="HistoryFilter_Checked"/>
+                                <RadioButton Style="{StaticResource SegItem}" GroupName="HistoryFilter" Content="Sistema" Tag="sistema" AutomationProperties.Name="Filtrar histórico: sistema" Margin="0" Checked="HistoryFilter_Checked"/>
+                            </StackPanel>
+                        </Border>
+                        <WrapPanel Margin="0,0,0,24">
+                            <Button Style="{StaticResource OutlineButton}" Content="Atualizar" AutomationProperties.Name="Atualizar histórico e recomendações" Padding="16,8" Margin="0,0,8,8" Click="BtnHistoryRefresh_Click"/>
+                            <Button Style="{StaticResource OutlineButton}" Content="Exportar" AutomationProperties.Name="Exportar histórico em JSON" Padding="16,8" Margin="0,0,8,8" Click="BtnHistoryExport_Click"/>
+                            <Button Style="{StaticResource OutlineButton}" Content="Importar" AutomationProperties.Name="Importar histórico de arquivo JSON validado" Padding="16,8" Margin="0,0,8,8" Click="BtnHistoryImport_Click"/>
+                            <Button Style="{StaticResource OutlineButton}" Content="Comparar relatório" AutomationProperties.Name="Comparar com relatório JSON de outro PC, sem mesclar no histórico" Padding="16,8" Margin="0,0,8,8" Click="BtnReportCompare_Click"/>
+                            <Button Style="{StaticResource OutlineButton}" Content="Limpar" AutomationProperties.Name="Limpar todo o histórico local" Padding="16,8" Margin="0,0,8,8" Click="BtnHistoryClear_Click"
+                                    Foreground="{DynamicResource DangerText}" Background="{DynamicResource PillErrorSoft}"/>
                         </WrapPanel>
 
-                        <TextBlock Text="TENDÊNCIA DE SAÚDE" Style="{StaticResource Label}"/>
-                        <TextBlock x:Name="HealthTrendText" Foreground="{DynamicResource Muted}" FontSize="14"
-                                   TextWrapping="Wrap" Margin="0,0,0,20"
-                                   Text="Comparando avisos e erros de diagnóstico das duas últimas semanas…"/>
-
-                        <TextBlock Text="CENTRAL DE RECOMENDAÇÕES" Style="{StaticResource Label}"/>
-                        <TextBlock x:Name="RecommendationEmpty" Visibility="Collapsed" IsHitTestVisible="False"
-                                   Foreground="{DynamicResource Muted}" FontSize="14" TextWrapping="Wrap" Margin="0,0,0,20"
-                                   Text="Nenhuma recomendação no momento: nada no histórico pede atenção agora."/>
-                        <ItemsControl x:Name="RecommendationList" AutomationProperties.Name="Recomendações" Margin="0,0,0,20">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border Style="{StaticResource GlassCard}" Margin="0,0,0,10" Padding="18">
-                                        <DockPanel>
-                                            <Button DockPanel.Dock="Right" Style="{StaticResource OutlineButton}"
-                                                    Content="{Binding ActionLabel}" Tag="{Binding PageTag}"
-                                                    AutomationProperties.Name="{Binding AccessibleActionLabel}"
-                                                    Padding="18,9" Margin="16,0,0,0" VerticalAlignment="Center"
-                                                    Click="RecommendationAction_Click"/>
-                                            <StackPanel>
-                                                <TextBlock Text="{Binding PriorityLabel}" Foreground="{DynamicResource Muted}"
-                                                           FontSize="14" FontWeight="Bold"/>
-                                                <TextBlock Text="{Binding Title}" Foreground="{DynamicResource Fg}"
-                                                           FontSize="16" FontWeight="SemiBold" Margin="0,4,0,4"/>
-                                                <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Muted}"
-                                                           FontSize="14" TextWrapping="Wrap"/>
-                                            </StackPanel>
-                                        </DockPanel>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-
-                        <TextBlock Text="ANTES / DEPOIS" Style="{StaticResource Label}"/>
-                        <TextBlock Text="Medição mais recente contra as anteriores comparáveis, com a direção de cada métrica."
-                                   Foreground="{DynamicResource Muted}" FontSize="14" TextWrapping="Wrap" Margin="0,0,0,12"/>
-                        <TextBlock x:Name="ComparisonEmpty" Visibility="Collapsed" IsHitTestVisible="False"
-                                   Foreground="{DynamicResource Muted}" FontSize="14" TextWrapping="Wrap" Margin="0,0,0,20"
-                                   Text="Sem medições comparáveis ainda: rode um teste mais de uma vez para ver a evolução aqui."/>
-                        <ItemsControl x:Name="ComparisonList" AutomationProperties.Name="Comparações do histórico" Margin="0,0,0,20">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border Style="{StaticResource GlassCard}" Margin="0,0,0,10" Padding="18">
-                                        <StackPanel>
-                                            <TextBlock Text="{Binding Direction}" Foreground="{DynamicResource Muted}"
-                                                       FontSize="14" FontWeight="Bold"/>
-                                            <TextBlock Text="{Binding Title}" Foreground="{DynamicResource Fg}"
-                                                       FontSize="15" FontWeight="SemiBold" Margin="0,4,0,4"/>
-                                            <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Muted}"
-                                                       FontSize="14" TextWrapping="Wrap"/>
+                        <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,24">
+                            <StackPanel>
+                                <Grid>
+                                    <TextBlock Text="TENDÊNCIA DE SAÚDE" Style="{StaticResource Label}"/>
+                                    <Border x:Name="HealthTrendPill" Style="{StaticResource StatePillNeutral}" HorizontalAlignment="Right" VerticalAlignment="Top">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Border x:Name="HealthTrendDot" Style="{StaticResource StatePillDotNeutral}"/>
+                                            <TextBlock x:Name="HealthTrendPillText" Style="{StaticResource StatePillText}"/>
                                         </StackPanel>
                                     </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
+                                </Grid>
+                                <TextBlock x:Name="HealthTrendText" Foreground="{DynamicResource Muted}" FontSize="14"
+                                           TextWrapping="Wrap" Margin="0,8,0,0"
+                                           Text="Comparando avisos e erros de diagnóstico das duas últimas semanas…"/>
+                            </StackPanel>
+                        </Border>
 
-                        <TextBlock Text="COMPARAÇÃO COM OUTRO PC" Style="{StaticResource Label}"/>
-                        <TextBlock x:Name="ReportCompareSummary" Foreground="{DynamicResource Muted}" FontSize="14" TextWrapping="Wrap" Margin="0,0,0,12"
-                                  
-                                   Text="Use COMPARAR RELATÓRIO para abrir o relatório JSON de outro PC (ou de antes de um upgrade) e comparar as métricas lado a lado, sem mesclar nada no seu histórico."/>
-                        <ItemsControl x:Name="ReportCompareList" AutomationProperties.Name="Comparação com relatório de outro PC" Margin="0,0,0,20">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border Style="{StaticResource GlassCard}" Margin="0,0,0,10" Padding="18">
-                                        <StackPanel>
-                                            <TextBlock Text="{Binding Direction}" Foreground="{DynamicResource Muted}"
-                                                       FontSize="14" FontWeight="Bold"/>
-                                            <TextBlock Text="{Binding Title}" Foreground="{DynamicResource Fg}"
-                                                       FontSize="15" FontWeight="SemiBold" Margin="0,4,0,4"/>
-                                            <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Muted}"
-                                                       FontSize="14" TextWrapping="Wrap"/>
-                                        </StackPanel>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
+                        <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,24">
+                            <StackPanel>
+                                <TextBlock Text="CENTRAL DE RECOMENDAÇÕES" Style="{StaticResource Label}"/>
+                                <Border x:Name="RecommendationEmpty" Visibility="Collapsed" IsHitTestVisible="False"
+                                        Background="{DynamicResource PillNeutralSoft}" CornerRadius="10"
+                                        Padding="14,10" Margin="0,12,0,0">
+                                    <TextBlock Foreground="{DynamicResource Muted}" FontSize="14" TextWrapping="Wrap"
+                                               Text="Nenhuma recomendação no momento: nada no histórico pede atenção agora."/>
+                                </Border>
+                                <ItemsControl x:Name="RecommendationList" AutomationProperties.Name="Recomendações" Margin="0,6,0,0">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Padding="0,14" BorderBrush="{DynamicResource GlassLine}" BorderThickness="0,0,0,1">
+                                                <DockPanel>
+                                                    <Button DockPanel.Dock="Right" Style="{StaticResource OutlineButton}"
+                                                            Content="{Binding ActionLabel}" Tag="{Binding PageTag}"
+                                                            AutomationProperties.Name="{Binding AccessibleActionLabel}"
+                                                            Padding="18,9" Margin="16,0,0,0" VerticalAlignment="Center"
+                                                            Click="RecommendationAction_Click"/>
+                                                    <StackPanel>
+                                                        <Border HorizontalAlignment="Left">
+                                                            <Border.Style>
+                                                                <Style TargetType="Border" BasedOn="{StaticResource StatePill}">
+                                                                    <Setter Property="Background" Value="{DynamicResource PillNeutralSoft}"/>
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding PriorityLabel, Converter={StaticResource HistoryPillTone}, ConverterParameter=Priority}" Value="Error">
+                                                                            <Setter Property="Background" Value="{DynamicResource PillErrorSoft}"/>
+                                                                        </DataTrigger>
+                                                                        <DataTrigger Binding="{Binding PriorityLabel, Converter={StaticResource HistoryPillTone}, ConverterParameter=Priority}" Value="Warn">
+                                                                            <Setter Property="Background" Value="{DynamicResource PillWarnSoft}"/>
+                                                                        </DataTrigger>
+                                                                        <DataTrigger Binding="{Binding PriorityLabel, Converter={StaticResource HistoryPillTone}, ConverterParameter=Priority}" Value="Ok">
+                                                                            <Setter Property="Background" Value="{DynamicResource PillOkSoft}"/>
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </Border.Style>
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <Border>
+                                                                    <Border.Style>
+                                                                        <Style TargetType="Border" BasedOn="{StaticResource StatePillDot}">
+                                                                            <Setter Property="Background" Value="{DynamicResource Muted}"/>
+                                                                            <Style.Triggers>
+                                                                                <DataTrigger Binding="{Binding PriorityLabel, Converter={StaticResource HistoryPillTone}, ConverterParameter=Priority}" Value="Error">
+                                                                                    <Setter Property="Background" Value="{DynamicResource DangerText}"/>
+                                                                                </DataTrigger>
+                                                                                <DataTrigger Binding="{Binding PriorityLabel, Converter={StaticResource HistoryPillTone}, ConverterParameter=Priority}" Value="Warn">
+                                                                                    <Setter Property="Background" Value="{DynamicResource Warning}"/>
+                                                                                </DataTrigger>
+                                                                                <DataTrigger Binding="{Binding PriorityLabel, Converter={StaticResource HistoryPillTone}, ConverterParameter=Priority}" Value="Ok">
+                                                                                    <Setter Property="Background" Value="{DynamicResource Success}"/>
+                                                                                </DataTrigger>
+                                                                            </Style.Triggers>
+                                                                        </Style>
+                                                                    </Border.Style>
+                                                                </Border>
+                                                                <TextBlock Text="{Binding PriorityLabel}">
+                                                                    <TextBlock.Style>
+                                                                        <Style TargetType="TextBlock" BasedOn="{StaticResource StatePillText}">
+                                                                            <Setter Property="Foreground" Value="{DynamicResource PillNeutralText}"/>
+                                                                            <Style.Triggers>
+                                                                                <DataTrigger Binding="{Binding PriorityLabel, Converter={StaticResource HistoryPillTone}, ConverterParameter=Priority}" Value="Error">
+                                                                                    <Setter Property="Foreground" Value="{DynamicResource DangerText}"/>
+                                                                                </DataTrigger>
+                                                                                <DataTrigger Binding="{Binding PriorityLabel, Converter={StaticResource HistoryPillTone}, ConverterParameter=Priority}" Value="Warn">
+                                                                                    <Setter Property="Foreground" Value="{DynamicResource Warning}"/>
+                                                                                </DataTrigger>
+                                                                                <DataTrigger Binding="{Binding PriorityLabel, Converter={StaticResource HistoryPillTone}, ConverterParameter=Priority}" Value="Ok">
+                                                                                    <Setter Property="Foreground" Value="{DynamicResource SuccessText}"/>
+                                                                                </DataTrigger>
+                                                                            </Style.Triggers>
+                                                                        </Style>
+                                                                    </TextBlock.Style>
+                                                                </TextBlock>
+                                                            </StackPanel>
+                                                        </Border>
+                                                        <TextBlock Text="{Binding Title}" Style="{StaticResource CardTitle}" Margin="0,6,0,4"/>
+                                                        <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Muted}"
+                                                                   FontSize="13" TextWrapping="Wrap"/>
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
 
-                        <TextBlock Text="EVENTOS RECENTES" Style="{StaticResource Label}"/>
-                        <ItemsControl x:Name="HistoryList" AutomationProperties.Name="Histórico de medições">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border Style="{StaticResource GlassCard}" Margin="0,0,0,10" Padding="18">
-                                        <StackPanel>
-                                            <TextBlock Text="{Binding Headline}" Foreground="{DynamicResource Muted}"
-                                                       FontSize="14" FontWeight="Bold"/>
-                                            <TextBlock Text="{Binding Title}" Foreground="{DynamicResource Fg}"
-                                                       FontSize="15" FontWeight="SemiBold" Margin="0,4,0,4"/>
-                                            <TextBlock Text="{Binding Summary}" Foreground="{DynamicResource Muted}"
-                                                       FontSize="14" TextWrapping="Wrap"/>
-                                            <TextBlock Text="{Binding Metrics}" Foreground="{DynamicResource Faint}"
-                                                       FontFamily="{StaticResource Mono}" FontSize="14"
-                                                       TextWrapping="Wrap" Margin="0,4,0,0"/>
-                                        </StackPanel>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
+                        <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,24">
+                            <StackPanel>
+                                <TextBlock Text="ANTES / DEPOIS" Style="{StaticResource Label}"/>
+                                <TextBlock Text="Medição mais recente contra as anteriores comparáveis, com a direção de cada métrica."
+                                           Foreground="{DynamicResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                                <Border x:Name="ComparisonEmpty" Visibility="Collapsed" IsHitTestVisible="False"
+                                        Background="{DynamicResource PillNeutralSoft}" CornerRadius="10"
+                                        Padding="14,10" Margin="0,12,0,0">
+                                    <TextBlock Foreground="{DynamicResource Muted}" FontSize="14" TextWrapping="Wrap"
+                                               Text="Sem medições comparáveis ainda: rode um teste mais de uma vez para ver a evolução aqui."/>
+                                </Border>
+                                <ItemsControl x:Name="ComparisonList" AutomationProperties.Name="Comparações do histórico" Margin="0,6,0,0">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Padding="0,14" BorderBrush="{DynamicResource GlassLine}" BorderThickness="0,0,0,1">
+                                                <StackPanel>
+                                                    <Border HorizontalAlignment="Left">
+                                                        <Border.Style>
+                                                            <Style TargetType="Border" BasedOn="{StaticResource StatePill}">
+                                                                <Setter Property="Background" Value="{DynamicResource PillNeutralSoft}"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding Direction, Converter={StaticResource HistoryPillTone}, ConverterParameter=Direction}" Value="Error">
+                                                                        <Setter Property="Background" Value="{DynamicResource PillErrorSoft}"/>
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding Direction, Converter={StaticResource HistoryPillTone}, ConverterParameter=Direction}" Value="Warn">
+                                                                        <Setter Property="Background" Value="{DynamicResource PillWarnSoft}"/>
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding Direction, Converter={StaticResource HistoryPillTone}, ConverterParameter=Direction}" Value="Ok">
+                                                                        <Setter Property="Background" Value="{DynamicResource PillOkSoft}"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Border.Style>
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <Border>
+                                                                <Border.Style>
+                                                                    <Style TargetType="Border" BasedOn="{StaticResource StatePillDot}">
+                                                                        <Setter Property="Background" Value="{DynamicResource Muted}"/>
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding Direction, Converter={StaticResource HistoryPillTone}, ConverterParameter=Direction}" Value="Error">
+                                                                                <Setter Property="Background" Value="{DynamicResource DangerText}"/>
+                                                                            </DataTrigger>
+                                                                            <DataTrigger Binding="{Binding Direction, Converter={StaticResource HistoryPillTone}, ConverterParameter=Direction}" Value="Warn">
+                                                                                <Setter Property="Background" Value="{DynamicResource Warning}"/>
+                                                                            </DataTrigger>
+                                                                            <DataTrigger Binding="{Binding Direction, Converter={StaticResource HistoryPillTone}, ConverterParameter=Direction}" Value="Ok">
+                                                                                <Setter Property="Background" Value="{DynamicResource Success}"/>
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </Border.Style>
+                                                            </Border>
+                                                            <TextBlock Text="{Binding Direction}">
+                                                                <TextBlock.Style>
+                                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource StatePillText}">
+                                                                        <Setter Property="Foreground" Value="{DynamicResource PillNeutralText}"/>
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding Direction, Converter={StaticResource HistoryPillTone}, ConverterParameter=Direction}" Value="Error">
+                                                                                <Setter Property="Foreground" Value="{DynamicResource DangerText}"/>
+                                                                            </DataTrigger>
+                                                                            <DataTrigger Binding="{Binding Direction, Converter={StaticResource HistoryPillTone}, ConverterParameter=Direction}" Value="Warn">
+                                                                                <Setter Property="Foreground" Value="{DynamicResource Warning}"/>
+                                                                            </DataTrigger>
+                                                                            <DataTrigger Binding="{Binding Direction, Converter={StaticResource HistoryPillTone}, ConverterParameter=Direction}" Value="Ok">
+                                                                                <Setter Property="Foreground" Value="{DynamicResource SuccessText}"/>
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </TextBlock.Style>
+                                                            </TextBlock>
+                                                        </StackPanel>
+                                                    </Border>
+                                                    <TextBlock Text="{Binding Title}" Foreground="{DynamicResource Fg}"
+                                                               FontSize="15" FontWeight="SemiBold" Margin="0,6,0,4"/>
+                                                    <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Muted}"
+                                                               FontSize="13" TextWrapping="Wrap"/>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,24">
+                            <StackPanel>
+                                <TextBlock Text="COMPARAÇÃO COM OUTRO PC" Style="{StaticResource Label}"/>
+                                <TextBlock x:Name="ReportCompareSummary" Foreground="{DynamicResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,8,0,0"
+                                           Text="Use Comparar relatório para abrir o relatório JSON de outro PC (ou de antes de um upgrade) e comparar as métricas lado a lado, sem mesclar nada no seu histórico."/>
+                                <ItemsControl x:Name="ReportCompareList" AutomationProperties.Name="Comparação com relatório de outro PC" Margin="0,6,0,0">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Padding="0,14" BorderBrush="{DynamicResource GlassLine}" BorderThickness="0,0,0,1">
+                                                <StackPanel>
+                                                    <Border HorizontalAlignment="Left">
+                                                        <Border.Style>
+                                                            <Style TargetType="Border" BasedOn="{StaticResource StatePill}">
+                                                                <Setter Property="Background" Value="{DynamicResource PillNeutralSoft}"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding Direction, Converter={StaticResource HistoryPillTone}, ConverterParameter=Direction}" Value="Error">
+                                                                        <Setter Property="Background" Value="{DynamicResource PillErrorSoft}"/>
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding Direction, Converter={StaticResource HistoryPillTone}, ConverterParameter=Direction}" Value="Warn">
+                                                                        <Setter Property="Background" Value="{DynamicResource PillWarnSoft}"/>
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding Direction, Converter={StaticResource HistoryPillTone}, ConverterParameter=Direction}" Value="Ok">
+                                                                        <Setter Property="Background" Value="{DynamicResource PillOkSoft}"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Border.Style>
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <Border>
+                                                                <Border.Style>
+                                                                    <Style TargetType="Border" BasedOn="{StaticResource StatePillDot}">
+                                                                        <Setter Property="Background" Value="{DynamicResource Muted}"/>
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding Direction, Converter={StaticResource HistoryPillTone}, ConverterParameter=Direction}" Value="Error">
+                                                                                <Setter Property="Background" Value="{DynamicResource DangerText}"/>
+                                                                            </DataTrigger>
+                                                                            <DataTrigger Binding="{Binding Direction, Converter={StaticResource HistoryPillTone}, ConverterParameter=Direction}" Value="Warn">
+                                                                                <Setter Property="Background" Value="{DynamicResource Warning}"/>
+                                                                            </DataTrigger>
+                                                                            <DataTrigger Binding="{Binding Direction, Converter={StaticResource HistoryPillTone}, ConverterParameter=Direction}" Value="Ok">
+                                                                                <Setter Property="Background" Value="{DynamicResource Success}"/>
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </Border.Style>
+                                                            </Border>
+                                                            <TextBlock Text="{Binding Direction}">
+                                                                <TextBlock.Style>
+                                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource StatePillText}">
+                                                                        <Setter Property="Foreground" Value="{DynamicResource PillNeutralText}"/>
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding Direction, Converter={StaticResource HistoryPillTone}, ConverterParameter=Direction}" Value="Error">
+                                                                                <Setter Property="Foreground" Value="{DynamicResource DangerText}"/>
+                                                                            </DataTrigger>
+                                                                            <DataTrigger Binding="{Binding Direction, Converter={StaticResource HistoryPillTone}, ConverterParameter=Direction}" Value="Warn">
+                                                                                <Setter Property="Foreground" Value="{DynamicResource Warning}"/>
+                                                                            </DataTrigger>
+                                                                            <DataTrigger Binding="{Binding Direction, Converter={StaticResource HistoryPillTone}, ConverterParameter=Direction}" Value="Ok">
+                                                                                <Setter Property="Foreground" Value="{DynamicResource SuccessText}"/>
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </TextBlock.Style>
+                                                            </TextBlock>
+                                                        </StackPanel>
+                                                    </Border>
+                                                    <TextBlock Text="{Binding Title}" Foreground="{DynamicResource Fg}"
+                                                               FontSize="15" FontWeight="SemiBold" Margin="0,6,0,4"/>
+                                                    <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Muted}"
+                                                               FontSize="13" TextWrapping="Wrap"/>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource GlassCard}" Padding="24">
+                            <StackPanel>
+                                <TextBlock Text="EVENTOS RECENTES" Style="{StaticResource Label}"/>
+                                <Border x:Name="HistoryEmpty" Visibility="Collapsed" IsHitTestVisible="False"
+                                        Background="{DynamicResource PillNeutralSoft}" CornerRadius="10"
+                                        Padding="14,10" Margin="0,12,0,0">
+                                    <TextBlock Foreground="{DynamicResource Muted}" FontSize="14" TextWrapping="Wrap"
+                                               Text="Nenhum evento registrado ainda. Benchmarks, relatórios, diagnósticos e verificações passarão a aparecer aqui."/>
+                                </Border>
+                                <ItemsControl x:Name="HistoryList" AutomationProperties.Name="Histórico de medições" Margin="0,6,0,0">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Padding="0,14" BorderBrush="{DynamicResource GlassLine}" BorderThickness="0,0,0,1">
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Headline}" Foreground="{DynamicResource Muted}"
+                                                               FontSize="14" FontWeight="Bold"/>
+                                                    <TextBlock Text="{Binding Title}" Foreground="{DynamicResource Fg}"
+                                                               FontSize="15" FontWeight="SemiBold" Margin="0,4,0,4"/>
+                                                    <TextBlock Text="{Binding Summary}" Foreground="{DynamicResource Muted}"
+                                                               FontSize="13" TextWrapping="Wrap"/>
+                                                    <TextBlock Text="{Binding Metrics}" Foreground="{DynamicResource Faint}"
+                                                               FontFamily="{StaticResource Mono}" FontSize="13"
+                                                               TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+
+                        <TextBlock Text="O histórico fica salvo somente neste PC e pode ser exportado ou apagado a qualquer momento no botão Limpar acima."
+                                   Foreground="{DynamicResource Faint}" FontSize="12" TextWrapping="Wrap" Margin="4,16,4,0"/>
                     </StackPanel>
                 </ScrollViewer>
 
