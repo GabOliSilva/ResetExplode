@@ -210,6 +210,14 @@ public sealed class ThemeManagerTests
         Assert.Contains("SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged", janela);
     }
 
+    // Emenda da Frente J (janela do overlay): a superfície da janela do
+    // overlay passou a ser o degradê OverlayGlass (grafite 58% → 46%,
+    // ficha-overlay J1). A guarda aceita o novo token como superfície
+    // gerida — forma equivalente e mais forte, não afrouxamento: o
+    // OverlayGlass é reconstruído no ThemeManager.Apply pelo mecanismo
+    // especial dos degradês e, no alto contraste, vira a superfície do
+    // sistema (a guarda nova OverlayJanelaGuardTests amarra essa
+    // reconstrução e os stops). ToastWindow segue em GlassFloating.
     [Fact]
     public void OverlayEAviso_SemHexFixoESeguemAltoContraste()
     {
@@ -223,7 +231,8 @@ public sealed class ThemeManagerTests
             // flutuante v2 — as duas são substituídas por Apply/Resolve,
             // inclusive no alto contraste (provado abaixo).
             Assert.True(
-                xaml.Contains("DynamicResource OverlayBg") || xaml.Contains("DynamicResource GlassFloating"),
+                xaml.Contains("DynamicResource OverlayBg") || xaml.Contains("DynamicResource GlassFloating") ||
+                xaml.Contains("DynamicResource OverlayGlass"),
                 arquivo);
         }
         var system = new ThemeManager.SystemPalette(
@@ -233,7 +242,9 @@ public sealed class ThemeManagerTests
             .ToDictionary(p => (string)p.Key, p => p.Hex);
         Assert.Equal("#FFFFFF", resolved["OverlayBg"]);
         Assert.Equal("#000000", resolved["OverlayFg"]);
+        Assert.Equal("#000000", resolved["OverlayFaint"]);
         Assert.Equal("#FFFFFF", resolved["GlassFloating"]);
         Assert.Equal("#FFFFFF", resolved["GlassSurface1"]);
     }
 }
+

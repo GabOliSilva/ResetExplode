@@ -259,6 +259,19 @@ public sealed class DesignV2GuardTests
             "estrutural: rótulo central da escala de equilíbrio CPU x GPU em 13 (ficha-fps-e-gargalo item 39, frente S2)"),
         ("MainWindow.xaml", "TextBlock", "", "limita a CPU", "", 13,
             "estrutural: rótulo da escala de equilíbrio CPU x GPU em 13 (ficha-fps-e-gargalo item 39, frente S2)"),
+        // Frente J (ficha-overlay §2, JANELA do overlay): os degraus
+        // secundários da janela sobre o jogo que a ficha mede —
+        // frametime e 1% low em 13 Mono, rótulo de sensor e rodapé
+        // em 12 — nomeados ocorrência a ocorrência, no piso
+        // estrutural da casa (12); o destaque (FPS) é 28.
+        ("OverlayWindow.xaml", "TextBlock", "OFrameTime", "", "{StaticResource Mono}", 13,
+            "estrutural: frametime da janela do overlay em 13 Mono Muted (ficha-overlay J13, frente J)"),
+        ("OverlayWindow.xaml", "TextBlock", "OLow", "1% low —", "{StaticResource Mono}", 13,
+            "estrutural: 1% low da janela do overlay em 13 Mono Muted (ficha-overlay J13, frente J)"),
+        ("OverlayWindow.xaml", "TextBlock", "", "{Binding Label}", "", 12,
+            "estrutural: rótulo de sensor da janela do overlay em 12 Muted (ficha-overlay J12, frente J)"),
+        ("OverlayWindow.xaml", "TextBlock", "OGame", "", "", 12,
+            "estrutural: rodapé (nome do jogo) da janela do overlay em 12 Faint (ficha-overlay J14, frente J)"),
     };
 
     private static bool CasaExcecaoDeLiteral(
