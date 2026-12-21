@@ -520,7 +520,11 @@ public sealed class AccessibilityTests
         XDocument main = Load("MainWindow.xaml");
         Assert.Equal("TESTAR rede", AccessibleName(ByName(main, "BtnNetTest")));
         Assert.Equal("Iniciar análise de gargalo", AccessibleName(ByName(main, "BtnBnSession")));
-        Assert.Equal("INICIAR VERIFICAÇÃO de estabilidade", AccessibleName(ByName(main, "BtnOcCheck")));
+        // S3 (ficha do Overclock #18): o nome acessível do botão da
+        // verificação segue a caixa-sentença dos botões da página —
+        // a asserção é a mesma (nome inicial exato do botão que muda
+        // de função), só o texto esperado acompanha a nova forma.
+        Assert.Equal("Iniciar verificação de estabilidade", AccessibleName(ByName(main, "BtnOcCheck")));
         Assert.Equal("INSTALAR SELECIONADOS aplicativos", AccessibleName(ByName(main, "BtnAppsInstall")));
         // Conteúdo duplicado precisa de nome com contexto, sem repetir igual.
         foreach (string content in new[] { "RESET OTIMIZA", "RESTAURAR REMOVIDOS" })
