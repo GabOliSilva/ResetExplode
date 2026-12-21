@@ -191,19 +191,24 @@ public sealed class BenchmarkPaginaGuardTests
     public void Botoes_SentenceCaseENomesAcessiveis()
     {
         var pagina = Pagina();
-        (string Nome, string Conteudo)[] botoes =
+        (string Nome, string Conteudo, string Acessivel)[] botoes =
         {
-            ("BtnBench", "Iniciar"), ("BtnGpuBench", "Iniciar"),
-            ("BtnRtBench", "Iniciar"), ("BtnSimBench", "Iniciar"),
-            ("BtnMemBench", "Iniciar"), ("BtnDiskBench", "Iniciar"),
-            ("BtnDiskScan", "Verificar"),
+            ("BtnBench", "Iniciar", "Iniciar benchmark de CPU"),
+            ("BtnGpuBench", "Iniciar", "Iniciar benchmark de GPU"),
+            ("BtnRtBench", "Iniciar", "Iniciar benchmark de ray tracing"),
+            ("BtnSimBench", "Iniciar", "Iniciar simulação de jogo"),
+            ("BtnMemBench", "Iniciar", "Iniciar benchmark de memória"),
+            ("BtnDiskBench", "Iniciar", "Iniciar benchmark de disco"),
+            ("BtnDiskScan", "Verificar", "Verificar superfície do disco"),
         };
-        foreach ((string nome, string conteudo) in botoes)
+        foreach ((string nome, string conteudo, string acessivelEsperado) in botoes)
         {
             var botao = PorNome(pagina, nome);
             Assert.Equal(conteudo, botao.Attribute("Content")?.Value);
-            string acessivel = botao.Attribute("AutomationProperties.Name")?.Value ?? "";
-            Assert.StartsWith(conteudo, acessivel);
+            // Nome acessível EXATO (correção D3 do Fiscal 1001):
+            // StartsWith deixava o nome encurtado passar verde.
+            Assert.Equal(acessivelEsperado,
+                botao.Attribute("AutomationProperties.Name")?.Value);
         }
         // Nenhum texto visível da página manda "INICIAR"/"VERIFICAR".
         Assert.DoesNotContain(pagina.Descendants(),
@@ -241,6 +246,9 @@ public sealed class BenchmarkPaginaGuardTests
             .Where(b => Estilo(b).Contains("GlassCard") && b.Attribute("Margin") != null)
             .ToList();
         Assert.NotEmpty(comMargem);
+        // Contagem exata (resíduo da rodada 2 do Fiscal): apagar a
+        // margem de um cartão também tem que reprovar — são 13.
+        Assert.Equal(13, comMargem.Count);
         Assert.All(comMargem, b => Assert.Equal("0,0,0,24", b.Attribute("Margin")?.Value));
     }
 
@@ -287,8 +295,14 @@ public sealed class BenchmarkPaginaGuardTests
         Assert.Contains("SetBenchStatus(\n                BenchCpuPresentation.StatusText(", codigo.Replace("\r\n", "\n"));
         // A única atribuição direta que resta é a de dentro do helper.
         Assert.Equal(1, codigo.Split("BenchStatus.Text =").Length - 1);
-        // O helper resolve o tom pela função pura e aplica fundo+ponto.
+        // O helper resolve o tom pela função pura e aplica fundo+ponto
+        // com o pareamento EXATO tom→estilo (correção D1 do Fiscal
+        // 1001: trocar os ramos Error↔Ok tem que reprovar).
         Assert.Contains("BenchCpuPresentation.StatusKindFor(status)", codigo);
+        Assert.Contains("BenchCpuPresentation.StatusKind.Error => (\"StatePillError\", \"StatePillDotError\")", codigo);
+        Assert.Contains("BenchCpuPresentation.StatusKind.Ok => (\"StatePillOk\", \"StatePillDotOk\")", codigo);
+        Assert.Contains("BenchCpuPresentation.StatusKind.Warn => (\"StatePillWarn\", \"StatePillDotWarn\")", codigo);
+        Assert.Contains("_ => (\"StatePillNeutral\", \"StatePillDotNeutral\")", codigo);
         Assert.Contains("BenchStatePill.Style = (Style)FindResource(pilula)", codigo);
         Assert.Contains("BenchStatePillDot.Style = (Style)FindResource(ponto)", codigo);
         Assert.Contains("BenchStatePillText.Text = BenchCpuPresentation.StatusPillText(status)", codigo);
