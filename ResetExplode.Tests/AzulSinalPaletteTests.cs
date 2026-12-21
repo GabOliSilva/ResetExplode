@@ -33,8 +33,8 @@ public sealed class LinearRaycastPaletteTests
     [InlineData("AccentInk", "#0A1526")]   // Brush.Text.OnAccent
     [InlineData("Success", "#30D158")]     // Brush.Status.Ok
     [InlineData("Warning", "#E3B341")]     // Brush.Status.Warning
-    [InlineData("GlassTop", "#1F2127")]    // topo do vidro = Surface.Hero
-    [InlineData("GlassBottom", "#12151B")] // base do vidro = Surface.Inset
+    [InlineData("GlassTop", "#242428")]    // topo do vidro = Surface.Hero (Hover, régua D3b)
+    [InlineData("GlassBottom", "#1B1B1E")] // base do vidro = Surface.Inset (Panel, régua D3b)
     public void PaletaEscura_SegueAEspecificacaoLinearRaycast(string key, string esperado)
     {
         Assert.Equal(esperado, Dark(key), ignoreCase: true);
