@@ -236,6 +236,29 @@ public sealed class DesignV2GuardTests
         // exata (nome próprio OvItemsIntro, sem Text/Fonte literais).
         ("MainWindow.xaml", "TextBlock", "OvItemsIntro", "", "", 13,
             "estrutural: parágrafo da grade do overlay em 13 Muted (ficha-overlay P28, frente S1)"),
+        // S2 FPS e gargalo (ficha-fps-e-gargalo, Onda Excelência
+        // Visual): metadados do cartão de jogo e rótulo/valor dos
+        // medidores no degrau 12–13 da referência (itens 20 e 38) e
+        // rótulos da escala de equilíbrio em 13 (item 39) — nomeados
+        // ocorrência a ocorrência; o piso de leitura (14) não muda.
+        ("MainWindow.xaml", "TextBlock", "", "{Binding Genre}", "", 13,
+            "estrutural: gênero do cartão de jogo, metadado 12–13 da referência (ficha-fps-e-gargalo item 20, frente S2)"),
+        ("MainWindow.xaml", "TextBlock", "", "{Binding LowText}", "", 13,
+            "estrutural: mínimos do cartão de jogo, metadado 12–13 da referência (ficha-fps-e-gargalo item 20, frente S2)"),
+        ("MainWindow.xaml", "TextBlock", "", "{Binding Source}", "", 12,
+            "estrutural: fonte do cartão de jogo, metadado 12–13 da referência (ficha-fps-e-gargalo item 20, frente S2)"),
+        ("MainWindow.xaml", "TextBlock", "", "{Binding Detail}", "", 13,
+            "estrutural: detalhe do cartão de jogo, metadado 12–13 da referência (ficha-fps-e-gargalo item 20, frente S2)"),
+        ("MainWindow.xaml", "TextBlock", "", "{Binding Label}", "", 13,
+            "estrutural: rótulo do medidor (template Meter compartilhado) em 13 da referência (ficha-fps-e-gargalo item 38, frente S2)"),
+        ("MainWindow.xaml", "TextBlock", "", "{Binding Value}", "{StaticResource Mono}", 13,
+            "estrutural: valor do medidor (template Meter compartilhado) em Mono 13 da referência (ficha-fps-e-gargalo item 38, frente S2)"),
+        ("MainWindow.xaml", "TextBlock", "", "limita a GPU", "", 13,
+            "estrutural: rótulo da escala de equilíbrio CPU x GPU em 13 (ficha-fps-e-gargalo item 39, frente S2)"),
+        ("MainWindow.xaml", "TextBlock", "", "equilibrado", "", 13,
+            "estrutural: rótulo central da escala de equilíbrio CPU x GPU em 13 (ficha-fps-e-gargalo item 39, frente S2)"),
+        ("MainWindow.xaml", "TextBlock", "", "limita a CPU", "", 13,
+            "estrutural: rótulo da escala de equilíbrio CPU x GPU em 13 (ficha-fps-e-gargalo item 39, frente S2)"),
         // Frente J (ficha-overlay §2, JANELA do overlay): os degraus
         // secundários da janela sobre o jogo que a ficha mede —
         // frametime e 1% low em 13 Mono, rótulo de sensor e rodapé
