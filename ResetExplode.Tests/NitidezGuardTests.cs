@@ -128,4 +128,59 @@ public sealed class NitidezGuardTests
         XElement sim = PorNome(Janela(), "SimImage");
         Assert.Equal("NearestNeighbor", (string?)sim.Attribute("RenderOptions.BitmapScalingMode"));
     }
+
+    // (a) [re-escopo D3a] Todo TTF embutido tem as tabelas de hinting fpgm e cvt.
+    [Fact]
+    public void FontesEmbutidas_TemHintingFpgmECvt()
+    {
+        string pasta = Path.Combine(GuardasContencaoTests.RaizPublica(), "Fonts");
+        string[] arquivos = Directory.GetFiles(pasta, "*.ttf");
+        Assert.True(arquivos.Length >= 7,
+            $"esperava ao menos 7 TTFs embutidos, achei {arquivos.Length}");
+        foreach (string arquivo in arquivos)
+        {
+            byte[] b = File.ReadAllBytes(arquivo);
+            var tabelas = new HashSet<string>(StringComparer.Ordinal);
+            int num = (b[4] << 8) | b[5];
+            for (int i = 0; i < num; i++)
+            {
+                int rec = 12 + i * 16;
+                tabelas.Add(System.Text.Encoding.ASCII.GetString(b, rec, 4));
+            }
+            string nome = Path.GetFileName(arquivo);
+            Assert.True(tabelas.Contains("fpgm"),
+                $"{nome} sem tabela fpgm (fonte sem hinting TrueType)");
+            Assert.True(tabelas.Contains("cvt "),
+                $"{nome} sem tabela cvt (fonte sem hinting TrueType)");
+        }
+    }
+
+    // (d) [re-escopo D3a] LineHeight nos estilos de leitura do tema.
+    [Theory]
+    [InlineData("Label", "16")]
+    [InlineData("Sub", "20")]
+    [InlineData("Chip", "18")]
+    public void Tema_LineHeightNosEstilos(string estilo, string esperado)
+    {
+        string tema = File.ReadAllText(Path.Combine(GuardasContencaoTests.RaizPublica(), "Theme.xaml"));
+        int ini = tema.IndexOf($"x:Key=\"{estilo}\"", StringComparison.Ordinal);
+        Assert.True(ini >= 0, $"estilo {estilo} não encontrado");
+        int fim = tema.IndexOf("</Style>", ini, StringComparison.Ordinal);
+        string bloco = tema.Substring(ini, fim - ini);
+        // Label/Sub miram TextBlock (LineHeight direto); o Chip mira
+        // RadioButton e usa a forma anexada TextBlock.LineHeight.
+        Assert.Contains("LineHeight", bloco, StringComparison.Ordinal);
+        Assert.Contains($"Value=\"{esperado}\"", bloco, StringComparison.Ordinal);
+    }
+
+    // (e) [re-escopo D3a] O manifesto continua declarando PerMonitorV2 (não mexer, só guardar).
+    [Fact]
+    public void Manifesto_ContinuaPerMonitorV2()
+    {
+        string manifesto = File.ReadAllText(Path.Combine(GuardasContencaoTests.RaizPublica(), "app.manifest"));
+        Assert.Contains("PerMonitorV2", manifesto, StringComparison.Ordinal);
+        string csproj = File.ReadAllText(
+            Path.Combine(GuardasContencaoTests.RaizPublica(), "ResetExplode.csproj"));
+        Assert.Contains("ApplicationManifest", csproj, StringComparison.Ordinal);
+    }
 }
