@@ -66,15 +66,18 @@ public sealed class PageSearchTests
         // caixa; tabular da lista de resultados para fora não passava
         // por ele (a caixa já tinha perdido o foco para a lista) e o
         // painel ficava órfão sobre o conteúdo. Caixa e lista usam a
-        // mesma regra compartilhada de saída.
+        // mesma regra compartilhada de saída. D3c (ficha 1 §3): quem
+        // digita agora é o campo DENTRO da paleta (PaletteSearchBox)
+        // — a regra compartilhada é a mesma, ligada a ele; a caixa
+        // do topo virou gatilho visual que abre a paleta.
         string raiz = GuardasContencaoTests.RaizPublica();
         string busca = File.ReadAllText(Path.Combine(raiz, "MainWindow.Search.cs"));
         string xaml = File.ReadAllText(Path.Combine(raiz, "MainWindow.xaml"));
-        Assert.Contains("LostKeyboardFocus=\"PageSearchBox_LostKeyboardFocus\"", xaml);
+        Assert.Contains("LostKeyboardFocus=\"PaletteSearchBox_LostKeyboardFocus\"", xaml);
         Assert.Contains("LostKeyboardFocus=\"PageSearchResults_LostKeyboardFocus\"", xaml);
         Assert.Contains("PageSearchResults_LostKeyboardFocus", busca);
         Assert.Contains("HideSearchPanelOnFocusLeave(e.NewFocus as DependencyObject)", busca);
-        Assert.Contains("next == PageSearchBox", busca);
+        Assert.Contains("next == PaletteSearchBox", busca);
     }
 
     [Theory]
