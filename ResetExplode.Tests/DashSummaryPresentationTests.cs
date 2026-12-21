@@ -27,7 +27,7 @@ public sealed class DashSummaryPresentationTests
         Assert.Equal("pts · render com vários núcleos · 13/12 14:05", scores.Subtitle);
         Assert.Equal("▲ 1,000", scores.Delta);
         Assert.Equal("2,100 pts", scores.Rows[0].Value);
-        Assert.Equal("500 pts", scores.Rows[1].Value);
+        Assert.Equal("21,000 pts", scores.Rows[1].Value);
         Assert.Equal("300 pts", scores.Rows[2].Value);
     }
 
