@@ -3,9 +3,12 @@ name: Visual QA
 # Captura visual das páginas (decisão de 2026-12-21): workflow MANUAL
 # de propósito — não roda em push/PR e nunca bloqueia o CI principal.
 # Quem chama é o Muse (ou Gabriel) quando uma frente de interface
-# precisa de conferência visual: o job renderiza cada página fora de
-# tela (RenderTargetBitmap, thread STA) num runner windows-latest e
-# publica os PNGs como artefato "capturas" para baixar e conferir.
+# precisa de conferência visual: o job compila o app e roda o modo
+# headless --capturar-paginas do próprio executável (a captura roda
+# DENTRO do processo do app, porque recurso pack://application
+# resolve contra o assembly de entrada — num processo de teste a
+# entrada é o testhost e a janela nem constrói), publicando os PNGs
+# e o manifesto capturas.txt como artefato "capturas".
 on:
   workflow_dispatch:
 
@@ -20,8 +23,6 @@ jobs:
   capturas:
     runs-on: windows-latest
     timeout-minutes: 30
-    env:
-      RESET_VISUAL_OUT: ${{ github.workspace }}\capturas
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -29,20 +30,29 @@ jobs:
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
           global-json-file: global.json
-      - name: Restore do projeto de captura
+      - name: Restore travado pelo lockfile
         shell: pwsh
         run: |
-          dotnet restore ResetExplode.VisualTests/ResetExplode.VisualTests.csproj
+          dotnet restore ResetExplode.csproj --locked-mode
           if ($LASTEXITCODE -ne 0) { exit 1 }
-      - name: Capturar páginas fora de tela
+      - name: Build do app
         shell: pwsh
         run: |
-          dotnet test ResetExplode.VisualTests/ResetExplode.VisualTests.csproj -c Release -nologo --no-restore
+          dotnet build ResetExplode.csproj -c Release -nologo --no-restore
           if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Capturar páginas (modo headless do app)
+        shell: pwsh
+        run: |
+          $exe = ".\bin\Release\net8.0-windows\ResetExplode.exe"
+          $proc = Start-Process -FilePath $exe -ArgumentList "--capturar-paginas", "capturas" -Wait -PassThru -NoNewWindow
+          Write-Host "captura saiu com codigo $($proc.ExitCode)"
+          if ($proc.ExitCode -ne 0) { exit $proc.ExitCode }
       - name: Guardar capturas
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: capturas
-          path: capturas/**/*.png
+          path: |
+            capturas/**/*.png
+            capturas/capturas.txt
           if-no-files-found: warn

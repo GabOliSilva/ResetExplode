@@ -87,6 +87,69 @@ public partial class App : Application
             return;
         }
 
+        // Captura visual das páginas sem mostrar a janela (arnês de
+        // conferência visual no CI, decisão de 2026-12-21): grava um
+        // PNG por página na pasta pedida e o manifesto capturas.txt, e
+        // sai antes do mutex (não interfere numa instância já aberta).
+        // Roda DENTRO do processo do app de propósito: recurso
+        // pack://application (ex.: Assets/logo.png do XAML) resolve
+        // contra o assembly de entrada — num processo de teste a
+        // entrada é o testhost e a janela nem constrói (provado nos
+        // dispatches do arnês em projeto separado, 2026-12-21).
+        // Código de saída: 0 = todas as páginas capturadas; 2 = falha
+        // nomeada no manifesto/erro padrão, nunca sucesso fingido.
+        if (StartupArgs.TryParseVisualCapture(e.Args, out string captureDir))
+        {
+            try
+            {
+                var janela = new MainWindow();
+                (var capturadas, var falhas) = janela.CapturarPaginas(captureDir);
+                janela.Close();
+                string manifestoPath = System.IO.Path.Combine(captureDir, "capturas.txt");
+                AppSettings.EnsureNotLinkFile(manifestoPath);
+                using (var stream = new System.IO.FileStream(manifestoPath,
+                    System.IO.FileMode.CreateNew, System.IO.FileAccess.Write,
+                    System.IO.FileShare.None))
+                using (var writer = new System.IO.StreamWriter(stream))
+                {
+                    writer.WriteLine("Nota: cada PNG é o conteúdo interno da página, sem a casca da janela (sem lateral nem barra de título), no estado inicial (janela nunca mostrada, sem Loaded).");
+                    writer.WriteLine($"Páginas capturadas: {capturadas.Count}");
+                    foreach (string nome in capturadas)
+                        writer.WriteLine("OK " + nome);
+                    foreach (string falha in falhas)
+                        writer.WriteLine("FALHA " + falha);
+                }
+                Console.WriteLine(
+                    $"Captura visual: {capturadas.Count} páginas em {captureDir}; {falhas.Count} falhas.");
+                Shutdown(falhas.Count == 0 ? 0 : 2);
+            }
+            catch (Exception ex) when (ex is System.IO.IOException
+                or UnauthorizedAccessException or ArgumentException
+                or NotSupportedException)
+            {
+                // Falha esperada do modo (pasta, link, manifesto já
+                // existente): saída 2, como nos demais modos headless.
+                Console.Error.WriteLine(
+                    "Não foi possível capturar as páginas: " + UserErrorText.From(ex));
+                Shutdown(2);
+            }
+            catch (Exception ex)
+            {
+                // Bug nosso, não falha do modo: registra com tipo e
+                // pilha no log do app e sai com código DISTINTO (3),
+                // para ninguém confundir "modo quebrado" com "página
+                // falhou". Sem o registro, a exceção subiria ao
+                // manipulador da interface, que manteria o processo
+                // aberto sem janela nenhuma.
+                AppLog.Error("captura-visual",
+                    "Falha inesperada no modo de captura visual.", ex);
+                Console.Error.WriteLine(
+                    "Falha inesperada na captura visual: " + ex.GetType().Name);
+                Shutdown(3);
+            }
+            return;
+        }
+
         // Ajudante da atualização automática: cópia do executável anterior
         // trocando o arquivo com rollback, sem janela e sem mutex (ele
         // espera o app fechar). Só o token exato entra; os caminhos vêm
