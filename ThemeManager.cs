@@ -52,6 +52,7 @@ public static class ThemeManager
         ("ChartCpu", "#5EA8FF", "#005FCC"),
         ("ChartGpu", "#6FCF97", "#067647"),
         ("SuccessText", "#4ADE80", "#067647"),
+        ("DangerText", "#FF453A", "#C81E1E"),
         ("PillNeutralText", "#C7C7CC", "#3F3F3F"),
         // Texto SOBRE o primário do herói e sobre o chip
         // selecionado: branco nos modos normais; no alto
@@ -136,7 +137,7 @@ public static class ThemeManager
             ("Success", text), ("Warning", text),
             ("RingRam", text), ("RingVram", text), ("RingDisk", text),
             ("CardHero", surface), ("ChartCpu", text), ("ChartGpu", text),
-            ("SuccessText", text), ("PillNeutralText", text),
+            ("SuccessText", text), ("DangerText", text), ("PillNeutralText", text),
             ("DashOnPrimary", system.HighlightText),
             ("GlassTop", surface), ("GlassBottom", surface),
             ("GlassSurface1", surface), ("GlassSurface2", surface),
@@ -229,6 +230,9 @@ public static class ThemeManager
         res["PillWarnSoft"] = IsHighContrast
             ? new SolidColorBrush((Color)ColorConverter.ConvertFromString(system.Window))
             : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#26E3B341"));
+        res["PillErrorSoft"] = IsHighContrast
+            ? new SolidColorBrush((Color)ColorConverter.ConvertFromString(system.Window))
+            : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#26FF453A"));
         res["SegTrackBrush"] = IsHighContrast
             ? new SolidColorBrush((Color)ColorConverter.ConvertFromString(system.Window))
             : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#3D767680"));
