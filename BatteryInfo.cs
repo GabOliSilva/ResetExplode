@@ -244,17 +244,26 @@ public static class BatteryInfo
     /// o nome, tenta /list e o item marcado como ativo. Exit diferente
     /// de zero ou timeout (OutputOrThrow) e qualquer exceção viram
     /// null — "não identificado" continua sendo a verdade da tela.
-    /// Leitura apenas: nenhum /setactive novo.</summary>
+    /// Leitura apenas: nenhum /setactive novo.
+    /// Orçamento do resgate (P0 Energia, veto 1001 D2): o teto REAL de
+    /// uma chamada do ExternalProcess não é o prazo pedido — no caminho
+    /// de timeout somam espera pós-kill de 5 s e dois drenos de 5 s,
+    /// ou seja, prazo + 15 s por chamada. Por isso o prazo por chamada
+    /// é 3 s (teto real 18 s) e a 2ª chamada só parte se a 1ª voltou
+    /// rápida (≤5 s, sem caminho de timeout): resgate ≤ 5 + 18 = 23 s
+    /// no pior caso, conta que o prazo total da página cobre.</summary>
     private static string? PlanFromPowerCfg()
     {
         try
         {
+            var relogio = System.Diagnostics.Stopwatch.StartNew();
             string scheme = PowerCfgRules.OutputOrThrow(
-                ExternalProcess.Run("powercfg.exe", "/getactivescheme", TimeSpan.FromSeconds(5)),
+                ExternalProcess.Run("powercfg.exe", "/getactivescheme", TimeSpan.FromSeconds(3)),
                 "ler o plano de energia");
             if (PowerCfgRules.ParseActiveScheme(scheme) is { } ativo) return ativo.Name;
+            if (relogio.Elapsed.TotalSeconds > 5) return null;
             string list = PowerCfgRules.OutputOrThrow(
-                ExternalProcess.Run("powercfg.exe", "/list", TimeSpan.FromSeconds(5)),
+                ExternalProcess.Run("powercfg.exe", "/list", TimeSpan.FromSeconds(3)),
                 "listar os planos de energia");
             return PowerCfgRules.ParseActiveSchemeFromList(list)?.Name;
         }
@@ -268,18 +277,42 @@ public static class BatteryInfo
     public static List<DiskHealthCard> Read(IEnumerable<SensorRow>? sensors = null) =>
         Read(sensors, out _);
 
+    /// <summary>Consulta com o selo de falha junto: forma que permite
+    /// disparar as consultas independentes em paralelo (P0 Energia).</summary>
+    private static (List<Dictionary<string, object?>> Rows, bool Failed) Query(
+        string scope, string cls)
+    {
+        var rows = Q(scope, cls, out bool failed);
+        return (rows, failed);
+    }
+
     public static List<DiskHealthCard> Read(
         IEnumerable<SensorRow>? sensors, out bool batteryReadFailed)
     {
         var cards = new List<DiskHealthCard>();
-        var win = Q(@"root\cimv2", "Win32_Battery", out bool winFailed);
-        var stat = Q(@"root\WMI", "BatteryStaticData", out bool statFailed);
+        // P0 Energia (2026-12-21): as 6 consultas WMI são independentes
+        // e partem JUNTAS. Em sequência, um provedor WMI travado somava
+        // o teto de 10 s de cada uma (~60 s) e a página de Energia
+        // ficava parada em "Lendo bateria e energia…"; em paralelo, o
+        // pior caso é o teto de UMA consulta. AppLog é protegido por
+        // trava, então o WarnOnce das consultas é seguro entre threads.
+        var winT = Task.Run(() => Query(@"root\cimv2", "Win32_Battery"));
+        var statT = Task.Run(() => Query(@"root\WMI", "BatteryStaticData"));
+        var fullT = Task.Run(() => Query(@"root\WMI", "BatteryFullChargedCapacity"));
+        var cycT = Task.Run(() => Query(@"root\WMI", "BatteryCycleCount"));
+        var liveT = Task.Run(() => Query(@"root\WMI", "BatteryStatus"));
+        var planT = Task.Run(() => Query(@"root\cimv2\power", "Win32_PowerPlan"));
+        Task.WhenAll(winT, statT, fullT, cycT, liveT, planT).GetAwaiter().GetResult();
+        var win = winT.Result.Rows;
+        bool winFailed = winT.Result.Failed;
+        var stat = statT.Result.Rows;
+        bool statFailed = statT.Result.Failed;
         // Sem bateria só se as duas fontes responderam vazias: WMI
         // falhando não transforma notebook em PC de mesa.
         batteryReadFailed = winFailed && statFailed;
-        var full = Q(@"root\WMI", "BatteryFullChargedCapacity");
-        var cyc = Q(@"root\WMI", "BatteryCycleCount");
-        var live = Q(@"root\WMI", "BatteryStatus");
+        var full = fullT.Result.Rows;
+        var cyc = cycT.Result.Rows;
+        var live = liveT.Result.Rows;
         int count = Math.Max(win.Count, stat.Count);
         bool onAc = false;
 
@@ -336,7 +369,7 @@ public static class BatteryInfo
 
         // Cartão de energia (existe em qualquer PC)
         string? plan = null;
-        foreach (var p in Q(@"root\cimv2\power", "Win32_PowerPlan"))
+        foreach (var p in planT.Result.Rows)
             if (B(p, "IsActive") == true) { plan = S(p, "ElementName"); break; }
         // WMI sem plano: o nome vem do powercfg (Bloco E-C) antes de
         // o cartão declarar "não identificado".

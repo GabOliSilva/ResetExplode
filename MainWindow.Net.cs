@@ -22,16 +22,38 @@ public partial class MainWindow
         _energyBusy = true;
         DisableKeepingFocus(BtnEnergyRefresh);
         EnergyStatus.Text = "Lendo bateria e energia…";
+        // P0 Energia (2026-12-21): a leitura corre contra um PRAZO
+        // TOTAL. Sem ele, um provedor WMI travado deixava a página
+        // parada no carregamento pela soma dos tetos de cada consulta
+        // em sequência (nominal ~70 s). Prazo esgotado vira estado
+        // honesto na tela e a trava libera NA HORA (o finally abaixo):
+        // o botão ATUALIZAR que o texto indica funciona de verdade.
+        // A leitura abandonada nunca mais toca a tela — ninguém a
+        // aguarda depois do prazo e a continuação só registra falha
+        // tardia no log; o resultado dela é descartado por desenho.
         try
         {
             var sensors = _monitor.Rows.ToList();
             bool batteryReadFailed = false;
-            var cards = await Task.Run(() =>
+            var readTask = Task.Run(() =>
             {
                 var read = BatteryInfo.Read(sensors, out bool failed);
                 batteryReadFailed = failed;
                 return read;
             });
+            if (await Task.WhenAny(readTask, Task.Delay(EnergyNetPresentation.ReadTimeout)) != readTask)
+            {
+                AppLog.Warn("energia", "Leitura de energia excedeu o prazo total e foi interrompida nesta tela.");
+                EnergyStatus.Text = EnergyNetPresentation.EnergyTimeoutStatus();
+                if (anunciar) AnnounceTerminal(EnergyStatus.Text);
+                _ = readTask.ContinueWith(t =>
+                {
+                    if (t.IsFaulted && t.Exception != null)
+                        AppLog.Warn("energia", "Leitura de energia de fundo falhou após o prazo.", t.Exception.GetBaseException());
+                }, TaskScheduler.Default);
+                return;
+            }
+            var cards = await readTask;
             _energyReadAt = DateTimeOffset.Now;
             EnergyCards.ItemsSource = cards;
             EnergyStatus.Text = EnergyNetPresentation.EnergyStatus(

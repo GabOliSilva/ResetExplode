@@ -19,6 +19,26 @@ internal static class EnergyNetPresentation
             : HasBattery(cardCount) ? "Bateria detectada" : "Nenhuma bateria (PC de mesa)") +
         $" · lido às {when.ToString("HH:mm:ss", culture)}";
 
+    /// <summary>Prazo total da leitura de energia (P0, 2026-12-21).
+    /// Conta do pior caso real da leitura corrigida, com os tetos
+    /// internos de cada peça: consultas WMI em paralelo = teto de UMA
+    /// consulta (10 s, WmiQuery); resgate do plano por powercfg com
+    /// orçamento próprio (BatteryInfo.PlanFromPowerCfg) = até 23 s
+    /// (1ª chamada rápida ≤5 s + 2ª no teto dela: prazo de 3 s + 5 s
+    /// de espera pós-kill + 5 s + 5 s de drenos do ExternalProcess;
+    /// ou a 1ª sozinha no teto, 18 s). Total ≤33 s; o prazo de 35 s
+    /// fica acima disso e na metade da soma sequencial antiga
+    /// (nominal ~70 s), que deixava a página parada em
+    /// "Lendo bateria e energia…".</summary>
+    internal static readonly TimeSpan ReadTimeout = TimeSpan.FromSeconds(35);
+
+    /// <summary>Status honesto de prazo esgotado: a leitura não
+    /// terminou, a tela diz isso e aponta a saída (ATUALIZAR). Nunca
+    /// finge leitura feita nem some em silêncio.</summary>
+    internal static string EnergyTimeoutStatus() =>
+        FormattableString.Invariant(
+            $"A leitura de energia demorou mais de {ReadTimeout.TotalSeconds:0} s e foi interrompida nesta tela. Toque em ATUALIZAR para tentar de novo.");
+
     /// <summary>Fração de progresso limitada a 0–1 (NaN vira 0).</summary>
     internal static double ClampFraction(double fraction) =>
         double.IsNaN(fraction) ? 0 : Math.Clamp(fraction, 0, 1);
