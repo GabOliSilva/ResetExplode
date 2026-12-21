@@ -49,7 +49,13 @@ public partial class MainWindow
             ? Visibility.Visible : Visibility.Collapsed;
         // So filtro/atualizar explicitos anunciam: abrir a pagina e o
         // meio de uma importacao nao enfileiram resumo obsoleto.
-        if (anunciar) AnnounceTerminal(HistorySummary.Text);
+        // O anuncio inclui o aviso de leitura (correcao C3 do Fiscal
+        // 1001): na tela o aviso mora no bloco HistoryWarning, mas o
+        // texto anunciado preserva a paridade com o comportamento
+        // anterior, em que o aviso ia anexado ao resumo.
+        if (anunciar) AnnounceTerminal(loadWarning is { Length: > 0 }
+            ? HistorySummary.Text + " " + loadWarning
+            : HistorySummary.Text);
         HealthTrendResult trend = HealthTrend.Build(all, DateTimeOffset.UtcNow);
         HealthTrendText.Text = trend.Text;
         // S4 (item 16 da ficha): pilula da tendencia tingida pelo tom
@@ -75,6 +81,13 @@ public partial class MainWindow
         // nao fundo vazio sem explicacao.
         HistoryEmpty.Visibility = historyRows.Count == 0
             ? Visibility.Visible : Visibility.Collapsed;
+        // Texto por estado (correcao C1 do Fiscal 1001): historico
+        // vazio de verdade e filtro sem eventos sao estados
+        // diferentes; o bloco nao afirma "nenhum evento registrado"
+        // quando so a categoria filtrada esta vazia.
+        HistoryEmptyText.Text = all.Count == 0
+            ? "Nenhum evento registrado ainda. Benchmarks, relatórios, diagnósticos e verificações passarão a aparecer aqui."
+            : "Nenhum evento nesta categoria ainda. Troque o filtro acima para ver os demais eventos do histórico.";
         var recomendacoes = RecommendationEngine.Build(
             all, powerRuns: _settings.PowerExperiments);
         RecommendationList.ItemsSource = recomendacoes;
