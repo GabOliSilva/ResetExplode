@@ -11,6 +11,10 @@ public sealed class HistoryProducersTests
 {
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
+    // Frente P (fila D4): o comportamento CORRETO mudou de propósito —
+    // a chave crua some da tela. As asserções abaixo afirmam o texto
+    // humano novo (rótulo fechado + unidade) e reprovam a chave crua,
+    // forma mais forte que a anterior, que travava "multi: 12,345".
     [Fact]
     public void MetricsText_OrdenaFormataEIgnoraInvalidas()
     {
@@ -21,7 +25,9 @@ public sealed class HistoryProducersTests
             ["infinito"] = double.PositiveInfinity,
             ["  "] = 1,
         };
-        Assert.Equal("multi: 12,345 · single: 678",
+        Assert.Equal(
+            "Benchmark de CPU — vários núcleos: 12,345 pontos · " +
+            "Benchmark de CPU — um núcleo: 678 pontos",
             HistoryPresentation.MetricsText(metrics, Inv));
         Assert.Equal("", HistoryPresentation.MetricsText(null, Inv));
         Assert.Equal("", HistoryPresentation.MetricsText(
@@ -36,7 +42,7 @@ public sealed class HistoryProducersTests
             "benchmark", "Render de CPU", "resumo", "sucesso",
             new Dictionary<string, double> { ["score:gpu"] = 900 });
         HistoryRow row = Assert.Single(HistoryPresentation.Rows(new[] { e }, Inv));
-        Assert.Equal("score:gpu: 900", row.Metrics);
+        Assert.Equal("Benchmark — Cena de jogo (GPU): 900 pontos", row.Metrics);
     }
 
     [Fact]
