@@ -320,6 +320,35 @@ public sealed class DesignV2GuardTests
             "estrutural: texto do vazio da lista de drivers em 13 na caixa-sentença desenhada (ficha-drivers item 28, frente S5)"),
         ("MainWindow.xaml", "TextBlock", "DrvRowSub", "", "", 12,
             "estrutural: classe e fornecedor da linha da lista de drivers em 12 Muted (ficha-drivers item 27, frente S5)"),
+        // Biblioteca (ficha-biblioteca #15/#33, frente S9): a
+        // hierarquia 14/13/12 do detalhe e o sub da linha da lista —
+        // rótulos de campo e textos secundários nomeados em 13,
+        // caminho do .exe e nota de gráficos em 12; o piso de
+        // leitura (14) não muda.
+        ("MainWindow.xaml", "TextBlock", "", "{Binding Subtitle}", "", 12,
+            "estrutural: subtítulo (loja) da linha da lista da Biblioteca em 12 + Faint (ficha-biblioteca #15, frente S9)"),
+        ("MainWindow.xaml", "TextBlock", "LExeText", "", "", 12,
+            "estrutural: caminho do .exe do detalhe da Biblioteca em 12 + Faint (ficha-biblioteca #33, frente S9)"),
+        ("MainWindow.xaml", "TextBlock", "LGfxNote", "", "", 12,
+            "estrutural: nota de gráficos do detalhe da Biblioteca em 12 + Faint (ficha-biblioteca #33, frente S9)"),
+        ("MainWindow.xaml", "TextBlock", "", "Prioridade do processo", "", 13,
+            "estrutural: rótulo de campo do detalhe da Biblioteca no degrau secundário 13 (ficha-biblioteca #33, frente S9)"),
+        ("MainWindow.xaml", "TextBlock", "", "Modo de janela", "", 13,
+            "estrutural: rótulo de campo do detalhe da Biblioteca no degrau secundário 13 (ficha-biblioteca #33, frente S9)"),
+        ("MainWindow.xaml", "TextBlock", "", "Resolução", "", 13,
+            "estrutural: rótulo de campo do detalhe da Biblioteca no degrau secundário 13 (ficha-biblioteca #33, frente S9)"),
+        ("MainWindow.xaml", "TextBlock", "", "Taxa de atualização (Hz)", "", 13,
+            "estrutural: rótulo de campo do detalhe da Biblioteca no degrau secundário 13 (ficha-biblioteca #33, frente S9)"),
+        ("MainWindow.xaml", "TextBlock", "", "Tipo de argumento (depende do jogo)", "", 13,
+            "estrutural: rótulo de campo do detalhe da Biblioteca no degrau secundário 13 (ficha-biblioteca #33, frente S9)"),
+        ("MainWindow.xaml", "TextBlock", "", "Extras", "", 13,
+            "estrutural: rótulo de campo do detalhe da Biblioteca no degrau secundário 13 (ficha-biblioteca #33, frente S9)"),
+        ("MainWindow.xaml", "TextBlock", "LPerfNote", "", "", 13,
+            "estrutural: nota de desempenho do detalhe da Biblioteca no degrau secundário 13 (ficha-biblioteca #33, frente S9)"),
+        ("MainWindow.xaml", "TextBlock", "LAuxDesc", "", "", 13,
+            "estrutural: descrição de Programas auxiliares da Biblioteca no degrau secundário 13 (ficha-biblioteca #33, frente S9)"),
+        ("MainWindow.xaml", "TextBlock", "LSteamNow", "", "", 13,
+            "estrutural: estado atual das opções da Steam no detalhe da Biblioteca em 13 (ficha-biblioteca #33, frente S9)"),
     };
 
     private static bool CasaExcecaoDeLiteral(
