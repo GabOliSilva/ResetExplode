@@ -235,4 +235,50 @@ public sealed class CascaEstruturalD3cTests
         // único (guarda D2/CtrlKMac preservada).
         Assert.Contains("SetSearchPanelOpen", busca);
     }
+
+    private static string CorpoDaAberturaDaPaleta(string busca)
+    {
+        int inicio = busca.IndexOf("private void OpenSearchPalette()",
+            StringComparison.Ordinal);
+        Assert.True(inicio >= 0, "OpenSearchPalette não encontrado");
+        int fim = busca.IndexOf("private void PageSearchBox_GotFocus", inicio,
+            StringComparison.Ordinal);
+        Assert.True(fim > inicio, "fim de OpenSearchPalette não encontrado");
+        return busca[inicio..fim];
+    }
+
+    [Fact]
+    public void Busca_ReaberturaComPaletaAbertaNaoSobrescreveODigitado()
+    {
+        // Devolução da PR #1255 (bloqueante B1): OpenSearchPalette
+        // copiava PageSearchBox.Text → PaletteSearchBox.Text SEMPRE.
+        // Com a paleta já aberta, a digitação mora na paleta e a
+        // caixa do topo guarda texto vazio/antigo — o Ctrl+K
+        // repetido e o clique na caixa do topo (que move o foco e
+        // dispara o GotFocus dela) apagavam a digitação da sessão.
+        // A cópia só pode acontecer na abertura A PARTIR DO FECHADO
+        // (transição fechado→aberto): paleta já aberta, a
+        // reabertura é no-op quanto ao texto. A guarda vive sobre
+        // o corpo da função ÚNICA de abertura, então cobre os
+        // dois chamadores (e qualquer chamador futuro).
+        string corpo = CorpoDaAberturaDaPaleta(Texto("MainWindow.Search.cs"));
+        int copia = corpo.IndexOf("PaletteSearchBox.Text = PageSearchBox.Text",
+            StringComparison.Ordinal);
+        Assert.True(copia >= 0, "a cópia do gatilho sumiu da abertura");
+        // A condição sobre o estado da paleta tem que vir ANTES
+        // da cópia no corpo da abertura...
+        int condicao = corpo.IndexOf("PageSearchPanelOpen()",
+            StringComparison.Ordinal);
+        Assert.True(condicao >= 0 && condicao < copia,
+            "a cópia não está condicionada ao estado da paleta");
+        // ...e tem que de fato desviar dela: retorno cedo quando a
+        // paleta já está aberta, ou a cópia dentro do ramo de
+        // "paleta não aberta".
+        string entre = corpo[condicao..copia];
+        bool desvia = entre.Contains("return;", StringComparison.Ordinal)
+            || corpo[..copia].Contains("if (!PageSearchPanelOpen())",
+                StringComparison.Ordinal);
+        Assert.True(desvia,
+            "sem desvio, a cópia segue alcançável com a paleta aberta");
+    }
 }
