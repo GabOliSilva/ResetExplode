@@ -164,7 +164,7 @@ public sealed class DriversPaginaGuardTests
         foreach (string nome in new[] { "DrvNoteNvidia", "DrvNoteAmd", "DrvNoteIntel" })
         {
             Assert.Contains($"x:Name=\"{nome}\"", pg, StringComparison.Ordinal);
-            Assert.Contains($"x:Name=\"{nome}\" Foreground=\"{{DynamicResource Faint}}\" FontSize=\"12\"",
+            Assert.Contains($"x:Name=\"{nome}\" Foreground=\"{{DynamicResource Faint}}\" FontSize=\"12\" TextWrapping=\"Wrap\" Visibility=\"Collapsed\"",
                 pg, StringComparison.Ordinal);
         }
         Assert.DoesNotContain("NVIDIA e AMD automáticos", pg, StringComparison.Ordinal);
@@ -172,7 +172,7 @@ public sealed class DriversPaginaGuardTests
         Assert.Contains("DriverPresentation.VendorNotes(", cs, StringComparison.Ordinal);
         foreach (string nota in new[] { "DrvNoteNvidia", "DrvNoteAmd", "DrvNoteIntel" })
         {
-            string campo = nota.Replace("DrvNote", "").Replace("Nvidia", "Nvidia");
+            string campo = nota.Replace("DrvNote", "");
             string ancora = $"{nota}.Visibility = drvNotes.{campo}";
             int i = cs.IndexOf(ancora, StringComparison.Ordinal);
             Assert.True(i >= 0, ancora);
