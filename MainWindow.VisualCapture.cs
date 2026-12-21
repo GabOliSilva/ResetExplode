@@ -102,7 +102,11 @@ public partial class MainWindow
             }
             catch (Exception ex)
             {
-                falhas.Add($"{pagina}: {ex.GetType().Name}: {ex.Message}");
+                // Só o TIPO da exceção: mensagem crua de exceção não
+                // vai para texto exibido/gravado (regra da casa,
+                // UserErrorTextTests); o detalhe fica no log do app
+                // quando o modo inteiro falha.
+                falhas.Add($"{pagina}: {ex.GetType().Name}");
             }
         }
         return (capturadas, falhas);
