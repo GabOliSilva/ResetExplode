@@ -13,6 +13,9 @@ public static class DesignTokens
 {
     // Raios (Theme.xaml: RadiusPanel/RadiusCard/RadiusModal/RadiusShell/RadiusPill).
     public const double RadiusPanel = 12;
+    // Campo de texto (Theme.xaml: RadiusInput): raio 10 da gramática
+    // de campo da Frente 0 (fila D4 §4.8).
+    public const double RadiusInput = 10;
     public const double RadiusCard = 14;
     public const double RadiusModal = 20;
     public const double RadiusShell = 24;
@@ -42,6 +45,9 @@ public static class DesignTokens
     public const string GlassSurface2 = "#0EFFFFFF";
     public const string GlassFloating = "#14FFFFFF";
     public const string GlassLine = "#14FFFFFF";
+    // Botão secundário em repouso (Theme.xaml: SecondaryGlass):
+    // vidro branco a .13 da gramática da Frente 0 (fila D4 §4.4).
+    public const string SecondaryGlass = "#21FFFFFF";
 
     /// <summary>Alfa (0–255) de um hex #AARRGGBB; -1 se o formato não for esse.</summary>
     public static int AlphaOf(string hex)

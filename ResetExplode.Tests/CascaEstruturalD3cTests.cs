@@ -180,7 +180,7 @@ public sealed class CascaEstruturalD3cTests
         Assert.Equal("420", busca.Attribute("Width")?.Value);
         string tema = Texto("Theme.xaml");
         string estilo = BlocoDoEstilo(tema, "x:Key=\"SearchBox\"");
-        Assert.Contains("CornerRadius=\"10\"", estilo);
+        Assert.Contains("CornerRadius=\"{StaticResource RadiusInput}\"", estilo); // Frente 0: mesmo raio 10, agora pelo recurso RadiusInput (valor amarrado no DesignTokens/Frente0FundacaoTests) — forma mais forte que o literal
         Assert.DoesNotContain("RadiusPill", estilo);
         // Fundo de 13%: token próprio SearchFieldBg (#21FFFFFF =
         // branco a 13%), espelhado na paleta do ThemeManager.

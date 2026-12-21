@@ -260,6 +260,21 @@ public sealed class DesignV2GuardTests
             // estrutural nomeado, não como leitura de 14.
             ["Chip"] = 12.5,
             ["StatePillText"] = 12,
+            // Frente 0 (fila D4 §4.3, Onda Excelência Visual): o
+            // primário mede 13,5/550 na referência — exceção exata
+            // nomeada, com o valor EXATO amarrado no
+            // Frente0FundacaoTests (aqui é piso; lá é igualdade).
+            ["PrimaryButton"] = 13.5,
+            // Frente 0 (fila D4 §4.5): o item do trilho segmentado
+            // herda o degrau de rótulo do Chip (12,5 medido).
+            ["SegItem"] = 12.5,
+            // Frente 0 (fila D4 §4.8): campos de texto e a busca do
+            // topo medem 13,5 na referência — exceções exatas
+            // nomeadas, com igualdade amarrada no
+            // Frente0FundacaoTests e no TypographyScaleTests.
+            ["TextBox"] = 13.5,
+            ["PasswordBox"] = 13.5,
+            ["SearchBox"] = 13.5,
         };
 
     // Glifo declarado em estilo: valor EXATO, nem piso — subir ou

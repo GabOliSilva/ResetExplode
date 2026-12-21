@@ -1,7 +1,8 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=mscorlib"
-                    xmlns:local="clr-namespace:ResetExplode">
+                    xmlns:local="clr-namespace:ResetExplode"
+                    xmlns:PresentationOptions="http://schemas.microsoft.com/winfx/2006/xaml/presentation/options">
 
     <!-- ===== Paleta base (fundação v2, 2026-12-19) =====
          O acabamento vigente é a pele Mac congelada por Gabriel em
@@ -91,6 +92,7 @@
          branco a 13% (#21FFFFFF) sobre o painel; no claro vira
          preto translúcido (ver ThemeManager). -->
     <SolidColorBrush x:Key="SearchFieldBg" Color="#21FFFFFF"/>
+    <SolidColorBrush x:Key="SecondaryGlass" Color="#21FFFFFF"/>
     <SolidColorBrush x:Key="GlassLine" Color="#14FFFFFF"/>
     <!-- ===== Pele Mac (acabamento oficial congelado em 2026-12-19 19:03) =====
          Superfícies de vidro no grafite quente da amostra aprovada:
@@ -110,6 +112,15 @@
     <SolidColorBrush x:Key="GlassEdge" Color="#29FFFFFF"/>
     <SolidColorBrush x:Key="GlassSpecular" Color="#61FFFFFF"/>
     <SolidColorBrush x:Key="PanelSpecular" Color="#0FFFFFFF"/>
+    <!-- Filete de luz do cartão (Frente 0, fila D4 §4.9; receita §4b da
+         pesquisa de vidro premium): gradiente horizontal com pico
+         branco .05 (#0DFFFFFF, alfa 0x0D) no centro e 0 nas pontas,
+         congelado — a luz "assenta" no meio do topo do cartão. -->
+    <LinearGradientBrush x:Key="CardSpecular" StartPoint="0,0" EndPoint="1,0" PresentationOptions:Freeze="True">
+        <GradientStop Color="#00FFFFFF" Offset="0"/>
+        <GradientStop Color="#0DFFFFFF" Offset="0.5"/>
+        <GradientStop Color="#00FFFFFF" Offset="1"/>
+    </LinearGradientBrush>
     <!-- Paleta Ctrl+K na pele Mac: o selecionado é o acento em véu
          suave (16% sobre o vidro, como no desenho aprovado) e o véu
          escurece o conteúdo atrás da paleta flutuante. Translúcidos
@@ -145,11 +156,13 @@
     <SolidColorBrush x:Key="ChartCpu" Color="#5EA8FF"/>
     <SolidColorBrush x:Key="ChartGpu" Color="#6FCF97"/>
     <SolidColorBrush x:Key="SuccessText" Color="#4ADE80"/>
+    <SolidColorBrush x:Key="DangerText" Color="#FF453A"/>
     <SolidColorBrush x:Key="PillNeutralText" Color="#C7C7CC"/>
     <SolidColorBrush x:Key="DashOnPrimary" Color="#FFFFFF"/>
     <SolidColorBrush x:Key="PillOkSoft" Color="#2930D158"/>
     <SolidColorBrush x:Key="PillNeutralSoft" Color="#1AFFFFFF"/>
     <SolidColorBrush x:Key="PillWarnSoft" Color="#26E3B341"/>
+    <SolidColorBrush x:Key="PillErrorSoft" Color="#26FF453A"/>
     <SolidColorBrush x:Key="SegTrackBrush" Color="#3D767680"/>
     <LinearGradientBrush x:Key="DashHeroPrimaryBrush" StartPoint="0,0" EndPoint="0,1">
         <GradientStop Offset="0" Color="#2F8CFF"/>
@@ -172,6 +185,7 @@
          casca flutuante 24, pílula total. -->
     <CornerRadius x:Key="RadiusCard">14</CornerRadius>
     <CornerRadius x:Key="RadiusPanel">12</CornerRadius>
+    <CornerRadius x:Key="RadiusInput">10</CornerRadius>
     <CornerRadius x:Key="RadiusModal">20</CornerRadius>
     <CornerRadius x:Key="RadiusShell">24</CornerRadius>
     <CornerRadius x:Key="RadiusPill">999</CornerRadius>
@@ -204,9 +218,9 @@
         <!-- Título de página também para o leitor de tela: navegação
              por títulos (H) encontra cada página, não só o visual. -->
         <Setter Property="AutomationProperties.HeadingLevel" Value="Level1"/>
-        <Setter Property="FontFamily" Value="{StaticResource Display}"/>
-        <Setter Property="FontSize" Value="26"/>
-        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="FontFamily" Value="{StaticResource Text}"/>
+        <Setter Property="FontSize" Value="28"/>
+        <Setter Property="FontWeight" Value="Bold"/>
         <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
     </Style>
     <Style x:Key="Sub" TargetType="TextBlock">
@@ -227,7 +241,7 @@
              nível 2, como os títulos de seção do painel. -->
         <Setter Property="AutomationProperties.HeadingLevel" Value="Level2"/>
         <Setter Property="FontFamily" Value="{StaticResource Display}"/>
-        <Setter Property="FontSize" Value="18"/>
+        <Setter Property="FontSize" Value="15"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
         <Setter Property="Margin" Value="0,0,0,8"/>
@@ -270,13 +284,14 @@
     <Style x:Key="ThinProgress" TargetType="ProgressBar">
         <Setter Property="Background" Value="{DynamicResource Line}"/>
         <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+        <Setter Property="Height" Value="6"/>
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ProgressBar">
                     <Grid>
-                        <Border x:Name="PART_Track" Background="{TemplateBinding Background}" CornerRadius="3"/>
-                        <Border x:Name="PART_Indicator" Background="{TemplateBinding Foreground}" CornerRadius="3"
+                        <Border x:Name="PART_Track" Background="{TemplateBinding Background}" CornerRadius="999"/>
+                        <Border x:Name="PART_Indicator" Background="{TemplateBinding Foreground}" CornerRadius="999"
                                 HorizontalAlignment="Left"/>
                     </Grid>
                 </ControlTemplate>
@@ -295,13 +310,46 @@
         <Setter Property="BorderBrush" Value="{DynamicResource GlassLine}"/>
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="CornerRadius" Value="{StaticResource RadiusCard}"/>
-        <Setter Property="Padding" Value="20"/>
+        <Setter Property="Padding" Value="24"/>
     </Style>
 
     <!-- GlassCard herda o cartão agrupado: mesma superfície quente e
          mesma borda; o nome fica porque as telas o consomem. -->
     <Style x:Key="GlassCard" TargetType="Border" BasedOn="{StaticResource CardBorder}">
         <Setter Property="BorderBrush" Value="{DynamicResource GlassLine}"/>
+    </Style>
+    <!-- Título de cartão dedicado (Frente 0, fila D4 §4.9): 15/600 na
+         família do corpo — o degrau de cartão, distinto do H2 de
+         seção. Aditivo: as páginas adotam nas frentes S. -->
+    <Style x:Key="CardTitle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource Text}"/>
+        <Setter Property="FontSize" Value="15"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+    </Style>
+
+    <!-- Cartão com filete de luz inset (Frente 0, fila D4 §4.9): um
+         Style de Border não desenha linha interna (Border não tem
+         Template), então o filete vive neste elemento estrutural —
+         cartão RadiusCard/Padding 24 com a linha CardSpecular
+         sobreposta no topo, inset de 1px (receita §4b). Aditivo:
+         os cartões das páginas migram nas frentes S. -->
+    <Style x:Key="CardFrame" TargetType="ContentControl">
+        <Setter Property="Padding" Value="24"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ContentControl">
+                    <Grid>
+                        <Border Background="{DynamicResource CardWarm}" BorderBrush="{DynamicResource GlassLine}"
+                                BorderThickness="1" CornerRadius="{StaticResource RadiusCard}" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter/>
+                        </Border>
+                        <Border Height="1" Margin="14,1,14,0" VerticalAlignment="Top" IsHitTestVisible="False"
+                                Background="{StaticResource CardSpecular}"/>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 
     <!-- ===== Botões ===== -->
@@ -310,23 +358,42 @@
         <Setter Property="Background" Value="{StaticResource DashHeroPrimaryBrush}"/>
         <Setter Property="Foreground" Value="{DynamicResource DashOnPrimary}"/>
         <Setter Property="BorderThickness" Value="0"/>
-        <Setter Property="FontWeight" Value="SemiBold"/>
-        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="FontWeight" Value="550"/>
+        <Setter Property="FontSize" Value="13.5"/>
         <Setter Property="Padding" Value="16,8"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="9" Padding="{TemplateBinding Padding}">
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    </Border>
+                    <Grid>
+                        <!-- Sombra azul .35 (Frente 0, fila D4 §4.3): silhueta
+                             IRMÃ sem conteúdo, padrao D3a da casa — Effect sobre
+                             o contêiner do texto desligaria o ClearType. O
+                             efeito em template é compartilhado entre instâncias:
+                             nasce congelado (pesquisa de vidro premium §5.1). -->
+                        <Border x:Name="sombra" Background="{TemplateBinding Background}" CornerRadius="9" IsHitTestVisible="False">
+                            <Border.Effect>
+                                <DropShadowEffect Color="#0A74E8" Opacity="0.35" BlurRadius="12" ShadowDepth="2" PresentationOptions:Freeze="True"/>
+                            </Border.Effect>
+                        </Border>
+                        <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="9" Padding="{TemplateBinding Padding}">
+                            <Grid>
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                <!-- Filete inset branco .35: linha interna de 1px só no topo. -->
+                                <Border BorderBrush="#59FFFFFF" BorderThickness="0,1,0,0" Margin="1,1,1,0"
+                                        VerticalAlignment="Top" IsHitTestVisible="False"/>
+                            </Grid>
+                        </Border>
+                    </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="b" Property="Opacity" Value="0.85"/>
+                            <Setter TargetName="sombra" Property="Opacity" Value="0.85"/>
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
                             <Setter TargetName="b" Property="Opacity" Value="0.7"/>
+                            <Setter TargetName="sombra" Property="Opacity" Value="0.7"/>
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <!-- Foco visivel tambem no OutlineButton, que ja
@@ -342,6 +409,7 @@
                                  ainda parece clicável. A opacidade fica como
                                  reforço. Vale para todo primário do app. -->
                             <Setter TargetName="b" Property="Background" Value="{DynamicResource GlassSurface2}"/>
+                            <Setter TargetName="sombra" Property="Visibility" Value="Collapsed"/>
                             <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
                             <Setter TargetName="b" Property="Opacity" Value="0.3"/>
                         </Trigger>
@@ -355,7 +423,7 @@
          acende um degrau de vidro (GlassSurface1) em vez de só baixar a
          opacidade herdada do botão primário — por isso o modelo é próprio. -->
     <Style x:Key="OutlineButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
-        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Background" Value="{DynamicResource SecondaryGlass}"/>
         <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource GlassLine}"/>
         <Setter Property="Template">
@@ -367,10 +435,10 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="b" Property="Background" Value="{DynamicResource GlassSurface1}"/>
+                            <Setter TargetName="b" Property="Background" Value="{DynamicResource GlassEdge}"/>
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="b" Property="Background" Value="{DynamicResource GlassSurface2}"/>
+                            <Setter TargetName="b" Property="Background" Value="{DynamicResource ThumbBrush}"/>
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Fg}"/>
@@ -875,6 +943,54 @@
             </Setter.Value>
         </Setter>
     </Style>
+    <!-- Segmentado em trilho único (Frente 0, fila D4 §4.5): o trilho
+         pinta o fundo UMA vez (Padding 3) e os itens SegItem ficam a
+         2px uns dos outros, sem fundo próprio — o fim dos chips soltos
+         como FORMA, sem tocar no Chip de filtro acima (que segue com
+         fundo por chip e margem 0,0,6,6). Estilos-base aditivos: os
+         grupos das páginas migram nas frentes S1–S15. -->
+    <Style x:Key="SegTrack" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource SegTrackBrush}"/>
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusPill}"/>
+        <Setter Property="Padding" Value="3"/>
+    </Style>
+    <Style x:Key="SegItem" TargetType="RadioButton">
+        <Setter Property="TextBlock.LineHeight" Value="18"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+        <Setter Property="Foreground" Value="#E8E8EC"/>
+        <Setter Property="FontSize" Value="12.5"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Margin" Value="0,0,2,0"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Border x:Name="b" BorderBrush="#12FFFFFF" BorderThickness="1" CornerRadius="{StaticResource RadiusPill}"
+                            Padding="13,5" Background="Transparent">
+                        <ContentPresenter VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Fg}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="b" Property="Background" Value="{StaticResource SegSelectedBrush}"/>
+                            <Setter TargetName="b" Property="BorderBrush" Value="Transparent"/>
+                            <Setter Property="Foreground" Value="{DynamicResource DashOnPrimary}"/>
+                            <Setter Property="FontWeight" Value="SemiBold"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Fg}"/>
+                            <Setter TargetName="b" Property="BorderThickness" Value="2"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="b" Property="Opacity" Value="0.4"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
 
     <!-- ===== Botões e segmentado da Visão geral (refação Mac, fatia
          PageDash) =====
@@ -895,16 +1011,35 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="9" Padding="{TemplateBinding Padding}">
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    </Border>
+                    <Grid>
+                        <!-- Sombra azul .35 (Frente 0, fila D4 §4.3): silhueta
+                             IRMÃ sem conteúdo, padrao D3a da casa — Effect sobre
+                             o contêiner do texto desligaria o ClearType. O
+                             efeito em template é compartilhado entre instâncias:
+                             nasce congelado (pesquisa de vidro premium §5.1). -->
+                        <Border x:Name="sombra" Background="{TemplateBinding Background}" CornerRadius="9" IsHitTestVisible="False">
+                            <Border.Effect>
+                                <DropShadowEffect Color="#0A74E8" Opacity="0.35" BlurRadius="12" ShadowDepth="2" PresentationOptions:Freeze="True"/>
+                            </Border.Effect>
+                        </Border>
+                        <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="9" Padding="{TemplateBinding Padding}">
+                            <Grid>
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                <!-- Filete inset branco .35: linha interna de 1px só no topo. -->
+                                <Border BorderBrush="#59FFFFFF" BorderThickness="0,1,0,0" Margin="1,1,1,0"
+                                        VerticalAlignment="Top" IsHitTestVisible="False"/>
+                            </Grid>
+                        </Border>
+                    </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="b" Property="Opacity" Value="0.85"/>
+                            <Setter TargetName="sombra" Property="Opacity" Value="0.85"/>
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
                             <Setter TargetName="b" Property="Opacity" Value="0.7"/>
+                            <Setter TargetName="sombra" Property="Opacity" Value="0.7"/>
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="b" Property="BorderBrush" Value="#FFFFFF"/>
@@ -912,6 +1047,7 @@
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="b" Property="Background" Value="{DynamicResource GlassSurface2}"/>
+                            <Setter TargetName="sombra" Property="Visibility" Value="Collapsed"/>
                             <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
                             <Setter TargetName="b" Property="Opacity" Value="0.3"/>
                         </Trigger>
@@ -1025,9 +1161,9 @@
             <Setter.Value>
                 <ControlTemplate TargetType="CheckBox">
                     <StackPanel x:Name="root" Orientation="Horizontal" Background="Transparent">
-                        <Border x:Name="track" Width="44" Height="26" CornerRadius="13" BorderThickness="0"
+                        <Border x:Name="track" Width="51" Height="31" CornerRadius="16" BorderThickness="0"
                                 BorderBrush="{DynamicResource SwitchOff}" Background="{DynamicResource SwitchOff}" VerticalAlignment="Center">
-                            <Ellipse x:Name="knob" Width="20" Height="20" Margin="3,0" HorizontalAlignment="Left"
+                            <Ellipse x:Name="knob" Width="27" Height="27" Margin="2,0" HorizontalAlignment="Left"
                                      Fill="{DynamicResource OverlayFg}"/>
                         </Border>
                         <ContentPresenter Margin="10,0,0,0" VerticalAlignment="Center"/>
@@ -1096,11 +1232,53 @@
             </Setter.Value>
         </Setter>
     </Style>
+    <!-- Caixa de marcação QUADRADA (Frente 0, fila D4 §4.7): onde o
+         gesto é MARCAR uma opção (não ligar/desligar um estado), a
+         peça é a caixa de 20x20 com marca, não o interruptor de
+         cápsula. Estilo aditivo: a troca por página (DDU em Drivers,
+         seleção em Instalar apps, Portas) é das frentes S. -->
+    <Style x:Key="SquareCheckBox" TargetType="CheckBox">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="CheckBox">
+                    <StackPanel x:Name="root" Orientation="Horizontal" Background="Transparent">
+                        <Border x:Name="box" Width="20" Height="20" CornerRadius="4" BorderThickness="1"
+                                BorderBrush="{DynamicResource GlassLine}" Background="{DynamicResource GlassSurface2}" VerticalAlignment="Center">
+                            <Path x:Name="mark" Data="M 5,10.5 L 8.8,14 L 15,6.5" Stroke="{DynamicResource DashOnPrimary}" StrokeThickness="2"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Visibility="Collapsed"/>
+                        </Border>
+                        <ContentPresenter Margin="10,0,0,0" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="box" Property="Background" Value="{DynamicResource Accent}"/>
+                            <Setter TargetName="box" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                            <Setter TargetName="mark" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="box" Property="BorderBrush" Value="{DynamicResource Fg}"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="box" Property="BorderBrush" Value="{DynamicResource Fg}"/>
+                            <Setter TargetName="box" Property="BorderThickness" Value="2"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="root" Property="Opacity" Value="0.35"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
 
     <!-- ===== TextBox (Tag = placeholder) ===== -->
     <Style TargetType="TextBox">
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
-        <Setter Property="Background" Value="{DynamicResource GlassSurface2}"/>
+        <Setter Property="Background" Value="{DynamicResource SearchFieldBg}"/>
         <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource GlassLine}"/>
         <Setter Property="BorderThickness" Value="1"/>
@@ -1111,7 +1289,7 @@
              texto selecionado some sobre o fundo: contraste validado e
              o da cor cheia. -->
         <Setter Property="SelectionOpacity" Value="1"/>
-        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="FontSize" Value="13.5"/>
         <Setter Property="Padding" Value="8,4"/>
         <Setter Property="MinHeight" Value="34"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
@@ -1119,7 +1297,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="TextBox">
                     <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{StaticResource RadiusPanel}">
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{StaticResource RadiusInput}">
                         <Grid>
                             <TextBlock x:Name="ph" Text="{TemplateBinding Tag}" Foreground="{DynamicResource Faint}"
                                        Margin="{TemplateBinding Padding}" Padding="2,0,0,0" Visibility="Collapsed"
@@ -1149,7 +1327,7 @@
     <!-- ===== PasswordBox (mesmo visual do TextBox) ===== -->
     <Style TargetType="PasswordBox">
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
-        <Setter Property="Background" Value="{DynamicResource GlassSurface2}"/>
+        <Setter Property="Background" Value="{DynamicResource SearchFieldBg}"/>
         <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource GlassLine}"/>
         <Setter Property="BorderThickness" Value="1"/>
@@ -1157,7 +1335,7 @@
         <Setter Property="SelectionBrush" Value="{DynamicResource Accent}"/>
         <Setter Property="SelectionTextBrush" Value="{DynamicResource AccentInk}"/>
         <Setter Property="SelectionOpacity" Value="1"/>
-        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="FontSize" Value="13.5"/>
         <Setter Property="Padding" Value="8,4"/>
         <Setter Property="MinHeight" Value="34"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
@@ -1165,7 +1343,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="PasswordBox">
                     <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{StaticResource RadiusPanel}">
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{StaticResource RadiusInput}">
                         <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="Stretch" Focusable="False"/>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -1190,14 +1368,14 @@
         <Setter Property="Background" Value="{DynamicResource SearchFieldBg}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource GlassLine}"/>
         <Setter Property="FontFamily" Value="{StaticResource Text}"/>
-        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="FontSize" Value="13.5"/>
         <Setter Property="Padding" Value="12,8"/>
         <Setter Property="MinHeight" Value="38"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TextBox">
                     <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="10">
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{StaticResource RadiusInput}">
                         <Grid>
                             <TextBlock x:Name="ph" Text="{TemplateBinding Tag}" Foreground="{DynamicResource Faint}"
                                        Margin="{TemplateBinding Padding}" Padding="2,0,0,0" Visibility="Collapsed"
@@ -1624,8 +1802,8 @@
                                 <Setter Property="TextElement.Foreground" Value="{DynamicResource Fg}"/>
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding IsAlert}" Value="True">
-                                        <Setter Property="Background" Value="{DynamicResource Warning}"/>
-                                        <Setter Property="TextElement.Foreground" Value="{DynamicResource Ink}"/>
+                                        <Setter Property="Background" Value="{DynamicResource PillWarnSoft}"/>
+                                        <Setter Property="TextElement.Foreground" Value="{DynamicResource Warning}"/>
                                     </DataTrigger>
                                     <!-- Selo vazio some de verdade (Energia em
                                          desktop, Bloco E-A): sem este gatilho,
@@ -1645,7 +1823,7 @@
                                         <Setter Property="Background" Value="{DynamicResource Muted}"/>
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding IsAlert}" Value="True">
-                                                <Setter Property="Background" Value="{DynamicResource Ink}"/>
+                                                <Setter Property="Background" Value="{DynamicResource Warning}"/>
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
@@ -1822,6 +2000,35 @@
         <Setter Property="FontSize" Value="12"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+
+    <Style x:Key="StatePillOk" TargetType="Border" BasedOn="{StaticResource StatePill}">
+        <Setter Property="Background" Value="{DynamicResource PillOkSoft}"/>
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource SuccessText}"/>
+    </Style>
+    <Style x:Key="StatePillWarn" TargetType="Border" BasedOn="{StaticResource StatePill}">
+        <Setter Property="Background" Value="{DynamicResource PillWarnSoft}"/>
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource Warning}"/>
+    </Style>
+    <Style x:Key="StatePillError" TargetType="Border" BasedOn="{StaticResource StatePill}">
+        <Setter Property="Background" Value="{DynamicResource PillErrorSoft}"/>
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource DangerText}"/>
+    </Style>
+    <Style x:Key="StatePillNeutral" TargetType="Border" BasedOn="{StaticResource StatePill}">
+        <Setter Property="Background" Value="{DynamicResource PillNeutralSoft}"/>
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource PillNeutralText}"/>
+    </Style>
+    <Style x:Key="StatePillDotOk" TargetType="Border" BasedOn="{StaticResource StatePillDot}">
+        <Setter Property="Background" Value="{DynamicResource Success}"/>
+    </Style>
+    <Style x:Key="StatePillDotWarn" TargetType="Border" BasedOn="{StaticResource StatePillDot}">
+        <Setter Property="Background" Value="{DynamicResource Warning}"/>
+    </Style>
+    <Style x:Key="StatePillDotError" TargetType="Border" BasedOn="{StaticResource StatePillDot}">
+        <Setter Property="Background" Value="{DynamicResource DangerText}"/>
+    </Style>
+    <Style x:Key="StatePillDotNeutral" TargetType="Border" BasedOn="{StaticResource StatePillDot}">
+        <Setter Property="Background" Value="{DynamicResource Muted}"/>
     </Style>
 
 </ResourceDictionary>

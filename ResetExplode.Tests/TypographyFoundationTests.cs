@@ -45,17 +45,30 @@ public sealed class TypographyFoundationTests
     [Fact]
     public void Titulos_UsamAFonteDeTitulos()
     {
+        // Frente 0 da Onda Excelência Visual (fila D4 §4.1, 2026-12-21)
+        // supersede este ponto da fundação Azul Sinal: o H1 passa à
+        // família do CORPO (Text/Inter) — título de página na mesma
+        // família do texto, 28/700 pela guarda Frente0FundacaoTests.
+        // O H2 segue na Display (a spec só fixa a família do H1;
+        // divergência D-A declarada no corpo da PR da Frente 0).
+        // A forma da guarda não afrouxa: segue igualdade exata por
+        // estilo, agora com o valor vigente de cada um.
         XDocument theme = XDocument.Load(Path.Combine(Raiz, "Theme.xaml"));
         XNamespace xaml = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
         XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
-        foreach (string estilo in new[] { "H1", "H2" })
+        (string Estilo, string Fonte)[] esperado =
+        {
+            ("H1", "{StaticResource Text}"),
+            ("H2", "{StaticResource Display}"),
+        };
+        foreach (var (estilo, fonte) in esperado)
         {
             var style = theme.Descendants(xaml + "Style")
                 .Single(e => e.Attribute(x + "Key")?.Value == estilo);
             var setter = style.Elements(xaml + "Setter")
                 .SingleOrDefault(e => e.Attribute("Property")?.Value == "FontFamily");
             Assert.NotNull(setter);
-            Assert.Equal("{StaticResource Display}", setter!.Attribute("Value")?.Value);
+            Assert.Equal(fonte, setter!.Attribute("Value")?.Value);
         }
     }
 

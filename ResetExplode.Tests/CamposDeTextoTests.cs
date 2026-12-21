@@ -13,6 +13,16 @@ namespace ResetExplode.Tests;
 /// de Sensores). A correção é do tema, um ponto só: nenhum campo
 /// individual é tocado, e o SearchBox nomeado (BasedOn no TextBox, com
 /// fundo e borda próprios) segue intacto.
+///
+/// ATUALIZAÇÃO da Frente 0 (fila D4 §4.8, 2026-12-21 — spec mais nova
+/// que a T3, sobre o mesmo ponto): a superfície do campo sobe para o
+/// branco .13 do token de campo SearchFieldBg e o raio passa ao
+/// recurso RadiusInput (10). As asserções abaixo foram atualizadas no
+/// mesmo PR, com a forma preservada ou mais forte: fundo segue por
+/// RECURSO nomeado (nunca o Bg da janela) e o raio segue amarrado ao
+/// recurso, não ao número — literal com o valor do recurso reprova
+/// igual (plantado C-P3). A fonte 13,5 é amarrada no
+/// Frente0FundacaoTests e no TypographyScaleTests.
 /// </summary>
 public sealed class CamposDeTextoTests
 {
@@ -36,7 +46,7 @@ public sealed class CamposDeTextoTests
     public void CampoImplicito_UsaPocoDeVidroENaoOFundoDaJanela(string alvo)
     {
         var bloco = BlocoEstiloImplicito(Tema(), alvo);
-        Assert.Contains("<Setter Property=\"Background\" Value=\"{DynamicResource GlassSurface2}\"/>", bloco);
+        Assert.Contains("<Setter Property=\"Background\" Value=\"{DynamicResource SearchFieldBg}\"/>", bloco);
         Assert.Contains("<Setter Property=\"BorderBrush\" Value=\"{DynamicResource GlassLine}\"/>", bloco);
         Assert.DoesNotContain("{DynamicResource Bg}", bloco);
         Assert.DoesNotContain("{DynamicResource LineStrong}", bloco);
@@ -62,18 +72,18 @@ public sealed class CamposDeTextoTests
 
     /// <summary>Espessura e raio da spec T3 item 1: o setter
     /// BorderThickness vale exatamente 1 e o Border "b" do template —
-    /// a casca que pinta o campo — usa CornerRadius RadiusPanel. O
+    /// a casca que pinta o campo — usa CornerRadius RadiusInput. O
     /// regex ancora o CornerRadius na MESMA tag do Border "b"
-    /// ([^>]* não atravessa o fim da tag): um RadiusPanel em outro
+    /// ([^>]* não atravessa o fim da tag): um RadiusInput em outro
     /// elemento do bloco não salva um "b" com raio trocado, e um
-    /// literal 12 (o valor de hoje do RadiusPanel) também reprova —
+    /// literal 10 (o valor de hoje do RadiusInput) também reprova —
     /// o que a spec nomeia é o recurso, não o número.</summary>
     private static bool BordaERaioConfere(string bloco)
     {
         if (!bloco.Contains("<Setter Property=\"BorderThickness\" Value=\"1\"/>"))
             return false;
         return Regex.IsMatch(bloco,
-            "<Border\\s+x:Name=\"b\"[^>]*CornerRadius=\"\\{StaticResource RadiusPanel\\}\"");
+            "<Border\\s+x:Name=\"b\"[^>]*CornerRadius=\"\\{StaticResource RadiusInput\\}\"");
     }
 
     /// <summary>O foco se anuncia DENTRO do trigger IsKeyboardFocused:
@@ -97,7 +107,7 @@ public sealed class CamposDeTextoTests
     {
         var bloco = BlocoEstiloImplicito(Tema(), alvo);
         Assert.True(BordaERaioConfere(bloco),
-            $"{alvo}: BorderThickness=1 e CornerRadius=RadiusPanel no Border do template são a spec T3");
+            $"{alvo}: BorderThickness=1 e CornerRadius=RadiusInput no Border do template são a spec vigente (T3, raio atualizado pela Frente 0)");
     }
 
     [Theory]
@@ -129,15 +139,16 @@ public sealed class CamposDeTextoTests
 
             // C-P2: raio do Border "b" trocado pelo da pílula.
             var raioPilula = bloco.Replace(
-                "CornerRadius=\"{StaticResource RadiusPanel}\"",
+                "CornerRadius=\"{StaticResource RadiusInput}\"",
                 "CornerRadius=\"{StaticResource RadiusPill}\"");
             Assert.False(BordaERaioConfere(raioPilula), $"{alvo}: CornerRadius=RadiusPill precisa reprovar");
 
-            // C-P3: raio virando literal com o valor de hoje (12):
-            // visual igual, recurso perdido — a guarda reprova igual.
+            // C-P3: raio virando literal com o valor de hoje (10, o
+            // do RadiusInput): visual igual, recurso perdido — a
+            // guarda reprova igual.
             var raioLiteral = bloco.Replace(
-                "CornerRadius=\"{StaticResource RadiusPanel}\"",
-                "CornerRadius=\"12\"");
+                "CornerRadius=\"{StaticResource RadiusInput}\"",
+                "CornerRadius=\"10\"");
             Assert.False(BordaERaioConfere(raioLiteral), $"{alvo}: CornerRadius literal precisa reprovar");
 
             // C-P4: os rótulos dos triggers trocam de lugar — o setter

@@ -52,6 +52,7 @@ public static class ThemeManager
         ("ChartCpu", "#5EA8FF", "#005FCC"),
         ("ChartGpu", "#6FCF97", "#067647"),
         ("SuccessText", "#4ADE80", "#067647"),
+        ("DangerText", "#FF453A", "#C81E1E"),
         ("PillNeutralText", "#C7C7CC", "#3F3F3F"),
         // Texto SOBRE o primário do herói e sobre o chip
         // selecionado: branco nos modos normais; no alto
@@ -80,6 +81,7 @@ public static class ThemeManager
         // Busca do topo (D3c, ficha 1 §1): branco a 13% no escuro;
         // no claro, preto translúcido sobre o painel claro.
         ("SearchFieldBg", "#21FFFFFF", "#1A000000"),
+        ("SecondaryGlass", "#21FFFFFF", "#1A000000"),
         ("GlassLine", "#14FFFFFF", "#33000000"),
         // Pele Mac (acabamento oficial, 2026-12-19 19:03): cartão
         // agrupado no grafite quente, vidro da lateral sobre a aurora,
@@ -136,12 +138,12 @@ public static class ThemeManager
             ("Success", text), ("Warning", text),
             ("RingRam", text), ("RingVram", text), ("RingDisk", text),
             ("CardHero", surface), ("ChartCpu", text), ("ChartGpu", text),
-            ("SuccessText", text), ("PillNeutralText", text),
+            ("SuccessText", text), ("DangerText", text), ("PillNeutralText", text),
             ("DashOnPrimary", system.HighlightText),
             ("GlassTop", surface), ("GlassBottom", surface),
             ("GlassSurface1", surface), ("GlassSurface2", surface),
             ("GlassFloating", surface), ("GlassLine", system.GrayText),
-            ("SearchFieldBg", surface),
+            ("SearchFieldBg", surface), ("SecondaryGlass", surface),
             ("CardWarm", surface), ("PanelWarm", surface), ("GlassWarm", surface),
             ("GlassEdge", system.GrayText),
             ("GlassSpecular", system.GrayText), ("PanelSpecular", system.GrayText),
@@ -229,6 +231,9 @@ public static class ThemeManager
         res["PillWarnSoft"] = IsHighContrast
             ? new SolidColorBrush((Color)ColorConverter.ConvertFromString(system.Window))
             : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#26E3B341"));
+        res["PillErrorSoft"] = IsHighContrast
+            ? new SolidColorBrush((Color)ColorConverter.ConvertFromString(system.Window))
+            : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#26FF453A"));
         res["SegTrackBrush"] = IsHighContrast
             ? new SolidColorBrush((Color)ColorConverter.ConvertFromString(system.Window))
             : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#3D767680"));

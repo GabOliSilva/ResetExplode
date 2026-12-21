@@ -353,7 +353,7 @@ public sealed class MacSkinGuardTests
             .Single(e => e.Attribute(X + "Name")?.Value == "PageSearchBox");
         Assert.Contains("SearchBox", busca.Attribute("Style")?.Value ?? "");
         string estilo = BlocoDoEstilo(TemaTexto(), "x:Key=\"SearchBox\"");
-        Assert.Contains("CornerRadius=\"10\"", estilo);
+        Assert.Contains("CornerRadius=\"{StaticResource RadiusInput}\"", estilo); // Frente 0: mesmo raio 10, agora pelo recurso RadiusInput (valor amarrado no DesignTokens/Frente0FundacaoTests) — forma mais forte que o literal
         Assert.DoesNotContain("RadiusPill", estilo);
     }
 }
