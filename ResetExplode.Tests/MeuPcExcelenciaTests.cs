@@ -340,8 +340,8 @@ public sealed class MeuPcExcelenciaTests
             .Single(e => e.Attribute("Text")?.Value == "{Binding VerdictText}");
         Assert.Contains("StatePillText",
             selo.Attribute("Style")?.Value ?? "");
-        Assert.Contains(cartao.Descendants(Xaml + "Border"),
-            b => (b.Attribute("Style")?.Value ?? "").Contains("StatePillDot"));
+        Assert.Contains(cartao.Descendants(Xaml + "Style"),
+            st => (st.Attribute("BasedOn")?.Value ?? "").Contains("StatePillDot"));
         var metrica = cartao.Descendants(Xaml + "Border")
             .Where(b => b.Descendants(Xaml + "TextBlock")
                 .Any(e => e.Attribute("Text")?.Value == "{Binding Key}"))
@@ -422,8 +422,8 @@ public sealed class MeuPcExcelenciaTests
         Assert.Equal("10,3", pilula.Attribute("Padding")?.Value);
         Assert.Contains("RadiusPill",
             pilula.Attribute("CornerRadius")?.Value ?? "");
-        Assert.Contains(cartao.Descendants(Xaml + "Border"),
-            b => (b.Attribute("Style")?.Value ?? "").Contains("StatePillDot"));
+        Assert.Contains(cartao.Descendants(Xaml + "Style"),
+            st => (st.Attribute("BasedOn")?.Value ?? "").Contains("StatePillDot"));
         var metrica = cartao.Descendants(Xaml + "Border")
             .Where(b => b.Descendants(Xaml + "TextBlock")
                 .Any(e => e.Attribute("Text")?.Value == "{Binding Key}"))
