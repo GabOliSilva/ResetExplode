@@ -1621,11 +1621,11 @@
                         <Border.Style>
                             <Style TargetType="Border">
                                 <Setter Property="Background" Value="{DynamicResource PillNeutralSoft}"/>
-                                <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+                                <Setter Property="TextElement.Foreground" Value="{DynamicResource Fg}"/>
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding IsAlert}" Value="True">
                                         <Setter Property="Background" Value="{DynamicResource Warning}"/>
-                                        <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+                                        <Setter Property="TextElement.Foreground" Value="{DynamicResource Ink}"/>
                                     </DataTrigger>
                                     <!-- Selo vazio some de verdade (Energia em
                                          desktop, Bloco E-A): sem este gatilho,
