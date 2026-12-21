@@ -83,9 +83,23 @@ public sealed class ReportBenchPresentationTests
     {
         string ui = File.ReadAllText(Path.Combine(
             GuardasContencaoTests.RaizPublica(), "MainWindow.Startup.cs"));
-        Assert.Contains("StartupManager.List(out failedSources)", ui);
-        Assert.Contains(
-            "StartupPresentation.Summary(list.Count, on, stateUnread, failedSources)", ui);
+        // P0c: a listagem roda fora da UI (Task.Run) e o resultado
+        // alimenta as mesmas variáveis que o resumo consome — a
+        // ligação é afirmada EM ORDEM dentro da varredura (rodada 2,
+        // veto 1001 D3): chamada, atribuições e consumo pelo resumo.
+        int scan0 = ui.IndexOf("private async Task ScanStartupAsync(", StringComparison.Ordinal);
+        int scan1 = ui.IndexOf("private void FocusStartupCheckBox", StringComparison.Ordinal);
+        Assert.True(scan0 >= 0 && scan1 > scan0, "corpo da varredura não delimitado");
+        string scan = ui[scan0..scan1];
+        int iList = scan.IndexOf("StartupManager.List(out var f)", StringComparison.Ordinal);
+        int iListAssign = scan.IndexOf("list = scan.List;", StringComparison.Ordinal);
+        int iFailedAssign = scan.IndexOf("failedSources = scan.Failed;", StringComparison.Ordinal);
+        int iSummary = scan.IndexOf(
+            "StartupPresentation.Summary(list.Count, on, stateUnread, failedSources)",
+            StringComparison.Ordinal);
+        Assert.True(iList >= 0 && iListAssign > iList && iFailedAssign > iListAssign
+            && iSummary > iFailedAssign,
+            "listagem, atribuições e resumo ligados em ordem na varredura");
         string manager = File.ReadAllText(Path.Combine(
             GuardasContencaoTests.RaizPublica(), "StartupManager.cs"));
         Assert.DoesNotContain("assumido ativado", manager);
@@ -187,3 +201,4 @@ public sealed class ReportBenchPresentationTests
         Assert.Contains("StartupPresentation.HistoryRestore(restoredCount, failed.Count)", ui);
     }
 }
+
