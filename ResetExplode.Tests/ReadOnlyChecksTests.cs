@@ -166,12 +166,17 @@ public sealed class ReadOnlyChecksTests
 
     // ---- Conjunto e texto ----
 
+    // Frente P (fila D4 #28/#29): a ordem CORRETA mudou de propósito —
+    // é a do mockup aprovado (Disco → Memória no perfil → Monitor →
+    // Canais), e os nomes exibidos são os distintos do mockup
+    // ("Taxa do monitor", "Memória no perfil dela", "Canais da
+    // memória"). As asserções travam a ordem e os nomes novos.
     [Fact]
     public void Evaluate_DevolveAsQuatroChecagensNaOrdem()
     {
         var checks = ReadOnlyChecks.Evaluate(Data());
         Assert.Equal(
-            new[] { "monitor", "ram-canais", "ram-perfil", "disco-sistema" },
+            new[] { "disco-sistema", "ram-perfil", "monitor", "ram-canais" },
             checks.Select(c => c.Id).ToArray());
         Assert.All(checks, c =>
             Assert.Equal(ReadOnlyChecks.State.Ok, c.State));
@@ -182,8 +187,9 @@ public sealed class ReadOnlyChecksTests
     {
         var checks = ReadOnlyChecks.Evaluate(Data(cur: 60, max: 144));
         string text = ReadOnlyChecks.ChecksText(checks);
-        Assert.Contains("ATENÇÃO — Monitor", text);
-        Assert.Contains("OK — Memória", text);
+        Assert.Contains("ATENÇÃO — Taxa do monitor", text);
+        Assert.Contains("OK — Memória no perfil dela", text);
+        Assert.Contains("OK — Canais da memória", text);
         Assert.Equal(4, text.Split('\n').Length);
     }
 
