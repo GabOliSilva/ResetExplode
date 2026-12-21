@@ -10,7 +10,7 @@
          visual roda SÓ no workflow visual-qa.yml (manual), nunca no CI
          obrigatório, para uma falha de renderização não travar PRs.
          Sem lockfile próprio nesta primeira fatia: o restore do
-         workflow não usa --locked-mode. -->
+         workflow não usa o modo travado de lockfile. -->
     <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
   </PropertyGroup>
   <ItemGroup>

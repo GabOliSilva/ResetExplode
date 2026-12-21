@@ -1,3 +1,4 @@
+using System.Xml.Linq;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -84,6 +85,23 @@ public sealed class VisualHarnessGuardTests
         // Permissão mínima e credencial não persistida, como no ci.yml.
         Assert.Contains("contents: read", yml);
         Assert.Contains("persist-credentials: false", yml);
+    }
+
+    [Fact]
+    public void ProjetoVisualTests_XmlValido()
+    {
+        // Regressão do primeiro dispatch real do visual-qa (run
+        // 50864776999, 2026-12-21): o restore quebrou com MSB4025
+        // porque o COMENTÁRIO do csproj continha "--" (de um nome de
+        // parâmetro citado no texto), sequência proibida dentro de
+        // comentário XML — o projeto nem carregava. A suíte principal
+        // nunca restaura este projeto, então o defeito só apareceu no
+        // workflow manual. Esta guarda lê o csproj como XML de
+        // verdade: comentário inválido volta a quebrar no CI comum.
+        string caminho = Path.Combine(Raiz, "ResetExplode.VisualTests", "ResetExplode.VisualTests.csproj");
+        Assert.True(File.Exists(caminho), $"csproj do arnês ausente: {caminho}");
+        var doc = XDocument.Load(caminho);
+        Assert.Equal("Project", doc.Root?.Name.LocalName);
     }
 
     [Fact]
