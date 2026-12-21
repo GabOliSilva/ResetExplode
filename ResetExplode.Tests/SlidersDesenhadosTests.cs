@@ -11,8 +11,10 @@ namespace ResetExplode.Tests;
 /// ao DecreaseRepeatButton e dele ao Border de SliderFill; sem o primeiro
 /// salto o preenchimento fica transparente em silêncio), canais de cor da
 /// Integração por estilos nomeados BasedOn no implícito, e desabilitado
-/// desenhado (preenchimento com Opacity 0 — nunca Visibility dentro do
-/// Track, que deslocaria o pino — e trilho/pino em 0,6, sem a antiga
+/// desenhado (trilha e preenchimento de 6px; preenchimento, trilho e
+/// pino a 0,6 — nunca Visibility dentro do Track, que deslocaria o
+/// pino, nunca preenchimento a 0, que deixava só o pino: correção da
+/// ficha S3 #8 sobre a forma original desta guarda — e sem a antiga
 /// trigger global de Opacity 0,4 que fazia o controle sumir). Como o
 /// Background do Slider virou a cor do preenchimento, nenhum slider
 /// individual pode declarar Background local. Só existem 6 sliders no
@@ -62,7 +64,7 @@ public sealed class SlidersDesenhadosTests
         // Salto 2: o Border de SliderFill pinta com o Background do seu
         // templated parent (o RepeatButton), não mais com Accent fixo.
         var fill = Bloco(tema, "<Style x:Key=\"SliderFill\"");
-        Assert.Contains("<Border Height=\"4\" Background=\"{TemplateBinding Background}\" VerticalAlignment=\"Center\"/>", fill);
+        Assert.Contains("<Border Height=\"6\" Background=\"{TemplateBinding Background}\" VerticalAlignment=\"Center\"/>", fill);
         Assert.DoesNotContain("{DynamicResource Accent}", fill);
 
         // A fonte da cadeia: o implícito declara Background = Accent, o que
@@ -85,12 +87,18 @@ public sealed class SlidersDesenhadosTests
         var implicito = BlocoSliderImplicito(Tema());
 
         // Trilho e preenchimento ganham nome para a trigger mirá-los.
-        Assert.Contains("<Border x:Name=\"sliderTrack\" Height=\"4\"", implicito);
+        Assert.Contains("<Border x:Name=\"sliderTrack\" Height=\"6\"", implicito);
         Assert.Contains("x:Name=\"sliderFillButton\"", implicito);
 
-        // Desabilitado: preenchimento some por Opacity, trilho e pino em 0,6.
+        // Desabilitado DESENHADO (correção da ficha S3 #8, com
+        // justificativa: a forma antiga afirmava o preenchimento a
+        // Opacity 0 — era exatamente o defeito medido na ficha do
+        // Overclock, "no print sobra só o pino". A forma nova é mais
+        // forte: preenchimento, trilho e pino desenhados a 0,6 e o
+        // preenchimento a 0 é REPROVADO explicitamente abaixo).
         Assert.Contains("<Trigger Property=\"IsEnabled\" Value=\"False\">", implicito);
-        Assert.Contains("<Setter TargetName=\"sliderFillButton\" Property=\"Opacity\" Value=\"0\"/>", implicito);
+        Assert.Contains("<Setter TargetName=\"sliderFillButton\" Property=\"Opacity\" Value=\"0.6\"/>", implicito);
+        Assert.DoesNotContain("<Setter TargetName=\"sliderFillButton\" Property=\"Opacity\" Value=\"0\"/>", implicito);
         Assert.Contains("<Setter TargetName=\"sliderTrack\" Property=\"Opacity\" Value=\"0.6\"/>", implicito);
         Assert.Contains("<Setter TargetName=\"sliderThumb\" Property=\"Opacity\" Value=\"0.6\"/>", implicito);
 
