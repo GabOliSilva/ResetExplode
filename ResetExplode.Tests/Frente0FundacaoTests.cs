@@ -455,7 +455,12 @@ public sealed class Frente0FundacaoTests
         Assert.Contains("x:Key=\"CardSpecular\"", tema);
         Assert.Contains("Color=\"#0DFFFFFF\"", tema);
         string bloco = Bloco(tema, "CardFrame");
-        Assert.Contains("{StaticResource CardSpecular}", bloco);
+        // Correção B1 da PR #1259: o consumo passa a
+        // DynamicResource — com StaticResource o filete não
+        // acompanhava a troca de tema (o token não tinha espelho);
+        // o espelho completo é amarrado pela guarda nova
+        // CardSpecularEspelhoTests.
+        Assert.Contains("{DynamicResource CardSpecular}", bloco);
         Assert.Contains("{StaticResource RadiusCard}", bloco);
         Assert.Contains("<Setter Property=\"Padding\" Value=\"24\"/>", bloco);
         Assert.Contains("VerticalAlignment=\"Top\"", bloco);

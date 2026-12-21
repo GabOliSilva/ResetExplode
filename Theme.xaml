@@ -115,7 +115,16 @@
     <!-- Filete de luz do cartão (Frente 0, fila D4 §4.9; receita §4b da
          pesquisa de vidro premium): gradiente horizontal com pico
          branco .05 (#0DFFFFFF, alfa 0x0D) no centro e 0 nas pontas,
-         congelado — a luz "assenta" no meio do topo do cartão. -->
+         congelado — a luz "assenta" no meio do topo do cartão.
+         Espelho de tema (correção B1 da PR #1259, que mergeou sem
+         ele): o PICO do gradiente vive na Palette do ThemeManager
+         (escuro #0DFFFFFF, preservado; claro #26000000, o preto
+         translúcido dos especulares irmãos GlassSpecular/
+         PanelSpecular; alto contraste = GrayText do sistema, via
+         Resolve) e no DesignTokens (CardSpecular/CardSpecularLight);
+         o Apply reconstrói este gradiente a partir do pico
+         resolvido e o consumo é por DynamicResource, para a troca
+         de tema valer na hora. Este recurso é o valor do escuro. -->
     <LinearGradientBrush x:Key="CardSpecular" StartPoint="0,0" EndPoint="1,0" PresentationOptions:Freeze="True">
         <GradientStop Color="#00FFFFFF" Offset="0"/>
         <GradientStop Color="#0DFFFFFF" Offset="0.5"/>
@@ -345,7 +354,7 @@
                             <ContentPresenter/>
                         </Border>
                         <Border Height="1" Margin="14,1,14,0" VerticalAlignment="Top" IsHitTestVisible="False"
-                                Background="{StaticResource CardSpecular}"/>
+                                Background="{DynamicResource CardSpecular}"/>
                     </Grid>
                 </ControlTemplate>
             </Setter.Value>
@@ -1196,8 +1205,10 @@
          ContentPresenter: título e descrição vivem na linha do cartão
          e o nome acessível vem do AutomationProperties.Name de cada
          interruptor. Estilo com chave: o implícito global de CheckBox
-         (44x26, com texto ao lado) segue intacto para as demais
-         páginas. ===== -->
+         também é 51x31/27 desde a Frente 0 (fila D4 §4.7), mas COM
+         texto ao lado (ContentPresenter) para as demais páginas;
+         este com chave segue sem ContentPresenter, com título e
+         descrição na linha do cartão. ===== -->
     <Style x:Key="SettingsSwitch" TargetType="CheckBox">
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
         <Setter Property="Cursor" Value="Hand"/>

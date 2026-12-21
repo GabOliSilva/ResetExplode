@@ -45,7 +45,7 @@ public sealed class ThemeManagerTests
             // translúcida, pelo mesmo motivo (cor sobre cor) — e a
             // paleta Ctrl+K soma o acento suave do selecionado e o
             // véu sobre o conteúdo, idem.
-            if (entry.Key is "OverlayBg" or "OverlayLine" or "GlassSurface1" or "GlassSurface2" or "GlassFloating" or "GlassLine" or "Line" or "LineStrong" or "ThumbBrush" or "ThumbHover" or "GlassWarm" or "GlassEdge" or "GlassSpecular" or "PanelSpecular" or "WarnEdge" or "WarnSoft" or "AccentSoft" or "Veil" or "SearchFieldBg" or "SecondaryGlass") return;
+            if (entry.Key is "OverlayBg" or "OverlayLine" or "GlassSurface1" or "GlassSurface2" or "GlassFloating" or "GlassLine" or "Line" or "LineStrong" or "ThumbBrush" or "ThumbHover" or "GlassWarm" or "GlassEdge" or "GlassSpecular" or "PanelSpecular" or "WarnEdge" or "WarnSoft" or "AccentSoft" or "Veil" or "SearchFieldBg" or "SecondaryGlass" or "CardSpecular") return;
             Assert.Equal(255, Parse(entry.Dark).A);
             Assert.Equal(255, Parse(entry.Light).A);
         });
@@ -118,6 +118,27 @@ public sealed class ThemeManagerTests
         foreach ((object key, string dark, _) in ThemeManager.Palette)
         {
             if (key is not string name) continue;
+            if (name == "CardSpecular")
+            {
+                // Correção B1 da PR #1259: o CardSpecular é um
+                // GRADIENTE (LinearGradientBrush), não um pincel
+                // sólido — a paleta carrega o PICO dele, e a
+                // conferência é pelo stop central do gradiente,
+                // com o mesmo valor exato do escuro (não é
+                // afrouxamento: a forma muda porque o recurso é
+                // degradê; o espelho inteiro — paleta, Resolve,
+                // DesignTokens, consumo dinâmico e reconstrução
+                // no Apply — é amarrado pela guarda nova
+                // CardSpecularEspelhoTests).
+                var gradiente = theme.Descendants(xaml + "LinearGradientBrush")
+                    .Single(e => e.Attribute(x + "Key")?.Value == "CardSpecular");
+                var stops = gradiente.Elements(xaml + "GradientStop")
+                    .Select(s => s.Attribute("Color")!.Value)
+                    .ToArray();
+                Assert.Equal(3, stops.Length);
+                Assert.Equal(dark, stops[1], ignoreCase: true);
+                continue;
+            }
             Assert.True(brushes.TryGetValue(name, out string? color), name);
             Assert.Equal(dark, color, ignoreCase: true);
         }

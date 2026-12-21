@@ -48,6 +48,17 @@ public static class DesignTokens
     // Botão secundário em repouso (Theme.xaml: SecondaryGlass):
     // vidro branco a .13 da gramática da Frente 0 (fila D4 §4.4).
     public const string SecondaryGlass = "#21FFFFFF";
+    // Filete de luz do cartão (Theme.xaml: CardSpecular): pico do
+    // gradiente no escuro (#0DFFFFFF, branco .05 — o valor visual
+    // da Frente 0, preservado na correção B1 da PR #1259) e no
+    // claro (#26000000, o preto translúcido dos especulares
+    // irmãos GlassSpecular/PanelSpecular). Espelho completo:
+    // XAML (gradiente com este pico no escuro), Palette do
+    // ThemeManager (escuro/claro nestes valores), Resolve (alto
+    // contraste = GrayText do sistema, como os irmãos) e Apply
+    // (reconstrói o gradiente a partir do pico resolvido).
+    public const string CardSpecular = "#0DFFFFFF";
+    public const string CardSpecularLight = "#26000000";
 
     /// <summary>Alfa (0–255) de um hex #AARRGGBB; -1 se o formato não for esse.</summary>
     public static int AlphaOf(string hex)

@@ -96,6 +96,15 @@ public static class ThemeManager
         ("GlassEdge", "#29FFFFFF", "#26000000"),
         ("GlassSpecular", "#61FFFFFF", "#26000000"),
         ("PanelSpecular", "#0FFFFFFF", "#26000000"),
+        // Filete de luz do cartão (Frente 0; correção B1 da PR
+        // #1259, que mergeou sem este espelho): a paleta carrega o
+        // PICO do gradiente CardSpecular, como os especulares
+        // irmãos acima — escuro preserva o valor visual vigente
+        // (#0DFFFFFF, o pico do gradiente do Theme.xaml) e claro
+        // segue os irmãos (#26000000). O gradiente em si é
+        // reconstruído no Apply a partir do pico resolvido, porque
+        // o laço da paleta injeta pincéis sólidos.
+        ("CardSpecular", "#0DFFFFFF", "#26000000"),
         ("SwitchOn", "#30D158", "#1E8E3E"),
         ("SwitchOff", "#48484C", "#D1D1D6"),
         ("WarnEdge", "#8CE3B341", "#8C8A5A00"),
@@ -147,6 +156,7 @@ public static class ThemeManager
             ("CardWarm", surface), ("PanelWarm", surface), ("GlassWarm", surface),
             ("GlassEdge", system.GrayText),
             ("GlassSpecular", system.GrayText), ("PanelSpecular", system.GrayText),
+            ("CardSpecular", system.GrayText),
             ("SwitchOn", text), ("SwitchOff", system.GrayText),
             ("WarnEdge", text), ("WarnSoft", surface),
             // No alto contraste a seleção da paleta é o realce do
@@ -172,7 +182,8 @@ public static class ThemeManager
             Hex(SystemColors.HighlightColor), Hex(SystemColors.HighlightTextColor),
             Hex(SystemColors.GrayTextColor), Hex(SystemColors.HotTrackColor));
         var res = Application.Current.Resources;
-        foreach (var (key, hex) in Resolve(light, IsHighContrast, system))
+        var resolved = Resolve(light, IsHighContrast, system);
+        foreach (var (key, hex) in resolved)
         {
             var color = (Color)ColorConverter.ConvertFromString(hex);
             var brush = new SolidColorBrush(color);
@@ -181,6 +192,32 @@ public static class ThemeManager
             if (key is "GlassTop" or "GlassBottom")
                 res[key + "Color"] = color;
         }
+        // Filete de luz do cartão (correção B1 da PR #1259): a
+        // paleta carrega só o PICO do gradiente CardSpecular (como
+        // os especulares irmãos), e o laço acima deixou um pincel
+        // sólido na chave — o gradiente é reconstruído aqui, pelo
+        // mecanismo especial dos degradês (precedente do
+        // NavActiveBrush/DashHeroPrimaryBrush abaixo), a partir do
+        // pico resolvido para o tema vigente: pontas transparentes
+        // da mesma cor-base, pico no centro (0,5), congelado como
+        // o recurso original do XAML. No escuro o resultado é
+        // idêntico ao desenho vigente (#00FFFFFF → #0DFFFFFF →
+        // #00FFFFFF); no claro, o pico é o preto translúcido dos
+        // irmãos (#26000000, pontas #00000000); no alto contraste,
+        // o GrayText do sistema, com as pontas transparentes dele.
+        var picoCard = (Color)ColorConverter.ConvertFromString(
+            resolved.Single(p => p.Key as string == "CardSpecular").Hex);
+        var pontaCard = Color.FromArgb(0, picoCard.R, picoCard.G, picoCard.B);
+        var gradienteCard = new LinearGradientBrush
+        {
+            StartPoint = new Point(0, 0),
+            EndPoint = new Point(1, 0),
+        };
+        gradienteCard.GradientStops.Add(new GradientStop(pontaCard, 0));
+        gradienteCard.GradientStops.Add(new GradientStop(picoCard, 0.5));
+        gradienteCard.GradientStops.Add(new GradientStop(pontaCard, 1));
+        gradienteCard.Freeze();
+        res["CardSpecular"] = gradienteCard;
         res["GlowColor"] = IsHighContrast
             ? Colors.Transparent
             : (Color)ColorConverter.ConvertFromString(light ? "#1A005FCC" : "#1A5EA8FF");
