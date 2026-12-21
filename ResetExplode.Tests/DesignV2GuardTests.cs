@@ -108,6 +108,12 @@ public sealed class DesignV2GuardTests
         string Texto, string Fonte, double Valor, string Motivo)[]
         ExcecoesDeLiteral =
     {
+        ("MainWindow.xaml", "TextBlock", "MakerAdviceText", "{Binding Advice}", "", 13,
+            "estrutural: orientacao da linha de dispositivo serial no degrau de apoio 13 + MaxWidth 720 (ficha-portas #40, frente S12)"),
+        ("MainWindow.xaml", "TextBlock", "MakerPortsDevicesFootNote", "", "", 12,
+            "estrutural: nota de rodape do cartao de dispositivos seriais em 12 + Faint (ficha-portas #44, frente S12)"),
+        ("MainWindow.xaml", "TextBlock", "MakerPortsIdeFootNote", "", "", 12,
+            "estrutural: nota de rodape do cartao Arduino IDE em 12 + Faint (ficha-portas #44, frente S12)"),
         ("MainWindow.xaml", "TextBlock", "StartupIntroNote", "", "", 13,
             "estrutural: paragrafo explicativo da Inicializacao no degrau de apoio 13 (ficha-inicializa-o #18, frente S11)"),
         ("MainWindow.xaml", "TextBlock", "StartupDetailText", "{Binding Detail}", "", 12,
