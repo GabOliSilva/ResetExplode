@@ -455,10 +455,30 @@ public sealed class Frente0FundacaoTests
         Assert.Contains("x:Key=\"CardSpecular\"", tema);
         Assert.Contains("Color=\"#0DFFFFFF\"", tema);
         string bloco = Bloco(tema, "CardFrame");
-        Assert.Contains("{StaticResource CardSpecular}", bloco);
+        Assert.Contains("{DynamicResource CardSpecular}", bloco);
         Assert.Contains("{StaticResource RadiusCard}", bloco);
         Assert.Contains("<Setter Property=\"Padding\" Value=\"24\"/>", bloco);
         Assert.Contains("VerticalAlignment=\"Top\"", bloco);
+    }
+
+    [Fact]
+    public void CardSpecular_EspelhadoPorTema_NoGerenteENosTokens()
+    {
+        // B1 da revisao do Auditor 13 sobre a PR #1259: o
+        // CardSpecular era o unico token novo sem espelho - vivia
+        // so no Theme.xaml, consumido por StaticResource, e nao
+        // mudava com o tema, divergindo dos especulares irmaos
+        // (GlassSpecular/PanelSpecular, com Palette e Resolve de
+        // alto contraste). O espelho real: ThemeManager.Apply
+        // injeta o pincel por tema (mecanismo especial, como os
+        // degradês) e os picos vivem nomeados no DesignTokens.
+        string gerente = File.ReadAllText(Path.Combine(Raiz, "ThemeManager.cs"));
+        Assert.Contains("\"CardSpecular\"", gerente);
+        Assert.Contains("#0DFFFFFF", gerente);
+        Assert.Contains("#26000000", gerente);
+        string tokens = File.ReadAllText(Path.Combine(Raiz, "DesignTokens.cs"));
+        Assert.Contains("CardSpecularPicoEscuro = \"#0DFFFFFF\"", tokens);
+        Assert.Contains("CardSpecularPicoClaro = \"#26000000\"", tokens);
     }
 
     [Fact]
