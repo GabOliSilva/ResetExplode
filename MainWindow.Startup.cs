@@ -79,7 +79,7 @@ public partial class MainWindow
             list.Select(e => StartupPresentation.EntryKey(e.Name, e.Source, e.Command)).ToList(),
             focusKey, focusIndex);
         if (focus >= 0)
-            Dispatcher.BeginInvoke(DispatcherPriority.Background,
+            _ = Dispatcher.BeginInvoke(DispatcherPriority.Background,
                 () => FocusStartupCheckBox(focus));
     }
 
