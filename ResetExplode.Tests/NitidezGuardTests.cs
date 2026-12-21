@@ -1,4 +1,4 @@
-using System.Xml.Linq;
+﻿using System.Xml.Linq;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -97,7 +97,7 @@ public sealed class NitidezGuardTests
         XDocument doc = Janela();
         AfirmaSombraIrma(doc, "SidebarShadow", "28");
         AfirmaSombraIrma(doc, "PageSearchPanelShadow", "48");
-        AfirmaSombraIrma(doc, "DashVerdictCardShadow", "24");
+        AfirmaSombraIrma(doc, "DashVerdictCardShadow", "44"); // 44/18 da ficha 1 §2 (frente Visão geral); era 24/8, o herói "chapado" da ficha
     }
 
     [Fact]
