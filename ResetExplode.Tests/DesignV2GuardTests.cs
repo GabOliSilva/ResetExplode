@@ -216,7 +216,7 @@ public sealed class DesignV2GuardTests
             "estrutural: contagem do grupo de sensores (ficha 2 §2.2)"),
         ("MainWindow.xaml", "TextBlock", "SensorEmpty", "", "", 13,
             "estrutural: estado vazio da busca de sensores (ficha 2 §2.2)"),
-        ("MainWindow.xaml", "TextBlock", "SessionIntro", "", "", 13,
+        ("MainWindow.xaml", "TextBlock", "SessionIntro", "Grave temperatura, carga e consumo de CPU/GPU a cada segundo (até 2 horas) com marcadores tipados (início de carga, travamento, tela apagou, clique/barulho), para diagnosticar travamento ou desligamento com dados; se o PC desligar durante a gravação, a sessão interrompida é recuperada aqui na próxima abertura. O CSV exportado não leva nome da máquina, série nem caminho.", "", 13,
             "estrutural: parágrafo de abertura da gravação de sessão (ficha 2 §2.2)"),
         ("MainWindow.xaml", "TextBlock", "GpuSubtitle", "", "", 13,
             "estrutural: subtítulo do destaque da GPU (ficha 2 §3.1)"),
@@ -712,13 +712,16 @@ public sealed class DesignV2GuardTests
     }
 
     [Fact]
-    public void CartoesDeSensor_RodapeEm14_AntiRegressao()
+    public void CartoesDeSensor_RodapeNosDegrausDaFicha2_AntiRegressao()
     {
         // Amarração com a spec de Sensores: mín./máx. (RangeText),
         // categoria (CategoryText) e a pílula SEM LEITURA do
-        // SensorCardTemplate. Já nasceram em 14 na frente de Sensores
-        // (#1221) — aqui é só a trava de regressão (ajuste N7 da
-        // conferência da spec), para ninguém "procurar" o que subir.
+        // SensorCardTemplate. Nasceram em 14 na frente de Sensores
+        // (#1221, ajuste N7) e a ficha 2 da Onda Excelência Visual
+        // os desceu aos degraus da gramática — 13 no rodapé e 12 no
+        // texto da pílula da casa. Aqui é a trava de regressão com
+        // os valores EXATOS novos: nem voltar a 14 (hierarquia
+        // achatada da ficha) nem descer abaixo do piso de rótulo.
         XDocument janela = XDocument.Load(
             Path.Combine(Raiz, "MainWindow.xaml"));
         XElement cartao = janela.Descendants(XamlNs + "DataTemplate")
@@ -731,15 +734,15 @@ public sealed class DesignV2GuardTests
             double valor = double.Parse(
                 bloco.Attribute("FontSize")!.Value,
                 CultureInfo.InvariantCulture);
-            Assert.True(valor >= PisoLeitura,
-                $"{nome} do cartão de sensor em {valor} (piso 14)");
+            Assert.True(valor == 13,
+                $"{nome} do cartão de sensor em {valor} (ficha 2: 13)");
         }
         XElement pilula = cartao.Descendants(XamlNs + "TextBlock")
             .Single(e => e.Attribute("Text")?.Value == "SEM LEITURA");
         double fontePilula = double.Parse(
             pilula.Attribute("FontSize")!.Value,
             CultureInfo.InvariantCulture);
-        Assert.True(fontePilula >= PisoLeitura,
-            $"SEM LEITURA do cartão de sensor em {fontePilula} (piso 14)");
+        Assert.True(fontePilula == 12,
+            $"SEM LEITURA do cartão de sensor em {fontePilula} (ficha 2: 12)");
     }
 }
