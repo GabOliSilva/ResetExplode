@@ -46,14 +46,18 @@ internal static class ReadOnlyChecks
                 FromState(RamProfile(d.RamConfigured, d.RamTarget).State));
     }
 
+    /// <summary>Ordem de exibição do mockup aprovado da Otimização
+    /// (Frente P, ficha D4 #28): Disco → Memória no perfil → Monitor
+    /// → Canais. Só a ordem de apresentação muda; cada checagem
+    /// segue com a mesma régua e o mesmo veredito.</summary>
     internal static IReadOnlyList<Check> Evaluate(Data d)
     {
         return new[]
         {
+            SystemDisk(d.DiskFreeBytes, d.DiskTotalBytes),
+            RamProfile(d.RamConfigured, d.RamTarget),
             Monitor(d.MonitorCurrentHz, d.MonitorMaxHz),
             RamChannels(d.RamModules, d.RamDistinctChannels),
-            RamProfile(d.RamConfigured, d.RamTarget),
-            SystemDisk(d.DiskFreeBytes, d.DiskTotalBytes),
         };
     }
 
@@ -66,13 +70,13 @@ internal static class ReadOnlyChecks
         if (currentHz is not { } cur || maxHz is not { } max ||
             cur is < 24 or > 1000 || max is < 24 or > 1000 || cur > max)
             return new Check("monitor", State.Unknown,
-                "Monitor: não deu para comparar a taxa atual com a máxima do monitor.");
+                "Taxa do monitor: não deu para comparar a taxa atual com a máxima do monitor.");
         return cur < max
             ? new Check("monitor", State.Attention,
-                $"Monitor: está em {cur} Hz, mas ele aceita até {max} Hz. " +
+                $"Taxa do monitor: está em {cur} Hz, mas ele aceita até {max} Hz. " +
                 "Confira em Configurações do Windows > Sistema > Tela > Tela avançada.")
             : new Check("monitor", State.Ok,
-                $"Monitor: rodando na taxa máxima dele ({cur} Hz).");
+                $"Taxa do monitor: rodando na taxa máxima dele ({cur} Hz).");
     }
 
     /// <summary>RAM em canal único: 1 módulo só, ou módulos
@@ -82,19 +86,19 @@ internal static class ReadOnlyChecks
     {
         if (modules <= 0)
             return new Check("ram-canais", State.Unknown,
-                "Memória: não deu para ler os módulos instalados.");
+                "Canais da memória: não deu para ler os módulos instalados.");
         if (modules == 1)
             return new Check("ram-canais", State.Attention,
-                "Memória: 1 módulo só (canal único). Um segundo módulo igual " +
+                "Canais da memória: 1 módulo só (canal único). Um segundo módulo igual " +
                 "liga o dual channel e a memória fica bem mais rápida.");
         if (distinctChannels is not { } distinct)
             return new Check("ram-canais", State.Unknown,
-                "Memória: não deu para identificar os canais pelos nomes dos slots. Veja o manual da placa.");
+                "Canais da memória: não deu para identificar os canais pelos nomes dos slots. Veja o manual da placa.");
         return distinct >= 2
             ? new Check("ram-canais", State.Ok,
-                $"Memória: {modules} módulos em {distinct} canais (dual channel ou mais).")
+                $"Canais da memória: {modules} módulos em {distinct} canais (dual channel ou mais).")
             : new Check("ram-canais", State.Attention,
-                "Memória: os módulos estão no mesmo canal (canal único). " +
+                "Canais da memória: os módulos estão no mesmo canal (canal único). " +
                 "Nos slots recomendados pelo manual da placa, eles ligam o dual channel.");
     }
 
@@ -108,16 +112,16 @@ internal static class ReadOnlyChecks
     {
         if (configured <= 0)
             return new Check("ram-perfil", State.Unknown,
-                "Memória: não deu para ler a velocidade em uso.");
+                "Memória no perfil dela: não deu para ler a velocidade em uso.");
         if (target <= 0)
             return new Check("ram-perfil", State.Unknown,
-                "Memória: sem como estimar o perfil (o módulo não declara a velocidade). Confira na BIOS.");
+                "Memória no perfil dela: sem como estimar o perfil (o módulo não declara a velocidade). Confira na BIOS.");
         return configured < target * 0.95
             ? new Check("ram-perfil", State.Attention,
-                $"Memória: rodando a {configured} MT/s, abaixo dos {target} MT/s do perfil. " +
+                $"Memória no perfil dela: rodando a {configured} MT/s, abaixo dos {target} MT/s do perfil. " +
                 "Provavelmente o XMP/EXPO está desligado na BIOS — ativar é por lá, o app não mexe em BIOS.")
             : new Check("ram-perfil", State.Ok,
-                $"Memória: rodando a {configured} MT/s, no perfil dela.");
+                $"Memória no perfil dela: rodando a {configured} MT/s, no perfil dela.");
     }
 
     /// <summary>Disco do sistema quase cheio: abaixo de 15% de
@@ -135,11 +139,11 @@ internal static class ReadOnlyChecks
         string gb = (free / 1073741824.0).ToString("0.0", CultureInfo.CurrentCulture);
         if (frac < 0.05)
             return new Check("disco-sistema", State.Attention,
-                $"Disco do sistema quase cheio: só {pct} livre ({gb} GB). " +
+                $"Disco do sistema: quase cheio — só {pct} livre ({gb} GB). " +
                 "O Windows pode falhar ao atualizar e jogos ao instalar. Libere espaço pela Limpeza de Disco do Windows.");
         if (frac < 0.15)
             return new Check("disco-sistema", State.Attention,
-                $"Disco do sistema apertado: {pct} livre ({gb} GB). Vale liberar espaço antes que aperte de vez.");
+                $"Disco do sistema: apertado — {pct} livre ({gb} GB). Vale liberar espaço antes que aperte de vez.");
         return new Check("disco-sistema", State.Ok,
             $"Disco do sistema: {pct} livre ({gb} GB).");
     }
