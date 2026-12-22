@@ -111,6 +111,15 @@ public sealed class AjustesPaginaGuardTests
                 $"{nome} não pode forçar CornerRadius local: vale o raio 999 do StatePill");
             Assert.True(pilula.Attribute("Padding") is null,
                 $"{nome} não pode forçar Padding local: vale o do StatePill");
+            // Revisão externa (Codex) furo A: o painel interno da
+            // pílula nunca era olhado — Orientation="Vertical" (ou
+            // a AUSÊNCIA do atributo, pois o padrão do StackPanel
+            // é Vertical) empilha ponto e texto com a guarda verde.
+            // O painel é o filho único da borda e a orientação é
+            // Horizontal presente e exata.
+            XElement painel = pilula.Elements().Single();
+            Assert.Equal(Xaml + "StackPanel", painel.Name);
+            Assert.Equal("Horizontal", Attr(painel, "Orientation"));
             // Fiscal 1001 D3/Auditor: contagem exata dos filhos —
             // Single com predicado admitia elemento extra plantado.
             var pontos = pilula.Descendants(Xaml + "Border").ToList();
@@ -147,6 +156,13 @@ public sealed class AjustesPaginaGuardTests
                 $"{pilula} não pode forçar CornerRadius local (o raio 9 antigo nao volta)");
             Assert.True(borda.Attribute("Padding") is null,
                 $"{pilula} não pode forçar Padding local: vale o do StatePill");
+            // Revisão externa (Codex) furo A: idem às pílulas
+            // fixas — o painel interno é o filho único da borda e
+            // nasce Horizontal exato (sem o atributo, o padrão do
+            // StackPanel é Vertical e empilha ponto e texto).
+            XElement painel = borda.Elements().Single();
+            Assert.Equal(Xaml + "StackPanel", painel.Name);
+            Assert.Equal("Horizontal", Attr(painel, "Orientation"));
             XElement pontoEl = PorNome(borda, ponto);
             Assert.Equal("{StaticResource StatePillDotNeutral}", Attr(pontoEl, "Style"));
             Assert.True(pontoEl.Attribute("Background") is null,
@@ -191,6 +207,15 @@ public sealed class AjustesPaginaGuardTests
         // contem ponto ou =, entao a normalizacao e segura aqui.
         vivas = System.Text.RegularExpressions.Regex.Replace(vivas, @"\s+", " ");
         vivas = System.Text.RegularExpressions.Regex.Replace(vivas, @"\s*\.\s*", ".");
+        // Revisão externa (Codex) furo C: as ORIGENS dos dois
+        // booleanos não eram fixadas — trocar ChkSentinel por
+        // ChkLowMode (e vice-versa) invertia os estados das
+        // pílulas com a guarda verde (este arquivo nem mencionava
+        // os dois CheckBox). A captura roda AQUI, antes da
+        // normalização do '=' abaixo (que desdobraria o '==' das
+        // origens): neste texto cada linha de origem tem de
+        // aparecer exatamente 1 vez.
+        string origens = vivas;
         vivas = System.Text.RegularExpressions.Regex.Replace(vivas, @"\s*=\s*", " = ");
         foreach (string linha in new[]
         {
@@ -200,6 +225,46 @@ public sealed class AjustesPaginaGuardTests
             "PillLowDot.Style = (Style)FindResource(low ? \"StatePillDotOk\" : \"StatePillDotNeutral\")",
         })
             Assert.Equal(1, vivas.Split(linha).Length - 1);
+        foreach (string origem in new[]
+        {
+            "bool sentinel = ChkSentinel.IsChecked == true",
+            "bool low = ChkLowMode.IsChecked == true",
+        })
+            Assert.Equal(1, origens.Split(origem).Length - 1);
+        // Revisão externa (Codex) furo B: as contagens acima
+        // medem PRESENÇA textual, não ALCANCABILIDADE — embrulhar
+        // as 4 atribuições num bloco morto (if (false) { ... })
+        // mantinha cada cadeia contada 1 vez e a guarda verde sem
+        // nada executar. Duas travas novas: (1) cada uma das 4
+        // cadeias mora no NÍVEL SUPERIOR do corpo do método —
+        // profundidade de chaves 1 a partir da chave do método,
+        // sobre o mesmo texto vivo normalizado; (2) veto seco à
+        // condição morta literal no ajudante inteiro, em qualquer
+        // grafia de espaços (a busca roda sobre o ajudante sem
+        // NENHUM espaço, então if(false, if (false e quebras de
+        // linha no meio caem na mesma cadeia).
+        foreach (string linha in new[]
+        {
+            "PillSentinel.Style = (Style)FindResource(sentinel ? \"StatePillOk\" : \"StatePillNeutral\")",
+            "PillSentinelDot.Style = (Style)FindResource(sentinel ? \"StatePillDotOk\" : \"StatePillDotNeutral\")",
+            "PillLow.Style = (Style)FindResource(low ? \"StatePillOk\" : \"StatePillNeutral\")",
+            "PillLowDot.Style = (Style)FindResource(low ? \"StatePillDotOk\" : \"StatePillDotNeutral\")",
+        })
+        {
+            int pos = vivas.IndexOf(linha, StringComparison.Ordinal);
+            Assert.True(pos >= 0, linha);
+            int prof = 0;
+            for (int j = 0; j < pos; j++)
+            {
+                if (vivas[j] == '{') prof++;
+                else if (vivas[j] == '}') prof--;
+            }
+            Assert.Equal(1, prof);
+        }
+        string semEspacos = System.Text.RegularExpressions.Regex.Replace(
+            ajudante, @"\s+", "");
+        Assert.DoesNotContain("if(false", semEspacos);
+        Assert.DoesNotContain("while(false", semEspacos);
         // Fiscal 1001 rodada 4 (N4): presenca nao basta — EXCLUSIVIDADE.
         // Uma segunda atribuicao de Style a qualquer uma das quatro
         // pecas (ex.: forcando o neutro no fim do ajudante) anulava a
