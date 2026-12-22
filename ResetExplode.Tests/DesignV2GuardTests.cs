@@ -108,6 +108,12 @@ public sealed class DesignV2GuardTests
         string Texto, string Fonte, double Valor, string Motivo)[]
         ExcecoesDeLiteral =
     {
+        ("MainWindow.xaml", "TextBlock", "", "CPU", "{StaticResource Mono}", 12,
+            "estrutural: legenda do grafico de temperaturas em mono 12 (ficha-teste-de-estresse #19, frente S13)"),
+        ("MainWindow.xaml", "TextBlock", "", "GPU", "{StaticResource Mono}", 12,
+            "estrutural: legenda do grafico de temperaturas em mono 12 (ficha-teste-de-estresse #19, frente S13)"),
+        ("MainWindow.xaml", "TextBlock", "", "limites", "{StaticResource Mono}", 12,
+            "estrutural: legenda do grafico de temperaturas em mono 12 (ficha-teste-de-estresse #19, frente S13)"),
         ("MainWindow.xaml", "TextBlock", "MakerAdviceText", "{Binding Advice}", "", 13,
             "estrutural: orientacao da linha de dispositivo serial no degrau de apoio 13 + MaxWidth 720 (ficha-portas #40, frente S12)"),
         ("MainWindow.xaml", "TextBlock", "MakerPortsDevicesFootNote", "", "", 12,
