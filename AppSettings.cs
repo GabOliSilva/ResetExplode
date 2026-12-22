@@ -240,11 +240,12 @@ public sealed class AppSettings
     // padrão porque grava 1 linha/s em disco enquanto o programa está aberto.
     public bool SentinelEnabled { get; set; }
 
-    // Atualização automática (GAB-7): ligada por padrão; confere a release
-    // oficial no máximo uma vez por dia ao abrir e só baixa/instala com
-    // confirmação. Desligar aqui para qualquer consulta automática; o
-    // botão manual continua disponível.
-    public bool AutoUpdateEnabled { get; set; } = true;
+    // Atualização automática (GAB-7): desligada por padrão e dormente até
+    // a primeira publicação manual (decisão F20/C-34). Quando o usuário
+    // liga o interruptor, confere a release oficial no máximo uma vez por
+    // dia ao abrir e só baixa/instala com confirmação. O botão manual de
+    // verificar continua disponível independentemente deste interruptor.
+    public bool AutoUpdateEnabled { get; set; }
     /// <summary>Última verificação automática (UTC), para o intervalo de 24 h.</summary>
     public DateTime? LastUpdateCheckUtc { get; set; }
     /// <summary>Versão que o usuário recusou: não oferecer de novo no
