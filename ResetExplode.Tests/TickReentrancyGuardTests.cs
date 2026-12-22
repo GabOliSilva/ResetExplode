@@ -28,6 +28,22 @@ public sealed class TickReentrancyGuardTests
         return fonte[inicio..fim];
     }
 
+    private static int RamoDeLoteNovo(string tick)
+    {
+        // O ramo em bloco (if (loteNovo) { ... }), não o if inline
+        // que limpa _sensorRefreshFailed na linha do Refresh.
+        int i = 0;
+        while (true)
+        {
+            i = tick.IndexOf("if (loteNovo)", i, StringComparison.Ordinal);
+            Assert.True(i >= 0, "o ramo de lote novo precisa existir");
+            int j = i + "if (loteNovo)".Length;
+            while (j < tick.Length && char.IsWhiteSpace(tick[j])) j++;
+            if (j < tick.Length && tick[j] == '{') return i;
+            i = j;
+        }
+    }
+
     [Fact]
     public void Tick_CapturaOResultadoDoRefresh()
     {
@@ -39,8 +55,7 @@ public sealed class TickReentrancyGuardTests
     public void Tick_AmostrasSoDentroDoRamoDeLoteNovo()
     {
         string tick = Tick();
-        int ramo = tick.IndexOf("if (loteNovo)", StringComparison.Ordinal);
-        Assert.True(ramo >= 0, "o ramo de lote novo precisa existir");
+        int ramo = RamoDeLoteNovo(tick);
         int sessao = tick.IndexOf("CollectSessionSample();", StringComparison.Ordinal);
         int dash = tick.IndexOf("CollectDashSample();", StringComparison.Ordinal);
         Assert.True(sessao > ramo && dash > ramo,
@@ -51,7 +66,7 @@ public sealed class TickReentrancyGuardTests
     public void Tick_SupervisaoDoStressForaDoRamoDeLoteNovo()
     {
         string tick = Tick();
-        int ramo = tick.IndexOf("if (loteNovo)", StringComparison.Ordinal);
+        int ramo = RamoDeLoteNovo(tick);
         int supervisao = tick.IndexOf("SuperviseStressGuarded(sensorsPaused: false)",
             StringComparison.Ordinal);
         int watchdog = tick.IndexOf("_stressWatchdog.Heartbeat();",
