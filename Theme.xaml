@@ -1812,12 +1812,23 @@
         <Setter Property="Background" Value="#0A84FF"/>
     </Style>
 
-    <!-- Pílulas de estado usadas pelo CardTemplate abaixo:
-         StatePillDot e StatePillText ficam ANTES do template que
-         os consome — referência para frente dentro do mesmo
-         dicionário quebra a carga diferida do DataTemplate
-         (XamlParseException ao aplicar o template; P0
-         MF-ENERGIA-XAML, rodízio de 2026-12-22). -->
+    <!-- As pílulas de estado (bloco StatePill*) ficam ANTES do
+         CardTemplate: o template as consome por StaticResource e
+         referência para frente dentro do mesmo dicionário quebra
+         a carga diferida do DataTemplate (XamlParseException ao
+         aplicar o template; P0 MF-ENERGIA-XAML, rodízio de
+         2026-12-22). O bloco inteiro foi movido, na ordem
+         interna original, de depois do CardTemplate para cá. -->
+    <!-- ===== Pílulas de estado da casa (D3b, gramática medida da
+         Pesquisa C §4.9): forma única para as frentes de página
+         consumirem — raio total, padding 3/10, ponto de 6px e texto
+         12/600; o fundo tingido por estado vem dos tokens
+         PillOkSoft/PillWarnSoft/PillNeutralSoft. Esta frente só
+         entrega o estilo; aplicar às páginas é das frentes delas. -->
+    <Style x:Key="StatePill" TargetType="Border">
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusPill}"/>
+        <Setter Property="Padding" Value="10,3"/>
+    </Style>
     <Style x:Key="StatePillDot" TargetType="Border">
         <Setter Property="Width" Value="6"/>
         <Setter Property="Height" Value="6"/>
@@ -1829,6 +1840,35 @@
         <Setter Property="FontSize" Value="12"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+
+    <Style x:Key="StatePillOk" TargetType="Border" BasedOn="{StaticResource StatePill}">
+        <Setter Property="Background" Value="{DynamicResource PillOkSoft}"/>
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource SuccessText}"/>
+    </Style>
+    <Style x:Key="StatePillWarn" TargetType="Border" BasedOn="{StaticResource StatePill}">
+        <Setter Property="Background" Value="{DynamicResource PillWarnSoft}"/>
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource Warning}"/>
+    </Style>
+    <Style x:Key="StatePillError" TargetType="Border" BasedOn="{StaticResource StatePill}">
+        <Setter Property="Background" Value="{DynamicResource PillErrorSoft}"/>
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource DangerText}"/>
+    </Style>
+    <Style x:Key="StatePillNeutral" TargetType="Border" BasedOn="{StaticResource StatePill}">
+        <Setter Property="Background" Value="{DynamicResource PillNeutralSoft}"/>
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource PillNeutralText}"/>
+    </Style>
+    <Style x:Key="StatePillDotOk" TargetType="Border" BasedOn="{StaticResource StatePillDot}">
+        <Setter Property="Background" Value="{DynamicResource Success}"/>
+    </Style>
+    <Style x:Key="StatePillDotWarn" TargetType="Border" BasedOn="{StaticResource StatePillDot}">
+        <Setter Property="Background" Value="{DynamicResource Warning}"/>
+    </Style>
+    <Style x:Key="StatePillDotError" TargetType="Border" BasedOn="{StaticResource StatePillDot}">
+        <Setter Property="Background" Value="{DynamicResource DangerText}"/>
+    </Style>
+    <Style x:Key="StatePillDotNeutral" TargetType="Border" BasedOn="{StaticResource StatePillDot}">
+        <Setter Property="Background" Value="{DynamicResource Muted}"/>
     </Style>
 
     <!-- Cartão com selo de veredito, motivos e métricas (Energia) -->
@@ -2022,46 +2062,6 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
-    </Style>
-
-    <!-- ===== Pílulas de estado da casa (D3b, gramática medida da
-         Pesquisa C §4.9): forma única para as frentes de página
-         consumirem — raio total, padding 3/10, ponto de 6px e texto
-         12/600; o fundo tingido por estado vem dos tokens
-         PillOkSoft/PillWarnSoft/PillNeutralSoft. Esta frente só
-         entrega o estilo; aplicar às páginas é das frentes delas. -->
-    <Style x:Key="StatePill" TargetType="Border">
-        <Setter Property="CornerRadius" Value="{StaticResource RadiusPill}"/>
-        <Setter Property="Padding" Value="10,3"/>
-    </Style>
-
-    <Style x:Key="StatePillOk" TargetType="Border" BasedOn="{StaticResource StatePill}">
-        <Setter Property="Background" Value="{DynamicResource PillOkSoft}"/>
-        <Setter Property="TextElement.Foreground" Value="{DynamicResource SuccessText}"/>
-    </Style>
-    <Style x:Key="StatePillWarn" TargetType="Border" BasedOn="{StaticResource StatePill}">
-        <Setter Property="Background" Value="{DynamicResource PillWarnSoft}"/>
-        <Setter Property="TextElement.Foreground" Value="{DynamicResource Warning}"/>
-    </Style>
-    <Style x:Key="StatePillError" TargetType="Border" BasedOn="{StaticResource StatePill}">
-        <Setter Property="Background" Value="{DynamicResource PillErrorSoft}"/>
-        <Setter Property="TextElement.Foreground" Value="{DynamicResource DangerText}"/>
-    </Style>
-    <Style x:Key="StatePillNeutral" TargetType="Border" BasedOn="{StaticResource StatePill}">
-        <Setter Property="Background" Value="{DynamicResource PillNeutralSoft}"/>
-        <Setter Property="TextElement.Foreground" Value="{DynamicResource PillNeutralText}"/>
-    </Style>
-    <Style x:Key="StatePillDotOk" TargetType="Border" BasedOn="{StaticResource StatePillDot}">
-        <Setter Property="Background" Value="{DynamicResource Success}"/>
-    </Style>
-    <Style x:Key="StatePillDotWarn" TargetType="Border" BasedOn="{StaticResource StatePillDot}">
-        <Setter Property="Background" Value="{DynamicResource Warning}"/>
-    </Style>
-    <Style x:Key="StatePillDotError" TargetType="Border" BasedOn="{StaticResource StatePillDot}">
-        <Setter Property="Background" Value="{DynamicResource DangerText}"/>
-    </Style>
-    <Style x:Key="StatePillDotNeutral" TargetType="Border" BasedOn="{StaticResource StatePillDot}">
-        <Setter Property="Background" Value="{DynamicResource Muted}"/>
     </Style>
 
 </ResourceDictionary>
