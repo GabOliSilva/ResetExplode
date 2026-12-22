@@ -140,11 +140,14 @@ public sealed class SettingsTransferTests
                 StringComparison.Ordinal);
         Assert.False(SettingsTransfer.TryParse(invalido, out _, out _));
 
-        // Atualização automática: arquivo antigo sem o campo vale ligada.
+        // Atualização automática: arquivo antigo sem o campo vale
+        // desligada — emenda declarada da MF-AUTOUPDATE-PADRAO: o padrão
+        // antigo (ligada) contradizia a decisão F20/C-34 (desligada e
+        // dormente até a primeira publicação manual).
         string semAtualizacao = SettingsTransfer.Export(Sample())
             .Replace("\"atualizacaoAutomatica\": false,", "", StringComparison.Ordinal);
         Assert.True(SettingsTransfer.TryParse(semAtualizacao, out var semCampo, out error), error);
-        Assert.True(semCampo!.AutoUpdateEnabled);
+        Assert.False(semCampo!.AutoUpdateEnabled);
         string atualizacaoInvalida = SettingsTransfer.Export(Sample())
             .Replace("\"atualizacaoAutomatica\": false",
                 "\"atualizacaoAutomatica\": \"sim\"", StringComparison.Ordinal);
