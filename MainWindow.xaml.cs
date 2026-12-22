@@ -3196,11 +3196,32 @@ public partial class MainWindow : Window
         {
             _stress.SignalStop();
             _burn.SignalStop();
-            _gpuBurnOn = false;
-            _stressWatchdog.Disarm();
             AppLog.Warn("stress", "Não foi possível iniciar o teste de stress.", ex);
             StressHint.Text = "Não foi possível iniciar o teste. Veja o registro.";
             AnnounceImmediate(StressHint.Text);
+            if (_stress.StillStopping || _burn.Running)
+            {
+                // MF-STRESS-RESIDUO: a partida falhou com carga viva
+                // (thread preservada pelo rollback ou GPU já rodando).
+                // Encaminha a conclusão à parada pendente em vez de
+                // declarar parado: o watchdog fica ARMADO, _gpuBurnOn
+                // reflete a GPU real (o StopStress só para a GPU se
+                // ele estiver ligado) e o tick conclui via StopStress,
+                // que desarma e registra com o motivo de aborto.
+                // Controles travados como "rodando" até concluir —
+                // sem janela de reentrada sobre a carga antiga.
+                _gpuBurnOn = _burn.Running;
+                if (_stressStopPendingReason == null)
+                    _stressStopPendingReason = "ABORTADO: falha ao iniciar o teste de stress";
+                SetStressControls(running: true);
+                SetStatus("Parando…");
+                SideStress.Text = "parando";
+            }
+            else
+            {
+                _gpuBurnOn = false;
+                _stressWatchdog.Disarm();
+            }
             return;
         }
         SetStressControls(running: true);
