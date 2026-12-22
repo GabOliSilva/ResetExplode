@@ -83,8 +83,14 @@ public sealed class AjustesPaginaGuardTests
             .Where(e => Attr(e, "Style") == "{StaticResource GlassCard}")
             .ToList();
         Assert.Equal(5, cartoes.Count);
+        // Bloco de linha = Margin 18,X,18,X (4 partes, 1a e 3a = 18);
+        // as divisorias 18,0,0,0 dos cartoes nao sao blocos de linha.
         var blocos = cartoes.SelectMany(c => c.Descendants())
-            .Where(e => Attr(e, "Margin").StartsWith("18,", StringComparison.Ordinal))
+            .Where(e =>
+            {
+                string[] partes = Attr(e, "Margin").Split(',');
+                return partes.Length == 4 && partes[0] == "18" && partes[2] == "18";
+            })
             .ToList();
         Assert.Equal(8, blocos.Count);
         Assert.All(blocos, e => Assert.Equal("18,13,18,13", Attr(e, "Margin")));
@@ -199,7 +205,8 @@ public sealed class AjustesPaginaGuardTests
     [Fact]
     public void Rodape_Nomeado12Faint()
     {
-        XElement rodape = PorNome(Pagina(), "SettingsFootNote");
+        XElement pagina = Pagina();
+        XElement rodape = PorNome(pagina, "SettingsFootNote");
         Assert.Equal("12", Attr(rodape, "FontSize"));
         Assert.Equal("{DynamicResource Faint}", Attr(rodape, "Foreground"));
         Assert.Equal("0,26,0,0", Attr(rodape, "Margin"));
@@ -208,7 +215,7 @@ public sealed class AjustesPaginaGuardTests
         Assert.Equal(
             "Tudo fica neste PC, sem telemetria externa. Cada mudança vale na hora e é lembrada na próxima abertura.",
             Attr(rodape, "Text"));
-        XElement ultimo = Pagina().Descendants(Xaml + "TextBlock").Last();
+        XElement ultimo = pagina.Descendants(Xaml + "TextBlock").Last();
         Assert.Same(rodape, ultimo);
     }
 
