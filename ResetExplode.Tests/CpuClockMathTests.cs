@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using LibreHardwareMonitor.Hardware;
 using Xunit;
 
@@ -57,6 +58,55 @@ public sealed class CpuClockMathTests
             Row("CPU Core #9", SensorType.Load, 100),
         };
         Assert.Equal((4800f, 5400f), CpuClockMath.Stats(rows));
+    }
+
+    private static SensorRow RowVencida(string name, SensorType type, float? value)
+    {
+        var row = new SensorRow { Name = name, Type = type, HardwareType = HardwareType.Cpu };
+        // 10 s sem visita: muito além da janela de frescor de 3 s da CPU.
+        row.Update(value, null, null, Stopwatch.GetTimestamp() - Stopwatch.Frequency * 10);
+        return row;
+    }
+
+    [Fact]
+    public void Stats_ClockVencidoForaDaMediaEDoMaximo()
+    {
+        var rows = new[]
+        {
+            Row("Core #1", SensorType.Clock, 4000),
+            RowVencida("Core #2", SensorType.Clock, 5000), // núcleo que parou de atualizar
+            Row("CPU Core #1", SensorType.Load, 100),
+            Row("CPU Core #2", SensorType.Load, 100),
+        };
+        var (active, max) = CpuClockMath.Stats(rows);
+        Assert.Equal(4000, active);
+        Assert.Equal(4000, max);
+    }
+
+    [Fact]
+    public void Stats_CargaVencidaNaoMarcaNucleoComoTrabalhando()
+    {
+        var rows = new[]
+        {
+            Row("Core #1", SensorType.Clock, 3000),
+            Row("Core #2", SensorType.Clock, 5000),
+            Row("CPU Core #1", SensorType.Load, 100),
+            RowVencida("CPU Core #2", SensorType.Load, 100), // carga velha não prova trabalho atual
+        };
+        var (active, max) = CpuClockMath.Stats(rows);
+        Assert.Equal(3000, active);
+        Assert.Equal(5000, max);
+    }
+
+    [Fact]
+    public void Stats_TudoVencidoSemLeitura()
+    {
+        var rows = new[]
+        {
+            RowVencida("Core #1", SensorType.Clock, 5000),
+            RowVencida("CPU Core #1", SensorType.Load, 100),
+        };
+        Assert.Equal(((float?)null, (float?)null), CpuClockMath.Stats(rows));
     }
 
     [Fact]
