@@ -4,6 +4,11 @@ using LibreHardwareMonitor.Hardware;
 
 namespace ResetExplode;
 
+/// <summary>Presença de bateria pelo sinal rigoroso (S15 #31):
+/// Unknown até uma leitura completa concluir; Present com ao menos
+/// uma bateria; Desktop só com 0 baterias E sem falha de leitura.</summary>
+internal enum BatteryPresence { Unknown = 0, Present = 1, Desktop = 2 }
+
 /// <summary>
 /// Bateria (desgaste, ciclos, carga) e energia (fonte, plano, consumo dos sensores). Lê o WMI do Windows; nada é alterado.
 /// Em PC de mesa não há bateria: aparece só o cartão de energia.
@@ -188,6 +193,38 @@ public static class BatteryInfo
     internal const string DesktopEmptyText =
         "Este computador não tem bateria — é um PC de mesa ligado direto na tomada. Por isso não há nível de bateria para mostrar.";
 
+    // ----- sinal rigoroso de presença, cacheado e compartilhado (S15 #31 / D-S15-1) -----
+
+    private static int _presenceCode; // BatteryPresence como int, via Volatile
+
+    /// <summary>Sinal compartilhado de presença de bateria, alimentado
+    /// por TODA leitura completa (Read) e lido sem custo por quem só
+    /// precisa saber se há bateria (a pílula dos Ajustes). Nasce
+    /// Unknown: ausência de leitura não é desktop.</summary>
+    internal static BatteryPresence Presence =>
+        (BatteryPresence)Volatile.Read(ref _presenceCode);
+
+    /// <summary>Registra o desfecho de uma leitura completa. Leitura
+    /// inconclusiva (0 baterias COM falha nas duas fontes) não grava
+    /// nada: não prova desktop nem apaga um sinal já provado.</summary>
+    internal static void NotePresence(int batteryCount, bool readFailed)
+    {
+        int code = batteryCount > 0 ? (int)BatteryPresence.Present
+            : readFailed ? (int)BatteryPresence.Unknown
+            : (int)BatteryPresence.Desktop;
+        if (code != (int)BatteryPresence.Unknown)
+            Volatile.Write(ref _presenceCode, code);
+    }
+
+    /// <summary>Texto da pílula de bateria dos Ajustes: só o desktop
+    /// PROVADO ganha pílula — "Sem bateria", o texto do corpo da spec
+    /// §5.2 (a amostra dizia "Desktop"; texto fechado nesta frente sob
+    /// a delegação de Gabriel de 2026-12-21, por ser a forma clara em
+    /// pt-BR). Com bateria ou sem sinal, não há pílula: a linha não
+    /// afirma o que não provou.</summary>
+    internal static string? SettingsBatteryPillText(BatteryPresence presence) =>
+        presence == BatteryPresence.Desktop ? "Sem bateria" : null;
+
     /// <summary>Selo do cartão "Energia" (decisão pura, guarda G-E2):
     /// leitura falhou nas duas fontes = "SEM LEITURA"; desktop provado
     /// (sem bateria e sem falha) = "" — string VAZIA, nunca null:
@@ -314,6 +351,7 @@ public static class BatteryInfo
         var cyc = cycT.Result.Rows;
         var live = liveT.Result.Rows;
         int count = Math.Max(win.Count, stat.Count);
+        NotePresence(count, batteryReadFailed);
         bool onAc = false;
 
         for (int i = 0; i < count; i++)
