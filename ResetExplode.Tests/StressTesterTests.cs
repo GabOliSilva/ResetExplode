@@ -86,4 +86,58 @@ public sealed class StressTesterTests
         Assert.True(tester.Stop());
         Assert.True(tester.Stop());
     }
+
+    // MF-STRESS-PARTIDA (item 1): o dimensionamento da RAM (consulta
+    // WMI) rodava na thread de quem chamava Start — a thread da
+    // janela. Agora o provedor só pode ser chamado de dentro do
+    // worker de RAM. 200 MiB livres × 0,6 = 120 MiB pedidos, abaixo
+    // de um bloco de 128 MiB: nenhum bloco é alocado de verdade.
+    [Fact]
+    public void Start_Ram_DimensionaForaDaThreadChamadora()
+    {
+        int chamadora = Thread.CurrentThread.ManagedThreadId;
+        int threadDoProvedor = -1;
+        using var tester = new StressTester(
+            freeMemoryProvider: () =>
+            {
+                threadDoProvedor = Thread.CurrentThread.ManagedThreadId;
+                return 200L << 20;
+            },
+            threadLauncher: null);
+        tester.Start(cpu: false, ram: true, ramFraction: 0.6);
+        Assert.True(SpinWait.SpinUntil(() => tester.RamAllocationDone, TimeSpan.FromSeconds(10)),
+            "a alocação (dimensionamento) não terminou");
+        Assert.NotEqual(-1, threadDoProvedor);
+        Assert.NotEqual(chamadora, threadDoProvedor);
+        Assert.Equal(120L << 20, tester.MemoryRequestedBytes);
+        Assert.True(SpinWait.SpinUntil(() => tester.Stop(), TimeSpan.FromSeconds(10)),
+            "o Stop não concluiu");
+        Assert.False(tester.Running);
+    }
+
+    // MF-STRESS-PARTIDA (item 3): falha ao subir uma thread no meio
+    // da partida deixava Running preso em verdadeiro para sempre.
+    // O rollback cancela, espera e limpa: Start relança a exceção
+    // com o estado limpo e um novo início funciona.
+    [Fact]
+    public void Start_FalhaAoSubirThread_RevertePartidaELiberaNovoInicio()
+    {
+        int lancamentos = 0;
+        using var tester = new StressTester(
+            freeMemoryProvider: null,
+            threadLauncher: t =>
+            {
+                if (Interlocked.Increment(ref lancamentos) == 2)
+                    throw new InvalidOperationException("falha injetada na partida");
+                t.Start();
+            });
+        Assert.Throws<InvalidOperationException>(() => tester.Start(cpu: true, ram: false));
+        Assert.False(tester.Running);
+        Assert.True(tester.Stop());
+        tester.Start(cpu: true, ram: false);
+        Assert.True(tester.Running);
+        Assert.True(SpinWait.SpinUntil(() => tester.Stop(), TimeSpan.FromSeconds(10)),
+            "o Stop não concluiu");
+        Assert.False(tester.Running);
+    }
 }

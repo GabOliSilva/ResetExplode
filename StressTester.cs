@@ -1,4 +1,5 @@
-﻿using System.Management;
+﻿using System.Diagnostics;
+using System.Management;
 using System.Globalization;
 
 namespace ResetExplode;
@@ -8,8 +9,22 @@ public sealed class StressTester : IDisposable
 {
     private volatile CancellationTokenSource? _cts;
     private readonly List<Thread> _threads = new();
+    private readonly Func<long> _freeMemoryProvider;
+    private readonly Action<Thread> _threadLauncher;
     private long _memErrors;
     private long _memPasses;
+
+    public StressTester() : this(null, null) { }
+
+    /// <summary>Costuras de teste: provedor de dimensionamento da RAM
+    /// (o padrão é a consulta WMI) e lançador de threads (o padrão é
+    /// Thread.Start). Em produção, só o construtor sem argumentos é
+    /// usado.</summary>
+    internal StressTester(Func<long>? freeMemoryProvider, Action<Thread>? threadLauncher)
+    {
+        _freeMemoryProvider = freeMemoryProvider ?? FreePhysicalMemory;
+        _threadLauncher = threadLauncher ?? (static t => t.Start());
+    }
 
     public bool Running => _cts != null;
     public long MemoryErrors => Interlocked.Read(ref _memErrors);
@@ -45,19 +60,66 @@ public sealed class StressTester : IDisposable
 
         int cpuThreads = CpuThreadCount(cpu, ram, Environment.ProcessorCount);
 
-        if (cpu)
-            for (int i = 0; i < cpuThreads; i++)
-            {
-                int seed = i;
-                StartThread(() => CpuWorker(seed, token), $"Stress CPU {seed}");
-            }
-
-        if (ram)
+        try
         {
-            long bytes = RamBytes(FreePhysicalMemory(), ramFraction, Environment.Is64BitProcess);
-            MemoryRequestedBytes = bytes;
-            StartThread(() => RamWorker(bytes, token), "Stress RAM");
+            if (cpu)
+                for (int i = 0; i < cpuThreads; i++)
+                {
+                    int seed = i;
+                    StartThread(() => CpuWorker(seed, token), $"Stress CPU {seed}");
+                }
+
+            if (ram)
+            {
+                // O dimensionamento (consulta WMI, teto de 10 s) NÃO
+                // roda aqui: quem chama é a thread da janela e ela
+                // congelava justamente no PC lento que o app
+                // diagnostica. Ele mora dentro do RamWorker, na
+                // thread do próprio stress, via _freeMemoryProvider.
+                StartThread(() => RamWorker(ramFraction, token), "Stress RAM");
+            }
         }
+        catch
+        {
+            // Partida parcial não pode deixar _cts pendurado com
+            // Running preso em verdadeiro e a tela dizendo "parado":
+            // reverte tudo o que subiu antes de relançar.
+            RollbackFailedStart();
+            throw;
+        }
+    }
+
+    /// <summary>Desfaz uma partida que falhou no meio: cancela o
+    /// token, espera as threads que subiram com teto total de 3 s e,
+    /// se todas encerraram, limpa threads/CTS/contadores — Running
+    /// volta a falso e um novo Start é possível. Se alguma thread
+    /// não encerrar no teto, o estado "parando" é preservado (o
+    /// Stop() do tick conclui), sem declarar parado o que não
+    /// parou.</summary>
+    private void RollbackFailedStart()
+    {
+        try { _cts?.Cancel(); }
+        catch (ObjectDisposedException) { /* já descartado */ }
+        // Espera sondada, sem Join: a guarda da casa proíbe Join no
+        // StressTester (a parada não pode bloquear a janela) e Join
+        // em thread que nem chegou a subir lançaria
+        // ThreadStateException, mascarando a falha original da
+        // partida. Sondar IsAlive cobre os dois casos.
+        long deadline = Stopwatch.GetTimestamp() + Stopwatch.Frequency * 3;
+        while (_threads.Any(t => t.IsAlive) && Stopwatch.GetTimestamp() < deadline)
+            Thread.Sleep(10);
+        if (_threads.Any(t => t.IsAlive))
+        {
+            AppLog.WarnOnce("stress",
+                "Partida do stress falhou e há threads ainda encerrando; a parada será concluída pelo Stop().");
+            return;
+        }
+        _threads.Clear();
+        _cts?.Dispose();
+        _cts = null;
+        MemoryAllocatedBytes = 0;
+        MemoryRequestedBytes = 0;
+        _ramAllocationDone = false;
     }
 
     /// <summary>True só quando todas as threads encerraram. False =
@@ -103,7 +165,7 @@ public sealed class StressTester : IDisposable
         // BelowNormal mantém a interface responsiva sem reduzir a carga (núcleos continuam a 100%).
         var t = new Thread(body) { IsBackground = true, Name = name, Priority = ThreadPriority.BelowNormal };
         _threads.Add(t);
-        t.Start();
+        _threadLauncher(t);
     }
 
     private static void CpuWorker(int seed, CancellationToken token)
@@ -131,8 +193,23 @@ public sealed class StressTester : IDisposable
         }
     }
 
-    private void RamWorker(long totalBytes, CancellationToken token)
+    private void RamWorker(double ramFraction, CancellationToken token)
     {
+        // Dimensionamento dentro do worker (thread do stress, nunca
+        // a da janela): provedor que lança cai no piso de 1 GiB, o
+        // mesmo fallback da consulta WMI padrão.
+        long totalBytes;
+        try
+        {
+            totalBytes = RamBytes(_freeMemoryProvider(), ramFraction, Environment.Is64BitProcess);
+        }
+        catch (Exception ex)
+        {
+            AppLog.WarnOnce("stress", "Falha ao dimensionar a RAM do stress; usando o piso de segurança.", ex);
+            totalBytes = RamBytes(1L << 30, ramFraction, Environment.Is64BitProcess);
+        }
+        MemoryRequestedBytes = totalBytes;
+
         const int chunkLongs = 16 * 1024 * 1024; // 128 MB por bloco
         var chunks = new List<long[]>();
         try
