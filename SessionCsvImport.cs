@@ -108,9 +108,14 @@ internal static class SessionCsvImport
             if (!added) ignored++;
         }
         if (samples.Count == 0) return null;
+        // MF-ORDEM-AMOSTRAS (item 12 da rodada 2): a ordem do arquivo
+        // é a ordem de gravação e é evidência (salto de relógio) —
+        // importar NÃO ordena por horário. Quem precisa de ordem de
+        // tempo ordena por dentro (a análise de episódio conta os
+        // saltos na ordem dada e só depois ordena para as janelas).
         return new ImportedSession(
-            samples.OrderBy(s => s.At).ToList(),
-            markers.OrderBy(m => m.At).ToList(), ignored);
+            samples.ToList(),
+            markers.ToList(), ignored);
     }
 
     /// <summary>
