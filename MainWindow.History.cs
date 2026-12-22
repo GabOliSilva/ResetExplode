@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -503,12 +503,12 @@ public partial class MainWindow
             ? Visibility.Visible : Visibility.Collapsed;
         bool sentinel = ChkSentinel.IsChecked == true;
         PillSentinelText.Text = sentinel ? "Ativa" : "Desligada";
-        PillSentinel.Background = (Brush)FindResource(sentinel ? "PillOkSoft" : "GlassFloating");
-        PillSentinelText.Foreground = (Brush)FindResource(sentinel ? "SuccessText" : "PillNeutralText");
+        PillSentinel.Style = (Style)FindResource(sentinel ? "StatePillOk" : "StatePillNeutral");
+        PillSentinelDot.Style = (Style)FindResource(sentinel ? "StatePillDotOk" : "StatePillDotNeutral");
         bool low = ChkLowMode.IsChecked == true;
         PillLowText.Text = low ? "Modo Low ativo" : "Modo completo ativo";
-        PillLow.Background = (Brush)FindResource(low ? "PillOkSoft" : "GlassFloating");
-        PillLowText.Foreground = (Brush)FindResource(low ? "SuccessText" : "PillNeutralText");
+        PillLow.Style = (Style)FindResource(low ? "StatePillOk" : "StatePillNeutral");
+        PillLowDot.Style = (Style)FindResource(low ? "StatePillDotOk" : "StatePillDotNeutral");
     }
 
     /// <summary>
