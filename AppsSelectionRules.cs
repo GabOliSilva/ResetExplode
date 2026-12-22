@@ -1,4 +1,4 @@
-﻿namespace ResetExplode;
+namespace ResetExplode;
 
 /// <summary>
 /// Regras puras da instalação de apps essenciais: pré-seleção, conflito
