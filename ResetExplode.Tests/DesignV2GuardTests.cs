@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Xunit;
@@ -110,6 +110,12 @@ public sealed class DesignV2GuardTests
     {
         ("MainWindow.xaml", "TextBlock", "AppsStatus", "", "", 13,
             "estrutural: linha de status da pagina Instalar apps no degrau secundario 13 + Faint (ficha-instalar-apps #12, frente S14)"),
+        ("MainWindow.xaml", "TextBlock", "UpdateStatusText", "Sem script: a atualização é oferecida aqui quando houver publicação oficial.", "", 13,
+            "estrutural: linha de estado da atualizacao de Ajustes no degrau de apoio 13 (ficha-ajustes #32, frente S15)"),
+        ("MainWindow.xaml", "TextBlock", "", "●", "", 13,
+            "glifo: ponto de estado da linha de atualizacao de Ajustes em 13, irmao do UpdateStatusText (ficha-ajustes #32, frente S15)"),
+        ("MainWindow.xaml", "TextBlock", "SettingsFootNote", "Tudo fica neste PC, sem telemetria externa. Cada mudança vale na hora e é lembrada na próxima abertura.", "", 12,
+            "estrutural: nota de rodape da pagina Ajustes em 12 + Faint (ficha-ajustes #40, frente S15)"),
         ("MainWindow.xaml", "TextBlock", "AppsWingetNote", "", "", 13,
             "estrutural: explicacao do winget da pagina Instalar apps no degrau secundario 13 (ficha-instalar-apps #22, frente S14)"),
         ("MainWindow.xaml", "TextBlock", "AppsDescText", "{Binding Description}", "", 12,
@@ -180,12 +186,6 @@ public sealed class DesignV2GuardTests
             "glifo: ponto de estado desenhado como caractere, não é texto"),
         ("MainWindow.xaml", "TextBlock", "DashVerdictPillText", "Sem leitura", "", 12,
             "estrutural: pílula de estado do herói da Visão geral (desenho Mac, fatia PageDash)"),
-        ("MainWindow.xaml", "TextBlock", "", "Ativo", "", 12,
-            "estrutural: pílula de estado das linhas de alerta de Ajustes (spec-ajustes-mac §3.1, fatia PageSettings)"),
-        ("MainWindow.xaml", "TextBlock", "PillSentinelText", "Desligada", "", 12,
-            "estrutural: pílula de estado da Sentinela de Ajustes (spec-ajustes-mac §3.2, fatia PageSettings)"),
-        ("MainWindow.xaml", "TextBlock", "PillLowText", "Modo completo ativo", "", 12,
-            "estrutural: pílula de estado do Modo Low de Ajustes (spec-ajustes-mac §5.6, fatia PageSettings)"),
         ("MainWindow.xaml", "TextBlock", "DashVerdictMeta", "", "", 12,
             "estrutural: meta do herói da Visão geral em 12 + Faint (spec D2-6, fatia PageDash)"),
         ("MainWindow.xaml", "TextBlock", "DashLiveGpuPillText", "OK", "", 12,
