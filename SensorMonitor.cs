@@ -102,6 +102,18 @@ public sealed class SensorMonitor : IDisposable
     /// _groups — só lê o LibreHardwareMonitor e monta o lote.</summary>
     private SensorBatch CollectBatch(long sequence)
     {
+        // MF-SENSOR-CLOSE: a coleta inteira roda sob o _gate, o mesmo
+        // cadeado do Dispose. Sem isso, o Close() do Dispose concorria
+        // com um hw.Update() em voo da coleta em segundo plano
+        // (RefreshAsync usa Task.Run) ao fechar a janela. Com o cadeado,
+        // fechar espera a coleta em voo terminar — ela é limitada a um
+        // ciclo de Update por hardware — e coleta que começa depois do
+        // Dispose devolve lote vazio em vez de tocar hardware fechado.
+        lock (_gate)
+        {
+        if (_disposed)
+            return new SensorBatch(sequence, Stopwatch.GetTimestamp(),
+                Array.Empty<SensorReading>(), Array.Empty<SensorGroupReading>());
         long tick = _refreshTick++;
         int total = 0, updated = 0;
         Exception? lastError = null;
@@ -127,6 +139,7 @@ public sealed class SensorMonitor : IDisposable
             throw new InvalidOperationException(
                 "Nenhum hardware de sensores atualizou.", lastError);
         return new SensorBatch(sequence, Stopwatch.GetTimestamp(), readings, groups);
+        }
     }
 
     private static void CollectWalk(IHardware hw, List<SensorReading> readings,
