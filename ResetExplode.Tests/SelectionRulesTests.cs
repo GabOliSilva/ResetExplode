@@ -50,7 +50,8 @@ public sealed class SelectionRulesTests
     [Fact]
     public void TextosDeEstadoEResumo()
     {
-        Assert.Equal("3 de 20 já instalados. Marque o que quer e clique em INSTALAR SELECIONADOS.",
+        // Emenda S14 (D-S14-3): InitialStatus em caixa-sentença, como o botão.
+        Assert.Equal("3 de 20 já instalados. Marque o que quer e clique em Instalar selecionados.",
                      AppsSelectionRules.InitialStatus(true, 3, 20));
         Assert.StartsWith("O winget não foi encontrado.",
                           AppsSelectionRules.InitialStatus(false, 0, 20));
