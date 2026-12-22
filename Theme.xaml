@@ -1812,6 +1812,25 @@
         <Setter Property="Background" Value="#0A84FF"/>
     </Style>
 
+    <!-- Pílulas de estado usadas pelo CardTemplate abaixo:
+         StatePillDot e StatePillText ficam ANTES do template que
+         os consome — referência para frente dentro do mesmo
+         dicionário quebra a carga diferida do DataTemplate
+         (XamlParseException ao aplicar o template; P0
+         MF-ENERGIA-XAML, rodízio de 2026-12-22). -->
+    <Style x:Key="StatePillDot" TargetType="Border">
+        <Setter Property="Width" Value="6"/>
+        <Setter Property="Height" Value="6"/>
+        <Setter Property="CornerRadius" Value="3"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="Margin" Value="0,0,6,0"/>
+    </Style>
+    <Style x:Key="StatePillText" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+
     <!-- Cartão com selo de veredito, motivos e métricas (Energia) -->
     <DataTemplate x:Key="CardTemplate">
         <Border Style="{StaticResource GlassCard}" Margin="0,0,0,24" Padding="24">
@@ -2014,18 +2033,6 @@
     <Style x:Key="StatePill" TargetType="Border">
         <Setter Property="CornerRadius" Value="{StaticResource RadiusPill}"/>
         <Setter Property="Padding" Value="10,3"/>
-    </Style>
-    <Style x:Key="StatePillDot" TargetType="Border">
-        <Setter Property="Width" Value="6"/>
-        <Setter Property="Height" Value="6"/>
-        <Setter Property="CornerRadius" Value="3"/>
-        <Setter Property="VerticalAlignment" Value="Center"/>
-        <Setter Property="Margin" Value="0,0,6,0"/>
-    </Style>
-    <Style x:Key="StatePillText" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="12"/>
-        <Setter Property="FontWeight" Value="SemiBold"/>
-        <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
 
     <Style x:Key="StatePillOk" TargetType="Border" BasedOn="{StaticResource StatePill}">
