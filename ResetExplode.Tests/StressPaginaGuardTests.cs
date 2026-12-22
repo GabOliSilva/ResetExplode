@@ -137,10 +137,10 @@ public sealed class StressPaginaGuardTests
             "string toneName = StressPresentation.ToneName(StressPresentation.StatusTone(text));",
             linhas);
         Assert.Contains(
-            "StressStatusPill.Style = (Style)FindResource($"StatePill{toneName}");",
+            "StressStatusPill.Style = (Style)FindResource($\"StatePill{toneName}\");",
             linhas);
         Assert.Contains(
-            "StressStatusDot.Style = (Style)FindResource($"StatePillDot{toneName}");",
+            "StressStatusDot.Style = (Style)FindResource($\"StatePillDot{toneName}\");",
             linhas);
         // D-S13-1: a inversão do cartão não pode voltar em lugar nenhum,
         // nem a pintura de texto por estado (o sinal é só a pílula).
