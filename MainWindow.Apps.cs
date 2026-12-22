@@ -94,7 +94,7 @@ public partial class MainWindow
     private async void BtnAppsInstall_Click(object sender, RoutedEventArgs e)
     {
         if (_installApps == null) return;
-        if (_appsBusy) { _appsStop = true; _appsCts?.Cancel(); DisableKeepingFocus(BtnAppsInstall); System.Windows.Automation.AutomationProperties.SetName(BtnAppsInstall, "PARANDO instalação de aplicativos"); AppsStatus.Text = AppsSelectionRules.StoppingText; AnnounceImmediate(AppsStatus.Text); return; }
+        if (_appsBusy) { _appsStop = true; _appsCts?.Cancel(); DisableKeepingFocus(BtnAppsInstall); System.Windows.Automation.AutomationProperties.SetName(BtnAppsInstall, "Parando instalação de aplicativos"); AppsStatus.Text = AppsSelectionRules.StoppingText; AnnounceImmediate(AppsStatus.Text); return; }
 
         var sel = _installApps.Where(a => AppsSelectionRules.InQueue(a.Selected, a.Installed)).ToList();
         if (sel.Count == 0) { AppsStatus.Text = AppsSelectionRules.NoneSelectedText; AnnounceImmediate(AppsStatus.Text); return; }
@@ -108,7 +108,7 @@ public partial class MainWindow
         _appsBusy = true; _appsStop = false;
         SetAppsSelectionLocked(true);
         _appsCts?.Dispose(); _appsCts = new CancellationTokenSource();
-        SetActionState(BtnAppsInstall, true, "INSTALAR SELECIONADOS", "INSTALAR SELECIONADOS aplicativos", "PARAR", "PARAR instalação de aplicativos");
+        SetActionState(BtnAppsInstall, true, "Instalar selecionados", "Instalar selecionados aplicativos", "Parar", "Parar instalação de aplicativos");
         AnnounceImmediate($"Instalação de {PluralText.Count(sel.Count, "aplicativo", "aplicativos")} iniciada. O botão agora para a instalação.");
         foreach (var a in sel) a.Status = AppsSelectionRules.QueuedText;
         int ok = 0, done = 0;
@@ -149,7 +149,7 @@ public partial class MainWindow
             _appsCts?.Dispose(); _appsCts = null;
             _appsBusy = false;
             SetAppsSelectionLocked(false);
-            SetActionState(BtnAppsInstall, false, "INSTALAR SELECIONADOS", "INSTALAR SELECIONADOS aplicativos", "PARAR", "PARAR instalação de aplicativos");
+            SetActionState(BtnAppsInstall, false, "Instalar selecionados", "Instalar selecionados aplicativos", "Parar", "Parar instalação de aplicativos");
             EnableRestoringFocus(BtnAppsInstall);
         }
     }
