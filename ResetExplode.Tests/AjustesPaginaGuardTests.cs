@@ -191,6 +191,16 @@ public sealed class AjustesPaginaGuardTests
             "PillLowDot.Style = (Style)FindResource(low ? \"StatePillDotOk\" : \"StatePillDotNeutral\")",
         })
             Assert.Equal(1, vivas.Split(linha).Length - 1);
+        // Fiscal 1001 rodada 4 (N4): presenca nao basta — EXCLUSIVIDADE.
+        // Uma segunda atribuicao de Style a qualquer uma das quatro
+        // pecas (ex.: forcando o neutro no fim do ajudante) anulava a
+        // troca com a guarda verde; o prefixo de cada alvo conta 1.
+        foreach (string alvo in new[]
+        {
+            "PillSentinel.Style =", "PillSentinelDot.Style =",
+            "PillLow.Style =", "PillLowDot.Style =",
+        })
+            Assert.Equal(1, vivas.Split(alvo).Length - 1);
         Assert.DoesNotContain("PillOkSoft", ajudante);
         Assert.DoesNotContain("GlassFloating", ajudante);
         Assert.DoesNotContain("PillSentinel.Background", ajudante);
