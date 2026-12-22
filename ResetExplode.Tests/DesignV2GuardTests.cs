@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Xunit;
@@ -112,8 +112,8 @@ public sealed class DesignV2GuardTests
             "estrutural: linha de status da pagina Instalar apps no degrau secundario 13 + Faint (ficha-instalar-apps #12, frente S14)"),
         ("MainWindow.xaml", "TextBlock", "UpdateStatusText", "Sem script: a atualização é oferecida aqui quando houver publicação oficial.", "", 13,
             "estrutural: linha de estado da atualizacao de Ajustes no degrau de apoio 13 (ficha-ajustes #32, frente S15)"),
-        ("MainWindow.xaml", "TextBlock", "", "●", "", 13,
-            "glifo: ponto de estado da linha de atualizacao de Ajustes em 13, irmao do UpdateStatusText (ficha-ajustes #32, frente S15)"),
+        ("MainWindow.xaml", "TextBlock", "UpdateStatusDot", "●", "", 13,
+            "glifo: ponto de estado da linha de atualizacao de Ajustes em 13, irmao nomeado do UpdateStatusText (ficha-ajustes #32, frente S15)"),
         ("MainWindow.xaml", "TextBlock", "SettingsFootNote", "Tudo fica neste PC, sem telemetria externa. Cada mudança vale na hora e é lembrada na próxima abertura.", "", 12,
             "estrutural: nota de rodape da pagina Ajustes em 12 + Faint (ficha-ajustes #40, frente S15)"),
         ("MainWindow.xaml", "TextBlock", "AppsWingetNote", "", "", 13,
