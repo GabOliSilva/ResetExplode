@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -899,11 +899,19 @@ public partial class MainWindow
     /// _journalCloseReady marcado e não espera fila nenhuma).
     /// Se a fila não drenar no teto, registra e segue: o diário sem
     /// parada continua recuperável como interrompida.
+    /// MF-HISTORICO-FILA (C3): o mesmo Closing drena também a fila de
+    /// gravação do histórico — um coordenador só, para os dois
+    /// fechamentos não disputarem Close(). Caminho rápido exige as
+    /// DUAS filas drenadas; a de histórico drena com o mesmo teto de
+    /// 2 s, fora da thread da janela, e estouro registra a possível
+    /// perda dos eventos mais recentes em vez de fechar preso.
     /// </summary>
     private async void OnJournalClosing(object sender, System.ComponentModel.CancelEventArgs e)
     {
         if (_journalCloseReady) return;
-        if (!_session.IsRecording && _journalQueue.IsCompleted)
+        Task filaHistorico = History.FlushQueuedSavesAsync();
+        if (!_session.IsRecording && _journalQueue.IsCompleted
+            && filaHistorico.IsCompleted)
         {
             _journalCloseReady = true;
             return;
@@ -932,6 +940,23 @@ public partial class MainWindow
                 string linha = SessionJournal.StopLine(DateTimeOffset.Now);
                 await Task.Run(() =>
                     SessionJournal.WriteLineDurable(caminho, linha, append: true));
+            }
+            if (!filaHistorico.IsCompleted)
+            {
+                Task drenouHistorico = await Task.WhenAny(filaHistorico,
+                    Task.Delay(TimeSpan.FromSeconds(2)));
+                if (drenouHistorico != filaHistorico)
+                {
+                    AppLog.Warn("historico",
+                        "Fila de gravação do histórico não drenou ao fechar; " +
+                        "os eventos mais recentes podem não ter sido gravados.");
+                }
+            }
+            if (filaHistorico.Exception != null)
+            {
+                AppLog.Warn("historico",
+                    "Falha ao drenar a fila do histórico ao fechar.",
+                    filaHistorico.Exception);
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException

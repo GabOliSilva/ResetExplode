@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
@@ -39,12 +39,22 @@ public sealed class HistoryStore
     private readonly string _filePath;
     private List<HistoryEvent> _events;
 
+    // MF-HISTORICO-FILA (C3): gravação em segundo plano dos eventos
+    // registrados pela tela. _persistedEvents é o último estado que o
+    // disco confirmou; _saveDirty marca memória à frente do disco.
+    // A fila é uma cadeia de tarefas (mesmo padrão do diário de sessão):
+    // uma gravação por vez, em ordem, fora da thread de quem registra.
+    private List<HistoryEvent> _persistedEvents;
+    private bool _saveDirty;
+    private Task _saveQueue = Task.CompletedTask;
+
     public string? LoadWarning { get; private set; }
 
     public HistoryStore(string? filePath = null)
     {
         _filePath = filePath ?? Path.Combine(AppSettings.Folder, "history.json");
         _events = LoadFromDisk(out string? warning);
+        _persistedEvents = _events.ToList();
         LoadWarning = warning;
     }
 
@@ -62,6 +72,38 @@ public sealed class HistoryStore
         }
     }
 
+    private static HistoryEvent CreateItem(
+        string category,
+        string title,
+        string summary,
+        string severity,
+        IReadOnlyDictionary<string, double>? metrics,
+        DateTimeOffset? timestampUtc)
+    {
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        return new HistoryEvent(
+            Guid.NewGuid().ToString("N"),
+            ClampTimestamp(timestampUtc ?? now, now),
+            Normalize(category, Categories, "sistema"),
+            CleanSensitiveText(Truncate(title, 120)),
+            CleanSensitiveText(Truncate(summary, 500)),
+            Normalize(severity, Severities, "info"),
+            SanitizeMetrics(metrics));
+    }
+
+    private List<HistoryEvent> WithItem(HistoryEvent item) =>
+        _events.Append(item)
+            .OrderByDescending(e => e.TimestampUtc).Take(MaxEvents)
+            .OrderBy(e => e.TimestampUtc).ToList();
+
+    /// <summary>Marca o estado atual como o que o disco confirmou.
+    /// Chamado sob _gate depois de cada SaveLocked com sucesso.</summary>
+    private void MarkPersistedLocked()
+    {
+        _persistedEvents = _events.ToList();
+        _saveDirty = false;
+    }
+
     public HistoryEvent Append(
         string category,
         string title,
@@ -70,27 +112,84 @@ public sealed class HistoryStore
         IReadOnlyDictionary<string, double>? metrics = null,
         DateTimeOffset? timestampUtc = null)
     {
-        DateTimeOffset now = DateTimeOffset.UtcNow;
-        var item = new HistoryEvent(
-            Guid.NewGuid().ToString("N"),
-            ClampTimestamp(timestampUtc ?? now, now),
-            Normalize(category, Categories, "sistema"),
-            CleanSensitiveText(Truncate(title, 120)),
-            CleanSensitiveText(Truncate(summary, 500)),
-            Normalize(severity, Severities, "info"),
-            SanitizeMetrics(metrics));
+        var item = CreateItem(category, title, summary, severity, metrics, timestampUtc);
         lock (_gate)
         {
             // Salvar falhou: memória volta ao estado anterior, senão o
             // evento "não gravado" reaparecia no próximo salvamento.
             var previous = _events;
-            _events = previous.Append(item)
-                .OrderByDescending(e => e.TimestampUtc).Take(MaxEvents)
-                .OrderBy(e => e.TimestampUtc).ToList();
-            try { SaveLocked(); }
+            _events = WithItem(item);
+            try { SaveLocked(); MarkPersistedLocked(); }
             catch { _events = previous; throw; }
         }
         return item;
+    }
+
+    /// <summary>
+    /// Registra sem gravar o disco na thread de quem chama (C3): o
+    /// Flush(flushToDisk: true) + File.Replace do Append prendiam a
+    /// interface a cada evento. O evento entra na memória na hora (a
+    /// consulta enxerga) e a gravação roda em fila de fundo, em ordem.
+    /// Se a gravação falhar, a memória volta ao último estado que o
+    /// disco confirmou — a mesma semântica de rollback do Append:
+    /// evento não gravado não fica na memória fingindo que gravou.
+    /// Persistência garantida após FlushQueuedSavesAsync().
+    /// </summary>
+    public HistoryEvent AppendQueued(
+        string category,
+        string title,
+        string summary,
+        string severity = "info",
+        IReadOnlyDictionary<string, double>? metrics = null,
+        DateTimeOffset? timestampUtc = null)
+    {
+        var item = CreateItem(category, title, summary, severity, metrics, timestampUtc);
+        lock (_gate)
+        {
+            _events = WithItem(item);
+            _saveDirty = true;
+            _saveQueue = _saveQueue.ContinueWith(
+                _ => DrainQueuedSave(), TaskScheduler.Default);
+        }
+        return item;
+    }
+
+    /// <summary>Uma passada da fila de fundo: grava o estado inteiro
+    /// atual (gravação seguinte cobre eventos enfileirados depois).
+    /// Falha contida aqui dentro: desfaz até o último estado gravado
+    /// e registra — nunca lança para a cadeia nem para quem registrou.</summary>
+    private void DrainQueuedSave()
+    {
+        lock (_gate)
+        {
+            if (!_saveDirty) return;
+            try
+            {
+                SaveLocked();
+                MarkPersistedLocked();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+            {
+                _events = _persistedEvents.ToList();
+                _saveDirty = false;
+                AppLog.Warn("historico",
+                    "Não foi possível gravar o histórico em segundo plano; " +
+                    "os eventos ainda não gravados foram retirados da memória.", ex);
+            }
+        }
+    }
+
+    /// <summary>Tarefa da fila de gravação em fundo: aguardar é a
+    /// drenagem coordenada (testes e fechamento do programa).</summary>
+    internal Task FlushQueuedSavesAsync()
+    {
+        lock (_gate) return _saveQueue;
+    }
+
+    /// <summary>Há gravação em fundo pendente ou em voo?</summary>
+    internal bool HasPendingSave
+    {
+        get { lock (_gate) return _saveDirty || !_saveQueue.IsCompleted; }
     }
 
     /// <summary>
@@ -137,7 +236,7 @@ public sealed class HistoryStore
             // apesar de a tela ter dito que a limpeza falhou.
             var previous = _events;
             _events = new List<HistoryEvent>();
-            try { SaveLocked(createBackup: false); }
+            try { SaveLocked(createBackup: false); MarkPersistedLocked(); }
             catch { _events = previous; throw; }
         }
     }
@@ -286,6 +385,7 @@ public sealed class HistoryStore
             try
             {
                 SaveLocked();
+                MarkPersistedLocked();
             }
             catch
             {
@@ -631,6 +731,13 @@ public static class History
         }
     }
 
+    /// <summary>
+    /// Registra pela fila de fundo (MF-HISTORICO-FILA, C3): quem chama
+    /// — handlers da interface, na maioria — nunca paga o Flush para o
+    /// disco nem a substituição do arquivo. O evento aparece na
+    /// consulta na hora; a gravação é drenada em ordem em segundo
+    /// plano e no fechamento (FlushQueuedSavesAsync).
+    /// </summary>
     public static void RecordSafe(
         string category,
         string title,
@@ -640,11 +747,37 @@ public static class History
     {
         try
         {
-            Store.Value.Append(category, title, summary, severity, metrics);
+            Store.Value.AppendQueued(category, title, summary, severity, metrics);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
             AppLog.Warn("historico", "Não foi possível registrar evento no histórico.", ex);
+        }
+    }
+
+    /// <summary>Drenagem da fila de gravação do histórico: o
+    /// fechamento aguarda esta tarefa (com teto) fora da thread da
+    /// janela antes de fechar de verdade.</summary>
+    internal static Task FlushQueuedSavesAsync()
+    {
+        try { return Store.Value.FlushQueuedSavesAsync(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            AppLog.Warn("historico", "Não foi possível drenar a fila do histórico.", ex);
+            return Task.CompletedTask;
+        }
+    }
+
+    internal static bool HasPendingSaveSafe
+    {
+        get
+        {
+            try { return Store.Value.HasPendingSave; }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+            {
+                AppLog.Warn("historico", "Não foi possível consultar a fila do histórico.", ex);
+                return false;
+            }
         }
     }
 }
