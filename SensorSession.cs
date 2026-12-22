@@ -218,17 +218,26 @@ internal sealed class SensorSessionRecorder
             Metric(_samples.Select(s => s.RamUsedGb)));
     }
 
-    /// <summary>CSV da sessão: uma linha por amostra e por marcador, em ordem de tempo.</summary>
+    /// <summary>
+    /// CSV da sessão: amostras na ORDEM DE GRAVAÇÃO (MF-ORDEM-AMOSTRAS,
+    /// item 12 da rodada 2) — ordenar por horário apagava a evidência
+    /// de salto de relógio que a análise de episódio procura justamente
+    /// na ordem gravada. Marcadores entram pelo instante entre as
+    /// amostras vizinhas, sem nunca reordenar amostra contra amostra.
+    /// </summary>
     internal string ToCsv()
     {
         var sb = new StringBuilder();
         sb.Append(SessionCsvImport.HeaderV2 + "\n");
-        var rows = _samples
-            .Select(s => (s.At, Text: SampleRow(s)))
-            .Concat(_markers.Select(m => (m.At, Text: MarkerRow(m))))
-            .OrderBy(r => r.At);
-        foreach ((_, string text) in rows)
-            sb.Append(text).Append('\n');
+        int marker = 0;
+        foreach (SensorSample sample in _samples)
+        {
+            while (marker < _markers.Count && _markers[marker].At <= sample.At)
+                sb.Append(MarkerRow(_markers[marker++])).Append('\n');
+            sb.Append(SampleRow(sample)).Append('\n');
+        }
+        while (marker < _markers.Count)
+            sb.Append(MarkerRow(_markers[marker++])).Append('\n');
         return sb.ToString();
     }
 
