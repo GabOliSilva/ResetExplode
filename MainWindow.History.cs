@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using LibreHardwareMonitor.Hardware;
 
+// MUTANTE MF-OC-GUARDA-AMPLA (prova): chamada nua plantada - OcCheck.ErrorsSince(DateTime.Now)
 namespace ResetExplode;
 
 /// <summary>Histórico unificado e central de recomendações baseados em eventos locais.</summary>
