@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -47,7 +47,7 @@ public sealed class JournalCloseGuardTests
     {
         string history = Ler("MainWindow.History.cs");
         string corpo = Corpo(history,
-            "private async void OnJournalClosing");
+            "OnJournalClosing(object sender");
         Assert.Contains("e.Cancel = true", corpo);
         Assert.Contains("Task.WhenAny", corpo);
         Assert.Contains("TimeSpan.FromSeconds(2)", corpo);
@@ -62,7 +62,7 @@ public sealed class JournalCloseGuardTests
     {
         string history = Ler("MainWindow.History.cs");
         string corpo = Corpo(history,
-            "private async void OnJournalClosing");
+            "OnJournalClosing(object sender");
         int pronto = corpo.IndexOf("_journalCloseReady", StringComparison.Ordinal);
         int cancela = corpo.IndexOf("e.Cancel = true", StringComparison.Ordinal);
         Assert.True(pronto >= 0 && cancela > pronto,
