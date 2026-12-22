@@ -256,6 +256,14 @@ public sealed class AjustesPaginaGuardTests
         Assert.DoesNotContain("Expression", ajudante);
         Assert.DoesNotContain("Assign(", ajudante);
         Assert.DoesNotContain("Compile(", ajudante);
+        // Fiscal 1001 rodada 12 (N12): sobrescrita pelo canal de
+        // valor corrente — SetCurrentValue com o identificador
+        // resolvido por DependencyPropertyDescriptor.FromName
+        // mudava o valor efetivo do Style sem nenhuma cadeia
+        // vetada. O ajudante real nao usa esse canal: veto seco.
+        Assert.DoesNotContain("SetCurrentValue", ajudante);
+        Assert.DoesNotContain("FromName", ajudante);
+        Assert.DoesNotContain("DependencyPropertyDescriptor", ajudante);
     }
 
     [Fact]
