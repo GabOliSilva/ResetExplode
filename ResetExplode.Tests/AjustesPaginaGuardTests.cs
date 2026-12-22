@@ -63,7 +63,10 @@ public sealed class AjustesPaginaGuardTests
     [Fact]
     public void Pagina_Teto880ERespiroDaCasa()
     {
-        XElement painel = Pagina().Descendants(Xaml + "StackPanel").First();
+        // Fiscal 1001 D2: o painel ancorado e o FILHO DIRETO do
+        // ScrollViewer da pagina (unico) — com First() solto, um
+        // involucro plantado com os valores certos mascarava o real.
+        XElement painel = Pagina().Elements(Xaml + "StackPanel").Single();
         Assert.Equal("32,24,32,40", Attr(painel, "Margin"));
         Assert.Equal("880", Attr(painel, "MaxWidth"));
         Assert.Equal("Center", Attr(painel, "HorizontalAlignment"));
@@ -72,12 +75,19 @@ public sealed class AjustesPaginaGuardTests
     [Fact]
     public void Linhas_Respiro18_13EmTodosOsBlocos()
     {
+        // Fiscal 1001 D2: a contagem mora DENTRO dos 5 cartoes
+        // GlassCard — elemento plantado fora deles nao compensa bloco
+        // degradado, e bloco degradado dentro deles derruba a conta.
         XElement pagina = Pagina();
-        var blocos = pagina.Descendants()
-            .Where(e => Attr(e, "Margin") == "18,13,18,13").ToList();
-        Assert.Equal(9, blocos.Count);
-        Assert.DoesNotContain(pagina.Descendants(),
-            e => Attr(e, "Margin") == "18,14,18,14");
+        var cartoes = pagina.Descendants(Xaml + "Border")
+            .Where(e => Attr(e, "Style") == "{StaticResource GlassCard}")
+            .ToList();
+        Assert.Equal(5, cartoes.Count);
+        var blocos = cartoes.SelectMany(c => c.Descendants())
+            .Where(e => Attr(e, "Margin").StartsWith("18,", StringComparison.Ordinal))
+            .ToList();
+        Assert.Equal(8, blocos.Count);
+        Assert.All(blocos, e => Assert.Equal("18,13,18,13", Attr(e, "Margin")));
     }
 
     [Fact]
@@ -95,11 +105,21 @@ public sealed class AjustesPaginaGuardTests
                 $"{nome} não pode forçar CornerRadius local: vale o raio 999 do StatePill");
             Assert.True(pilula.Attribute("Padding") is null,
                 $"{nome} não pode forçar Padding local: vale o do StatePill");
-            Assert.Single(pilula.Descendants(Xaml + "Border"),
-                b => Attr(b, "Style") == "{StaticResource StatePillDotOk}");
-            Assert.Single(pilula.Descendants(Xaml + "TextBlock"),
-                t => Attr(t, "Style") == "{StaticResource StatePillText}"
-                    && Attr(t, "Text") == "Ativo");
+            // Fiscal 1001 D3/Auditor: contagem exata dos filhos —
+            // Single com predicado admitia elemento extra plantado.
+            var pontos = pilula.Descendants(Xaml + "Border").ToList();
+            var textos = pilula.Descendants(Xaml + "TextBlock").ToList();
+            Assert.Single(pontos);
+            Assert.Single(textos);
+            Assert.Equal("{StaticResource StatePillDotOk}", Attr(pontos[0], "Style"));
+            Assert.True(pontos[0].Attribute("Background") is null,
+                $"{nome}: o ponto nao pode forcar Background local");
+            Assert.Equal("{StaticResource StatePillText}", Attr(textos[0], "Style"));
+            Assert.Equal("Ativo", Attr(textos[0], "Text"));
+            Assert.True(textos[0].Attribute("FontSize") is null,
+                $"{nome}: o texto nao pode forcar FontSize local");
+            Assert.True(textos[0].Attribute("Foreground") is null,
+                $"{nome}: o texto nao pode forcar Foreground local");
         }
     }
 
@@ -117,8 +137,14 @@ public sealed class AjustesPaginaGuardTests
             Assert.Equal("{StaticResource StatePillNeutral}", Attr(borda, "Style"));
             Assert.True(borda.Attribute("Background") is null,
                 $"{pilula} não pode nascer com Background local: vale o do StatePillNeutral");
+            Assert.True(borda.Attribute("CornerRadius") is null,
+                $"{pilula} não pode forçar CornerRadius local (o raio 9 antigo nao volta)");
+            Assert.True(borda.Attribute("Padding") is null,
+                $"{pilula} não pode forçar Padding local: vale o do StatePill");
             XElement pontoEl = PorNome(borda, ponto);
             Assert.Equal("{StaticResource StatePillDotNeutral}", Attr(pontoEl, "Style"));
+            Assert.True(pontoEl.Attribute("Background") is null,
+                $"{ponto} não pode forçar Background local: vale o do StatePillDotNeutral");
             XElement textoEl = PorNome(borda, texto);
             Assert.Equal("{StaticResource StatePillText}", Attr(textoEl, "Style"));
             Assert.Equal(rotulo, Attr(textoEl, "Text"));
@@ -134,14 +160,25 @@ public sealed class AjustesPaginaGuardTests
     {
         string ajudante = Corpo(Codigo("MainWindow.History.cs"),
             "private void RefreshSettingsPills()");
-        Assert.Contains("PillSentinel.Style = (Style)FindResource(sentinel ? \"StatePillOk\" : \"StatePillNeutral\")", ajudante);
-        Assert.Contains("PillSentinelDot.Style = (Style)FindResource(sentinel ? \"StatePillDotOk\" : \"StatePillDotNeutral\")", ajudante);
-        Assert.Contains("PillLow.Style = (Style)FindResource(low ? \"StatePillOk\" : \"StatePillNeutral\")", ajudante);
-        Assert.Contains("PillLowDot.Style = (Style)FindResource(low ? \"StatePillDotOk\" : \"StatePillDotNeutral\")", ajudante);
+        // Fiscal 1001 D4: Contains solto aceitava as linhas
+        // comentadas/mortas e pincel por construtor escapava —
+        // cada atribuicao de Style e UNICA e viva, e nenhuma
+        // atribuicao de pincel (qualquer forma) resta no ajudante.
+        foreach (string linha in new[]
+        {
+            "PillSentinel.Style = (Style)FindResource(sentinel ? \"StatePillOk\" : \"StatePillNeutral\")",
+            "PillSentinelDot.Style = (Style)FindResource(sentinel ? \"StatePillDotOk\" : \"StatePillDotNeutral\")",
+            "PillLow.Style = (Style)FindResource(low ? \"StatePillOk\" : \"StatePillNeutral\")",
+            "PillLowDot.Style = (Style)FindResource(low ? \"StatePillDotOk\" : \"StatePillDotNeutral\")",
+        })
+            Assert.Equal(1, ajudante.Split(linha).Length - 1);
         Assert.DoesNotContain("PillOkSoft", ajudante);
         Assert.DoesNotContain("GlassFloating", ajudante);
-        Assert.DoesNotContain(".Background = (Brush)FindResource", ajudante);
-        Assert.DoesNotContain(".Foreground = (Brush)FindResource", ajudante);
+        Assert.DoesNotContain("PillSentinel.Background", ajudante);
+        Assert.DoesNotContain("PillLow.Background", ajudante);
+        Assert.DoesNotContain("PillSentinelText.Foreground", ajudante);
+        Assert.DoesNotContain("PillLowText.Foreground", ajudante);
+        Assert.DoesNotContain("new SolidColorBrush", ajudante);
     }
 
     [Fact]
@@ -151,8 +188,8 @@ public sealed class AjustesPaginaGuardTests
         XElement status = PorNome(pagina, "UpdateStatusText");
         Assert.Equal("13", Attr(status, "FontSize"));
         Assert.Equal("{DynamicResource Muted}", Attr(status, "Foreground"));
-        XElement ponto = pagina.Descendants(Xaml + "TextBlock")
-            .Single(e => Attr(e, "Text") == "●");
+        XElement ponto = PorNome(pagina, "UpdateStatusDot");
+        Assert.Equal("●", Attr(ponto, "Text"));
         Assert.Equal("13", Attr(ponto, "FontSize"));
         Assert.Equal("{DynamicResource Success}", Attr(ponto, "Foreground"));
         // O ponto e o status são irmãos no mesmo StackPanel da linha.
@@ -166,8 +203,13 @@ public sealed class AjustesPaginaGuardTests
         Assert.Equal("12", Attr(rodape, "FontSize"));
         Assert.Equal("{DynamicResource Faint}", Attr(rodape, "Foreground"));
         Assert.Equal("0,26,0,0", Attr(rodape, "Margin"));
-        Assert.Contains("Tudo fica neste PC, sem telemetria externa.",
+        // Fiscal 1001 D6: texto INTEGRAL (as duas frases) e posicao —
+        // o rodape e o ultimo TextBlock da pagina, depois dos cartoes.
+        Assert.Equal(
+            "Tudo fica neste PC, sem telemetria externa. Cada mudança vale na hora e é lembrada na próxima abertura.",
             Attr(rodape, "Text"));
+        XElement ultimo = Pagina().Descendants(Xaml + "TextBlock").Last();
+        Assert.Same(rodape, ultimo);
     }
 
     [Fact]
