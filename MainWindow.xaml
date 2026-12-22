@@ -4564,16 +4564,20 @@
                                                 <Grid>
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="Auto"/>
                                                         <ColumnDefinition Width="*"/>
                                                         <ColumnDefinition Width="Auto"/>
                                                     </Grid.ColumnDefinitions>
                                                     <CheckBox Style="{StaticResource SquareCheckBox}" IsChecked="{Binding Selected}" AutomationProperties.Name="{Binding Name, StringFormat=Selecionar {0} para instalar}" IsEnabled="{Binding CanSelect}" VerticalAlignment="Top" Margin="0,1,12,0"/>
-                                                    <StackPanel Grid.Column="1">
+                                                    <Border Grid.Column="1" Width="36" Height="36" CornerRadius="10" Margin="0,1,12,0" VerticalAlignment="Top" Background="{Binding MonogramBrush}">
+                                                        <TextBlock Text="{Binding Initials}" Foreground="White" FontWeight="SemiBold" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                    </Border>
+                                                    <StackPanel Grid.Column="2">
                                                         <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
                                                         <TextBlock x:Name="AppsDescText" Text="{Binding Description}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
                                                         <TextBlock x:Name="AppsStatusText" Text="{Binding Status}" FontSize="13" TextWrapping="Wrap" Margin="0,3,0,0"/>
                                                     </StackPanel>
-                                                    <Border Grid.Column="2" VerticalAlignment="Top" Margin="14,3,0,0">
+                                                    <Border Grid.Column="3" VerticalAlignment="Top" Margin="14,3,0,0">
                                                         <Border.Style>
                                                             <Style TargetType="Border" BasedOn="{StaticResource StatePillOk}">
                                                                 <Setter Property="Visibility" Value="Collapsed"/>
