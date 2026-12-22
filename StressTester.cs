@@ -100,13 +100,14 @@ public sealed class StressTester : IDisposable
     {
         try { _cts?.Cancel(); }
         catch (ObjectDisposedException) { /* já descartado */ }
+        // Espera sondada, sem Join: a guarda da casa proíbe Join no
+        // StressTester (a parada não pode bloquear a janela) e Join
+        // em thread que nem chegou a subir lançaria
+        // ThreadStateException, mascarando a falha original da
+        // partida. Sondar IsAlive cobre os dois casos.
         long deadline = Stopwatch.GetTimestamp() + Stopwatch.Frequency * 3;
-        foreach (var t in _threads)
-        {
-            long remaining = deadline - Stopwatch.GetTimestamp();
-            if (remaining <= 0) break;
-            t.Join(TimeSpan.FromSeconds((double)remaining / Stopwatch.Frequency));
-        }
+        while (_threads.Any(t => t.IsAlive) && Stopwatch.GetTimestamp() < deadline)
+            Thread.Sleep(10);
         if (_threads.Any(t => t.IsAlive))
         {
             AppLog.WarnOnce("stress",
