@@ -5386,11 +5386,11 @@
                                 <TextBlock Text="TEMPERATURAS — ÚLTIMOS 5 MIN" Style="{StaticResource Label}" Margin="0"/>
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                                     <Rectangle Width="14" Height="2" Fill="{DynamicResource Fg}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                    <TextBlock Text="CPU" FontFamily="{StaticResource Mono}" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,0,16,0"/>
+                                    <TextBlock x:Name="StressLegendCpu" Text="CPU" FontFamily="{StaticResource Mono}" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,0,16,0"/>
                                     <Rectangle Width="14" Height="2" Fill="{DynamicResource Muted}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                    <TextBlock Text="GPU" FontFamily="{StaticResource Mono}" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,0,16,0"/>
+                                    <TextBlock x:Name="StressLegendGpu" Text="GPU" FontFamily="{StaticResource Mono}" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,0,16,0"/>
                                     <Line X1="0" X2="14" Stroke="{DynamicResource Muted}" StrokeDashArray="3 2" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                    <TextBlock Text="limites" FontFamily="{StaticResource Mono}" Foreground="{DynamicResource Muted}" FontSize="12"/>
+                                    <TextBlock x:Name="StressLegendLimits" Text="limites" FontFamily="{StaticResource Mono}" Foreground="{DynamicResource Muted}" FontSize="12"/>
                                 </StackPanel>
                             </Grid>
                             <Canvas x:Name="TempChart" ClipToBounds="True" SizeChanged="TempChart_SizeChanged" AutomationProperties.Name="Gráfico de temperatura do teste de estresse" AutomationProperties.HelpText="O registro abaixo traz os valores e o resultado do teste."/>
