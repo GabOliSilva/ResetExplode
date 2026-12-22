@@ -27,20 +27,21 @@ public partial class MainWindow
         DisableKeepingFocus(BtnDiskBench);
         SetEnabledKeepingFocus(DiskDrivePanel, false); SetEnabledKeepingFocus(DiskSizePanel, false); SetEnabledKeepingFocus(DiskScanPanel, false);
         DiskResult.ItemsSource = null;
-        (string Phase, double Frac) progress = ("Preparando…", 0);
+        var progress = new BenchProgress();
         _diskScanMilestone = 0;
         var timer = new DispatcherTimer(TimeSpan.FromMilliseconds(200), DispatcherPriority.Normal, (_, _) =>
         {
-            DiskStatus.Text = progress.Phase;
-            DiskProgress.Value = AccessibleProgress.Percent(progress.Frac);
-            AnnounceProgress("Verificação de superfície do disco", progress.Frac, ref _diskScanMilestone);
+            var snapshot = progress.Read();
+            DiskStatus.Text = snapshot.Phase;
+            DiskProgress.Value = AccessibleProgress.Percent(snapshot.Frac);
+            AnnounceProgress("Verificação de superfície do disco", snapshot.Frac, ref _diskScanMilestone);
         }, Dispatcher);
         timer.Start();
 
         try
         {
             BeginSensorPause(); // pausa a leitura dos sensores de disco durante a varredura
-            var r = await Task.Run(() => DiskSurfaceScan.Run(root, full, (t, f) => progress = (t, f), ct), ct);
+            var r = await Task.Run(() => DiskSurfaceScan.Run(root, full, (t, f) => progress.Publish(t, f), ct), ct);
 
             string verdict = DiskScanPresentation.Verdict(r.BadSectors, r.SlowReads, r.Cancelled, full);
             DiskResult.ItemsSource = DiskScanPresentation.Rows(r, full)

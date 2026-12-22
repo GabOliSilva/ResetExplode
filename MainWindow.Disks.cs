@@ -56,12 +56,25 @@ public partial class MainWindow
 
     // ================= Benchmark de disco =================
 
+    private int _diskDriveEnumGeneration;
+
     private void InitDiskBench()
     {
         if (_gameBenchRunning) return; // não mexe nos botões durante um teste
+        _ = InitDiskBenchAsync();
+    }
+
+    private async Task InitDiskBenchAsync()
+    {
+        // Enumeração FORA da thread da janela: Drives() pode prender
+        // em unidade lenta/indisponível e a navegação para a página
+        // congelava junto. O resultado só é aplicado se ainda for o
+        // mais novo e nada tiver mudado enquanto ele era lido.
+        int generation = ++_diskDriveEnumGeneration;
         string? keep = CheckedTag(DiskDrivePanel);
         DiskDrivePanel.Children.Clear();
-        var drives = DiskBench.Drives();
+        var drives = await Task.Run(() => DiskBench.Drives());
+        if (_closed || _gameBenchRunning || generation != _diskDriveEnumGeneration) return;
         if (drives.Count == 0)
         {
             DiskStatus.Text = "Nenhuma unidade com espaço livre suficiente (1,5 GB).";
@@ -104,12 +117,13 @@ public partial class MainWindow
         DisableKeepingFocus(BtnDiskScan);
         SetEnabledKeepingFocus(DiskDrivePanel, false); SetEnabledKeepingFocus(DiskSizePanel, false);
         DiskResult.ItemsSource = null;
-        (string Phase, double Frac) progress = ("Preparando…", 0);
+        var progress = new BenchProgress();
         var timer = new DispatcherTimer(TimeSpan.FromMilliseconds(150), DispatcherPriority.Normal, (_, _) =>
         {
-            DiskStatus.Text = progress.Phase;
-            DiskProgress.Value = AccessibleProgress.Percent(progress.Frac);
-            AnnounceProgress("Benchmark de disco", progress.Frac, ref _diskBenchMilestone);
+            var snapshot = progress.Read();
+            DiskStatus.Text = snapshot.Phase;
+            DiskProgress.Value = AccessibleProgress.Percent(snapshot.Frac);
+            AnnounceProgress("Benchmark de disco", snapshot.Frac, ref _diskBenchMilestone);
         }, Dispatcher);
         timer.Start();
 
@@ -117,7 +131,7 @@ public partial class MainWindow
         {
             // Os sensores consultam o driver do disco: pausa durante o teste para não atrapalhar a medição.
             BeginSensorPause();
-            var r = await Task.Run(() => DiskBench.Run(root, fileMb, (phase, f) => progress = (phase, f), ct), ct);
+            var r = await Task.Run(() => DiskBench.Run(root, fileMb, (phase, f) => progress.Publish(phase, f), ct), ct);
             ct.ThrowIfCancellationRequested();
 
             var culture = System.Globalization.CultureInfo.CurrentCulture;

@@ -34,6 +34,39 @@ public sealed class DiskBenchTests
     public void DriveEligible_TipoProntidaoEEspaco(DriveType type, bool ready, long free, bool expected) =>
         Assert.Equal(expected, DiskBench.DriveEligible(type, ready, free));
 
+    // MF-DISCOS-ENUMERACAO: o pré-filtro que Drives() aplica antes
+    // de ler TotalFreeSpace — rede e CD caem aqui, sem leitura cara.
+    [Theory]
+    [InlineData(DriveType.Fixed, true, true)]
+    [InlineData(DriveType.Removable, true, true)]
+    [InlineData(DriveType.Network, true, false)]
+    [InlineData(DriveType.CDRom, true, false)]
+    [InlineData(DriveType.Ram, true, false)]
+    [InlineData(DriveType.Fixed, false, false)]
+    [InlineData(DriveType.Removable, false, false)]
+    public void DriveTypeEligible_SoTipoEProntidao(DriveType type, bool ready, bool expected) =>
+        Assert.Equal(expected, DiskBench.DriveTypeEligible(type, ready));
+
+    // MF-DISCOS-ENUMERACAO (carona do item 15): o par lido do
+    // progresso é sempre um par que foi publicado junto — fase e
+    // fração nunca se misturam entre publicações.
+    [Fact]
+    public void BenchProgress_PublicaParCoerente()
+    {
+        var progress = new BenchProgress();
+        var inicial = progress.Read();
+        Assert.Equal("Preparando…", inicial.Phase);
+        Assert.Equal(0, inicial.Frac);
+        progress.Publish("Lendo", 0.25);
+        var lido = progress.Read();
+        Assert.Equal("Lendo", lido.Phase);
+        Assert.Equal(0.25, lido.Frac);
+        progress.Publish("Concluído", 1.0);
+        lido = progress.Read();
+        Assert.Equal("Concluído", lido.Phase);
+        Assert.Equal(1.0, lido.Frac);
+    }
+
     [Theory]
     [InlineData(@"C:\", null, "C:")]
     [InlineData(@"C:\", "  ", "C:")]
