@@ -494,9 +494,11 @@ public partial class MainWindow
     /// §3/§5.6): "Ativo" de Temperatura/Recursos só aparece com a função
     /// ligada; Sentinela e Modo Low nomeiam o estado atual nos dois
     /// sentidos (verde quando a função está ativa, cinza quando não).
-    /// A pílula de bateria do §5.2 fica omitida: não há sinal de
-    /// presença de bateria disponível nesta página sem custo novo —
-    /// e pílula errada reprovaria a frente.</summary>
+    /// A pílula de bateria do §5.2 (S15 #31 / D-S15-1) lê o sinal
+    /// rigoroso cacheado de BatteryInfo: só o desktop PROVADO (0
+    /// baterias e sem falha nas duas fontes) mostra "Sem bateria";
+    /// desconhecido ou com bateria, fica recolhida — e sem sinal a
+    /// primeira chamada dispara a leitura fora da UI, uma vez.</summary>
     private void RefreshSettingsPills()
     {
         PillThermal.Visibility = ChkThermalAlerts.IsChecked == true
@@ -511,7 +513,35 @@ public partial class MainWindow
         PillLowText.Text = low ? "Modo Low ativo" : "Modo completo ativo";
         PillLow.Style = (Style)FindResource(low ? "StatePillOk" : "StatePillNeutral");
         PillLowDot.Style = (Style)FindResource(low ? "StatePillDotOk" : "StatePillDotNeutral");
+        string? batteryPill = BatteryInfo.SettingsBatteryPillText(BatteryInfo.Presence);
+        PillBattery.Visibility = batteryPill != null ? Visibility.Visible : Visibility.Collapsed;
+        if (batteryPill != null) PillBatteryText.Text = batteryPill;
+        if (BatteryInfo.Presence == BatteryPresence.Unknown && !_batteryPresenceLoadStarted)
+        {
+            _batteryPresenceLoadStarted = true;
+            _ = LoadBatteryPresenceAsync();
+        }
     }
+
+    /// <summary>Leitura de presença de bateria fora da UI para a
+    /// pílula dos Ajustes (S15 #31): BatteryInfo.Read alimenta o cache
+    /// compartilhado; ao concluir, as pílulas repintam. Falha deixa o
+    /// sinal desconhecido e a pílula recolhida, sem nova tentativa
+    /// nesta sessão.</summary>
+    private async Task LoadBatteryPresenceAsync()
+    {
+        try { await Task.Run(() => BatteryInfo.Read()); }
+        catch (Exception ex)
+        {
+            AppLog.Warn("energia", "Falha ao ler a presença de bateria para os Ajustes.", ex);
+            return;
+        }
+        if (_closed) return;
+        RefreshSettingsPills();
+    }
+
+    /// <summary>Disparo único da leitura de presença (S15 #31).</summary>
+    private bool _batteryPresenceLoadStarted;
 
     /// <summary>
     /// Sentinela opt-in: ao abrir (ou ao ligar o interruptor), arma a
