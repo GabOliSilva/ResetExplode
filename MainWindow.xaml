@@ -1666,7 +1666,7 @@
                                         <StackPanel Orientation="Horizontal">
                                             <TextBlock Text="Temperatura sustentada" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Fg}" VerticalAlignment="Center"/>
                                             <Border x:Name="PillThermal" Style="{StaticResource StatePillOk}" Margin="8,0,0,0" VerticalAlignment="Center">
-    <StackPanel Orientation="Horizontal">
+    <StackPanel Orientation="Vertical">
         <Border Style="{StaticResource StatePillDotOk}"/>
         <TextBlock Style="{StaticResource StatePillText}" Text="Ativo"/>
     </StackPanel>
@@ -1725,7 +1725,7 @@
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="Caixa-preta automática" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Fg}" VerticalAlignment="Center"/>
                                         <Border x:Name="PillSentinel" Style="{StaticResource StatePillNeutral}" Margin="8,0,0,0" VerticalAlignment="Center">
-    <StackPanel Orientation="Horizontal">
+    <StackPanel Orientation="Vertical">
         <Border x:Name="PillSentinelDot" Style="{StaticResource StatePillDotNeutral}"/>
         <TextBlock x:Name="PillSentinelText" Style="{StaticResource StatePillText}" Text="Desligada"/>
     </StackPanel>
