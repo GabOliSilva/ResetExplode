@@ -1684,7 +1684,18 @@
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Margin="0,0,16,0">
-                                        <TextBlock Text="Bateria" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Fg}"/>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="Bateria" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Fg}" VerticalAlignment="Center"/>
+                                            <!-- Pílula do desktop provado (S15 #31 / D-S15-1): nasce
+                                                 recolhida e só aparece com o sinal rigoroso de
+                                                 BatteryInfo (0 baterias e sem falha de leitura). -->
+                                            <Border x:Name="PillBattery" Style="{StaticResource StatePillNeutral}" Margin="8,0,0,0" VerticalAlignment="Center" Visibility="Collapsed">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Border x:Name="PillBatteryDot" Style="{StaticResource StatePillDotNeutral}"/>
+                                                    <TextBlock x:Name="PillBatteryText" Style="{StaticResource StatePillText}" Text="Sem bateria"/>
+                                                </StackPanel>
+                                            </Border>
+                                        </StackPanel>
                                         <TextBlock Text="Avisa com a carga baixa fora da tomada e com o desgaste da bateria." Style="{StaticResource Caption}"/>
                                     </StackPanel>
                                     <CheckBox x:Name="ChkBatteryAlerts" Grid.Column="1" Content="Bateria" Style="{StaticResource SettingsSwitch}"
