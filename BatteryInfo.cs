@@ -274,7 +274,7 @@ public static class BatteryInfo
         }
     }
 
-    public static List<DiskHealthCard> Read(IEnumerable<SensorRow>? sensors = null) =>
+    public static List<DiskHealthCard> Read(IEnumerable<SensorSnapshot>? sensors = null) =>
         Read(sensors, out _);
 
     /// <summary>Consulta com o selo de falha junto: forma que permite
@@ -287,7 +287,7 @@ public static class BatteryInfo
     }
 
     public static List<DiskHealthCard> Read(
-        IEnumerable<SensorRow>? sensors, out bool batteryReadFailed)
+        IEnumerable<SensorSnapshot>? sensors, out bool batteryReadFailed)
     {
         var cards = new List<DiskHealthCard>();
         // P0 Energia (2026-12-21): as 6 consultas WMI são independentes

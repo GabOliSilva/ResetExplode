@@ -52,7 +52,7 @@ public static class DiskHealth
         public string Letters = "";
     }
 
-    public static List<DiskHealthCard> Read(IEnumerable<SensorRow>? sensors = null)
+    public static List<DiskHealthCard> Read(IEnumerable<SensorSnapshot>? sensors = null)
     {
         var raws = new Dictionary<int, Raw>();
 
