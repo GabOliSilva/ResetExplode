@@ -210,6 +210,44 @@ public sealed class AjustesPaginaGuardTests
             "PillLow.Style =", "PillLowDot.Style =",
         })
             Assert.Equal(1, vivas.Split(alvo).Length - 1);
+        // Fiscal 1001 rodada 13 (N13): delegacao para metodo
+        // vizinho FORA do ajudante (mesmo arquivo, mesma classe
+        // parcial) escapava de todas as contagens — o recorte do
+        // ajudante nao mede o que ele CHAMA. As contagens das
+        // cadeias completas e dos prefixos dos quatro alvos sao
+        // estendidas ao ARQUIVO INTEIRO, com o mesmo processo de
+        // limpeza e normalizacao. Sem falso positivo, conferido:
+        // no arquivo real cada alvo aparece exatamente 1 vez (so
+        // no ajudante). O total de ".Style =" NAO e estendido:
+        // o arquivo real tem 7 (outros alvos), ele fica no
+        // recorte do ajudante.
+        string arquivoVivo = Codigo("MainWindow.History.cs");
+        arquivoVivo = System.Text.RegularExpressions.Regex.Replace(
+            arquivoVivo, @"/\*.*?\*/", "",
+            System.Text.RegularExpressions.RegexOptions.Singleline);
+        arquivoVivo = string.Join("\n", arquivoVivo.Split('\n')
+            .Select(l =>
+            {
+                int corte = l.IndexOf("//", StringComparison.Ordinal);
+                return corte >= 0 ? l[..corte] : l;
+            }));
+        arquivoVivo = System.Text.RegularExpressions.Regex.Replace(arquivoVivo, @"\s+", " ");
+        arquivoVivo = System.Text.RegularExpressions.Regex.Replace(arquivoVivo, @"\s*\.\s*", ".");
+        arquivoVivo = System.Text.RegularExpressions.Regex.Replace(arquivoVivo, @"\s*=\s*", " = ");
+        foreach (string linha in new[]
+        {
+            "PillSentinel.Style = (Style)FindResource(sentinel ? \"StatePillOk\" : \"StatePillNeutral\")",
+            "PillSentinelDot.Style = (Style)FindResource(sentinel ? \"StatePillDotOk\" : \"StatePillDotNeutral\")",
+            "PillLow.Style = (Style)FindResource(low ? \"StatePillOk\" : \"StatePillNeutral\")",
+            "PillLowDot.Style = (Style)FindResource(low ? \"StatePillDotOk\" : \"StatePillDotNeutral\")",
+        })
+            Assert.Equal(1, arquivoVivo.Split(linha).Length - 1);
+        foreach (string alvo in new[]
+        {
+            "PillSentinel.Style =", "PillSentinelDot.Style =",
+            "PillLow.Style =", "PillLowDot.Style =",
+        })
+            Assert.Equal(1, arquivoVivo.Split(alvo).Length - 1);
         // Fiscal 1001 rodada 6 (N6): apelido local (Border a1 =
         // PillSentinel; a1.Style = ...) escapava das contagens
         // nomeadas — defesa em profundidade: o ajudante inteiro
