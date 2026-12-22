@@ -166,10 +166,15 @@ public sealed class AjustesPaginaGuardTests
     {
         string ajudante = Corpo(Codigo("MainWindow.History.cs"),
             "private void RefreshSettingsPills()");
-        // Fiscal 1001 D4: Contains solto aceitava as linhas
-        // comentadas/mortas e pincel por construtor escapava —
-        // cada atribuicao de Style e UNICA e viva, e nenhuma
-        // atribuicao de pincel (qualquer forma) resta no ajudante.
+        // Fiscal 1001 D4 (rodada 3): a contagem roda sobre o
+        // ajudante SEM comentarios (linha // e bloco /* */ fora) —
+        // atribuicao comentada nao conta como viva; e o veto de
+        // pincel cobre tambem os PONTOS das pilulas dinamicas.
+        string vivas = System.Text.RegularExpressions.Regex.Replace(
+            ajudante, @"/\*.*?\*/", "",
+            System.Text.RegularExpressions.RegexOptions.Singleline);
+        vivas = string.Join("\n", vivas.Split('\n')
+            .Where(l => !l.TrimStart().StartsWith("//", StringComparison.Ordinal)));
         foreach (string linha in new[]
         {
             "PillSentinel.Style = (Style)FindResource(sentinel ? \"StatePillOk\" : \"StatePillNeutral\")",
@@ -177,11 +182,13 @@ public sealed class AjustesPaginaGuardTests
             "PillLow.Style = (Style)FindResource(low ? \"StatePillOk\" : \"StatePillNeutral\")",
             "PillLowDot.Style = (Style)FindResource(low ? \"StatePillDotOk\" : \"StatePillDotNeutral\")",
         })
-            Assert.Equal(1, ajudante.Split(linha).Length - 1);
+            Assert.Equal(1, vivas.Split(linha).Length - 1);
         Assert.DoesNotContain("PillOkSoft", ajudante);
         Assert.DoesNotContain("GlassFloating", ajudante);
         Assert.DoesNotContain("PillSentinel.Background", ajudante);
         Assert.DoesNotContain("PillLow.Background", ajudante);
+        Assert.DoesNotContain("PillSentinelDot.Background", ajudante);
+        Assert.DoesNotContain("PillLowDot.Background", ajudante);
         Assert.DoesNotContain("PillSentinelText.Foreground", ajudante);
         Assert.DoesNotContain("PillLowText.Foreground", ajudante);
         Assert.DoesNotContain("new SolidColorBrush", ajudante);
