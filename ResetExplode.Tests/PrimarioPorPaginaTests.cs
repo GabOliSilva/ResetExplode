@@ -59,6 +59,7 @@ public sealed class PrimarioPorPaginaTests
         ("PageDriver", "Drivers"),
         ("PageStartup", "Inicialização"),
         ("PageStress", "Teste de estresse"),
+        ("PageApps", "Instalar apps"),
     };
 
     private static XDocument Janela() => XDocument.Load(
@@ -137,6 +138,7 @@ public sealed class PrimarioPorPaginaTests
     [InlineData("PageSettings", "EXPORTAR PREFERÊNCIAS")]
     [InlineData("PageMakerPorts", "BtnMakerScan")]
     [InlineData("PageDriver", "BtnDrvScan")]
+    [InlineData("PageApps", "BtnAppsInstall")]
     public void PrimarioSobrevivente_EhOEsperado(string bloco, string esperado)
     {
         // Teto 1 sozinho aceitaria a página perder o primário errado:

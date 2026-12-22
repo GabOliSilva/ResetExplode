@@ -108,6 +108,14 @@ public sealed class DesignV2GuardTests
         string Texto, string Fonte, double Valor, string Motivo)[]
         ExcecoesDeLiteral =
     {
+        ("MainWindow.xaml", "TextBlock", "AppsStatus", "", "", 13,
+            "estrutural: linha de status da pagina Instalar apps no degrau secundario 13 + Faint (ficha-instalar-apps #12, frente S14)"),
+        ("MainWindow.xaml", "TextBlock", "AppsWingetNote", "", "", 13,
+            "estrutural: explicacao do winget da pagina Instalar apps no degrau secundario 13 (ficha-instalar-apps #22, frente S14)"),
+        ("MainWindow.xaml", "TextBlock", "AppsDescText", "{Binding Description}", "", 12,
+            "estrutural: descricao do app da pagina Instalar apps em 12 + Muted (ficha-instalar-apps #28, frente S14)"),
+        ("MainWindow.xaml", "TextBlock", "AppsStatusText", "{Binding Status}", "", 13,
+            "estrutural: status por app da pagina Instalar apps no degrau secundario 13 (ficha-instalar-apps #29, frente S14)"),
         ("MainWindow.xaml", "TextBlock", "StressLegendCpu", "CPU", "{StaticResource Mono}", 12,
             "estrutural: legenda do grafico de temperaturas em mono 12 (ficha-teste-de-estresse #19, frente S13)"),
         ("MainWindow.xaml", "TextBlock", "StressLegendGpu", "GPU", "{StaticResource Mono}", 12,

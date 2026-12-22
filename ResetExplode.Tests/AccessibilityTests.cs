@@ -532,7 +532,12 @@ public sealed class AccessibilityTests
         // a asserção é a mesma (nome inicial exato do botão que muda
         // de função), só o texto esperado acompanha a nova forma.
         Assert.Equal("Iniciar verificação de estabilidade", AccessibleName(ByName(main, "BtnOcCheck")));
-        Assert.Equal("INSTALAR SELECIONADOS aplicativos", AccessibleName(ByName(main, "BtnAppsInstall")));
+        // S14 (ficha de Instalar apps #07/#21): o nome acessível do
+        // botão de instalar segue a caixa-sentença dos botões da
+        // página — a asserção é a mesma (nome inicial exato do botão
+        // que muda de função), só o texto esperado acompanha a nova
+        // forma (precedente S3, acima).
+        Assert.Equal("Instalar selecionados aplicativos", AccessibleName(ByName(main, "BtnAppsInstall")));
         // Conteúdo duplicado precisa de nome com contexto, sem repetir igual.
         foreach (string content in new[] { "RESET OTIMIZA", "Restaurar removidos" })
         {
