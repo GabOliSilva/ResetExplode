@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -86,5 +86,21 @@ public sealed class StressPresentationTests
         string stop = StressPresentation.StopLog("Parado", TimeSpan.FromMinutes(1),
             true, float.NaN, false, 0, 0, "", Inv);
         Assert.DoesNotContain("NaN", stop);
+    }
+
+    [Fact]
+    public void TomDoEstado_MapaFechadoDosTextosReais()
+    {
+        Assert.Equal(StressStateTone.Ok, StressPresentation.StatusTone("Rodando"));
+        Assert.Equal(StressStateTone.Warn, StressPresentation.StatusTone("Parando…"));
+        Assert.Equal(StressStateTone.Error, StressPresentation.StatusTone("Abortado"));
+        Assert.Equal(StressStateTone.Neutral, StressPresentation.StatusTone("Parado"));
+        Assert.Equal(StressStateTone.Neutral, StressPresentation.StatusTone(null));
+        Assert.Equal(StressStateTone.Neutral, StressPresentation.StatusTone(""));
+        Assert.Equal(StressStateTone.Neutral, StressPresentation.StatusTone("Concluído"));
+        Assert.Equal("Ok", StressPresentation.ToneName(StressStateTone.Ok));
+        Assert.Equal("Warn", StressPresentation.ToneName(StressStateTone.Warn));
+        Assert.Equal("Error", StressPresentation.ToneName(StressStateTone.Error));
+        Assert.Equal("Neutral", StressPresentation.ToneName(StressStateTone.Neutral));
     }
 }
