@@ -36,6 +36,12 @@ public sealed class InstallableApp : INotifyPropertyChanged
         set { Set(ref _selectionLocked, value); OnChanged(nameof(CanSelect)); }
     }
     public bool CanSelect => !Installed && !SelectionLocked;
+
+    /// <summary>Monograma permanente do app (D-S14-1): iniciais e cor
+    /// por hash do nome, pelas mesmas funções puras da Biblioteca —
+    /// mesmo app, mesmo monograma, sempre; nunca logo de terceiro.</summary>
+    public string Initials => LauncherPresentation.Initials(Name);
+    public System.Windows.Media.Brush MonogramBrush => LauncherPresentation.MonogramBrush(Name);
     public string Status { get => _status; set => Set(ref _status, value); }
 
     public event PropertyChangedEventHandler? PropertyChanged;
