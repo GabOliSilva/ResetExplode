@@ -179,11 +179,17 @@ public sealed class AppsPaginaGuardTests
     public void SeloInstalado_PilulaDaCasaLigadaAoBooleanoInstalled()
     {
         XElement pagina = Pagina();
+        // Style ancorado no Border.Style DESTE Border: com Descendants,
+        // os Borders ancestrais (cartão e separador) também casavam por
+        // conter a pílula dentro deles — foi o vermelho do run 50941668084
+        // ("Sequence contains more than one matching element").
         XElement pilula = pagina.Descendants(Xaml + "Border")
-            .Single(e => e.Descendants(Xaml + "Style")
+            .Single(e => e.Elements(Xaml + "Border.Style")
+                .Elements(Xaml + "Style")
                 .Any(s => (s.Attribute("BasedOn")?.Value ?? "")
                     .Contains("StatePillOk", StringComparison.Ordinal)));
-        XElement estilo = pilula.Descendants(Xaml + "Style").First();
+        XElement estilo = pilula.Elements(Xaml + "Border.Style")
+            .Elements(Xaml + "Style").Single();
         Assert.Contains(estilo.Descendants(Xaml + "Setter"),
             s => Attr(s, "Property") == "Visibility"
                 && Attr(s, "Value") == "Collapsed");
