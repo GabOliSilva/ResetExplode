@@ -900,8 +900,7 @@ public partial class MainWindow
     /// Se a fila não drenar no teto, registra e segue: o diário sem
     /// parada continua recuperável como interrompida.
     /// </summary>
-    private async void OnJournalClosing(object? sender,
-        System.ComponentModel.CancelEventArgs e)
+    private async void OnJournalClosing(object sender, System.ComponentModel.CancelEventArgs e)
     {
         if (_journalCloseReady) return;
         if (!_session.IsRecording && _journalQueue.IsCompleted)
