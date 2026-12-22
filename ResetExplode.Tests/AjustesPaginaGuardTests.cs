@@ -230,6 +230,13 @@ public sealed class AjustesPaginaGuardTests
         // nao usa nenhum dos dois: veto seco, sem falso positivo.
         Assert.DoesNotContain("SetValue", ajudante);
         Assert.DoesNotContain("StyleProperty", ajudante);
+        // Fiscal 1001 rodada 8 (N8): sombreamento de recurso —
+        // gravar Resources["StatePillOk"] = neutro dentro do
+        // ajudante faria o FindResource devolver o objeto errado
+        // com as 4 atribuicoes intactas. O ajudante real nao
+        // escreve recurso nenhum: veto seco as duas vias.
+        Assert.DoesNotContain("Resources[", ajudante);
+        Assert.DoesNotContain("Resources.Add(", ajudante);
     }
 
     [Fact]
