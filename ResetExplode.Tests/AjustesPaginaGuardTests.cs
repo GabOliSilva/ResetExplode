@@ -241,6 +241,13 @@ public sealed class AjustesPaginaGuardTests
         // Sem falso positivo: o ajudante real nao contem
         // "Resources" (so FindResource/PillResource, singular).
         Assert.DoesNotContain("Resources", ajudante);
+        // Fiscal 1001 rodada 10 (N10): reflexao — gravar o Style
+        // via GetProperty("Style").SetMethod.Invoke escapava de
+        // todas as contagens e vetos. O ajudante real nao usa
+        // reflexao nenhuma: veto seco as tres cadeias.
+        Assert.DoesNotContain("GetProperty", ajudante);
+        Assert.DoesNotContain("SetMethod", ajudante);
+        Assert.DoesNotContain("Invoke(", ajudante);
     }
 
     [Fact]
