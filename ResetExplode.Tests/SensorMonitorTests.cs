@@ -116,7 +116,7 @@ public sealed class SensorMonitorTests
     }
 
     [Fact]
-    public void Snapshot_LinhaVelhaExpiraTemperaturaECarga_MasConsumoSegueRegraAoVivo()
+    public void Snapshot_LinhaVelhaExpiraTemperaturaCargaEConsumo()
     {
         long now = System.Diagnostics.Stopwatch.GetTimestamp();
         long velho = now - System.Diagnostics.Stopwatch.Frequency * 10;
@@ -127,23 +127,28 @@ public sealed class SensorMonitorTests
             RowAt(HardwareType.Cpu, SensorType.Power, "CPU Package", 95, velho),
         };
         var snap = SensorMonitor.TakeCpuSnapshot(rows, now);
-        // Temperatura e carga nem entram no snapshot (a seleção exige
-        // frescor); consumo não tem filtro de frescor nem ao vivo,
-        // então o valor do snapshot é o da linha.
+        // EMENDA JUSTIFICADA (MF-FRESCOR-POTENCIA, C6 da revisão do Codex):
+        // este teste fixava a potência vencida como leitura válida (95 com
+        // linha de 10 s). Era o defeito: temperatura e carga exigiam frescor
+        // e a potência não — sensor de potência que some dos lotes deixava o
+        // último valor positivo exibido como atual indefinidamente. Agora as
+        // três linhas seguem a mesma régua: vencida é sem leitura.
         var (temp, load, power) = SensorMonitor.EvaluateCpuSnapshot(snap, now);
         Assert.Null(temp);
         Assert.Null(load);
-        Assert.Equal(95f, power);
+        Assert.Null(power);
         // E com o tempo passando, um snapshot fresco também expira:
         var snapFresco = SensorMonitor.TakeCpuSnapshot(new[]
         {
             RowAt(HardwareType.Cpu, SensorType.Temperature, "CPU Package", 70, now),
             RowAt(HardwareType.Cpu, SensorType.Load, "CPU Total", 42, now),
+            RowAt(HardwareType.Cpu, SensorType.Power, "CPU Package", 95, now),
         }, now);
         var depois = SensorMonitor.EvaluateCpuSnapshot(
             snapFresco, now + System.Diagnostics.Stopwatch.Frequency * 10);
         Assert.Null(depois.Temp);
         Assert.Null(depois.Load);
+        Assert.Null(depois.Power);
     }
 
     [Fact]
