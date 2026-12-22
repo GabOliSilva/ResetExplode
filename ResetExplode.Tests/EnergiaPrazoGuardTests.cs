@@ -16,6 +16,10 @@ namespace ResetExplode.Tests;
 /// trava na hora (a continuação não toca a UI nem a trava) e o cache só
 /// é marcado no caminho de sucesso; (3) consultas independentes da
 /// leitura em paralelo, as 6 nomeadas no WhenAll.
+/// Emenda declarada (MF-SNAPSHOT-IMUTAVEL, 2026-12-22): as âncoras de
+/// assinatura do BatteryInfo.Read acompanham o tipo novo do parâmetro
+/// (SensorSnapshot, fotografia imutável, no lugar de SensorRow vivo);
+/// o comportamento fixado por estas guardas não muda.
 /// </summary>
 public sealed class EnergiaPrazoGuardTests
 {
@@ -91,7 +95,7 @@ public sealed class EnergiaPrazoGuardTests
     public void Leitura_ConsultasIndependentesEmParalelo()
     {
         string corpo = CorpoMetodo(Fonte("BatteryInfo.cs"),
-            "public static List<DiskHealthCard> Read(\n        IEnumerable<SensorRow>? sensors, out bool batteryReadFailed)",
+            "public static List<DiskHealthCard> Read(\n        IEnumerable<SensorSnapshot>? sensors, out bool batteryReadFailed)",
             "");
         // As 6 consultas WMI independentes (5 de bateria + plano) partem
         // juntas — contagem exata, não uma ocorrência qualquer — e o
@@ -106,7 +110,7 @@ public sealed class EnergiaPrazoGuardTests
     {
         string corpo = CorpoMetodo(Fonte("BatteryInfo.cs"),
             "private static string? PlanFromPowerCfg()",
-            "public static List<DiskHealthCard> Read(IEnumerable<SensorRow>? sensors = null)");
+            "public static List<DiskHealthCard> Read(IEnumerable<SensorSnapshot>? sensors = null)");
         // Prazo por chamada de 3 s (o teto real do ExternalProcess é
         // prazo + 15 s de kill/drenos) e a 2ª chamada condicionada ao
         // relógio do resgate: sem isso, o resgate sozinho estoura o
