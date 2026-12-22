@@ -51,7 +51,7 @@ public sealed class SerialDriverPackage
     public SerialChip Chip { get; init; } = null!;
     public bool InUse { get; set; }
     public string Title => $"{Chip.Name} · {Provider} {Version}";
-    public string Detail => $"{OriginalName} → {PublishedName} · {Date}" + (InUse ? " · EM USO" : "");
+    public string Detail => $"{OriginalName} → {PublishedName} · {Date}";
 }
 
 /// <summary>
