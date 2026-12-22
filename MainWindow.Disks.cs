@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.IO;
 using System.Text;
 using System.Windows;
@@ -32,7 +32,7 @@ public partial class MainWindow
         DiskHealthStatus.Text = "Lendo os discos…";
         try
         {
-            var sensors = _monitor.Rows.ToList();
+            var sensors = SensorSnapshot.SnapshotOf(_monitor.Rows);
             var cards = await Task.Run(() => DiskHealth.Read(sensors));
             _diskHealthReadAt = DateTimeOffset.Now;
             DiskCards.ItemsSource = cards;
@@ -200,6 +200,10 @@ public partial class MainWindow
             string text = ReportBuilder.Render(format, data);
             await Task.Run(() => AtomicFile.WriteText(path, text, new UTF8Encoding(true)));
 
+            // Item 14 da rodada 2: a janela pode ter fechado DURANTE a
+            // gravação acima — reverificar antes de registrar no
+            // histórico, mexer na tela e abrir o arquivo.
+            if (_closed) return null;
             History.RecordSafe("relatorio", "Relatório exportado",
                 DiskPresentation.ReportHistoryDetail(ext), "sucesso");
             SystemSub.Text = $"Relatório salvo em {path}";
@@ -226,7 +230,11 @@ public partial class MainWindow
     /// leitura dos discos e da bateria roda em segundo plano.</summary>
     private async Task<ReportData> BuildReportDataAsync()
     {
-        var sensorsSnapshot = _monitor.Rows.ToList();
+        // MF-SNAPSHOT-IMUTAVEL (C8): fotografia imutável na thread da
+        // tela — Rows.ToList() copiava a lista, mas as linhas seguiam
+        // vivas e os Task.Run abaixo liam valores de instantes
+        // diferentes no meio da leitura.
+        var sensorsSnapshot = SensorSnapshot.SnapshotOf(_monitor.Rows);
         var data = new ReportData
         {
             Date = DateTime.Now,
@@ -261,8 +269,12 @@ public partial class MainWindow
         try
         {
             var info = Application.GetResourceStream(new Uri("pack://application:,,,/Assets/logo-badge.png"));
+            // C11: o stream de origem também é descartado (antes só o
+            // MemoryStream era); recurso ausente devolve null, não lança.
+            using var origin = info?.Stream;
+            if (origin == null) return null;
             using var ms = new MemoryStream();
-            info.Stream.CopyTo(ms);
+            origin.CopyTo(ms);
             return Convert.ToBase64String(ms.ToArray());
         }
         catch (Exception ex) { AppLog.WarnOnce("relatorio", "Falha ao carregar o logo para o relatório.", ex); return null; }
