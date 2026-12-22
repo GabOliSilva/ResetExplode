@@ -148,7 +148,7 @@ public partial class MainWindow
         _updatePhase = AppUpdate.Phase.Checking;
         _updateCts = new CancellationTokenSource();
         SetActionState(BtnCheckUpdate, true,
-            "VERIFICAR ATUALIZAÇÃO",
+            "Verificar atualização",
             "Verificar atualização do RESET EXPLODE agora",
             AppUpdate.CancelLabel(_updatePhase),
             AppUpdate.CancelAccessibleName(_updatePhase));
@@ -253,7 +253,7 @@ public partial class MainWindow
 
             _updatePhase = AppUpdate.Phase.Downloading;
             SetActionState(BtnCheckUpdate, true,
-                "VERIFICAR ATUALIZAÇÃO",
+                "Verificar atualização",
                 "Verificar atualização do RESET EXPLODE agora",
                 AppUpdate.CancelLabel(_updatePhase),
                 AppUpdate.CancelAccessibleName(_updatePhase));
@@ -359,7 +359,7 @@ public partial class MainWindow
             _updateCts?.Dispose();
             _updateCts = null;
             SetActionState(BtnCheckUpdate, false,
-                "VERIFICAR ATUALIZAÇÃO",
+                "Verificar atualização",
                 "Verificar atualização do RESET EXPLODE agora",
                 AppUpdate.CancelLabel(AppUpdate.Phase.Checking),
                 AppUpdate.CancelAccessibleName(AppUpdate.Phase.Checking));
