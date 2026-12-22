@@ -210,6 +210,12 @@ public sealed class AjustesPaginaGuardTests
         Assert.DoesNotContain("PillSentinelText.Foreground", ajudante);
         Assert.DoesNotContain("PillLowText.Foreground", ajudante);
         Assert.DoesNotContain("new SolidColorBrush", ajudante);
+        // Fiscal 1001 rodada 5 (N5): Style e fachada de
+        // SetValue(StyleProperty) — gravar a propriedade por essa
+        // via anulava a troca com a guarda verde. O ajudante real
+        // nao usa nenhum dos dois: veto seco, sem falso positivo.
+        Assert.DoesNotContain("SetValue", ajudante);
+        Assert.DoesNotContain("StyleProperty", ajudante);
     }
 
     [Fact]
