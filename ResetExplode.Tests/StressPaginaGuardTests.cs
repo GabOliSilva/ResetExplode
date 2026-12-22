@@ -69,9 +69,12 @@ public sealed class StressPaginaGuardTests
         Assert.Equal("32,24,32,40", (string?)pagina.Attribute("Margin"));
         Assert.Equal("1280", (string?)pagina.Attribute("MaxWidth"));
         Assert.Equal("Center", (string?)pagina.Attribute("HorizontalAlignment"));
-        var cabecalho = pagina.Elements(Xaml + "StackPanel").First();
+        var cabecalho = pagina.Elements(Xaml + "StackPanel")
+            .Single(sp => sp.Descendants(Xaml + "TextBlock")
+                .Any(b => (string?)b.Attribute("Text") == "Teste de estresse"));
         Assert.Equal("0,0,0,24", (string?)cabecalho.Attribute("Margin"));
-        var config = pagina.Descendants(Xaml + "Border")
+        var config = PorNome(pagina, "BtnStress")
+            .Ancestors(Xaml + "Border")
             .First(b => (string?)b.Attribute("Grid.Row") == "1");
         Assert.Equal("0,0,0,24", (string?)config.Attribute("Margin"));
         var leituras = pagina.Descendants(Xaml + "UniformGrid").Single();
@@ -91,6 +94,9 @@ public sealed class StressPaginaGuardTests
             .Single(s => (string?)s.Attribute("Property") == "Padding");
         Assert.Equal("20", (string?)padding.Attribute("Value"));
         var valor = estilos.Single(e => (string?)e.Attribute(X + "Key") == "StatValue");
+        // O mono do 28 vem do Big herdado: sem o BasedOn, o valor cai
+        // para fonte proporcional e a guarda precisa pegar (Fiscal D3).
+        Assert.Equal("{StaticResource Big}", (string?)valor.Attribute("BasedOn"));
         var fonte = valor.Elements(Xaml + "Setter")
             .Single(s => (string?)s.Attribute("Property") == "FontSize");
         Assert.Equal("28", (string?)fonte.Attribute("Value"));
@@ -121,21 +127,92 @@ public sealed class StressPaginaGuardTests
     {
         string codigo = Codigo();
         string corpo = CorpoDoMetodo(codigo, "private void SetStatus(string text)");
-        Assert.Contains("StressPresentation.StatusTone(text)", corpo);
-        Assert.Contains("StressStatusPill.Style", corpo);
-        Assert.Contains("StressStatusDot.Style", corpo);
-        Assert.Contains("StatePill{toneName}", corpo);
-        Assert.Contains("StatePillDot{toneName}", corpo);
-        // D-S13-1: a inversão do cartão não pode voltar em lugar nenhum.
+        // Asserções por LINHA de atribuição (Fiscal D2): presença solta
+        // de substring passaria com pílula e ponto trocados, com o tom
+        // fixo em Neutral ou sem o texto ser aplicado.
+        var linhas = corpo.Split('\n')
+            .Select(l => l.Trim()).ToList();
+        Assert.Contains("StStatus.Text = text;", linhas);
+        Assert.Contains(
+            "string toneName = StressPresentation.ToneName(StressPresentation.StatusTone(text));",
+            linhas);
+        Assert.Contains(
+            "StressStatusPill.Style = (Style)FindResource($"StatePill{toneName}");",
+            linhas);
+        Assert.Contains(
+            "StressStatusDot.Style = (Style)FindResource($"StatePillDot{toneName}");",
+            linhas);
+        // D-S13-1: a inversão do cartão não pode voltar em lugar nenhum,
+        // nem a pintura de texto por estado (o sinal é só a pílula).
         Assert.DoesNotContain("StatusCard.Background", codigo);
         Assert.DoesNotContain("StatusCard.ClearValue", codigo);
+        Assert.DoesNotContain("StStatus.Foreground", corpo);
+        Assert.DoesNotContain("StStatusLabel.Foreground", corpo);
+    }
+
+    // ---------- pareamento tom -> tinta no tema (Fiscal D1) ----------
+
+    [Fact]
+    public void Tema_PilulasEPontos_PareiamTomComFundoETexto()
+    {
+        var tema = XDocument.Load(Path.Combine(Raiz, "Theme.xaml"));
+        (string Estilo, string Fundo, string Texto)[] esperado =
+        {
+            ("StatePillOk", "PillOkSoft", "SuccessText"),
+            ("StatePillWarn", "PillWarnSoft", "Warning"),
+            ("StatePillError", "PillErrorSoft", "DangerText"),
+            ("StatePillNeutral", "PillNeutralSoft", "PillNeutralText"),
+            ("StatePillDotOk", "Success", ""),
+            ("StatePillDotWarn", "Warning", ""),
+            ("StatePillDotError", "DangerText", ""),
+            ("StatePillDotNeutral", "Muted", ""),
+        };
+        foreach (var (estilo, fundo, texto) in esperado)
+        {
+            var el = tema.Descendants(Xaml + "Style")
+                .Single(e => (string?)e.Attribute(X + "Key") == estilo);
+            var setters = el.Elements(Xaml + "Setter").ToList();
+            string? fundoReal = setters
+                .Single(s => (string?)s.Attribute("Property") == "Background")
+                .Attribute("Value")?.Value;
+            Assert.Equal($"{{DynamicResource {fundo}}}", fundoReal);
+            if (texto != "")
+            {
+                string? textoReal = setters
+                    .Single(s => (string?)s.Attribute("Property") == "TextElement.Foreground")
+                    .Attribute("Value")?.Value;
+                Assert.Equal($"{{DynamicResource {texto}}}", textoReal);
+            }
+        }
     }
 
     [Fact]
     public void ConversorDoTom_RegistradoNosRecursosDaJanela()
     {
-        string xaml = File.ReadAllText(Path.Combine(Raiz, "MainWindow.xaml"));
-        Assert.Contains("<local:StressStateToneConverter x:Key=\"StressStateTone\"/>", xaml);
+        // Ancorado em Window.Resources (Fiscal D4): presença no arquivo
+        // inteiro passaria com o registro fora dos recursos ou em
+        // comentário; aqui o elemento precisa existir DENTRO do bloco.
+        var recursos = Janela().Root!.Elements()
+            .Single(e => e.Name.LocalName == "Window.Resources");
+        var conversor = recursos.Descendants()
+            .Single(e => e.Name.LocalName == "StressStateToneConverter");
+        Assert.Equal("StressStateTone", (string?)conversor.Attribute(X + "Key"));
+    }
+
+    [Fact]
+    public void ConversorDoTom_ConvertExercitado()
+    {
+        var conversor = new StressStateToneConverter();
+        Assert.Equal("Ok", conversor.Convert(
+            "Rodando", typeof(string), null!, System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Equal("Warn", conversor.Convert(
+            "Parando…", typeof(string), null!, System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Equal("Error", conversor.Convert(
+            "Abortado", typeof(string), null!, System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Equal("Neutral", conversor.Convert(
+            null!, typeof(string), null!, System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Throws<NotSupportedException>(() => conversor.ConvertBack(
+            "Ok", typeof(string), null!, System.Globalization.CultureInfo.InvariantCulture));
     }
 
     // ---------- caixa-sentença do primário (#16, dois lugares) ----------
@@ -166,13 +243,8 @@ public sealed class StressPaginaGuardTests
     [Fact]
     public void LegendaDoGrafico_Mono12()
     {
-        var textos = Pagina().Descendants(Xaml + "TextBlock")
-            .Where(b => new[] { "CPU", "GPU", "limites" }
-                .Contains((string?)b.Attribute("Text")))
-            .Where(b => b.Attribute("FontFamily") != null
-                || (string?)b.Attribute("FontSize") == "12")
-            .ToList();
-        Assert.Equal(3, textos.Count);
+        var textos = new[] { "StressLegendCpu", "StressLegendGpu", "StressLegendLimits" }
+            .Select(n => PorNome(Pagina(), n)).ToList();
         foreach (var texto in textos)
         {
             Assert.Equal("{StaticResource Mono}", (string?)texto.Attribute("FontFamily"));
@@ -193,7 +265,9 @@ public sealed class StressPaginaGuardTests
         // (a guarda forte da Refação trava os três como irmãos).
         var painel = hw.Parent!;
         Assert.Equal("DockPanel", painel.Name.LocalName);
-        Assert.NotNull(PorNome(painel, "StressEmpty"));
-        Assert.NotNull(PorNome(painel, "StressLog"));
+        var filhos = painel.Elements()
+            .Select(e => e.Attribute(X + "Name")?.Value).ToList();
+        Assert.Contains("StressEmpty", filhos);
+        Assert.Contains("StressLog", filhos);
     }
 }
