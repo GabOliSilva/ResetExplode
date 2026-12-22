@@ -1,4 +1,4 @@
-namespace ResetExplode;
+﻿namespace ResetExplode;
 
 /// <summary>
 /// Regras puras da instalação de apps essenciais: pré-seleção, conflito
@@ -24,7 +24,7 @@ internal static class AppsSelectionRules
     /// <summary>Texto de estado inicial da página, com ou sem winget.</summary>
     internal static string InitialStatus(bool wingetAvailable, int installed, int total) =>
         wingetAvailable
-            ? $"{installed} de {total} já instalados. Marque o que quer e clique em INSTALAR SELECIONADOS."
+            ? $"{installed} de {total} já instalados. Marque o que quer e clique em Instalar selecionados."
             : "O winget não foi encontrado. Em PC recém-formatado ele aparece depois que a Microsoft Store atualiza o " +
               "\"Instalador de Aplicativo\": use o botão abaixo, espere atualizar e abra esta página de novo.";
 
