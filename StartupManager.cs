@@ -30,6 +30,19 @@ public sealed class StartupEntry
     public string SecondaryName =>
         string.Equals(FriendlyName, Name, StringComparison.OrdinalIgnoreCase) ? "" : Name;
     public bool FileMissing { get; init; }
+
+    /// <summary>Ícone real do executável (#31 da S11), extraído fora
+    /// da UI durante a varredura e congelado; nulo quando não há
+    /// executável conhecido ou o arquivo não tem ícone — nesse caso a
+    /// tela mostra o monograma de reserva, nunca um logo de terceiro.</summary>
+    public System.Windows.Media.ImageSource? Icon { get; init; }
+
+    /// <summary>Iniciais do monograma de reserva do tile, pela régua
+    /// da casa (a mesma da Biblioteca e dos Apps).</summary>
+    public string Initials => LauncherPresentation.Initials(FriendlyName);
+
+    /// <summary>Degradê do monograma de reserva do tile.</summary>
+    public System.Windows.Media.Brush MonogramBrush => LauncherPresentation.MonogramBrush(FriendlyName);
     internal bool Unreadable { get; init; }          // valor Run não textual: não remover (backup não reproduz)
     internal bool ApprovalUnreadable { get; init; }  // estado de ativação não lido: nunca exibido como ATIVADO (C-13)
 
@@ -148,6 +161,7 @@ public static class StartupManager
                         : info.Item1,
                     FriendlyName = info.Item2,
                     FileMissing = exe != null && !File.Exists(exe),
+                    Icon = StartupIcon.Load(exe),
                     Unreadable = cmd == null,
                 });
             }
@@ -177,6 +191,7 @@ public static class StartupManager
                     Enabled = approval.Enabled,
                     ApprovalUnreadable = approval.Unreadable,
                     Detail = info.Item1, FriendlyName = info.Item2,
+                    Icon = StartupIcon.Load(exe),
                     FileMissing = target != null && exe != null && !File.Exists(exe),
                 });
             }
