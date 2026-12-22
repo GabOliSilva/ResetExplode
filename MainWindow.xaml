@@ -211,6 +211,7 @@
         <local:SensorGroupCountConverter x:Key="SensorGroupCount"/>
         <local:HistoryPillToneConverter x:Key="HistoryPillTone"/>
         <local:StartupStateToneConverter x:Key="StartupStateTone"/>
+        <local:StressStateToneConverter x:Key="StressStateTone"/>
         <local:PortsStateToneConverter x:Key="PortsStateTone"/>
         <local:HistoryDirectionTextConverter x:Key="HistoryDirectionText"/>
 
@@ -5202,7 +5203,7 @@
                 </ScrollViewer>
 
                 <!-- ===== STRESS TEST ===== -->
-                <Grid x:Name="PageStress" Margin="36,30,36,30" Visibility="Collapsed">
+                <Grid x:Name="PageStress" Margin="32,24,32,40" MaxWidth="1280" HorizontalAlignment="Center" Visibility="Collapsed">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
@@ -5211,13 +5212,13 @@
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
 
-                    <StackPanel Margin="0,0,0,20">
+                    <StackPanel Margin="0,0,0,24">
                         <TextBlock Text="Teste de estresse" Style="{StaticResource H1}"/>
                         <TextBlock Text="Carga máxima com corte automático por temperatura" Style="{StaticResource Sub}"/>
                     </StackPanel>
 
                     <!-- Configuração -->
-                    <Border Grid.Row="1" Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,14">
+                    <Border Grid.Row="1" Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,24">
                         <Grid>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto"/>
@@ -5292,7 +5293,7 @@
                             </Border>
 
                             <StackPanel Grid.Column="1" Grid.RowSpan="2" VerticalAlignment="Center" Margin="20,0,0,0">
-                                <Button x:Name="BtnStress" Style="{StaticResource PrimaryButton}" Content="INICIAR" AutomationProperties.Name="INICIAR teste de estresse"
+                                <Button x:Name="BtnStress" Style="{StaticResource PrimaryButton}" Content="Iniciar" AutomationProperties.Name="Iniciar teste de estresse"
                                         MinWidth="150" Click="BtnStress_Click"/>
                                 <TextBlock x:Name="StressHint" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" FontSize="14"
                                            MaxWidth="220" Margin="0,10,0,0" TextAlignment="Center"/>
@@ -5301,14 +5302,14 @@
                     </Border>
 
                     <!-- Leituras -->
-                    <UniformGrid Grid.Row="2" Columns="8" Margin="-4,0,-4,14">
+                    <UniformGrid Grid.Row="2" Columns="4" Margin="-4,0,-4,24">
                         <UniformGrid.Resources>
                             <Style TargetType="Border" BasedOn="{StaticResource GlassCard}">
                                 <Setter Property="Margin" Value="4,0"/>
-                                <Setter Property="Padding" Value="14"/>
+                                <Setter Property="Padding" Value="20"/>
                             </Style>
                             <Style x:Key="StatValue" TargetType="TextBlock" BasedOn="{StaticResource Big}">
-                                <Setter Property="FontSize" Value="18"/>
+                                <Setter Property="FontSize" Value="28"/>
                             </Style>
                             <Style x:Key="StatSub" TargetType="TextBlock">
                                 <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
@@ -5320,7 +5321,12 @@
                         <Border x:Name="StatusCard">
                             <StackPanel>
                                 <TextBlock x:Name="StStatusLabel" Text="STATUS" Style="{StaticResource Label}"/>
-                                <TextBlock x:Name="StStatus" Text="Parado" Style="{StaticResource StatValue}" FontFamily="Segoe UI" FontWeight="SemiBold"/>
+                                <Border x:Name="StressStatusPill" Style="{StaticResource StatePillNeutral}" HorizontalAlignment="Left" Margin="0,4,0,0">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Border x:Name="StressStatusDot" Style="{StaticResource StatePillDotNeutral}"/>
+                                        <TextBlock x:Name="StStatus" Text="Parado" Style="{StaticResource StatePillText}"/>
+                                    </StackPanel>
+                                </Border>
                             </StackPanel>
                         </Border>
                         <Border>
@@ -5380,11 +5386,11 @@
                                 <TextBlock Text="TEMPERATURAS — ÚLTIMOS 5 MIN" Style="{StaticResource Label}" Margin="0"/>
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                                     <Rectangle Width="14" Height="2" Fill="{DynamicResource Fg}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                    <TextBlock Text="CPU" Foreground="{DynamicResource Muted}" FontSize="14" Margin="0,0,16,0"/>
+                                    <TextBlock Text="CPU" FontFamily="{StaticResource Mono}" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,0,16,0"/>
                                     <Rectangle Width="14" Height="2" Fill="{DynamicResource Muted}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                    <TextBlock Text="GPU" Foreground="{DynamicResource Muted}" FontSize="14" Margin="0,0,16,0"/>
+                                    <TextBlock Text="GPU" FontFamily="{StaticResource Mono}" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,0,16,0"/>
                                     <Line X1="0" X2="14" Stroke="{DynamicResource Muted}" StrokeDashArray="3 2" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                    <TextBlock Text="limites" Foreground="{DynamicResource Muted}" FontSize="14"/>
+                                    <TextBlock Text="limites" FontFamily="{StaticResource Mono}" Foreground="{DynamicResource Muted}" FontSize="12"/>
                                 </StackPanel>
                             </Grid>
                             <Canvas x:Name="TempChart" ClipToBounds="True" SizeChanged="TempChart_SizeChanged" AutomationProperties.Name="Gráfico de temperatura do teste de estresse" AutomationProperties.HelpText="O registro abaixo traz os valores e o resultado do teste."/>
@@ -5395,7 +5401,7 @@
                     <Border Grid.Row="4" Style="{StaticResource GlassCard}" Padding="18,14,10,10">
                         <DockPanel>
                             <TextBlock DockPanel.Dock="Top" Text="REGISTRO" Style="{StaticResource Label}"/>
-                            <TextBlock x:Name="StressHw" DockPanel.Dock="Top" Foreground="{DynamicResource Muted}" FontSize="14"
+                            <TextBlock x:Name="StressHw" DockPanel.Dock="Top" FontSize="15" FontWeight="SemiBold"
                                        TextWrapping="Wrap" Margin="0,0,0,8"/>
                             <TextBlock x:Name="StressEmpty" DockPanel.Dock="Top" Style="{StaticResource Sub}" TextAlignment="Center" HorizontalAlignment="Center" MaxWidth="520" Margin="0,10,0,6" TextWrapping="Wrap" IsHitTestVisible="False" AutomationProperties.Name="Nenhum registro de teste ainda" Text="Nenhum registro de teste ainda. Quando um teste de estresse rodar, o resultado fica guardado aqui."/>
                             <ListBox x:Name="StressLog" MaxHeight="170" Visibility="Collapsed" AutomationProperties.Name="Registro do teste de estresse" FontFamily="{StaticResource Mono}" FontSize="14"
