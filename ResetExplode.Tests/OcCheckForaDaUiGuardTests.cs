@@ -1,3 +1,4 @@
+using System.Linq;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -34,12 +35,26 @@ public sealed class OcCheckForaDaUiGuardTests
     [Fact]
     public void NenhumaChamadaNuaDeErrorsSinceNasJanelas()
     {
-        foreach (string rel in new[] { "MainWindow.Oc.cs", "MainWindow.Dash.cs" })
+        // D2 da #1280 (MF-OC-GUARDA-AMPLA): a varredura cobria só
+        // Oc/Dash; agora cobre TODOS os arquivos MainWindow.*.cs da
+        // raiz (o glob inclui MainWindow.xaml.cs) — uma chamada nua
+        // nova em qualquer arquivo da janela quebra esta guarda.
+        // Presença continua exigida só onde a chamada é esperada
+        // (Oc/Dash); nos demais arquivos, basta não haver chamada nua.
+        string[] arquivos = Directory.GetFiles(Raiz, "MainWindow.*.cs")
+            .Select(caminho => Path.GetFileName(caminho)!)
+            .OrderBy(nome => nome, StringComparer.Ordinal)
+            .ToArray();
+        Assert.Contains("MainWindow.Oc.cs", arquivos);
+        Assert.Contains("MainWindow.Dash.cs", arquivos);
+        Assert.Contains("MainWindow.xaml.cs", arquivos);
+        foreach (string rel in arquivos)
         {
             string fonte = Fonte(rel);
             int total = Ocorrencias(fonte, "OcCheck.ErrorsSince(");
             int foraDaUi = Ocorrencias(fonte, "Task.Run(() => OcCheck.ErrorsSince(");
-            Assert.True(total > 0, rel + ": nenhuma chamada de ErrorsSince encontrada");
+            if (rel is "MainWindow.Oc.cs" or "MainWindow.Dash.cs")
+                Assert.True(total > 0, rel + ": nenhuma chamada de ErrorsSince encontrada");
             Assert.Equal(total, foraDaUi);
         }
     }
