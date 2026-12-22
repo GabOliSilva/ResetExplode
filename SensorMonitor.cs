@@ -230,19 +230,22 @@ public sealed class SensorMonitor : IDisposable
                                   && r.IsFresh(nowTimestamp)),
             list.FirstOrDefault(r => r.HardwareType == HardwareType.Cpu
                                   && r.Type == SensorType.Power
-                                  && r.Name.Contains("Package", StringComparison.Ordinal)),
+                                  && r.Name.Contains("Package", StringComparison.Ordinal)
+                                  && r.IsFresh(nowTimestamp)),
             list.FirstOrDefault(r => r.HardwareType == HardwareType.Cpu)?.Hardware);
     }
 
-    /// <summary>Regra pura: lê os agregados do snapshot. Temperatura
-    /// e carga exigem linha fresca (igual ao vivo); o consumo segue a
-    /// regra ao vivo, sem filtro de frescor, só cortando zero/ausência
-    /// (sem elevação o sensor devolve 0, que não é leitura).</summary>
+    /// <summary>Regra pura: lê os agregados do snapshot. Temperatura,
+    /// carga e consumo exigem linha fresca (igual ao vivo); o consumo
+    /// também corta zero/ausência (sem elevação o sensor devolve 0,
+    /// que não é leitura). Potência vencida é sem leitura, como as
+    /// demais: sensor que some dos lotes não exibe o último valor
+    /// positivo como atual (MF-FRESCOR-POTENCIA, C6).</summary>
     internal static (float? Temp, float? Load, float? Power)
         EvaluateCpuSnapshot(CpuSnapshot snap, long nowTimestamp) =>
         (snap.TempRow is { } t && t.IsFresh(nowTimestamp) ? t.RawValue : null,
          snap.LoadRow is { } l && l.IsFresh(nowTimestamp) ? l.RawValue : null,
-         snap.PowerRow?.RawValue is float w && w > 0 ? w : null);
+         snap.PowerRow is { } p && p.IsFresh(nowTimestamp) && p.RawValue is float w && w > 0 ? w : null);
 
     /// <summary>Quando o grupo deste hardware mudou de valor pela
     /// última vez e quantos sensores ele tem; null se desconhecido.</summary>
@@ -308,12 +311,15 @@ public sealed class SensorMonitor : IDisposable
             SensorType.Load, "CPU Total", exact: true);
 
     /// <summary>
-    /// Consumo do pacote da CPU em W. Sem elevação/PawnIO o sensor devolve 0,
-    /// que não é leitura: vira "sem leitura" como temperatura e clock.
+    /// Consumo do pacote da CPU em W (só leitura fresca, como temperatura
+    /// e carga). Sem elevação/PawnIO o sensor devolve 0, que não é leitura:
+    /// vira "sem leitura" como temperatura e clock.
     /// </summary>
     public float? CpuPower => _snapshot is { } snap
         ? EvaluateCpuSnapshot(snap, Stopwatch.GetTimestamp()).Power
-        : SelectCpuSensor(Rows, SensorType.Power, "Package") is float w && w > 0 ? w : null;
+        : SelectCpuSensor(
+            Rows.Where(r => r.IsFresh(Stopwatch.GetTimestamp())),
+            SensorType.Power, "Package") is float w && w > 0 ? w : null;
 
     /// <summary>
     /// Driver PawnIO (necessário para temperatura/consumo da CPU via MSR/SMN).
