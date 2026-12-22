@@ -31,6 +31,21 @@ internal static class ShutdownPattern
     internal static bool IsBoot(WindowsEventSample e) =>
         e.Provider == "EventLog" && e.Id == 6005;
 
+    /// <summary>Mediana dos intervalos: quantidade ímpar é o
+    /// elemento central; quantidade PAR é a média dos dois centrais
+    /// (antes era o central superior — com intervalos de 60 e
+    /// 90 min devolvia 90 em vez de 75). A média usa a forma
+    /// a + (b − a)/2, sem soma de ticks que possa transbordar.
+    /// Sem intervalos, não há mediana.</summary>
+    internal static TimeSpan? MedianOf(IReadOnlyList<TimeSpan> intervals)
+    {
+        if (intervals.Count == 0) return null;
+        var sorted = intervals.OrderBy(t => t).ToList();
+        int mid = sorted.Count / 2;
+        if (sorted.Count % 2 == 1) return sorted[mid];
+        return sorted[mid - 1] + (sorted[mid] - sorted[mid - 1]) / 2;
+    }
+
     internal static ShutdownPatternResult Analyze(
         IReadOnlyList<WindowsEventSample> events, DateTimeOffset now)
     {
@@ -58,8 +73,7 @@ internal static class ShutdownPattern
         var intervals = new List<TimeSpan>();
         for (int i = 1; i < episodes.Count; i++)
             intervals.Add(episodes[i] - episodes[i - 1]);
-        TimeSpan? median = intervals.Count == 0 ? null
-            : intervals.OrderBy(t => t).ElementAt(intervals.Count / 2);
+        TimeSpan? median = MedianOf(intervals);
         TimeSpan? min = intervals.Count == 0 ? null : intervals.Min();
 
         int last7 = episodes.Count(t => t > now.AddDays(-7) && t <= now.AddMinutes(5));
