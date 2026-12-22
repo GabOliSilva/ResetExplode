@@ -57,6 +57,10 @@ public sealed class DispatcherExceptionPolicyTests
                 T0 + DispatcherExceptionPolicy.RepetitionWindow + TimeSpan.FromSeconds(1)));
     }
 
+    // CA2201 suprimido só neste fato: a exceção reservada é o DADO de
+    // entrada da política (simular a falha real que o WPF entregaria),
+    // nunca lançada pelo teste.
+#pragma warning disable CA2201
     [Fact]
     public void SemMemoria_EscalonaNaPrimeiraOcorrencia()
     {
@@ -67,4 +71,5 @@ public sealed class DispatcherExceptionPolicyTests
             policy.Register(new InvalidOperationException("embrulho",
                 new OutOfMemoryException()), T0));
     }
+#pragma warning restore CA2201
 }
