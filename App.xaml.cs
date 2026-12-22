@@ -13,6 +13,11 @@ public partial class App : Application
     // Uma única instância: abrir o RESET EXPLODE de novo só traz a janela que já está aberta para a frente.
     private static Mutex? _single;
 
+    // MF-DISPATCHER: contenção de exceções da interface com
+    // escalonamento — falha crítica ou repetida em laço não é contida
+    // em silêncio (ver DispatcherExceptionPolicy).
+    private readonly DispatcherExceptionPolicy _dispatcherPolicy = new();
+
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr FindWindow(string? cls, string title);
     [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr h, int cmd);
     [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr h);
@@ -25,6 +30,18 @@ public partial class App : Application
         // fechar sem explicação (visto em validação no PC).
         DispatcherUnhandledException += (_, args) =>
         {
+            // Contenção não é incondicional: a política escalona a
+            // falha crítica ou repetida em laço, que conter esconderia
+            // (programa "aberto" mas quebrado, girando na mesma
+            // exceção). Escalonada, a exceção segue o curso normal do
+            // WPF em vez de ser marcada como tratada.
+            if (_dispatcherPolicy.Register(args.Exception, DateTimeOffset.UtcNow)
+                == DispatcherExceptionDecision.Escalate)
+            {
+                AppLog.Error("interface", "Falha inesperada crítica ou repetida em laço; não contida para não esconder a falha.", args.Exception);
+                args.Handled = false;
+                return;
+            }
             AppLog.Error("interface", "Falha inesperada contida; o programa continua aberto.", args.Exception);
             args.Handled = true;
         };
