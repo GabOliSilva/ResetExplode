@@ -241,8 +241,10 @@ public sealed class AppsPaginaGuardTests
         // Fiscal 1001 D2: BasedOn por igualdade exata (acima), o setter
         // Collapsed como FILHO DIRETO do Style (mover para dentro de uma
         // trigger deixava a pílula nascendo visível) e a pílula ancorada
-        // na linha do template (coluna 2 do Grid da linha 0,1,0,0).
-        Assert.Equal("2", Attr(pilula, "Grid.Column"));
+        // na linha do template. Emenda declarada da MF-MONOGRAMA-APPS:
+        // o ladrilho do monograma entrou como coluna 1 e a pílula foi
+        // para a coluna 3 do Grid da linha (0,1,2,3).
+        Assert.Equal("3", Attr(pilula, "Grid.Column"));
         Assert.Contains(pilula.Ancestors(Xaml + "Border"),
             b => Attr(b, "BorderThickness") == "0,1,0,0");
         // Fiscal 1001 rodada 2 (D2): atributo + ancestral não bastam —
