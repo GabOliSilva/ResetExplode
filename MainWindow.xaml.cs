@@ -225,7 +225,8 @@ public partial class MainWindow : Window
             // A supervisão do stress NÃO pausa junto: sem leitura nova,
             // a temperatura conta como ausência e a carência aborta.
             if (_gpuBenchActive) { SuperviseStressGuarded(sensorsPaused: true); _stressWatchdog.Heartbeat(); return; }
-            try { if (await _monitor.RefreshAsync()) _sensorRefreshFailed = false; }
+            bool loteNovo = false;
+            try { loteNovo = await _monitor.RefreshAsync(); if (loteNovo) _sensorRefreshFailed = false; }
             catch (Exception ex)
             {
                 _sensorRefreshFailed = true;
@@ -235,26 +236,39 @@ public partial class MainWindow : Window
                 if (!_tickFalhou) AppLog.Error("leitura-ao-vivo", "Falha ao atualizar sensores; supervisão do stress segue.", ex);
                 _tickFalhou = true;
             }
-            if (_monitor.IsOpen) StatusText.Text = ShellPresentation.SensorsStatus(
-                _monitor.Rows.Count, DateTime.Now, CultureInfo.CurrentCulture);
             // Segurança antes do cosmético: exceção no painel não pode
-            // desligar a parada térmica/duração.
+            // desligar a parada térmica/duração. A supervisão e o
+            // watchdog rodam em TODO tick, mesmo sem lote novo.
             SuperviseStressGuarded(sensorsPaused: false);
             _stressWatchdog.Heartbeat();
             UpdateStressPanel();
-            UpdateThermalAlerts();
-            UpdateFanAlerts();
-            UpdateResourceAlerts();
-            CollectSessionSample();
-            if (++_batteryTick >= 300) { _batteryTick = 0; _ = UpdateBatteryAlertsAsync(); }
-            if (++_diskAlertTick >= 300) { _diskAlertTick = 0; _ = UpdateDiskAlertsAsync(); }
-            UpdateSensorEmpty(announce: false);
-            UpdateGpuLive();
-            UpdateCpuSensorWarning();
-            CollectDashSample();
-            UpdateBottleneck();
-            if (PageBench.IsVisible) UpdateBenchLive();
-            if (PageOptimize.IsVisible) UpdateRamStatus();
+            // MF-TICK-REENTRANTE (C1): o handler é async e o timer
+            // volta a disparar enquanto um RefreshAsync lento não
+            // concluiu; esse tick seguinte recebia false (coleta em
+            // voo) e mesmo assim atualizava painéis e coletava
+            // amostras sobre o lote vencido — e a continuação do
+            // tick original repetia o mesmo bloco depois. Painéis,
+            // alertas e amostras agora só rodam com lote novo
+            // aplicado neste tick; sem lote novo, o tick encerra
+            // depois da supervisão.
+            if (loteNovo)
+            {
+                if (_monitor.IsOpen) StatusText.Text = ShellPresentation.SensorsStatus(
+                    _monitor.Rows.Count, DateTime.Now, CultureInfo.CurrentCulture);
+                UpdateThermalAlerts();
+                UpdateFanAlerts();
+                UpdateResourceAlerts();
+                CollectSessionSample();
+                if (++_batteryTick >= 300) { _batteryTick = 0; _ = UpdateBatteryAlertsAsync(); }
+                if (++_diskAlertTick >= 300) { _diskAlertTick = 0; _ = UpdateDiskAlertsAsync(); }
+                UpdateSensorEmpty(announce: false);
+                UpdateGpuLive();
+                UpdateCpuSensorWarning();
+                CollectDashSample();
+                UpdateBottleneck();
+                if (PageBench.IsVisible) UpdateBenchLive();
+                if (PageOptimize.IsVisible) UpdateRamStatus();
+            }
             _tickFalhou = false;
           }
           catch (Exception ex)
