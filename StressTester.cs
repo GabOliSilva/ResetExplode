@@ -27,22 +27,34 @@ public sealed class StressTester : IDisposable
     }
 
     public bool Running => _cts != null;
+    /// <summary>Resíduo de partida/parada: CTS presente OU thread
+    /// registrada ainda não concluída. Running sozinho não enxerga o
+    /// estado "parando" preservado pelo rollback (MF-STRESS-RESIDUO):
+    /// quem tratou uma falha de partida usa isto para decidir se há
+    /// limpeza a encaminhar.</summary>
+    internal bool StillStopping => _cts != null || _threads.Count > 0;
     public long MemoryErrors => Interlocked.Read(ref _memErrors);
     public long MemoryPasses => Interlocked.Read(ref _memPasses);
     public long MemoryAllocatedBytes { get; private set; }
     /// <summary>Bytes de RAM pedidos na alocação (0 = RAM não pedida).</summary>
     public long MemoryRequestedBytes { get; private set; }
     private volatile bool _ramAllocationDone;
+    private volatile bool _allocationCancelled;
     /// <summary>Alocação da RAM terminou (com ou sem sucesso).</summary>
     public bool RamAllocationDone => _ramAllocationDone;
     /// <summary>RAM pedida, alocação terminada e nenhum bloco: o teste
-    /// de memória não rodou e nenhum veredito pode sair dele.</summary>
+    /// de memória não rodou e nenhum veredito pode sair dele.
+    /// Cancelamento NÃO é falha de alocação (MF-STRESS-RESIDUO): quem
+    /// parou o teste no meio do dimensionamento/alocação não pode
+    /// gerar veredito de "sem memória".</summary>
     public bool RamAllocationFailed =>
-        MemoryRequestedBytes > 0 && _ramAllocationDone && MemoryAllocatedBytes == 0;
+        MemoryRequestedBytes > 0 && _ramAllocationDone && MemoryAllocatedBytes == 0 &&
+        !_allocationCancelled;
     /// <summary>Alocou menos que o pedido (segue testando o que coube).</summary>
     public bool RamAllocationPartial =>
         MemoryRequestedBytes > 0 && _ramAllocationDone &&
-        MemoryAllocatedBytes > 0 && MemoryAllocatedBytes < MemoryRequestedBytes;
+        MemoryAllocatedBytes > 0 && MemoryAllocatedBytes < MemoryRequestedBytes &&
+        !_allocationCancelled;
 
     /// <param name="cpu">Carga em todos os processadores lógicos.</param>
     /// <param name="ram">Aloca uma fração da RAM livre e grava/verifica padrões continuamente.</param>
@@ -57,6 +69,7 @@ public sealed class StressTester : IDisposable
         MemoryAllocatedBytes = 0;
         MemoryRequestedBytes = 0;
         _ramAllocationDone = false;
+        _allocationCancelled = false;
 
         int cpuThreads = CpuThreadCount(cpu, ram, Environment.ProcessorCount);
 
@@ -90,12 +103,15 @@ public sealed class StressTester : IDisposable
     }
 
     /// <summary>Desfaz uma partida que falhou no meio: cancela o
-    /// token, espera as threads que subiram com teto total de 3 s e,
-    /// se todas encerraram, limpa threads/CTS/contadores — Running
-    /// volta a falso e um novo Start é possível. Se alguma thread
-    /// não encerrar no teto, o estado "parando" é preservado (o
-    /// Stop() do tick conclui), sem declarar parado o que não
-    /// parou.</summary>
+    /// token e sonda as threads que subiram com graça curta (500 ms,
+    /// só para workers cooperativos encerrarem e o estado limpar —
+    /// MF-STRESS-RESIDUO: o teto anterior de 3 s prendia a thread de
+    /// quem chamou Start, que é a da janela). Se todas encerraram,
+    /// limpa threads/CTS/contadores — Running volta a falso e um
+    /// novo Start é possível. Se alguma thread não encerrar na
+    /// graça, o estado "parando" é preservado (o Stop() do tick
+    /// conclui), sem declarar parado o que não parou e sem bloquear
+    /// o chamador.</summary>
     private void RollbackFailedStart()
     {
         try { _cts?.Cancel(); }
@@ -105,7 +121,7 @@ public sealed class StressTester : IDisposable
         // em thread que nem chegou a subir lançaria
         // ThreadStateException, mascarando a falha original da
         // partida. Sondar IsAlive cobre os dois casos.
-        long deadline = Stopwatch.GetTimestamp() + Stopwatch.Frequency * 3;
+        long deadline = Stopwatch.GetTimestamp() + Stopwatch.Frequency / 2;
         while (_threads.Any(t => t.IsAlive) && Stopwatch.GetTimestamp() < deadline)
             Thread.Sleep(10);
         if (_threads.Any(t => t.IsAlive))
@@ -120,6 +136,7 @@ public sealed class StressTester : IDisposable
         MemoryAllocatedBytes = 0;
         MemoryRequestedBytes = 0;
         _ramAllocationDone = false;
+        _allocationCancelled = false;
     }
 
     /// <summary>True só quando todas as threads encerraram. False =
@@ -208,6 +225,16 @@ public sealed class StressTester : IDisposable
             AppLog.WarnOnce("stress", "Falha ao dimensionar a RAM do stress; usando o piso de segurança.", ex);
             totalBytes = RamBytes(1L << 30, ramFraction, Environment.Is64BitProcess);
         }
+        if (token.IsCancellationRequested)
+        {
+            // Cancelado durante o dimensionamento (MF-STRESS-RESIDUO):
+            // não publica pedido nem desfecho de alocação — quem parou
+            // o teste não gerou falha de alocação. Done sinalizado só
+            // para liberar quem espera o fim do dimensionamento.
+            _allocationCancelled = true;
+            _ramAllocationDone = true;
+            return;
+        }
         MemoryRequestedBytes = totalBytes;
 
         const int chunkLongs = 16 * 1024 * 1024; // 128 MB por bloco
@@ -229,6 +256,16 @@ public sealed class StressTester : IDisposable
                 // ou vazio muda o que o veredito pode afirmar.
                 AppLog.Warn("stress",
                     $"RAM do stress alocou {allocated} de {totalBytes} bytes pedidos.");
+            }
+            if (token.IsCancellationRequested)
+            {
+                // Cancelado durante a alocação (MF-STRESS-RESIDUO):
+                // desfecho de cancelamento não é falha nem parcial;
+                // com 0 blocos, despublica o pedido para nenhum
+                // leitor derivar "falha de alocação" do trio
+                // pedido/done/alocado.
+                _allocationCancelled = true;
+                if (allocated == 0) MemoryRequestedBytes = 0;
             }
             MemoryAllocatedBytes = allocated;
             _ramAllocationDone = true;
