@@ -3196,7 +3196,7 @@ public partial class MainWindow : Window
             return;
         }
         SetStressControls(running: true);
-        SetStatus("Rodando", alert: false);
+        SetStatus("Rodando");
         UpdateStressHardware();
         _stressMilestone = 0;
         Log(StressPresentation.StartLog(cpu, _tempLimit, ram, fraction, gpuDesc, minutes,
@@ -3229,7 +3229,7 @@ public partial class MainWindow : Window
             // clicar PARAR durante a espera não apaga o aborto original.
             bool firstPending = _stressStopPendingReason == null;
             _stressStopPendingReason ??= reason;
-            SetStatus("Parando…", alert: true);
+            SetStatus("Parando…");
             SideStress.Text = "parando";
             if (firstPending)
                 Log("Parando o teste de estresse: aguardando as threads encerrarem…");
@@ -3248,7 +3248,7 @@ public partial class MainWindow : Window
         SetStressControls(running: false);
 
         bool aborted = StressPresentation.IsAborted(reason);
-        SetStatus(aborted ? "Abortado" : "Parado", alert: aborted);
+        SetStatus(aborted ? "Abortado" : "Parado");
         string stopLog = StressPresentation.StopLog(reason,
             StressRules.ElapsedSince(_stressStartTimestamp, Stopwatch.GetTimestamp()),
             hadCpu, _stressMaxTemp, hadRam, passes, errors, gpuSummary,
@@ -3268,7 +3268,7 @@ public partial class MainWindow : Window
 
     private void SetStressControls(bool running)
     {
-        SetActionState(BtnStress, running, "INICIAR", "INICIAR teste de estresse", "PARAR", "PARAR teste de estresse");
+        SetActionState(BtnStress, running, "Iniciar", "Iniciar teste de estresse", "Parar", "Parar teste de estresse");
         BtnStress.Style = (Style)FindResource(running ? "OutlineButton" : "PrimaryButton");
         ChkCpu.IsEnabled = ChkRam.IsEnabled = ChkGpu.IsEnabled = !running;
         RamFractionPanel.IsEnabled = !running && ChkRam.IsChecked == true;
@@ -3277,15 +3277,19 @@ public partial class MainWindow : Window
         SideStress.Text = running ? "rodando" : "parado";
     }
 
-    /// <summary>Alerta = cartão invertido (branco com texto preto).</summary>
-    private void SetStatus(string text, bool alert)
+    /// <summary>Estado do stress na pílula da casa (frente S13,
+    /// decisão D-S13-1): o tom puro de StressPresentation.StatusTone
+    /// escolhe os estilos StatePill*/StatePillDot* da pílula — a
+    /// inversão antiga do cartão inteiro (fundo Fg, texto Ink) foi
+    /// substituída pelo sinal único das páginas fechadas S11/S12.
+    /// Escritor único do texto de status: Rodando, Parando…,
+    /// Abortado e Parado são os únicos textos que chegam aqui.</summary>
+    private void SetStatus(string text)
     {
         StStatus.Text = text;
-        // Sem alerta: vidro do estilo; alerta: cartão invertido.
-        if (alert) StatusCard.Background = Fg;
-        else StatusCard.ClearValue(Border.BackgroundProperty);
-        StStatus.Foreground = alert ? Ink : Fg;
-        StStatusLabel.Foreground = alert ? Ink : Muted;
+        string toneName = StressPresentation.ToneName(StressPresentation.StatusTone(text));
+        StressStatusPill.Style = (Style)FindResource($"StatePill{toneName}");
+        StressStatusDot.Style = (Style)FindResource($"StatePillDot{toneName}");
     }
 
     /// <summary>Temperatura do núcleo da GPU principal (dedicada).</summary>

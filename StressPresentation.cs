@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 
 namespace ResetExplode;
 
@@ -114,4 +114,47 @@ internal static class StressPresentation
     /// <summary>Linha do registro com horário.</summary>
     internal static string LogLine(DateTime when, string message, CultureInfo culture) =>
         $"{when.ToString("HH:mm:ss", culture)}  {message}";
+
+    /// <summary>
+    /// Tom da pílula de estado do stress (frente S13, ficha do Teste de
+    /// estresse itens 11/24): nasce SÓ do texto que o escritor único
+    /// SetStatus já produz — nenhuma regra muda. Mapa fechado dos 4
+    /// textos reais: Rodando é o verde; Parando… (com reticências
+    /// U+2026) é aviso; Abortado é erro; Parado, qualquer outro texto,
+    /// vazio ou ausente cai em neutro, nunca em cor inventada.
+    /// </summary>
+    internal static StressStateTone StatusTone(string? status) =>
+        status?.Trim() switch
+        {
+            "Rodando" => StressStateTone.Ok,
+            "Parando…" => StressStateTone.Warn,
+            "Abortado" => StressStateTone.Error,
+            _ => StressStateTone.Neutral,
+        };
+
+    /// <summary>Nome do tom, como os estilos StatePill* do tema leem.</summary>
+    internal static string ToneName(StressStateTone tone) => tone.ToString();
+}
+
+/// <summary>Tom da pílula de estado da página Teste de estresse (S13).</summary>
+public enum StressStateTone
+{
+    Neutral,
+    Ok,
+    Warn,
+    Error,
+}
+
+/// <summary>
+/// Conversor da pílula de estado do stress: liga o texto de estado ao
+/// nome do tom (frente S13, molde dos conversores da S11/S12).
+/// ConvertBack não existe: a pílula é só leitura.
+/// </summary>
+public sealed class StressStateToneConverter : System.Windows.Data.IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture) =>
+        StressPresentation.ToneName(StressPresentation.StatusTone(value as string));
+
+    public object ConvertBack(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture) =>
+        throw new NotSupportedException();
 }
