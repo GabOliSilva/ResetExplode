@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -276,6 +276,7 @@ public partial class MainWindow : Window
             System.Windows.Automation.AutomationProperties.SetName(
                 BtnMax, EnergyNetPresentation.MaximizeAccessibleName(max));
         };
+        Closing += OnJournalClosing;
         Closed += (_, _) =>
         {
             _closed = true;
@@ -296,7 +297,6 @@ public partial class MainWindow : Window
                 _updateDelayTimer?.Stop();
             });
             Step("parar watchdog do stress", () => _stressWatchdog.Dispose());
-            Step("fechar diário de sessão", () => CloseSessionJournalCleanly());
             Step("parar stress", () =>
             {
                 // Stop devolve se a thread confirmou a parada: no
@@ -332,6 +332,14 @@ public partial class MainWindow : Window
             Step("encerrar integrações", ShutdownInteg);
             Step("desinscrever tema do Windows", () =>
                 Microsoft.Win32.SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged);
+            Step("liberar drivers do Windows Update", () =>
+            {
+                // _drvWu guarda objetos COM vivos: sem liberar aqui,
+                // eles só eram soltos na troca da lista ou após
+                // instalar (MF-FECHAMENTO, grau baixo).
+                DriverManager.ReleaseWuDrivers(_drvWu);
+                _drvWu = new();
+            });
             Step("fechar sensores", () => _monitor.Dispose());
         };
     }
