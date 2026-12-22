@@ -74,7 +74,7 @@ internal static class StressPresentation
         $"Iniciado · CPU {(cpu ? $"sim (limite {tempLimit.ToString("0", culture)} °C)" : "não")} · " +
         $"RAM {(ram ? $"sim ({fraction.ToString("P0", culture)} da livre)" : "não")} · " +
         $"GPU {gpuDescription} · " +
-        (minutes > 0 ? $"{minutes.ToString("0.##", culture)} min" : "sem limite de tempo");
+        $"{minutes.ToString("0.##", culture)} min";
 
     /// <summary>Parada por aborto de segurança (prefixo ABORTADO).</summary>
     internal static bool IsAborted(string? reason) =>
@@ -87,8 +87,8 @@ internal static class StressPresentation
         $"média {(double.IsFinite(averageFps) && averageFps >= 0 ? averageFps.ToString("0", culture) : "—")} FPS, " +
         $"temp. máx. {(float.IsFinite(gpuMaxTemp) && gpuMaxTemp > 0 ? gpuMaxTemp.ToString("0.#", culture) + " °C" : "—")}";
 
-    /// <summary>Duração com horas totais: stress sem limite passa de
-    /// 24 h e "hh" do TimeSpan virava o relógio (25 h -> "01:00:00",
+    /// <summary>Duração com horas totais: uma duração acumulada pode
+    /// passar de 24 h e o "hh" do TimeSpan virava o relógio (25 h -> "01:00:00",
     /// 24 h -> "00:00:00"). Negativo saneia para zero.</summary>
     internal static string DurationText(TimeSpan duration)
     {

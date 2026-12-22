@@ -5297,7 +5297,7 @@
                                 </StackPanel>
                                 <StackPanel Margin="0,0,20,0">
                                     <TextBlock Text="DURAÇÃO (MIN)" Style="{StaticResource Label}"/>
-                                    <TextBox x:Name="TxtDuration" AutomationProperties.Name="Duração do teste de estresse em minutos" AutomationProperties.HelpText="Use 0 para duração sem limite." Text="10" Width="80" Tag="0 = ∞"/>
+                                    <TextBox x:Name="TxtDuration" AutomationProperties.Name="Duração do teste de estresse em minutos" AutomationProperties.HelpText="Duração de 1 a 10 minutos; o teste para sozinho ao fim." Text="10" Width="80"/>
                                 </StackPanel>
                             </WrapPanel>
 
