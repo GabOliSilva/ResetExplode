@@ -34,13 +34,13 @@ public static class DiskBench
             try
             {
                 // Tipo e prontidão ANTES de qualquer leitura de
-                // espaço ou rótulo: TotalFreeSpace de unidade de
-                // rede mapeada indisponível (ou de CD) pode prender
-                // a chamada por tempo indeterminado, e o filtro a
-                // rejeitaria de qualquer forma. Antes, os três
-                // argumentos de DriveEligible eram avaliados antes
-                // da chamada — a leitura cara acontecia para toda
-                // unidade, servindo ou não.
+                // espaço ou rótulo: a leitura de espaço de unidade
+                // de rede mapeada indisponível (ou de CD) pode
+                // prender a chamada por tempo indeterminado, e o
+                // filtro a rejeitaria de qualquer forma. Antes, os
+                // três argumentos de DriveEligible eram avaliados
+                // antes da chamada — a leitura cara acontecia para
+                // toda unidade, servindo ou não.
                 if (!DriveTypeEligible(d.DriveType, d.IsReady)) continue;
                 if (!DriveEligible(d.DriveType, d.IsReady, d.TotalFreeSpace)) continue;
                 list.Add((d.Name, DriveLabel(d.Name, d.VolumeLabel)));
