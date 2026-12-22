@@ -33,6 +33,15 @@ public static class DiskBench
         {
             try
             {
+                // Tipo e prontidão ANTES de qualquer leitura de
+                // espaço ou rótulo: TotalFreeSpace de unidade de
+                // rede mapeada indisponível (ou de CD) pode prender
+                // a chamada por tempo indeterminado, e o filtro a
+                // rejeitaria de qualquer forma. Antes, os três
+                // argumentos de DriveEligible eram avaliados antes
+                // da chamada — a leitura cara acontecia para toda
+                // unidade, servindo ou não.
+                if (!DriveTypeEligible(d.DriveType, d.IsReady)) continue;
                 if (!DriveEligible(d.DriveType, d.IsReady, d.TotalFreeSpace)) continue;
                 list.Add((d.Name, DriveLabel(d.Name, d.VolumeLabel)));
             }
@@ -190,9 +199,15 @@ public static class DiskBench
              + Clean(readIopsQ8) / 2000.0;
     }
 
+    /// <summary>Pré-filtro barato de elegibilidade: tipo e
+    /// prontidão, SEM ler espaço — é o que Drives() aplica antes de
+    /// tocar em TotalFreeSpace.</summary>
+    internal static bool DriveTypeEligible(DriveType type, bool isReady) =>
+        isReady && type is DriveType.Fixed or DriveType.Removable;
+
     /// <summary>Unidade testável: fixa/removível, pronta e com 1,5 GiB livres.</summary>
     internal static bool DriveEligible(DriveType type, bool isReady, long freeBytes) =>
-        isReady && type is DriveType.Fixed or DriveType.Removable && freeBytes >= (1536L << 20);
+        DriveTypeEligible(type, isReady) && freeBytes >= (1536L << 20);
 
     internal static string DriveLabel(string? root, string? volumeLabel)
     {
