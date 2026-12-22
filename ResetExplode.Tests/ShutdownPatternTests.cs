@@ -26,8 +26,49 @@ public sealed class ShutdownPatternTests
         ShutdownPatternResult pattern = ShutdownPattern.Analyze(events, Now);
         Assert.Equal(3, pattern.EpisodeCount);
         Assert.Equal(3, pattern.MaxIn24Hours);
-        Assert.Equal(TimeSpan.FromMinutes(90), pattern.MedianInterval);
+        // EMENDA JUSTIFICADA (MF-MEDIANA-PAR, revisão do Codex
+        // rodada 2, item 11): este teste esperava 90 min — o
+        // elemento central SUPERIOR. Com 2 intervalos (60 e 90), a
+        // mediana é a média dos dois centrais: 75 min. O teste
+        // fixava o defeito; a expectativa foi corrigida junto com
+        // o cálculo.
+        Assert.Equal(TimeSpan.FromMinutes(75), pattern.MedianInterval);
         Assert.Equal(TimeSpan.FromHours(1), pattern.MinInterval);
+    }
+
+    [Fact]
+    public void Mediana_QuantidadeImparEhOCentral()
+    {
+        var events = new[]
+        {
+            Abrupt(Now.AddHours(-10)), Abrupt(Now.AddHours(-9)),
+            Abrupt(Now.AddHours(-5)), Abrupt(Now.AddHours(-4)),
+        };
+        // Intervalos: 60, 240 e 60 min → ordenados 60, 60, 240 → 60.
+        ShutdownPatternResult pattern = ShutdownPattern.Analyze(events, Now);
+        Assert.Equal(TimeSpan.FromMinutes(60), pattern.MedianInterval);
+    }
+
+    [Fact]
+    public void Mediana_QuantidadeParEhMediaDosCentrais()
+    {
+        var events = new[]
+        {
+            Abrupt(Now.AddHours(-10)), Abrupt(Now.AddHours(-9)),
+            Abrupt(Now.AddHours(-7)), Abrupt(Now.AddHours(-3)),
+            Abrupt(Now.AddHours(-2)),
+        };
+        // Intervalos: 60, 120, 240 e 60 → ordenados 60, 60, 120, 240
+        // → mediana (60 + 120) / 2 = 90.
+        ShutdownPatternResult pattern = ShutdownPattern.Analyze(events, Now);
+        Assert.Equal(TimeSpan.FromMinutes(90), pattern.MedianInterval);
+    }
+
+    [Fact]
+    public void Mediana_SemIntervaloEhNula()
+    {
+        var events = new[] { Abrupt(Now.AddHours(-1)) };
+        Assert.Null(ShutdownPattern.Analyze(events, Now).MedianInterval);
     }
 
     [Fact]
