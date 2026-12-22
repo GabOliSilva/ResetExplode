@@ -15,8 +15,8 @@ namespace ResetExplode.Tests;
 /// mesmo tempo, então a guarda vigia SOMENTE as páginas auditadas
 /// pelas frentes — Visão geral (PageDash), Histórico
 /// (PageHistory), Ajustes (PageSettings), Portas (PageMakerPorts),
-/// Drivers (PageDriver, frente S5) e Inicialização (PageStartup,
-/// frente S11) —
+/// Drivers (PageDriver, frente S5), Inicialização (PageStartup,
+/// frente S11) e Teste de estresse (PageStress, frente S13) —
 /// com teto 1. Benchmark e Overclock ficam FORA como pendência
 /// nomeada de auditoria de vista própria (quantos primários o usuário
 /// vê de uma vez em cada estado), registrada no corpo da PR da frente;
@@ -58,6 +58,7 @@ public sealed class PrimarioPorPaginaTests
         ("PageMakerPorts", "Portas"),
         ("PageDriver", "Drivers"),
         ("PageStartup", "Inicialização"),
+        ("PageStress", "Teste de estresse"),
     };
 
     private static XDocument Janela() => XDocument.Load(
