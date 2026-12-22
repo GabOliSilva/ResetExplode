@@ -269,13 +269,23 @@ public partial class MainWindow
     {
         _profileSaveTimer?.Stop();
         if (!_profileSavePending && _lp == null) return;
-        _profileSavePending = false;
         try
         {
             _settings.Save();
+            // MF-PERFIL-PENDENTE (C9): a pendência só limpa depois
+            // de Save() com sucesso. Limpar antes perdia as
+            // alterações quando a gravação falhava (ex.: arquivo
+            // travado), porque o fechamento só tenta de novo se a
+            // flag estiver ligada.
+            _profileSavePending = false;
             AppLog.ClearWarnOnce("config", "Falha ao salvar o perfil do jogo.");
         }
-        catch (Exception ex) { AppLog.WarnOnce("config", "Falha ao salvar o perfil do jogo.", ex); }
+        catch (Exception ex)
+        {
+            // Falha rearma a pendência: o fechamento tenta de novo.
+            _profileSavePending = true;
+            AppLog.WarnOnce("config", "Falha ao salvar o perfil do jogo.", ex);
+        }
     }
 
     private void LProfile_Changed(object sender, RoutedEventArgs e) => SaveProfileFromControls();
