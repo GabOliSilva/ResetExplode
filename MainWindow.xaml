@@ -1,4 +1,4 @@
-﻿<Window x:Class="ResetExplode.MainWindow"
+<Window x:Class="ResetExplode.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:ResetExplode"
@@ -1760,7 +1760,7 @@
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Orientation="Horizontal" Margin="0,0,16,0" VerticalAlignment="Center">
-                                        <TextBlock Text="●" FontSize="13" Foreground="{DynamicResource Success}" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="UpdateStatusDot" Text="●" FontSize="13" Foreground="{DynamicResource Success}" VerticalAlignment="Center"/>
                                         <!-- Sem LiveSetting: o progresso muda a cada poucos MB e
                                              inundaria o Narrador; o desfecho é anunciado
                                              por AnnounceTerminal. -->
