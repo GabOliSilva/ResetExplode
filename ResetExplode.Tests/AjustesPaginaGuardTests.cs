@@ -419,6 +419,22 @@ public sealed class AjustesPaginaGuardTests
         Assert.DoesNotContain("Expression", conjuntoBruto);
         Assert.DoesNotContain("Assign(", conjuntoBruto);
         Assert.DoesNotContain("Compile(", conjuntoBruto);
+        // Fiscal 1001 rodada 16 (N16): o canal de reflexão por
+        // CAMPO/metodo escapava dos vetos estendidos — o sabotador
+        // resolve o identificador da propriedade com
+        // GetField("Style" + "Property") (a concatenação impede a
+        // cadeia contígua "StyleProperty", que segue vetada) ou o
+        // acessor com GetMethod("set_Style"), ambos via BindingFlags.
+        // Nenhum dos quatro tem ocorrência legítima no conjunto real
+        // (medido: zero), então o veto seco se estende aos quatro,
+        // no mesmo texto bruto do conjunto parcial. NÃO estendidos,
+        // por falso positivo medido: GetValue (11 legítimos) e
+        // Invoke( (17 de Dispatcher) — seguem cobertos pelas
+        // cadeias-companheiras vetadas acima.
+        Assert.DoesNotContain("GetField", conjuntoBruto);
+        Assert.DoesNotContain("GetMethod", conjuntoBruto);
+        Assert.DoesNotContain("set_Style", conjuntoBruto);
+        Assert.DoesNotContain("BindingFlags", conjuntoBruto);
     }
 
     [Fact]
