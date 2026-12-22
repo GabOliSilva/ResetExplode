@@ -215,13 +215,25 @@ public sealed class AjustesPaginaGuardTests
         // parcial) escapava de todas as contagens — o recorte do
         // ajudante nao mede o que ele CHAMA. As contagens das
         // cadeias completas e dos prefixos dos quatro alvos sao
-        // estendidas ao ARQUIVO INTEIRO, com o mesmo processo de
-        // limpeza e normalizacao. Sem falso positivo, conferido:
-        // no arquivo real cada alvo aparece exatamente 1 vez (so
-        // no ajudante). O total de ".Style =" NAO e estendido:
-        // o arquivo real tem 7 (outros alvos), ele fica no
-        // recorte do ajudante.
-        string arquivoVivo = Codigo("MainWindow.History.cs");
+        // estendidas para alem do ajudante, com o mesmo processo
+        // de limpeza e normalizacao. O total de ".Style =" NAO e
+        // estendido: o arquivo real tem 7 (outros alvos), ele
+        // fica no recorte do ajudante.
+        // Fiscal 1001 rodada 14 (N14): a delegacao para OUTRO
+        // arquivo da mesma classe parcial (ex.: o metodo
+        // sabotador em MainWindow.Update.cs) escapava do recorte
+        // de um arquivo so. O recorte estendido e o CONJUNTO dos
+        // arquivos da classe parcial MainWindow, derivados por
+        // PADRAO DE NOME (MainWindow.*.cs — inclui o
+        // MainWindow.xaml.cs e os MainWindow.<Parte>.cs), nao
+        // lista fixa: arquivo parcial novo entra sozinho na
+        // conta. Sem falso positivo, conferido: no conjunto real
+        // cada alvo aparece exatamente 1 vez (so no ajudante) e
+        // zero nos demais arquivos parciais.
+        string arquivoVivo = string.Join("\n",
+            Directory.GetFiles(Raiz, "MainWindow.*.cs")
+                .OrderBy(c => c, StringComparer.Ordinal)
+                .Select(c => File.ReadAllText(c)));
         arquivoVivo = System.Text.RegularExpressions.Regex.Replace(
             arquivoVivo, @"/\*.*?\*/", "",
             System.Text.RegularExpressions.RegexOptions.Singleline);
