@@ -173,8 +173,16 @@ public sealed class AjustesPaginaGuardTests
         string vivas = System.Text.RegularExpressions.Regex.Replace(
             ajudante, @"/\*.*?\*/", "",
             System.Text.RegularExpressions.RegexOptions.Singleline);
+        // Rodada 4 do Fiscal: cortar cada linha no PRIMEIRO //
+        // (nada apos ele executa; nenhum literal deste ajudante
+        // contem //, entao o corte e seguro) — linha que comeca
+        // com "; //" nao escapa mais pela posicao do comentario.
         vivas = string.Join("\n", vivas.Split('\n')
-            .Where(l => !l.TrimStart().StartsWith("//", StringComparison.Ordinal)));
+            .Select(l =>
+            {
+                int corte = l.IndexOf("//", StringComparison.Ordinal);
+                return corte >= 0 ? l[..corte] : l;
+            }));
         foreach (string linha in new[]
         {
             "PillSentinel.Style = (Style)FindResource(sentinel ? \"StatePillOk\" : \"StatePillNeutral\")",
