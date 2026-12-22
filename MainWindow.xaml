@@ -4912,12 +4912,29 @@
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="*"/>
                                                         <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="Auto"/>
                                                     </Grid.ColumnDefinitions>
                                                     <StackPanel>
                                                         <TextBlock Text="{Binding Title}" FontWeight="SemiBold"/>
                                                         <TextBlock Text="{Binding Detail}" FontFamily="{StaticResource Mono}" Foreground="{DynamicResource Faint}" FontSize="14"/>
                                                     </StackPanel>
-                                                    <Button Grid.Column="1" Style="{StaticResource OutlineButton}" Content="Remover" AutomationProperties.Name="{Binding Title, StringFormat=Remover {0}}"
+                                                    <Border Grid.Column="1" VerticalAlignment="Center" Margin="14,0,0,0">
+                                                        <Border.Style>
+                                                            <Style TargetType="Border" BasedOn="{StaticResource StatePillOk}">
+                                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding InUse}" Value="True">
+                                                                        <Setter Property="Visibility" Value="Visible"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Border.Style>
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <Border Style="{StaticResource StatePillDotOk}"/>
+                                                            <TextBlock Style="{StaticResource StatePillText}" Text="EM USO"/>
+                                                        </StackPanel>
+                                                    </Border>
+                                                    <Button Grid.Column="2" Style="{StaticResource OutlineButton}" Content="Remover" AutomationProperties.Name="{Binding Title, StringFormat=Remover {0}}"
                                                             Tag="{Binding}" Click="MakerRemovePackage_Click" VerticalAlignment="Center" Margin="14,0,0,0"/>
                                                 </Grid>
                                             </Border>
