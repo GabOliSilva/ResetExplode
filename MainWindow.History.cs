@@ -501,11 +501,11 @@ public partial class MainWindow
             ? Visibility.Visible : Visibility.Collapsed;
         PillResource.Visibility = ChkResourceAlerts.IsChecked == true
             ? Visibility.Visible : Visibility.Collapsed;
-        bool sentinel = ChkSentinel.IsChecked == true;
+        bool sentinel = ChkLowMode.IsChecked == true;
         PillSentinelText.Text = sentinel ? "Ativa" : "Desligada";
         PillSentinel.Style = (Style)FindResource(sentinel ? "StatePillOk" : "StatePillNeutral");
         PillSentinelDot.Style = (Style)FindResource(sentinel ? "StatePillDotOk" : "StatePillDotNeutral");
-        bool low = ChkLowMode.IsChecked == true;
+        bool low = ChkSentinel.IsChecked == true;
         PillLowText.Text = low ? "Modo Low ativo" : "Modo completo ativo";
         PillLow.Style = (Style)FindResource(low ? "StatePillOk" : "StatePillNeutral");
         PillLowDot.Style = (Style)FindResource(low ? "StatePillDotOk" : "StatePillDotNeutral");
