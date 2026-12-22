@@ -8,10 +8,21 @@ namespace ResetExplode.Tests;
 /// Informações do sistema: formatadores e estimativas de RAM tolerantes a
 /// valores ruins do WMI. Não consulta WMI algum.
 /// </summary>
-public sealed class SystemInfoCollectorTests
+public sealed class SystemInfoCollectorTests : IDisposable
 {
+    // A cultura é fixada na invariante porque os formatadores exibem
+    // na cultura do usuário (posição da casa: o produto está certo) e
+    // os textos esperados desta classe usam o ponto decimal. O padrão
+    // é o de SensoresDoZeroTests — CultureInfo.CurrentCulture com
+    // restauração no Dispose; a forma anterior, via
+    // Thread.CurrentThread, não segurou a cultura na rodada em
+    // Windows pt-BR (MF-CULTURA: DiskCapacity devolveu "480,1 GB").
+    private readonly CultureInfo _previous = CultureInfo.CurrentCulture;
+
     public SystemInfoCollectorTests() =>
-        Thread.CurrentThread.CurrentCulture = CultureInfo.InvariantCulture;
+        CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+
+    public void Dispose() => CultureInfo.CurrentCulture = _previous;
 
     [Theory]
     [InlineData(null, "—")]

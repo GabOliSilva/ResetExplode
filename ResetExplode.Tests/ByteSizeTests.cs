@@ -52,4 +52,23 @@ public sealed class ByteSizeTests
         Assert.Equal("1.5 KB", ByteSize.Binary(1536,
             System.Globalization.CultureInfo.InvariantCulture));
     }
+
+    [Fact]
+    public void Decimal_CulturaExplicitaNosValoresDoDiskCapacity()
+    {
+        // Os mesmos bytes dos casos de DiskCapacity que quebraram em
+        // pt-BR (MF-CULTURA): com a cultura passada explicitamente, o
+        // separador é o da cultura em qualquer máquina — a prova não
+        // depende do idioma do ambiente que roda a suíte.
+        Assert.Equal("480,1 GB", ByteSize.Decimal(480103981056L,
+            System.Globalization.CultureInfo.GetCultureInfo("pt-BR")));
+        Assert.Equal("480.1 GB", ByteSize.Decimal(480103981056L,
+            System.Globalization.CultureInfo.GetCultureInfo("en-US")));
+        Assert.Equal("480.1 GB", ByteSize.Decimal(480103981056L,
+            System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Equal("256,1 GB", ByteSize.Decimal(256060514304L,
+            System.Globalization.CultureInfo.GetCultureInfo("pt-BR")));
+        Assert.Equal("256.1 GB", ByteSize.Decimal(256060514304L,
+            System.Globalization.CultureInfo.InvariantCulture));
+    }
 }
