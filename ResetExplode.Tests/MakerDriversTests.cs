@@ -112,7 +112,12 @@ public sealed class MakerDriversTests
             Chip = chip, Provider = "wch.cn", Version = "3.9",
             OriginalName = "ch341ser.inf", PublishedName = "oem12.inf", Date = "01/01/2024", InUse = true,
         };
-        Assert.Equal("ch341ser.inf → oem12.inf · 01/01/2024 · EM USO", package.Detail);
+        // Emenda declarada da MF-PILULA-EM-USO (#36 da S12): o "em uso"
+        // saiu do texto do Detail e virou pilula visual ligada ao bool
+        // InUse (template dos pacotes); o Detail fica so com a identidade.
+        Assert.Equal("ch341ser.inf → oem12.inf · 01/01/2024", package.Detail);
+        Assert.True(package.InUse);
+        Assert.DoesNotContain("EM USO", package.Detail, StringComparison.Ordinal);
     }
 
     [Fact]
