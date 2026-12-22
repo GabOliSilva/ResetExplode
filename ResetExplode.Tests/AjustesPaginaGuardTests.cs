@@ -201,6 +201,11 @@ public sealed class AjustesPaginaGuardTests
             "PillLow.Style =", "PillLowDot.Style =",
         })
             Assert.Equal(1, vivas.Split(alvo).Length - 1);
+        // Fiscal 1001 rodada 6 (N6): apelido local (Border a1 =
+        // PillSentinel; a1.Style = ...) escapava das contagens
+        // nomeadas — defesa em profundidade: o ajudante inteiro
+        // tem exatamente 4 atribuicoes ".Style =", uma por peca.
+        Assert.Equal(4, vivas.Split(".Style =").Length - 1);
         Assert.DoesNotContain("PillOkSoft", ajudante);
         Assert.DoesNotContain("GlassFloating", ajudante);
         Assert.DoesNotContain("PillSentinel.Background", ajudante);
