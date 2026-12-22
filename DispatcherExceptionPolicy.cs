@@ -13,6 +13,15 @@ namespace ResetExplode;
 /// - exceção crítica sem memória (OutOfMemoryException, inclusive
 ///   aninhada como causa interna): escalona na primeira ocorrência —
 ///   o processo não tem como se recuperar de forma confiável;
+/// - XamlParseException (falha de construção de XAML, ex.: recurso
+///   de um template que não resolve) NUNCA escalona por repetição:
+///   é defeito determinístico e localizado daquela página/template,
+///   não laço nem corrupção do processo — conter mantém o programa
+///   aberto e as demais páginas vivas (P0 MF-ENERGIA-XAML: a
+///   repetição por cartão da Energia escalonou na 3ª e fechou o
+///   programa no rodízio de 2026-12-22). A checagem de memória vem
+///   ANTES: XamlParseException embrulhando OutOfMemoryException
+///   continua escalonando na primeira ocorrência;
 /// - a mesma assinatura (tipo + mensagem) pela 3ª vez dentro de 60 s:
 ///   escalona — repetição nessa cadência é laço, não acidente;
 /// - qualquer outra: contém (comportamento histórico preservado).
@@ -39,6 +48,8 @@ public sealed class DispatcherExceptionPolicy
         ArgumentNullException.ThrowIfNull(exception);
         if (IsCritical(exception))
             return DispatcherExceptionDecision.Escalate;
+        if (IsXamlParse(exception))
+            return DispatcherExceptionDecision.Contain;
 
         string signature = exception.GetType().FullName + ": " + exception.Message;
         if (_signature != signature || now - _firstAt > RepetitionWindow)
@@ -58,6 +69,14 @@ public sealed class DispatcherExceptionPolicy
     {
         for (Exception? atual = exception; atual != null; atual = atual.InnerException)
             if (atual is OutOfMemoryException)
+                return true;
+        return false;
+    }
+
+    private static bool IsXamlParse(Exception exception)
+    {
+        for (Exception? atual = exception; atual != null; atual = atual.InnerException)
+            if (atual is System.Windows.Markup.XamlParseException)
                 return true;
         return false;
     }
