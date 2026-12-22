@@ -1,4 +1,4 @@
-using System.Text.RegularExpressions;
+﻿using System.Text.RegularExpressions;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -230,7 +230,7 @@ public sealed class QualityGuardTests
             "_benchCts?.Cancel()", "_gameBenchCts?.Cancel()", "_netCts?.Cancel()",
             "_ocCts?.Cancel()", "_drvCts?.Cancel()", "_gameFetch?.Cancel()",
             "_launchCts?.Cancel()", "_gpuBench?.Cancel()", "_rtBench?.Cancel()",
-            "_benchTimer?.Stop()", "_usbDebounce?.Stop()", "_makerCts?.Cancel()", "CloseSessionJournalCleanly()",
+            "_benchTimer?.Stop()", "_usbDebounce?.Stop()", "_makerCts?.Cancel()", "ReleaseWuDrivers(_drvWu)", // MF-FECHAMENTO (emenda declarada): a drenagem do diario saiu do Closed para o Closing assincrono (JournalCloseGuardTests); no Closed entra a liberacao dos drivers COM do WU
             "_steamCts?.Cancel()", "_optCts?.Cancel()", "_updateDelayTimer?.Stop()",
         })
             Assert.Contains(trecho, fechamento);
@@ -1682,5 +1682,6 @@ public sealed class QualityGuardTests
         Assert.Contains(": \"Não identificada\";", dash);
     }
 }
+
 
 
