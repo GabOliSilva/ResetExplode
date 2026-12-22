@@ -183,6 +183,15 @@ public sealed class AjustesPaginaGuardTests
                 int corte = l.IndexOf("//", StringComparison.Ordinal);
                 return corte >= 0 ? l[..corte] : l;
             }));
+        // Fiscal 1001 rodada 7 (N7): grafia sem espaco (ou com
+        // espaco duplo/tab/quebra) ao redor do ponto e do =
+        // escapava das cadeias contadas. As contagens rodam sobre
+        // o texto NORMALIZADO (espacos colapsados; ponto e =
+        // colados na forma unica) — nenhum literal deste ajudante
+        // contem ponto ou =, entao a normalizacao e segura aqui.
+        vivas = System.Text.RegularExpressions.Regex.Replace(vivas, @"\s+", " ");
+        vivas = System.Text.RegularExpressions.Regex.Replace(vivas, @"\s*\.\s*", ".");
+        vivas = System.Text.RegularExpressions.Regex.Replace(vivas, @"\s*=\s*", " = ");
         foreach (string linha in new[]
         {
             "PillSentinel.Style = (Style)FindResource(sentinel ? \"StatePillOk\" : \"StatePillNeutral\")",
