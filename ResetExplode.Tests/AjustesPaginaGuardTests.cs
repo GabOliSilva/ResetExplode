@@ -248,6 +248,14 @@ public sealed class AjustesPaginaGuardTests
         Assert.DoesNotContain("GetProperty", ajudante);
         Assert.DoesNotContain("SetMethod", ajudante);
         Assert.DoesNotContain("Invoke(", ajudante);
+        // Fiscal 1001 rodada 11 (N11): delegado gravador montado
+        // por arvore de expressao compilada (Expression.Property +
+        // Assign + Lambda.Compile) chamava o acessor de escrita
+        // do Style sem nenhuma das cadeias vetadas. O ajudante
+        // real nao usa expressao nenhuma: veto seco as tres.
+        Assert.DoesNotContain("Expression", ajudante);
+        Assert.DoesNotContain("Assign(", ajudante);
+        Assert.DoesNotContain("Compile(", ajudante);
     }
 
     [Fact]
