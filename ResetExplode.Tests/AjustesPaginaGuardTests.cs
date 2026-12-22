@@ -234,9 +234,13 @@ public sealed class AjustesPaginaGuardTests
         // gravar Resources["StatePillOk"] = neutro dentro do
         // ajudante faria o FindResource devolver o objeto errado
         // com as 4 atribuicoes intactas. O ajudante real nao
-        // escreve recurso nenhum: veto seco as duas vias.
-        Assert.DoesNotContain("Resources[", ajudante);
-        Assert.DoesNotContain("Resources.Add(", ajudante);
+        // escreve recurso nenhum: veto seco (largo, ver abaixo).
+        // Rodada 9 do Fiscal (N9): apelido do dicionario
+        // (var sombra = Resources; sombra[...] = ...) escapava
+        // dos vetos por grafia — o veto e a PALAVRA inteira.
+        // Sem falso positivo: o ajudante real nao contem
+        // "Resources" (so FindResource/PillResource, singular).
+        Assert.DoesNotContain("Resources", ajudante);
     }
 
     [Fact]
