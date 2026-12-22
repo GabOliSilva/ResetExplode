@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -12,6 +12,8 @@ public partial class MainWindow
     private string? _historyCategory;
     private int _journalSequence;
     private Task _journalQueue = Task.CompletedTask;
+    private bool _journalCloseReady;
+    private bool _journalCloseInProgress;
     private bool _recoveredChecked;
     private volatile bool _journalFailed;
 
@@ -884,30 +886,54 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// Fechar o programa gravando não é desligamento: espera a fila do
-    /// diário (com teto, para não prender o fechamento) e grava a parada
-    /// limpa, mantendo o arquivo para a próxima abertura restaurar as
-    /// amostras para exportar — sem o falso alarme de "interrompida".
+    /// Fechar o programa gravando não é desligamento: a parada limpa
+    /// precisa entrar no diário, mantendo o arquivo para a próxima
+    /// abertura restaurar as amostras — sem o falso alarme de
+    /// "interrompida". MF-FECHAMENTO: essa espera morava no Closed
+    /// com Wait de 2 s na fila do diário NA thread da janela, que congelava
+    /// por até 2 s ao fechar. Agora mora no Closing: sem gravação e
+    /// com a fila drenada, o fechamento segue na hora; senão o
+    /// fechamento é cancelado, a fila drena FORA da thread da janela
+    /// com o mesmo teto de 2 s, a parada é gravada em segundo plano
+    /// e só então a janela fecha de verdade (o Closed roda com
+    /// _journalCloseReady marcado e não espera fila nenhuma).
     /// Se a fila não drenar no teto, registra e segue: o diário sem
     /// parada continua recuperável como interrompida.
     /// </summary>
-    private void CloseSessionJournalCleanly()
+    private async void OnJournalClosing(object? sender,
+        System.ComponentModel.CancelEventArgs e)
     {
+        if (_journalCloseReady) return;
+        if (!_session.IsRecording && _journalQueue.IsCompleted)
+        {
+            _journalCloseReady = true;
+            return;
+        }
+        e.Cancel = true;
+        if (_journalCloseInProgress) return;
+        _journalCloseInProgress = true;
         bool recording = _session.IsRecording;
         if (recording) _session.Stop(DateTimeOffset.Now);
+        UpdateSessionStatus();
         try
         {
-            if (!_journalQueue.Wait(TimeSpan.FromSeconds(2)))
+            Task fila = _journalQueue;
+            Task drenou = await Task.WhenAny(fila,
+                Task.Delay(TimeSpan.FromSeconds(2)));
+            if (drenou != fila)
             {
                 AppLog.Warn("sessao",
                     "Fila do diário da sessão não drenou ao fechar; " +
                     "a sessão pode aparecer como interrompida.");
-                return;
             }
-            if (recording && File.Exists(JournalPath)
+            else if (recording && File.Exists(JournalPath)
                 && !AppSettings.IsLink(JournalPath))
-                SessionJournal.WriteLineDurable(JournalPath,
-                    SessionJournal.StopLine(DateTimeOffset.Now), append: true);
+            {
+                string caminho = JournalPath;
+                string linha = SessionJournal.StopLine(DateTimeOffset.Now);
+                await Task.Run(() =>
+                    SessionJournal.WriteLineDurable(caminho, linha, append: true));
+            }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException
             or AggregateException)
@@ -915,6 +941,12 @@ public partial class MainWindow
             AppLog.Warn("sessao",
                 "Falha ao encerrar o diário da sessão ao fechar.", ex);
         }
+        finally
+        {
+            _journalCloseReady = true;
+            _journalCloseInProgress = false;
+        }
+        Close();
     }
 
     /// <summary>
