@@ -28,6 +28,9 @@ public sealed class StressRulesTests
     [InlineData("90", "85", "-1", true)]
     [InlineData("90", "85", "NaN", true)]
     [InlineData("90", "85", "1441", true)]
+    [InlineData("90", "85", "1440", true)]
+    [InlineData("90", "85", "11", true)]
+    [InlineData("90", "85", "0", true)]
     [InlineData("90", "85", "1e300", true)]
     [InlineData("90", "85", "99999999999", true)]
     [InlineData("", "85", "10", true)]
@@ -37,9 +40,9 @@ public sealed class StressRulesTests
     [Fact]
     public void Validate_SemGpuIgnoraLimiteDaGpu()
     {
-        var input = StressRules.Validate("90", "lixo", "0", gpuEnabled: false, PtBr);
+        var input = StressRules.Validate("90", "lixo", "5", gpuEnabled: false, PtBr);
         Assert.Null(input.Error);
-        Assert.Equal(0, input.Minutes); // 0 = sem limite de tempo
+        Assert.Equal(5, input.Minutes);
     }
 
     private static string? Stop(bool cpuRunning = true, float? cpuTemp = 70, bool gpuRunning = false,
@@ -67,7 +70,7 @@ public sealed class StressRulesTests
         Assert.Null(Stop(cpuRunning: false, cpuTemp: 120));
         Assert.Null(Stop(cpuTemp: null));
         Assert.Null(Stop(gpuRunning: false, gpuTemp: 120));
-        Assert.Null(Stop(durationMin: 0, elapsedMin: 999)); // sem limite de tempo
+        Assert.Null(Stop(durationMin: 0, elapsedMin: 999)); // sem duração positiva, StopReason não para por tempo (a tela nunca entrega 0: Validate rejeita)
         Assert.Null(Stop(durationMin: 10, elapsedMin: 9.9));
     }
 
@@ -109,8 +112,33 @@ public sealed class StressRulesTests
     [Fact]
     public void Validate_DuracaoNoTetoAceita()
     {
-        Assert.Null(StressRules.Validate("90", "85", "1440", true, PtBr).Error);
-        Assert.Null(StressRules.Validate("90", "85", "0", true, PtBr).Error);
+        // C-21 (decisão de Gabriel, 2026-12-21): stress com teto de
+        // 10 minutos e parada automática avisada. O comportamento
+        // anterior aceitava 0 ("sem limite", rodava até parada manual)
+        // e até 1440 minutos — os testes antigos FIXAVAM esse erro e
+        // foram emendados aqui com esta justificativa.
+        Assert.Equal(10, StressRules.MaxMinutes);
+        Assert.Null(StressRules.Validate("90", "85", "10", true, PtBr).Error);
+        Assert.Null(StressRules.Validate("90", "85", "1", true, PtBr).Error);
+        Assert.NotNull(StressRules.Validate("90", "85", "0", true, PtBr).Error);
+        Assert.NotNull(StressRules.Validate("90", "85", "11", true, PtBr).Error);
+        Assert.NotNull(StressRules.Validate("90", "85", "1440", true, PtBr).Error);
+    }
+
+    [Fact]
+    public void Tela_DuracaoSemSemLimite_ComAjudaDoTeto()
+    {
+        // A tela não pode reoferecer o que a regra proíbe: nada de
+        // "sem limite" nem do selo "0 = ∞" no campo da duração.
+        string xaml = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "MainWindow.xaml"));
+        Assert.DoesNotContain("sem limite", xaml, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("0 = ∞", xaml, StringComparison.Ordinal);
+        int campo = xaml.IndexOf("x:Name=\"TxtDuration\"", StringComparison.Ordinal);
+        Assert.True(campo >= 0, "campo TxtDuration não localizado");
+        int fim = xaml.IndexOf("/>", campo, StringComparison.Ordinal);
+        string elemento = xaml[campo..(fim + 2)];
+        Assert.Contains("1 a 10 minutos", elemento, StringComparison.Ordinal);
     }
 
     [Fact]
