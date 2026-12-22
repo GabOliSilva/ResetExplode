@@ -72,6 +72,10 @@ public sealed class AppsPaginaGuardTests
             && Attr(e, "Style") == "{StaticResource H1}");
         Assert.True(eyebrow >= 0, "eyebrow SISTEMA ausente na PageApps");
         Assert.True(titulo > eyebrow, "eyebrow SISTEMA deve nascer acima do H1");
+        // Fiscal 1001 D7b: duplicar o eyebrow passava no FindIndex.
+        Assert.Equal(1, blocos.Count(e =>
+            Attr(e, "Text") == "SISTEMA"
+            && Attr(e, "Style") == "{StaticResource Eyebrow}"));
     }
 
     [Fact]
@@ -81,8 +85,13 @@ public sealed class AppsPaginaGuardTests
         Assert.Equal("Instalar selecionados", Attr(botao, "Content"));
         Assert.Equal("Instalar selecionados aplicativos",
             Attr(botao, "AutomationProperties.Name"));
+        // Fiscal 1001 D4/D7a: estilo exato da casa e FontSize também
+        // travado (a forma vem do PrimaryButton, não de override local).
+        Assert.Equal("{StaticResource PrimaryButton}", Attr(botao, "Style"));
         Assert.True(botao.Attribute("Padding") is null,
             "BtnAppsInstall não pode forçar Padding local: vale o do PrimaryButton");
+        Assert.True(botao.Attribute("FontSize") is null,
+            "BtnAppsInstall não pode forçar FontSize local: vale o do PrimaryButton");
     }
 
     [Fact]
@@ -98,11 +107,24 @@ public sealed class AppsPaginaGuardTests
         {
             XElement botao = PorNome(pagina, nome);
             Assert.Equal(rotulo, Attr(botao, "Content"));
+            // Fiscal 1001 D4: estilo exato OutlineButton nos três.
+            Assert.Equal("{StaticResource OutlineButton}", Attr(botao, "Style"));
             Assert.True(botao.Attribute("Padding") is null,
                 $"{nome} não pode forçar Padding local");
             Assert.True(botao.Attribute("FontSize") is null,
                 $"{nome} não pode forçar FontSize local");
         }
+        // Fiscal 1001 D4: a Store nasce recolhida (#31-parcial/D-S14-2) —
+        // só aparece quando InitApps detecta a ausência do winget.
+        Assert.Equal("Collapsed",
+            Attr(PorNome(pagina, "BtnAppsStore"), "Visibility"));
+        // Fiscal 1001 D7b: contagem fecha duplicação sem x:Name —
+        // a página tem exatamente 1 primário e 3 secundários.
+        var botoes = pagina.Descendants(Xaml + "Button").ToList();
+        Assert.Equal(1, botoes.Count(b =>
+            Attr(b, "Style") == "{StaticResource PrimaryButton}"));
+        Assert.Equal(3, botoes.Count(b =>
+            Attr(b, "Style") == "{StaticResource OutlineButton}"));
     }
 
     [Fact]
@@ -135,8 +157,22 @@ public sealed class AppsPaginaGuardTests
         Assert.True(rotulo >= 0, "rótulo APPS ausente no cartão");
         Assert.True(titulo > rotulo,
             "o cartão precisa abrir com CardTitle sob o rótulo APPS");
-        Assert.False(string.IsNullOrWhiteSpace(Attr(textos[titulo], "Text")),
-            "CardTitle do cartão sem texto");
+        // Fiscal 1001 D3/D7b: texto pinado, CardTitle único na página e
+        // pareamento estrutural — ele é o 2º filho do mesmo StackPanel
+        // do rótulo, dentro do cartão e antes da lista de apps.
+        Assert.Equal(1, textos.Count(e =>
+            Attr(e, "Style") == "{StaticResource CardTitle}"));
+        XElement tituloEl = textos[titulo];
+        Assert.Equal("Aplicativos essenciais", Attr(tituloEl, "Text"));
+        var filhos = tituloEl.Parent!.Elements(Xaml + "TextBlock").ToList();
+        Assert.Equal(2, filhos.Count);
+        Assert.Equal("APPS", Attr(filhos[0], "Text"));
+        Assert.Same(tituloEl, filhos[1]);
+        var ordem = pagina.Descendants().ToList();
+        int lista = ordem.FindIndex(e =>
+            e.Attribute(X + "Name")?.Value == "AppsList");
+        Assert.True(ordem.IndexOf(tituloEl) < lista,
+            "CardTitle precisa abrir o cartão, antes da lista de apps");
     }
 
     [Fact]
@@ -159,7 +195,10 @@ public sealed class AppsPaginaGuardTests
         Assert.Equal("{StaticResource SquareCheckBox}", Attr(seletor, "Style"));
         Assert.Equal("{Binding Selected}", Attr(seletor, "IsChecked"));
         Assert.Equal("{Binding CanSelect}", Attr(seletor, "IsEnabled"));
-        Assert.Contains("Selecionar {0} para instalar",
+        // Fiscal 1001 D6: igualdade exata — com Contains, trocar a fonte
+        // do binding de Name para Description passava e o leitor de tela
+        // anunciaria a descrição no lugar do nome do app.
+        Assert.Equal("{Binding Name, StringFormat=Selecionar {0} para instalar}",
             Attr(seletor, "AutomationProperties.Name"));
     }
 
@@ -169,6 +208,8 @@ public sealed class AppsPaginaGuardTests
         XElement descricao = PorNome(Pagina(), "AppsDescText");
         Assert.Equal("{Binding Description}", Attr(descricao, "Text"));
         Assert.Equal("12", Attr(descricao, "FontSize"));
+        // Fiscal 1001 D5: a cor Muted do #28 também é da forma.
+        Assert.Equal("{DynamicResource Muted}", Attr(descricao, "Foreground"));
 
         XElement status = PorNome(Pagina(), "AppsStatusText");
         Assert.Equal("{Binding Status}", Attr(status, "Text"));
@@ -186,22 +227,28 @@ public sealed class AppsPaginaGuardTests
         XElement pilula = pagina.Descendants(Xaml + "Border")
             .Single(e => e.Elements(Xaml + "Border.Style")
                 .Elements(Xaml + "Style")
-                .Any(s => (s.Attribute("BasedOn")?.Value ?? "")
-                    .Contains("StatePillOk", StringComparison.Ordinal)));
+                .Any(s => Attr(s, "BasedOn") == "{StaticResource StatePillOk}"));
         XElement estilo = pilula.Elements(Xaml + "Border.Style")
             .Elements(Xaml + "Style").Single();
-        Assert.Contains(estilo.Descendants(Xaml + "Setter"),
+        // Fiscal 1001 D2: BasedOn por igualdade exata (acima), o setter
+        // Collapsed como FILHO DIRETO do Style (mover para dentro de uma
+        // trigger deixava a pílula nascendo visível) e a pílula ancorada
+        // na linha do template (coluna 2 do Grid da linha 0,1,0,0).
+        Assert.Equal("2", Attr(pilula, "Grid.Column"));
+        Assert.Contains(pilula.Ancestors(Xaml + "Border"),
+            b => Attr(b, "BorderThickness") == "0,1,0,0");
+        Assert.Contains(estilo.Elements(Xaml + "Setter"),
             s => Attr(s, "Property") == "Visibility"
                 && Attr(s, "Value") == "Collapsed");
         XElement gatilho = estilo.Descendants(Xaml + "DataTrigger").Single();
         Assert.Equal("{Binding Installed}", Attr(gatilho, "Binding"));
         Assert.Equal("True", Attr(gatilho, "Value"));
-        Assert.Contains(gatilho.Descendants(Xaml + "Setter"),
+        Assert.Contains(gatilho.Elements(Xaml + "Setter"),
             s => Attr(s, "Property") == "Visibility"
                 && Attr(s, "Value") == "Visible");
-        Assert.Contains(pilula.Descendants(Xaml + "Border"),
+        Assert.Single(pilula.Descendants(Xaml + "Border"),
             b => Attr(b, "Style") == "{StaticResource StatePillDotOk}");
-        Assert.Contains(pilula.Descendants(Xaml + "TextBlock"),
+        Assert.Single(pilula.Descendants(Xaml + "TextBlock"),
             t => Attr(t, "Style") == "{StaticResource StatePillText}"
                 && Attr(t, "Text") == "INSTALADO");
     }
@@ -215,10 +262,18 @@ public sealed class AppsPaginaGuardTests
         string apps = Codigo("MainWindow.Apps.cs");
         Assert.Equal(2, apps.Split("SetActionState(BtnAppsInstall,")
             .Length - 1);
+        // Fiscal 1001 D1: as DUAS chamadas pinadas por inteiro, com o
+        // booleano — trocar true↔false entre elas ou degradar uma só
+        // para sinônimo em caixa-sentença agora fica vermelho.
         Assert.Contains(
-            "\"Instalar selecionados\", \"Instalar selecionados aplicativos\", \"Parar\", \"Parar instalação de aplicativos\"",
+            "SetActionState(BtnAppsInstall, true, \"Instalar selecionados\", \"Instalar selecionados aplicativos\", \"Parar\", \"Parar instalação de aplicativos\")",
             apps);
-        Assert.Contains("\"Parando instalação de aplicativos\"", apps);
+        Assert.Contains(
+            "SetActionState(BtnAppsInstall, false, \"Instalar selecionados\", \"Instalar selecionados aplicativos\", \"Parar\", \"Parar instalação de aplicativos\")",
+            apps);
+        Assert.Contains(
+            "AutomationProperties.SetName(BtnAppsInstall, \"Parando instalação de aplicativos\")",
+            apps);
         Assert.DoesNotContain("INSTALAR SELECIONADOS", apps);
         Assert.DoesNotContain("PARANDO", apps);
         Assert.DoesNotContain("\"PARAR\"", apps);
