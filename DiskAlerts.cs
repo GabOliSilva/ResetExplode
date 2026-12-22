@@ -28,13 +28,13 @@ internal static class DiskAlerts
 
     internal static bool ShouldRecord(
         IReadOnlyList<HistoryEvent> events, string cardTitle, DateTimeOffset nowUtc) =>
-        ShouldRecord(events, TitleFor(cardTitle), nowUtc);
+        ShouldRecordByTitle(events, TitleFor(cardTitle), nowUtc);
 
     internal static bool ShouldRecord(
         IReadOnlyList<HistoryEvent> events, DiskHealthCard card, DateTimeOffset nowUtc) =>
-        ShouldRecord(events, TitleForCard(card), nowUtc);
+        ShouldRecordByTitle(events, TitleForCard(card), nowUtc);
 
-    private static bool ShouldRecord(
+    private static bool ShouldRecordByTitle(
         IReadOnlyList<HistoryEvent> events, string title, DateTimeOffset nowUtc) =>
         !events.Any(e =>
             string.Equals(e.Title, title, StringComparison.OrdinalIgnoreCase)
