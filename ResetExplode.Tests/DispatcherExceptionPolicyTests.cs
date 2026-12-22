@@ -72,4 +72,43 @@ public sealed class DispatcherExceptionPolicyTests
                 new OutOfMemoryException()), T0));
     }
 #pragma warning restore CA2201
+
+    // P0 MF-ENERGIA-XAML: falha de construção de XAML é defeito
+    // determinístico e localizado (template/página), não laço do
+    // processo: repetir não escalona nunca — o programa segue aberto.
+    [Fact]
+    public void XamlParseRepetida_NuncaEscalona()
+    {
+        var policy = new DispatcherExceptionPolicy();
+        for (int i = 0; i < 10; i++)
+            Assert.Equal(DispatcherExceptionDecision.Contain,
+                policy.Register(
+                    new System.Windows.Markup.XamlParseException("recurso"),
+                    T0.AddSeconds(i)));
+    }
+
+    [Fact]
+    public void XamlParseAninhada_NuncaEscalona()
+    {
+        var policy = new DispatcherExceptionPolicy();
+        var embrulho = new InvalidOperationException("interface",
+            new System.Windows.Markup.XamlParseException("recurso"));
+        for (int i = 0; i < 3; i++)
+            Assert.Equal(DispatcherExceptionDecision.Contain,
+                policy.Register(embrulho, T0.AddSeconds(i)));
+    }
+
+    // CA2201 suprimido só neste fato: as exceções reservadas são o
+    // DADO de entrada da política, nunca lançadas pelo teste.
+#pragma warning disable CA2201
+    [Fact]
+    public void XamlParseComSemMemoriaInterna_EscalonaNaPrimeira()
+    {
+        var policy = new DispatcherExceptionPolicy();
+        Assert.Equal(DispatcherExceptionDecision.Escalate,
+            policy.Register(
+                new System.Windows.Markup.XamlParseException("embrulho",
+                    new OutOfMemoryException()), T0));
+    }
+#pragma warning restore CA2201
 }
