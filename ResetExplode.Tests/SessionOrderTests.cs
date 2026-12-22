@@ -33,7 +33,7 @@ public sealed class SessionOrderTests
             SessionCsvImport.Parse(csv, T0.AddMinutes(10)));
 
         // A ordem importada é a de gravação, não a de horário.
-        Assert.Equal(new[] { 60.0, 61.0, 62.0 },
+        Assert.Equal(new double?[] { 60, 61, 62 },
             imported.Samples.Select(s => s.CpuTemperature).ToArray());
         EpisodeAnalysis analysis = SessionEpisodeAnalysis.Analyze(imported.Samples);
         Assert.True(analysis.ClockJumpCount >= 1,
@@ -63,7 +63,7 @@ public sealed class SessionOrderTests
             Row(30, 60) + "\n" + Row(10, 61) + "\n";
         ImportedSession imported = Assert.IsType<ImportedSession>(
             SessionCsvImport.Parse(csv, T0.AddMinutes(10)));
-        Assert.Equal(new[] { 60.0, 61.0 },
+        Assert.Equal(new double?[] { 60, 61 },
             imported.Samples.Select(s => s.CpuTemperature).ToArray());
     }
 
