@@ -55,7 +55,10 @@ public sealed class OcCheckForaDaUiGuardTests
         Assert.True(inicio >= 0 && fim > inicio, "corpo de UpdateRecentErrorsAsync não delimitado");
         string corpo = oc[inicio..fim];
         Assert.Contains("await Task.Run(() => OcCheck.ErrorsSince(", corpo);
-        Assert.Contains("if (_closed) return;", corpo);
+        // Emenda declarada da MF-OC-GERACAO (D4): a guarda pós-await
+        // ganhou a geração — a forma antiga virou caso particular da
+        // nova ("_closed" continua barrando a escrita).
+        Assert.Contains("if (_closed || gen != _recentErrorsGen) return;", corpo);
         Assert.Contains("OcRecentErrors.Text = OcPresentation.RecentErrorsText(errs);", corpo);
     }
 

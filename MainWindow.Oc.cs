@@ -11,6 +11,7 @@ public partial class MainWindow
 
     private CancellationTokenSource? _ocCts;
     private bool _diagnosisRunning;
+    private int _recentErrorsGen;
 
     // Os três escrevem no mesmo resumo: sem trava cruzada, quem
     // terminava por último vencia e a lista velha ficava embaixo do
@@ -464,6 +465,11 @@ public partial class MainWindow
         // ErrorsSince varre o registro de eventos do Windows: fora
         // da UI — a leitura síncrona travava a janela na abertura
         // da aba e ao fim da verificação (mesmo perfil do P0).
+        // Geração (D4 da #1280): chamadas sobrepostas (abertura da
+        // aba × fim da verificação) podem terminar fora de ordem;
+        // só a mais nova escreve — a antiga não sobrescreve o texto
+        // com uma leitura mais velha.
+        int gen = ++_recentErrorsGen;
         HardwareErrors errs;
         try { errs = await Task.Run(() => OcCheck.ErrorsSince(DateTime.Now.AddDays(-7.0))); }
         catch (Exception ex)
@@ -471,7 +477,7 @@ public partial class MainWindow
             AppLog.Warn("oc", "Falha ao ler os erros recentes de hardware.", ex);
             return;
         }
-        if (_closed) return;
+        if (_closed || gen != _recentErrorsGen) return;
         OcRecentErrors.Text = OcPresentation.RecentErrorsText(errs);
     }
 
