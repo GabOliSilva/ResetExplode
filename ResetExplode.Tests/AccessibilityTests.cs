@@ -236,10 +236,14 @@ public sealed class AccessibilityTests
             GuardasContencaoTests.RaizPublica(), "MainWindow.xaml.cs"));
         Assert.Contains("BnLiveCard.ClearValue(Border.BackgroundProperty)", codigo);
         Assert.DoesNotContain("BnLiveCard.Background = alert ? Fg : Card", codigo);
-        // Idem status do Stress e veredito do OC: sem alerta/aprovado,
-        // fundo local limpo para o vidro voltar; invertido só no alerta.
-        Assert.Contains("StatusCard.ClearValue(Border.BackgroundProperty)", codigo);
-        Assert.DoesNotContain("StatusCard.Background = alert ? Fg : Card", codigo);
+        // Status do Stress: desde a frente S13 (decisão D-S13-1 da
+        // especificação) a inversão do cartão foi substituída pela
+        // pílula de estado da casa — o código não pode voltar a pintar
+        // o StatusCard nem limpar o fundo dele; quem sinaliza é a
+        // pílula StressStatusPill pelo tom puro de StressPresentation.
+        Assert.DoesNotContain("StatusCard.Background", codigo);
+        Assert.DoesNotContain("StatusCard.ClearValue", codigo);
+        Assert.Contains("StressPresentation.StatusTone(text)", codigo);
         string oc = File.ReadAllText(Path.Combine(
             GuardasContencaoTests.RaizPublica(), "MainWindow.Oc.cs"));
         Assert.Contains("OcVerdictCard.ClearValue(Border.BackgroundProperty)", oc);
