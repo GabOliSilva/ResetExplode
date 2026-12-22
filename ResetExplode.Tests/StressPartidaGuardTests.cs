@@ -66,7 +66,13 @@ public sealed class StressPartidaGuardTests
     {
         string corpo = Corpo(Fonte(), "private void RollbackFailedStart()");
         Assert.Contains("Cancel()", corpo);
-        Assert.Contains("Join(", corpo);
+        // Espera sondada por IsAlive com teto de Stopwatch, nunca
+        // Join: a guarda da casa (QualityGuardTests) proíbe ".Join("
+        // no StressTester e Join em thread não iniciada lançaria
+        // ThreadStateException sobre a falha original.
+        Assert.Contains("IsAlive", corpo);
+        Assert.Contains("Stopwatch", corpo);
+        Assert.DoesNotContain(".Join(", Fonte());
         Assert.Contains("_threads.Clear()", corpo);
         Assert.Contains("_cts = null", corpo);
     }
