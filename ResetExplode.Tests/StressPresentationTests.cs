@@ -52,8 +52,11 @@ public sealed class StressPresentationTests
         Assert.Contains("CPU sim (limite 95 °C)", start);
         Assert.Contains("GPU sim", start);
         Assert.Contains("10 min", start);
-        Assert.Contains("sem limite de tempo",
+        // C-21: não existe mais início "sem limite de tempo" — a
+        // duração validada é sempre de 1 a 10 minutos.
+        Assert.DoesNotContain("sem limite",
             StressPresentation.StartLog(false, 95, false, 0.6, "não", 0, Inv));
+        Assert.DoesNotContain("sem limite", start);
         Assert.True(StressPresentation.IsAborted("ABORTADO: temperatura"));
         Assert.False(StressPresentation.IsAborted("Parado pelo usuário"));
         string stop = StressPresentation.StopLog("Parado pelo usuário",
