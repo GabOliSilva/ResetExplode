@@ -267,8 +267,9 @@ internal static class SettingsTransfer
             }
 
             // Atualização automática: arquivo antigo sem o campo vale o
-            // padrão ligado; se vier, precisa ser booleano.
-            bool autoUpdate = true;
+            // padrão desligado (F20/C-34: desligada e dormente até a
+            // primeira publicação manual); se vier, precisa ser booleano.
+            bool autoUpdate = false;
             if (prefs.TryGetProperty("atualizacaoAutomatica", out _) &&
                 !TryGetBool(prefs, "atualizacaoAutomatica", out autoUpdate))
             {
