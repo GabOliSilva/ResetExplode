@@ -230,10 +230,11 @@ public sealed class AjustesPaginaGuardTests
         // conta. Sem falso positivo, conferido: no conjunto real
         // cada alvo aparece exatamente 1 vez (so no ajudante) e
         // zero nos demais arquivos parciais.
-        string arquivoVivo = string.Join("\n",
+        string conjuntoBruto = string.Join("\n",
             Directory.GetFiles(Raiz, "MainWindow.*.cs")
                 .OrderBy(c => c, StringComparer.Ordinal)
                 .Select(c => File.ReadAllText(c)));
+        string arquivoVivo = conjuntoBruto;
         arquivoVivo = System.Text.RegularExpressions.Regex.Replace(
             arquivoVivo, @"/\*.*?\*/", "",
             System.Text.RegularExpressions.RegexOptions.Singleline);
@@ -314,6 +315,45 @@ public sealed class AjustesPaginaGuardTests
         Assert.DoesNotContain("SetCurrentValue", ajudante);
         Assert.DoesNotContain("FromName", ajudante);
         Assert.DoesNotContain("DependencyPropertyDescriptor", ajudante);
+        // Fiscal 1001 rodada 15 (N15): delegacao para outro
+        // arquivo parcial pelo canal de propriedade de
+        // dependencia (SetValue(StyleProperty, ...) no metodo
+        // chamado) escapava porque as rodadas 13/14 estenderam
+        // so as CONTAGENS — os vetos nunca sairam do ajudante, e
+        // esse canal nao produz nenhuma cadeia contada. Os vetos
+        // sao estendidos ao texto bruto do CONJUNTO parcial, mas
+        // SO no subconjunto com ocorrencia ZERO medida no
+        // conjunto real (sem falso positivo): a pedra-chave
+        // StyleProperty (todo canal por propriedade de
+        // dependencia precisa dela ou de FromName/
+        // DependencyPropertyDescriptor), os 6 vetos de pincel
+        // das pecas nomeadas, GlassFloating, Resources,
+        // GetProperty, SetMethod, SetCurrentValue, FromName,
+        // DependencyPropertyDescriptor, Expression, Assign( e
+        // Compile(. NAO estendidos, por falso positivo medido no
+        // conjunto real: SetValue (2 legitimos em
+        // MainWindow.Integ.cs), Invoke( (17 legitimos de
+        // Dispatcher), new SolidColorBrush (4 legitimos) e
+        // PillOkSoft (3 legitimos em MainWindow.Dash.cs) — esses
+        // seguem no recorte do ajudante, e fora dele ficam
+        // cobertos pelas cadeias-companheiras estendidas.
+        Assert.DoesNotContain("StyleProperty", conjuntoBruto);
+        Assert.DoesNotContain("PillSentinel.Background", conjuntoBruto);
+        Assert.DoesNotContain("PillLow.Background", conjuntoBruto);
+        Assert.DoesNotContain("PillSentinelDot.Background", conjuntoBruto);
+        Assert.DoesNotContain("PillLowDot.Background", conjuntoBruto);
+        Assert.DoesNotContain("PillSentinelText.Foreground", conjuntoBruto);
+        Assert.DoesNotContain("PillLowText.Foreground", conjuntoBruto);
+        Assert.DoesNotContain("GlassFloating", conjuntoBruto);
+        Assert.DoesNotContain("Resources", conjuntoBruto);
+        Assert.DoesNotContain("GetProperty", conjuntoBruto);
+        Assert.DoesNotContain("SetMethod", conjuntoBruto);
+        Assert.DoesNotContain("SetCurrentValue", conjuntoBruto);
+        Assert.DoesNotContain("FromName", conjuntoBruto);
+        Assert.DoesNotContain("DependencyPropertyDescriptor", conjuntoBruto);
+        Assert.DoesNotContain("Expression", conjuntoBruto);
+        Assert.DoesNotContain("Assign(", conjuntoBruto);
+        Assert.DoesNotContain("Compile(", conjuntoBruto);
     }
 
     [Fact]
