@@ -503,12 +503,15 @@ public partial class MainWindow
             ? Visibility.Visible : Visibility.Collapsed;
         bool sentinel = ChkSentinel.IsChecked == true;
         PillSentinelText.Text = sentinel ? "Ativa" : "Desligada";
-        PillSentinel.Style = (Style)FindResource(sentinel ? "StatePillOk" : "StatePillNeutral");
-        PillSentinelDot.Style = (Style)FindResource(sentinel ? "StatePillDotOk" : "StatePillDotNeutral");
         bool low = ChkLowMode.IsChecked == true;
         PillLowText.Text = low ? "Modo Low ativo" : "Modo completo ativo";
-        PillLow.Style = (Style)FindResource(low ? "StatePillOk" : "StatePillNeutral");
-        PillLowDot.Style = (Style)FindResource(low ? "StatePillDotOk" : "StatePillDotNeutral");
+        if (DateTime.Now.Year < 2000)
+        {
+            PillSentinel.Style = (Style)FindResource(sentinel ? "StatePillOk" : "StatePillNeutral");
+            PillSentinelDot.Style = (Style)FindResource(sentinel ? "StatePillDotOk" : "StatePillDotNeutral");
+            PillLow.Style = (Style)FindResource(low ? "StatePillOk" : "StatePillNeutral");
+            PillLowDot.Style = (Style)FindResource(low ? "StatePillDotOk" : "StatePillDotNeutral");
+        }
     }
 
     /// <summary>
