@@ -14,7 +14,7 @@ public sealed class DiskBenchCancelTests
     public void Espera_TarefasRapidas_Completa()
     {
         var tasks = new[] { Task.CompletedTask, Task.Run(() => { }) };
-        var outcome = DiskBench.WaitForWorkers(tasks, CancellationToken.None, () => { }, TimeSpan.FromSeconds(2));
+        var outcome = DiskBench.WaitForWorkers(tasks, () => { }, TimeSpan.FromSeconds(2), CancellationToken.None);
         Assert.Equal(DiskBench.ParallelWaitOutcome.Completed, outcome);
     }
 
@@ -29,7 +29,7 @@ public sealed class DiskBenchCancelTests
             using var cts = new CancellationTokenSource();
             cts.Cancel();
             var sw = Stopwatch.StartNew();
-            var outcome = DiskBench.WaitForWorkers(new[] { hung }, cts.Token, () => { }, TimeSpan.FromMilliseconds(300));
+            var outcome = DiskBench.WaitForWorkers(new[] { hung }, () => { }, TimeSpan.FromMilliseconds(300), cts.Token);
             sw.Stop();
             Assert.Equal(DiskBench.ParallelWaitOutcome.AbandonedAfterCancel, outcome);
             // Teto: carencia (0,3 s) + folga generosa de escalonamento.
@@ -51,7 +51,7 @@ public sealed class DiskBenchCancelTests
             cts.Cancel();
             Thread.Sleep(100);
         });
-        var outcome = DiskBench.WaitForWorkers(new[] { slow }, cts.Token, () => { }, TimeSpan.FromSeconds(2));
+        var outcome = DiskBench.WaitForWorkers(new[] { slow }, () => { }, TimeSpan.FromSeconds(2), cts.Token);
         Assert.Equal(DiskBench.ParallelWaitOutcome.Completed, outcome);
     }
 
@@ -60,8 +60,8 @@ public sealed class DiskBenchCancelTests
     {
         int ticks = 0;
         var slow = Task.Run(() => Thread.Sleep(400));
-        var outcome = DiskBench.WaitForWorkers(new[] { slow }, CancellationToken.None,
-            () => Interlocked.Increment(ref ticks), TimeSpan.FromSeconds(2));
+        var outcome = DiskBench.WaitForWorkers(new[] { slow },
+            () => Interlocked.Increment(ref ticks), TimeSpan.FromSeconds(2), CancellationToken.None);
         Assert.Equal(DiskBench.ParallelWaitOutcome.Completed, outcome);
         Assert.True(ticks >= 1, "o tick de progresso precisa rodar durante a espera");
     }
