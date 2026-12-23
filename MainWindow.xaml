@@ -1952,6 +1952,16 @@
                                                 Margin="0,12,0,0" HorizontalAlignment="Left" Click="BtnReportBundle_Click"/>
                                     </StackPanel>
                                 </Border>
+                                <Border BorderBrush="{DynamicResource GlassLine}" BorderThickness="0,1,0,0" Margin="0,16,0,0" Padding="0,16,0,0">
+                                    <StackPanel>
+                                        <TextBlock Text="DIAGNÓSTICO PARA SUPORTE" Style="{StaticResource Label}"/>
+                                        <TextBlock Text="Um arquivo só com a versão do programa, as falhas recentes e os registros do programa — para enviar a quem está te ajudando a resolver um problema."
+                                                   Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
+                                        <Button x:Name="BtnReportDiagnostic" Style="{StaticResource OutlineButton}" Content="Exportar diagnóstico"
+                                                AutomationProperties.Name="Exportar diagnóstico para pedir ajuda"
+                                                Margin="0,12,0,0" HorizontalAlignment="Left" Click="BtnReportDiagnostic_Click"/>
+                                    </StackPanel>
+                                </Border>
                             </StackPanel>
                         </Border>
                         <Border x:Name="ReportStatusPill" Style="{StaticResource StatePillNeutral}" HorizontalAlignment="Left" Margin="0,12,0,0" Visibility="Collapsed">
