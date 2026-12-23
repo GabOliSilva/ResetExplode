@@ -415,18 +415,20 @@ public partial class MainWindow
         try
         {
             string msg = await CorsairSdkInstaller.InstallAsync(
-                t => Dispatcher.BeginInvoke(new Action(() => SetLightStatus(t))), cts.Token);
+                t => Dispatcher.BeginInvoke(new Action(() => { if (!_closed) SetLightStatus(t); })), cts.Token);
+            if (_closed) return; // janela fechou durante o download: nada de tela nem de reconexao
             SetLightStatus(msg);
             AnnounceTerminal(msg);
             BtnLightSdk.Visibility = Visibility.Collapsed;
         }
-        catch (OperationCanceledException) { SetLightStatus("Instalação do SDK cancelada."); return; }
-        catch (Exception ex) { AppLog.Warn("integracao", "Falha ao baixar/instalar o SDK Corsair.", ex); SetLightStatus("Não foi possível instalar o SDK: " + UserErrorText.From(ex)); AnnounceTerminal(LightStatus.Text); return; }
+        catch (OperationCanceledException) { if (_closed) return; SetLightStatus("Instalação do SDK cancelada."); return; }
+        catch (Exception ex) { AppLog.Warn("integracao", "Falha ao baixar/instalar o SDK Corsair.", ex); if (_closed) return; SetLightStatus("Não foi possível instalar o SDK: " + UserErrorText.From(ex)); AnnounceTerminal(LightStatus.Text); return; }
         finally
         {
             cts.Dispose(); if (_sdkCts == cts) _sdkCts = null;
             _lightBusy = false;
-            if (BtnLightSdk.Visibility == Visibility.Collapsed)
+            if (_closed) { /* janela fechada: sem foco nem tela; o fluxo pos-finally tambem para */ }
+            else if (BtnLightSdk.Visibility == Visibility.Collapsed)
             {
                 // Sucesso remove o botão focado: foco vai para o próximo
                 // controle visível, não se perde na janela.
@@ -446,6 +448,7 @@ public partial class MainWindow
                 EnableRestoringFocus(BtnLightConnect);
             }
         }
+        if (_closed) return; // fechou durante a instalacao: nao reconecta em janela morta
         if (_lightRunBusy)
         {
             AnnounceImmediate("Aguarde a iluminação terminar de assumir ou devolver o controle.");
@@ -584,7 +587,8 @@ public partial class MainWindow
         {
             AppLog.Warn("integracao", "Falha ao devolver o controle da iluminação.", ex);
         }
-        finally { _lightRunBusy = false; EnableRestoringFocus(BtnLightRun); }
+        finally { _lightRunBusy = false; if (!_closed) EnableRestoringFocus(BtnLightRun); }
+        if (_closed) return; // janela fechou ao devolver o controle: nada de tela
         LightRunHint.Text = IntegPresentation.ReleasedText;
         if (anunciar) AnnounceTerminal(LightRunHint.Text);
     }
