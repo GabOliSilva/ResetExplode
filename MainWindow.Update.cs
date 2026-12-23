@@ -175,6 +175,7 @@ public partial class MainWindow
             }
             AppUpdateService.CheckResult result =
                 await AppUpdateService.CheckAsync(_updateCts.Token);
+            if (_closed) return; // janela fechou durante a verificacao: nada de Save, tela ou modal
             _settings.LastUpdateCheckUtc = DateTime.UtcNow;
             _settings.Save();
 
@@ -256,6 +257,7 @@ public partial class MainWindow
             string? refusal = AppUpdateSwap.Preflight(exeBytes);
             if (refusal != null)
             {
+                if (_closed) return; // janela fechando: modal nunca abre
                 UpdateStatusText.Text = refusal;
                 // Sem AnnounceTerminal: o diálogo modal já é anunciado;
                 // os dois canais repetiam o mesmo texto.
@@ -282,13 +284,19 @@ public partial class MainWindow
                 await AppUpdateService.DownloadAndStageAsync(release,
                     text =>
                     {
+                        if (_closed) return; // progresso nao escreve em janela fechada
                         UpdateStatusText.Text = text;
                         StatusText.Text = text;
                     },
-                    fraction => AnnounceProgress(
-                        "Download da atualização", fraction,
-                        ref _updateMilestone),
+                    fraction =>
+                    {
+                        if (_closed) return;
+                        AnnounceProgress(
+                            "Download da atualização", fraction,
+                            ref _updateMilestone);
+                    },
                     _updateCts.Token);
+            if (_closed) return; // janela fechou durante o download: nada de tela ou modal de instalacao
             UpdateStatusText.Text =
                 $"v{release.VersionText} baixada e conferida (SHA-256).";
             // Sem AnnounceTerminal: o modal logo abaixo já é anunciado
@@ -331,6 +339,7 @@ public partial class MainWindow
         }
         catch (OperationCanceledException)
         {
+            if (_closed) return; // fechamento cancela pelo Closed: nada de tela
             // Cancelamento do usuário e timeout do download chegam pelo
             // mesmo tipo: só o primeiro é "cancelado" por escolha.
             UpdateStatusText.Text = AppUpdate.CancelledText(
@@ -340,6 +349,7 @@ public partial class MainWindow
         catch (System.Net.Http.HttpRequestException ex)
         {
             AppLog.Error("atualizacao", "Falha de rede na atualização.", ex);
+            if (_closed) return; // nada de tela ou modal com a janela fechada
             UpdateStatusText.Text =
                 "Não foi possível falar com o GitHub (falha de rede); " +
                 "nada foi alterado. Confira a conexão e tente de novo.";
@@ -354,6 +364,7 @@ public partial class MainWindow
                                        or UnauthorizedAccessException)
         {
             AppLog.Error("atualizacao", "Atualização não concluída.", ex);
+            if (_closed) return; // nada de tela ou modal com a janela fechada
             // InvalidOperation aqui é mensagem própria da atualização
             // (texto para o usuário, teto maior); IO/permissão viram
             // frase curta sem caminho do PC.
@@ -372,11 +383,12 @@ public partial class MainWindow
             _updateBusy = false;
             _updateCts?.Dispose();
             _updateCts = null;
-            SetActionState(BtnCheckUpdate, false,
-                "Verificar atualização",
-                "Verificar atualização do RESET EXPLODE agora",
-                AppUpdate.CancelLabel(AppUpdate.Phase.Checking),
-                AppUpdate.CancelAccessibleName(AppUpdate.Phase.Checking));
+            if (!_closed)
+                SetActionState(BtnCheckUpdate, false,
+                    "Verificar atualização",
+                    "Verificar atualização do RESET EXPLODE agora",
+                    AppUpdate.CancelLabel(AppUpdate.Phase.Checking),
+                    AppUpdate.CancelAccessibleName(AppUpdate.Phase.Checking));
         }
     }
 }
