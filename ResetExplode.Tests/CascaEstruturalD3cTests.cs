@@ -75,7 +75,7 @@ public sealed class CascaEstruturalD3cTests
         var tile = PorNome(lateral, "SideBrandTile");
         Assert.Equal("32", tile.Attribute("Width")?.Value);
         Assert.Equal("32", tile.Attribute("Height")?.Value);
-        Assert.Equal("9", tile.Attribute("CornerRadius")?.Value);
+        Assert.Equal("{StaticResource RadiusPeca9}", tile.Attribute("CornerRadius")?.Value); // MF-PELE-CONSUMO-TOKENS: mesmo raio 9, agora pelo recurso RadiusPeca9 (valor amarrado no Theme/DesignTokens e na PeleTokensGuardTests) — forma mais forte que o literal
         Assert.Contains("#0A84FF", tile.ToString());
         Assert.Contains("#5E5CE6", tile.ToString());
         Assert.Contains(lateral.Descendants(Xaml + "TextBlock"),
