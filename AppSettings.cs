@@ -246,6 +246,24 @@ public sealed class AppSettings
     // dia ao abrir e só baixa/instala com confirmação. O botão manual de
     // verificar continua disponível independentemente deste interruptor.
     public bool AutoUpdateEnabled { get; set; }
+
+    /// <summary>MF-MIGRACAO-AUTOUPDATE (E1-04): a migração única do
+    /// padrão antigo da atualização automática (ligado até a PR #1322,
+    /// 2026-12-22) já foi considerada nesta instalação. Sem o carimbo,
+    /// o valor herdado no arquivo se perpetuaria a cada Save sem nunca
+    /// ter sido escolha de ninguém.</summary>
+    public bool AutoUpdateDefaultMigrated { get; set; }
+
+    /// <summary>Aviso único da migração aguardando exibição na
+    /// interface; quem exibe limpa a chave e salva (nunca é silenciosa).</summary>
+    public bool AutoUpdateMigrationNoticePending { get; set; }
+
+    /// <summary>Chaves que o usuário mudou pela interface (ou que uma
+    /// importação confirmada aplicou): migração de padrão nunca
+    /// reescreve o que está aqui — é o registro que separa "foi o
+    /// usuário" de "foi migração". A fiação dos handlers é da
+    /// MF-GUARDA-PROVENIENCIA-PREFS; a migração já respeita o conjunto.</summary>
+    public HashSet<string> UserSetKeys { get; set; } = new();
     /// <summary>Última verificação automática (UTC), para o intervalo de 24 h.</summary>
     public DateTime? LastUpdateCheckUtc { get; set; }
     /// <summary>Versão que o usuário recusou: não oferecer de novo no
@@ -302,8 +320,10 @@ public sealed class AppSettings
             return new AppSettings();
         try
         {
-            return (JsonSerializer.Deserialize<AppSettings>(LocalFiles.ReadTextCapped(FilePath, 2_000_000))
+            AppSettings loaded = (JsonSerializer.Deserialize<AppSettings>(LocalFiles.ReadTextCapped(FilePath, 2_000_000))
                 ?? throw new JsonException("Configurações vazias.")).Sanitize();
+            loaded.ApplyAutoUpdateDefaultMigration();
+            return loaded;
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or InvalidDataException)
         {
@@ -314,6 +334,7 @@ public sealed class AppSettings
                     JsonSerializer.Deserialize<AppSettings>(LocalFiles.ReadTextCapped(backup, 2_000_000)) is AppSettings recuperado)
                 {
                     recuperado.Sanitize();
+                    recuperado.ApplyAutoUpdateDefaultMigration();
                     recuperado.LoadWarning =
                         "As configurações estavam corrompidas e foram recuperadas da cópia de segurança.";
                     AppLog.Warn("config", recuperado.LoadWarning, ex);
@@ -346,6 +367,36 @@ public sealed class AppSettings
         }
     }
 
+    /// <summary>Texto do aviso único da migração (log e interface).</summary>
+    internal const string AutoUpdateMigrationNotice =
+        "A atualização automática foi desligada: o padrão mudou e o valor ligado era " +
+        "herança da versão antiga, sem registro de você ter ligado. Para religar, " +
+        "Ajustes → Atualização automática.";
+
+    /// <summary>
+    /// MF-MIGRACAO-AUTOUPDATE (E1-04): migração única e datada da chave
+    /// AutoUpdateEnabled. A #1322 mudou o padrão em código (ligado →
+    /// desligado, decisão F20/C-34), mas não migrou arquivos existentes:
+    /// quem tinha o valor herdado serializado seguia ligado sem nunca
+    /// ter tocado no interruptor. Aqui: carimbo ausente + chave ligada
+    /// + chave fora de <see cref="UserSetKeys"/> → desliga, marca o
+    /// aviso único e registra em log. Com proveniência de toque do
+    /// usuário, o valor é intocável. Roda só na carga do arquivo local
+    /// (a importação tem disciplina própria no SettingsTransfer).
+    /// Devolve true quando desligou a chave.
+    /// </summary>
+    internal bool ApplyAutoUpdateDefaultMigration()
+    {
+        if (AutoUpdateDefaultMigrated) return false;
+        AutoUpdateDefaultMigrated = true;
+        if (!AutoUpdateEnabled) return false;
+        if (UserSetKeys != null && UserSetKeys.Contains(nameof(AutoUpdateEnabled))) return false;
+        AutoUpdateEnabled = false;
+        AutoUpdateMigrationNoticePending = true;
+        AppLog.Warn("config", AutoUpdateMigrationNotice);
+        return true;
+    }
+
     /// <summary>Saneia JSON editado à mão ou de versão antiga: coleção nula
     /// vira vazia, item nulo sai, texto nulo vira vazio e valores fora da
     /// faixa voltam ao padrão. Sem isto, "BenchRuns":null ou escala
@@ -367,6 +418,8 @@ public sealed class AppSettings
             value is double v && double.IsFinite(v) && v >= 0 && v <= 10_000_000 ? v : null;
         static string OneOf(string? value, string fallback, params string[] allowed) =>
             value != null && allowed.Contains(value) ? value : fallback;
+
+        UserSetKeys ??= new();
 
         // Bench com data futura (relógio adiantado/editado) ficaria no
         // topo para sempre e expulsaria medições reais do corte; fora de

@@ -29,6 +29,19 @@ public partial class MainWindow
     /// </summary>
     private void InitUpdateOnLoaded()
     {
+        // MF-MIGRACAO-AUTOUPDATE: a migracao nunca e silenciosa — o
+        // aviso unico aparece na abertura, a chave limpa e salva, e o
+        // interruptor da pagina ja nasce no valor migrado (a leitura
+        // dele acontece mais abaixo, depois deste bloco).
+        if (_settings.AutoUpdateMigrationNoticePending)
+        {
+            _settings.AutoUpdateMigrationNoticePending = false;
+            _settings.Save();
+            Toast("Atualização automática desligada",
+                AppSettings.AutoUpdateMigrationNotice, "\ue7ba");
+            History.RecordSafe("config", "Atualização automática desligada pela migração",
+                AppSettings.AutoUpdateMigrationNotice, "aviso");
+        }
         string current = AppUpdateService.CurrentVersion.ToString(3);
         bool justUpdated = _updatedNotice is { } notice &&
                            notice.Version.Equals(current, StringComparison.Ordinal);
