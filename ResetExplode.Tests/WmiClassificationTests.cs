@@ -41,12 +41,14 @@ public sealed class WmiClassificationTests
         => Assert.Equal(WmiOutcome.Falha, WmiClassification.Classify(status, 0));
 
     [Fact]
-    public void ExcecaoDeGestao_ClassificaPeloCodigo()
+    public void ExcecaoDeGestao_SemCodigoDeAusencia_EhFalha()
     {
-        var ausente = new ManagementException(ManagementStatus.InvalidClass);
-        var falha = new ManagementException(ManagementStatus.AccessDenied);
-        Assert.Equal(WmiOutcome.Ausente, WmiClassification.Classify(ausente));
-        Assert.Equal(WmiOutcome.Falha, WmiClassification.Classify(falha));
+        // ManagementException sem codigo injetavel: o ErrorCode padrao
+        // (Failed) nao e ausencia provada, entao classifica como Falha.
+        // A matriz por codigo (InvalidClass etc.) e coberta na sobrecarga
+        // pura Classify(ManagementStatus?, int) acima.
+        Assert.Equal(WmiOutcome.Falha, WmiClassification.Classify(new ManagementException()));
+        Assert.Equal(WmiOutcome.Falha, WmiClassification.Classify(new ManagementException("falhou")));
     }
 
     [Fact]
