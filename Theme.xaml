@@ -178,14 +178,13 @@
     <SolidColorBrush x:Key="ChartCpu" Color="#5EA8FF"/>
     <SolidColorBrush x:Key="ChartGpu" Color="#6FCF97"/>
     <SolidColorBrush x:Key="SuccessText" Color="#4ADE80"/>
-    <SolidColorBrush x:Key="DangerText" Color="#FF453A"/>
-    <SolidColorBrush x:Key="DangerCardText" Color="#FF7166"/>
+    <SolidColorBrush x:Key="DangerText" Color="#FF7166"/>
     <SolidColorBrush x:Key="PillNeutralText" Color="#C7C7CC"/>
     <SolidColorBrush x:Key="DashOnPrimary" Color="#FFFFFF"/>
     <SolidColorBrush x:Key="PillOkSoft" Color="#2930D158"/>
     <SolidColorBrush x:Key="PillNeutralSoft" Color="#1AFFFFFF"/>
     <SolidColorBrush x:Key="PillWarnSoft" Color="#26E3B341"/>
-    <SolidColorBrush x:Key="PillErrorSoft" Color="#26FF453A"/>
+    <SolidColorBrush x:Key="PillErrorSoft" Color="#1AFF7166"/>
     <SolidColorBrush x:Key="SegTrackBrush" Color="#3D767680"/>
     <LinearGradientBrush x:Key="DashHeroPrimaryBrush" StartPoint="0,0" EndPoint="0,1">
         <GradientStop Offset="0" Color="#2F8CFF"/>
@@ -1914,7 +1913,7 @@
     </Style>
     <Style x:Key="StatePillError" TargetType="Border" BasedOn="{StaticResource StatePill}">
         <Setter Property="Background" Value="{DynamicResource PillErrorSoft}"/>
-        <Setter Property="TextElement.Foreground" Value="{DynamicResource DangerCardText}"/>
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource DangerText}"/>
     </Style>
     <Style x:Key="StatePillNeutral" TargetType="Border" BasedOn="{StaticResource StatePill}">
         <Setter Property="Background" Value="{DynamicResource PillNeutralSoft}"/>
