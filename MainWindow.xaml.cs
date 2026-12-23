@@ -669,6 +669,8 @@ public partial class MainWindow : Window
                 case PageOpenAction.Optimize: _ = InitOptimizeAsync(); break;
                 case PageOpenAction.StressHardware: UpdateStressHardware(); break;
                 case PageOpenAction.GamesFps: _gamesOpened = true; RefreshGames(); break;
+                case PageOpenAction.OverlaySync: SyncOverlayControls(); break;
+                case PageOpenAction.BenchHistory: UpdateGameBenchHistory(); break;
             }
     }
 
@@ -1223,13 +1225,23 @@ public partial class MainWindow : Window
         BnBalanceText.Text = text;
 
         // Preferências do overlay
+        SyncOverlayControls();
+        BuildOverlayPicker();
+        _overlayReady = true;
+        UpdateOverlayStatus(null);
+    }
+
+    /// <summary>Espelha as preferencias do overlay nos radios da pagina
+    /// (MF-MAPA-ABERTURA-COMPLETO): chamado na construcao e TODA vez que
+    /// a pagina do overlay abre — antes, importar preferencias com a
+    /// pagina fechada deixava os controles mostrando o valor velho ate
+    /// reabrir o programa.</summary>
+    private void SyncOverlayControls()
+    {
         foreach (var rb in OvCornerPanel.Children.OfType<RadioButton>())
             rb.IsChecked = (string)rb.Tag == _settings.OverlayCorner;
         foreach (var rb in OvScalePanel.Children.OfType<RadioButton>())
             rb.IsChecked = Math.Abs(UiTagParsing.DoubleOr(rb.Tag as string, -1) - _settings.OverlayScale) < 0.01;
-        BuildOverlayPicker();
-        _overlayReady = true;
-        UpdateOverlayStatus(null);
     }
 
     /// <summary>Posição do marcador: escala logarítmica da razão GPU/CPU (0,4× … 2,5×), centro = equilibrado.</summary>
