@@ -2432,7 +2432,9 @@ public partial class MainWindow : Window
             return;
         }
         if (WindowsTweaks.RestoreNeedsAdmin(_tweaks, _settings) && !RequireAdmin(AdminAction.RestoreTweaks)) return;
-        var r = MessageBox.Show(this, "Voltar todos os ajustes do Windows para como estavam antes do RESET EXPLODE alterá-los?",
+        var r = MessageBox.Show(this, OptimizePresentation.RestoreOriginalsConfirmText(
+                                    _tweaks.Where(t => _settings.HasAnyTweakBackupFor(t.Id))
+                                           .Select(t => (t.Title, t.IsOn))),
                                 "RESET OTIMIZA", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
         if (r != MessageBoxResult.Yes) return;
         bool restart = _tweaks.Any(t => t.NeedsRestart && _settings.HasTweakBackup(t.Id));
