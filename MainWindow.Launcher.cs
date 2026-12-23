@@ -64,7 +64,7 @@ public partial class MainWindow
         {
             var custom = _settings.CustomGames.ToList();
             var games = await Task.Run(() => GameLibrary.Scan(custom));
-            if (gen != _scanGamesGen) return;
+            if (gen != _scanGamesGen || _closed) return; // varredura velha ou janela fechada: nada de tela
             _libGames = games;
             ApplyGameFilter();
             LGameCount.Text = LauncherPresentation.ScanSummary(_libGames.Select(g => g.Store));
@@ -73,13 +73,13 @@ public partial class MainWindow
         catch (Exception ex)
         {
             AppLog.Warn("jogos", "Busca de jogos falhou.", ex);
-            if (gen == _scanGamesGen)
+            if (gen == _scanGamesGen && !_closed)
             {
                 LGameCount.Text = "Falhou: " + UserErrorText.From(ex);
                 AnnounceTerminal("Busca de jogos falhou: " + UserErrorText.From(ex));
             }
         }
-        finally { if (gen == _scanGamesGen) EnableRestoringFocus(BtnScanGames); }
+        finally { if (gen == _scanGamesGen && !_closed) EnableRestoringFocus(BtnScanGames); }
     }
 
     private void ApplyGameFilter()
@@ -212,7 +212,7 @@ public partial class MainWindow
         int gen = ++_steamNowGen;
         string id = g.Id;
         string? current = await Task.Run(() => SteamInfo.GetLaunchOptions(id));
-        if (gen != _steamNowGen || _lg != g) return;
+        if (gen != _steamNowGen || _lg != g || _closed) return;
         LSteamNow.Text = LauncherPresentation.SteamNowText(current);
     }
 
@@ -228,7 +228,7 @@ public partial class MainWindow
                 exe = await Task.Run(() => GameLauncher.FindMainExe(dir, name));
                 _exeGuess[g.Key] = exe;
             }
-            if (_lg != g) return; // o usuário já trocou de jogo
+            if (_lg != g || _closed) return; // o usuário já trocou de jogo, ou a janela fechou
             LExeText.Text = LauncherPresentation.ExeText(exe, detected: true);
         }
         else LExeText.Text = LauncherPresentation.ExeText(exe, detected: false);
@@ -407,23 +407,27 @@ public partial class MainWindow
                 if (ask != MessageBoxResult.Yes) return;
                 LStatus.Text = "Fechando a Steam…";
                 AnnounceImmediate(LStatus.Text);
-                if (!await SteamInfo.ShutdownAsync(cts.Token)) { LStatus.Text = "A Steam não fechou. Feche-a manualmente e tente de novo."; AnnounceTerminal(LStatus.Text); return; }
+                bool shut = await SteamInfo.ShutdownAsync(cts.Token);
+                if (_closed) return; // janela fechou esperando a Steam: nada de tela nem de gravacao
+                if (!shut) { LStatus.Text = "A Steam não fechou. Feche-a manualmente e tente de novo."; AnnounceTerminal(LStatus.Text); return; }
             }
             // Fechar durante a espera não grava as opções depois.
             cts.Token.ThrowIfCancellationRequested();
             string? err = await Task.Run(() => SteamInfo.SetLaunchOptions(g.Id, opts), cts.Token);
+            if (_closed) return; // gravou, mas a janela fechou: nada de tela
             LStatus.Text = LauncherPresentation.SteamAppliedText(err, opts);
             AnnounceTerminal(LStatus.Text);
             await RefreshSteamNowAsync(g);
         }
-        catch (OperationCanceledException) { LStatus.Text = "Cancelado: nada foi gravado."; }
+        catch (OperationCanceledException) { if (_closed) return; LStatus.Text = "Cancelado: nada foi gravado."; }
         catch (Exception ex)
         {
             AppLog.Warn("jogos", "Falha ao aplicar opções de inicialização da Steam.", ex);
+            if (_closed) return; // nada de tela com a janela fechada
             LStatus.Text = "Falhou: " + UserErrorText.From(ex);
             AnnounceTerminal(LStatus.Text);
         }
-        finally { cts.Dispose(); if (_steamCts == cts) _steamCts = null; EnableRestoringFocus(BtnSteamApply); }
+        finally { cts.Dispose(); if (_steamCts == cts) _steamCts = null; if (!_closed) EnableRestoringFocus(BtnSteamApply); }
     }
 
     // ---------------- Jogar ----------------
@@ -468,9 +472,10 @@ public partial class MainWindow
         try
         {
             await GameLauncher.RunAsync(g, p,
-                t => { ultimoStatus = t; Dispatcher.BeginInvoke(new Action(() => LStatus.Text = t)); },
+                t => { ultimoStatus = t; Dispatcher.BeginInvoke(new Action(() => { if (!_closed) LStatus.Text = t; })); },
                 exe => Dispatcher.BeginInvoke(new Action(() =>
                 {
+                    if (_closed) return; // continuacao despachada nao escreve em janela fechada
                     if (LauncherPresentation.ExeChanged(p.ExePath, exe))
                     {
                         p.ExePath = exe;
@@ -479,13 +484,15 @@ public partial class MainWindow
                     }
                 })),
                 _launchCts.Token);
+            if (_closed) return; // janela fechou durante o acompanhamento: nada de tela
             // Início e desfecho são falados; estados intermediários inundariam o leitor.
             AnnounceTerminal(ultimoStatus);
         }
-        catch (OperationCanceledException) { AnnounceTerminal("Acompanhamento do jogo parado."); }
+        catch (OperationCanceledException) { if (_closed) return; AnnounceTerminal("Acompanhamento do jogo parado."); }
         catch (Exception ex)
         {
             AppLog.Warn("jogos", "Falha ao iniciar/acompanhar o jogo.", ex);
+            if (_closed) return; // nada de tela com a janela fechada
             LStatus.Text = "Falhou: " + UserErrorText.From(ex);
             AnnounceTerminal(LStatus.Text);
         }
@@ -494,6 +501,7 @@ public partial class MainWindow
             _launchCts?.Dispose();
             _launchCts = null;
             _launchGameName = null;
+            if (_closed) return; // estado interno limpo acima; tela so com a janela viva
             // O nome de início volta a refletir a seleção atual, que pode
             // ter mudado durante o acompanhamento.
             SetActionState(BtnPlay, false, "JOGAR",
