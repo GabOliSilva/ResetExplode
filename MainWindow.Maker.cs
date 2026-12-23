@@ -108,11 +108,13 @@ public partial class MainWindow
         {
             if (gen != _makerDevicesGen) return true; // leitura velha: a nova decide
             AppLog.Warn("maker", "Falha ao listar dispositivos seriais.", ex);
-            MakerStatus.Text = $"Não foi possível listar os dispositivos: {UserErrorText.From(ex)}";
             devices = new();
             ok = false;
+            if (_closed) return ok; // nada de tela com a janela fechada
+            MakerStatus.Text = $"Não foi possível listar os dispositivos: {UserErrorText.From(ex)}";
         }
         if (gen != _makerDevicesGen) return true;
+        if (_closed) return ok; // janela fechou durante a enumeracao: nada de tela
         _makerDevices = devices;
         MakerDevices.ItemsSource = _makerDevices;
         MakerNoDevices.Visibility = ok && _makerDevices.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -151,6 +153,7 @@ public partial class MainWindow
         var (v, running, holders) = await Task.Run(() => (
             MakerDrivers.IdeVersion(), MakerDrivers.IdeRunning,
             MakerDrivers.RunningPortHolders().Select(p => p.Name).ToList()));
+        if (_closed) return; // janela fechou durante a leitura: nada de tela
         MakerIde.Text = MakerPresentation.IdeLine(v, running);
         BtnMakerIde.Content = MakerPresentation.IdeButton(v);
         MakerHolders.Text = MakerPresentation.HoldersLine(holders);
@@ -181,9 +184,10 @@ public partial class MainWindow
         var cts = _makerCts = new CancellationTokenSource();
         try
         {
-            try { MakerStatus.Text = await MakerDrivers.ReinstallAsync(row.Device, cts.Token); }
+            try { string res = await MakerDrivers.ReinstallAsync(row.Device, cts.Token); if (_closed) return; MakerStatus.Text = res; }
             catch (OperationCanceledException) { throw; }
-            catch (Exception ex) { AppLog.Warn("maker", "Falha ao reinstalar driver serial.", ex); MakerStatus.Text = $"Falhou: {UserErrorText.From(ex)}"; }
+            catch (Exception ex) { AppLog.Warn("maker", "Falha ao reinstalar driver serial.", ex); if (_closed) return; MakerStatus.Text = $"Falhou: {UserErrorText.From(ex)}"; }
+            if (_closed) return;
             AnnounceTerminal(MakerStatus.Text);
             // Desfecho já anunciado: PARAR agora não transforma o
             // veredito (sucesso ou falha) em "Cancelado." — a remoção
@@ -195,8 +199,8 @@ public partial class MainWindow
             }
             catch (OperationCanceledException) { AppLog.Info("maker", "Atualização da lista Maker cancelada após o desfecho; resultado mantido."); }
         }
-        catch (OperationCanceledException) { MakerStatus.Text = "Cancelado."; AnnounceTerminal(MakerStatus.Text); }
-        finally { cts.Dispose(); if (_makerCts == cts) _makerCts = null; MakerBusy(false); }
+        catch (OperationCanceledException) { if (_closed) return; MakerStatus.Text = "Cancelado."; AnnounceTerminal(MakerStatus.Text); }
+        finally { cts.Dispose(); if (_makerCts == cts) _makerCts = null; if (_closed) _makerBusy = false; else MakerBusy(false); }
     }
 
     private void MakerOfficial_Click(object sender, RoutedEventArgs e)
@@ -239,13 +243,15 @@ public partial class MainWindow
                 cts.Token.ThrowIfCancellationRequested();
                 MakerBusy(true, $"Instalando o driver do {c.Name}…");
                 AnnounceImmediate(MakerStatus.Text);
-                try { results.Add(await MakerDrivers.InstallBundledAsync(c, cts.Token)); }
+                try { string res = await MakerDrivers.InstallBundledAsync(c, cts.Token); if (_closed) return; results.Add(res); }
                 catch (OperationCanceledException) { throw; }
-                catch (Exception ex) { AppLog.Warn("maker", $"Falha ao instalar o driver embutido do {c.Name}.", ex); results.Add($"{c.Name}: falhou ({UserErrorText.From(ex)})"); }
+                catch (Exception ex) { AppLog.Warn("maker", $"Falha ao instalar o driver embutido do {c.Name}.", ex); if (_closed) return; results.Add($"{c.Name}: falhou ({UserErrorText.From(ex)})"); }
             }
             await Task.Delay(1000, cts.Token);
+            if (_closed) return; // janela fechou: sem reler listas nem resumo em tela
             await RefreshMakerDevicesAsync();
             await RefreshMakerPackagesAsync(cts.Token);
+            if (_closed) return;
             string resumo = MakerPresentation.BundledSummary(results);
             // Resumo vazio (tudo "não incluído" ou nenhum chip) também é
             // desfecho: sem texto, o anúncio terminal era no-op e o leitor
@@ -255,6 +261,7 @@ public partial class MainWindow
         }
         catch (OperationCanceledException)
         {
+            if (_closed) return; // fechamento nao anuncia em janela morta
             string feito = MakerPresentation.BundledSummary(results);
             MakerStatus.Text = feito.Length > 0 ? feito + " Cancelado: o restante não foi instalado." : "Cancelado.";
             AnnounceTerminal(MakerStatus.Text);
@@ -266,12 +273,13 @@ public partial class MainWindow
             // global, o status congelava em "Instalando…" e os resultados
             // já obtidos sumiam sem anúncio.
             AppLog.Warn("maker", "Falha ao concluir a instalação dos drivers embutidos.", ex);
+            if (_closed) return; // nada de tela com a janela fechada
             string feito = MakerPresentation.BundledSummary(results);
             MakerStatus.Text = (feito.Length > 0 ? feito + " " : "")
                 + $"Falhou ao concluir/atualizar a lista: {UserErrorText.From(ex)}";
             AnnounceTerminal(MakerStatus.Text);
         }
-        finally { cts.Dispose(); if (_makerCts == cts) _makerCts = null; MakerBusy(false); }
+        finally { cts.Dispose(); if (_makerCts == cts) _makerCts = null; if (_closed) _makerBusy = false; else MakerBusy(false); }
     }
 
     private async void MakerRemovePackage_Click(object sender, RoutedEventArgs e)
@@ -286,9 +294,10 @@ public partial class MainWindow
         var cts = _makerCts = new CancellationTokenSource();
         try
         {
-            try { MakerStatus.Text = await MakerDrivers.RemovePackageAsync(p, cts.Token); }
+            try { string res = await MakerDrivers.RemovePackageAsync(p, cts.Token); if (_closed) return; MakerStatus.Text = res; }
             catch (OperationCanceledException) { throw; }
-            catch (Exception ex) { AppLog.Warn("maker", "Falha ao remover pacote de driver serial.", ex); MakerStatus.Text = $"Falhou: {UserErrorText.From(ex)}"; }
+            catch (Exception ex) { AppLog.Warn("maker", "Falha ao remover pacote de driver serial.", ex); if (_closed) return; MakerStatus.Text = $"Falhou: {UserErrorText.From(ex)}"; }
+            if (_closed) return;
             AnnounceTerminal(MakerStatus.Text);
             // Desfecho já anunciado: atualizar a lista não pode
             // transformar sucesso em "Cancelado" se o PARAR vier agora.
@@ -300,8 +309,8 @@ public partial class MainWindow
             }
             catch (OperationCanceledException) { AppLog.Info("maker", "Atualização da lista Maker cancelada após o desfecho; resultado mantido."); }
         }
-        catch (OperationCanceledException) { MakerStatus.Text = "Cancelado."; AnnounceTerminal(MakerStatus.Text); }
-        finally { cts.Dispose(); if (_makerCts == cts) _makerCts = null; MakerBusy(false); }
+        catch (OperationCanceledException) { if (_closed) return; MakerStatus.Text = "Cancelado."; AnnounceTerminal(MakerStatus.Text); }
+        finally { cts.Dispose(); if (_makerCts == cts) _makerCts = null; if (_closed) _makerBusy = false; else MakerBusy(false); }
     }
 
     private async void BtnMakerRestore_Click(object sender, RoutedEventArgs e)
@@ -381,15 +390,17 @@ public partial class MainWindow
             try
             {
                 var (ok, msg) = await AppInstaller.InstallAsync(app, cts.Token, upgrade: installed);
+                if (_closed) return;
                 MakerIdeResult.Text = MakerPresentation.IdeInstallResult(installed, ok, msg);
             }
             catch (OperationCanceledException) { throw; }
-            catch (Exception ex) { AppLog.Warn("maker", "Falha ao instalar/atualizar a Arduino IDE.", ex); MakerIdeResult.Text = $"Falhou: {UserErrorText.From(ex)}"; }
+            catch (Exception ex) { AppLog.Warn("maker", "Falha ao instalar/atualizar a Arduino IDE.", ex); if (_closed) return; MakerIdeResult.Text = $"Falhou: {UserErrorText.From(ex)}"; }
+            if (_closed) return;
             AnnounceTerminal(MakerIdeResult.Text);
             await RefreshMakerIdeAsync();
         }
-        catch (OperationCanceledException) { MakerIdeResult.Text = "Parada pedida; se a instalação já tinha começado, ela pode concluir — confira a versão acima."; AnnounceTerminal(MakerIdeResult.Text); }
-        finally { cts.Dispose(); if (_makerCts == cts) _makerCts = null; MakerBusy(false); }
+        catch (OperationCanceledException) { if (_closed) return; MakerIdeResult.Text = "Parada pedida; se a instalação já tinha começado, ela pode concluir — confira a versão acima."; AnnounceTerminal(MakerIdeResult.Text); }
+        finally { cts.Dispose(); if (_makerCts == cts) _makerCts = null; if (_closed) _makerBusy = false; else MakerBusy(false); }
     }
 
     private bool _makerIdeBusy;
@@ -406,6 +417,7 @@ public partial class MainWindow
         try
         {
             var procs = await Task.Run(MakerDrivers.RunningPortHolders);
+            if (_closed) return; // janela fechou: sem tela nem modal de confirmacao
             if (procs.Count == 0) { MakerIdeResult.Text = "Nenhum programa conhecido prendendo portas COM."; AnnounceTerminal(MakerIdeResult.Text); RefreshMakerIde(); return; }
             var r = MessageBox.Show(this, MakerPresentation.HoldersConfirm(procs.Select(p => p.Name)),
                                     "RESET MAKER", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
@@ -417,6 +429,7 @@ public partial class MainWindow
                     if (MakerDrivers.ClosePortHolder(p)) n++;
                 return n;
             });
+            if (_closed) return; // janela fechou ao fechar os programas: nada de tela
             MakerIdeResult.Text = MakerPresentation.ClosedText(closed);
             AnnounceTerminal(MakerIdeResult.Text);
             await RefreshMakerIdeAsync();
@@ -424,6 +437,7 @@ public partial class MainWindow
         catch (Exception ex)
         {
             AppLog.Warn("maker", "Falha ao fechar programas que prendem portas COM.", ex);
+            if (_closed) return;
             MakerIdeResult.Text = $"Falhou: {UserErrorText.From(ex)}";
             AnnounceTerminal(MakerIdeResult.Text);
         }
