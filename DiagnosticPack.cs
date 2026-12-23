@@ -130,7 +130,8 @@ internal static class DiagnosticPack
 
     internal static string Build(
         string? appVersion, string? osText, DateTimeOffset now,
-        IReadOnlyList<string> recentLogLines)
+        IReadOnlyList<string> recentLogLines,
+        IReadOnlyList<string>? selfLines = null)
     {
         var sb = new StringBuilder();
         sb.AppendLine("RESET EXPLODE — pacote de diagnóstico");
@@ -147,6 +148,14 @@ internal static class DiagnosticPack
             (string.IsNullOrWhiteSpace(osText)
                 ? "não identificado nesta abertura"
                 : osText.Trim()));
+        if (selfLines != null)
+        {
+            sb.AppendLine();
+            sb.AppendLine("Consumo do próprio programa:");
+            if (selfLines.Count == 0)
+                sb.AppendLine("- Ainda sem amostras nesta sessão.");
+            foreach (string s in selfLines) sb.AppendLine(s);
+        }
         sb.AppendLine();
         sb.AppendLine("Falhas recentes (resumo dos registros):");
         var failures = FailureSummary(recentLogLines);
