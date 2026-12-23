@@ -247,25 +247,23 @@ internal static class LauncherPresentation
         ("#8E8E93", "#636366"), // Componentes
     };
 
-    private static readonly Brush[] MonogramBrushes = BuildMonogramBrushes();
+    /// <summary>Fundo único dos quadradinhos (MF-HUD-ENFEITE, decisão
+    /// de Gabriel no rodízio de 2026-12-22, 23:57): preto translúcido
+    /// a 60% (#99 de alfa) para todo programa, construído uma vez e
+    /// congelado — a cor vive no ícone real e nas iniciais, não mais
+    /// num degradê por nome. A paleta acima fica como registro.</summary>
+    private static readonly SolidColorBrush MonogramUniformBrush = BuildMonogramUniformBrush();
 
-    private static Brush[] BuildMonogramBrushes()
+    private static SolidColorBrush BuildMonogramUniformBrush()
     {
-        var brushes = new Brush[MonogramPalette.Length];
-        for (int i = 0; i < brushes.Length; i++)
-        {
-            var brush = new LinearGradientBrush(
-                (Color)ColorConverter.ConvertFromString(MonogramPalette[i].From),
-                (Color)ColorConverter.ConvertFromString(MonogramPalette[i].To),
-                45);
-            brush.Freeze();
-            brushes[i] = brush;
-        }
-        return brushes;
+        var brush = new SolidColorBrush(
+            (Color)ColorConverter.ConvertFromString("#99000000"));
+        brush.Freeze();
+        return brush;
     }
 
-    /// <summary>Degradê do monograma do jogo (mesmo nome, mesma cor, sempre).</summary>
-    internal static Brush MonogramBrush(string? name) => MonogramBrushes[MonogramIndex(name)];
+    /// <summary>Fundo do monograma: o mesmo preto translúcido a 60% para todo programa; o nome não muda mais a cor do quadradinho.</summary>
+    internal static Brush MonogramBrush(string? name) => MonogramUniformBrush;
 
     /// <summary>Índice do jogo manual recém-adicionado (loja Manual, Id = exe).</summary>
     internal static int ManualGameIndex(
