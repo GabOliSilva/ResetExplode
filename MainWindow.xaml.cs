@@ -877,6 +877,7 @@ public partial class MainWindow : Window
         {
             DrivesSummary.Text = "Lendo as unidades…";
             var drives = await Task.Run(DriveMap.Read);
+            if (_closed) return;
             if (generation != _drivesGeneration) return; // coleta velha não vence a nova
             _drives = drives;
             DriveCards.ItemsSource = _drives;
@@ -888,7 +889,7 @@ public partial class MainWindow : Window
         {
             AppLog.Warn("discos", "Falha ao atualizar os cartões de disco.", ex);
             // Falha não pode deixar o painel mudo: o resumo explica.
-            if (generation == _drivesGeneration)
+            if (!_closed && generation == _drivesGeneration)
                 DrivesSummary.Text = "Não foi possível ler as unidades agora.";
         }
     }
@@ -1430,7 +1431,7 @@ public partial class MainWindow : Window
         BenchMt.Text = BenchSt.Text = "—";
         BenchRatio.Text = "";
         _benchStart = System.Diagnostics.Stopwatch.GetTimestamp();
-        _benchTimer ??= new DispatcherTimer(TimeSpan.FromMilliseconds(100), DispatcherPriority.Render, (_, _) => UpdateBenchView(), Dispatcher);
+        _benchTimer ??= new DispatcherTimer(TimeSpan.FromMilliseconds(100), DispatcherPriority.Render, (_, _) => { if (_closed) return; UpdateBenchView(); }, Dispatcher);
         _benchTimer.Start();
 
         double? mt = null, st = null;
@@ -1462,14 +1463,20 @@ public partial class MainWindow : Window
             // porque o catch não relança).
             failed = true;
             AppLog.Warn("bench", "Benchmark de CPU falhou.", ex);
-            BenchHint.Text = "Falhou: " + UserErrorText.From(ex);
-            AnnounceTerminal("Benchmark de CPU falhou: " + UserErrorText.From(ex));
+            if (!_closed)
+            {
+                BenchHint.Text = "Falhou: " + UserErrorText.From(ex);
+                AnnounceTerminal("Benchmark de CPU falhou: " + UserErrorText.From(ex));
+            }
         }
 
         _benchTimer.Stop();
-        UpdateBenchView();
         bool cancelled = ct.IsCancellationRequested;
         cts.Dispose(); if (_benchCts == cts) _benchCts = null;
+        // Fechou no meio do benchmark: timer parado e CTS descartado
+        // acima; nenhuma escrita de tela nem de historico depois disso.
+        if (_closed) return;
+        UpdateBenchView();
         SetActionState(BtnBench, false, "Iniciar", "Iniciar benchmark de CPU", "PARAR", "PARAR benchmark de CPU");
         BtnBench.Style = (Style)FindResource("PrimaryButton");
         SetEnabledKeepingFocus(BenchModePanel, true); SetEnabledKeepingFocus(BenchDurationPanel, true); SetEnabledKeepingFocus(BenchTestPanel, true);
@@ -1697,6 +1704,7 @@ public partial class MainWindow : Window
         OptAppsStatus.Text = OptimizePresentation.AppsStatus(loading: true, count: 0);
         OptAppsStatusBox.Visibility = Visibility.Visible;
         var apps = await Task.Run(Optimizer.ListApps);
+        if (_closed) return;
         if (gen != _optAppsGen) return;
         _apps = apps;
         OptApps.ItemsSource = _apps;
@@ -2681,6 +2689,7 @@ public partial class MainWindow : Window
         SimStatus.Text = "Aquecendo (2 s)…";
         var timer = new DispatcherTimer(TimeSpan.FromMilliseconds(100), DispatcherPriority.Render, (_, _) =>
         {
+            if (_closed) return;
             DrawSim(sim);
             SimProgress.Value = AccessibleProgress.Percent(sim.Progress);
             AnnounceProgress("Simulação de jogo", sim.Progress, ref _simMilestone);
@@ -2697,6 +2706,7 @@ public partial class MainWindow : Window
         }
         catch (OperationCanceledException)
         {
+            if (_closed) return;
             SimStatus.Text = "Cancelado";
             AnnounceTerminal("Simulação de jogo cancelada.");
             return;
@@ -2707,11 +2717,13 @@ public partial class MainWindow : Window
             // com filtro no catch ela escapava do manipulador.
             if (ct.IsCancellationRequested)
             {
+                if (_closed) return;
                 SimStatus.Text = "Cancelado";
                 AnnounceTerminal("Simulação de jogo cancelada.");
                 return;
             }
             AppLog.Warn("bench", "Simulação de jogo falhou.", ex);
+            if (_closed) return;
             SimStatus.Text = "Falhou: " + UserErrorText.From(ex);
             AnnounceTerminal("Simulação de jogo falhou: " + UserErrorText.From(ex));
             return;
@@ -2720,10 +2732,14 @@ public partial class MainWindow : Window
         {
             timer.Stop();
             cts.Dispose(); if (_gameBenchCts == cts) _gameBenchCts = null;
-            SetGameBenchRunning(BtnSimBench, false);
-            SimProgress.Value = AccessibleProgress.Percent(0);
-            SimFpsNow.Text = "";
+            if (!_closed)
+            {
+                SetGameBenchRunning(BtnSimBench, false);
+                SimProgress.Value = AccessibleProgress.Percent(0);
+                SimFpsNow.Text = "";
+            }
         }
+        if (_closed) return;
         bool cancelled = ct.IsCancellationRequested;
         if (cancelled) { SimStatus.Text = "Cancelado"; AnnounceTerminal("Simulação de jogo cancelada."); return; }
 
@@ -2757,10 +2773,11 @@ public partial class MainWindow : Window
         AnnounceImmediate("Benchmark de memória iniciado. O botão agora cancela o teste.");
         _memMilestone = 0;
         var rows = new List<MemRow>();
-        void Show() => MemResult.ItemsSource = rows.ToList();
+        void Show() { if (_closed) return; MemResult.ItemsSource = rows.ToList(); }
         (string Phase, double Frac) progress = ("", 0);
         var timer = new DispatcherTimer(TimeSpan.FromMilliseconds(150), DispatcherPriority.Normal, (_, _) =>
         {
+            if (_closed) return;
             MemStatus.Text = progress.Phase;
             MemProgress.Value = AccessibleProgress.Percent(progress.Frac);
             AnnounceProgress("Benchmark de memória", progress.Frac, ref _memMilestone);
@@ -2796,14 +2813,17 @@ public partial class MainWindow : Window
             SaveBenchRecord("mem", BenchResultPresentation.MemScore(lat, load.MapLoadSeconds),
                             BenchResultPresentation.MemSummary(lat, bw.Read, load.MapLoadSeconds, CultureInfo.CurrentCulture));
         }
-        catch (OperationCanceledException) { MemStatus.Text = "Cancelado (arquivos de teste apagados)"; AnnounceTerminal("Benchmark de memória cancelado."); }
-        catch (Exception ex) { MemStatus.Text = $"Falhou: {UserErrorText.From(ex)}"; AnnounceTerminal("Benchmark de memória falhou: " + UserErrorText.From(ex)); }
+        catch (OperationCanceledException) { if (_closed) return; MemStatus.Text = "Cancelado (arquivos de teste apagados)"; AnnounceTerminal("Benchmark de memória cancelado."); }
+        catch (Exception ex) { AppLog.Warn("bench", "Benchmark de memória falhou.", ex); if (_closed) return; MemStatus.Text = $"Falhou: {UserErrorText.From(ex)}"; AnnounceTerminal("Benchmark de memória falhou: " + UserErrorText.From(ex)); }
         finally
         {
             timer.Stop();
             cts.Dispose(); if (_gameBenchCts == cts) _gameBenchCts = null;
-            MemProgress.Value = AccessibleProgress.Percent(0);
-            SetGameBenchRunning(BtnMemBench, false);
+            if (!_closed)
+            {
+                MemProgress.Value = AccessibleProgress.Percent(0);
+                SetGameBenchRunning(BtnMemBench, false);
+            }
         }
     }
 
