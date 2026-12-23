@@ -96,6 +96,32 @@ CasoTeto "teto do zip x64 recusa nomeando o referente" "RESET_TETO_ZIP_X64_BYTES
 CasoTeto "teto do executavel x64 recusa nomeando o referente" "RESET_TETO_EXE_X64_BYTES" "2" "executavel solto x64 (dist/ResetExplode.exe)"
 CasoTeto "teto invalido recusa" "RESET_TETO_ZIP_X86_BYTES" "abc" "RESET_TETO_ZIP_X86_BYTES"
 
+# SDK exato nas notas (MF-RELEASE-REPRODUTIBILIDADE): com -Sdk, as
+# notas registram a versao exata; SDK que nao e versao recusa.
+$p7 = Nova-Fixture $novidades
+$saidaSdk = & pwsh -NoProfile -File $script -Versao "0.17.0" -Curta "0.17" `
+  -Sha "abc123" -Sdk "8.0.404" -Raiz $p7 2>&1 | Out-String
+if ($LASTEXITCODE -ne 0) {
+  Write-Host "::error title=Fixture falhou::montar com SDK valido - esperado exit 0, veio $LASTEXITCODE. Saida: $saidaSdk"
+  $falhas++
+} else {
+  $notasSdk = Get-Content (Join-Path $p7 "NOTAS-RELEASE.md") -Raw
+  if ($notasSdk -notmatch [regex]::Escape("SDK .NET usado no build: 8.0.404")) {
+    Write-Host "::error title=Fixture falhou::notas sem a linha do SDK exato: $notasSdk"
+    $falhas++
+  } else { Write-Host "OK notas registram o SDK exato" }
+}
+Remove-Item $p7 -Recurse -Force -ErrorAction SilentlyContinue
+
+$p8 = Nova-Fixture $novidades
+$saidaSdkRuim = & pwsh -NoProfile -File $script -Versao "0.17.0" -Curta "0.17" `
+  -Sha "abc123" -Sdk "oito" -Raiz $p8 2>&1 | Out-String
+if ($LASTEXITCODE -ne 1 -or $saidaSdkRuim -notmatch "SDK invalido") {
+  Write-Host "::error title=Fixture falhou::SDK invalido - esperado exit 1 com 'SDK invalido', veio exit $LASTEXITCODE. Saida: $saidaSdkRuim"
+  $falhas++
+} else { Write-Host "OK SDK invalido recusa" }
+Remove-Item $p8 -Recurse -Force -ErrorAction SilentlyContinue
+
 if ($falhas -gt 0) { Write-Host "$falhas fixture(s) falharam."; exit 1 }
 Write-Host "Todas as fixtures de montar-pacotes passaram."
 exit 0
