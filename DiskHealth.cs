@@ -114,7 +114,7 @@ public static class DiskHealth
                     r.StartStop = (long?)Num(c["StartStopCycleCount"], 0, 10_000_000);
                 }
         }
-        catch (Exception ex) { /* sem a API de armazenamento (ou sem permissão): segue só com o resto, mas registrado */ AppLog.Warn("discos", "Falha ao ler dados de armazenamento dos discos.", ex); }
+        catch (Exception ex) { /* Sem a API de armazenamento: segue só com o resto. Namespace/classe inexistente (Windows sem a API) é ausência provada, não falha — só falha real do provedor é registrada (MF-PROVEDOR-TRES-ESTADOS). */ if (WmiClassification.Classify(ex) == WmiOutcome.Falha) AppLog.Warn("discos", "Falha ao ler dados de armazenamento dos discos.", ex); }
 
         // 3) S.M.A.R.T. "falha prevista" (o disco avisa que vai falhar)
         try
@@ -129,7 +129,7 @@ public static class DiskHealth
                         r.PredictFail = (r.PredictFail ?? false) || fail;
             }
         }
-        catch (Exception ex) { AppLog.Warn("discos", "Falha ao ler a previsão de falha S.M.A.R.T. dos discos.", ex); }
+        catch (Exception ex) { /* Classe MSStorageDriver_FailurePredictStatus ausente em muitos PCs é ausência provada, não falha (MF-PROVEDOR-TRES-ESTADOS). */ if (WmiClassification.Classify(ex) == WmiOutcome.Falha) AppLog.Warn("discos", "Falha ao ler a previsão de falha S.M.A.R.T. dos discos.", ex); }
 
         // 4) Letras das unidades de cada disco
         try { FillLetters(raws); } catch (Exception ex) { AppLog.Warn("discos", "Falha ao associar letras de unidade aos discos.", ex); }
