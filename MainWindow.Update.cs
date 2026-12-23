@@ -39,7 +39,7 @@ public partial class MainWindow
             _settings.Save();
             Toast("Atualização automática desligada",
                 AppSettings.AutoUpdateMigrationNotice, "\ue7ba");
-            History.RecordSafe("config", "Atualização automática desligada pela migração",
+            History.RecordSafe("atualizacao", "Atualização automática desligada pela migração",
                 AppSettings.AutoUpdateMigrationNotice, "aviso");
         }
         string current = AppUpdateService.CurrentVersion.ToString(3);
