@@ -112,6 +112,10 @@ public sealed class MyHomeLigacaoGuardTests
         var entrada = PageSearch.Catalog.Single(e => e.PageTag == "PageMyHome");
         Assert.Equal("My Home", entrada.Title);
         Assert.Equal("NavMyHome", entrada.NavName);
+        Assert.Equal("NavTileMyHome", entrada.TileStyleKey);
+        Assert.Equal("Meu PC", entrada.GroupLabel);
+        Assert.True(entrada.IsLucide);
+        Assert.Equal("", entrada.Glyph);
     }
 
     [Fact]
