@@ -58,14 +58,21 @@ internal static class Nvml
     [DllImport(Dll)] private static extern int nvmlDeviceGetTemperature(IntPtr device, int sensorType, out uint value);
 
     private static bool? _ok;
+    private static readonly object _initGate = new();
 
-    /// <summary>Inicializa uma única vez; false se não houver driver NVIDIA.</summary>
+    /// <summary>Inicializa uma única vez; false se não houver driver NVIDIA.
+    /// A trava (MF-NVML-INICIALIZACAO) impede duas threads na primeira
+    /// leitura de executarem nvmlInit em corrida: a inicialização
+    /// acontece uma vez e as demais só leem o resultado pronto.</summary>
     public static bool Available
     {
         get
         {
-            _ok ??= Call(() => nvmlInit());
-            return _ok.Value;
+            lock (_initGate)
+            {
+                _ok ??= Call(() => nvmlInit());
+                return _ok.Value;
+            }
         }
     }
 
