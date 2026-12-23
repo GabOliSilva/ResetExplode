@@ -75,6 +75,27 @@ $p6 = Nova-Fixture $novidades
 Caso "arquivo extra no dist32 recusa" 1 $p6
 Remove-Item $p6 -Recurse -Force -ErrorAction SilentlyContinue
 
+# Tetos de tamanho (MF-RELEASE-TETO-PACOTE): a fixture encolhe o teto
+# pela variavel de ambiente e exige a recusa nomeando o referente.
+function CasoTeto([string]$Nome, [string]$Ambiente, [string]$Valor, [string]$Referente) {
+  $pastaT = Nova-Fixture $novidades
+  [Environment]::SetEnvironmentVariable($Ambiente, $Valor)
+  try {
+    $saidaT = & pwsh -NoProfile -File $script -Versao "0.17.0" -Curta "0.17" `
+      -Sha "abc123" -Raiz $pastaT 2>&1 | Out-String
+    if ($LASTEXITCODE -ne 1 -or $saidaT -notmatch [regex]::Escape($Referente)) {
+      Write-Host "::error title=Fixture falhou::$Nome - esperado exit 1 nomeando '$Referente', veio exit $LASTEXITCODE. Saida: $saidaT"
+      $script:falhas++
+    } else { Write-Host "OK $Nome (exit 1, referente nomeado)" }
+  } finally {
+    [Environment]::SetEnvironmentVariable($Ambiente, $null)
+    Remove-Item $pastaT -Recurse -Force -ErrorAction SilentlyContinue
+  }
+}
+CasoTeto "teto do zip x64 recusa nomeando o referente" "RESET_TETO_ZIP_X64_BYTES" "10" "zip de download x64 (ResetExplode.zip)"
+CasoTeto "teto do executavel x64 recusa nomeando o referente" "RESET_TETO_EXE_X64_BYTES" "2" "executavel solto x64 (dist/ResetExplode.exe)"
+CasoTeto "teto invalido recusa" "RESET_TETO_ZIP_X86_BYTES" "abc" "RESET_TETO_ZIP_X86_BYTES"
+
 if ($falhas -gt 0) { Write-Host "$falhas fixture(s) falharam."; exit 1 }
 Write-Host "Todas as fixtures de montar-pacotes passaram."
 exit 0
