@@ -1006,6 +1006,20 @@ public partial class MainWindow : Window
         GpuName.Text = g.DisplayName;
         GpuSubtitle.Text = g.Subtitle;
         GpuVendor.Text = g.Vendor;
+        // MF-PAINEL-GPU-MARCA: acento da marca (filete do cartão e
+        // ponto da pílula) acompanhando o nome do fabricante em
+        // texto; marca desconhecida volta ao neutro da pele.
+        var brandBrush = BrandAccent.BrushForVendor(g.Vendor);
+        GpuVendorDot.Background = brandBrush ?? (Brush)FindResource("Muted");
+        if (brandBrush != null)
+        {
+            GpuBrandFilete.Background = brandBrush;
+            GpuBrandFilete.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            GpuBrandFilete.Visibility = Visibility.Collapsed;
+        }
         GpuSections.ItemsSource = g.Sections;
 
         // Sensores do LibreHardwareMonitor deste hardware, em ordem fixa (clock, temperatura, carga...).
@@ -3546,6 +3560,7 @@ public partial class MainWindow : Window
         Series(layout.Cpu, Fg, fill: true);
     }
 }
+
 
 
 

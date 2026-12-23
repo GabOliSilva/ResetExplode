@@ -169,6 +169,12 @@ public partial class MainWindow
         DashLiveGpuSub.Text = _gpus.Count > 0
             ? GameCatalog.ShortGpuName(_gpus[0].Name)
             : "Não identificada neste computador";
+        // MF-PAINEL-GPU-MARCA (dosagem A aprovada por Gabriel): o
+        // número-herói da GPU na cor da marca; sem marca conhecida,
+        // volta ao Fg padrão do tema (a unidade segue em Muted).
+        DashLiveGpuTemp.Foreground = _gpus.Count > 0
+            ? BrandAccent.BrushForVendor(_gpus[0].Vendor) ?? (Brush)FindResource("Fg")
+            : (Brush)FindResource("Fg");
         SetStatPill(DashLiveGpuPill, DashLiveGpuPillDot, DashLiveGpuPillText,
             DashOverlayRules.GpuTempPill(gpuTemp));
 
@@ -328,7 +334,12 @@ public partial class MainWindow
         var faint = (Brush)FindResource("Faint");
         var mono = (FontFamily)FindResource("Mono");
         var cpuBrush = (SolidColorBrush)FindResource("ChartCpu");
-        var gpuBrush = (SolidColorBrush)FindResource("ChartGpu");
+        // MF-PAINEL-GPU-MARCA (dosagem A): a linha da GPU no gráfico
+        // e a amostra da legenda na cor da marca; sem marca, a cor
+        // de dado ChartGpu da pele.
+        var gpuBrush = (_gpus.Count > 0 ? BrandAccent.BrushForVendor(_gpus[0].Vendor) : null)
+            ?? (SolidColorBrush)FindResource("ChartGpu");
+        DashChartGpuSwatch.Fill = gpuBrush;
 
         // Grade do desenho Mac: 4 linhas SÓLIDAS discretas + rótulos.
         for (int k = 0; k <= 3; k++)
@@ -624,6 +635,7 @@ public partial class MainWindow
         DashHealthStatus.Text = "";
     }
 }
+
 
 
 
