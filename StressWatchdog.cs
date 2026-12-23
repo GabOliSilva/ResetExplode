@@ -15,11 +15,16 @@ namespace ResetExplode;
 /// Armar, desarmar e disparar passam pela mesma trava: sem isso, um
 /// disparo da sessão antiga podia cair no meio do rearme e gravar
 /// "disparado"/motivo na sessão nova (que nasceria abortada sem ter
-/// travado) ou sinalizar a carga nova antes da hora. O abort só
-/// sinaliza parada (flag/cancelamento, sem esperar), então rodar
-/// dentro da trava não segura a janela; e se o próprio abort
-/// rearmar/desarmar na mesma thread, a geração muda e o disparo
-/// velho não grava nada na sessão nova.
+/// travado) ou sinalizar a carga nova antes da hora. O callback de
+/// aborto é INVOCADO FORA da trava (MF-STRESS-SLEEP-UI, AUD-N-9):
+/// hoje ele só sinaliza parada (flag/cancelamento, sem esperar), mas
+/// o contrato não pode depender disso — um aborto futuro que
+/// bloqueie travaria armar/desarmar junto. Quem decide disparar
+/// marca _firing sob a trava (invocação única mesmo com verificações
+/// concorrentes), invoca fora e só grava "disparado"/motivo ao
+/// voltar se a geração não mudou; se o próprio abort rearmar/
+/// desarmar, a geração muda e o disparo velho não grava nada na
+/// sessão nova.
 /// </summary>
 internal sealed class StressWatchdog : IDisposable
 {
@@ -39,6 +44,7 @@ internal sealed class StressWatchdog : IDisposable
     private long _lastHeartbeat;
     private bool _armed;
     private bool _fired;
+    private bool _firing;
     private int _generation;
     private string? _pendingReason;
 
@@ -64,6 +70,7 @@ internal sealed class StressWatchdog : IDisposable
             _abort = abort;
             _pendingReason = null;
             _fired = false;
+            _firing = false;
             Heartbeat();
             _armed = true;
         }
@@ -75,6 +82,7 @@ internal sealed class StressWatchdog : IDisposable
         lock (_gate)
         {
             _armed = false;
+            _firing = false;
             _generation++;
         }
         _timer.Change(Timeout.Infinite, Timeout.Infinite);
@@ -106,34 +114,55 @@ internal sealed class StressWatchdog : IDisposable
     {
         try
         {
-            bool firedNow = false;
+            Action? abort;
+            int generation;
             lock (_gate)
             {
-                if (!ShouldFire(_armed, _fired,
+                if (_firing || !ShouldFire(_armed, _fired,
                                 Interlocked.Read(ref _lastHeartbeat),
                                 nowTimestamp, SilenceLimit))
                     return;
-                int generation = _generation;
-                try
-                {
-                    _abort?.Invoke();
-                }
-                catch (Exception ex)
-                {
-                    // Falha ao sinalizar não marca como disparado: o
-                    // próximo callback tenta de novo. Nada é gravado,
-                    // então uma sessão rearmada durante a falha não
-                    // herda estado da antiga.
-                    AppLog.Error("stress",
-                        "Watchdog não conseguiu sinalizar a parada do stress; tentando de novo.", ex);
-                    return;
-                }
-                // O abort rearmou/desarmou (mesma thread): este
-                // disparo era da sessão velha e não grava na nova.
+                // Marca o disparo em voo sob a trava: verificação
+                // concorrente não invoca o aborto uma segunda vez.
+                _firing = true;
+                abort = _abort;
+                generation = _generation;
+            }
+            // A invocação roda FORA da trava: armar, desarmar e
+            // heartbeat seguem respondendo mesmo se o aborto demorar.
+            Exception? abortError = null;
+            try
+            {
+                abort?.Invoke();
+            }
+            catch (Exception ex)
+            {
+                abortError = ex;
+            }
+            bool firedNow = false;
+            lock (_gate)
+            {
+                // O abort rearmou/desarmou durante a invocação: este
+                // disparo era da sessão velha e não grava na nova
+                // (a sessão nova já nasce com _firing limpo).
                 if (generation != _generation) return;
-                _fired = true;
-                _pendingReason = AbortReason;
-                firedNow = true;
+                _firing = false;
+                if (abortError == null)
+                {
+                    _fired = true;
+                    _pendingReason = AbortReason;
+                    firedNow = true;
+                }
+            }
+            if (abortError != null)
+            {
+                // Falha ao sinalizar não marca como disparado: o
+                // próximo callback tenta de novo. Nada foi gravado,
+                // então uma sessão rearmada durante a falha não
+                // herda estado da antiga.
+                AppLog.Error("stress",
+                    "Watchdog não conseguiu sinalizar a parada do stress; tentando de novo.", abortError);
+                return;
             }
             if (firedNow) AppLog.Error("stress", AbortReason + ".");
         }
