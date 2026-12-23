@@ -385,6 +385,15 @@ public sealed class AppSettings
     /// (a importação tem disciplina própria no SettingsTransfer).
     /// Devolve true quando desligou a chave.
     /// </summary>
+    /// <summary>MF-GUARDA-PROVENIENCIA-PREFS: registra que esta chave
+    /// foi definida pelo usuário (interface ou importação confirmada).
+    /// Migração de padrão nunca reescreve chave registrada aqui.</summary>
+    public void MarkUserSet(string key)
+    {
+        UserSetKeys ??= new();
+        UserSetKeys.Add(key);
+    }
+
     internal bool ApplyAutoUpdateDefaultMigration()
     {
         if (AutoUpdateDefaultMigrated) return false;
