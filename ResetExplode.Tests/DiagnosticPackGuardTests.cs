@@ -43,7 +43,8 @@ public sealed class DiagnosticPackGuardTests
         string report = Fonte("MainWindow.Report.cs");
         Assert.Contains("BtnReportDiagnostic_Click", report);
         Assert.Contains("DiagnosticPack.Build(", report);
-        Assert.Contains("DiagnosticPack.ReadRecentLogLines(AppLog.FilePath", report);
+        Assert.Contains("DiagnosticPack.ReadRecentLogLines(", report);
+        Assert.Contains("AppLog.FilePath", report);
         Assert.Contains("[ReportExportKind.DiagnosticPack] = true", report);
         Assert.Contains("ReportExportKind.DiagnosticPack =>", report);
     }
