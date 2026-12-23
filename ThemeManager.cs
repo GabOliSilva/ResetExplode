@@ -52,13 +52,12 @@ public static class ThemeManager
         ("ChartCpu", "#5EA8FF", "#005FCC"),
         ("ChartGpu", "#6FCF97", "#067647"),
         ("SuccessText", "#4ADE80", "#067647"),
-        ("DangerText", "#FF453A", "#C81E1E"),
-        // Texto de perigo SOBRE cartao/pilula no escuro (MF-CONTRASTE-PERIGO-CARTAO,
-        // E2-06): o DangerText foi calibrado para o fundo (5,58:1) e reprova
-        // sobre o cartao (4,20:1) e sobre a pilula de erro (~3,57:1). Este
-        // irmao mais claro passa nos dois (5,31:1 e ~4,53:1) sem mudar o
-        // perigo sobre o fundo nem os pontos de estado (fundo, nao texto).
-        ("DangerCardText", "#FF7166", "#C81E1E"),
+        // Perigo (MF-CONTRASTE-PERIGO-CARTAO, E2-06): o #FF453A original
+        // passava sobre o fundo (5,58:1) mas reprovava sobre o cartao
+        // (4,20:1) e a pilula de erro (~3,57:1). O tom #FF7166 passa nos
+        // tres (7,06 / 5,31 / ~4,57:1) com a pilula um pouco mais
+        // discreta (#1AFF7166 no PillErrorSoft, espelhado no Apply).
+        ("DangerText", "#FF7166", "#C81E1E"),
         ("PillNeutralText", "#C7C7CC", "#3F3F3F"),
         // Texto SOBRE o primário do herói e sobre o chip
         // selecionado: branco nos modos normais; no alto
@@ -154,7 +153,7 @@ public static class ThemeManager
             ("Success", text), ("Warning", text),
             ("RingRam", text), ("RingVram", text), ("RingDisk", text),
             ("CardHero", surface), ("ChartCpu", text), ("ChartGpu", text),
-            ("SuccessText", text), ("DangerText", text), ("DangerCardText", text), ("PillNeutralText", text),
+            ("SuccessText", text), ("DangerText", text), ("PillNeutralText", text),
             ("DashOnPrimary", system.HighlightText),
             ("GlassTop", surface), ("GlassBottom", surface),
             ("GlassSurface1", surface), ("GlassSurface2", surface),
@@ -290,7 +289,7 @@ public static class ThemeManager
             : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#26E3B341"));
         res["PillErrorSoft"] = IsHighContrast
             ? new SolidColorBrush((Color)ColorConverter.ConvertFromString(system.Window))
-            : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#26FF453A"));
+            : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#1AFF7166"));
         res["SegTrackBrush"] = IsHighContrast
             ? new SolidColorBrush((Color)ColorConverter.ConvertFromString(system.Window))
             : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#3D767680"));
