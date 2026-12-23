@@ -978,8 +978,12 @@
          2px uns dos outros, sem fundo próprio — o fim dos chips soltos
          como FORMA, sem tocar no Chip de filtro acima (que segue com
          fundo por chip e margem 0,0,6,6). Estilos-base aditivos: os
-         grupos das páginas migram nas frentes S1–S15. -->
+         grupos das páginas migram nas frentes S1–S15. MF-HUD-ENFEITE
+         (rodízio 2026-12-22): o trilho nasce abraçando o conteúdo
+         (HorizontalAlignment Left na base) — em grade de largura cheia
+         ele esticava além das pílulas com vazio à direita. -->
     <Style x:Key="SegTrack" TargetType="Border">
+        <Setter Property="HorizontalAlignment" Value="Left"/>
         <Setter Property="Background" Value="{DynamicResource SegTrackBrush}"/>
         <Setter Property="CornerRadius" Value="{StaticResource RadiusPill}"/>
         <Setter Property="Padding" Value="3"/>
@@ -1516,7 +1520,9 @@
                 <ControlTemplate TargetType="ScrollBar">
                     <!-- Botoes de pagina transparentes: sem eles, clicar na
                          trilha acima/abaixo do thumb nao rolava nada. -->
-                    <Track x:Name="PART_Track" IsDirectionReversed="True" Margin="1">
+                    <Grid>
+                        <Border x:Name="trilho" Background="{DynamicResource GlassLine}" CornerRadius="4" IsHitTestVisible="False"/>
+                        <Track x:Name="PART_Track" IsDirectionReversed="True" Margin="1">
                         <Track.DecreaseRepeatButton>
                             <RepeatButton Command="ScrollBar.PageUpCommand" Style="{StaticResource ScrollPage}"/>
                         </Track.DecreaseRepeatButton>
@@ -1526,7 +1532,8 @@
                         <Track.IncreaseRepeatButton>
                             <RepeatButton Command="ScrollBar.PageDownCommand" Style="{StaticResource ScrollPage}"/>
                         </Track.IncreaseRepeatButton>
-                    </Track>
+                        </Track>
+                    </Grid>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -1539,7 +1546,9 @@
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="ScrollBar">
-                            <Track x:Name="PART_Track" IsDirectionReversed="False" Margin="1">
+                            <Grid>
+                                <Border x:Name="trilho" Background="{DynamicResource GlassLine}" CornerRadius="4" IsHitTestVisible="False"/>
+                                <Track x:Name="PART_Track" IsDirectionReversed="False" Margin="1">
                                 <Track.DecreaseRepeatButton>
                                     <RepeatButton Command="ScrollBar.PageLeftCommand" Style="{StaticResource ScrollPage}"/>
                                 </Track.DecreaseRepeatButton>
@@ -1549,7 +1558,8 @@
                                 <Track.IncreaseRepeatButton>
                                     <RepeatButton Command="ScrollBar.PageRightCommand" Style="{StaticResource ScrollPage}"/>
                                 </Track.IncreaseRepeatButton>
-                            </Track>
+                                </Track>
+                            </Grid>
                         </ControlTemplate>
                     </Setter.Value>
                 </Setter>
