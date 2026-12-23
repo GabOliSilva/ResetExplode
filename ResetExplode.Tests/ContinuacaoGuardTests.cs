@@ -61,8 +61,6 @@ public sealed class ContinuacaoGuardTests
         yield return new object[] { "MainWindow.Disks.cs", "BtnDiskBench_Click" };
         yield return new object[] { "MainWindow.Driver.cs", "BtnDrvWuSearch_Click" };
         yield return new object[] { "MainWindow.Driver.cs", "BtnDrvWuInstall_Click" };
-        yield return new object[] { "MainWindow.Integ.cs", "BtnLightSdk_Click" };
-        yield return new object[] { "MainWindow.Integ.cs", "StopLightingAsync" };
         yield return new object[] { "MainWindow.Net.cs", "BtnNetTest_Click" };
         yield return new object[] { "MainWindow.Report.cs", "BtnReportMain_Click" };
         yield return new object[] { "MainWindow.xaml.cs", "BtnBench_Click" };
@@ -131,6 +129,8 @@ public sealed class ContinuacaoGuardTests
         yield return new object[] { "MainWindow.Driver.cs", "BtnDrvInstall_Click" };
         yield return new object[] { "MainWindow.Driver.cs", "BtnDrvBackup_Click" };
         yield return new object[] { "MainWindow.History.cs", "LoadBatteryPresenceAsync" };
+        yield return new object[] { "MainWindow.Integ.cs", "BtnLightSdk_Click" };
+        yield return new object[] { "MainWindow.Integ.cs", "StopLightingAsync" };
         yield return new object[] { "MainWindow.Integ.cs", "ConnectAllAsync" };
         yield return new object[] { "MainWindow.Integ.cs", "BtnLightRun_Click" };
         yield return new object[] { "MainWindow.Maker.cs", "RefreshMakerDevicesAsync" };
