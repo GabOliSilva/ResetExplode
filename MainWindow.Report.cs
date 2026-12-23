@@ -198,7 +198,8 @@ public partial class MainWindow
             System.Runtime.InteropServices.RuntimeInformation.OSDescription,
             DateTimeOffset.Now,
             DiagnosticPack.ReadRecentLogLines(
-                AppLog.FilePath, DiagnosticPack.MaxLogLinesRead));
+                AppLog.FilePath, DiagnosticPack.MaxLogLinesRead),
+            SelfMeter.SnapshotLines());
 
     private async void BtnReportDiagnostic_Click(object sender, RoutedEventArgs e)
     {
