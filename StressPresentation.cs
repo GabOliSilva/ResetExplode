@@ -22,7 +22,12 @@ internal static class StressPresentation
     {
         string Temp(float? v) => v is float x && float.IsFinite(x) ? $"{x.ToString("0.#", culture)} °C" : "—";
         string Max(float v) => float.IsFinite(v) && v > 0 ? $"máx. {v.ToString("0.#", culture)} °C" : "máx. —";
-        string Power(float? v) => v is float x && float.IsFinite(x) && x >= 0 ? $"{x.ToString("0.#", culture)} W" : "—";
+        // Consumo sem leitura se diz por extenso, nunca "—": o cartão
+        // mostra a carga real logo abaixo ("carga 2 %"), e o traço
+        // solitário parecia erro ao lado dela (rodízio de 2026-12-22,
+        // 23:57, observação c3). Estado SEM LEITURA desenhado, como no
+        // restante do app: sem inventar número e sem fingir leitura.
+        string Power(float? v) => v is float x && float.IsFinite(x) && x >= 0 ? $"{x.ToString("0.#", culture)} W" : "sem leitura";
         return new Panel(
             Temp(temp), Max(maxTemp),
             load is float l && float.IsFinite(l) ? $"{Math.Clamp(l, 0f, 100f).ToString("0", culture)} %" : "—",
@@ -158,3 +163,4 @@ public sealed class StressStateToneConverter : System.Windows.Data.IValueConvert
     public object ConvertBack(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture) =>
         throw new NotSupportedException();
 }
+

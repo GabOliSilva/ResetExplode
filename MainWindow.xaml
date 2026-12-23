@@ -5420,7 +5420,7 @@
                         <Border>
                             <StackPanel>
                                 <TextBlock Text="CONSUMO CPU" Style="{StaticResource Label}"/>
-                                <TextBlock x:Name="StPower" Text="—" Style="{StaticResource StatValue}"/>
+                                <TextBlock x:Name="StPower" Text="sem leitura" Style="{StaticResource StatValue}"/>
                                 <TextBlock x:Name="StLoad" Text="carga —" Style="{StaticResource StatSub}"/>
                             </StackPanel>
                         </Border>
@@ -5434,7 +5434,7 @@
                         <Border>
                             <StackPanel>
                                 <TextBlock Text="CONSUMO GPU" Style="{StaticResource Label}"/>
-                                <TextBlock x:Name="StGpuPower" Text="—" Style="{StaticResource StatValue}"/>
+                                <TextBlock x:Name="StGpuPower" Text="sem leitura" Style="{StaticResource StatValue}"/>
                                 <TextBlock x:Name="StGpuCap" Text="—" Style="{StaticResource StatSub}"/>
                             </StackPanel>
                         </Border>
@@ -5489,6 +5489,7 @@
         </Grid>
     </Border>
 </Window>
+
 
 
 
