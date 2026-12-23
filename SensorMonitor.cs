@@ -36,6 +36,8 @@ public sealed class SensorMonitor : IDisposable
     /// <summary>Detecta o hardware (leva de 0,5 a alguns segundos) fora da thread da janela. Até terminar, Refresh não faz nada.</summary>
     public Task OpenAsync() => Task.Run(() =>
     {
+        // Reinicio da coleta: fontes em quarentena ganham nova chance.
+        _quarantine.RetryAll();
         _computer.Open();
         lock (_gate)
         {
@@ -67,6 +69,22 @@ public sealed class SensorMonitor : IDisposable
     // na thread de quem chama RefreshAsync (a janela), com o carimbo
     // da COLETA nas linhas — lote vencido é descartado pela guarda.
     private readonly SensorBatchGate _batchGate = new();
+
+    // MF-QUARENTENA-FONTE: hardware que falha seguidamente no Update
+    // entra em quarentena e para de ser tentado a cada Refresh; sem
+    // isso, um hardware quebrado custava uma excecao por segundo para
+    // sempre. Reabilitacao so por tentativa explicita
+    // (RetryQuarantinedSources) ou pelo reinicio da coleta (OpenAsync).
+    private readonly SourceQuarantine _quarantine = new();
+
+    /// <summary>Fontes em quarentena com o motivo, no formato
+    /// "nome (codigo da falha)" — a sinalizacao para a interface e
+    /// para o diagnostico.</summary>
+    public IReadOnlyList<string> QuarantinedSources => _quarantine.QuarantineReport();
+
+    /// <summary>Tentativa explicita: reabilita as fontes em
+    /// quarentena para serem tentadas no proximo Refresh.</summary>
+    public void RetryQuarantinedSources() => _quarantine.RetryAll();
 
     /// <summary>Refresh síncrono (compatibilidade): coleta e aplica
     /// na hora, na thread de quem chama, como sempre foi.</summary>
@@ -122,15 +140,23 @@ public sealed class SensorMonitor : IDisposable
         foreach (var hw in _computer.Hardware)
         {
             if (!ShouldUpdateOnTick(hw.HardwareType, tick)) continue;
+            // MF-QUARENTENA-FONTE: fonte em quarentena nem e tentada
+            // (e nao conta no total: a ausencia dela e conhecida, nao
+            // e falha nova da coleta).
+            if (_quarantine.IsQuarantined(hw.Name)) continue;
             total++;
             // Um hardware que lança no Update não pode cegar os demais
             // (nem abortar o stress com a CPU lendo normalmente).
-            try { CollectWalk(hw, readings, groups); updated++; }
+            try { CollectWalk(hw, readings, groups); updated++; _quarantine.RecordSuccess(hw.Name); }
             catch (Exception ex)
             {
                 lastError = ex;
-                AppLog.WarnOnce("sensores",
-                    $"Falha ao atualizar o hardware {hw.Name}; os demais seguem.", ex);
+                if (_quarantine.RecordFailure(hw.Name, ex.GetType().Name))
+                    AppLog.Warn("sensores",
+                        $"Fonte de sensores em quarentena: {hw.Name} ({ex.GetType().Name}); ela para de ser tentada ate nova tentativa explicita ou reinicio da coleta.", ex);
+                else
+                    AppLog.WarnOnce("sensores",
+                        $"Falha ao atualizar o hardware {hw.Name}; os demais seguem.", ex);
             }
         }
         // Falha geral só quando nenhum hardware atualizou: aí a
@@ -378,5 +404,6 @@ public sealed class SensorMonitor : IDisposable
         }
     }
 }
+
 
 
