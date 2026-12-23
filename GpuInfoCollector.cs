@@ -44,10 +44,10 @@ public sealed class GpuInfo
         if (Nvml.MarginText((double?)Nvml.GpuTemperatureC(h), slowdown) is string margem)
             list.Add(new("Margem térmica", margem));
         if (Nvml.PowerUsageMw(h) is uint pw && PowerMwPlausivel(pw) && Nvml.PowerLimitMw(h) is uint lim && PowerMwPlausivel(lim) && pw <= 2UL * lim)
-            list.Add(new("Consumo / limite", $"{pw / 1000.0:0.0} W · {100.0 * pw / lim:0} %"));
-        if (Nvml.Util(h) is Nvml.Utilization u && PercentPlausivel(u.Memory)) list.Add(new("Controlador de memória", $"{u.Memory} %"));
-        if (Nvml.EncoderUtil(h) is uint enc && PercentPlausivel(enc)) list.Add(new("Encoder (NVENC)", $"{enc} %"));
-        if (Nvml.DecoderUtil(h) is uint dec && PercentPlausivel(dec)) list.Add(new("Decoder (NVDEC)", $"{dec} %"));
+            list.Add(new("Consumo / limite", $"{pw / 1000.0:0.0} W · {100.0 * pw / lim:0}%"));
+        if (Nvml.Util(h) is Nvml.Utilization u && PercentPlausivel(u.Memory)) list.Add(new("Controlador de memória", $"{u.Memory}%"));
+        if (Nvml.EncoderUtil(h) is uint enc && PercentPlausivel(enc)) list.Add(new("Encoder (NVENC)", $"{enc}%"));
+        if (Nvml.DecoderUtil(h) is uint dec && PercentPlausivel(dec)) list.Add(new("Decoder (NVDEC)", $"{dec}%"));
         if (Nvml.CurPcieGen(h) is uint g && Nvml.CurPcieWidth(h) is uint w && PciePlausivel(g, w)) list.Add(new("PCIe em uso", $"{PcieName(g)} x{w}"));
         return list;
     }
