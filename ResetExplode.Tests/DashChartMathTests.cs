@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -28,7 +28,7 @@ public sealed class DashChartMathTests
     public void UnitEName_PadraoTemperatura()
     {
         Assert.Equal(" °C", DashChartMath.Unit("temp"));
-        Assert.Equal(" %", DashChartMath.Unit("load"));
+        Assert.Equal("%", DashChartMath.Unit("load"));
         Assert.Equal(" W", DashChartMath.Unit("power"));
         Assert.Equal("TEMPERATURA", DashChartMath.Name(null));
         Assert.Equal("CARGA", DashChartMath.Name("load"));
@@ -138,8 +138,8 @@ public sealed class DashChartMathTests
         var load = DashChartMath.Header(
             new float?[] { 42f }, new float?[] { 98f }, "load", 60, inv);
         Assert.Equal("CPU · CARGA", load.Label);
-        Assert.Equal("42 %", load.CpuValue);
-        Assert.Equal("98 %", load.GpuValue);
+        Assert.Equal("42%", load.CpuValue);
+        Assert.Equal("98%", load.GpuValue);
     }
 
 
