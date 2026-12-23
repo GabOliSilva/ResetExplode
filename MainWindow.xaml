@@ -1,4 +1,4 @@
-<Window x:Class="ResetExplode.MainWindow"
+﻿<Window x:Class="ResetExplode.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:ResetExplode"
@@ -682,6 +682,18 @@
                             </RadioButton>
                             <ToggleButton x:Name="GrpExplode" Style="{StaticResource NavGroup}" Content="MEU PC" IsChecked="True"/>
                             <StackPanel x:Name="GrpExplodeItems" Margin="0,0,0,8" Visibility="{Binding IsChecked, ElementName=GrpExplode, Converter={StaticResource BoolVis}}">
+                            <!-- MF-MYHOME-LIGACAO (I-1): My Home e o 1o
+                                 destino do grupo MEU PC (casca-04). Glifo
+                                 Lucide House em geometria (decisao de
+                                 2026-12-21), traco 2 na grade 24 dentro
+                                 do ladrilho de 24 — nunca o E80F da
+                                 Visao geral. -->
+                            <RadioButton x:Name="NavMyHome" Style="{StaticResource NavItem}" Tag="PageMyHome" Checked="Nav_Checked" AutomationProperties.Name="My Home">
+                                <StackPanel Orientation="Horizontal">
+                                    <Border Style="{StaticResource NavTileMyHome}"><Path Data="{StaticResource LucideHouseGeometry}" Stroke="White" StrokeThickness="2" Width="14" Height="14" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                    <TextBlock Text="My Home" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </RadioButton>
                             <RadioButton x:Name="NavSystem" Style="{StaticResource NavItem}" Tag="PageSystem" Checked="Nav_Checked" AutomationProperties.Name="Minha máquina">
                                 <StackPanel Orientation="Horizontal">
                                     <Border Style="{StaticResource NavTileSystem}"><TextBlock Text="&#xE7F8;" FontFamily="{StaticResource Icons}" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
@@ -851,6 +863,14 @@
                      interno, pela borda do próprio painel — sem Effect. -->
                 <Border Height="1" Margin="24,1,24,0" VerticalAlignment="Top" CornerRadius="1"
                         Background="{DynamicResource PanelSpecular}" IsHitTestVisible="False" Panel.ZIndex="5"/>
+
+                <!-- ===== MY HOME (painel) =====
+                     MF-MYHOME-LIGACAO (I-1): a pagina MyHomePage
+                     (UserControl com rolagem propria, desenho B
+                     aprovado) hospedada como destino da janela.
+                     Nasce recolhida; o ShowPage alterna a visibilidade
+                     como nas demais paginas. -->
+                <local:MyHomePage x:Name="PageMyHome" Visibility="Collapsed"/>
 
                 <!-- ===== VISÃO GERAL (painel) =====
                      Refação Mac (fatia PageDash): sem H1 dentro
