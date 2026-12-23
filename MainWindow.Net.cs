@@ -138,6 +138,7 @@ public partial class MainWindow
             AnnounceTerminal(ThemeManager.IsLight
                 ? "Tema claro ativado." : "Tema escuro ativado.");
         _settings.LightTheme = ThemeManager.IsLight;
+        _settings.MarkUserSet(nameof(AppSettings.LightTheme));
         try { _settings.Save(); } catch (Exception ex) { AppLog.Warn("config", "Falha ao salvar a preferência de tema.", ex); }
         UpdateThemeButton();
     }
