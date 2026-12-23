@@ -27,10 +27,8 @@ public sealed class BatteryPresenceTests
         // mesa do Gabriel, a BatteryStaticData nem é registrada —
         // "Classe inválida" nas duas leituras contava como FALHA e a
         // pílula "Sem bateria" nunca aparecia.
-        Assert.True(BatteryInfo.IsInvalidClassError(
-            new ManagementException("Classe inválida", null, ManagementStatus.InvalidClass)));
-        Assert.False(BatteryInfo.IsInvalidClassError(
-            new ManagementException("Falha", null, ManagementStatus.Failed)));
+        Assert.True(BatteryInfo.IsInvalidClassStatus(ManagementStatus.InvalidClass));
+        Assert.False(BatteryInfo.IsInvalidClassStatus(ManagementStatus.Failed));
         Assert.False(BatteryInfo.IsInvalidClassError(
             new InvalidOperationException("Classe inválida")));
 
