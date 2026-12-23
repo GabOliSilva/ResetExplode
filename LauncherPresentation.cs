@@ -252,9 +252,9 @@ internal static class LauncherPresentation
     /// a 60% (#99 de alfa) para todo programa, construído uma vez e
     /// congelado — a cor vive no ícone real e nas iniciais, não mais
     /// num degradê por nome. A paleta acima fica como registro.</summary>
-    private static readonly Brush MonogramUniformBrush = BuildMonogramUniformBrush();
+    private static readonly SolidColorBrush MonogramUniformBrush = BuildMonogramUniformBrush();
 
-    private static Brush BuildMonogramUniformBrush()
+    private static SolidColorBrush BuildMonogramUniformBrush()
     {
         var brush = new SolidColorBrush(
             (Color)ColorConverter.ConvertFromString("#99000000"));
