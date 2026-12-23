@@ -39,10 +39,14 @@ public sealed class BatteryAsyncTests
         using var cts = new CancellationTokenSource();
         var leitura = BatteryInfo.ReadAsync(null, ProvedorLento, Resgate, cts.Token);
 
-        // As 6 consultas partem juntas; com todas em voo, cancela.
-        bool partiram = SpinWait.SpinUntil(
-            () => Volatile.Read(ref partidas) == 6, TimeSpan.FromSeconds(10));
-        Assert.True(partiram, "as 6 consultas deveriam partir em paralelo");
+        // Cancela com a leitura em voo. O marco e a PRIMEIRA partida,
+        // nao as 6: sob a carga da suite completa, o pool de threads
+        // do runner escala devagar e exigir as 6 em prazo fixo era
+        // flaky (provado na CI de push da main 2a6d90b, run
+        // 51302732471 — na PR o mesmo teste passou duas vezes).
+        bool partiu = SpinWait.SpinUntil(
+            () => Volatile.Read(ref partidas) >= 1, TimeSpan.FromSeconds(30));
+        Assert.True(partiu, "ao menos uma consulta deveria partir");
         cts.Cancel();
 
         // A leitura completa como cancelada sem esperar o provedor.
@@ -50,12 +54,16 @@ public sealed class BatteryAsyncTests
         Assert.Same(leitura, feito);
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => leitura);
         Assert.Equal(0, Volatile.Read(ref resgates));
+        int partidasNoCancelamento = Volatile.Read(ref partidas);
+        Assert.InRange(partidasNoCancelamento, 1, 6);
 
-        // Soltando o provedor, nada novo parte e o resgate nao roda:
-        // a leitura cancelada nao faz trabalho nenhum atrasado.
+        // Soltando o provedor, NENHUMA consulta nova parte (as que
+        // estavam na fila com o token cancelado nem executam o
+        // delegado) e o resgate nao roda: a leitura cancelada nao
+        // faz trabalho nenhum atrasado nem acumula.
         portao.Set();
-        await Task.Delay(500);
-        Assert.Equal(6, Volatile.Read(ref partidas));
+        await Task.Delay(700);
+        Assert.Equal(partidasNoCancelamento, Volatile.Read(ref partidas));
         Assert.Equal(0, Volatile.Read(ref resgates));
     }
 
