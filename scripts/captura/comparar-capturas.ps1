@@ -71,8 +71,26 @@ function Registrar([string]$Linha, [bool]$Alarme) {
   }
 }
 
-$refPngs = @(Get-ChildItem $Referencia -Filter *.png | ForEach-Object { $_.Name } | Sort-Object)
-$atualPngs = @(Get-ChildItem $Atual -Filter *.png | ForEach-Object { $_.Name } | Sort-Object)
+# Busca RECURSIVA por nome: o artefato do Visual QA pode trazer os
+# PNGs na raiz ou numa subpasta (o upload-artifact preserva a
+# estrutura a partir do ancestral comum dos caminhos, que muda
+# quando o relatorio entra no artefato) - a primeira execucao real
+# do portao (run 51358386588) falhou com "nenhum PNG" por isso.
+# Nome repetido em subpastas diferentes e ambiguo: erro de uso.
+function ColetarPngs([string]$Pasta, [string]$Rotulo) {
+  $mapa = @{}
+  foreach ($arq in Get-ChildItem $Pasta -Recurse -Filter *.png) {
+    if ($mapa.ContainsKey($arq.Name)) {
+      Falhar "PNG duplicado" "$Rotulo tem $($arq.Name) em mais de uma subpasta de $Pasta - comparacao por nome seria ambigua"
+    }
+    $mapa[$arq.Name] = $arq.FullName
+  }
+  return $mapa
+}
+$refMapa = ColetarPngs $Referencia "a referencia"
+$atualMapa = ColetarPngs $Atual "a captura atual"
+$refPngs = @($refMapa.Keys | Sort-Object)
+$atualPngs = @($atualMapa.Keys | Sort-Object)
 if ($refPngs.Count -eq 0) { Falhar "Referencia vazia" "nenhum PNG em $Referencia" }
 if ($atualPngs.Count -eq 0) { Falhar "Captura atual vazia" "nenhum PNG em $Atual" }
 
@@ -89,8 +107,8 @@ foreach ($nome in $atualPngs) {
 
 foreach ($nome in $refPngs) {
   if ($atualPngs -notcontains $nome) { continue }
-  $a = LerPixels (Join-Path $Referencia $nome)
-  $b = LerPixels (Join-Path $Atual $nome)
+  $a = LerPixels $refMapa[$nome]
+  $b = LerPixels $atualMapa[$nome]
   if ($a.Largura -ne $b.Largura -or $a.Altura -ne $b.Altura) {
     Registrar "$nome`: dimensao mudou de $($a.Largura)x$($a.Altura) para $($b.Largura)x$($b.Altura) (ALARME estrutural)." $true
     continue
