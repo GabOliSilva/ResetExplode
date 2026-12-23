@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 
 namespace ResetExplode;
 
@@ -196,7 +196,7 @@ public static class UpgradeAdvisor
             "meça de novo depois da primeira providência.");
     }
 
-    /// <summary>Percentual exibido como nas outras telas: inteiro + " %".</summary>
+    /// <summary>Percentual exibido como nas outras telas: inteiro + "%".</summary>
     private static string PctText(double pct) =>
-        pct.ToString("0", CultureInfo.InvariantCulture) + " %";
+        pct.ToString("0", CultureInfo.InvariantCulture) + "%";
 }
