@@ -211,6 +211,17 @@
     <CornerRadius x:Key="RadiusModal">20</CornerRadius>
     <CornerRadius x:Key="RadiusShell">24</CornerRadius>
     <CornerRadius x:Key="RadiusPill">999</CornerRadius>
+    <!-- Escala de raios das pecas pequenas (pontos, pilulas internas,
+         trilhos, polegares): 1/2/3/4/6/7/8/9 — declarada na
+         MF-PELE-TOKENS-DECLARADOS (E3-02/D2); as paginas ja usavam. -->
+    <CornerRadius x:Key="RadiusPeca1">1</CornerRadius>
+    <CornerRadius x:Key="RadiusPeca2">2</CornerRadius>
+    <CornerRadius x:Key="RadiusPeca3">3</CornerRadius>
+    <CornerRadius x:Key="RadiusPeca4">4</CornerRadius>
+    <CornerRadius x:Key="RadiusPeca6">6</CornerRadius>
+    <CornerRadius x:Key="RadiusPeca7">7</CornerRadius>
+    <CornerRadius x:Key="RadiusPeca8">8</CornerRadius>
+    <CornerRadius x:Key="RadiusPeca9">9</CornerRadius>
     <!-- Escala de respiro: 4/8/12/16/24/32. -->
     <sys:Double x:Key="SpaceXs">4</sys:Double>
     <sys:Double x:Key="SpaceS">8</sys:Double>
@@ -218,6 +229,11 @@
     <sys:Double x:Key="SpaceL">16</sys:Double>
     <sys:Double x:Key="SpaceXl">24</sys:Double>
     <sys:Double x:Key="SpaceXxl">32</sys:Double>
+    <!-- Respiros de pagina: cartao 14 e linha 18 — o ritmo interno
+         que as paginas ja usam, declarado na MF-PELE-TOKENS-DECLARADOS
+         (E3-02/D1) sem mudar um pixel. -->
+    <sys:Double x:Key="SpaceCard">14</sys:Double>
+    <sys:Double x:Key="SpaceRow">18</sys:Double>
     <!-- Movimento curto e físico: 120–180 ms, sem animação decorativa longa. -->
     <Duration x:Key="MotionFast">0:0:0.12</Duration>
     <Duration x:Key="MotionBase">0:0:0.15</Duration>
