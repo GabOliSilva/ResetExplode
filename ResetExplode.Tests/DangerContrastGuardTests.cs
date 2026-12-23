@@ -1,18 +1,21 @@
+using System.Text.RegularExpressions;
 using System.Windows.Media;
 using Xunit;
 
 namespace ResetExplode.Tests;
 
 /// <summary>
-/// MF-CONTRASTE-PERIGO-CARTAO (E2-06 da Etapa 2): o DangerText (#FF453A)
-/// foi calibrado para o fundo escuro (5,58:1), mas o texto de perigo
-/// mora sobre cartao (4,20:1) e sobre a pilula de erro (~3,57:1) —
-/// reprova no AA (4,5:1) justamente no texto pequeno das pilulas.
-/// A correcao e o token contextual DangerCardText (#FF7166 no escuro),
-/// usado por TODO texto de perigo; o DangerText segue para o fundo e
-/// para os pontos de estado (fundo, nao texto — regra de 3:1, cumprida).
-/// Estas guardas refazem a conta WCAG sobre a paleta real e varrem os
-/// XAML atras de texto de perigo com o token errado.
+/// MF-CONTRASTE-PERIGO-CARTAO (E2-06 da Etapa 2): o DangerText original
+/// (#FF453A) foi calibrado para o fundo escuro (5,58:1), mas o texto de
+/// perigo mora sobre cartao (4,20:1) e sobre a pilula de erro
+/// PillErrorSoft composta sobre o cartao (~3,57:1) — reprovava no AA
+/// (4,5:1) justamente no texto pequeno das pilulas. A correcao calibra
+/// o proprio token: #FF7166 no escuro passa sobre fundo (7,06:1),
+/// cartao (5,31:1) e pilula (~4,57:1, com o fundo suave da pilula um
+/// pouco mais discreto, #1AFF7166). O pareamento da casa fica intacto:
+/// ponto, texto e fundo da pilula seguem a mesma familia de tokens.
+/// Estas guardas refazem a conta WCAG sobre a paleta e os espelhos
+/// reais (Theme.xaml e o Apply do ThemeManager).
 /// </summary>
 public sealed class DangerContrastGuardTests
 {
@@ -40,69 +43,65 @@ public sealed class DangerContrastGuardTests
         return (Math.Max(la, lb) + 0.05) / (Math.Min(la, lb) + 0.05);
     }
 
-    /// <summary>Fundo real da pilula de erro: PillErrorSoft (#26FF453A,
-    /// o mesmo nos dois modos — ver ThemeManager.Apply) composto sobre
-    /// a superficie onde a pilula mora.</summary>
-    private static string PilulaSobre(string superficie)
+    private static string Tema() => File.ReadAllText(Path.Combine(
+        GuardasContencaoTests.RaizPublica(), "Theme.xaml"));
+
+    /// <summary>Cor declarada de um pincel solido do Theme.xaml.</summary>
+    private static string CorDoPincel(string tema, string chave)
     {
-        Color fg = Parse("#FF453A"), bg = Parse(superficie);
-        double a = 0x26 / 255.0;
+        Match m = Regex.Match(tema,
+            "<SolidColorBrush x:Key=\"" + chave + "\" Color=\"(#[0-9A-Fa-f]{6,8})\"");
+        Assert.True(m.Success, "pincel nao encontrado: " + chave);
+        return m.Groups[1].Value;
+    }
+
+    /// <summary>Fundo real da pilula de erro: a cor (com alfa) do
+    /// PillErrorSoft composta sobre a superficie onde a pilula mora.</summary>
+    private static string PilulaSobre(string suave, string superficie)
+    {
+        Color fg = Parse(suave), bg = Parse(superficie);
+        double a = fg.A / 255.0;
         static int Mistura(byte f, byte b, double a) =>
             (int)Math.Round(a * f + (1 - a) * b);
         return $"#{Mistura(fg.R, bg.R, a):X2}{Mistura(fg.G, bg.G, a):X2}{Mistura(fg.B, bg.B, a):X2}";
     }
 
     [Fact]
-    public void PerigoSobreCartaoEPilula_PassaNoAA_NosDoisModos()
+    public void Perigo_PassaNoAA_SobreFundoCartaoEPilula_NosDoisModos()
     {
-        (string cartaoEscuro, string cartaoClaro) = Paleta["Card"];
-        (string perigoEscuro, string perigoClaro) = Paleta["DangerCardText"];
-        Assert.True(Contraste(perigoEscuro, cartaoEscuro) >= 4.5,
-            $"escuro sobre cartao: {Contraste(perigoEscuro, cartaoEscuro):F2}");
-        Assert.True(Contraste(perigoEscuro, PilulaSobre(cartaoEscuro)) >= 4.5,
-            $"escuro sobre pilula: {Contraste(perigoEscuro, PilulaSobre(cartaoEscuro)):F2}");
-        Assert.True(Contraste(perigoClaro, cartaoClaro) >= 4.5,
-            $"claro sobre cartao: {Contraste(perigoClaro, cartaoClaro):F2}");
-        Assert.True(Contraste(perigoClaro, PilulaSobre(cartaoClaro)) >= 4.5,
-            $"claro sobre pilula: {Contraste(perigoClaro, PilulaSobre(cartaoClaro)):F2}");
-    }
-
-    [Fact]
-    public void PerigoSobreOFundo_SeguePassandoNoAA()
-    {
-        (string fundoEscuro, string fundoClaro) = Paleta["Bg"];
-        (string perigoEscuro, string perigoClaro) = Paleta["DangerText"];
-        Assert.True(Contraste(perigoEscuro, fundoEscuro) >= 4.5);
-        Assert.True(Contraste(perigoClaro, fundoClaro) >= 4.5);
-    }
-
-    [Fact]
-    public void NenhumTextoDePerigo_UsaOTokenDoFundo()
-    {
-        string raiz = GuardasContencaoTests.RaizPublica();
-        foreach (string arquivo in Directory.EnumerateFiles(raiz, "*.xaml"))
+        string tema = Tema();
+        string suave = CorDoPincel(tema, "PillErrorSoft");
+        (string fundoE, string fundoC) = Paleta["Bg"];
+        (string cartaoE, string cartaoC) = Paleta["Card"];
+        (string perigoE, string perigoC) = Paleta["DangerText"];
+        foreach ((string perigo, string fundo, string cartao, string modo) in new[]
+                 {
+                     (perigoE, fundoE, cartaoE, "escuro"),
+                     (perigoC, fundoC, cartaoC, "claro"),
+                 })
         {
-            string texto = File.ReadAllText(arquivo);
-            string nome = Path.GetFileName(arquivo);
-            Assert.DoesNotContain(
-                "Foreground=\"{DynamicResource DangerText}\"", texto);
-            Assert.DoesNotContain(
-                "Property=\"Foreground\" Value=\"{DynamicResource DangerText}\"",
-                texto);
-            Assert.DoesNotContain(
-                "Property=\"TextElement.Foreground\" Value=\"{DynamicResource DangerText}\"",
-                texto);
-            _ = nome;
+            Assert.True(Contraste(perigo, fundo) >= 4.5,
+                $"{modo} sobre fundo: {Contraste(perigo, fundo):F2}");
+            Assert.True(Contraste(perigo, cartao) >= 4.5,
+                $"{modo} sobre cartao: {Contraste(perigo, cartao):F2}");
+            string pilula = PilulaSobre(suave, cartao);
+            Assert.True(Contraste(perigo, pilula) >= 4.5,
+                $"{modo} sobre pilula: {Contraste(perigo, pilula):F2}");
         }
     }
 
     [Fact]
-    public void TokenContextual_ExisteNoTemaComOValorDaPaleta()
+    public void EspelhosDoPerigoEdaPilula_Concordam()
     {
-        string tema = File.ReadAllText(Path.Combine(
-            GuardasContencaoTests.RaizPublica(), "Theme.xaml"));
-        Assert.Contains(
-            "<SolidColorBrush x:Key=\"DangerCardText\" Color=\"#FF7166\"/>",
-            tema);
+        string tema = Tema();
+        // Theme.xaml carrega o padrao escuro da paleta.
+        Assert.Equal(Paleta["DangerText"].Dark,
+            CorDoPincel(tema, "DangerText"), ignoreCase: true);
+        // O Apply do ThemeManager recria o PillErrorSoft por string:
+        // a mesma cor precisa viver nos dois lugares.
+        string manager = File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "ThemeManager.cs"));
+        Assert.Contains("\"" + CorDoPincel(tema, "PillErrorSoft") + "\"",
+            manager);
     }
 }
