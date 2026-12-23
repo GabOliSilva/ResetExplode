@@ -234,6 +234,12 @@
          (E3-02/D1) sem mudar um pixel. -->
     <sys:Double x:Key="SpaceCard">14</sys:Double>
     <sys:Double x:Key="SpaceRow">18</sys:Double>
+    <!-- Consumo dos respiros de pagina em Margin/Padding:
+         sys:Double nao converte para Thickness em XAML, entao cada
+         respiro de pagina tem o seu Thickness uniforme nomeado por
+         uso, com o mesmo valor (MF-PELE-CONSUMO-ESPACOS). -->
+    <Thickness x:Key="SpaceCardThickness">14</Thickness>
+    <Thickness x:Key="SpaceRowThickness">18</Thickness>
     <!-- Movimento curto e físico: 120–180 ms, sem animação decorativa longa. -->
     <Duration x:Key="MotionFast">0:0:0.12</Duration>
     <Duration x:Key="MotionBase">0:0:0.15</Duration>

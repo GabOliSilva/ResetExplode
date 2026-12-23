@@ -124,7 +124,9 @@ public sealed class BibliotecaRefacaoGuardTests
         var pagina = Pagina();
         var cartao = Nomeado(pagina, "LEmptyCard");
         Assert.Equal("{StaticResource GlassCard}", (string?)cartao.Attribute("Style"));
-        Assert.Equal("14", (string?)cartao.Attribute("Padding"));
+        // MF-PELE-CONSUMO-ESPACOS: o respiro do cartao e o token
+        // SpaceCard (14) consumido como Thickness nomeado.
+        Assert.Equal("{StaticResource SpaceCardThickness}", (string?)cartao.Attribute("Padding"));
         Assert.Equal("3", (string?)cartao.Attribute("Grid.Row"));
         Assert.Equal("Collapsed", (string?)cartao.Attribute("Visibility"));
         // Nome e fiação do texto intactos dentro do cartão.
