@@ -252,6 +252,17 @@ public static class BatteryInfo
             Volatile.Write(ref _presenceCode, code);
     }
 
+    /// <summary>Costura EXCLUSIVA de teste (MF-BATERIA-PRESENCA-FLAKY):
+    /// devolve o sinal compartilhado ao Unknown inicial. O sinal e
+    /// estatico e monotonico por desenho (em producao, uma leitura
+    /// provada nao pode ser apagada por uma inconclusiva); sem esta
+    /// costura, um teste que parte da sequencia completa herdava o
+    /// estado gravado por OUTRO teste no mesmo processo e falhava de
+    /// forma intermitente conforme a ordem paralela do xUnit. Nenhum
+    /// codigo de producao chama este metodo.</summary>
+    internal static void ResetPresenceForTests() =>
+        Volatile.Write(ref _presenceCode, (int)BatteryPresence.Unknown);
+
     /// <summary>Texto da pílula de bateria dos Ajustes: só o desktop
     /// PROVADO ganha pílula — "Sem bateria", o texto do corpo da spec
     /// §5.2 (a amostra dizia "Desktop"; texto fechado nesta frente sob

@@ -10,6 +10,7 @@ namespace ResetExplode.Tests;
 /// desktop nem apaga um sinal já provado — WMI falhando não
 /// transforma notebook em PC de mesa.
 /// </summary>
+[Collection("BatteryPresenceState")]
 public sealed class BatteryPresenceTests
 {
     [Fact]
@@ -58,6 +59,14 @@ public sealed class BatteryPresenceTests
     [Fact]
     public void NotePresence_InconclusivaNaoProvaNemApaga()
     {
+        // MF-BATERIA-PRESENCA-FLAKY: a sequência parte do estado
+        // inicial (Unknown) de forma explícita. Sem o reset, ela
+        // herdava o sinal gravado por outro teste do mesmo processo
+        // (ex.: o caminho feliz de BatteryAsyncTests grava Desktop
+        // via ReadAsync) e a primeira asserção nascia falsa conforme
+        // a ordem paralela do xUnit — flaky provado na CI da PR
+        // #1387 e no push da main f8e8ce2 (attempt 1 dos dois).
+        BatteryInfo.ResetPresenceForTests();
         // Sequência única de propósito: o cache é compartilhado e a
         // régua é monotônica — inconclusiva nunca sobrescreve provado.
         BatteryInfo.NotePresence(0, readFailed: true);
@@ -68,5 +77,9 @@ public sealed class BatteryPresenceTests
         Assert.Equal(BatteryPresence.Present, BatteryInfo.Presence);
         BatteryInfo.NotePresence(0, readFailed: false);
         Assert.Equal(BatteryPresence.Desktop, BatteryInfo.Presence);
+        // Higiene: devolve o processo ao estado inicial para nenhum
+        // outro teste herdar o Desktop gravado aqui.
+        BatteryInfo.ResetPresenceForTests();
+        Assert.Equal(BatteryPresence.Unknown, BatteryInfo.Presence);
     }
 }

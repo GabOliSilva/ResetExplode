@@ -13,6 +13,7 @@ namespace ResetExplode.Tests;
 /// consulta nova parte (sem acumulo) e token pre-cancelado nao parte
 /// consulta nenhuma.
 /// </summary>
+[Collection("BatteryPresenceState")]
 public sealed class BatteryAsyncTests
 {
     private static BatteryQueryResult Vazia() =>
