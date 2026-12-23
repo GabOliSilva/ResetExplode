@@ -101,7 +101,7 @@ internal static class SelfConsumption
         Sample last = samples[^1];
         long maxPrivate = samples.Max(s => s.PrivateBytes);
         string cpu = last.CpuPercent is double c
-            ? string.Create(CultureInfo.InvariantCulture, $"{c:0.0} %")
+            ? string.Create(CultureInfo.InvariantCulture, $"{c:0.0}%")
             : "ainda sem leitura (primeira amostra da sessão)";
         TimeSpan window = last.At - samples[0].At;
         string janela = samples.Count == 1
