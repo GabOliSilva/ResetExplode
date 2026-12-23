@@ -130,7 +130,7 @@ public sealed class SelfConsumptionTests
             Amostra(1, cpu: 2.5, privada: 200_000_000),
             Amostra(2, cpu: 3.0, privada: 250_000_000),
         });
-        Assert.Contains("CPU do programa: 3.0 %", linhas[0]);
+        Assert.Contains("CPU do programa: 3.0%", linhas[0]);
         Assert.Contains("238.4 MB", linhas[1]);
         Assert.Contains("maior da sessão: 286.1 MB", linhas[1]);
         Assert.Contains("3 amostras em 2 min", linhas[3]);
@@ -143,7 +143,7 @@ public sealed class SelfConsumptionTests
             "1.0.0", "Windows", T0, Array.Empty<string>(),
             SelfConsumption.SummaryLines(new[] { Amostra(0, 1.5) }));
         Assert.Contains("Consumo do próprio programa:", pack);
-        Assert.Contains("CPU do programa: 1.5 %", pack);
+        Assert.Contains("CPU do programa: 1.5%", pack);
     }
 
     [Fact]
