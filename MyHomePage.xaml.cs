@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -15,9 +15,9 @@ namespace ResetExplode;
 /// nas âncoras do núcleo, mostra etiqueta, legenda e painel de detalhe
 /// e levanta <see cref="PartActivated"/> quando uma peça é acionada.
 /// Não conhece SensorMonitor, WMI, MainWindow nem navegação — quem
-/// coleta e quem navega é a casca, no encaixe (I-1, fora desta fatia:
-/// o ícone Lucide x Segoe é decisão pendente de Gabriel e nenhum
-/// glifo de lateral é criado ou prejulgado aqui).
+/// coleta e quem navega é a casca (MainWindow.MyHome.cs, encaixe I-1
+/// entregue na MF-MYHOME-LIGACAO de 2026-12-23; o glifo de lateral
+/// é o Lucide House, decisão de Gabriel de 2026-12-21).
 ///
 /// Presença x saúde em palavra, nunca só cor (§5 da preparação):
 /// leitura normal = Success; atenção e problema = Warning (é o
