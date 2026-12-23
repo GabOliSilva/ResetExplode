@@ -27,8 +27,8 @@ public sealed class FrentePApresentacaoTests
             ["multi"] = 12345,
         };
         Assert.Equal(
-            "Benchmark de CPU — vários núcleos: 12,345 pontos · " +
-            "Benchmark de CPU — um núcleo: 678 pontos",
+            "Benchmark de CPU — vários núcleos: 12,345\u00A0pontos · " +
+            "Benchmark de CPU — um núcleo: 678\u00A0pontos",
             HistoryPresentation.MetricsText(metrics, Inv));
     }
 
@@ -41,7 +41,7 @@ public sealed class FrentePApresentacaoTests
             ["multi"] = 10,
         };
         string text = HistoryPresentation.MetricsText(metrics, Inv);
-        Assert.Equal("Benchmark de CPU — vários núcleos: 10 pontos", text);
+        Assert.Equal("Benchmark de CPU — vários núcleos: 10\u00A0pontos", text);
         Assert.DoesNotContain("pressao", text);
         Assert.Equal("", HistoryPresentation.MetricsText(
             new Dictionary<string, double> { ["pressao:desconhecida"] = 42 }, Inv));
@@ -55,7 +55,7 @@ public sealed class FrentePApresentacaoTests
             "benchmark", "Render de GPU", "resumo", "sucesso",
             new Dictionary<string, double> { ["score:gpu"] = 900 });
         HistoryRow row = Assert.Single(HistoryPresentation.Rows(new[] { e }, Inv));
-        Assert.Equal("Benchmark — Cena de jogo (GPU): 900 pontos", row.Metrics);
+        Assert.Equal("Benchmark — Cena de jogo (GPU): 900\u00A0pontos", row.Metrics);
         Assert.DoesNotContain("score:", row.Metrics);
     }
 
@@ -202,3 +202,4 @@ public sealed class FrentePApresentacaoTests
         Assert.Null(Optimizer.FriendlyNameFor(""));
     }
 }
+
