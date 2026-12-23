@@ -1,4 +1,4 @@
-namespace ResetExplode;
+﻿namespace ResetExplode;
 
 /// <summary>Alerta de temperatura sustentada de um componente.</summary>
 public sealed record ThermalAlert(string Component, double Temperature, double Threshold);
@@ -77,9 +77,15 @@ public sealed class ThermalAlertTracker
         return new ThermalAlert(component, temp, threshold);
     }
 
-    /// <summary>Texto do aviso (toast e histórico).</summary>
+    /// <summary>Texto do aviso (toast e histórico).
+    /// MF-ANCORA-ROTULO-GENERICO (E1-03): os limiares 95/88 °C sao a
+    /// faixa de referencia geral da casa, nao o limite oficial do
+    /// modelo — o texto diz isso, para o numero nao se apresentar
+    /// como especificacao do fabricante ate a tabela por modelo
+    /// (MF-ANCORA-TABELA-TJMAX) e os limiares NVML existirem.</summary>
     internal static string Describe(ThermalAlert alert) =>
         $"{alert.Component} a {alert.Temperature:0} °C há pelo menos " +
-        $"{SustainedFor.TotalSeconds:0} s (limiar {alert.Threshold:0} °C). " +
+        $"{SustainedFor.TotalSeconds:0} s (limiar {alert.Threshold:0} °C da faixa de referência geral, " +
+        "não o limite oficial do seu modelo). " +
         "Verifique ventilação, poeira e pasta térmica se isso se repetir.";
 }
