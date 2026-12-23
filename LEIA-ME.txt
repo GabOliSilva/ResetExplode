@@ -50,6 +50,34 @@ COMO USAR
   e desfecho, e as barras de progresso podem ser consultadas; a escala de
   125% foi validada em uso real.
 
+COMO REMOVER (DESINSTALAR)
+- O programa não tem instalador: remover é apagar arquivos. Mas faça
+  nesta ordem:
+  1) Se você aplicou algum ajuste na página Otimização, abra o
+     programa e desfaça tudo por lá ANTES de apagar qualquer coisa.
+     Ajuste aplicado NÃO é desfeito pela remoção: o registro do que
+     foi mudado (que permite desfazer) mora na pasta de dados, e
+     apagar a pasta apaga o botão de desfazer junto.
+  2) Feche o programa e apague a pasta onde está o ResetExplode.exe
+     (o executável e os documentos do pacote somem).
+  3) Apague a pasta %AppData%\ResetExplode (configurações, histórico,
+     logs e backups internos somem).
+- O que FICA no PC depois da remoção (é assim de propósito):
+  - A extração temporária em %TEMP%\.net\ResetExplode: o Windows
+    limpa a pasta de temporários sozinho com o tempo; para apagar
+    na hora, apague essa pasta também.
+  - Drivers de placas seriais instalados pelo RESET MAKER: são os
+    drivers dos seus dispositivos e continuam funcionando sem o
+    programa; removê-los é decisão sobre o dispositivo, feita no
+    Gerenciador de Dispositivos do Windows.
+  - A pasta Documentos\ResetExplode-Drivers (drivers exportados por
+    você) e os relatórios que você salvou: são arquivos seus.
+  - O driver PawnIO, se instalado: ele é um programa separado; para
+    removê-lo, rode: winget uninstall namazso.PawnIO
+- O que NUNCA fica: o programa não cria serviço, driver próprio,
+  chave de inicialização nem tarefa agendada em nome dele — nada
+  continua rodando depois que você apaga os arquivos acima.
+
 OBSERVAÇÕES
 - Em teste (use com atenção e confira o resultado): RESET INTEGRAÇÃO
   (iluminação), RESET DRIVER e RESET JOGOS ainda estão em validação em
@@ -78,9 +106,6 @@ OBSERVAÇÕES
       .\ResetExplode.exe --resumo-historico resumo.txt | Out-Host
   grava um resumo em texto do histórico local (sem nome da máquina nem
   dados pessoais) para anexar num pedido de ajuda.
-- Para remover os dados do programa, apague a pasta %AppData%\ResetExplode
-  (configurações, histórico e logs). O driver PawnIO, se não for mais
-  usado, sai com: winget uninstall namazso.PawnIO
 - Problemas: https://github.com/GabOliSilva/ResetExplode/issues
   Vulnerabilidades: canal privado descrito no SECURITY.md do repositório
   (não abra issue pública com detalhes de vulnerabilidade).
