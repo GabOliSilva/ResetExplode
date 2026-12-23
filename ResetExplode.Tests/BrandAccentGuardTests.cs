@@ -74,4 +74,18 @@ public sealed class BrandAccentGuardTests
         Assert.Contains("GpuBrandFilete", trecho);
         Assert.Contains("GpuVendorDot", trecho);
     }
+
+    [Fact]
+    public void DosagemA_LinhaDoGraficoENumeroHeroiNaMarca()
+    {
+        // Dosagem A aprovada por Gabriel em 2026-12-23 (a contida;
+        // a B foi descartada por ele): filete, ícone/ponto, linha
+        // do gráfico e número-herói — nada além disso.
+        string dash = Ler("MainWindow.Dash.cs");
+        Assert.Contains("BrandAccent.BrushForVendor(_gpus[0].Vendor)", dash);
+        Assert.Contains("DashLiveGpuTemp.Foreground", dash);
+        Assert.Contains("DashChartGpuSwatch.Fill = gpuBrush", dash);
+        string xaml = Ler("MainWindow.xaml");
+        Assert.Contains("x:Name=\"DashChartGpuSwatch\"", xaml);
+    }
 }
