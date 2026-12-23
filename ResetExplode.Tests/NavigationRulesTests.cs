@@ -30,8 +30,10 @@ public sealed class NavigationRulesTests
             NavigationRules.OnOpen("PageStress"));
         Assert.Equal(new[] { PageOpenAction.Notebook },
             NavigationRules.OnOpen("PageSystem"));
-        Assert.Equal(new[] { PageOpenAction.MyHome },
-            NavigationRules.OnOpen("PageMyHome"));
+        // Pelo nome: a prova guarda-primeiro precisa FALHAR por
+        // assercao sobre a main sem a ligacao, nao por compilacao.
+        Assert.Equal("MyHome",
+            Assert.Single(NavigationRules.OnOpen("PageMyHome")).ToString());
         Assert.Equal(new[] { PageOpenAction.GamesFps },
             NavigationRules.OnOpen("PageGames"));
         Assert.Equal(new[] { PageOpenAction.UsbScan, PageOpenAction.MakerDrivers },
