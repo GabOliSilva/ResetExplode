@@ -103,7 +103,10 @@ internal static class HistoryPresentation
             .OrderBy(m => m.Key, StringComparer.OrdinalIgnoreCase))
         {
             if (!TryMetricLabel(m.Key, out string label, out string unit)) continue;
-            parts.Add($"{label}: {m.Value.ToString("N0", culture)} {unit}");
+            // Valor e unidade inseparaveis na quebra de linha (U+00A0):
+            // o espaco comum deixava "279,8" / "Mbps" em linhas
+            // separadas na tela (rodizio de 2026-12-22, 23:57).
+            parts.Add($"{label}: {m.Value.ToString("N0", culture)}\u00A0{unit}");
         }
         return string.Join(" · ", parts);
     }
@@ -224,10 +227,13 @@ internal static class HistoryPresentation
                 : x.Current == x.MedianPrevious ? "praticamente igual"
                 : (x.Current > x.MedianPrevious) != x.LowerIsBetter
                     ? "melhorou" : "piorou";
+            // Valor e unidade inseparaveis na quebra de linha (U+00A0),
+            // como em MetricsText: sem isso o Antes/Depois quebrava
+            // "279,8" / "Mbps" em linhas separadas.
             string atual = unit.Length > 0
-                ? $"{x.Current.ToString("N1", c)} {unit}" : x.Current.ToString("N1", c);
+                ? $"{x.Current.ToString("N1", c)}\u00A0{unit}" : x.Current.ToString("N1", c);
             string anterior = unit.Length > 0
-                ? $"{x.MedianPrevious.ToString("N1", c)} {unit}" : x.MedianPrevious.ToString("N1", c);
+                ? $"{x.MedianPrevious.ToString("N1", c)}\u00A0{unit}" : x.MedianPrevious.ToString("N1", c);
             // R1: base de 1 amostra é "valor anterior", nunca
             // "mediana", e não tem delta % — só os valores absolutos
             // com unidade (R3). Delta % só com 2+ amostras.
@@ -268,3 +274,4 @@ internal static class HistoryPresentation
             ? "Nav" + pageTag[4..]
             : null;
 }
+

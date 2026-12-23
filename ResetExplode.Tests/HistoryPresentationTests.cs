@@ -174,7 +174,7 @@ public sealed class HistoryRefacaoGuardTests
         Assert.DoesNotContain("27600", row.Detail);
         Assert.Contains("0.1", row.Detail);
         Assert.Contains("27.7", row.Detail);
-        Assert.Contains("de 0.1 ms para 27.7 ms", row.Detail);
+        Assert.Contains("de 0.1\u00A0ms para 27.7\u00A0ms", row.Detail);
         var enorme = Unica("rede:pingRoteadorMs", 401, 1);
         Assert.DoesNotContain("%", enorme.Detail);
         var alto = Unica("rede:pingRoteadorMs", 2.5, 1);
@@ -189,7 +189,7 @@ public sealed class HistoryRefacaoGuardTests
     {
         var row = Unica("rede:perdaInternetPct", 50, 0, samples: 2);
         Assert.DoesNotContain("sem base percentual", row.Detail);
-        Assert.Contains("de 0.0 % para 50.0 %", row.Detail);
+        Assert.Contains("de 0.0\u00A0% para 50.0\u00A0%", row.Detail);
         Assert.Contains("piorou", row.Direction);
     }
 }
@@ -275,3 +275,4 @@ public sealed class HistoryPresentationTests
     public void NavNameFor_PadraoPage(string? page, string? expected) =>
         Assert.Equal(expected, HistoryPresentation.NavNameFor(page));
 }
+
