@@ -454,7 +454,7 @@ public partial class MainWindow
     {
         _settings.ThermalAlertsEnabled = ChkThermalAlerts.IsChecked == true;
         _settings.MarkUserSet(nameof(AppSettings.ThermalAlertsEnabled));
-        _settings.Save();
+        _settings.SaveQueued();
         if (!_settings.ThermalAlertsEnabled) { _thermalAlerts.Reset(); _fanAlerts.Reset(); _boardFanAlerts.Reset(); }
         RefreshSettingsPills();
     }
@@ -463,7 +463,7 @@ public partial class MainWindow
     {
         _settings.BatteryAlertsEnabled = ChkBatteryAlerts.IsChecked == true;
         _settings.MarkUserSet(nameof(AppSettings.BatteryAlertsEnabled));
-        _settings.Save();
+        _settings.SaveQueued();
         if (!_settings.BatteryAlertsEnabled) _batteryAlerts.Reset();
         RefreshSettingsPills();
     }
@@ -472,7 +472,7 @@ public partial class MainWindow
     {
         _settings.ResourceAlertsEnabled = ChkResourceAlerts.IsChecked == true;
         _settings.MarkUserSet(nameof(AppSettings.ResourceAlertsEnabled));
-        _settings.Save();
+        _settings.SaveQueued();
         if (!_settings.ResourceAlertsEnabled) _resourceAlerts.Reset();
         RefreshSettingsPills();
     }
@@ -481,7 +481,7 @@ public partial class MainWindow
     {
         _settings.SentinelEnabled = ChkSentinel.IsChecked == true;
         _settings.MarkUserSet(nameof(AppSettings.SentinelEnabled));
-        _settings.Save();
+        _settings.SaveQueued();
         if (_settings.SentinelEnabled) TryAutoArmSentinel();
         else if (_session.IsRecording)
             { SessionStatus.Text = "Sentinela desligada; a gravação atual segue até parar ou encher."; AnnounceTerminal(SessionStatus.Text); }
@@ -955,13 +955,24 @@ public partial class MainWindow
     /// DUAS filas drenadas; a de histórico drena com o mesmo teto de
     /// 2 s, fora da thread da janela, e estouro registra a possível
     /// perda dos eventos mais recentes em vez de fechar preso.
+    /// MF-SETTINGS-SAVE-FILA: o mesmo coordenador drena a fila de
+    /// gravação das configurações. Caminho rápido exige as TRÊS filas
+    /// drenadas e nenhuma pendência de configurações; no caminho
+    /// lento, a fila das configurações drena com o mesmo teto de 2 s
+    /// e, se ainda restar pendência (a gravação de fundo falhou e
+    /// rearmou), o fechamento faz UMA tentativa final síncrona fora
+    /// da thread da janela — é a prova de "salvou tudo ao fechar":
+    /// preferência enfileirada nunca se perde em silêncio; falha da
+    /// tentativa final fica registrada em log.
     /// </summary>
     private async void OnJournalClosing(object sender, System.ComponentModel.CancelEventArgs e)
     {
         if (_journalCloseReady) return;
         Task filaHistorico = History.FlushQueuedSavesAsync();
+        Task filaSettings = _settings.FlushQueuedSavesAsync();
         if (!_session.IsRecording && _journalQueue.IsCompleted
-            && filaHistorico.IsCompleted)
+            && filaHistorico.IsCompleted
+            && filaSettings.IsCompleted && !_settings.HasPendingSave)
         {
             _journalCloseReady = true;
             return;
@@ -1007,6 +1018,41 @@ public partial class MainWindow
                 AppLog.Warn("historico",
                     "Falha ao drenar a fila do histórico ao fechar.",
                     filaHistorico.Exception);
+            }
+            if (!filaSettings.IsCompleted)
+            {
+                Task drenouSettings = await Task.WhenAny(filaSettings,
+                    Task.Delay(TimeSpan.FromSeconds(2)));
+                if (drenouSettings != filaSettings)
+                {
+                    AppLog.Warn("config",
+                        "Fila de gravação das configurações não drenou ao fechar; " +
+                        "tentativa final de salvamento em seguida.");
+                }
+            }
+            if (filaSettings.Exception != null)
+            {
+                AppLog.Warn("config",
+                    "Falha ao drenar a fila das configurações ao fechar.",
+                    filaSettings.Exception);
+            }
+            if (_settings.HasPendingSave)
+            {
+                // Tentativa final síncrona, fora da thread da janela:
+                // a pendência que a fila não gravou (falha rearmada ou
+                // teto estourado) é gravada aqui ou registrada.
+                await Task.Run(() =>
+                {
+                    try { _settings.Save(); }
+                    catch (Exception saveEx) when (saveEx is IOException
+                        or UnauthorizedAccessException)
+                    {
+                        AppLog.Warn("config",
+                            "Não foi possível gravar as configurações ao fechar; " +
+                            "as preferências mais recentes podem não ter sido salvas.",
+                            saveEx);
+                    }
+                });
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException
