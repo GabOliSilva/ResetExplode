@@ -179,6 +179,7 @@
     <SolidColorBrush x:Key="ChartGpu" Color="#6FCF97"/>
     <SolidColorBrush x:Key="SuccessText" Color="#4ADE80"/>
     <SolidColorBrush x:Key="DangerText" Color="#FF453A"/>
+    <SolidColorBrush x:Key="DangerCardText" Color="#FF7166"/>
     <SolidColorBrush x:Key="PillNeutralText" Color="#C7C7CC"/>
     <SolidColorBrush x:Key="DashOnPrimary" Color="#FFFFFF"/>
     <SolidColorBrush x:Key="PillOkSoft" Color="#2930D158"/>
@@ -1913,7 +1914,7 @@
     </Style>
     <Style x:Key="StatePillError" TargetType="Border" BasedOn="{StaticResource StatePill}">
         <Setter Property="Background" Value="{DynamicResource PillErrorSoft}"/>
-        <Setter Property="TextElement.Foreground" Value="{DynamicResource DangerText}"/>
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource DangerCardText}"/>
     </Style>
     <Style x:Key="StatePillNeutral" TargetType="Border" BasedOn="{StaticResource StatePill}">
         <Setter Property="Background" Value="{DynamicResource PillNeutralSoft}"/>
