@@ -54,6 +54,7 @@ internal static class HistoryPresentation
             "relatorio" => "relatórios",
             "otimizacao" => "otimizações",
             "sistema" => "sistema",
+            "atualizacao" => "atualizações",
             _ => raw
         };
     }
