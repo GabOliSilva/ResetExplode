@@ -68,13 +68,6 @@ public sealed class ContinuacaoGuardTests
         yield return new object[] { "MainWindow.Launcher.cs", "ShowExeAsync" };
         yield return new object[] { "MainWindow.Launcher.cs", "BtnSteamApply_Click" };
         yield return new object[] { "MainWindow.Launcher.cs", "BtnPlay_Click" };
-        yield return new object[] { "MainWindow.Maker.cs", "RefreshMakerDevicesAsync" };
-        yield return new object[] { "MainWindow.Maker.cs", "RefreshMakerIdeAsync" };
-        yield return new object[] { "MainWindow.Maker.cs", "MakerReinstall_Click" };
-        yield return new object[] { "MainWindow.Maker.cs", "InstallBundledAsync" };
-        yield return new object[] { "MainWindow.Maker.cs", "MakerRemovePackage_Click" };
-        yield return new object[] { "MainWindow.Maker.cs", "BtnMakerIde_Click" };
-        yield return new object[] { "MainWindow.Maker.cs", "BtnMakerHolders_Click" };
         yield return new object[] { "MainWindow.Net.cs", "BtnNetTest_Click" };
         yield return new object[] { "MainWindow.Report.cs", "BtnReportMain_Click" };
         yield return new object[] { "MainWindow.xaml.cs", "BtnBench_Click" };
@@ -145,6 +138,13 @@ public sealed class ContinuacaoGuardTests
         yield return new object[] { "MainWindow.History.cs", "LoadBatteryPresenceAsync" };
         yield return new object[] { "MainWindow.Integ.cs", "ConnectAllAsync" };
         yield return new object[] { "MainWindow.Integ.cs", "BtnLightRun_Click" };
+        yield return new object[] { "MainWindow.Maker.cs", "RefreshMakerDevicesAsync" };
+        yield return new object[] { "MainWindow.Maker.cs", "RefreshMakerIdeAsync" };
+        yield return new object[] { "MainWindow.Maker.cs", "MakerReinstall_Click" };
+        yield return new object[] { "MainWindow.Maker.cs", "InstallBundledAsync" };
+        yield return new object[] { "MainWindow.Maker.cs", "MakerRemovePackage_Click" };
+        yield return new object[] { "MainWindow.Maker.cs", "BtnMakerIde_Click" };
+        yield return new object[] { "MainWindow.Maker.cs", "BtnMakerHolders_Click" };
         yield return new object[] { "MainWindow.Maker.cs", "BtnMakerScan_Click" };
         yield return new object[] { "MainWindow.Net.cs", "RefreshEnergyAsync" };
         yield return new object[] { "MainWindow.MyHome.cs", "LoadMyHomeBatteryAsync" };
