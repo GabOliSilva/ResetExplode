@@ -21,6 +21,20 @@ public static class DesignTokens
     public const double RadiusShell = 24;
     public const double RadiusPill = 999;
 
+    // Escala de raios das pecas pequenas (Theme.xaml: RadiusPeca1..9):
+    // pontos, pilulas internas, trilhos e polegares de rolagem usam
+    // 1/2/3/4/6/7/8/9 — declarada na MF-PELE-TOKENS-DECLARADOS
+    // (E3-02/D2) porque as paginas ja usavam a escala sem ela existir
+    // no documento da pele. 0 e canto reto; 5 nao e usado como raio.
+    public const double RadiusPeca1 = 1;
+    public const double RadiusPeca2 = 2;
+    public const double RadiusPeca3 = 3;
+    public const double RadiusPeca4 = 4;
+    public const double RadiusPeca6 = 6;
+    public const double RadiusPeca7 = 7;
+    public const double RadiusPeca8 = 8;
+    public const double RadiusPeca9 = 9;
+
     // Respiro (Theme.xaml: SpaceXs..SpaceXxl).
     public const double SpaceXs = 4;
     public const double SpaceS = 8;
@@ -28,6 +42,14 @@ public static class DesignTokens
     public const double SpaceL = 16;
     public const double SpaceXl = 24;
     public const double SpaceXxl = 32;
+
+    // Respiros de pagina (Theme.xaml: SpaceCard/SpaceRow): o ritmo
+    // interno das paginas — respiro de cartao 14 e de linha 18 —
+    // medido pelo E3-02/D1 (53 e 23 ocorrencias na MainWindow) e
+    // declarado na MF-PELE-TOKENS-DECLARADOS sem mudar um pixel:
+    // declarar, nao migrar, porque o visual vigente e o aprovado.
+    public const double SpaceCard = 14;
+    public const double SpaceRow = 18;
 
     // Movimento em milissegundos (Theme.xaml: MotionFast/Base/Slow).
     public const int MotionFastMs = 120;
