@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
@@ -103,7 +103,7 @@ public partial class MainWindow
         var rows = new List<DashComponent>
         {
             new("", "Processador", GameCatalog.ShortCpuName(_cpuName),
-                F(_monitor.CpuTemperature, "0", " °C"), F(_monitor.CpuLoad, "0", " %"), F(CpuClockAvg(), "0", " MHz"),
+                F(_monitor.CpuTemperature, "0", " °C"), F(_monitor.CpuLoad, "0", "%"), F(CpuClockAvg(), "0", " MHz"),
                 F(_monitor.CpuPower, "0", " W"), "PageSensors"),
         };
         if (_gpus.Count == 0)
@@ -117,7 +117,7 @@ public partial class MainWindow
             // com "—" para sempre na pagina inicial.
             uint? clk = MainGpuClock(Nvml.ClockGraphics, "GPU Core");
             rows.Add(new("", "Placa de vídeo", GameCatalog.ShortGpuName(_gpus[0].Name),
-                         F(MainGpuTemp(), "0", " °C"), F(MainGpuLoad(), "0", " %"), clk is uint c ? $"{c} MHz" : "—",
+                         F(MainGpuTemp(), "0", " °C"), F(MainGpuLoad(), "0", "%"), clk is uint c ? $"{c} MHz" : "—",
                          F(MainGpuPower(), "0", " W"), "PageComponents"));
         }
         var (total, avail) = Optimizer.MemoryStatus();
@@ -179,7 +179,7 @@ public partial class MainWindow
             DashOverlayRules.GpuTempPill(gpuTemp));
 
         DashLiveCpuLoadValue.Text = F(_monitor.CpuLoad, "0", "");
-        DashLiveCpuLoadUnit.Text = _monitor.CpuLoad is float cl && float.IsFinite(cl) ? " %" : "";
+        DashLiveCpuLoadUnit.Text = _monitor.CpuLoad is float cl && float.IsFinite(cl) ? "%" : "";
         DashLiveCpuSub.Text = GameCatalog.ShortCpuName(_cpuName);
 
         var (total, avail) = Optimizer.MemoryStatus();
@@ -187,7 +187,7 @@ public partial class MainWindow
         DashLiveRamValue.Text = ramOk
             ? (DashChartMath.UsageFraction(total - avail, total) * 100).ToString("0", culture)
             : "—";
-        DashLiveRamUnit.Text = ramOk ? " %" : "";
+        DashLiveRamUnit.Text = ramOk ? "%" : "";
         DashLiveRamSub.Text = total > 0
             ? $"{DashOverlayRules.RamUsedText((long)(total - avail), culture)} de {(total / 1073741824.0).ToString("0", culture)} GB em uso"
             : "";
@@ -211,7 +211,7 @@ public partial class MainWindow
         {
             DashLiveDiskLabel.Text = $"DISCO {c0.Letter}";
             DashLiveDiskValue.Text = (c0.UsedFraction * 100).ToString("0", culture);
-            DashLiveDiskUnit.Text = " % usado";
+            DashLiveDiskUnit.Text = "% usado";
             DashLiveDiskSub.Text =
                 $"{DriveCard.Fmt(c0.Free)} livres de {DriveCard.Fmt(c0.Total)}";
             DashLiveDiskBar.Value = c0.UsedFraction * 100;

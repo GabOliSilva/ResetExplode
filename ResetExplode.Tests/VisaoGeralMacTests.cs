@@ -213,7 +213,7 @@ public sealed class VisaoGeralMacTests
         }
         string codigo = Codigo("MainWindow.Dash.cs");
         Assert.Contains("DashLiveGpuTempValue.Text = F(gpuTemp, \"0\", \"\")", codigo);
-        Assert.Contains("DashLiveDiskUnit.Text = \" % usado\"", codigo);
+        Assert.Contains("DashLiveDiskUnit.Text = \"% usado\"", codigo);
     }
 
     [Fact]

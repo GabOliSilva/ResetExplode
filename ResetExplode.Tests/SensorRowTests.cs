@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using LibreHardwareMonitor.Hardware;
 using Xunit;
 
@@ -26,8 +26,8 @@ public sealed class SensorRowTests : IDisposable
 
     [Theory]
     [InlineData(SensorType.Temperature, 65.5f, "65.5 °C")]
-    [InlineData(SensorType.Load, 98.26f, "98.3 %")]
-    [InlineData(SensorType.Control, 50f, "50 %")]
+    [InlineData(SensorType.Load, 98.26f, "98.3%")]
+    [InlineData(SensorType.Control, 50f, "50%")]
     [InlineData(SensorType.Clock, 2790.4f, "2790 MHz")]
     [InlineData(SensorType.Power, 320.5f, "320.5 W")]
     [InlineData(SensorType.Voltage, 1.05f, "1.05 V")]
@@ -62,9 +62,9 @@ public sealed class SensorRowTests : IDisposable
         row.Update(80f, 10f, 99f);
 
         Assert.Equal(80f, row.RawValue);
-        Assert.Equal("80 %", row.Value);
-        Assert.Equal("10 %", row.Min);
-        Assert.Equal("99 %", row.Max);
+        Assert.Equal("80%", row.Value);
+        Assert.Equal("10%", row.Min);
+        Assert.Equal("99%", row.Max);
         // MinText/MaxText (a faixa compacta do cartão) notificam junto
         // de Min/Max desde a frente de Sensores do zero: o rodapé liga
         // neles e sem o aviso a faixa ficaria congelada na 1ª leitura.

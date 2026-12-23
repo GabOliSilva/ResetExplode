@@ -1,4 +1,4 @@
-namespace ResetExplode;
+﻿namespace ResetExplode;
 
 /// <summary>
 /// Identidade do nobreak (UPS) a partir do
@@ -73,7 +73,7 @@ public static class UpsInfo
     internal static string? ChargeText(int? percent)
     {
         if (percent is not { } p || p < 0 || p > 100) return null;
-        return $"{p} %";
+        return $"{p}%";
     }
 
     /// <summary>Duração legível a partir de minutos plausíveis:

@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -55,7 +55,7 @@ public sealed class ShellPresentationTests
         Assert.Equal("Ativa · jogo.exe: 120 FPS (8.3 ms) · 1% low 90",
             ShellPresentation.OverlayStatus(null, "jogo.exe", 120.4, 8.33, 90.2, Inv));
         Assert.Contains("aguardando", ShellPresentation.OverlayStatus(null, null, null, null, null, Inv));
-        Assert.Equal(("65.5 °C", "99 %"), ShellPresentation.SideGpu(65.5f, 99, Inv));
+        Assert.Equal(("65.5 °C", "99%"), ShellPresentation.SideGpu(65.5f, 99, Inv));
         Assert.Equal(("—", "—"), ShellPresentation.SideGpu(null, null, Inv));
     }
 
@@ -66,7 +66,7 @@ public sealed class ShellPresentationTests
             null, "jogo.exe", double.PositiveInfinity, double.NaN, 90, Inv);
         Assert.DoesNotContain("∞", status);
         Assert.Contains("aguardando", status);
-        Assert.Equal(("—", "100 %"),
+        Assert.Equal(("—", "100%"),
             ShellPresentation.SideGpu(float.NaN, 250, Inv));
     }
 

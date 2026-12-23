@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -82,9 +82,9 @@ public sealed class UpsInfoTests
     }
 
     [Theory]
-    [InlineData(0, "0 %")]
-    [InlineData(85, "85 %")]
-    [InlineData(100, "100 %")]
+    [InlineData(0, "0%")]
+    [InlineData(85, "85%")]
+    [InlineData(100, "100%")]
     public void ChargeText_DentroDaFaixa(int percent, string esperado)
     {
         Assert.Equal(esperado, UpsInfo.ChargeText(percent));

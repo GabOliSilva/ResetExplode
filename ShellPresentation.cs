@@ -93,5 +93,5 @@ internal static class ShellPresentation
     internal static (string Temp, string Load) SideGpu(
         float? temperature, float? load, CultureInfo culture) =>
         (temperature is float t && float.IsFinite(t) ? $"{t.ToString("0.#", culture)} °C" : "—",
-         load is float l && float.IsFinite(l) ? $"{Math.Clamp(l, 0f, 100f).ToString("0", culture)} %" : "—");
+         load is float l && float.IsFinite(l) ? $"{Math.Clamp(l, 0f, 100f).ToString("0", culture)}%" : "—");
 }

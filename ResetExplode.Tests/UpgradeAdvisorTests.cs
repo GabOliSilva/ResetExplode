@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -80,7 +80,7 @@ public sealed class UpgradeAdvisorTests
             new List<(Limiter, double)> { (Limiter.Thermal, 62), (Limiter.Gpu, 38) }));
         Assert.Equal("Não troque peça ainda", advice.Title);
         var step = Assert.Single(advice.Steps);
-        Assert.Contains("62 %", step);
+        Assert.Contains("62%", step);
         Assert.Contains("refrigeração", step);
         Assert.Contains("Peça nova não resolve temperatura", step);
         Assert.DoesNotContain("Depois, observe", AllText(advice));
@@ -94,7 +94,7 @@ public sealed class UpgradeAdvisorTests
             new List<(Limiter, double)> { (Limiter.Capped, 85), (Limiter.Gpu, 15) }));
         Assert.Equal("Não troque nada ainda", advice.Title);
         var step = Assert.Single(advice.Steps);
-        Assert.Contains("85 %", step);
+        Assert.Contains("85%", step);
         Assert.Contains("equilibrada", step);
         Assert.Contains("V-Sync", step);
         Assert.Contains("não destrava", step);
@@ -108,7 +108,7 @@ public sealed class UpgradeAdvisorTests
             new List<(Limiter, double)> { (Limiter.Vram, 70), (Limiter.Gpu, 30 - 10) }));
         Assert.Equal("Comece pela placa de vídeo", advice.Title);
         var step = advice.Steps[0];
-        Assert.Contains("70 %", step);
+        Assert.Contains("70%", step);
         Assert.Contains("soldada", step);
         Assert.Contains("RAM do sistema não resolve", step);
     }
@@ -121,7 +121,7 @@ public sealed class UpgradeAdvisorTests
             new List<(Limiter, double)> { (Limiter.Gpu, 75), (Limiter.Cpu, 25) },
             balanceRatio: 1.0));
         Assert.Equal("Comece pela placa de vídeo", advice.Title);
-        Assert.Contains("75 %", advice.Steps[0]);
+        Assert.Contains("75%", advice.Steps[0]);
         Assert.Contains("não resolve um limite de CPU", advice.Steps[0]);
         Assert.DoesNotContain("pode virar o limite", AllText(advice));
     }
@@ -171,7 +171,7 @@ public sealed class UpgradeAdvisorTests
             ramBelowProfile: true));
         Assert.Contains("XMP/EXPO", advice.Steps[0]);
         Assert.Contains("não custa nada", advice.Steps[0]);
-        Assert.Contains("65 %", advice.Steps[0]);
+        Assert.Contains("65%", advice.Steps[0]);
         Assert.Contains("a troca é da CPU", advice.Steps[1]);
         Assert.Contains("Confira antes de comprar", advice.Steps[2]);
     }
@@ -214,7 +214,7 @@ public sealed class UpgradeAdvisorTests
     {
         var advice = UpgradeAdvisor.Advise(Facts(
             new List<(Limiter, double)> { (Limiter.Cpu, 60), (Limiter.Gpu, 20) }));
-        Assert.Contains("60 %", advice.Steps[0]);
+        Assert.Contains("60%", advice.Steps[0]);
         Assert.Contains("a troca é da CPU", advice.Steps[0]);
         Assert.Contains("Confira antes de comprar", advice.Steps[1]);
         Assert.DoesNotContain("XMP/EXPO", AllText(advice));
@@ -230,7 +230,7 @@ public sealed class UpgradeAdvisorTests
             new List<(Limiter, double)> { (Limiter.Ram, 55), (Limiter.Gpu, 20) },
             ramSingleChannel: true));
         Assert.Equal("Comece pela memória RAM", advice.Title);
-        Assert.Contains("55 %", advice.Steps[0]);
+        Assert.Contains("55%", advice.Steps[0]);
         Assert.Contains("segundo pente de RAM igual", advice.Steps[0]);
         Assert.Contains("dual channel", advice.Steps[0]);
         Assert.Contains("não resolve um limite da placa de vídeo", advice.Steps[0]);
@@ -257,7 +257,7 @@ public sealed class UpgradeAdvisorTests
             new List<(Limiter, double)> { (Limiter.Gpu, 50), (Limiter.Cpu, 30), (Limiter.Ram, 20) }));
         var last = advice.Steps[^1];
         Assert.StartsWith("Depois, observe:", last);
-        Assert.Contains("30 %", last);
+        Assert.Contains("30%", last);
         Assert.Contains("Gargalo de CPU", last);
         Assert.Contains("não troque nada por causa dele", last);
     }
@@ -306,7 +306,7 @@ public sealed class UpgradePresentationTests
             new List<(Limiter, double)> { (Limiter.Gpu, 50), (Limiter.Cpu, 30) },
             balanceRatio: 1.0, ramSingleChannel: null, ramBelowProfile: null);
         Assert.StartsWith("Comece pela placa de vídeo", text);
-        Assert.Contains("\n1. A placa de vídeo foi o limite em 50 %", text);
+        Assert.Contains("\n1. A placa de vídeo foi o limite em 50%", text);
         Assert.Contains("\n2. Depois, observe:", text);
     }
 

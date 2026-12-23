@@ -127,7 +127,7 @@ public partial class MainWindow
             if (usedPct < ResourceAlertTracker.RamRearmPercent)
                 _myHomeRamProblem = false;
             ram = Input(true, false, true,
-                usedPct.ToString("0", culture) + " %",
+                usedPct.ToString("0", culture) + "%",
                 _myHomeRamProblem ? MyHomePointHealth.Problema : MyHomePointHealth.Normal);
         }
         else
@@ -193,7 +193,7 @@ public partial class MainWindow
                 _ => MyHomePointHealth.Normal,
             };
             return Input(true, false, fresh,
-                charge.ToString(CultureInfo.CurrentCulture) + " %", health);
+                charge.ToString(CultureInfo.CurrentCulture) + "%", health);
         }
         // Sem retrato ainda: presença desconhecida carrega; bateria
         // presente sem retrato é "sem leitura" — nunca zero.

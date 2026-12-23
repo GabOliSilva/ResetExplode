@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 
 namespace ResetExplode;
 
@@ -23,15 +23,15 @@ internal static class StressPresentation
         string Temp(float? v) => v is float x && float.IsFinite(x) ? $"{x.ToString("0.#", culture)} °C" : "—";
         string Max(float v) => float.IsFinite(v) && v > 0 ? $"máx. {v.ToString("0.#", culture)} °C" : "máx. —";
         // Consumo sem leitura se diz por extenso, nunca "—": o cartão
-        // mostra a carga real logo abaixo ("carga 2 %"), e o traço
+        // mostra a carga real logo abaixo ("carga 2%"), e o traço
         // solitário parecia erro ao lado dela (rodízio de 2026-12-22,
         // 23:57, observação c3). Estado SEM LEITURA desenhado, como no
         // restante do app: sem inventar número e sem fingir leitura.
         string Power(float? v) => v is float x && float.IsFinite(x) && x >= 0 ? $"{x.ToString("0.#", culture)} W" : "sem leitura";
         return new Panel(
             Temp(temp), Max(maxTemp),
-            load is float l && float.IsFinite(l) ? $"{Math.Clamp(l, 0f, 100f).ToString("0", culture)} %" : "—",
-            load is float l2 && float.IsFinite(l2) ? $"carga {Math.Clamp(l2, 0f, 100f).ToString("0", culture)} %" : "carga —",
+            load is float l && float.IsFinite(l) ? $"{Math.Clamp(l, 0f, 100f).ToString("0", culture)}%" : "—",
+            load is float l2 && float.IsFinite(l2) ? $"carga {Math.Clamp(l2, 0f, 100f).ToString("0", culture)}%" : "carga —",
             Power(power),
             Temp(gpuTemp), Max(gpuMaxTemp), Power(gpuPower),
             !string.IsNullOrEmpty(perfCap) ? $"limitador: {perfCap}" : "—",

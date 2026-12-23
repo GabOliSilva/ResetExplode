@@ -334,7 +334,7 @@ public sealed class SensorRow : INotifyPropertyChanged
         return Type switch
         {
             SensorType.Temperature => $"{v:0.#} °C",
-            SensorType.Load or SensorType.Control or SensorType.Level or SensorType.Humidity => $"{v:0.#} %",
+            SensorType.Load or SensorType.Control or SensorType.Level or SensorType.Humidity => $"{v:0.#}%",
             SensorType.Clock => $"{v:0} MHz",
             SensorType.Power => $"{v:0.#} W",
             SensorType.Voltage => $"{v:0.###} V",

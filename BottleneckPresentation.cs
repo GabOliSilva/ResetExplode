@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text;
 
 namespace ResetExplode;
@@ -40,7 +40,7 @@ internal static class BottleneckPresentation
         bool valid = pct is double p && double.IsFinite(p);
         return new MeterItem(
             label,
-            valid ? $"{Math.Clamp(pct!.Value, 0, 100):0} %{suffix}" : "—",
+            valid ? $"{Math.Clamp(pct!.Value, 0, 100):0}%{suffix}" : "—",
             valid ? Math.Clamp(pct!.Value / 100, 0, 1) : 0);
     }
 
@@ -71,7 +71,7 @@ internal static class BottleneckPresentation
         IReadOnlyList<(Limiter Limiter, double Pct)> distribution) =>
         distribution.Select(d => new MeterItem(
             $"{BottleneckRules.Title(d.Limiter)} — % do tempo",
-            double.IsFinite(d.Pct) ? $"{Math.Clamp(d.Pct, 0, 100):0} %" : "—",
+            double.IsFinite(d.Pct) ? $"{Math.Clamp(d.Pct, 0, 100):0}%" : "—",
             double.IsFinite(d.Pct) ? Math.Clamp(d.Pct / 100, 0, 1) : 0)).ToList();
 
     /// <summary>
@@ -85,10 +85,10 @@ internal static class BottleneckPresentation
         static bool Ok(double? v) => v is double x && double.IsFinite(x);
         static double Pct(double v) => Math.Clamp(v, 0, 100);
         if (Ok(avgFps) && avgFps!.Value >= 0) parts.Add($"FPS médio {avgFps:0}");
-        if (Ok(avgGpu)) parts.Add($"GPU média {Pct(avgGpu!.Value):0} %");
-        if (Ok(avgCpu)) parts.Add($"CPU média {Pct(avgCpu!.Value):0} %");
-        if (Ok(avgBusiestCore)) parts.Add($"núcleo mais ocupado {Pct(avgBusiestCore!.Value):0} %");
-        if (Ok(maxVram)) parts.Add($"VRAM máx. {Pct(maxVram!.Value):0} %");
+        if (Ok(avgGpu)) parts.Add($"GPU média {Pct(avgGpu!.Value):0}%");
+        if (Ok(avgCpu)) parts.Add($"CPU média {Pct(avgCpu!.Value):0}%");
+        if (Ok(avgBusiestCore)) parts.Add($"núcleo mais ocupado {Pct(avgBusiestCore!.Value):0}%");
+        if (Ok(maxVram)) parts.Add($"VRAM máx. {Pct(maxVram!.Value):0}%");
         if (Ok(maxGpuTemp)) parts.Add($"GPU máx. {maxGpuTemp:0} °C");
         return string.Join(" · ", parts);
     }

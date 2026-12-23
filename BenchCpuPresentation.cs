@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 
 namespace ResetExplode;
 
@@ -111,6 +111,6 @@ internal static class BenchCpuPresentation
         new("Temperatura", temperature is float t && float.IsFinite(t) ? $"{t.ToString("0.#", culture)} °C" : "—"),
         new("Clock (núcleos ativos)", clockActive is float ca && float.IsFinite(ca) && ca >= 0 ? $"{ca.ToString("0", culture)} MHz" : "—"),
         new("Consumo", power is float p && float.IsFinite(p) && p >= 0 ? $"{p.ToString("0.#", culture)} W" : "—"),
-        new("Carga", load is float l && float.IsFinite(l) ? $"{Math.Clamp(l, 0f, 100f).ToString("0", culture)} %" : "—"),
+        new("Carga", load is float l && float.IsFinite(l) ? $"{Math.Clamp(l, 0f, 100f).ToString("0", culture)}%" : "—"),
     };
 }
