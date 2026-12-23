@@ -1,4 +1,4 @@
-﻿using System.Text.RegularExpressions;
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Xunit;
 
@@ -38,6 +38,64 @@ public sealed class MyHomePageTests
             new MyHomeFanInput(false, Ok("1.120 rpm")),
             new MyHomeFanInput(true, Ok("900 rpm")),
         });
+
+    private static MyHomePointInput SemLeitura() =>
+        new(Exists: true, StructuralAbsence: false, Loading: false,
+            Error: false, Fresh: false, MainText: null,
+            Health: MyHomePointHealth.Normal, ErrorText: null);
+
+    private static MyHomePointInput Carregando() =>
+        new(Exists: true, StructuralAbsence: false, Loading: true,
+            Error: false, Fresh: false, MainText: null,
+            Health: MyHomePointHealth.Normal, ErrorText: null);
+
+    // ---- Estado vazio de leitura (MF-ESTADOS-VAZIO-PADRAO) ----
+
+    [Fact]
+    public void Vazio_ComLeituraPresente_NaoMostra()
+    {
+        var state = MyHomePagePresentation.Build(
+            NotebookKind.Desktop, GabineteCompleto());
+        Assert.False(MyHomePagePresentation.ShowMyHomeEmpty(state));
+    }
+
+    [Fact]
+    public void Vazio_SemNenhumaLeitura_MostraComTextoDaAbertura()
+    {
+        var readings = new MyHomeReadings(
+            Cpu: SemLeitura(), Gpu: SemLeitura(), Board: SemLeitura(),
+            Ram: SemLeitura(), Disk: SemLeitura(), Battery: null,
+            Network: null, Fans: Array.Empty<MyHomeFanInput>());
+        var state = MyHomePagePresentation.Build(NotebookKind.Desktop, readings);
+        Assert.True(MyHomePagePresentation.ShowMyHomeEmpty(state));
+        Assert.Contains("Nenhuma leitura das peças nesta abertura.",
+            MyHomePagePresentation.MyHomeEmptyText(state));
+    }
+
+    [Fact]
+    public void Vazio_Carregando_MostraComTextoDaEspera()
+    {
+        var readings = new MyHomeReadings(
+            Cpu: Carregando(), Gpu: SemLeitura(), Board: null,
+            Ram: SemLeitura(), Disk: SemLeitura(), Battery: null,
+            Network: null, Fans: Array.Empty<MyHomeFanInput>());
+        var state = MyHomePagePresentation.Build(NotebookKind.Desktop, readings);
+        Assert.True(MyHomePagePresentation.ShowMyHomeEmpty(state));
+        Assert.Contains("Lendo as peças deste computador.",
+            MyHomePagePresentation.MyHomeEmptyText(state));
+    }
+
+    [Fact]
+    public void Vazio_LeituraSoNaListaDoGenerico_NaoMostra()
+    {
+        var readings = new MyHomeReadings(
+            Cpu: Ok("62 °C"), Gpu: SemLeitura(), Board: null,
+            Ram: SemLeitura(), Disk: SemLeitura(), Battery: null,
+            Network: null, Fans: Array.Empty<MyHomeFanInput>());
+        var state = MyHomePagePresentation.Build(NotebookKind.Unknown, readings);
+        Assert.NotEmpty(state.ReadingList);
+        Assert.False(MyHomePagePresentation.ShowMyHomeEmpty(state));
+    }
 
     // ---- Identidade com o núcleo existente (composição, §8/MH-1) ----
 
