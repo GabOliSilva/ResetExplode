@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -15,7 +15,7 @@ public sealed class StressPresentationTests
             65, 80, 220, "Power", true, 120.4, 110.2, Inv);
         Assert.Equal("70.5 °C", p.Temp);
         Assert.Equal("máx. 85 °C", p.TempMax);
-        Assert.Equal("carga 99 %", p.Load);
+        Assert.Equal("carga 99%", p.Load);
         Assert.Equal("limitador: Power", p.GpuCap);
         Assert.Equal("120", p.Fps);
         Assert.Equal("média 110", p.FpsAvg);
@@ -80,7 +80,7 @@ public sealed class StressPresentationTests
             true, double.PositiveInfinity, double.NaN, Inv);
         Assert.Equal("—", p.Temp);
         Assert.Equal("máx. —", p.TempMax);
-        Assert.Equal("100 %", p.LoadSide);
+        Assert.Equal("100%", p.LoadSide);
         Assert.Equal("sem leitura", p.Power);
         Assert.Equal("—", p.Fps);
         Assert.Equal("média —", p.FpsAvg);
