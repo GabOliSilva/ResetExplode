@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -86,6 +86,16 @@ public sealed class BottleneckRulesTests
     public void Classify_Cpu_TemPrioridadeSobreRam()
     {
         Assert.Equal(Limiter.Cpu, Sample(cpuMaxCore: 90, ramPct: 99).Classify());
+    }
+
+    [Fact]
+    public void Advice_Termico_RotulaAReferenciaGeral()
+    {
+        // MF-ANCORA-ROTULO-GENERICO (E1-03): a regua de 95 °C do
+        // gargalo termico e generica e o conselho diz isso.
+        string advice = BottleneckRules.Advice(Limiter.Thermal);
+        Assert.Contains("faixa de referência geral", advice);
+        Assert.Contains("não o limite oficial do seu modelo", advice);
     }
 
     [Fact]
