@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text;
 
 namespace ResetExplode;
@@ -112,6 +112,7 @@ internal static class PageSearch
     internal static readonly IReadOnlyList<PageSearchEntry> Catalog = new[]
     {
         new PageSearchEntry("Visão geral", "PageDash", "NavDash", "painel dashboard inicio resumo saude"),
+        new PageSearchEntry("My Home", "PageMyHome", "NavMyHome", "casa maquina gabinete notebook desenho pecas dentro componentes vista"),
         new PageSearchEntry("Minha máquina", "PageSystem", "NavSystem", "sistema hardware cpu memoria placa mae relatorio notebook modelo limites capacidades comprar recomendar bateria laptop usb usb-c conectores portas thunderbolt type-c"),
         new PageSearchEntry("Sensores", "PageSensors", "NavSensors", "temperatura voltagem ventoinha fan"),
         new PageSearchEntry("Componentes", "PageComponents", "NavComponents", "gpu placa de video video vram driver discos ssd hdd nvme smart saude armazenamento rede internet ping dns download upload latencia"),
