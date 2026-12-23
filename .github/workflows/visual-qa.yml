@@ -11,9 +11,18 @@ name: Visual QA
 # e o manifesto capturas.txt como artefato "capturas".
 on:
   workflow_dispatch:
+    inputs:
+      referencia_run_id:
+        description: 'Run id de uma execucao anterior do Visual QA cuja captura e a referencia aprovada (vazio = so capturar, sem comparar)'
+        required: false
+        type: string
+        default: ''
 
 permissions:
   contents: read
+  # actions: read so para baixar o artefato "capturas" da execucao de
+  # referencia quando referencia_run_id e informado.
+  actions: read
 
 concurrency:
   group: visual-qa-${{ github.ref }}
@@ -30,6 +39,11 @@ jobs:
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
           global-json-file: global.json
+      - name: Fixtures da comparação de capturas
+        shell: pwsh
+        run: |
+          pwsh -NoProfile -File ./scripts/captura/testar-comparar-capturas.ps1
+          if ($LASTEXITCODE -ne 0) { exit 1 }
       - name: Restore travado pelo lockfile
         shell: pwsh
         run: |
@@ -47,6 +61,26 @@ jobs:
           $proc = Start-Process -FilePath $exe -ArgumentList "--capturar-paginas", "capturas" -Wait -PassThru -NoNewWindow
           Write-Host "captura saiu com codigo $($proc.ExitCode)"
           if ($proc.ExitCode -ne 0) { exit $proc.ExitCode }
+      - name: Baixar capturas da referência aprovada
+        if: inputs.referencia_run_id != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: capturas
+          run-id: ${{ inputs.referencia_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: capturas-referencia
+      - name: Comparar com a referência (portão em modo AVISO)
+        # MF-CAPTURA-PORTAO-AVISO (E3-03 secao 4): compara pixel a pixel
+        # com a mascara nomeada da Dash e a tolerancia registrada na
+        # ferramenta. Modo aviso: alarme vira ::warning + relatorio no
+        # artefato, sem reprovar o workflow. Virar bloqueio e a frente
+        # condicionada MF-CAPTURA-PORTAO-BLOQUEIO, apos um ciclo sem
+        # falso positivo fora da mascara.
+        if: inputs.referencia_run_id != ''
+        shell: pwsh
+        run: |
+          pwsh -NoProfile -File ./scripts/captura/comparar-capturas.ps1 -Referencia capturas-referencia -Atual capturas -Relatorio comparacao-capturas.txt -Modo aviso
+          if ($LASTEXITCODE -ne 0) { exit 1 }
       - name: Guardar capturas
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -55,4 +89,5 @@ jobs:
           path: |
             capturas/**/*.png
             capturas/capturas.txt
+            comparacao-capturas.txt
           if-no-files-found: warn
