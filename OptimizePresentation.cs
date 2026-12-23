@@ -154,6 +154,42 @@ internal static class OptimizePresentation
         : count <= 0 ? "Nenhum programa aberto para fechar no momento."
         : "";
 
+    /// <summary>
+    /// Prévia do RESTAURAR ORIGINAIS (MF-RESTAURAR-ORIGINAIS-PREVIA):
+    /// a confirmação lista os ajustes que têm o valor original guardado
+    /// (título e estado atual), em vez da pergunta genérica no escuro —
+    /// é a restauração mais ampla do app e era a de prévia mais pobre
+    /// (E1-02, lacuna L1). Só entram os ajustes passados pelo chamador
+    /// (os com backup); título vazio é pulado e título repetido entra
+    /// uma vez. A lista visível tem teto de 8 itens e resume o resto
+    /// ("e mais N ajustes"), no padrão do esboço da E1-02. Sem ajuste,
+    /// devolve a mesma frase informativa que a tela já mostra nesse caso.
+    /// </summary>
+    internal static string RestoreOriginalsConfirmText(
+        IEnumerable<(string Title, bool IsOn)>? backed)
+    {
+        var list = new List<(string Title, bool IsOn)>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var (title, isOn) in backed ?? Enumerable.Empty<(string, bool)>())
+        {
+            string clean = (title ?? "").Trim();
+            if (clean.Length == 0 || !seen.Add(clean)) continue;
+            list.Add((clean, isOn));
+        }
+        if (list.Count == 0)
+            return "Nenhum ajuste foi alterado pelo RESET EXPLODE ainda.";
+        string header = list.Count == 1
+            ? "Voltar o ajuste abaixo para como estava antes do RESET EXPLODE alterá-lo?"
+            : $"Voltar os {list.Count} ajustes abaixo para como estavam antes do RESET EXPLODE alterá-los?";
+        var lines = list.Take(8)
+            .Select(item => $"  • {item.Title} (hoje: {(item.IsOn ? "ligado" : "desligado")})")
+            .ToList();
+        if (list.Count > 8)
+            lines.Add($"  • e mais {list.Count - 8} {PluralText.Word(list.Count - 8, "ajuste", "ajustes")}");
+        return header + "\n\n" + string.Join("\n", lines) +
+               "\n\nSó entram os ajustes que o RESET EXPLODE alterou, com o valor original guardado. Continuar?";
+    }
+
     /// <summary>Status de um ajuste após tentar aplicar/desligar.</summary>
     internal static string TweakStatus(bool isOn, bool turnOn, bool needsRestart) =>
         isOn == turnOn
