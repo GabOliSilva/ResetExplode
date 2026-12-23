@@ -132,6 +132,7 @@ public sealed class ContinuacaoGuardTests
         yield return new object[] { "MainWindow.Maker.cs", "BtnMakerRestore_Click" };
         yield return new object[] { "MainWindow.Maker.cs", "RefreshMakerPackagesAsync" };
         yield return new object[] { "MainWindow.xaml.cs", "BtnGpuBench_Click" };
+        yield return new object[] { "MainWindow.xaml.cs", "RefreshSensorsAfterWakeAsync" };
     }
 
     [Theory]
@@ -169,7 +170,7 @@ public sealed class ContinuacaoGuardTests
         yield return new object[] { "MainWindow.Update.cs", 1 };
         yield return new object[] { "MainWindow.VisualCapture.cs", 0 };
         yield return new object[] { "MainWindow.Wheel.cs", 0 };
-        yield return new object[] { "MainWindow.xaml.cs", 32 };
+        yield return new object[] { "MainWindow.xaml.cs", 33 };
     }
 
     [Theory]
