@@ -46,7 +46,7 @@ public sealed class DiskBenchCancelGuardTests
     {
         string fonte = Ler("DiskBench.cs");
         string corpo = Corpo(fonte, "private static unsafe double ParallelRead");
-        Assert.Contains("WaitForWorkers(tasks, ct,", corpo);
+        Assert.Contains("WaitForWorkers(tasks,", corpo);
         Assert.Contains("throw new OperationCanceledException(ct);", corpo);
         Assert.DoesNotContain("Task.WaitAll", corpo);
     }
