@@ -1080,7 +1080,7 @@
                                             <Rectangle Width="18" Height="2" Fill="{DynamicResource ChartCpu}" VerticalAlignment="Center" Margin="0,0,6,0"/>
                                             <TextBlock Text="CPU" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,0,6,0"/>
                                             <TextBlock x:Name="DashChartValue" Text="—" FontFamily="{StaticResource Mono}" FontSize="12" FontWeight="SemiBold" Margin="0,0,16,0"/>
-                                            <Rectangle Width="18" Height="2" Fill="{DynamicResource ChartGpu}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                            <Rectangle x:Name="DashChartGpuSwatch" Width="18" Height="2" Fill="{DynamicResource ChartGpu}" VerticalAlignment="Center" Margin="0,0,6,0"/>
                                             <TextBlock Text="GPU" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,0,6,0"/>
                                             <TextBlock x:Name="DashChartValue2" Text="—" FontFamily="{StaticResource Mono}" FontSize="12" Foreground="{DynamicResource Muted}"/>
                                         </StackPanel>
