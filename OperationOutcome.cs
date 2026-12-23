@@ -1,4 +1,4 @@
-namespace ResetExplode;
+﻿namespace ResetExplode;
 
 /// <summary>Os três desfechos nomeados de uma operação longa
 /// (MF-ESTADO-CANCELADO-PADRAO, achado A3 do E1-06): toda operação
@@ -29,7 +29,7 @@ internal static class OperationOutcomeText
             OperationOutcome.Cancelado => $"Cancelado por você: {op}.",
             _ => string.IsNullOrWhiteSpace(failureReason)
                 ? $"Falhou: {op}."
-                : $"Falhou: {op} — {failureReason.Trim()}",
+                : $"Falhou: {op} — {failureReason.Trim()}.",
         };
     }
 }
