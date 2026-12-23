@@ -358,7 +358,7 @@ public sealed class DesignV2GuardTests
             "estrutural: nota AMD do cartão da placa de vídeo em 12 Faint, visível só com GPU AMD (ficha-drivers itens 16/17, frente S5)"),
         ("MainWindow.xaml", "TextBlock", "DrvNoteIntel", "Intel: só a página oficial.", "", 12,
             "estrutural: nota Intel do cartão da placa de vídeo em 12 Faint, visível só com GPU Intel (ficha-drivers itens 16/17, frente S5)"),
-        ("MainWindow.xaml", "TextBlock", "DrvBoardNote", "ASUS, MSI, Gigabyte e outros não têm API pública de versões. Abrimos o suporte oficial do fabricante detectado (chipset, áudio, rede, BIOS). Se a página não abrir no seu modelo, digite o modelo mostrado acima na busca do site.", "", 12,
+        ("MainWindow.xaml", "TextBlock", "DrvBoardNote", "ASUS, MSI, Gigabyte e outros não oferecem consulta automática de versões. Abrimos o suporte oficial do fabricante detectado (chipset, áudio, rede, BIOS). Se a página não abrir no seu modelo, digite o modelo mostrado acima na busca do site.", "", 12,
             "estrutural: nota do cartão Placa-mãe em 12 Faint (ficha-drivers item 23, frente S5)"),
         ("MainWindow.xaml", "TextBlock", "DrvBackupDesc", "Exporta todos os drivers de terceiros para Documentos\\ResetExplode-Drivers. Útil antes de formatar ou de trocar um driver.", "", 13,
             "estrutural: descrição do cartão Backup dos drivers no degrau secundário 13 (ficha-drivers item 25, frente S5)"),
