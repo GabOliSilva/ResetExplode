@@ -26,8 +26,8 @@ public sealed class HistoryProducersTests
             ["  "] = 1,
         };
         Assert.Equal(
-            "Benchmark de CPU — vários núcleos: 12,345 pontos · " +
-            "Benchmark de CPU — um núcleo: 678 pontos",
+            "Benchmark de CPU — vários núcleos: 12,345\u00A0pontos · " +
+            "Benchmark de CPU — um núcleo: 678\u00A0pontos",
             HistoryPresentation.MetricsText(metrics, Inv));
         Assert.Equal("", HistoryPresentation.MetricsText(null, Inv));
         Assert.Equal("", HistoryPresentation.MetricsText(
@@ -42,7 +42,7 @@ public sealed class HistoryProducersTests
             "benchmark", "Render de CPU", "resumo", "sucesso",
             new Dictionary<string, double> { ["score:gpu"] = 900 });
         HistoryRow row = Assert.Single(HistoryPresentation.Rows(new[] { e }, Inv));
-        Assert.Equal("Benchmark — Cena de jogo (GPU): 900 pontos", row.Metrics);
+        Assert.Equal("Benchmark — Cena de jogo (GPU): 900\u00A0pontos", row.Metrics);
     }
 
     [Fact]
@@ -79,3 +79,4 @@ public sealed class HistoryProducersTests
         Assert.Contains("Text=\"{Binding Metrics}\"", xaml);
     }
 }
+
