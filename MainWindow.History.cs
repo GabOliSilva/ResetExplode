@@ -33,13 +33,7 @@ public partial class MainWindow
         IReadOnlyList<HistoryEvent> shown = HistoryPresentation.Filter(all, _historyCategory);
 
         CheckRecoveredSession();
-        ChkThermalAlerts.IsChecked = _settings.ThermalAlertsEnabled;
-        ChkBatteryAlerts.IsChecked = _settings.BatteryAlertsEnabled;
-        ChkResourceAlerts.IsChecked = _settings.ResourceAlertsEnabled;
-        ChkSentinel.IsChecked = _settings.SentinelEnabled;
-        ChkAutoUpdate.IsChecked = _settings.AutoUpdateEnabled;
-        ChkLowMode.IsChecked = _settings.LowModeEnabled;
-        RefreshSettingsPills();
+        SyncSettingsControls();
         // S4 (item 38 da ficha): o aviso de leitura sai do fim do
         // resumo e ganha bloco desenhado proprio (HistoryWarning);
         // a funcao pura Summary nao muda, so o destino do aviso.
@@ -487,6 +481,28 @@ public partial class MainWindow
         if (_settings.SentinelEnabled) TryAutoArmSentinel();
         else if (_session.IsRecording)
             { SessionStatus.Text = "Sentinela desligada; a gravação atual segue até parar ou encher."; AnnounceTerminal(SessionStatus.Text); }
+        RefreshSettingsPills();
+    }
+
+    /// <summary>Sincroniza os interruptores dos Ajustes com as
+    /// preferências salvas e repinta as pílulas. Antes da
+    /// MF-AJUSTES-SINCRONIA, esta sincronização só acontecia dentro
+    /// de RefreshHistory: abrir os Ajustes antes do Histórico (ou
+    /// sem nunca abrir o Histórico) mostrava os padrões do XAML —
+    /// interruptores desligados ao lado das pílulas "Ativo", como no
+    /// print do rodízio de 2026-12-22 23:57. Agora a abertura da
+    /// página (PageOpenAction.Settings) sincroniza, e o Histórico
+    /// reaproveita o mesmo caminho. Atribuir IsChecked por código
+    /// não dispara os handlers de Click: nada é salvo nem alternado
+    /// aqui, é só leitura das preferências para a tela.</summary>
+    private void SyncSettingsControls()
+    {
+        ChkThermalAlerts.IsChecked = _settings.ThermalAlertsEnabled;
+        ChkBatteryAlerts.IsChecked = _settings.BatteryAlertsEnabled;
+        ChkResourceAlerts.IsChecked = _settings.ResourceAlertsEnabled;
+        ChkSentinel.IsChecked = _settings.SentinelEnabled;
+        ChkAutoUpdate.IsChecked = _settings.AutoUpdateEnabled;
+        ChkLowMode.IsChecked = _settings.LowModeEnabled;
         RefreshSettingsPills();
     }
 
