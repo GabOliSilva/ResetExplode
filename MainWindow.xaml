@@ -486,8 +486,39 @@
                                         </Grid.ColumnDefinitions>
                                         <Border Width="30" Height="30" CornerRadius="8" VerticalAlignment="Center"
                                                 Style="{Binding TileStyleKey, Converter={StaticResource PaletteTileStyle}}">
-                                            <TextBlock Text="{Binding Glyph}" FontFamily="{StaticResource Icons}" FontSize="15"
-                                                       Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            <Grid>
+                                                <!-- Destino de fonte (Segoe): o caractere do ladrilho.
+                                                     Destino Lucide (IsLucide): a geometria dele —
+                                                     hoje so a My Home (LucideHouseGeometry);
+                                                     um segundo destino Lucide pede a geometria
+                                                     por entrada antes de reusar este molde. -->
+                                                <TextBlock Text="{Binding Glyph}" FontFamily="{StaticResource Icons}" FontSize="15"
+                                                           Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsLucide}" Value="True">
+                                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                                <Path Data="{StaticResource LucideHouseGeometry}" Stroke="White" StrokeThickness="2"
+                                                      Width="15" Height="15" Stretch="Uniform"
+                                                      HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                    <Path.Style>
+                                                        <Style TargetType="Path">
+                                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsLucide}" Value="True">
+                                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Path.Style>
+                                                </Path>
+                                            </Grid>
                                         </Border>
                                         <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="14" VerticalAlignment="Center"
                                                    Margin="12,0,12,0" TextTrimming="CharacterEllipsis"/>
