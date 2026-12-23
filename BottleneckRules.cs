@@ -55,7 +55,11 @@ public static class BottleneckRules
         Limiter.Vram => "A memória da placa de vídeo encheu, o que causa travadas. Reduza a qualidade das texturas " +
                         "ou a resolução.",
         Limiter.Ram => "Pouca RAM livre: o Windows passa a usar o disco e o jogo engasga. Feche navegadores e outros programas.",
-        Limiter.Thermal => "Temperatura alta está derrubando o clock. Verifique ventilação do gabinete, poeira e pasta térmica.",
+        // MF-ANCORA-ROTULO-GENERICO (E1-03): a regua termica daqui
+        // (CpuThermalTempC) e a faixa de referencia geral, nao o
+        // limite oficial do modelo — o conselho diz isso.
+        Limiter.Thermal => "Temperatura alta está derrubando o clock. Verifique ventilação do gabinete, poeira e pasta térmica. " +
+                       "(A régua de temperatura é a faixa de referência geral, não o limite oficial do seu modelo.)",
         _ => "Nem CPU nem GPU estão no limite: provavelmente há trava de FPS, V-Sync/G-Sync limitando, ou o jogo " +
              "está em menu/pausa. Normal se o FPS já é o desejado."
     };
