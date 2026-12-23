@@ -253,7 +253,7 @@ public partial class MainWindow
         };
         var disks = await Task.Run(() => DiskHealth.Read(sensorsSnapshot));
         data.Disks.AddRange(disks.Select(d => new ReportDisk(d.Title, d.Meta, d.VerdictText, d.Reasons, d.Metrics)));
-        var power = await Task.Run(() => BatteryInfo.Read(sensorsSnapshot));
+        var (power, _) = await BatteryInfo.ReadAsync(sensorsSnapshot);
         data.Power.AddRange(power.Select(d => new ReportDisk(d.Title, d.Meta, d.VerdictText, d.Reasons, d.Metrics)));
         if (_lastNet != null)
             data.Network.AddRange(_lastNet.Select(d => new ReportDisk(d.Title, d.Meta, d.VerdictText, d.Reasons, d.Metrics)));
