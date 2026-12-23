@@ -180,7 +180,12 @@ public sealed class HistoryStore
     /// gravação marca _saveDirty de novo e ganha UMA passada seguinte
     /// (coalescência), nunca um elo novo de cadeia. Falha contida aqui
     /// dentro: desfaz até o último estado gravado e registra — nunca
-    /// lança para quem registrou.</summary>
+    /// lança para quem registrou. O catch é amplo de propósito
+    /// (MF-HISTORYSTORE-CAUDA): SaveLocked também falha fora de
+    /// IOException/UnauthorizedAccessException/JsonException
+    /// (serialização, File.Replace, criação da pasta) e uma exceção
+    /// fora da lista matava este laço com _saveRunning preso em true —
+    /// a fila morria em silêncio e nenhum evento seguinte gravava.</summary>
     private void DrainQueuedSaves()
     {
         while (true)
@@ -199,7 +204,7 @@ public sealed class HistoryStore
                     SaveLocked();
                     MarkPersistedLocked();
                 }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+                catch (Exception ex)
                 {
                     _events = _persistedEvents.ToList();
                     _saveDirty = false;
