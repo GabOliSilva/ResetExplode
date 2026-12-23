@@ -30,7 +30,7 @@ public sealed class StringsPercentualGuardTests
         new("\"(?:[^\"\\]|\\.)*\"", RegexOptions.Compiled);
 
     private static readonly Regex Furo =
-        new("\{[^{}]*\}", RegexOptions.Compiled);
+        new("\\{[^{}]*\\}", RegexOptions.Compiled);
 
     [Fact]
     public void PercentualDeTela_SemEspaco_NosLiteraisDoApp()
