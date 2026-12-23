@@ -28,10 +28,13 @@ namespace ResetExplode.Tests;
 /// ocorrencias); raros do D5 ainda sem classificacao de captura
 /// 5/13/26/30/36 (a classificacao e da MF-AUDITORIA-VISUAL-CAPTURAS;
 /// classificado, o valor entra na escala ou sai da lista).
-/// Excecoes nomeadas de raio: 16 = trilho do interruptor (51x31, a
-/// metade da altura arredondada, x2 no Theme); 17 = o orfao do D3
-/// (circulo 34x34 da MainWindow) — a MF-PELE-RAIO-ORFAO decide a
-/// familia dele e remove esta excecao.
+/// Excecao nomeada de raio: 16 = trilho do interruptor (51x31, a
+/// metade da altura arredondada, x2 no Theme). O orfao 17 do D3
+/// (circulo 34x34 dos Eventos recentes da Visao geral) foi decidido
+/// pela MF-PELE-RAIO-ORFAO: a familia da peca e a pilula total —
+/// o selo usa {StaticResource RadiusPill} (999), como as demais
+/// pilulas/circulos da casa; o WPF limita o raio a metade do lado
+/// menor (17), entao o circulo renderizado nao muda um pixel.
 /// Valor novo fora de tudo isso reprova: ou vira token, ou ganha
 /// nome aqui com o motivo.
 /// </summary>
@@ -60,7 +63,7 @@ public sealed class PeleTokensGuardTests
     private static readonly double[] RaioDeclarado =
         { 0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 12, 14, 20, 24, 999 };
 
-    private static readonly double[] RaioExcecao = { 16, 17 };
+    private static readonly double[] RaioExcecao = { 16 };
 
     [Fact]
     public void RespirosDePagina_DeclaradosNosDoisEspelhos()
@@ -150,6 +153,17 @@ public sealed class PeleTokensGuardTests
         Assert.True(ofensas.Count == 0,
             "respiro fora da escala declarada e das excecoes nomeadas: "
             + string.Join(" | ", ofensas.Take(20)));
+    }
+
+    [Fact]
+    public void SeloDosEventosRecentes_UsaRadiusPill_SemOrfao17()
+    {
+        string janela = File.ReadAllText(
+            Path.Combine(Raiz, "MainWindow.xaml"));
+        Assert.Contains(
+            "Width=\"34\" Height=\"34\" CornerRadius=\"{StaticResource RadiusPill}\"",
+            janela);
+        Assert.DoesNotContain("CornerRadius=\"17\"", janela);
     }
 
     [Fact]
