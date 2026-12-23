@@ -544,13 +544,13 @@ public partial class MainWindow
     }
 
     /// <summary>Leitura de presença de bateria fora da UI para a
-    /// pílula dos Ajustes (S15 #31): BatteryInfo.Read alimenta o cache
-    /// compartilhado; ao concluir, as pílulas repintam. Falha deixa o
-    /// sinal desconhecido e a pílula recolhida, sem nova tentativa
-    /// nesta sessão.</summary>
+    /// pílula dos Ajustes (S15 #31): BatteryInfo.ReadAsync alimenta o
+    /// cache compartilhado; ao concluir, as pílulas repintam. Falha
+    /// deixa o sinal desconhecido e a pílula recolhida, sem nova
+    /// tentativa nesta sessão.</summary>
     private async Task LoadBatteryPresenceAsync()
     {
-        try { await Task.Run(() => BatteryInfo.Read()); }
+        try { await BatteryInfo.ReadAsync(); }
         catch (Exception ex)
         {
             AppLog.Warn("energia", "Falha ao ler a presença de bateria para os Ajustes.", ex);

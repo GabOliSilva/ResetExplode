@@ -324,44 +324,69 @@ public static class BatteryInfo
     /// ou seja, prazo + 15 s por chamada. Por isso o prazo por chamada
     /// é 3 s (teto real 18 s) e a 2ª chamada só parte se a 1ª voltou
     /// rápida (≤5 s, sem caminho de timeout): resgate ≤ 5 + 18 = 23 s
-    /// no pior caso, conta que o prazo total da página cobre.</summary>
-    private static string? PlanFromPowerCfg()
+    /// no pior caso, conta que o prazo total da página cobre.
+    /// MF-BATERIA-ASYNC: o resgate usa RunAsync com o token da leitura
+    /// — cancelar mata o powercfg de verdade (kill da árvore pelo
+    /// runner) e o cancelamento propaga, nunca vira "não identificado".</summary>
+    private static async Task<string?> PlanFromPowerCfgAsync(CancellationToken ct)
     {
         try
         {
             var relogio = System.Diagnostics.Stopwatch.StartNew();
             string scheme = PowerCfgRules.OutputOrThrow(
-                ExternalProcess.Run("powercfg.exe", "/getactivescheme", TimeSpan.FromSeconds(3)),
+                await ExternalProcess.RunAsync("powercfg.exe", "/getactivescheme", TimeSpan.FromSeconds(3), ct: ct),
                 "ler o plano de energia");
             if (PowerCfgRules.ParseActiveScheme(scheme) is { } ativo) return ativo.Name;
             if (relogio.Elapsed.TotalSeconds > 5) return null;
+            ct.ThrowIfCancellationRequested();
             string list = PowerCfgRules.OutputOrThrow(
-                ExternalProcess.Run("powercfg.exe", "/list", TimeSpan.FromSeconds(3)),
+                await ExternalProcess.RunAsync("powercfg.exe", "/list", TimeSpan.FromSeconds(3), ct: ct),
                 "listar os planos de energia");
             return PowerCfgRules.ParseActiveSchemeFromList(list)?.Name;
         }
+        catch (OperationCanceledException) { throw; }
         catch (Exception ex)
         {
+            if (ct.IsCancellationRequested) throw new OperationCanceledException(ct);
             AppLog.WarnOnce("energia-plano", "Falha ao ler o plano de energia pelo powercfg.", ex);
             return null;
         }
     }
 
-    public static List<DiskHealthCard> Read(IEnumerable<SensorSnapshot>? sensors = null) =>
-        Read(sensors, out _);
-
     /// <summary>Consulta com os selos de falha e de classe
     /// inexistente juntos: forma que permite disparar as consultas
     /// independentes em paralelo (P0 Energia).</summary>
-    private static (List<Dictionary<string, object?>> Rows, bool Failed, bool ClassAbsent) Query(
+    private static BatteryQueryResult Query(
         string scope, string cls)
     {
         var rows = Q(scope, cls, out bool failed, out bool classAbsent);
-        return (rows, failed, classAbsent);
+        return new BatteryQueryResult(rows, failed, classAbsent);
     }
 
-    public static List<DiskHealthCard> Read(
-        IEnumerable<SensorSnapshot>? sensors, out bool batteryReadFailed)
+    /// <summary>Leitura completa de bateria/energia (MF-BATERIA-ASYNC):
+    /// assíncrona e cancelável de ponta a ponta — nenhum padrão
+    /// bloqueante (a guarda BatteryAsyncGuardTests proíbe os três no
+    /// arquivo). Quem desiste (prazo da página ou fechamento) cancela
+    /// o token: consulta que ainda não partiu nem parte, o resgate do
+    /// plano não roda e o resultado é descartado. Consulta WMI já em
+    /// voo não é interrompível pelo Windows: ela termina sozinha em
+    /// fundo, sem tocar em tela, cartão ou sinal de presença.</summary>
+    public static async Task<(List<DiskHealthCard> Cards, bool BatteryReadFailed)> ReadAsync(
+        IEnumerable<SensorSnapshot>? sensors = null, CancellationToken ct = default) =>
+        await ReadAsync(sensors,
+            (scope, cls) => Query(scope, cls),
+            PlanFromPowerCfgAsync,
+            ct);
+
+    /// <summary>Costura da leitura para os testes comportamentais:
+    /// provedor e resgate falsos entram pelos dois delegados; a
+    /// orquestração (partida em paralelo, espera cancelável,
+    /// reverificação do token e montagem dos cartões) é a de produção.</summary>
+    internal static async Task<(List<DiskHealthCard> Cards, bool BatteryReadFailed)> ReadAsync(
+        IEnumerable<SensorSnapshot>? sensors,
+        Func<string, string, BatteryQueryResult> query,
+        Func<CancellationToken, Task<string?>> planFromPowerCfg,
+        CancellationToken ct)
     {
         var cards = new List<DiskHealthCard>();
         // P0 Energia (2026-12-21): as 6 consultas WMI são independentes
@@ -370,30 +395,34 @@ public static class BatteryInfo
         // ficava parada em "Lendo bateria e energia…"; em paralelo, o
         // pior caso é o teto de UMA consulta. AppLog é protegido por
         // trava, então o WarnOnce das consultas é seguro entre threads.
-        var winT = Task.Run(() => Query(@"root\cimv2", "Win32_Battery"));
-        var statT = Task.Run(() => Query(@"root\WMI", "BatteryStaticData"));
-        var fullT = Task.Run(() => Query(@"root\WMI", "BatteryFullChargedCapacity"));
-        var cycT = Task.Run(() => Query(@"root\WMI", "BatteryCycleCount"));
-        var liveT = Task.Run(() => Query(@"root\WMI", "BatteryStatus"));
-        var planT = Task.Run(() => Query(@"root\cimv2\power", "Win32_PowerPlan"));
-        Task.WhenAll(winT, statT, fullT, cycT, liveT, planT).GetAwaiter().GetResult();
-        var win = winT.Result.Rows;
-        bool winFailed = winT.Result.Failed;
-        bool winClassAbsent = winT.Result.ClassAbsent;
-        var stat = statT.Result.Rows;
-        bool statFailed = statT.Result.Failed;
-        bool statClassAbsent = statT.Result.ClassAbsent;
+        // O token vai em cada Task.Run: cancelado antes da partida, a
+        // consulta nem roda; o WaitAsync abandona a espera na hora do
+        // cancelamento, sem bloquear a thread chamadora.
+        var winT = Task.Run(() => query(@"root\cimv2", "Win32_Battery"), ct);
+        var statT = Task.Run(() => query(@"root\WMI", "BatteryStaticData"), ct);
+        var fullT = Task.Run(() => query(@"root\WMI", "BatteryFullChargedCapacity"), ct);
+        var cycT = Task.Run(() => query(@"root\WMI", "BatteryCycleCount"), ct);
+        var liveT = Task.Run(() => query(@"root\WMI", "BatteryStatus"), ct);
+        var planT = Task.Run(() => query(@"root\cimv2\power", "Win32_PowerPlan"), ct);
+        BatteryQueryResult[] lidas = await Task.WhenAll(winT, statT, fullT, cycT, liveT, planT).WaitAsync(ct);
+        ct.ThrowIfCancellationRequested();
+        var win = lidas[0].Rows;
+        bool winFailed = lidas[0].Failed;
+        bool winClassAbsent = lidas[0].ClassAbsent;
+        var stat = lidas[1].Rows;
+        bool statFailed = lidas[1].Failed;
+        bool statClassAbsent = lidas[1].ClassAbsent;
         // Sem bateria só se as duas fontes responderam vazias: WMI
         // falhando não transforma notebook em PC de mesa. Classe
         // inexistente na fonte root\WMI é ausência provada, não
         // falha (MF-PILULA-BATERIA-WMI): sem isso, o PC de mesa do
         // rodízio — cuja BatteryStaticData nem é registrada —
         // contava como leitura falhada para sempre.
-        batteryReadFailed = IsBatteryReadFailed(
+        bool batteryReadFailed = IsBatteryReadFailed(
             winFailed, winClassAbsent, statFailed, statClassAbsent);
-        var full = fullT.Result.Rows;
-        var cyc = cycT.Result.Rows;
-        var live = liveT.Result.Rows;
+        var full = lidas[2].Rows;
+        var cyc = lidas[3].Rows;
+        var live = lidas[4].Rows;
         int count = Math.Max(win.Count, stat.Count);
         NotePresence(count, batteryReadFailed);
         bool onAc = false;
@@ -451,11 +480,12 @@ public static class BatteryInfo
 
         // Cartão de energia (existe em qualquer PC)
         string? plan = null;
-        foreach (var p in planT.Result.Rows)
+        foreach (var p in lidas[5].Rows)
             if (B(p, "IsActive") == true) { plan = S(p, "ElementName"); break; }
         // WMI sem plano: o nome vem do powercfg (Bloco E-C) antes de
         // o cartão declarar "não identificado".
-        plan ??= PlanFromPowerCfg();
+        plan ??= await planFromPowerCfg(ct);
+        ct.ThrowIfCancellationRequested();
         bool batteryUnknown = count == 0 && batteryReadFailed;
         var em = new List<KeyValuePair<string, string>>
         {
@@ -467,7 +497,13 @@ public static class BatteryInfo
             foreach (var s in sensors.Where(x => x.Type == SensorType.Power && x.RawValue.GetValueOrDefault() > 0).Take(6))
                 em.Add(new($"{s.Hardware} · {s.Name}", s.Value));
         cards.Add(BuildEnergyCard(count, batteryUnknown, plan, em));
-        return cards;
+        return (cards, batteryReadFailed);
     }
 }
+
+/// <summary>Resultado de uma consulta WMI da leitura de bateria:
+/// linhas, se a consulta falhou e se a classe nem existe neste PC
+/// (ausência provada, não falha — MF-PILULA-BATERIA-WMI).</summary>
+internal readonly record struct BatteryQueryResult(
+    List<Dictionary<string, object?>> Rows, bool Failed, bool ClassAbsent);
 

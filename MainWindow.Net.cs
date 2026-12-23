@@ -10,6 +10,7 @@ public partial class MainWindow
 
     private bool _energyBusy;
     private DateTimeOffset? _energyReadAt;
+    private CancellationTokenSource? _energyCts;
 
     private async Task RefreshEnergyAsync(bool anunciar = false)
     {
@@ -31,21 +32,26 @@ public partial class MainWindow
         // A leitura abandonada nunca mais toca a tela — ninguém a
         // aguarda depois do prazo e a continuação só registra falha
         // tardia no log; o resultado dela é descartado por desenho.
+        // MF-BATERIA-ASYNC: desistir agora também CANCELA a leitura
+        // pelo CTS próprio — consulta que ainda não partiu nem parte,
+        // o resgate do plano não roda e nada se acumula para a próxima
+        // tentativa; fechar a janela cancela pelo mesmo CTS (passo
+        // "cancelar tarefas" do Closed).
+        CancellationTokenSource? energyCts = null;
+        Task<(List<DiskHealthCard> Cards, bool BatteryReadFailed)>? readTask = null;
         try
         {
             var sensors = SensorSnapshot.SnapshotOf(_monitor.Rows);
             bool batteryReadFailed = false;
-            var readTask = Task.Run(() =>
-            {
-                var read = BatteryInfo.Read(sensors, out bool failed);
-                batteryReadFailed = failed;
-                return read;
-            });
+            energyCts = new CancellationTokenSource();
+            _energyCts = energyCts;
+            readTask = BatteryInfo.ReadAsync(sensors, energyCts.Token);
             if (await Task.WhenAny(readTask, Task.Delay(EnergyNetPresentation.ReadTimeout)) != readTask)
             {
                 // C10: a janela pode ter fechado durante a espera — a
                 // continuação não escreve em controles mortos.
                 if (_closed) return;
+                energyCts.Cancel();
                 AppLog.Warn("energia", "Leitura de energia excedeu o prazo total e foi interrompida nesta tela.");
                 EnergyStatus.Text = EnergyNetPresentation.EnergyTimeoutStatus();
                 if (anunciar) AnnounceTerminal(EnergyStatus.Text);
@@ -56,7 +62,8 @@ public partial class MainWindow
                 }, TaskScheduler.Default);
                 return;
             }
-            var cards = await readTask;
+            var (cards, failed) = await readTask;
+            batteryReadFailed = failed;
             // C10: idem após a leitura completar — fechou, não toca a tela.
             if (_closed) return;
             _energyReadAt = DateTimeOffset.Now;
@@ -66,10 +73,23 @@ public partial class MainWindow
                 batteryReadFailed);
             if (anunciar) AnnounceTerminal(EnergyStatus.Text);
         }
-        catch (Exception ex) { AppLog.Warn("energia", "Falha ao atualizar os cartões de energia.", ex); EnergyStatus.Text = "Falhou: " + UserErrorText.From(ex); if (anunciar) AnnounceTerminal(EnergyStatus.Text); }
+        catch (Exception ex)
+        {
+            // Fechamento cancelou a leitura pelo _energyCts: nada de tela.
+            if (ex is OperationCanceledException && _closed) return;
+            AppLog.Warn("energia", "Falha ao atualizar os cartões de energia.", ex);
+            EnergyStatus.Text = "Falhou: " + UserErrorText.From(ex);
+            if (anunciar) AnnounceTerminal(EnergyStatus.Text);
+        }
         finally
         {
             _energyBusy = false;
+            // O CTS só é descartado com a leitura terminada: leitura
+            // abandonada pelo prazo ainda segura o token em fundo
+            // (descartar a fonte com o token em uso lançaria nela).
+            if (energyCts != null && readTask is { IsCompleted: true })
+                energyCts.Dispose();
+            if (ReferenceEquals(_energyCts, energyCts)) _energyCts = null;
             EnableRestoringFocus(BtnEnergyRefresh);
         }
     }

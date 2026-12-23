@@ -10,6 +10,11 @@ namespace ResetExplode.Tests;
 /// BatteryInfo.Read) e nasce recolhida. Guardas estruturais/de
 /// fiação: compilam contra a main e falham por asserção sem a frente;
 /// o comportamento do sinal é coberto em BatteryPresenceTests.
+/// Emenda declarada (MF-BATERIA-ASYNC, 2026-12-23): a âncora do
+/// carregador acompanha a leitura assíncrona — o carregador aguarda
+/// BatteryInfo.ReadAsync() direto, sem o Task.Run em volta do Read
+/// síncrono que a frente aposentou; o comportamento fixado (leitura
+/// fora da UI alimentando o sinal) não muda.
 /// </summary>
 public sealed class BatteryPillGuardTests
 {
@@ -73,7 +78,7 @@ public sealed class BatteryPillGuardTests
         string carregador = fonte[fim..];
         int fimCarregador = carregador.IndexOf("private void TryAutoArmSentinel()", StringComparison.Ordinal);
         Assert.True(fimCarregador > 0, "fim do carregador localizado");
-        Assert.Contains("Task.Run(() => BatteryInfo.Read())", carregador[..fimCarregador], StringComparison.Ordinal);
+        Assert.Contains("await BatteryInfo.ReadAsync()", carregador[..fimCarregador], StringComparison.Ordinal);
         Assert.Contains("RefreshSettingsPills()", carregador[..fimCarregador], StringComparison.Ordinal);
     }
 }
