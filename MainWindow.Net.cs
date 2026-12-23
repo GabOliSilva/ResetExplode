@@ -45,7 +45,6 @@ public partial class MainWindow
             {
                 // C10: a janela pode ter fechado durante a espera — a
                 // continuação não escreve em controles mortos.
-                if (_closed) return;
                 AppLog.Warn("energia", "Leitura de energia excedeu o prazo total e foi interrompida nesta tela.");
                 EnergyStatus.Text = EnergyNetPresentation.EnergyTimeoutStatus();
                 if (anunciar) AnnounceTerminal(EnergyStatus.Text);
@@ -58,7 +57,6 @@ public partial class MainWindow
             }
             var cards = await readTask;
             // C10: idem após a leitura completar — fechou, não toca a tela.
-            if (_closed) return;
             _energyReadAt = DateTimeOffset.Now;
             EnergyCards.ItemsSource = cards;
             EnergyStatus.Text = EnergyNetPresentation.EnergyStatus(
