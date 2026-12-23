@@ -1,4 +1,5 @@
-﻿using System.Text;
+﻿using System.IO;
+using System.Text;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -413,5 +414,43 @@ public sealed class LightBackendsTests
         int almost = OpenRgbBackend.RemainingMs(now + freq / 2, now);
         Assert.InRange(almost, 1, 500);
         Assert.Equal(0, OpenRgbBackend.RemainingMs(now - freq, now));
+    }
+}
+
+/// <summary>
+/// MF-LIGHTBACKENDS-OBSERVACAO: o worker de envio de cada backend roda em
+/// Task.Run solto; uma falha FORA do try interno de cada quadro (montar a
+/// lista de pendentes, por exemplo) nao pode morrer em silencio — o try
+/// externo de cada Drain precisa de catch com registro no log.
+/// </summary>
+public sealed class LightBackendsObservacaoGuardTests
+{
+    private static string FonteLightBackends() =>
+        File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "LightBackends.cs"))
+            .Replace("\r\n", "\n");
+
+    [Fact]
+    public void WorkerIcueRegistraFalhaForaDoQuadro()
+    {
+        Assert.Contains(
+            "Falha no worker de envio de cores ao iCUE.",
+            FonteLightBackends());
+    }
+
+    [Fact]
+    public void WorkerOpenRgbRegistraFalhaForaDoQuadro()
+    {
+        Assert.Contains(
+            "Falha no worker de envio de cores ao OpenRGB.",
+            FonteLightBackends());
+    }
+
+    [Fact]
+    public void WorkerRazerRegistraFalhaForaDoQuadro()
+    {
+        Assert.Contains(
+            "Falha no worker de envio de cores ao Razer Chroma.",
+            FonteLightBackends());
     }
 }
