@@ -76,6 +76,9 @@ internal sealed partial class MyHomePage : UserControl
         BuildPoints(state);
         BuildReadingList(state);
         BuildLegend(state);
+        MyHomeEmpty.Visibility = MyHomePagePresentation.ShowMyHomeEmpty(state)
+            ? Visibility.Visible : Visibility.Collapsed;
+        MyHomeEmptyText.Text = MyHomePagePresentation.MyHomeEmptyText(state);
         RestoreSelection(state);
     }
 
