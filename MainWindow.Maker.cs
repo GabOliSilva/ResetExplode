@@ -135,7 +135,8 @@ public partial class MainWindow
         bool ok = true;
         try { (pkgs, bool readFailed) = await MakerDrivers.DriverPackagesAsync(_makerDevices, ct); ok = !readFailed; }
         catch (OperationCanceledException) { throw; }
-        catch (Exception ex) { AppLog.Warn("maker", "Falha ao ler pacotes de drivers seriais.", ex); MakerStatus.Text = $"Não foi possível ler os drivers: {UserErrorText.From(ex)}"; pkgs = new(); ok = false; }
+        catch (Exception ex) { AppLog.Warn("maker", "Falha ao ler pacotes de drivers seriais.", ex); if (!_closed) MakerStatus.Text = $"Não foi possível ler os drivers: {UserErrorText.From(ex)}"; pkgs = new(); ok = false; }
+        if (_closed) return ok;
         MakerPackages.ItemsSource = pkgs;
         MakerNoPackages.Visibility = ok && pkgs.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         MakerBundled.ItemsSource = MakerDrivers.Bundled(pkgs);
@@ -353,9 +354,10 @@ public partial class MainWindow
         var cts = _makerCts = new CancellationTokenSource();
         try
         {
-            try { MakerStatus.Text = await MakerDrivers.RestoreBackupsAsync(cts.Token); }
+            try { string res = await MakerDrivers.RestoreBackupsAsync(cts.Token); if (_closed) return; MakerStatus.Text = res; }
             catch (OperationCanceledException) { throw; }
-            catch (Exception ex) { AppLog.Warn("maker", "Falha ao restaurar drivers seriais.", ex); MakerStatus.Text = $"Falhou: {UserErrorText.From(ex)}"; }
+            catch (Exception ex) { AppLog.Warn("maker", "Falha ao restaurar drivers seriais.", ex); if (_closed) return; MakerStatus.Text = $"Falhou: {UserErrorText.From(ex)}"; }
+            if (_closed) return;
             AnnounceTerminal(MakerStatus.Text);
             try
             {
@@ -363,9 +365,10 @@ public partial class MainWindow
                 await RefreshMakerPackagesAsync(cts.Token);
             }
             catch (OperationCanceledException) { AppLog.Info("maker", "Atualização da lista Maker cancelada após o desfecho; resultado mantido."); }
+            if (_closed) return;
         }
-        catch (OperationCanceledException) { MakerStatus.Text = "Cancelado."; AnnounceTerminal(MakerStatus.Text); }
-        finally { cts.Dispose(); if (_makerCts == cts) _makerCts = null; MakerBusy(false); }
+        catch (OperationCanceledException) { if (!_closed) { MakerStatus.Text = "Cancelado."; AnnounceTerminal(MakerStatus.Text); } }
+        finally { cts.Dispose(); if (_makerCts == cts) _makerCts = null; if (_closed) _makerBusy = false; else MakerBusy(false); }
     }
 
     private async void BtnMakerIde_Click(object sender, RoutedEventArgs e)

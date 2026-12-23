@@ -10,12 +10,10 @@ namespace ResetExplode.Tests;
 /// metodo a metodo, e os irmaos dos metodos corrigidos ficaram de fora
 /// (BtnNetTest_Click e RefreshDiskHealthAsync sao a prova). Esta guarda
 /// e o ratchet da classe:
-/// 1) Pendentes: metodos nomeados da auditoria que ainda NAO contem
-///    nenhuma reverificacao — se um deles ganhar a reverificacao, este
-///    teste cai e o nome sai da lista (a frente MF-FECHAMENTO-* dele).
-/// 2) Parciais: metodos com reverificacao so em parte dos awaits — a
-///    lacuna conhecida de cada um segue assinada; fechar a lacuna
-///    tambem derruba o teste para a lista encolher.
+/// 1) Pendentes: metodos nomeados da auditoria sem nenhuma
+///    reverificacao — lista ZERADA pela MF-FECHAMENTO-RESIDUOS-B.
+/// 2) Parciais: metodos com reverificacao so em parte dos awaits —
+///    lista ZERADA pela mesma frente.
 /// 3) Guardados: metodos ja corrigidos que NAO podem perder a
 ///    reverificacao (mutante: remover o _closed de um deles derruba
 ///    este teste).
@@ -53,59 +51,19 @@ public sealed class ContinuacaoGuardTests
         corpo.Contains("_closed", StringComparison.Ordinal)
         || corpo.Contains("_lightShutdown", StringComparison.Ordinal);
 
-    // (arquivo, metodo) — auditoria UI-1 de 2026-12-23, sem nenhuma
-    // reverificacao no corpo hoje.
-    public static IEnumerable<object[]> Pendentes()
-    {
-        yield return new object[] { "MainWindow.xaml.cs", "BtnBench_Click" };
-        yield return new object[] { "MainWindow.xaml.cs", "BtnSimBench_Click" };
-        yield return new object[] { "MainWindow.xaml.cs", "BtnMemBench_Click" };
-        yield return new object[] { "MainWindow.xaml.cs", "RefreshAppsAsync" };
-        yield return new object[] { "MainWindow.xaml.cs", "RefreshDrivesAsync" };
-    }
+    // (arquivo, metodo) — auditoria UI-1 de 2026-12-23.
+    // MF-FECHAMENTO-RESIDUOS-B (2026-12-23): a lista de pendentes
+    // ZEROU — os ultimos 5 (BtnBench_Click, BtnSimBench_Click,
+    // BtnMemBench_Click, RefreshAppsAsync e RefreshDrivesAsync, todos
+    // de MainWindow.xaml.cs) ganharam a reverificacao e vivem agora
+    // em Guardados. Metodo async novo sem reverificacao volta a ser
+    // classificado aqui antes de integrar.
 
-    [Theory]
-    [MemberData(nameof(Pendentes))]
-    public void Pendente_ContinuaSemReverificacao(string arquivo, string metodo)
-    {
-        string corpo = Corpo(Fonte(arquivo), metodo);
-        Assert.Contains("await ", corpo, StringComparison.Ordinal);
-        Assert.False(Reverifica(corpo),
-            metodo + " ganhou reverificacao de fechamento: remova-o da "
-            + "lista de pendentes da MF-GUARDA-CONTINUACAO.");
-    }
-
-    // Parciais: ha reverificacao, mas nao cobre todos os awaits.
-    // A lacuna assinada de cada um precisa continuar verdadeira;
-    // quando a frente dele fechar a lacuna, o nome sai daqui.
-    [Theory]
-    [InlineData("MainWindow.Rt.cs", "BtnRtBench_Click")]
-    [InlineData("MainWindow.Maker.cs", "BtnMakerRestore_Click")]
-    public void Parcial_SemReverificacaoAposOUltimoAwait(
-        string arquivo, string metodo)
-    {
-        string corpo = Corpo(Fonte(arquivo), metodo);
-        int ultimo = corpo.LastIndexOf("await ", StringComparison.Ordinal);
-        Assert.True(ultimo >= 0, metodo);
-        Assert.False(Reverifica(corpo[(ultimo + 1)..]),
-            metodo + " passou a reverificar apos o ultimo await: "
-            + "remova-o dos parciais da MF-GUARDA-CONTINUACAO.");
-    }
-
-    [Fact]
-    public void Parcial_MakerPackages_EscreveAntesDaReverificacao()
-    {
-        string corpo = Corpo(
-            Fonte("MainWindow.Maker.cs"), "RefreshMakerPackagesAsync");
-        int escrita = corpo.IndexOf(
-            "MakerPackages.ItemsSource", StringComparison.Ordinal);
-        int guarda = corpo.IndexOf("if (_closed", StringComparison.Ordinal);
-        Assert.True(escrita >= 0 && guarda > escrita,
-            "RefreshMakerPackagesAsync mudou: a escrita de "
-            + "MakerPackages.ItemsSource nao precede mais a "
-            + "reverificacao — reavalie o parcial na "
-            + "MF-GUARDA-CONTINUACAO.");
-    }
+    // Parciais: MF-FECHAMENTO-RESIDUOS-B tambem ZEROU esta lista —
+    // BtnRtBench_Click ganhou a guarda apos o ultimo await (versao do
+    // driver), BtnMakerRestore_Click apos as atualizacoes finais e
+    // RefreshMakerPackagesAsync antes das escritas de ItemsSource.
+    // Os tres vivem agora em Guardados.
 
     // Ja corrigidos: perder a reverificacao e regressao da classe.
     public static IEnumerable<object[]> Guardados()
@@ -165,6 +123,14 @@ public sealed class ContinuacaoGuardTests
         yield return new object[] { "MainWindow.xaml.cs", "ScanUsbAsync" };
         yield return new object[] { "MainWindow.xaml.cs", "BtnUsbRemove_Click" };
         yield return new object[] { "MainWindow.xaml.cs", "BtnRestoreTweaks_Click" };
+        yield return new object[] { "MainWindow.xaml.cs", "BtnBench_Click" };
+        yield return new object[] { "MainWindow.xaml.cs", "BtnSimBench_Click" };
+        yield return new object[] { "MainWindow.xaml.cs", "BtnMemBench_Click" };
+        yield return new object[] { "MainWindow.xaml.cs", "RefreshAppsAsync" };
+        yield return new object[] { "MainWindow.xaml.cs", "RefreshDrivesAsync" };
+        yield return new object[] { "MainWindow.Rt.cs", "BtnRtBench_Click" };
+        yield return new object[] { "MainWindow.Maker.cs", "BtnMakerRestore_Click" };
+        yield return new object[] { "MainWindow.Maker.cs", "RefreshMakerPackagesAsync" };
         yield return new object[] { "MainWindow.xaml.cs", "BtnGpuBench_Click" };
     }
 
