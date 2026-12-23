@@ -34,6 +34,7 @@ public partial class MainWindow
     private async void BtnReportMain_Click(object sender, RoutedEventArgs e)
     {
         string? path = await ExportMainReportAsync(BtnReportMain);
+        if (_closed) return;
         if (path != null)
             SetReportStatus(
                 $"Relatório salvo em {path}. Envie esse arquivo para quem está te ajudando.",
@@ -145,6 +146,7 @@ public partial class MainWindow
                 .Where(i => !contents.ContainsKey(i.BundleFileName))).ToList();
             byte[] zip = BuildBundleZip(contents);
             await Task.Run(() => AtomicFile.WriteBytes(dlg.FileName, zip));
+            if (_closed) return;
             string summary = ReportPage.BundleSummary(included, allSkipped);
             History.RecordSafe("relatorio", "Pacote de relatórios exportado",
                 summary, "sucesso");
@@ -166,14 +168,18 @@ public partial class MainWindow
             // "JUNTANDO..." sem veredito. O export principal ja
             // captura Exception pelo mesmo motivo.
             AppLog.Warn("relatorio", "Falha ao montar ou gravar o pacote de relatórios.", ex);
+            if (_closed) return;
             SetReportStatus(
                 "Não foi possível juntar o pacote: " + UserErrorText.From(ex),
                 "StatePillError", "StatePillDotError");
         }
         finally
         {
-            BtnReportBundle.Content = ReportPage.BundleButtonText;
-            EnableRestoringFocus(BtnReportBundle);
+            if (!_closed)
+            {
+                BtnReportBundle.Content = ReportPage.BundleButtonText;
+                EnableRestoringFocus(BtnReportBundle);
+            }
         }
     }
 
