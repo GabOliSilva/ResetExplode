@@ -54,7 +54,14 @@ public static class BatteryInfo
     /// pílula "Sem bateria" dos Ajustes nunca aparecia, embora a
     /// página Energia concluísse "Nenhuma bateria detectada").</summary>
     internal static bool IsInvalidClassError(Exception ex) =>
-        ex is ManagementException mex && mex.ErrorCode == ManagementStatus.InvalidClass;
+        ex is ManagementException mex && IsInvalidClassStatus(mex.ErrorCode);
+
+    /// <summary>O código de erro WMI é "classe inválida"? Decisão
+    /// pura separada da exceção porque o ManagementException do
+    /// pacote atual não se constrói com o código pela API pública —
+    /// os testes cobrem esta função e a de cima só lê a propriedade.</summary>
+    internal static bool IsInvalidClassStatus(ManagementStatus status) =>
+        status == ManagementStatus.InvalidClass;
 
     /// <summary>Falha de leitura de bateria (decisão pura): só
     /// quando as duas fontes falharam DE VERDADE. Classe inexistente
