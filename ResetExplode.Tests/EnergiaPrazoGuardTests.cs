@@ -20,6 +20,12 @@ namespace ResetExplode.Tests;
 /// assinatura do BatteryInfo.Read acompanham o tipo novo do parâmetro
 /// (SensorSnapshot, fotografia imutável, no lugar de SensorRow vivo);
 /// o comportamento fixado por estas guardas não muda.
+/// Emenda declarada (MF-BATERIA-ASYNC, 2026-12-23): as âncoras de
+/// assinatura acompanham a leitura assíncrona e cancelável
+/// (ReadAsync com CancellationToken; resgate PlanFromPowerCfgAsync
+/// via RunAsync) e o WhenAll aguardado com WaitAsync(ct); os
+/// comportamentos fixados — consultas em paralelo, orçamento do
+/// resgate e prazo total da página — não mudam.
 /// </summary>
 public sealed class EnergiaPrazoGuardTests
 {
@@ -95,22 +101,22 @@ public sealed class EnergiaPrazoGuardTests
     public void Leitura_ConsultasIndependentesEmParalelo()
     {
         string corpo = CorpoMetodo(Fonte("BatteryInfo.cs"),
-            "public static List<DiskHealthCard> Read(\n        IEnumerable<SensorSnapshot>? sensors, out bool batteryReadFailed)",
+            "internal static async Task<(List<DiskHealthCard> Cards, bool BatteryReadFailed)> ReadAsync(",
             "");
         // As 6 consultas WMI independentes (5 de bateria + plano) partem
         // juntas — contagem exata, não uma ocorrência qualquer — e o
-        // WhenAll nomeia as 6 tarefas.
-        Assert.Equal(6, Ocorrencias(corpo, "Task.Run(() => Query("));
+        // WhenAll nomeia as 6 tarefas, aguardado com o token da leitura.
+        Assert.Equal(6, Ocorrencias(corpo, "Task.Run(() => query("));
         Assert.Contains(
-            "Task.WhenAll(winT, statT, fullT, cycT, liveT, planT)", corpo);
+            "Task.WhenAll(winT, statT, fullT, cycT, liveT, planT).WaitAsync(ct)", corpo);
     }
 
     [Fact]
     public void ResgateDoPlano_TemOrcamentoProprio()
     {
         string corpo = CorpoMetodo(Fonte("BatteryInfo.cs"),
-            "private static string? PlanFromPowerCfg()",
-            "public static List<DiskHealthCard> Read(IEnumerable<SensorSnapshot>? sensors = null)");
+            "private static async Task<string?> PlanFromPowerCfgAsync(CancellationToken ct)",
+            "public static async Task<(List<DiskHealthCard> Cards, bool BatteryReadFailed)> ReadAsync(");
         // Prazo por chamada de 3 s (o teto real do ExternalProcess é
         // prazo + 15 s de kill/drenos) e a 2ª chamada condicionada ao
         // relógio do resgate: sem isso, o resgate sozinho estoura o
