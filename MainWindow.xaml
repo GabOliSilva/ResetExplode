@@ -3038,12 +3038,20 @@
                             <Border Style="{StaticResource StatePill}" Background="{DynamicResource PillNeutralSoft}"
                                     HorizontalAlignment="Right" VerticalAlignment="Center">
                                 <StackPanel Orientation="Horizontal">
-                                    <Border Style="{StaticResource StatePillDot}" Background="{DynamicResource Muted}"/>
+                                    <Border x:Name="GpuVendorDot" Style="{StaticResource StatePillDot}" Background="{DynamicResource Muted}"/>
                                     <TextBlock x:Name="GpuVendor" Style="{StaticResource StatePillText}" Foreground="{DynamicResource Muted}"/>
                                 </StackPanel>
                             </Border>
                         </Grid>
                     </Border>
+                    <!-- MF-PAINEL-GPU-MARCA: filete superior na cor da marca
+                         da GPU (BrandAccent), irmão do cartão na grade
+                         externa — mesmo padrão do filete do botão
+                         primário. Nasce oculto; marca desconhecida segue
+                         no neutro da pele, sem cor inventada. -->
+                    <Border x:Name="GpuBrandFilete" Height="3" Margin="24,0,24,0"
+                            VerticalAlignment="Top" CornerRadius="2"
+                            Visibility="Collapsed" IsHitTestVisible="False"/>
                     <!-- Estado sem leitura: sem adaptador detectavel ou com
                          a coleta falhando, a pagina dizia nada — cartao e
                          secoes vazios sem motivo. -->
@@ -5489,6 +5497,7 @@
         </Grid>
     </Border>
 </Window>
+
 
 
 
