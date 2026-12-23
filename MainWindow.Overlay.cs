@@ -60,7 +60,7 @@ public partial class MainWindow
     private void SaveOverlayItems()
     {
         _settings.OverlayItems = OverlayLines.OrderedSelection(OvShow);
-        _settings.Save();
+        _settings.SaveQueued();
         UpdateOverlay();
         RefreshOverlaySummary();
     }
