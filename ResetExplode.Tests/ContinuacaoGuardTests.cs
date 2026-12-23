@@ -57,9 +57,6 @@ public sealed class ContinuacaoGuardTests
     // reverificacao no corpo hoje.
     public static IEnumerable<object[]> Pendentes()
     {
-        yield return new object[] { "MainWindow.Apps.cs", "InitApps" };
-        yield return new object[] { "MainWindow.Apps.cs", "BtnAppsInstall_Click" };
-        yield return new object[] { "MainWindow.DiskScan.cs", "BtnDiskScan_Click" };
         yield return new object[] { "MainWindow.Disks.cs", "RefreshDiskHealthAsync" };
         yield return new object[] { "MainWindow.Disks.cs", "BtnDiskBench_Click" };
         yield return new object[] { "MainWindow.Driver.cs", "BtnDrvWuSearch_Click" };
@@ -134,6 +131,9 @@ public sealed class ContinuacaoGuardTests
     // Ja corrigidos: perder a reverificacao e regressao da classe.
     public static IEnumerable<object[]> Guardados()
     {
+        yield return new object[] { "MainWindow.Apps.cs", "InitApps" };
+        yield return new object[] { "MainWindow.Apps.cs", "BtnAppsInstall_Click" };
+        yield return new object[] { "MainWindow.DiskScan.cs", "BtnDiskScan_Click" };
         yield return new object[] { "MainWindow.Dash.cs", "UpdateDashHealthAsync" };
         yield return new object[] { "MainWindow.Dash.cs", "LoadMyHomeKindContidoAsync" };
         yield return new object[] { "MainWindow.Disks.cs", "InitDiskBenchAsync" };
