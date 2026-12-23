@@ -258,6 +258,7 @@ public partial class MainWindow
         try
         {
             var found = await DriverManager.SearchWindowsUpdateAsync(cts.Token);
+            if (_closed) return;
             DriverManager.ReleaseWuDrivers(_drvWu); // lista antiga descartada
             _drvWu = found;
             DrvWuList.Text = DriverPresentation.WuListText(
@@ -268,11 +269,12 @@ public partial class MainWindow
         }
         catch (OperationCanceledException)
         {
+            if (_closed) return;
             DrvSet(DriverPresentation.WuCancelledText(_drvWuStage), 0);
             AnnounceTerminal(DrvStatusText.Text);
         }
-        catch (Exception ex) { AppLog.Warn("drivers", "Falha ao buscar drivers no Windows Update.", ex); DrvWuList.Text = "Falhou: " + UserErrorText.From(ex); DrvSet("Falhou: " + UserErrorText.From(ex), 0); AnnounceTerminal("Busca no Windows Update falhou: " + UserErrorText.From(ex)); }
-        finally { cts.Dispose(); if (_drvCts == cts) _drvCts = null; _drvWuStage = null; DrvBusy(false); }
+        catch (Exception ex) { AppLog.Warn("drivers", "Falha ao buscar drivers no Windows Update.", ex); if (_closed) return; DrvWuList.Text = "Falhou: " + UserErrorText.From(ex); DrvSet("Falhou: " + UserErrorText.From(ex), 0); AnnounceTerminal("Busca no Windows Update falhou: " + UserErrorText.From(ex)); }
+        finally { cts.Dispose(); if (_drvCts == cts) _drvCts = null; _drvWuStage = null; if (!_closed) DrvBusy(false); }
     }
 
     private async void BtnDrvWuInstall_Click(object sender, RoutedEventArgs e)
@@ -288,7 +290,8 @@ public partial class MainWindow
         try
         {
             DriverManager.WuInstallResult r = await DriverManager.InstallWindowsUpdateAsync(_drvWu,
-                (t, f) => Dispatcher.BeginInvoke(new Action(() => DrvSet(t, f))), cts.Token);
+                (t, f) => Dispatcher.BeginInvoke(new Action(() => { if (!_closed) DrvSet(t, f); })), cts.Token);
+            if (_closed) return;
             // Só sucesso total descarta a lista: com erros/falha ela
             // fica para tentar de novo sem buscar tudo outra vez.
             string text = r.FullySucceeded
@@ -305,11 +308,12 @@ public partial class MainWindow
         }
         catch (OperationCanceledException)
         {
+            if (_closed) return;
             DrvSet(DriverPresentation.WuCancelledText(_drvWuStage), 0);
             AnnounceTerminal(DrvStatusText.Text);
         }
-        catch (Exception ex) { AppLog.Warn("drivers", "Falha ao instalar drivers pelo Windows Update.", ex); DrvSet("Falhou: " + UserErrorText.From(ex), 0); AnnounceTerminal("Instalação pelo Windows Update falhou: " + UserErrorText.From(ex)); }
-        finally { cts.Dispose(); if (_drvCts == cts) _drvCts = null; _drvWuStage = null; DrvBusy(false); }
+        catch (Exception ex) { AppLog.Warn("drivers", "Falha ao instalar drivers pelo Windows Update.", ex); if (_closed) return; DrvSet("Falhou: " + UserErrorText.From(ex), 0); AnnounceTerminal("Instalação pelo Windows Update falhou: " + UserErrorText.From(ex)); }
+        finally { cts.Dispose(); if (_drvCts == cts) _drvCts = null; _drvWuStage = null; if (!_closed) DrvBusy(false); }
     }
 
     private async void BtnDrvBackup_Click(object sender, RoutedEventArgs e)
