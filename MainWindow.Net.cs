@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Threading;
 
 namespace ResetExplode;
@@ -114,7 +114,7 @@ public partial class MainWindow
             NetProgress.Value = AccessibleProgress.Percent(1);
             AnnounceTerminal("Teste de rede concluído.");
         }
-        catch (OperationCanceledException) { NetStatus.Text = "Teste cancelado."; NetProgress.Value = AccessibleProgress.Percent(0); AnnounceTerminal("Teste de rede cancelado."); }
+        catch (OperationCanceledException) { NetStatus.Text = OperationOutcomeText.Describe(OperationOutcome.Cancelado, "teste de rede"); NetProgress.Value = AccessibleProgress.Percent(0); AnnounceTerminal("Teste de rede cancelado."); }
         catch (Exception ex) { AppLog.Warn("rede", "Falha no teste de rede.", ex); NetStatus.Text = "Falhou: " + UserErrorText.From(ex); NetProgress.Value = AccessibleProgress.Percent(0); AnnounceTerminal("Teste de rede falhou: " + UserErrorText.From(ex)); }
         finally
         {
