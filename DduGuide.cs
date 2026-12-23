@@ -39,7 +39,9 @@ internal static class DduGuide
         "de placa de vídeo (AMD para NVIDIA ou o contrário) ou quando o " +
         "driver estiver corrompido e reinstalar por cima não resolver. " +
         "Para atualização comum de driver, não precisa: instale por cima " +
-        "pelo instalador oficial. O DDU apaga também perfis e ajustes do " +
+        "pelo instalador oficial. O DDU (Display Driver Uninstaller, " +
+        "o programa de limpeza completa do driver da placa de vídeo) " +
+        "apaga também perfis e ajustes do " +
         "painel da placa (cor, taxa de atualização, SLI/CrossFire).";
 
     internal const string NotOurs =
