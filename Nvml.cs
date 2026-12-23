@@ -23,6 +23,10 @@ internal static class Nvml
 
     public const int ClockGraphics = 0, ClockSm = 1, ClockMem = 2, ClockVideo = 3;
 
+    // nvmlTemperatureThresholds_t / nvmlTemperatureSensors_t (NVML oficial).
+    public const int ThresholdShutdown = 0, ThresholdSlowdown = 1;
+    public const int TemperatureSensorGpu = 0;
+
     [DllImport(Dll, EntryPoint = "nvmlInit_v2")] private static extern int nvmlInit();
     [DllImport(Dll, EntryPoint = "nvmlDeviceGetCount_v2")] private static extern int nvmlDeviceGetCount(out uint count);
     [DllImport(Dll, EntryPoint = "nvmlDeviceGetHandleByIndex_v2")] private static extern int nvmlDeviceGetHandleByIndex(uint index, out IntPtr device);
@@ -50,6 +54,8 @@ internal static class Nvml
     [DllImport(Dll)] private static extern int nvmlDeviceGetEncoderUtilization(IntPtr device, out uint util, out uint periodUs);
     [DllImport(Dll)] private static extern int nvmlDeviceGetDecoderUtilization(IntPtr device, out uint util, out uint periodUs);
     [DllImport(Dll)] private static extern int nvmlDeviceGetUtilizationRates(IntPtr device, out Utilization util);
+    [DllImport(Dll)] private static extern int nvmlDeviceGetTemperatureThreshold(IntPtr device, int type, out uint value);
+    [DllImport(Dll)] private static extern int nvmlDeviceGetTemperature(IntPtr device, int sensorType, out uint value);
 
     private static bool? _ok;
 
@@ -183,7 +189,57 @@ internal static class Nvml
     public static uint? DecoderUtil(IntPtr h) { uint v = 0; return Call(() => nvmlDeviceGetDecoderUtilization(h, out v, out _)) ? v : null; }
     public static Utilization? Util(IntPtr h) { Utilization u = default; return Call(() => nvmlDeviceGetUtilizationRates(h, out u)) ? u : null; }
 
+    internal delegate int TFunc(IntPtr h, int type, out uint v);
+    internal static uint? T(IntPtr h, int type, TFunc f) { uint v = 0; return Call(() => f(h, type, out v)) ? v : null; }
+
+    /// <summary>Limiar termico lido da propria placa (desaceleracao ou
+    /// desligamento, conforme a constante Threshold*). null quando a
+    /// NVML nao responde: a ausencia e honesta, nunca numero inventado.</summary>
+    public static uint? TemperatureThresholdC(IntPtr h, int type) => T(h, type, nvmlDeviceGetTemperatureThreshold);
+
+    /// <summary>Temperatura atual da GPU pela NVML (sensor 0).</summary>
+    public static uint? GpuTemperatureC(IntPtr h) => T(h, TemperatureSensorGpu, nvmlDeviceGetTemperature);
+
+    /// <summary>Regua de plausibilidade de limiar termico de GPU:
+    /// placas reais ficam entre 30 e 130 °C; fora disso e lixo de
+    /// driver e vira ausencia.</summary>
+    internal static bool ThresholdPlausivel(uint c) => c is >= 30 and <= 130;
+
+    /// <summary>Texto puro dos limites termicos lidos da placa
+    /// (MF-ANCORA-NVML-LIMIARES, E1-03): so entra limiar plausivel;
+    /// par incoerente (desligamento abaixo da desaceleracao) vira
+    /// ausencia; sem nenhum limiar, null — a linha some da tela em
+    /// vez de mostrar a regua generica como se fosse da placa.</summary>
+    internal static string? ThermalLimitText(uint? slowdown, uint? shutdown)
+    {
+        uint? s = slowdown is uint sv && ThresholdPlausivel(sv) ? sv : null;
+        uint? d = shutdown is uint dv && ThresholdPlausivel(dv) ? dv : null;
+        if (s is uint a && d is uint b && b < a) return null;
+        if (s is uint x && d is uint y)
+            return $"Reduz o clock a partir de {x} °C e desliga por segurança a {y} °C (limites lidos da própria placa)";
+        if (s is uint only)
+            return $"Reduz o clock a partir de {only} °C (limite lido da própria placa)";
+        if (d is uint onlyD)
+            return $"Desliga por segurança a {onlyD} °C (limite lido da própria placa)";
+        return null;
+    }
+
+    /// <summary>Texto puro da margem ate a desaceleracao termica:
+    /// temperatura ou limiar ausentes/implausiveis devolvem null
+    /// (sem margem inventada). Margem positiva arredonda para cima:
+    /// faltar 12,6 °C nunca vira "faltam 0 °C".</summary>
+    internal static string? MarginText(double? temperatureC, uint? slowdownC)
+    {
+        if (temperatureC is not double t || !double.IsFinite(t) || t <= 0 || t > 130) return null;
+        if (slowdownC is not uint s || !ThresholdPlausivel(s)) return null;
+        double margin = s - t;
+        if (margin > 0)
+            return $"Faltam {(int)Math.Ceiling(margin)} °C para a placa começar a reduzir o clock (limite de {s} °C lido da própria placa)";
+        return $"A placa já atingiu o limite de redução de clock ({s} °C, lido da própria placa): agora {t:0} °C";
+    }
+
     internal delegate int UFunc(IntPtr h, out uint v);
     internal static uint? U(IntPtr h, UFunc f) { uint v = 0; return Call(() => f(h, out v)) ? v : null; }
 }
+
 
