@@ -129,9 +129,12 @@ public sealed class Frente0FundacaoTests
     public void PilulaUnica_VariantesDeEstado_TingidasPelosTokens()
     {
         string tema = Tema();
-        // Token de erro novo: 15% do vermelho da casa (#FF453A).
-        Assert.Contains("x:Key=\"PillErrorSoft\" Color=\"#26FF453A\"", tema);
-        Assert.Contains("x:Key=\"DangerText\" Color=\"#FF453A\"", tema);
+        // Token de erro: fundo suave da pilula de erro.
+        // MF-CONTRASTE-PERIGO-CARTAO (E2-06): o fundo suave da pilula de
+        // erro foi recalibrado junto do DangerText (#FF7166) para o texto
+        // de perigo passar no AA sobre a pilula composta (~4,57:1).
+        Assert.Contains("x:Key=\"PillErrorSoft\" Color=\"#1AFF7166\"", tema);
+        Assert.Contains("x:Key=\"DangerText\" Color=\"#FF7166\"", tema);
         // Espelho no ThemeManager (mecanismo especial das pílulas):
         // sem ele, claro/alto contraste divergem do XAML.
         string gerente = File.ReadAllText(Path.Combine(Raiz, "ThemeManager.cs"));
