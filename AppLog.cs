@@ -172,16 +172,33 @@ public static class AppLog
 
     private static void Write(string level, string area, string message, Exception? ex)
     {
+        // MF-LOG-FORA-DA-TRAVA (R-08 residual): formatar a linha é
+        // trabalho puro e caro (regex de redação com timeout, tetos,
+        // cultura) e rodava DENTRO da trava global — um registro lento
+        // segurava todos os outros e quem chamava. Formata fora; a
+        // trava cobre só o estado compartilhado de verdade: rotação
+        // e o acréscimo no arquivo (linha inteira de uma vez, sem
+        // intercalar com outro registro).
+        string line;
+        try { line = FormatLine(DateTimeOffset.Now, level, area, message, ex); }
+        catch (Exception logEx) when (logEx is IOException
+            or UnauthorizedAccessException
+            or System.Security.SecurityException
+            or NotSupportedException
+            or ArgumentException)
+        {
+            return;
+        }
         try
         {
+            // Pasta de dados (ou logs) atrás de link: o log não
+            // grava no alvo e também não tem onde avisar — só volta.
+            if (AppSettings.FolderIsLink() || AppSettings.IsLink(Folder)
+                || AppSettings.IsLink(FilePath)
+                || AppSettings.IsLink(FilePath + ".1"))
+                return;
             lock (Gate)
             {
-                // Pasta de dados (ou logs) atrás de link: o log não
-                // grava no alvo e também não tem onde avisar — só volta.
-                if (AppSettings.FolderIsLink() || AppSettings.IsLink(Folder)
-                    || AppSettings.IsLink(FilePath)
-                    || AppSettings.IsLink(FilePath + ".1"))
-                    return;
                 Directory.CreateDirectory(Folder);
                 if (File.Exists(FilePath) && new FileInfo(FilePath).Length > MaxBytes)
                 {
@@ -189,7 +206,6 @@ public static class AppLog
                     if (File.Exists(old)) File.Delete(old);
                     File.Move(FilePath, old);
                 }
-                string line = FormatLine(DateTimeOffset.Now, level, area, message, ex);
                 File.AppendAllText(FilePath, line + Environment.NewLine, Encoding.UTF8);
             }
         }
