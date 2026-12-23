@@ -312,6 +312,35 @@ internal static class MyHomePagePresentation
         return new MyHomeViewState(shape, title, points, list, legend, hasProblem);
     }
 
+    /// <summary>Estado vazio de LEITURA da página (MF-ESTADOS-VAZIO-
+    /// PADRAO, fatia My Home): a página está vazia quando NENHUM ponto
+    /// — espacial ou da lista de leituras — tem leitura presente. O
+    /// formato genérico já declara o formato em texto dentro do
+    /// desenho; o que faltava era a frase para "nenhuma peça leu".
+    /// Peça estruturalmente ausente vai para a legenda e não conta
+    /// como leitura nem como vazio sozinha.</summary>
+    internal static bool ShowMyHomeEmpty(MyHomeViewState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        return state.Points.Concat(state.ReadingList)
+            .All(p => p.Presence != MyHomePointPresence.Leitura);
+    }
+
+    /// <summary>Texto do estado vazio de leitura: com algum ponto
+    /// ainda carregando, a frase é a da espera; sem nada carregando
+    /// (tudo sem leitura ou com erro), é a da abertura sem leitura —
+    /// sem prometer número e sem esconder que os pontos vazios são
+    /// clicáveis para ver o estado de cada peça.</summary>
+    internal static string MyHomeEmptyText(MyHomeViewState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        bool loading = state.Points.Concat(state.ReadingList)
+            .Any(p => p.Presence == MyHomePointPresence.Carregando);
+        return loading
+            ? "Lendo as peças deste computador. As leituras aparecem aqui assim que chegarem."
+            : "Nenhuma leitura das peças nesta abertura. Os pontos vazios mostram onde a leitura falta; toque em um ponto para ver o estado de cada peça.";
+    }
+
     /// <summary>Composição presença × saúde (§5.1/D3): carregando e
     /// erro têm precedência própria; expirado o frescor, a ausência
     /// temporária vira SemLeitura em palavra (nunca zero); a saúde só

@@ -266,6 +266,17 @@
                                Foreground="{DynamicResource Warning}" TextWrapping="Wrap"
                                MinHeight="20" Margin="0,4,0,0"/>
                     <StackPanel x:Name="MyHomeLegendLines" Margin="0,4,0,0"/>
+
+                    <!-- Estado vazio de leitura (MF-ESTADOS-VAZIO-
+                         PADRAO, fatia My Home): visível só quando
+                         nenhuma peça tem leitura; o desenho aprovado
+                         e os pontos não mudam. -->
+                    <Border x:Name="MyHomeEmpty" Visibility="Visible" IsHitTestVisible="False"
+                            Background="{DynamicResource PillNeutralSoft}" CornerRadius="10"
+                            Padding="14,10" Margin="0,12,0,0">
+                        <TextBlock x:Name="MyHomeEmptyText" Foreground="{DynamicResource Muted}" FontSize="14" TextWrapping="Wrap"
+                                   Text="Lendo as peças deste computador. As leituras aparecem aqui assim que chegarem."/>
+                    </Border>
                 </StackPanel>
             </Border>
         </StackPanel>
