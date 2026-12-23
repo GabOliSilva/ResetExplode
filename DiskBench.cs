@@ -171,7 +171,7 @@ public static class DiskBench
     /// devolve AbandonedAfterCancel quando a carencia vence e as tarefas
     /// ainda nao terminaram — nunca espera para sempre por uma leitura
     /// pendurada.</summary>
-    internal static ParallelWaitOutcome WaitForWorkers(Task[] tasks, CancellationToken ct, Action tick, TimeSpan graceAfterCancel)
+    internal static ParallelWaitOutcome WaitForWorkers(Task[] tasks, Action tick, TimeSpan graceAfterCancel, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(tasks);
         ArgumentNullException.ThrowIfNull(tick);
@@ -225,9 +225,9 @@ public static class DiskBench
         // nunca volta para checar o token. A espera observa o ct e, vencida
         // a carencia, abandona a espera (o chamador preserva o handle ate
         // as tarefas soltarem a referencia) em vez de prender o Cancelar.
-        var outcome = WaitForWorkers(tasks, ct,
+        var outcome = WaitForWorkers(tasks,
             () => progress("Leitura 4 KB aleatória (8 em paralelo)", 0.80 + 0.19 * Math.Min(1, sw.Elapsed.TotalSeconds / RandomSeconds)),
-            ParallelCancelGrace);
+            ParallelCancelGrace, ct);
         abandoned = outcome == ParallelWaitOutcome.AbandonedAfterCancel;
         if (abandoned)
         {
