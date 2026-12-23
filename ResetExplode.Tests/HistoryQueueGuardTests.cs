@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -59,7 +59,11 @@ public sealed class HistoryQueueGuardTests
     {
         string fonte = Ler("HistoryStore.cs");
         string corpo = Corpo(fonte, "public HistoryEvent AppendQueued(");
-        Assert.Contains("ContinueWith", corpo);
+        // MF-HISTORICO-GRAVACAO-CUSTO: a cadeia de ContinueWith (um elo
+        // por evento, para sempre) virou um laco de drenagem unico
+        // arrancado por Task.Run — a intencao desta guarda segue a
+        // mesma: enfileirar sem gravar nem esperar nesta thread.
+        Assert.Contains("Task.Run(DrainQueuedSaves)", corpo);
         Assert.DoesNotContain("SaveLocked", corpo);
         Assert.DoesNotContain(".Wait(", corpo);
     }
