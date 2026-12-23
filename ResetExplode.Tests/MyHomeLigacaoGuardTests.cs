@@ -1,4 +1,4 @@
-using System.Text.RegularExpressions;
+﻿using System.Text.RegularExpressions;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -30,8 +30,8 @@ public sealed class MyHomeLigacaoGuardTests
         string regras = Fonte("NavigationRules.cs");
         Assert.Contains("\"PageMyHome\"", regras);
         Assert.Contains("MyHome,", regras);
-        Assert.Equal(new[] { PageOpenAction.MyHome },
-            NavigationRules.OnOpen("PageMyHome"));
+        Assert.Equal("MyHome",
+            Assert.Single(NavigationRules.OnOpen("PageMyHome")).ToString());
         Assert.Contains("PageMyHome", NavigationRules.Pages);
     }
 
