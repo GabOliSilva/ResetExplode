@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 
 namespace ResetExplode;
 
@@ -60,7 +60,7 @@ internal static class RtPresentation
 
     /// <summary>Veredito de confiabilidade (variação entre passadas vs 3%).</summary>
     internal static string Verdict(GpuRtResult r, CultureInfo culture) => r.Reliable
-        ? $"✔ Resultado confiável: as 3 passadas variaram só {Num(r.VariationPct, "0.0", culture)}%."
+        ? $"✔ Resultado confiável: as {r.ValidPassCount} passadas variaram só {Num(r.VariationPct, "0.0", culture)}%."
         : r.ValidPassCount < 3 || !(r.MedianFps > 0)
             ? "⚠ Passadas válidas insuficientes para comparar com confiança. Rode de novo antes de comparar."
             : $"⚠ Variação de {Num(r.VariationPct, "0.0", culture)}% entre as passadas (limite de 3%). Algo atrapalhou: programa em segundo plano, " +
@@ -79,6 +79,12 @@ internal static class RtPresentation
             new("Preset · resolução",
                 $"{BenchHistoryPresentation.RtPresetName(r.Preset)} · {r.Width}x{r.Height}"),
         };
+        // Rótulo de repetibilidade (MF-BENCH-REPETIBILIDADE-ROTULO):
+        // mediana, dispersão e número de passadas juntos, para comparar
+        // sabendo o peso do número. Sem passada válida, nada a rotular.
+        if (r.ValidPassCount > 0)
+            rows.Insert(4, new("Repetibilidade",
+                $"mediana de {r.ValidPassCount} passadas · variação {Num(r.VariationPct, "0.0", culture)}%"));
         for (int i = 0; i < r.Passes.Count; i++)
             rows.Add(new($"Passada {i + 1}",
                 $"{Pos(r.Passes[i].AvgFps, "0.0", culture)} FPS · mínimos {Pos(r.Passes[i].Low1Fps, "0.0", culture)}"));
@@ -91,6 +97,10 @@ internal static class RtPresentation
     /// <summary>Resumo do resultado para o histórico.</summary>
     internal static string HistorySummary(GpuRtResult r, CultureInfo culture) =>
         $"{Pos(r.Score, "N0", culture)} pts · {Pos(r.MedianFps, "0", culture)} FPS · " +
-        $"{BenchHistoryPresentation.RtPresetName(r.Preset)} {r.Height}p" + (r.Reliable ? "" : " · instável");
+        $"{BenchHistoryPresentation.RtPresetName(r.Preset)} {r.Height}p" +
+        (r.ValidPassCount > 0
+            ? $" · mediana de {r.ValidPassCount} passadas · variação {Num(r.VariationPct, "0.0", culture)}%"
+            : "") +
+        (r.Reliable ? "" : " · instável");
 }
 
