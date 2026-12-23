@@ -121,10 +121,12 @@ public partial class MainWindow
         {
             var result = await NetworkTest.Run((text, frac) => Dispatcher.BeginInvoke(new Action(() =>
             {
+                if (_closed) return;
                 NetStatus.Text = text;
                 NetProgress.Value = AccessibleProgress.Percent(EnergyNetPresentation.ClampFraction(frac));
                 AnnounceProgress("Teste de rede", EnergyNetPresentation.ClampFraction(frac), ref _netMilestone);
             })), ct);
+            if (_closed) return;
             _lastNet = result.Cards;
             NetCards.ItemsSource = result.Cards;
             History.RecordSafe("diagnostico", result.History.Title,
@@ -134,14 +136,14 @@ public partial class MainWindow
             NetProgress.Value = AccessibleProgress.Percent(1);
             AnnounceTerminal("Teste de rede concluído.");
         }
-        catch (OperationCanceledException) { NetStatus.Text = OperationOutcomeText.Describe(OperationOutcome.Cancelado, "teste de rede"); NetProgress.Value = AccessibleProgress.Percent(0); AnnounceTerminal("Teste de rede cancelado."); }
-        catch (Exception ex) { AppLog.Warn("rede", "Falha no teste de rede.", ex); NetStatus.Text = "Falhou: " + UserErrorText.From(ex); NetProgress.Value = AccessibleProgress.Percent(0); AnnounceTerminal("Teste de rede falhou: " + UserErrorText.From(ex)); }
+        catch (OperationCanceledException) { if (_closed) return; NetStatus.Text = OperationOutcomeText.Describe(OperationOutcome.Cancelado, "teste de rede"); NetProgress.Value = AccessibleProgress.Percent(0); AnnounceTerminal("Teste de rede cancelado."); }
+        catch (Exception ex) { AppLog.Warn("rede", "Falha no teste de rede.", ex); if (_closed) return; NetStatus.Text = "Falhou: " + UserErrorText.From(ex); NetProgress.Value = AccessibleProgress.Percent(0); AnnounceTerminal("Teste de rede falhou: " + UserErrorText.From(ex)); }
         finally
         {
             _netRunning = false;
             _netCts?.Dispose();
             _netCts = null;
-            SetActionState(BtnNetTest, false, "TESTAR", "TESTAR rede", "CANCELAR", "CANCELAR teste de rede");
+            if (!_closed) SetActionState(BtnNetTest, false, "TESTAR", "TESTAR rede", "CANCELAR", "CANCELAR teste de rede");
         }
     }
 
