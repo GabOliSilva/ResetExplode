@@ -1,4 +1,4 @@
-namespace ResetExplode;
+﻿namespace ResetExplode;
 
 /// <summary>O que carregar quando uma página é aberta.</summary>
 internal enum PageOpenAction
@@ -23,6 +23,7 @@ internal enum PageOpenAction
     GamesFps,
     SensorsSession,
     Settings,
+    MyHome,
 }
 
 /// <summary>
@@ -34,7 +35,7 @@ internal static class NavigationRules
     /// <summary>Todas as páginas da janela, na ordem do menu.</summary>
     internal static readonly string[] Pages =
     {
-        "PageDash", "PageSettings", "PageHistory", "PageReport", "PageSystem", "PageSensors", "PageComponents",
+        "PageDash", "PageSettings", "PageHistory", "PageReport", "PageMyHome", "PageSystem", "PageSensors", "PageComponents",
         "PageGames", "PageOverlay", "PageBench",
         "PageOptimize", "PageOc", "PageInteg", "PageLauncher", "PageDriver",
         "PageStartup", "PageApps", "PageMakerPorts",
@@ -55,6 +56,7 @@ internal static class NavigationRules
         "PageComponents" => new[] { PageOpenAction.DiskHealth },
         "PageEnergy" => new[] { PageOpenAction.Energy },
         "PageSystem" => new[] { PageOpenAction.Notebook },
+        "PageMyHome" => new[] { PageOpenAction.MyHome },
         "PageOc" => new[] { PageOpenAction.OcGpuState, PageOpenAction.RecentErrors },
         "PageInteg" => new[] { PageOpenAction.Integ },
         "PageLauncher" => new[] { PageOpenAction.Launcher },
