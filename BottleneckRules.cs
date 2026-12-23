@@ -125,7 +125,7 @@ public sealed record LoadSample(
     {
         // Leitura não finita (NaN/infinito de sensor) nunca dispara regra.
         // Limiar pelo valor EXIBIDO nos medidores (inteiro): GPU a
-        // 89,6% mostra "90 %" e o veredito precisa acompanhar a tela,
+        // 89,6% mostra "90%" e o veredito precisa acompanhar a tela,
         // não dizer "nada no limite" (mesma régua do resto do app).
         static bool AtLeast(double? value, double threshold) =>
             value is { } v && double.IsFinite(v)
