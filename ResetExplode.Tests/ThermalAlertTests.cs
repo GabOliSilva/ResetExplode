@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -82,5 +82,9 @@ public sealed class ThermalAlertTests
         string text = ThermalAlertTracker.Describe(new ThermalAlert("CPU", 97.4, 95));
         Assert.Contains("CPU a 97 °C", text);
         Assert.Contains("limiar 95 °C", text);
+        // MF-ANCORA-ROTULO-GENERICO: o limiar se apresenta como
+        // faixa de referencia geral, nunca como limite do modelo.
+        Assert.Contains("faixa de referência geral", text);
+        Assert.Contains("não o limite oficial do seu modelo", text);
     }
 }
