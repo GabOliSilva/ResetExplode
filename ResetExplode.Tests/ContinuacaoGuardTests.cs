@@ -57,12 +57,6 @@ public sealed class ContinuacaoGuardTests
     // reverificacao no corpo hoje.
     public static IEnumerable<object[]> Pendentes()
     {
-        yield return new object[] { "MainWindow.Disks.cs", "RefreshDiskHealthAsync" };
-        yield return new object[] { "MainWindow.Disks.cs", "BtnDiskBench_Click" };
-        yield return new object[] { "MainWindow.Driver.cs", "BtnDrvWuSearch_Click" };
-        yield return new object[] { "MainWindow.Driver.cs", "BtnDrvWuInstall_Click" };
-        yield return new object[] { "MainWindow.Net.cs", "BtnNetTest_Click" };
-        yield return new object[] { "MainWindow.Report.cs", "BtnReportMain_Click" };
         yield return new object[] { "MainWindow.xaml.cs", "BtnBench_Click" };
         yield return new object[] { "MainWindow.xaml.cs", "BtnSimBench_Click" };
         yield return new object[] { "MainWindow.xaml.cs", "BtnMemBench_Click" };
@@ -87,7 +81,6 @@ public sealed class ContinuacaoGuardTests
     [Theory]
     [InlineData("MainWindow.Rt.cs", "BtnRtBench_Click")]
     [InlineData("MainWindow.Maker.cs", "BtnMakerRestore_Click")]
-    [InlineData("MainWindow.Report.cs", "BtnReportBundle_Click")]
     public void Parcial_SemReverificacaoAposOUltimoAwait(
         string arquivo, string metodo)
     {
@@ -123,11 +116,15 @@ public sealed class ContinuacaoGuardTests
         yield return new object[] { "MainWindow.Dash.cs", "UpdateDashHealthAsync" };
         yield return new object[] { "MainWindow.Dash.cs", "LoadMyHomeKindContidoAsync" };
         yield return new object[] { "MainWindow.Disks.cs", "InitDiskBenchAsync" };
+        yield return new object[] { "MainWindow.Disks.cs", "RefreshDiskHealthAsync" };
+        yield return new object[] { "MainWindow.Disks.cs", "BtnDiskBench_Click" };
         yield return new object[] { "MainWindow.Disks.cs", "BtnReport_Click" };
         yield return new object[] { "MainWindow.Disks.cs", "ExportMainReportAsync" };
         yield return new object[] { "MainWindow.Driver.cs", "BtnDrvScan_Click" };
         yield return new object[] { "MainWindow.Driver.cs", "BtnDrvInstall_Click" };
         yield return new object[] { "MainWindow.Driver.cs", "BtnDrvBackup_Click" };
+        yield return new object[] { "MainWindow.Driver.cs", "BtnDrvWuSearch_Click" };
+        yield return new object[] { "MainWindow.Driver.cs", "BtnDrvWuInstall_Click" };
         yield return new object[] { "MainWindow.History.cs", "LoadBatteryPresenceAsync" };
         yield return new object[] { "MainWindow.Integ.cs", "BtnLightSdk_Click" };
         yield return new object[] { "MainWindow.Integ.cs", "StopLightingAsync" };
@@ -147,6 +144,9 @@ public sealed class ContinuacaoGuardTests
         yield return new object[] { "MainWindow.Launcher.cs", "BtnPlay_Click" };
         yield return new object[] { "MainWindow.Maker.cs", "BtnMakerScan_Click" };
         yield return new object[] { "MainWindow.Net.cs", "RefreshEnergyAsync" };
+        yield return new object[] { "MainWindow.Net.cs", "BtnNetTest_Click" };
+        yield return new object[] { "MainWindow.Report.cs", "BtnReportMain_Click" };
+        yield return new object[] { "MainWindow.Report.cs", "BtnReportBundle_Click" };
         yield return new object[] { "MainWindow.MyHome.cs", "LoadMyHomeBatteryAsync" };
         yield return new object[] { "MainWindow.Notebook.cs", "RefreshNotebookAsync" };
         yield return new object[] { "MainWindow.Oc.cs", "UpdateRecentErrorsAsync" };
