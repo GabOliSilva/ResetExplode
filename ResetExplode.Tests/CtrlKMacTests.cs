@@ -1,4 +1,4 @@
-using System.Xml.Linq;
+﻿using System.Xml.Linq;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -58,6 +58,7 @@ public sealed class CtrlKMacTests
         {
             ["NavDash"] = "",
             ["NavSettings"] = "",
+            ["NavMyHome"] = "Meu PC",
             ["NavSystem"] = "Meu PC",
             ["NavSensors"] = "Meu PC",
             ["NavComponents"] = "Meu PC",
@@ -77,14 +78,26 @@ public sealed class CtrlKMacTests
             ["NavInteg"] = "Avançado",
             ["NavMakerPorts"] = "Avançado",
         };
-        Assert.Equal(20, PageSearch.Catalog.Count);
+        Assert.Equal(21, PageSearch.Catalog.Count);
         foreach (PageSearchEntry entry in PageSearch.Catalog)
         {
-            Assert.True(entry.Glyph.Length == 1,
-                $"{entry.NavName}: glifo ausente ou inválido");
-            char glifo = entry.Glyph[0];
-            Assert.True(glifo >= '\uE000' && glifo <= '\uF8FF',
-                $"{entry.NavName}: glifo fora da área privada de ícones");
+            // Emenda MF-MYHOME-LIGACAO (declarada): destino Lucide
+            // (hoje so o NavMyHome) nao tem caractere de fonte — o
+            // glifo dele e a geometria LucideHouseGeometry, vigiada
+            // na guarda da paleta abaixo. Os demais seguem a regra
+            // original: 1 caractere na area privada de icones.
+            if (entry.IsLucide)
+            {
+                Assert.Equal("", entry.Glyph);
+            }
+            else
+            {
+                Assert.True(entry.Glyph.Length == 1,
+                    $"{entry.NavName}: glifo ausente ou inválido");
+                char glifo = entry.Glyph[0];
+                Assert.True(glifo >= '\uE000' && glifo <= '\uF8FF',
+                    $"{entry.NavName}: glifo fora da área privada de ícones");
+            }
             Assert.StartsWith("NavTile", entry.TileStyleKey);
             Assert.Equal(grupos[entry.NavName], entry.GroupLabel);
         }
@@ -100,7 +113,7 @@ public sealed class CtrlKMacTests
         var itens = janela.Descendants(Xaml + "RadioButton")
             .Where(e => e.Attribute("Style")?.Value.Contains("NavItem") == true)
             .ToList();
-        Assert.Equal(20, itens.Count);
+        Assert.Equal(21, itens.Count);
         foreach (XElement item in itens)
         {
             string nav = item.Attribute(X + "Name")!.Value;
@@ -110,6 +123,16 @@ public sealed class CtrlKMacTests
             string estilo = ladrilho.Attribute("Style")!.Value;
             string chave = estilo.Replace("{StaticResource ", "").Replace("}", "");
             Assert.Equal(chave, entry.TileStyleKey);
+            if (entry.IsLucide)
+            {
+                // Emenda MF-MYHOME-LIGACAO (declarada): o ladrilho do
+                // destino Lucide desenha a geometria dele em Path,
+                // nao um TextBlock de fonte.
+                string path = ladrilho.Descendants(Xaml + "Path")
+                    .Single().Attribute("Data")!.Value;
+                Assert.Contains("LucideHouseGeometry", path);
+                continue;
+            }
             string glifo = ladrilho.Descendants(Xaml + "TextBlock")
                 .Single().Attribute("Text")!.Value;
             Assert.Equal(glifo, entry.Glyph);
