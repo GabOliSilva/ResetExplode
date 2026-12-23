@@ -1,7 +1,16 @@
 ﻿namespace ResetExplode;
 
 /// <summary>Alerta de temperatura sustentada de um componente.</summary>
-public sealed record ThermalAlert(string Component, double Temperature, double Threshold);
+public sealed record ThermalAlert(string Component, double Temperature, double Threshold)
+{
+    /// <summary>MF-ANCORA-TABELA-TJMAX: TjMax oficial do modelo da
+    /// CPU (tabela <see cref="CpuThermalLimits"/>), quando o modelo
+    /// está na tabela; null fora dela ou em alerta de GPU.</summary>
+    public int? OfficialLimitC { get; init; }
+
+    /// <summary>Fabricante do limite oficial ("AMD"/"Intel").</summary>
+    public string? OfficialMaker { get; init; }
+}
 
 /// <summary>
 /// Alerta térmico sem spam: só avisa quando CPU ou GPU ficam acima do
@@ -29,12 +38,18 @@ public sealed class ThermalAlertTracker
     private readonly State _cpu = new();
     private readonly State _gpu = new();
 
+    /// <summary>MF-ANCORA-TABELA-TJMAX: limite oficial do modelo da
+    /// CPU desta máquina, resolvido uma vez por quem conhece o nome
+    /// dela. Só muda o texto do alerta (a âncora exibida); o limiar de
+    /// disparo segue a faixa de referência geral.</summary>
+    public CpuThermalLimit? CpuOfficialLimit { get; set; }
+
     /// <summary>Alertas disparados neste instante (0, 1 ou 2).</summary>
     public IReadOnlyList<ThermalAlert> Evaluate(
         double? cpuTemperature, double? gpuTemperature, DateTimeOffset now)
     {
         var alerts = new List<ThermalAlert>();
-        if (Check(_cpu, "CPU", cpuTemperature, CpuThreshold, now) is { } cpu)
+        if (Check(_cpu, "CPU", cpuTemperature, CpuThreshold, now, CpuOfficialLimit) is { } cpu)
             alerts.Add(cpu);
         if (Check(_gpu, "GPU", gpuTemperature, GpuThreshold, now) is { } gpu)
             alerts.Add(gpu);
@@ -49,7 +64,8 @@ public sealed class ThermalAlertTracker
     }
 
     private static ThermalAlert? Check(
-        State state, string component, double? temperature, double threshold, DateTimeOffset now)
+        State state, string component, double? temperature, double threshold, DateTimeOffset now,
+        CpuThermalLimit? officialLimit = null)
     {
         if (temperature is not double temp || !double.IsFinite(temp) || temp <= 0 || temp > 130)
         {
@@ -74,7 +90,10 @@ public sealed class ThermalAlertTracker
         if (state.LastAlert is { } last && now - last < Cooldown) return null;
         state.Alerted = true;
         state.LastAlert = now;
-        return new ThermalAlert(component, temp, threshold);
+        var alert = new ThermalAlert(component, temp, threshold);
+        if (officialLimit is { } official)
+            alert = alert with { OfficialLimitC = official.TjMaxC, OfficialMaker = official.Maker };
+        return alert;
     }
 
     /// <summary>Texto do aviso (toast e histórico).
@@ -83,9 +102,20 @@ public sealed class ThermalAlertTracker
     /// modelo — o texto diz isso, para o numero nao se apresentar
     /// como especificacao do fabricante ate a tabela por modelo
     /// (MF-ANCORA-TABELA-TJMAX) e os limiares NVML existirem.</summary>
-    internal static string Describe(ThermalAlert alert) =>
-        $"{alert.Component} a {alert.Temperature:0} °C há pelo menos " +
-        $"{SustainedFor.TotalSeconds:0} s (limiar {alert.Threshold:0} °C da faixa de referência geral, " +
-        "não o limite oficial do seu modelo). " +
-        "Verifique ventilação, poeira e pasta térmica se isso se repetir.";
+    internal static string Describe(ThermalAlert alert)
+    {
+        // MF-ANCORA-TABELA-TJMAX: com o modelo na tabela, o texto ancora
+        // no limite oficial do fabricante e diz a margem; sem modelo,
+        // segue o rotulo da faixa generica da MF-ANCORA-ROTULO-GENERICO.
+        if (alert.Component == "CPU" && alert.OfficialLimitC is int limit
+            && CpuThermalLimits.MarginText(alert.Temperature, limit) is { } margin)
+            return $"{alert.Component} a {alert.Temperature:0} °C há pelo menos " +
+                $"{SustainedFor.TotalSeconds:0} s. O limite oficial do fabricante para este " +
+                $"modelo é {limit} °C ({alert.OfficialMaker}) e {margin}. " +
+                "Verifique ventilação, poeira e pasta térmica se isso se repetir.";
+        return $"{alert.Component} a {alert.Temperature:0} °C há pelo menos " +
+            $"{SustainedFor.TotalSeconds:0} s (limiar {alert.Threshold:0} °C da faixa de referência geral, " +
+            "não o limite oficial do seu modelo). " +
+            "Verifique ventilação, poeira e pasta térmica se isso se repetir.";
+    }
 }

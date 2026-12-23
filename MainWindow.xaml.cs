@@ -1061,6 +1061,8 @@ public partial class MainWindow : Window
         }
         catch (Exception ex) { AppLog.Warn("sistema", "Falha ao ler o nome da CPU para a estimativa de FPS.", ex); }
         _gpuName = _gpus.Count > 0 ? _gpus[0].Name : "";
+        // MF-ANCORA-TABELA-TJMAX: ancora oficial do alerta termico da CPU.
+        _thermalAlerts.CpuOfficialLimit = CpuThermalLimits.Find(_cpuName);
         _gpuIdx = GameCatalog.GpuPerf(_gpuName) ?? 0;
         _cpuIdx = GameCatalog.CpuPerf(_cpuName) ?? 0;
         GamesSub.Text = GamePresentation.Subtitle(
