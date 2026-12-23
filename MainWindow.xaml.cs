@@ -122,6 +122,7 @@ public partial class MainWindow : Window
     private readonly Dictionary<RadioButton, string> _navOriginalLabels = new();
     private bool _tickFalhou;
     private bool _sensorRefreshFailed;
+    private DateTimeOffset _lastWakeRefresh = DateTimeOffset.MinValue;
 
     public MainWindow(AdminAction? pendingAdminAction = null,
         (string Version, string Nonce)? updatedNotice = null,
@@ -139,6 +140,11 @@ public partial class MainWindow : Window
         ApplyLowMode();
         UpdateThemeButton();
         Microsoft.Win32.SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
+        // MF-SONO-RETOMADA-SENSORES: sono/hibernação e bloqueio de
+        // sessão não tinham NENHUM tratamento — os sensores podiam
+        // voltar congelados do driver sem sinal nenhum (E2-18).
+        Microsoft.Win32.SystemEvents.PowerModeChanged += OnPowerModeChanged;
+        Microsoft.Win32.SystemEvents.SessionSwitch += OnSessionSwitch;
         ShowPage("PageDash");
         // MF-MYHOME-LIGACAO: "Ver em..." da My Home navega pela casca
         // (a pagina nao navega sozinha — contrato PartActivated).
@@ -350,6 +356,11 @@ public partial class MainWindow : Window
             Step("encerrar integrações", ShutdownInteg);
             Step("desinscrever tema do Windows", () =>
                 Microsoft.Win32.SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged);
+            Step("desinscrever energia e sessão", () =>
+            {
+                Microsoft.Win32.SystemEvents.PowerModeChanged -= OnPowerModeChanged;
+                Microsoft.Win32.SystemEvents.SessionSwitch -= OnSessionSwitch;
+            });
             Step("liberar drivers do Windows Update", () =>
             {
                 // _drvWu guarda objetos COM vivos: sem liberar aqui,
@@ -371,6 +382,57 @@ public partial class MainWindow : Window
             ThemeManager.Apply(_settings.LightTheme);
             UpdateThemeButton();
         }));
+    }
+
+    private void OnPowerModeChanged(object sender, Microsoft.Win32.PowerModeChangedEventArgs e) =>
+        OnWakeSignal(WakeResumeRules.FromPowerMode(e.Mode));
+
+    private void OnSessionSwitch(object sender, Microsoft.Win32.SessionSwitchEventArgs e) =>
+        OnWakeSignal(WakeResumeRules.FromSessionReason(e.Reason));
+
+    /// <summary>Retomada do sono/hibernação ou do bloqueio: o driver
+    /// pode devolver cache congelado sem exceção, então a retomada
+    /// pede leitura imediata (coalescida pela régua pura), marca a
+    /// lacuna na sessão em gravação e nunca escreve em janela fechada.</summary>
+    private void OnWakeSignal(WakeSignal signal)
+    {
+        if (!WakeResumeRules.ShouldRefresh(signal)) return;
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (_closed) return;
+            DateTimeOffset now = DateTimeOffset.Now;
+            if (WakeResumeRules.IsDuplicate(_lastWakeRefresh, now)) return;
+            _lastWakeRefresh = now;
+            AppLog.Info("retomada",
+                $"Sinal de retomada ({signal}); leitura imediata dos sensores solicitada.");
+            MarkWakeInSession(now);
+            _ = RefreshSensorsAfterWakeAsync();
+        }));
+    }
+
+    private void MarkWakeInSession(DateTimeOffset now)
+    {
+        if (!_session.IsRecording) return;
+        if (!_session.Mark("Retomada do sistema (sono/bloqueio)", now)) return;
+        SessionMarker marker = _session.Markers[^1];
+        EnqueueJournal(() => SessionJournal.WriteLineDurable(
+            JournalPath, SessionJournal.MarkerLine(marker), append: true));
+        UpdateSessionStatus();
+    }
+
+    private async Task RefreshSensorsAfterWakeAsync()
+    {
+        bool loteNovo;
+        try { loteNovo = await _monitor.RefreshAsync(); }
+        catch (Exception ex)
+        {
+            AppLog.Warn("retomada",
+                "Falha na leitura imediata após a retomada; o temporizador segue tentando.", ex);
+            return;
+        }
+        if (_closed || !loteNovo) return;
+        UpdateCpuSensorWarning();
+        UpdateDashboard();
     }
 
     /// <summary>Coletas lentas da abertura, em paralelo e fora da thread da janela; cada parte preenche a tela quando fica pronta.</summary>
