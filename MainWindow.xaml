@@ -796,11 +796,24 @@
                                     <TextBlock Text="Integração" Margin="10,0,0,0" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </RadioButton>
+                            <!-- MF-ROTULO-LATERAL (rodízio 2026-12-22): o
+                                 rótulo completo "Portas e dispositivos
+                                 seriais" não cabe nos ~196px úteis da
+                                 lateral a 14px e cortava seco ("seri",
+                                 sem reticências). Rótulo visível curto,
+                                 nome completo no ToolTip e no nome de
+                                 acessibilidade, título da página intacto;
+                                 Grid com coluna limitada + CharacterEllipsis
+                                 para nenhum corte voltar a ser seco. -->
                             <RadioButton x:Name="NavMakerPorts" Style="{StaticResource NavItem}" Tag="PageMakerPorts" Checked="Nav_Checked" AutomationProperties.Name="Portas e dispositivos seriais">
-                                <StackPanel Orientation="Horizontal">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
                                     <Border Style="{StaticResource NavTilePorts}"><TextBlock Text="&#xE88E;" FontFamily="{StaticResource Icons}" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-                                    <TextBlock Text="Portas e dispositivos seriais" Margin="10,0,0,0" VerticalAlignment="Center"/>
-                                </StackPanel>
+                                    <TextBlock Grid.Column="1" Text="Portas seriais" ToolTip="Portas e dispositivos seriais" TextTrimming="CharacterEllipsis" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                </Grid>
                             </RadioButton>
                             </StackPanel>
                         </StackPanel>
@@ -5476,6 +5489,7 @@
         </Grid>
     </Border>
 </Window>
+
 
 
 
