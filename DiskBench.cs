@@ -70,13 +70,16 @@ public static class DiskBench
         void* seqMem = NativeMemory.AlignedAlloc((nuint)Block, 4096);
         DiskBenchResult result;
         bool cleanupConfirmed = false;
+        Microsoft.Win32.SafeHandles.SafeFileHandle? parallelHandle = null;
+        bool parallelAbandoned = false;
         try
         {
             var seq = new Span<byte>(seqMem, Block);
             new Random(42).NextBytes(seq); // dados incompressíveis (não deixam o controlador "trapacear")
 
-            using var h = File.OpenHandle(path, FileMode.Create, FileAccess.ReadWrite, FileShare.None,
+            var h = File.OpenHandle(path, FileMode.Create, FileAccess.ReadWrite, FileShare.None,
                                           FileOptions.WriteThrough | (FileOptions)FILE_FLAG_NO_BUFFERING, fileBytes);
+            parallelHandle = h;
 
             // ---------- Sequencial: escrita ----------
             var sw = Stopwatch.StartNew();
@@ -109,13 +112,19 @@ public static class DiskBench
 
             // ---------- 4 KB aleatório, 8 requisições em paralelo: leitura ----------
             progress("Leitura 4 KB aleatória (8 em paralelo)", 0.80);
-            double q8 = ParallelRead(h, slots, 8, progress, ct);
+            double q8 = ParallelRead(h, slots, 8, progress, ct, out parallelAbandoned);
 
             progress("Concluído", 1.0);
             result = new DiskBenchResult(driveRoot.TrimEnd('\\'), fileMb, seqRead, seqWrite, readIops, writeIops, readLat, writeLat, q8);
         }
         finally
         {
+            // Se a espera paralela foi abandonada (leitura pendurada no
+            // driver), as tarefas ainda seguram o handle: fecha-lo aqui
+            // seria uso apos descarte. Sem o descarte explicito, o
+            // SafeFileHandle e fechado pelo finalizador quando as
+            // tarefas soltarem a referencia.
+            if (!parallelAbandoned) parallelHandle?.Dispose();
             NativeMemory.AlignedFree(seqMem);
             try { if (File.Exists(path)) File.Delete(path); }
             catch (Exception ex) { AppLog.Warn("discos", "Não foi possível apagar o arquivo de teste do benchmark de disco.", ex); }
@@ -150,9 +159,40 @@ public static class DiskBench
         return Iops(ops, secs);
     }
 
-    private static unsafe double ParallelRead(Microsoft.Win32.SafeHandles.SafeFileHandle h, long slots, int threads,
-                                              Action<string, double> progress, CancellationToken ct)
+    internal enum ParallelWaitOutcome { Completed, AbandonedAfterCancel }
+
+    /// <summary>Carencia entre o cancelamento e o abandono da espera pelas
+    /// leituras paralelas: tempo para as tarefas pararem sozinhas antes de
+    /// a espera desistir delas (leitura pendurada no driver).</summary>
+    internal static readonly TimeSpan ParallelCancelGrace = TimeSpan.FromSeconds(2);
+
+    /// <summary>Espera pelas tarefas em fatias curtas, chamando tick a cada
+    /// fatia. Sem cancelamento, espera ate terminarem. Com cancelamento,
+    /// devolve AbandonedAfterCancel quando a carencia vence e as tarefas
+    /// ainda nao terminaram — nunca espera para sempre por uma leitura
+    /// pendurada.</summary>
+    internal static ParallelWaitOutcome WaitForWorkers(Task[] tasks, Action tick, TimeSpan graceAfterCancel, CancellationToken ct)
     {
+        ArgumentNullException.ThrowIfNull(tasks);
+        ArgumentNullException.ThrowIfNull(tick);
+        Stopwatch? sinceCancel = null;
+        while (!Task.WaitAll(tasks, 150, CancellationToken.None))
+        {
+            tick();
+            if (ct.IsCancellationRequested)
+            {
+                sinceCancel ??= Stopwatch.StartNew();
+                if (sinceCancel.Elapsed >= graceAfterCancel)
+                    return ParallelWaitOutcome.AbandonedAfterCancel;
+            }
+        }
+        return ParallelWaitOutcome.Completed;
+    }
+
+    private static unsafe double ParallelRead(Microsoft.Win32.SafeHandles.SafeFileHandle h, long slots, int threads,
+                                              Action<string, double> progress, CancellationToken ct, out bool abandoned)
+    {
+        abandoned = false;
         long total = 0;
         var sw = Stopwatch.StartNew();
         var tasks = new Task[threads];
@@ -180,10 +220,20 @@ public static class DiskBench
                 finally { NativeMemory.AlignedFree(mem); }
             }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
         }
-        // Join sem cancelamento de propósito: as threads usam o handle e
-        // precisam terminar (elas mesmas param ao ver o ct) antes de sair.
-        while (!Task.WaitAll(tasks, 150, CancellationToken.None))
-            progress("Leitura 4 KB aleatória (8 em paralelo)", 0.80 + 0.19 * Math.Min(1, sw.Elapsed.TotalSeconds / RandomSeconds));
+        // Join com teto apos o cancelamento: as threads usam o handle e
+        // param sozinhas ao ver o ct, mas uma leitura pendurada no driver
+        // nunca volta para checar o token. A espera observa o ct e, vencida
+        // a carencia, abandona a espera (o chamador preserva o handle ate
+        // as tarefas soltarem a referencia) em vez de prender o Cancelar.
+        var outcome = WaitForWorkers(tasks,
+            () => progress("Leitura 4 KB aleatória (8 em paralelo)", 0.80 + 0.19 * Math.Min(1, sw.Elapsed.TotalSeconds / RandomSeconds)),
+            ParallelCancelGrace, ct);
+        abandoned = outcome == ParallelWaitOutcome.AbandonedAfterCancel;
+        if (abandoned)
+        {
+            AppLog.WarnOnce("discos", "Benchmark de disco: leitura paralela nao terminou apos o cancelamento; espera abandonada com o handle preservado.");
+            throw new OperationCanceledException(ct);
+        }
         ct.ThrowIfCancellationRequested();
         return Iops(total, sw.Elapsed.TotalSeconds);
     }
