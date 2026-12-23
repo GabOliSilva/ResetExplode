@@ -85,10 +85,10 @@ public partial class MainWindow
             if (alert.Component == "CPU") _myHomeCpuProblem = true;
             if (alert.Component == "GPU") _myHomeGpuProblem = true;
         }
-        if (cpuTemp is double ct
+        if (cpuTemp is float ct
             && ct < ThermalAlertTracker.CpuThreshold - ThermalAlertTracker.Hysteresis)
             _myHomeCpuProblem = false;
-        if (gpuTemp is double gt
+        if (gpuTemp is float gt
             && gt < ThermalAlertTracker.GpuThreshold - ThermalAlertTracker.Hysteresis)
             _myHomeGpuProblem = false;
 
@@ -265,10 +265,10 @@ public partial class MainWindow
 
         // GPU: ventoinha lida nas linhas Fan da placa principal.
         string? gpuName = _gpus.Count > 0 ? _gpus[0].Name : null;
-        var gpuFan = _monitor.Rows.FirstOrDefault(r =>
-            r.HardwareType == HardwareType.Gpu
-            && r.Type == SensorType.Fan
-            && (gpuName == null || r.Hardware == gpuName));
+        // GPU casa pelo NOME do hardware, como em MainGpuSensorRules
+        // (nao existe HardwareType de GPU unico no LHM).
+        var gpuFan = gpuName == null ? null : _monitor.Rows.FirstOrDefault(r =>
+            r.Hardware == gpuName && r.Type == SensorType.Fan);
         if (gpuFan != null)
         {
             bool fresh = gpuFan.IsFresh(nowTs) && gpuFan.RawValue != null;
