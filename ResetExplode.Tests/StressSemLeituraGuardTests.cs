@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -6,7 +6,7 @@ namespace ResetExplode.Tests;
 /// <summary>
 /// Frente MF-STRESS-SEM-LEITURA (rodízio de 2026-12-22, análise
 /// profunda dos prints, 23:57, observação c3): no Teste de estresse,
-/// o cartão CONSUMO CPU mostrava "—" com "carga 2 %" logo abaixo —
+/// o cartão CONSUMO CPU mostrava "—" com "carga 2%" logo abaixo —
 /// honesto sem elevação, mas o traço solitário ao lado de um dado real
 /// do mesmo cartão parecia erro. Causa provada por leitura:
 /// StressPresentation.PanelTexts devolvia "—" para consumo sem
@@ -31,7 +31,7 @@ public sealed class StressSemLeituraGuardTests
         Assert.Equal("sem leitura", p.Power);
         Assert.Equal("sem leitura", p.GpuPower);
         // A carga real do mesmo cartão continua aparecendo.
-        Assert.Equal("carga 2 %", p.Load);
+        Assert.Equal("carga 2%", p.Load);
     }
 
     [Fact]
