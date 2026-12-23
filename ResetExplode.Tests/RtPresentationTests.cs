@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -55,8 +55,8 @@ public sealed class RtPresentationTests
     {
         Assert.StartsWith("✔", RtPresentation.Verdict(Stable, Inv));
         Assert.StartsWith("⚠", RtPresentation.Verdict(Unstable, Inv));
-        // Variação exibida decide: ~3,04% exibe 3,0% e não é confiável,
-        // sem texto contradizendo a tela; passadas insuficientes têm
+        // Variação bruta decide: ~3,04% está acima do limite e não é
+        // confiável, embora exiba 3,0%; passadas insuficientes têm
         // ramo próprio, sem afirmar variação acima do limite.
         var borderline = new GpuRtResult(
             new[] { new RtPass(98.48, 50, 100), new RtPass(100, 50, 100), new RtPass(101.52, 50, 100) },
@@ -69,9 +69,9 @@ public sealed class RtPresentationTests
             1920, 1080, "alta", "GPU X", 5);
         Assert.Contains("insuficientes", RtPresentation.Verdict(few, Inv));
         var rows = RtPresentation.Rows(Stable, Inv);
-        Assert.Equal(9, rows.Count);
-        Assert.Equal("Passada 3", rows[8].Key);
-        Assert.Contains("2560x1440", rows[5].Value);
+        Assert.Equal(10, rows.Count);
+        Assert.Equal("Passada 3", rows[9].Key);
+        Assert.Contains("2560x1440", rows[6].Value);
         Assert.Equal("rt:alta:1440", RtPresentation.HistoryKey(Stable));
         Assert.DoesNotContain("instável", RtPresentation.HistorySummary(Stable, Inv));
         Assert.EndsWith("· instável", RtPresentation.HistorySummary(Unstable, Inv));
