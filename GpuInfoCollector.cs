@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Globalization;
 using System.Management;
 using System.Text.RegularExpressions;
@@ -33,6 +33,16 @@ public sealed class GpuInfo
         // inventado na tela (mesma régua dos sensores, Qualidade 99).
         if (Nvml.PState(h) is int p && PStatePlausivel(p)) list.Add(new("Estado de desempenho", $"P{p}"));
         if (Nvml.ThrottleReasons(h) is ulong r) list.Add(new("PerfCap (limitador)", PerfCap(r)));
+        // MF-ANCORA-NVML-LIMIARES (E1-03): a ancora termica real da
+        // placa NVIDIA — limiares que a propria placa informa via
+        // NVML, com a margem ate a desaceleracao. Sem leitura, as
+        // linhas somem (nunca a regua generica no lugar).
+        uint? slowdown = Nvml.TemperatureThresholdC(h, Nvml.ThresholdSlowdown);
+        uint? shutdown = Nvml.TemperatureThresholdC(h, Nvml.ThresholdShutdown);
+        if (Nvml.ThermalLimitText(slowdown, shutdown) is string limites)
+            list.Add(new("Limites térmicos da placa", limites));
+        if (Nvml.MarginText((double?)Nvml.GpuTemperatureC(h), slowdown) is string margem)
+            list.Add(new("Margem térmica", margem));
         if (Nvml.PowerUsageMw(h) is uint pw && PowerMwPlausivel(pw) && Nvml.PowerLimitMw(h) is uint lim && PowerMwPlausivel(lim) && pw <= 2UL * lim)
             list.Add(new("Consumo / limite", $"{pw / 1000.0:0.0} W · {100.0 * pw / lim:0} %"));
         if (Nvml.Util(h) is Nvml.Utilization u && PercentPlausivel(u.Memory)) list.Add(new("Controlador de memória", $"{u.Memory} %"));
@@ -622,6 +632,7 @@ public static class GpuInfoCollector
         return $"{v:0.#} {u[i]}";
     }
 }
+
 
 
 
