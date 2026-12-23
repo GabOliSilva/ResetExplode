@@ -400,22 +400,29 @@
                         </Border>
                         <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="9" Padding="{TemplateBinding Padding}">
-                            <Grid>
-                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                <!-- Filete inset branco .35: linha interna de 1px só no topo. -->
-                                <Border BorderBrush="#59FFFFFF" BorderThickness="0,1,0,0" Margin="1,1,1,0"
-                                        VerticalAlignment="Top" IsHitTestVisible="False"/>
-                            </Grid>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
+                        <!-- Filete inset branco .35: linha interna de 1px só no
+                             topo do BOTÃO (MF-RODIZIO-LINHA-BOTAO): irmão da
+                             borda "b" na grade externa, como no CardFrame.
+                             Dentro da grade do conteúdo ele alinhava ao topo
+                             da área com Padding — a linha cruzava o botão na
+                             altura do topo do texto/ícone (print do rodízio
+                             de 2026-12-22). O recuo lateral acompanha o raio
+                             9 para o filete não cruzar os cantos redondos. -->
+                        <Border x:Name="filete" Height="1" Margin="9,1,9,0" VerticalAlignment="Top"
+                                IsHitTestVisible="False" Background="#59FFFFFF"/>
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="b" Property="Opacity" Value="0.85"/>
                             <Setter TargetName="sombra" Property="Opacity" Value="0.85"/>
+                            <Setter TargetName="filete" Property="Opacity" Value="0.85"/>
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
                             <Setter TargetName="b" Property="Opacity" Value="0.7"/>
                             <Setter TargetName="sombra" Property="Opacity" Value="0.7"/>
+                            <Setter TargetName="filete" Property="Opacity" Value="0.7"/>
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <!-- Foco visivel tambem no OutlineButton, que ja
@@ -432,6 +439,7 @@
                                  reforço. Vale para todo primário do app. -->
                             <Setter TargetName="b" Property="Background" Value="{DynamicResource GlassSurface2}"/>
                             <Setter TargetName="sombra" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="filete" Property="Visibility" Value="Collapsed"/>
                             <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
                             <Setter TargetName="b" Property="Opacity" Value="0.3"/>
                         </Trigger>
@@ -1046,22 +1054,29 @@
                         </Border>
                         <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="9" Padding="{TemplateBinding Padding}">
-                            <Grid>
-                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                <!-- Filete inset branco .35: linha interna de 1px só no topo. -->
-                                <Border BorderBrush="#59FFFFFF" BorderThickness="0,1,0,0" Margin="1,1,1,0"
-                                        VerticalAlignment="Top" IsHitTestVisible="False"/>
-                            </Grid>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
+                        <!-- Filete inset branco .35: linha interna de 1px só no
+                             topo do BOTÃO (MF-RODIZIO-LINHA-BOTAO): irmão da
+                             borda "b" na grade externa, como no CardFrame.
+                             Dentro da grade do conteúdo ele alinhava ao topo
+                             da área com Padding — a linha cruzava ESTE botão
+                             ("Elevar e ler os sensores") na altura do topo do
+                             texto/ícone no print do rodízio de 2026-12-22.
+                             O recuo lateral acompanha o raio 9. -->
+                        <Border x:Name="filete" Height="1" Margin="9,1,9,0" VerticalAlignment="Top"
+                                IsHitTestVisible="False" Background="#59FFFFFF"/>
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="b" Property="Opacity" Value="0.85"/>
                             <Setter TargetName="sombra" Property="Opacity" Value="0.85"/>
+                            <Setter TargetName="filete" Property="Opacity" Value="0.85"/>
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
                             <Setter TargetName="b" Property="Opacity" Value="0.7"/>
                             <Setter TargetName="sombra" Property="Opacity" Value="0.7"/>
+                            <Setter TargetName="filete" Property="Opacity" Value="0.7"/>
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="b" Property="BorderBrush" Value="#FFFFFF"/>
@@ -1070,6 +1085,7 @@
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="b" Property="Background" Value="{DynamicResource GlassSurface2}"/>
                             <Setter TargetName="sombra" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="filete" Property="Visibility" Value="Collapsed"/>
                             <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
                             <Setter TargetName="b" Property="Opacity" Value="0.3"/>
                         </Trigger>
