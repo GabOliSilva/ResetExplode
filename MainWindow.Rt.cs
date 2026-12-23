@@ -34,6 +34,7 @@ public partial class MainWindow
         {
             SetGameBenchRunning(BtnRtBench, false);
             AppLog.Warn("bench", "Verificação de suporte RT falhou.", ex);
+            if (_closed) return;
             RtStatus.Text = "Não foi possível verificar o suporte a ray tracing.";
             AnnounceTerminal(RtStatus.Text);
             return;
@@ -62,6 +63,7 @@ public partial class MainWindow
         RtVerdict.Text = "";
         var timer = new DispatcherTimer(TimeSpan.FromMilliseconds(250), DispatcherPriority.Normal, (_, _) =>
         {
+            if (_closed) return;
             var culture = System.Globalization.CultureInfo.CurrentCulture;
             RtFpsNow.Text = RtPresentation.FpsNow(bench.CurrentFps, culture);
             RtPhase.Text = RtPresentation.PhaseText(bench.Phase);
@@ -85,6 +87,7 @@ public partial class MainWindow
             // Sem contenção, exceção aqui deixava timer rodando, sensores
             // pausados e botão preso em CANCELAR.
             AppLog.Warn("bench", "Benchmark de ray tracing falhou fora do tratamento interno.", ex);
+            if (_closed) return;
             RtStatus.Text = "Falhou: " + UserErrorText.From(ex);
             AnnounceTerminal("Benchmark de ray tracing falhou: " + UserErrorText.From(ex));
             return;
@@ -95,11 +98,15 @@ public partial class MainWindow
             EndSensorPause();
             if (overlayWasOn && !_closed) ChkOverlay.IsChecked = true;
             SetGameBenchRunning(BtnRtBench, false);
-            RtProgress.Value = AccessibleProgress.Percent(0);
-            RtFpsNow.Text = "—";
-            RtPhase.Text = "—";
+            if (!_closed)
+            {
+                RtProgress.Value = AccessibleProgress.Percent(0);
+                RtFpsNow.Text = "—";
+                RtPhase.Text = "—";
+            }
         }
 
+        if (_closed) return;
         if (r == null)
         {
             RtStatus.Text = RtPresentation.FailureText(bench.Cancelled, bench.Error);
@@ -107,6 +114,7 @@ public partial class MainWindow
             return;
         }
         string driver = await Task.Run(() => DriverVersionOf(r.Adapter));
+        if (_closed) return;
         var culture = System.Globalization.CultureInfo.CurrentCulture;
         RtStatus.Text = RtPresentation.CompletedText(r.Adapter, driver);
         RtVerdict.Text = RtPresentation.Verdict(r, culture);
