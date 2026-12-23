@@ -73,12 +73,14 @@ public partial class MainWindow
                 batteryReadFailed);
             if (anunciar) AnnounceTerminal(EnergyStatus.Text);
         }
-        catch (OperationCanceledException) when (_closed)
+        catch (Exception ex)
         {
             // Fechamento cancelou a leitura pelo _energyCts: nada de tela.
-            return;
+            if (ex is OperationCanceledException && _closed) return;
+            AppLog.Warn("energia", "Falha ao atualizar os cartões de energia.", ex);
+            EnergyStatus.Text = "Falhou: " + UserErrorText.From(ex);
+            if (anunciar) AnnounceTerminal(EnergyStatus.Text);
         }
-        catch (Exception ex) { AppLog.Warn("energia", "Falha ao atualizar os cartões de energia.", ex); EnergyStatus.Text = "Falhou: " + UserErrorText.From(ex); if (anunciar) AnnounceTerminal(EnergyStatus.Text); }
         finally
         {
             _energyBusy = false;
