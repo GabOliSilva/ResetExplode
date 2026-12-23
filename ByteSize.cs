@@ -1,9 +1,22 @@
-namespace ResetExplode;
+﻿namespace ResetExplode;
 
 /// <summary>
 /// Formatação de tamanho em bytes, com a escala explícita no nome para não
 /// trocar as duas semânticas que o app usa: binária (1024, espaço livre de
 /// unidade) e decimal (1000, capacidade nominal do disco).
+/// REGRA DAS DUAS RÉGUAS (MF-STRINGS-REGUA-TAMANHO, E3-06/I2): as duas
+/// escalas estão certas nos seus contextos — é o padrão do próprio
+/// Windows —, mas usam os mesmos rótulos KB/MB/GB/TB, então a tela não
+/// pode misturá-las sem dizer. Binária é a régua de espaço e memória
+/// (livre, usado, total de unidade, RAM, tamanhos de download e de
+/// pacote); decimal é a régua de capacidade nominal (o "480 GB" da
+/// caixa do disco, igual à página Saúde do disco). Nenhuma frase
+/// composta formata os dois lados com réguas diferentes: comparar
+/// livre (binário) com capacidade (decimal) na mesma frase está
+/// proibido; se um dia a comparação for necessária, a frase nomeia
+/// as duas réguas. O inventário dos pontos de composição, com o
+/// veredito de cada um, vive na guarda ByteSizeReguaGuardTests —
+/// ponto novo entra no inventário antes de entrar na tela.
 /// </summary>
 internal static class ByteSize
 {
