@@ -6,6 +6,12 @@ param(
   [Parameter(Mandatory = $true)][ValidatePattern('^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$')][string]$Versao,
   [Parameter(Mandatory = $true)][string]$Curta,
   [string]$Sha = "",
+  # Versao EXATA do SDK .NET que construiu os binarios (dotnet
+  # --version no workflow), registrada nas notas da release
+  # (MF-RELEASE-REPRODUTIBILIDADE, E3-08/F2): o global.json anda por
+  # faixa (rollForward latestFeature), entao sem este registro duas
+  # builds distantes no tempo nao dizem com qual SDK foram feitas.
+  [string]$Sdk = "",
   [string]$Raiz = "."
 )
 
@@ -102,7 +108,11 @@ foreach ($item in $tetos) {
 
 # Notas da release: versão, commit e só a seção da versão atual, com o
 # título conferido por igualdade (v0.17 não casa a seção da v0.170).
-$cabecalho = "Versao $Versao - commit $Sha`nConfira o download com o SHA256SUMS.txt desta release (Get-FileHash no PowerShell).`n`n"
+if ($Sdk -and $Sdk -notmatch '^[0-9]+\.[0-9]+\.[0-9]+([-.+][0-9A-Za-z.+-]+)?$') {
+  Falhar "SDK invalido" "Sdk '$Sdk' nao e uma versao exata de SDK (esperado algo como 8.0.404, a saida de dotnet --version)."
+}
+$linhaSdk = if ($Sdk) { "SDK .NET usado no build: $Sdk`n" } else { "" }
+$cabecalho = "Versao $Versao - commit $Sha`n${linhaSdk}Confira o download com o SHA256SUMS.txt desta release (Get-FileHash no PowerShell).`n`n"
 $secoes = (Get-Content (Caminho "NOVIDADES.md") -Raw) -split "(?m)(?=^## Novidades da v)"
 $atual = $secoes | Where-Object {
   (($_ -split "`n")[0]).Trim() -eq "## Novidades da v$Curta"
