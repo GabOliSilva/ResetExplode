@@ -43,7 +43,7 @@ namespace ResetExplode;
 public partial class MainWindow
 {
     private readonly ThermalAlertTracker _myHomeThermal = new();
-    private readonly ResourceAlertTracker _myHomeResources = new();
+    private readonly ResourceAlertTracker _myHomeResourceTracker = new();
     private readonly BoardFanAlertTracker _myHomeBoardFans = new();
     private bool _myHomeCpuProblem;
     private bool _myHomeGpuProblem;
