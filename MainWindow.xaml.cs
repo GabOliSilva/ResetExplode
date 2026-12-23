@@ -43,6 +43,11 @@ public partial class MainWindow : Window
     /// a cadeia sempre termina (nunca se reposta indefinidamente).</summary>
     private bool _sensorGroupStateReagendado;
 
+    /// <summary>Os botoes do glossario do Low nascem uma unica vez
+    /// (MF-LOW-EXPLAIN-LIGACAO); o ApplyLowMode roda a cada troca de
+    /// modo e nao pode duplicar os termos do painel.</summary>
+    private bool _lowGlossaryBuilt;
+
     // Placa de vídeo
     private List<GpuInfo> _gpus = new();
     private GpuInfo? _gpu;
@@ -678,12 +683,47 @@ public partial class MainWindow : Window
         DashComponentsCard.Visibility = low ? Visibility.Collapsed : Visibility.Visible;
         LowModeNote.Text = LowMode.HiddenAreasNote;
         LowModeNote.Visibility = low ? Visibility.Visible : Visibility.Collapsed;
+        EnsureLowGlossary();
         LowHomeCard.Visibility = low ? Visibility.Visible : Visibility.Collapsed;
         LowChoiceCard.Visibility = _settings.LowModeChoiceMade
             ? Visibility.Collapsed : Visibility.Visible;
         if (low && navs.FirstOrDefault(rb => rb.IsChecked == true) is { } atual
             && atual.Visibility != Visibility.Visible)
             NavDash.IsChecked = true;
+    }
+
+    /// <summary>MF-LOW-EXPLAIN-LIGACAO: monta os botoes dos termos
+    /// do glossario (LowMode.ExplainableTerms) no cartao inicial do
+    /// Low. A frase vem de LowMode.Explain — a superficie consome a
+    /// funcao pura como ela e, sem texto duplicado na janela.</summary>
+    private void EnsureLowGlossary()
+    {
+        if (_lowGlossaryBuilt) return;
+        _lowGlossaryBuilt = true;
+        foreach (string term in LowMode.ExplainableTerms)
+        {
+            var botao = new Button
+            {
+                Content = term,
+                Tag = term,
+                Style = (Style)FindResource("OutlineButton"),
+                Padding = new Thickness(12, 6, 12, 6),
+                Margin = new Thickness(0, 0, 8, 8),
+            };
+            System.Windows.Automation.AutomationProperties.SetName(
+                botao, "Explicar: " + term);
+            botao.Click += LowGlossaryTerm_Click;
+            LowGlossaryPanel.Children.Add(botao);
+        }
+    }
+
+    private void LowGlossaryTerm_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string term }) return;
+        string? text = LowMode.Explain(term);
+        LowGlossaryText.Text = text ?? "";
+        LowGlossaryText.Visibility = text == null
+            ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void Nav_Checked(object sender, RoutedEventArgs e)
