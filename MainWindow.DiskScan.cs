@@ -31,6 +31,7 @@ public partial class MainWindow
         _diskScanMilestone = 0;
         var timer = new DispatcherTimer(TimeSpan.FromMilliseconds(200), DispatcherPriority.Normal, (_, _) =>
         {
+            if (_closed) return; // janela fechada: o temporizador nao escreve em tela morta
             var snapshot = progress.Read();
             DiskStatus.Text = snapshot.Phase;
             DiskProgress.Value = AccessibleProgress.Percent(snapshot.Frac);
@@ -42,17 +43,18 @@ public partial class MainWindow
         {
             BeginSensorPause(); // pausa a leitura dos sensores de disco durante a varredura
             var r = await Task.Run(() => DiskSurfaceScan.Run(root, full, (t, f) => progress.Publish(t, f), ct), ct);
-
+            if (_closed) return; // janela fechou durante a varredura: nada de tela
             string verdict = DiskScanPresentation.Verdict(r.BadSectors, r.SlowReads, r.Cancelled, full);
             DiskResult.ItemsSource = DiskScanPresentation.Rows(r, full)
                 .Select(row => new MemRow(row.Label, row.Value, row.Hint)).ToList();
             DiskStatus.Text = DiskScanPresentation.FinalStatus(r.Cancelled, r.Drive, verdict);
             AnnounceTerminal(DiskStatus.Text);
         }
-        catch (OperationCanceledException) { DiskStatus.Text = OperationOutcomeText.Describe(OperationOutcome.Cancelado, "verificação de superfície do disco"); AnnounceTerminal("Verificação de superfície do disco cancelada."); }
+        catch (OperationCanceledException) { if (_closed) return; DiskStatus.Text = OperationOutcomeText.Describe(OperationOutcome.Cancelado, "verificação de superfície do disco"); AnnounceTerminal("Verificação de superfície do disco cancelada."); }
         catch (Exception ex)
         {
             AppLog.Warn("discos", "Falha na verificação de superfície do disco.", ex);
+            if (_closed) return; // nada de tela com a janela fechada
             DiskStatus.Text = DiskScanPresentation.FailureStatus(ex);
             AnnounceTerminal(DiskStatus.Text);
         }
@@ -60,11 +62,14 @@ public partial class MainWindow
         {
             EndSensorPause();
             timer.Stop();
-            DiskProgress.Value = AccessibleProgress.Percent(0);
-            EnableRestoringFocus(BtnDiskBench);
-            SetEnabledKeepingFocus(DiskDrivePanel, true); SetEnabledKeepingFocus(DiskSizePanel, true); SetEnabledKeepingFocus(DiskScanPanel, true);
             cts.Dispose(); if (_gameBenchCts == cts) _gameBenchCts = null;
-            SetGameBenchRunning(BtnDiskScan, false);
+            if (!_closed)
+            {
+                DiskProgress.Value = AccessibleProgress.Percent(0);
+                EnableRestoringFocus(BtnDiskBench);
+                SetEnabledKeepingFocus(DiskDrivePanel, true); SetEnabledKeepingFocus(DiskSizePanel, true); SetEnabledKeepingFocus(DiskScanPanel, true);
+                SetGameBenchRunning(BtnDiskScan, false);
+            }
         }
     }
 }
