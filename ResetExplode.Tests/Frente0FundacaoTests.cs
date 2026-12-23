@@ -226,15 +226,22 @@ public sealed class Frente0FundacaoTests
     [Fact]
     public void Primario_FileteInset_Branco35_NosDoisTemplates()
     {
-        // Filete inset branco .35 (#59FFFFFF, alfa 0x59) como borda
-        // superior interna de 1px nos DOIS templates de primário —
-        // um primário sem filete e outro com = dois primários.
+        // Filete inset branco .35 (#59FFFFFF, alfa 0x59) de 1px no
+        // topo nos DOIS templates de primário — um primário sem
+        // filete e outro com = dois primários.
+        // Forma corrigida pela MF-RODIZIO-LINHA-BOTAO (rodízio de
+        // 2026-12-22): o filete era uma borda superior DENTRO da
+        // grade do conteúdo e cruzava o botão na altura do topo do
+        // texto; agora é o Border nomeado "filete", irmão da borda
+        // "b", com Background #59FFFFFF e Height 1 no topo do botão
+        // (a posição é amarrada por ButtonSpecularGuardTests).
         string tema = Tema();
         foreach (string chave in new[] { "PrimaryButton", "DashHeroPrimary" })
         {
             string bloco = Bloco(tema, chave);
-            Assert.Contains("BorderBrush=\"#59FFFFFF\"", bloco);
-            Assert.Contains("BorderThickness=\"0,1,0,0\"", bloco);
+            Assert.Contains("x:Name=\"filete\"", bloco);
+            Assert.Contains("Background=\"#59FFFFFF\"", bloco);
+            Assert.Contains("Height=\"1\"", bloco);
         }
     }
 
