@@ -242,3 +242,34 @@ public sealed class BatteryInfoTests : IDisposable
             m => m.Key == "Plano de energia" && m.Value == "Equilibrado");
     }
 }
+
+/// <summary>
+/// MF-BATERIA-HIGIENE (estudo de código, frente 28): guardas de fiação
+/// dos dois trechos corrigidos em BatteryInfo — a conversão de campo
+/// ilegível registra WarnOnce (não some em silêncio) e a enumeração
+/// WMI não descarta o objeto de novo (o WmiQuery.Objects já descarta
+/// exatamente uma vez via WmiEnumeration.WithDisposal).
+/// </summary>
+public sealed class BatteryInfoHigieneGuardTests
+{
+    private static string FonteBatteryInfo() =>
+        File.ReadAllText(Path.Combine(
+            GuardasContencaoTests.RaizPublica(), "BatteryInfo.cs"))
+            .Replace("\r\n", "\n");
+
+    [Fact]
+    public void ConversaoDeCampoIlegivelRegistraWarnOnce()
+    {
+        string fonte = FonteBatteryInfo();
+        Assert.Contains("AppLog.WarnOnce(\"bateria-campo\"", fonte);
+        Assert.Contains("Campo de bateria ilegível virou ausente", fonte);
+    }
+
+    [Fact]
+    public void EnumeracaoWmiNaoDescartaObjetoDeNovo()
+    {
+        string fonte = FonteBatteryInfo();
+        Assert.DoesNotContain("o.Dispose()", fonte);
+        Assert.Contains("WmiQuery.Objects(s)", fonte);
+    }
+}
