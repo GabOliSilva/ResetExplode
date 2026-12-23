@@ -1369,7 +1369,7 @@
                                 Padding="14,10" Margin="0,0,0,16">
                             <StackPanel Orientation="Horizontal">
                                 <Border Style="{StaticResource StatePillDotError}"/>
-                                <TextBlock x:Name="HistoryWarningText" Foreground="{DynamicResource DangerText}"
+                                <TextBlock x:Name="HistoryWarningText" Foreground="{DynamicResource DangerCardText}"
                                            FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Border>
@@ -1401,7 +1401,7 @@
                             <!-- Limpar separado das acoes comuns (item 24 da ficha):
                                  coluna propria, alinhado a direita, com tinta de perigo. -->
                             <Button Grid.Column="1" Style="{StaticResource OutlineButton}" Content="Limpar" AutomationProperties.Name="Limpar todo o histórico local" Padding="16,8" Margin="8,0,0,8" VerticalAlignment="Top" Click="BtnHistoryClear_Click"
-                                    Foreground="{DynamicResource DangerText}" Background="{DynamicResource PillErrorSoft}"/>
+                                    Foreground="{DynamicResource DangerCardText}" Background="{DynamicResource PillErrorSoft}"/>
                         </Grid>
 
                         <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,24">
@@ -1483,7 +1483,7 @@
                                                                             <Setter Property="Foreground" Value="{DynamicResource PillNeutralText}"/>
                                                                             <Style.Triggers>
                                                                                 <DataTrigger Binding="{Binding PriorityLabel, Converter={StaticResource HistoryPillTone}, ConverterParameter=Priority}" Value="Error">
-                                                                                    <Setter Property="Foreground" Value="{DynamicResource DangerText}"/>
+                                                                                    <Setter Property="Foreground" Value="{DynamicResource DangerCardText}"/>
                                                                                 </DataTrigger>
                                                                                 <DataTrigger Binding="{Binding PriorityLabel, Converter={StaticResource HistoryPillTone}, ConverterParameter=Priority}" Value="Warn">
                                                                                     <Setter Property="Foreground" Value="{DynamicResource Warning}"/>
@@ -1567,7 +1567,7 @@
                                                                         <Setter Property="Foreground" Value="{DynamicResource PillNeutralText}"/>
                                                                         <Style.Triggers>
                                                                             <DataTrigger Binding="{Binding Direction, Converter={StaticResource HistoryPillTone}, ConverterParameter=Direction}" Value="Error">
-                                                                                <Setter Property="Foreground" Value="{DynamicResource DangerText}"/>
+                                                                                <Setter Property="Foreground" Value="{DynamicResource DangerCardText}"/>
                                                                             </DataTrigger>
                                                                             <DataTrigger Binding="{Binding Direction, Converter={StaticResource HistoryPillTone}, ConverterParameter=Direction}" Value="Warn">
                                                                                 <Setter Property="Foreground" Value="{DynamicResource Warning}"/>
@@ -1647,7 +1647,7 @@
                                                                         <Setter Property="Foreground" Value="{DynamicResource PillNeutralText}"/>
                                                                         <Style.Triggers>
                                                                             <DataTrigger Binding="{Binding Direction, Converter={StaticResource HistoryPillTone}, ConverterParameter=Direction}" Value="Error">
-                                                                                <Setter Property="Foreground" Value="{DynamicResource DangerText}"/>
+                                                                                <Setter Property="Foreground" Value="{DynamicResource DangerCardText}"/>
                                                                             </DataTrigger>
                                                                             <DataTrigger Binding="{Binding Direction, Converter={StaticResource HistoryPillTone}, ConverterParameter=Direction}" Value="Warn">
                                                                                 <Setter Property="Foreground" Value="{DynamicResource Warning}"/>
@@ -3350,7 +3350,7 @@
                                                                         <Setter Property="Foreground" Value="{DynamicResource Warning}"/>
                                                                     </DataTrigger>
                                                                     <DataTrigger Binding="{Binding Rating}" Value="INJOGÁVEL">
-                                                                        <Setter Property="Foreground" Value="{DynamicResource DangerText}"/>
+                                                                        <Setter Property="Foreground" Value="{DynamicResource DangerCardText}"/>
                                                                     </DataTrigger>
                                                                 </Style.Triggers>
                                                             </Style>
@@ -3394,7 +3394,7 @@
                                                             <Setter Property="Foreground" Value="{DynamicResource Faint}"/>
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding IsErrorDetail}" Value="True">
-                                                                    <Setter Property="Foreground" Value="{DynamicResource DangerText}"/>
+                                                                    <Setter Property="Foreground" Value="{DynamicResource DangerCardText}"/>
                                                                     <Setter Property="FontWeight" Value="SemiBold"/>
                                                                 </DataTrigger>
                                                             </Style.Triggers>
@@ -4479,7 +4479,7 @@
                                         Padding="14,10" Margin="0,0,0,12">
                                     <StackPanel Orientation="Horizontal">
                                         <Border Style="{StaticResource StatePillDotError}"/>
-                                        <TextBlock x:Name="StartupErrorText" Foreground="{DynamicResource DangerText}"
+                                        <TextBlock x:Name="StartupErrorText" Foreground="{DynamicResource DangerCardText}"
                                                    FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center"/>
                                     </StackPanel>
                                 </Border>
@@ -4568,7 +4568,7 @@
                                                                                 <Setter Property="Foreground" Value="{DynamicResource PillNeutralText}"/>
                                                                                 <Style.Triggers>
                                                                                     <DataTrigger Binding="{Binding State, Converter={StaticResource StartupStateTone}}" Value="Error">
-                                                                                        <Setter Property="Foreground" Value="{DynamicResource DangerText}"/>
+                                                                                        <Setter Property="Foreground" Value="{DynamicResource DangerCardText}"/>
                                                                                     </DataTrigger>
                                                                                     <DataTrigger Binding="{Binding State, Converter={StaticResource StartupStateTone}}" Value="Warn">
                                                                                         <Setter Property="Foreground" Value="{DynamicResource Warning}"/>
@@ -4847,7 +4847,7 @@
                                                                                 <Setter Property="Foreground" Value="{DynamicResource PillNeutralText}"/>
                                                                                 <Style.Triggers>
                                                                                     <DataTrigger Binding="{Binding State, Converter={StaticResource PortsStateTone}}" Value="Error">
-                                                                                        <Setter Property="Foreground" Value="{DynamicResource DangerText}"/>
+                                                                                        <Setter Property="Foreground" Value="{DynamicResource DangerCardText}"/>
                                                                                     </DataTrigger>
                                                                                     <DataTrigger Binding="{Binding State, Converter={StaticResource PortsStateTone}}" Value="Ok">
                                                                                         <Setter Property="Foreground" Value="{DynamicResource SuccessText}"/>
@@ -4955,7 +4955,7 @@
                                                                                 <Setter Property="Foreground" Value="{DynamicResource PillNeutralText}"/>
                                                                                 <Style.Triggers>
                                                                                     <DataTrigger Binding="{Binding State, Converter={StaticResource PortsStateTone}}" Value="Error">
-                                                                                        <Setter Property="Foreground" Value="{DynamicResource DangerText}"/>
+                                                                                        <Setter Property="Foreground" Value="{DynamicResource DangerCardText}"/>
                                                                                     </DataTrigger>
                                                                                     <DataTrigger Binding="{Binding State, Converter={StaticResource PortsStateTone}}" Value="Ok">
                                                                                         <Setter Property="Foreground" Value="{DynamicResource SuccessText}"/>
