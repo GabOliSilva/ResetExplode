@@ -758,9 +758,17 @@ public static class GameLauncher
     /// abertura; nada aqui impede o programa de abrir.
     /// </summary>
     private static Task? _recovery;
+    private static readonly object _recoveryGate = new();
 
-    /// <summary>Dispara a recuperação uma vez, na abertura do app.</summary>
-    public static void StartRecovery() => _recovery ??= Task.Run(RecoverPendingRestoreAsync);
+    /// <summary>Dispara a recuperação uma vez, na abertura do app.
+    /// A trava (MF-NVML-INICIALIZACAO) impede duas aberturas simultâneas
+    /// de dispararem a recuperação em duplicidade pelo ??= sem
+    /// sincronização.</summary>
+    public static void StartRecovery()
+    {
+        lock (_recoveryGate)
+            _recovery ??= Task.Run(RecoverPendingRestoreAsync);
+    }
 
     public static async Task RecoverPendingRestoreAsync()
     {
