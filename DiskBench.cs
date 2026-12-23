@@ -81,25 +81,39 @@ public static class DiskBench
                                           FileOptions.WriteThrough | (FileOptions)FILE_FLAG_NO_BUFFERING, fileBytes);
             parallelHandle = h;
 
-            // ---------- Sequencial: escrita ----------
-            var sw = Stopwatch.StartNew();
-            for (long off = 0; off < fileBytes; off += Block)
+            // ---------- Sequencial: escrita (mediana de passadas) ----------
+            // MF-DISKBENCH-MEDIANA: uma passada unica deixava um soluco
+            // do sistema (antivirus, outro processo) virar O numero do
+            // disco. O protocolo roda SequentialPasses passadas sobre o
+            // mesmo arquivo e fica com a mediana das vazões.
+            var writePasses = new List<double>(SequentialPasses);
+            for (int pass = 0; pass < SequentialPasses; pass++)
             {
-                ct.ThrowIfCancellationRequested();
-                RandomAccess.Write(h, seq, off);
-                progress("Escrita sequencial (1 MB)", 0.00 + 0.25 * off / fileBytes);
+                var sw = Stopwatch.StartNew();
+                for (long off = 0; off < fileBytes; off += Block)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    RandomAccess.Write(h, seq, off);
+                    progress("Escrita sequencial (1 MB)", 0.25 * (pass + (double)off / fileBytes) / SequentialPasses);
+                }
+                writePasses.Add(ThroughputMBs(fileMb, sw.Elapsed.TotalSeconds));
             }
-            double seqWrite = ThroughputMBs(fileMb, sw.Elapsed.TotalSeconds);
+            double seqWrite = MedianOfPasses(writePasses);
 
-            // ---------- Sequencial: leitura ----------
-            sw.Restart();
-            for (long off = 0; off < fileBytes; off += Block)
+            // ---------- Sequencial: leitura (mediana de passadas) ----------
+            var readPasses = new List<double>(SequentialPasses);
+            for (int pass = 0; pass < SequentialPasses; pass++)
             {
-                ct.ThrowIfCancellationRequested();
-                RandomAccess.Read(h, seq, off);
-                progress("Leitura sequencial (1 MB)", 0.25 + 0.25 * off / fileBytes);
+                var sw = Stopwatch.StartNew();
+                for (long off = 0; off < fileBytes; off += Block)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    RandomAccess.Read(h, seq, off);
+                    progress("Leitura sequencial (1 MB)", 0.25 + 0.25 * (pass + (double)off / fileBytes) / SequentialPasses);
+                }
+                readPasses.Add(ThroughputMBs(fileMb, sw.Elapsed.TotalSeconds));
             }
-            double seqRead = ThroughputMBs(fileMb, sw.Elapsed.TotalSeconds);
+            double seqRead = MedianOfPasses(readPasses);
 
             long slots = fileBytes / Small;
 
@@ -240,6 +254,23 @@ public static class DiskBench
 
     // ---------------- Regras puras (testáveis sem disco) ----------------
 
+    /// <summary>Número de passadas do protocolo sequencial
+    /// (MF-DISKBENCH-MEDIANA): o número publicado é a mediana delas.</summary>
+    internal const int SequentialPasses = 3;
+
+    /// <summary>Mediana das vazões das passadas: valores não finitos
+    /// ou não positivos (passada inválida) não entram; contagem par
+    /// usa a média dos dois centrais; sem passada válida, 0 = sem
+    /// leitura, como nas demais métricas daqui.</summary>
+    internal static double MedianOfPasses(IReadOnlyList<double>? passes)
+    {
+        double[] valid = (passes ?? Array.Empty<double>())
+            .Where(v => double.IsFinite(v) && v > 0).OrderBy(v => v).ToArray();
+        if (valid.Length == 0) return 0;
+        int mid = valid.Length / 2;
+        return valid.Length % 2 == 1 ? valid[mid] : (valid[mid - 1] + valid[mid]) / 2;
+    }
+
     /// <summary>Nota do histórico; valores não finitos/negativos contam como zero.</summary>
     internal static double ScoreOf(double seqRead, double seqWrite, double readIopsQ1, double writeIopsQ1, double readIopsQ8)
     {
@@ -276,3 +307,4 @@ public static class DiskBench
     internal static double LatencyUs(double seconds, long ops) =>
         ops > 0 && seconds > 0 && double.IsFinite(seconds) ? seconds / ops * 1e6 : 0;
 }
+
