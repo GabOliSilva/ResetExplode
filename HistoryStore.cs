@@ -28,7 +28,7 @@ public sealed class HistoryStore
     private const int SchemaVersion = 1;
     private static readonly HashSet<string> Categories = new(StringComparer.OrdinalIgnoreCase)
     {
-        "benchmark", "diagnostico", "otimizacao", "jogo", "sistema", "relatorio",
+        "benchmark", "diagnostico", "otimizacao", "jogo", "sistema", "relatorio", "atualizacao",
     };
     private static readonly HashSet<string> Severities = new(StringComparer.OrdinalIgnoreCase)
     {
