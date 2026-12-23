@@ -1,3 +1,4 @@
+using System.Management;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -17,6 +18,43 @@ public sealed class BatteryPresenceTests
         Assert.Equal("Sem bateria", BatteryInfo.SettingsBatteryPillText(BatteryPresence.Desktop));
         Assert.Null(BatteryInfo.SettingsBatteryPillText(BatteryPresence.Present));
         Assert.Null(BatteryInfo.SettingsBatteryPillText(BatteryPresence.Unknown));
+    }
+
+    [Fact]
+    public void ClasseInexistente_EhAusenciaProvadaNaoFalha()
+    {
+        // MF-PILULA-BATERIA-WMI (rodízio de 2026-12-22): no PC de
+        // mesa do Gabriel, a BatteryStaticData nem é registrada —
+        // "Classe inválida" nas duas leituras contava como FALHA e a
+        // pílula "Sem bateria" nunca aparecia.
+        Assert.True(BatteryInfo.IsInvalidClassError(
+            new ManagementException("Classe inválida", null, ManagementStatus.InvalidClass)));
+        Assert.False(BatteryInfo.IsInvalidClassError(
+            new ManagementException("Falha", null, ManagementStatus.Failed)));
+        Assert.False(BatteryInfo.IsInvalidClassError(
+            new InvalidOperationException("Classe inválida")));
+
+        // PC de mesa do rodízio: Win32_Battery respondeu vazia e a
+        // fonte root\WMI nem tem a classe — desktop PROVADO.
+        Assert.False(BatteryInfo.IsBatteryReadFailed(
+            winFailed: false, winClassAbsent: false, statFailed: true, statClassAbsent: true));
+        // Idem com a Win32_Battery estourando o tempo: a classe
+        // ausente na outra fonte continua provando a ausência.
+        Assert.False(BatteryInfo.IsBatteryReadFailed(
+            winFailed: true, winClassAbsent: false, statFailed: true, statClassAbsent: true));
+        // Notebook com WMI falhando de verdade nas duas fontes:
+        // leitura inconclusiva, nada de desktop inventado.
+        Assert.True(BatteryInfo.IsBatteryReadFailed(
+            winFailed: true, winClassAbsent: false, statFailed: true, statClassAbsent: false));
+        // Repositório WMI quebrado (a própria Win32_Battery sem
+        // classe registrada): nada provado, conta como falha.
+        Assert.True(BatteryInfo.IsBatteryReadFailed(
+            winFailed: true, winClassAbsent: true, statFailed: true, statClassAbsent: true));
+        // Uma fonte só falhando e a outra respondendo: sem falha.
+        Assert.False(BatteryInfo.IsBatteryReadFailed(
+            winFailed: true, winClassAbsent: false, statFailed: false, statClassAbsent: false));
+        Assert.False(BatteryInfo.IsBatteryReadFailed(
+            winFailed: false, winClassAbsent: false, statFailed: false, statClassAbsent: false));
     }
 
     [Fact]
