@@ -35,7 +35,7 @@ public sealed class BottleneckPresentationTests
         Assert.Equal("100%", over.Value); // texto acompanha a barra limitada
         Assert.Equal(1.0, over.Fraction);
         Assert.Equal("—", BottleneckPresentation.Meter("Carga", double.NaN).Value);
-        Assert.Equal("50 % (pico)", BottleneckPresentation.Meter("Carga", 50, " (pico)").Value);
+        Assert.Equal("50% (pico)", BottleneckPresentation.Meter("Carga", 50, " (pico)").Value);
     }
 
     [Fact]
