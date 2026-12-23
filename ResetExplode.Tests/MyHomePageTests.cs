@@ -1,4 +1,4 @@
-using System.Text.RegularExpressions;
+﻿using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Xunit;
 
@@ -11,9 +11,9 @@ namespace ResetExplode.Tests;
 /// MyHomeArt.xaml (geometrias congeladas, 100% vetor, sem texto de
 /// exemplo) e a página MyHomePage (consome os dois pelo contrato
 /// Apply/PartActivated, guardas estáticas próprias abaixo).
-/// O encaixe na navegação (I-1) NÃO está nesta entrega: o ícone do
-/// NavMyHome (Lucide × Segoe) é decisão pendente de Gabriel e nada
-/// aqui o prejulga.
+/// O encaixe na navegação (I-1) foi entregue depois, na
+/// MF-MYHOME-LIGACAO (2026-12-23): destino PageMyHome com o glifo
+/// Lucide House (decisão de Gabriel de 2026-12-21).
 /// </summary>
 public sealed class MyHomePageTests
 {
@@ -289,9 +289,9 @@ public sealed class MyHomePageTests
         Assert.DoesNotContain("Text=", texto);
     }
     // ---- Página (MH-3): guardas estáticas de MyHomePage.xaml/.cs ----
-    // A página nasce FORA da navegação: o encaixe (I-1) depende do
-    // ícone Lucide x Segoe, decisão pendente de Gabriel. Nenhum glifo
-    // de lateral nasce aqui e nenhum é prejulgado.
+    // A página nasceu FORA da navegação (MH-3) e foi ligada na
+    // MF-MYHOME-LIGACAO (2026-12-23). Nenhum glifo de lateral nasce
+    // nos arquivos da página: o Lucide House mora na casca/tema.
 
     private static string PaginaXaml() =>
         File.ReadAllText(Path.Combine(Raiz, "MyHomePage.xaml"));
@@ -418,14 +418,15 @@ public sealed class MyHomePageTests
     }
 
     [Fact]
-    public void Pagina_ForaDaNavegacao_I1NaoPrejulgado()
+    public void Pagina_LigadaNaNavegacao_MfMyHomeLigacao()
     {
-        // MH-3 não encaixa a página: MainWindow.xaml segue sem o
-        // destino e sem o item de lateral; o glifo E80F (hoje da
-        // Visão geral) não é repetido em arquivo nenhum da página.
+        // MF-MYHOME-LIGACAO (2026-12-23): o encaixe I-1 saiu — a
+        // janela hospeda a pagina e tem o item de lateral; o glifo
+        // E80F (hoje da Visao geral) segue sem ser repetido em
+        // arquivo nenhum da pagina (o item usa o Lucide House).
         string janela = File.ReadAllText(Path.Combine(Raiz, "MainWindow.xaml"));
-        Assert.DoesNotContain("MyHomePage", janela);
-        Assert.DoesNotContain("NavMyHome", janela);
+        Assert.Contains("NavMyHome", janela);
+        Assert.Contains("<local:MyHomePage x:Name=\"PageMyHome\"", janela);
         Assert.DoesNotContain("E80F", PaginaXaml());
         Assert.DoesNotContain("E80F", PaginaCodigo());
     }
