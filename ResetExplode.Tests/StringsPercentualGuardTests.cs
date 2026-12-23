@@ -27,7 +27,7 @@ public sealed class StringsPercentualGuardTests
     private static string Raiz => GuardasContencaoTests.RaizPublica();
 
     private static readonly Regex Literal =
-        new(@"""(?:[^""\]|\.)*""", RegexOptions.Compiled);
+                new(@"""(?:[^""\\]|\\.)*""", RegexOptions.Compiled);
 
     private static readonly Regex Furo =
         new(@"\{[^{}]*\}", RegexOptions.Compiled);
