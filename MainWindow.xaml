@@ -2323,6 +2323,12 @@
                                     HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnEnergyRefresh_Click"/>
                         </Grid>
                         <ItemsControl x:Name="EnergyCards" AutomationProperties.Name="Energia e bateria" ItemTemplate="{StaticResource CardTemplate}"/>
+                        <Border x:Name="EnergyEmpty" Visibility="Visible" IsHitTestVisible="False"
+                                Background="{DynamicResource PillNeutralSoft}" CornerRadius="10"
+                                Padding="14,10" Margin="0,12,0,12">
+                            <TextBlock x:Name="EnergyEmptyText" Foreground="{DynamicResource Muted}" FontSize="14" TextWrapping="Wrap"
+                                       Text="Nenhum cartão de energia para mostrar nesta abertura. Toque em ATUALIZAR para ler de novo."/>
+                        </Border>
                         <TextBlock x:Name="EnergyFootnote" Foreground="{DynamicResource Faint}" FontSize="12" TextWrapping="Wrap">
                             Os dados vêm do Windows (WMI). Alguns notebooks não informam ciclos de carga ou a capacidade de projeto.
                             O consumo mostrado vem dos sensores de CPU e GPU, não da fonte (PSU) do PC.

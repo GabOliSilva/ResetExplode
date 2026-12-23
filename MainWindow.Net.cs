@@ -12,6 +12,18 @@ public partial class MainWindow
     private DateTimeOffset? _energyReadAt;
     private CancellationTokenSource? _energyCts;
 
+    /// <summary>Estado vazio da Energia (MF-ESTADOS-VAZIO-PADRAO):
+    /// sem cartão nenhum, a frase própria aparece — durante a leitura
+    /// com o texto de leitura, fora dela com a saída ATUALIZAR; com
+    /// cartão, some. A contagem vem do que está de fato na tela.</summary>
+    private void SyncEnergyEmpty(bool reading)
+    {
+        int count = (EnergyCards.ItemsSource as System.Collections.ICollection)?.Count ?? 0;
+        EnergyEmpty.Visibility = EnergyNetPresentation.ShowEnergyEmpty(count)
+            ? Visibility.Visible : Visibility.Collapsed;
+        EnergyEmptyText.Text = EnergyNetPresentation.EnergyEmptyText(reading);
+    }
+
     private async Task RefreshEnergyAsync(bool anunciar = false)
     {
         if (_energyBusy) return;
@@ -23,6 +35,7 @@ public partial class MainWindow
         _energyBusy = true;
         DisableKeepingFocus(BtnEnergyRefresh);
         EnergyStatus.Text = "Lendo bateria e energia…";
+        SyncEnergyEmpty(reading: true);
         // P0 Energia (2026-12-21): a leitura corre contra um PRAZO
         // TOTAL. Sem ele, um provedor WMI travado deixava a página
         // parada no carregamento pela soma dos tetos de cada consulta
@@ -54,6 +67,7 @@ public partial class MainWindow
                 energyCts.Cancel();
                 AppLog.Warn("energia", "Leitura de energia excedeu o prazo total e foi interrompida nesta tela.");
                 EnergyStatus.Text = EnergyNetPresentation.EnergyTimeoutStatus();
+                SyncEnergyEmpty(reading: false);
                 if (anunciar) AnnounceTerminal(EnergyStatus.Text);
                 _ = readTask.ContinueWith(t =>
                 {
@@ -68,6 +82,7 @@ public partial class MainWindow
             if (_closed) return;
             _energyReadAt = DateTimeOffset.Now;
             EnergyCards.ItemsSource = cards;
+            SyncEnergyEmpty(reading: false);
             EnergyStatus.Text = EnergyNetPresentation.EnergyStatus(
                 cards.Count, DateTime.Now, System.Globalization.CultureInfo.CurrentCulture,
                 batteryReadFailed);
@@ -79,6 +94,7 @@ public partial class MainWindow
             if (ex is OperationCanceledException && _closed) return;
             AppLog.Warn("energia", "Falha ao atualizar os cartões de energia.", ex);
             EnergyStatus.Text = "Falhou: " + UserErrorText.From(ex);
+            SyncEnergyEmpty(reading: false);
             if (anunciar) AnnounceTerminal(EnergyStatus.Text);
         }
         finally

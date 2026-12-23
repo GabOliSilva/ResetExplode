@@ -32,6 +32,19 @@ internal static class EnergyNetPresentation
     /// "Lendo bateria e energia…".</summary>
     internal static readonly TimeSpan ReadTimeout = TimeSpan.FromSeconds(35);
 
+    /// <summary>Estado vazio da página Energia: sem nenhum cartão, a
+    /// página mostra a frase própria em vez de só o subtítulo e o
+    /// rodapé (MF-ESTADOS-VAZIO-PADRAO, fatia Energia). Com 1 cartão
+    /// ou mais, a frase some.</summary>
+    internal static bool ShowEnergyEmpty(int cardCount) => cardCount <= 0;
+
+    /// <summary>Texto do estado vazio da Energia: durante a leitura,
+    /// diz que está lendo; sem leitura em curso, aponta a saída
+    /// (ATUALIZAR) sem fingir dado que não existe.</summary>
+    internal static string EnergyEmptyText(bool reading) => reading
+        ? "Lendo bateria e energia… Os cartões aparecem aqui quando a leitura terminar."
+        : "Nenhum cartão de energia para mostrar nesta abertura. Toque em ATUALIZAR para ler de novo.";
+
     /// <summary>Status honesto de prazo esgotado: a leitura não
     /// terminou, a tela diz isso e aponta a saída (ATUALIZAR). Nunca
     /// finge leitura feita nem some em silêncio.</summary>

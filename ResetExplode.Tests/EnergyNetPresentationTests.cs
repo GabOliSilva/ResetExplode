@@ -27,6 +27,19 @@ public sealed class EnergyNetPresentationTests
     }
 
     [Fact]
+    public void Energia_EstadoVazioSoSemCartaoETextoPorFase()
+    {
+        Assert.True(EnergyNetPresentation.ShowEnergyEmpty(0));
+        Assert.True(EnergyNetPresentation.ShowEnergyEmpty(-1));
+        Assert.False(EnergyNetPresentation.ShowEnergyEmpty(1));
+        Assert.False(EnergyNetPresentation.ShowEnergyEmpty(3));
+        Assert.Contains("Lendo bateria e energia", EnergyNetPresentation.EnergyEmptyText(reading: true));
+        Assert.Contains("ATUALIZAR", EnergyNetPresentation.EnergyEmptyText(reading: false));
+        Assert.NotEqual(EnergyNetPresentation.EnergyEmptyText(reading: true),
+            EnergyNetPresentation.EnergyEmptyText(reading: false));
+    }
+
+    [Fact]
     public void Rede_ProgressoEConclusao()
     {
         Assert.Equal(0, EnergyNetPresentation.ClampFraction(double.NaN));
