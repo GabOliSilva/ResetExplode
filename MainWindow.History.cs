@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -453,6 +453,7 @@ public partial class MainWindow
     private void ThermalAlerts_Changed(object sender, RoutedEventArgs e)
     {
         _settings.ThermalAlertsEnabled = ChkThermalAlerts.IsChecked == true;
+        _settings.MarkUserSet(nameof(AppSettings.ThermalAlertsEnabled));
         _settings.Save();
         if (!_settings.ThermalAlertsEnabled) { _thermalAlerts.Reset(); _fanAlerts.Reset(); _boardFanAlerts.Reset(); }
         RefreshSettingsPills();
@@ -461,6 +462,7 @@ public partial class MainWindow
     private void BatteryAlerts_Changed(object sender, RoutedEventArgs e)
     {
         _settings.BatteryAlertsEnabled = ChkBatteryAlerts.IsChecked == true;
+        _settings.MarkUserSet(nameof(AppSettings.BatteryAlertsEnabled));
         _settings.Save();
         if (!_settings.BatteryAlertsEnabled) _batteryAlerts.Reset();
         RefreshSettingsPills();
@@ -469,6 +471,7 @@ public partial class MainWindow
     private void ResourceAlerts_Changed(object sender, RoutedEventArgs e)
     {
         _settings.ResourceAlertsEnabled = ChkResourceAlerts.IsChecked == true;
+        _settings.MarkUserSet(nameof(AppSettings.ResourceAlertsEnabled));
         _settings.Save();
         if (!_settings.ResourceAlertsEnabled) _resourceAlerts.Reset();
         RefreshSettingsPills();
@@ -477,6 +480,7 @@ public partial class MainWindow
     private void Sentinel_Changed(object sender, RoutedEventArgs e)
     {
         _settings.SentinelEnabled = ChkSentinel.IsChecked == true;
+        _settings.MarkUserSet(nameof(AppSettings.SentinelEnabled));
         _settings.Save();
         if (_settings.SentinelEnabled) TryAutoArmSentinel();
         else if (_session.IsRecording)

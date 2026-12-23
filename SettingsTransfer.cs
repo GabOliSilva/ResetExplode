@@ -69,6 +69,8 @@ internal static class SettingsTransfer
             double oldOverlayScale = target.OverlayScale;
             List<string>? oldOverlayItems = target.OverlayItems?.ToList();
             var oldProfiles = new Dictionary<string, GameProfile>(target.GameProfiles);
+            var oldUserSetKeys = target.UserSetKeys == null
+                ? new HashSet<string>() : new HashSet<string>(target.UserSetKeys);
 
             target.LightTheme = LightTheme;
             target.LowModeEnabled = LowModeEnabled;
@@ -80,6 +82,17 @@ internal static class SettingsTransfer
             target.OverlayCorner = OverlayCorner;
             target.OverlayScale = OverlayScale;
             target.OverlayItems = OverlayItems?.ToList();
+            // MF-GUARDA-PROVENIENCIA-PREFS: importar e ato confirmado
+            // do usuario — as chaves aplicadas viram proveniencia dele
+            // e nenhuma migracao futura as reescreve.
+            foreach (string key in new[]
+            {
+                nameof(AppSettings.LightTheme), nameof(AppSettings.LowModeEnabled),
+                nameof(AppSettings.ThermalAlertsEnabled), nameof(AppSettings.BatteryAlertsEnabled),
+                nameof(AppSettings.ResourceAlertsEnabled), nameof(AppSettings.SentinelEnabled),
+                nameof(AppSettings.AutoUpdateEnabled),
+            })
+                target.MarkUserSet(key);
 
             if (replaceProfiles)
             {
@@ -134,6 +147,7 @@ internal static class SettingsTransfer
                 target.OverlayScale = oldOverlayScale;
                 target.OverlayItems = oldOverlayItems;
                 target.GameProfiles = oldProfiles;
+                target.UserSetKeys = oldUserSetKeys;
             };
         }
     }

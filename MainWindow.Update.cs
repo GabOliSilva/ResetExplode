@@ -118,6 +118,7 @@ public partial class MainWindow
     private void AutoUpdate_Changed(object sender, RoutedEventArgs e)
     {
         _settings.AutoUpdateEnabled = ChkAutoUpdate.IsChecked == true;
+        _settings.MarkUserSet(nameof(AppSettings.AutoUpdateEnabled));
         _settings.Save();
         UpdateStatusText.Text = _settings.AutoUpdateEnabled
             ? "Atualização automática ligada: confere a release oficial no " +
