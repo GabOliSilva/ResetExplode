@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.IO;
 using Xunit;
 
@@ -32,7 +32,7 @@ public sealed class BottleneckPresentationTests
                       BottleneckPresentation.Meter("Carga", (double?)null).Value,
                       BottleneckPresentation.Meter("Carga", (double?)null).Fraction));
         var over = BottleneckPresentation.Meter("Carga", 150);
-        Assert.Equal("100 %", over.Value); // texto acompanha a barra limitada
+        Assert.Equal("100%", over.Value); // texto acompanha a barra limitada
         Assert.Equal(1.0, over.Fraction);
         Assert.Equal("—", BottleneckPresentation.Meter("Carga", double.NaN).Value);
         Assert.Equal("50 % (pico)", BottleneckPresentation.Meter("Carga", 50, " (pico)").Value);
@@ -46,12 +46,12 @@ public sealed class BottleneckPresentationTests
             (Limiter.Gpu, double.NaN), (Limiter.Cpu, 150.0),
         });
         Assert.Equal("—", dist[0].Value);
-        Assert.Equal("100 %", dist[1].Value);
+        Assert.Equal("100%", dist[1].Value);
         string summary = BottleneckPresentation.SessionSummary(
             double.NaN, double.PositiveInfinity, 150, null, -5, 80);
         Assert.DoesNotContain("NaN", summary);
-        Assert.Contains("CPU média 100 %", summary);
-        Assert.Contains("VRAM máx. 0 %", summary);
+        Assert.Contains("CPU média 100%", summary);
+        Assert.Contains("VRAM máx. 0%", summary);
         Assert.Contains("GPU máx. 80 °C", summary);
         string live = BottleneckPresentation.LiveGameText(
             "jogo", double.NaN, 90, System.Globalization.CultureInfo.InvariantCulture);
@@ -64,7 +64,7 @@ public sealed class BottleneckPresentationTests
         var s = new LoadSample(98, 40, 85, "núcleo 3", 58, 45, 72, 65, false, 120);
         var meters = BottleneckPresentation.LiveMeters(s);
         Assert.Equal(6, meters.Length);
-        Assert.Equal("98 %", meters[0].Value);
+        Assert.Equal("98%", meters[0].Value);
         Assert.Equal("Núcleo mais ocupado (núcleo 3)", meters[2].Label);
         Assert.Equal("72 °C / 65 °C", meters[5].Value);
         Assert.Equal(0.72, meters[5].Fraction, precision: 9);
@@ -80,10 +80,10 @@ public sealed class BottleneckPresentationTests
         var dist = BottleneckPresentation.DistributionMeters(
             new List<(Limiter, double)> { (Limiter.Gpu, 70), (Limiter.Cpu, 30) });
         Assert.EndsWith("— % do tempo", dist[0].Label);
-        Assert.Equal("70 %", dist[0].Value);
+        Assert.Equal("70%", dist[0].Value);
         Assert.Equal(0.7, dist[0].Fraction, precision: 9);
 
-        Assert.Equal("FPS médio 120 · GPU média 98 % · VRAM máx. 58 %",
+        Assert.Equal("FPS médio 120 · GPU média 98% · VRAM máx. 58%",
                      BottleneckPresentation.SessionSummary(120, 98, null, null, 58, null));
         Assert.Equal("", BottleneckPresentation.SessionSummary(null, null, null, null, null, null));
     }
