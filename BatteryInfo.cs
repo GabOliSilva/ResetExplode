@@ -16,12 +16,13 @@ internal enum BatteryPresence { Unknown = 0, Present = 1, Desktop = 2 }
 public static class BatteryInfo
 {
     private static List<Dictionary<string, object?>> Q(string scope, string cls) =>
-        Q(scope, cls, out _);
+        Q(scope, cls, out _, out _);
 
     private static List<Dictionary<string, object?>> Q(
-        string scope, string cls, out bool failed)
+        string scope, string cls, out bool failed, out bool classAbsent)
     {
         failed = false;
+        classAbsent = false;
         var list = new List<Dictionary<string, object?>>();
         try
         {
@@ -34,9 +35,37 @@ public static class BatteryInfo
                 o.Dispose();
             }
         }
-        catch (Exception ex) { failed = true; AppLog.WarnOnce("bateria", "Falha ao ler dados de bateria/energia (WMI).", ex); }
+        catch (Exception ex)
+        {
+            failed = true;
+            classAbsent = IsInvalidClassError(ex);
+            AppLog.WarnOnce("bateria", "Falha ao ler dados de bateria/energia (WMI).", ex);
+        }
         return list;
     }
+
+    /// <summary>A consulta falhou porque a classe WMI nem existe
+    /// neste PC ("Classe inválida")? As classes de bateria de
+    /// root\WMI (BatteryStaticData e irmãs) só são registradas
+    /// quando há um dispositivo de bateria: num PC de mesa sem
+    /// bateria, a classe inexistente é AUSÊNCIA PROVADA, não falha
+    /// de leitura (MF-PILULA-BATERIA-WMI, rodízio de 2026-12-22:
+    /// no PC de Gabriel a classe inválida contava como falha e a
+    /// pílula "Sem bateria" dos Ajustes nunca aparecia, embora a
+    /// página Energia concluísse "Nenhuma bateria detectada").</summary>
+    internal static bool IsInvalidClassError(Exception ex) =>
+        ex is ManagementException mex && mex.ErrorCode == ManagementStatus.InvalidClass;
+
+    /// <summary>Falha de leitura de bateria (decisão pura): só
+    /// quando as duas fontes falharam DE VERDADE. Classe inexistente
+    /// na fonte root\WMI é ausência provada e não conta como falha;
+    /// já a Win32_Battery (root\cimv2, registrada sempre) com a
+    /// classe inválida denuncia repositório WMI quebrado — aí nada
+    /// está provado e a leitura conta como falha.</summary>
+    internal static bool IsBatteryReadFailed(
+        bool winFailed, bool winClassAbsent, bool statFailed, bool statClassAbsent) =>
+        (winFailed && winClassAbsent)
+        || (winFailed && statFailed && !statClassAbsent);
 
     private static Dictionary<string, object?>? At(List<Dictionary<string, object?>> l, int i) => i < l.Count ? l[i] : null;
 
@@ -314,13 +343,14 @@ public static class BatteryInfo
     public static List<DiskHealthCard> Read(IEnumerable<SensorSnapshot>? sensors = null) =>
         Read(sensors, out _);
 
-    /// <summary>Consulta com o selo de falha junto: forma que permite
-    /// disparar as consultas independentes em paralelo (P0 Energia).</summary>
-    private static (List<Dictionary<string, object?>> Rows, bool Failed) Query(
+    /// <summary>Consulta com os selos de falha e de classe
+    /// inexistente juntos: forma que permite disparar as consultas
+    /// independentes em paralelo (P0 Energia).</summary>
+    private static (List<Dictionary<string, object?>> Rows, bool Failed, bool ClassAbsent) Query(
         string scope, string cls)
     {
-        var rows = Q(scope, cls, out bool failed);
-        return (rows, failed);
+        var rows = Q(scope, cls, out bool failed, out bool classAbsent);
+        return (rows, failed, classAbsent);
     }
 
     public static List<DiskHealthCard> Read(
@@ -342,11 +372,18 @@ public static class BatteryInfo
         Task.WhenAll(winT, statT, fullT, cycT, liveT, planT).GetAwaiter().GetResult();
         var win = winT.Result.Rows;
         bool winFailed = winT.Result.Failed;
+        bool winClassAbsent = winT.Result.ClassAbsent;
         var stat = statT.Result.Rows;
         bool statFailed = statT.Result.Failed;
+        bool statClassAbsent = statT.Result.ClassAbsent;
         // Sem bateria só se as duas fontes responderam vazias: WMI
-        // falhando não transforma notebook em PC de mesa.
-        batteryReadFailed = winFailed && statFailed;
+        // falhando não transforma notebook em PC de mesa. Classe
+        // inexistente na fonte root\WMI é ausência provada, não
+        // falha (MF-PILULA-BATERIA-WMI): sem isso, o PC de mesa do
+        // rodízio — cuja BatteryStaticData nem é registrada —
+        // contava como leitura falhada para sempre.
+        batteryReadFailed = IsBatteryReadFailed(
+            winFailed, winClassAbsent, statFailed, statClassAbsent);
         var full = fullT.Result.Rows;
         var cyc = cycT.Result.Rows;
         var live = liveT.Result.Rows;
