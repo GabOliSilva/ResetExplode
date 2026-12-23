@@ -40,6 +40,7 @@ public partial class MainWindow
         try
         {
             await RefreshAppsInstalledAsync();
+            if (_closed) return; // janela fechou durante a varredura: nada de tela
             if (first)
                 foreach (var a in apps) a.Selected = AppsSelectionRules.PreSelected(a.PreSelect, a.Installed);
             int installed = apps.Count(a => a.Installed);
@@ -48,12 +49,13 @@ public partial class MainWindow
         catch (Exception ex)
         {
             AppLog.Warn("apps", "Falha ao verificar aplicativos instalados.", ex);
+            if (_closed) return; // nada de tela com a janela fechada
             AppsStatus.Text = "Não foi possível verificar os aplicativos instalados.";
         }
         finally
         {
             _appsScanning = false;
-            if (!_appsBusy)
+            if (!_appsBusy && !_closed)
             {
                 SetAppsSelectionLocked(false);
                 SetEnabledKeepingFocus(BtnAppsInstall, winget);
@@ -126,20 +128,23 @@ public partial class MainWindow
             try
             {
                 var (success, msg) = await AppInstaller.InstallAsync(app, _appsCts.Token);
+                if (_closed) return; // janela fechou durante a instalacao: nada de tela nem de resumo
                 app.Status = msg;
                 if (success) { ok++; app.Selected = false; }
                 else failed.Add(app.Name);
             }
-            catch (OperationCanceledException) { app.Status = AppsSelectionRules.StoppedText; }
-            catch (Exception ex) { AppLog.Warn("apps", $"Falha ao instalar aplicativo ({app.Name}).", ex); app.Status = $"Falhou: {UserErrorText.From(ex)}"; failed.Add(app.Name); }
+            catch (OperationCanceledException) { if (_closed) return; app.Status = AppsSelectionRules.StoppedText; }
+            catch (Exception ex) { AppLog.Warn("apps", $"Falha ao instalar aplicativo ({app.Name}).", ex); if (_closed) return; app.Status = $"Falhou: {UserErrorText.From(ex)}"; failed.Add(app.Name); }
             done++;
             AppsProgress.Value = AccessibleProgress.Percent(AppsSelectionRules.ProgressFraction(done, sel.Count));
             AnnounceProgress("Instalação de aplicativos", AppsSelectionRules.ProgressFraction(done, sel.Count), ref appsMilestone);
         }
 
+        if (_closed) return; // fechou durante o laco: sem resumo nem nova varredura em tela
         string summary = AppsSelectionRules.Summary(ok, sel.Count, failed, _appsStop);
         AnnounceTerminal(summary);
         await RefreshAppsInstalledAsync();
+        if (_closed) return; // fechou durante a nova varredura: nada de tela
         AppsStatus.Text = summary;
         }
         finally
@@ -148,9 +153,12 @@ public partial class MainWindow
             // deixar _appsBusy preso com o botão em PARAR para sempre.
             _appsCts?.Dispose(); _appsCts = null;
             _appsBusy = false;
-            SetAppsSelectionLocked(false);
-            SetActionState(BtnAppsInstall, false, "Instalar selecionados", "Instalar selecionados aplicativos", "Parar", "Parar instalação de aplicativos");
-            EnableRestoringFocus(BtnAppsInstall);
+            if (!_closed)
+            {
+                SetAppsSelectionLocked(false);
+                SetActionState(BtnAppsInstall, false, "Instalar selecionados", "Instalar selecionados aplicativos", "Parar", "Parar instalação de aplicativos");
+                EnableRestoringFocus(BtnAppsInstall);
+            }
         }
     }
 }
