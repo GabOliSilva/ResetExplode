@@ -643,6 +643,7 @@ public partial class MainWindow : Window
             {
                 case PageOpenAction.Dashboard: UpdateDashboard(); break;
                 case PageOpenAction.History: RefreshHistory(); break;
+                case PageOpenAction.Settings: SyncSettingsControls(); break;
                 case PageOpenAction.SensorsSession: RefreshSessionStatus(); break;
                 case PageOpenAction.DiskHealth: _ = RefreshDiskHealthAsync(); break;
                 case PageOpenAction.Energy: _ = RefreshEnergyAsync(); break;
