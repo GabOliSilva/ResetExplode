@@ -121,7 +121,7 @@ public partial class MainWindow
         if (ramTotal > 0)
         {
             double usedPct = 100.0 * (ramTotal - ramAvail) / ramTotal;
-            if (_myHomeResources.EvaluateRam(ramTotal, ramAvail, now) is { } ramAlert
+            if (_myHomeResourceTracker.EvaluateRam(ramTotal, ramAvail, now) is { } ramAlert
                 && ramAlert.Kind == "ram")
                 _myHomeRamProblem = true;
             if (usedPct < ResourceAlertTracker.RamRearmPercent)
@@ -140,7 +140,7 @@ public partial class MainWindow
         MyHomePointInput disk;
         if (drive != null)
         {
-            var alerts = _myHomeResources.EvaluateDisks(
+            var alerts = _myHomeResourceTracker.EvaluateDisks(
                 new[] { new DiskSpaceSnapshot(drive.Letter, drive.Total, drive.Free, drive.Removable) },
                 now);
             if (alerts.Any(a => a.Kind == "disco"))
