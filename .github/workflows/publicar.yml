@@ -44,6 +44,15 @@ jobs:
         with:
           global-json-file: global.json
 
+      - name: Registrar versão exata do SDK .NET
+        id: sdk
+        shell: pwsh
+        run: |
+          $versaoSdk = (dotnet --version).Trim()
+          if (-not $versaoSdk) { Write-Host "::error title=SDK nao identificado::dotnet --version nao retornou versao"; exit 1 }
+          Write-Host "SDK .NET exato deste build: $versaoSdk"
+          "versao=$versaoSdk" | Out-File $env:GITHUB_OUTPUT -Append -Encoding utf8
+
       - name: Conferir confirmação, origem e versão
         id: conferir
         shell: pwsh
@@ -68,6 +77,8 @@ jobs:
           pwsh -NoProfile -File ./scripts/distribuicao/testar-verificar-pacotes.ps1
           if ($LASTEXITCODE -ne 0) { exit 1 }
           pwsh -NoProfile -File ./scripts/distribuicao/testar-montar-pacotes.ps1
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          pwsh -NoProfile -File ./scripts/distribuicao/testar-comparar-reprodutibilidade.ps1
           if ($LASTEXITCODE -ne 0) { exit 1 }
           pwsh -NoProfile -File ./scripts/distribuicao/testar-gerar-sbom.ps1
           if ($LASTEXITCODE -ne 0) { exit 1 }
@@ -110,7 +121,7 @@ jobs:
       - name: Montar pacotes e hashes
         shell: pwsh
         run: |
-          pwsh -NoProfile -File ./scripts/distribuicao/montar-pacotes.ps1 -Versao $env:VERSAO -Curta $env:CURTA -Sha $env:GITHUB_SHA
+          pwsh -NoProfile -File ./scripts/distribuicao/montar-pacotes.ps1 -Versao $env:VERSAO -Curta $env:CURTA -Sha $env:GITHUB_SHA -Sdk ${{ steps.sdk.outputs.versao }}
           if ($LASTEXITCODE -ne 0) { exit 1 }
           pwsh -NoProfile -File ./scripts/distribuicao/gerar-sbom.ps1 -Versao $env:VERSAO -Sha $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { exit 1 }
@@ -129,6 +140,22 @@ jobs:
           pwsh -NoProfile -File ./scripts/distribuicao/hashes.ps1 -Modo conferir
           if ($LASTEXITCODE -ne 0) { exit 1 }
           pwsh -NoProfile -File ./scripts/distribuicao/verificar-pacotes.ps1 -Versao $env:VERSAO -Sha $env:GITHUB_SHA -RaizFonte .
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Segundo build e comparação de reprodutibilidade (só simular)
+        # MF-RELEASE-REPRODUTIBILIDADE (E3-08/F2): no modo simular, o
+        # mesmo commit e construido DE NOVO em pastas separadas e os
+        # SHA-256 dos executaveis dos dois builds sao comparados.
+        # Divergencia reprova a simulacao e vira investigacao; no modo
+        # publicar este passo nao roda (a prova mora no ensaio).
+        if: inputs.modo == 'simular'
+        shell: pwsh
+        run: |
+          dotnet publish ResetExplode.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:RestoreLockedMode=true -o dist-repro -nologo
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          dotnet publish ResetExplode.csproj -c Release -r win-x86 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:RestoreLockedMode=true -o dist32-repro -nologo
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          pwsh -NoProfile -File ./scripts/distribuicao/comparar-reprodutibilidade.ps1 -X64Primeiro ./dist/ResetExplode.exe -X64Segundo ./dist-repro/ResetExplode.exe -X86Primeiro ./dist32/ResetExplode-x86.exe -X86Segundo ./dist32-repro/ResetExplode.exe
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
       - name: Smoke dos binarios publicados (--versao x64 e x86)
