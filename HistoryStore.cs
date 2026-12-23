@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
@@ -42,11 +42,29 @@ public sealed class HistoryStore
     // MF-HISTORICO-FILA (C3): gravação em segundo plano dos eventos
     // registrados pela tela. _persistedEvents é o último estado que o
     // disco confirmou; _saveDirty marca memória à frente do disco.
-    // A fila é uma cadeia de tarefas (mesmo padrão do diário de sessão):
-    // uma gravação por vez, em ordem, fora da thread de quem registra.
+    // MF-HISTORICO-GRAVACAO-CUSTO (A-1 da reanálise fina): a fila era
+    // uma cadeia de ContinueWith que crescia um elo por evento, para
+    // sempre, e cada elo regravava o histórico inteiro. Agora há UM
+    // laço de drenagem por vez (_saveRunning): eventos que chegam
+    // durante uma gravação coalescem na passada seguinte, e rajada
+    // em repouso vira uma gravação só.
     private List<HistoryEvent> _persistedEvents;
     private bool _saveDirty;
-    private Task _saveQueue = Task.CompletedTask;
+    private bool _saveRunning;
+    private Task _saveLoop = Task.CompletedTask;
+    private int _queuedSavePasses;
+
+    /// <summary>Passadas físicas de gravação da fila (prova de
+    /// coalescência da rajada; leitura sob a trava).</summary>
+    internal int QueuedSavePasses
+    {
+        get { lock (_gate) return _queuedSavePasses; }
+    }
+
+    /// <summary>Gancho de teste chamado no topo de cada passada, FORA
+    /// da trava: segurar a primeira passada simula a rajada chegando
+    /// durante a gravação, de forma determinística.</summary>
+    internal Action? QueuedSavePassHookForTests;
 
     public string? LoadWarning { get; private set; }
 
@@ -148,33 +166,47 @@ public sealed class HistoryStore
         {
             _events = WithItem(item);
             _saveDirty = true;
-            _saveQueue = _saveQueue.ContinueWith(
-                _ => DrainQueuedSave(), TaskScheduler.Default);
+            if (!_saveRunning)
+            {
+                _saveRunning = true;
+                _saveLoop = Task.Run(DrainQueuedSaves);
+            }
         }
         return item;
     }
 
-    /// <summary>Uma passada da fila de fundo: grava o estado inteiro
-    /// atual (gravação seguinte cobre eventos enfileirados depois).
-    /// Falha contida aqui dentro: desfaz até o último estado gravado
-    /// e registra — nunca lança para a cadeia nem para quem registrou.</summary>
-    private void DrainQueuedSave()
+    /// <summary>Laço único de drenagem da fila: cada passada grava o
+    /// estado inteiro atual sob a trava; evento que chegou durante a
+    /// gravação marca _saveDirty de novo e ganha UMA passada seguinte
+    /// (coalescência), nunca um elo novo de cadeia. Falha contida aqui
+    /// dentro: desfaz até o último estado gravado e registra — nunca
+    /// lança para quem registrou.</summary>
+    private void DrainQueuedSaves()
     {
-        lock (_gate)
+        while (true)
         {
-            if (!_saveDirty) return;
-            try
+            QueuedSavePassHookForTests?.Invoke();
+            lock (_gate)
             {
-                SaveLocked();
-                MarkPersistedLocked();
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
-            {
-                _events = _persistedEvents.ToList();
-                _saveDirty = false;
-                AppLog.Warn("historico",
-                    "Não foi possível gravar o histórico em segundo plano; " +
-                    "os eventos ainda não gravados foram retirados da memória.", ex);
+                if (!_saveDirty)
+                {
+                    _saveRunning = false;
+                    return;
+                }
+                _queuedSavePasses++;
+                try
+                {
+                    SaveLocked();
+                    MarkPersistedLocked();
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+                {
+                    _events = _persistedEvents.ToList();
+                    _saveDirty = false;
+                    AppLog.Warn("historico",
+                        "Não foi possível gravar o histórico em segundo plano; " +
+                        "os eventos ainda não gravados foram retirados da memória.", ex);
+                }
             }
         }
     }
@@ -183,13 +215,13 @@ public sealed class HistoryStore
     /// drenagem coordenada (testes e fechamento do programa).</summary>
     internal Task FlushQueuedSavesAsync()
     {
-        lock (_gate) return _saveQueue;
+        lock (_gate) return _saveLoop;
     }
 
     /// <summary>Há gravação em fundo pendente ou em voo?</summary>
     internal bool HasPendingSave
     {
-        get { lock (_gate) return _saveDirty || !_saveQueue.IsCompleted; }
+        get { lock (_gate) return _saveDirty || _saveRunning; }
     }
 
     /// <summary>
