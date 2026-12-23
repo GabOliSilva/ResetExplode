@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -56,6 +56,7 @@ public partial class MainWindow
                     ShutdownContext.Analyze(events, now));
                 return (found, pat, text, context);
             });
+            if (_closed) return; // janela fechou durante a leitura
             GuidedDiagnosisList.ItemsSource = findings;
             GuidedDiagnosisSummary.Text = (findings.Count == 0
                 ? GuidedDiagnosis.NoEvidenceText()
@@ -81,14 +82,18 @@ public partial class MainWindow
         catch (Exception ex)
         {
             AppLog.Warn("diagnostico", "Falha no diagnóstico guiado.", ex);
+            if (_closed) return;
             GuidedDiagnosisSummary.Text = "Não foi possível ler o registro do Windows agora.";
             AnnounceTerminal(GuidedDiagnosisSummary.Text);
         }
         finally
         {
             _diagnosisRunning = false;
-            SetDiagnosisTrioEnabled(true);
-            EnableRestoringFocus(BtnGuidedDiagnosis);
+            if (!_closed)
+            {
+                SetDiagnosisTrioEnabled(true);
+                EnableRestoringFocus(BtnGuidedDiagnosis);
+            }
         }
     }
 
@@ -106,12 +111,14 @@ public partial class MainWindow
         {
             string text = await Task.Run(
                 () => PowerAudit.DescribeText(PowerAudit.Read()));
+            if (_closed) return; // janela fechou durante a auditoria
             GuidedDiagnosisSummary.Text = text;
             AnnounceTerminal("Auditoria de energia concluída, somente leitura.");
         }
         catch (Exception ex)
         {
             AppLog.Warn("energia", "Falha na auditoria de energia.", ex);
+            if (_closed) return;
             GuidedDiagnosisSummary.Text =
                 "Não foi possível auditar a energia agora; nada foi alterado.";
             AnnounceTerminal(GuidedDiagnosisSummary.Text);
@@ -119,8 +126,11 @@ public partial class MainWindow
         finally
         {
             _powerAuditBusy = false;
-            SetDiagnosisTrioEnabled(true);
-            EnableRestoringFocus(BtnPowerAudit);
+            if (!_closed)
+            {
+                SetDiagnosisTrioEnabled(true);
+                EnableRestoringFocus(BtnPowerAudit);
+            }
         }
     }
 
@@ -139,6 +149,7 @@ public partial class MainWindow
         {
             string text = await Task.Run(
                 () => CrashEvidenceAudit.DescribeText(CrashEvidenceAudit.Read()));
+            if (_closed) return; // janela fechou durante a verificacao
             GuidedDiagnosisSummary.Text = text;
             AnnounceTerminal(
                 "Prontidão de evidência de tela azul verificada, somente leitura.");
@@ -146,6 +157,7 @@ public partial class MainWindow
         catch (Exception ex)
         {
             AppLog.Warn("evidencia", "Falha na auditoria de evidência.", ex);
+            if (_closed) return;
             GuidedDiagnosisSummary.Text =
                 "Não foi possível verificar a evidência de tela azul agora; nada foi alterado.";
             AnnounceTerminal(GuidedDiagnosisSummary.Text);
@@ -153,8 +165,11 @@ public partial class MainWindow
         finally
         {
             _crashEvidenceBusy = false;
-            SetDiagnosisTrioEnabled(true);
-            EnableRestoringFocus(BtnCrashEvidence);
+            if (!_closed)
+            {
+                SetDiagnosisTrioEnabled(true);
+                EnableRestoringFocus(BtnCrashEvidence);
+            }
         }
     }
 
@@ -253,6 +268,7 @@ public partial class MainWindow
             AppLog.Warn("diagnostico",
                 "Não foi possível contar episódios para o checklist de energia.", ex);
         }
+        if (_closed) return; // janela fechou durante a contagem: nada de Save nem de tela
         var run = new PowerExperimentRun(step.Id, started,
             outcome == ExperimentOutcome.EmTeste ? null : now,
             outcome, PowerExperiment.SanitizeNote(PowerExperimentNote.Text), episodes);
@@ -305,7 +321,9 @@ public partial class MainWindow
         try
         {
             string pack = await BuildEpisodePackAsync();
+            if (_closed) return; // janela fechou durante a montagem: exportacao abandonada
             await Task.Run(() => AtomicFile.WriteText(dlg.FileName, pack));
+            if (_closed) return;
             History.RecordSafe("relatorio", "Resumo do episódio exportado",
                 "Pacote de suporte anonimizado do episódio de desligamento exportado.",
                 "info");
@@ -314,12 +332,13 @@ public partial class MainWindow
         catch (Exception ex)
         {
             AppLog.Warn("diagnostico", "Falha ao exportar resumo do episódio.", ex);
+            if (_closed) return;
             AnnounceTerminal("Não foi possível exportar o resumo do episódio.");
         }
         finally
         {
             _episodePackBusy = false;
-            EnableRestoringFocus(BtnEpisodePack);
+            if (!_closed) EnableRestoringFocus(BtnEpisodePack);
         }
     }
 
@@ -667,6 +686,7 @@ public partial class MainWindow
             AppLog.Warn("oc", "Carga da verificação de estabilidade não encerrou no prazo de espera.");
             fail ??= "A carga da verificação não encerrou no prazo; feche e reabra o programa antes de outro teste.";
         }
+        if (_closed) return; // janela fechou: a carga ja foi parada e aguardada; nada de veredito nem de tela
         bool ocCancelled = ct.IsCancellationRequested;
         cts.Dispose(); if (_ocCts == cts) _ocCts = null;
         _ocLoadOrphan = BenchGuardRules.OcStillRunningAfterStop(ocStopped);
@@ -688,6 +708,7 @@ public partial class MainWindow
             AppLog.Warn("oc", "Falha ao ler erros de hardware após a verificação.", ex);
             hardwareErrors2 = new HardwareErrors(0, 0, null, UserErrorText.From(ex));
         }
+        if (_closed) return; // janela fechou durante a leitura final de erros
         if (fail == null)
             fail = OcStabilityRules.HardwareFailure(hardwareErrors2);
         bool flag4 = fail == null;
