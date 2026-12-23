@@ -94,6 +94,16 @@ internal static class MakerPresentation
                  "ou a placa fica sem driver se esta for a única.\n\n" : "") +
         "Um backup é feito antes; dá para desfazer em \"Restaurar removidos\".";
 
+    /// <summary>Confirmação da reinstalação de um dispositivo
+    /// serial: o passo remove o dispositivo do Windows
+    /// (pnputil /remove-device) e manda redetectar — era o único
+    /// fluxo destrutivo da casa sem confirmação (E1-02/L2).</summary>
+    internal static string ReinstallConfirm(string? name) =>
+        $"Reinstalar {(!string.IsNullOrWhiteSpace(name) ? name.Trim() : "este dispositivo")}?\n\n" +
+        "O Windows remove o dispositivo e detecta de novo para o driver ser reinstalado: " +
+        "a porta some por alguns segundos e volta em seguida.\n\n" +
+        "Feche os programas que estão usando a porta antes de continuar.";
+
     /// <summary>Texto de progresso da instalação/atualização da IDE.</summary>
     internal static string IdeProgress(bool installed) =>
         installed ? "Atualizando a Arduino IDE… (pode levar alguns minutos)"
