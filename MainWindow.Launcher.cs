@@ -501,13 +501,13 @@ public partial class MainWindow
             _launchCts?.Dispose();
             _launchCts = null;
             _launchGameName = null;
-            if (_closed) return; // estado interno limpo acima; tela so com a janela viva
             // O nome de início volta a refletir a seleção atual, que pode
-            // ter mudado durante o acompanhamento.
-            SetActionState(BtnPlay, false, "JOGAR",
-                LauncherPresentation.PlayName(_lg?.Name, tracking: false),
-                "PARAR ACOMPANHAMENTO",
-                LauncherPresentation.PlayName(_lg?.Name, tracking: true));
+            // ter mudado durante o acompanhamento — só com a janela viva.
+            if (!_closed)
+                SetActionState(BtnPlay, false, "JOGAR",
+                    LauncherPresentation.PlayName(_lg?.Name, tracking: false),
+                    "PARAR ACOMPANHAMENTO",
+                    LauncherPresentation.PlayName(_lg?.Name, tracking: true));
         }
     }
 }
