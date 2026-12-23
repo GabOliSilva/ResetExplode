@@ -70,6 +70,60 @@ public sealed class NvmlDxgiTests
         Assert.Equal(36, (int)Marshal.OffsetOf<Nvml.PciInfo>(nameof(Nvml.PciInfo.BusId)));
     }
 
+    // MF-ANCORA-NVML-LIMIARES (E1-03): limiares termicos lidos da
+    // propria placa via NVML — texto puro, plausibilidade e margem.
+    [Theory]
+    [InlineData(30u, true)]
+    [InlineData(87u, true)]
+    [InlineData(130u, true)]
+    [InlineData(29u, false)]
+    [InlineData(131u, false)]
+    [InlineData(0u, false)]
+    public void ThresholdPlausivel_FaixaDePlacaReal(uint c, bool expected) =>
+        Assert.Equal(expected, Nvml.ThresholdPlausivel(c));
+
+    [Fact]
+    public void ThermalLimitText_SoLimiarDaPlaca()
+    {
+        Assert.Equal("Reduz o clock a partir de 87 °C e desliga por segurança a 95 °C (limites lidos da própria placa)",
+            Nvml.ThermalLimitText(87, 95));
+        Assert.Equal("Reduz o clock a partir de 87 °C (limite lido da própria placa)",
+            Nvml.ThermalLimitText(87, null));
+        Assert.Equal("Desliga por segurança a 95 °C (limite lido da própria placa)",
+            Nvml.ThermalLimitText(null, 95));
+        // Sem leitura ou leitura implausivel: ausencia honesta.
+        Assert.Null(Nvml.ThermalLimitText(null, null));
+        Assert.Null(Nvml.ThermalLimitText(0, null));
+        Assert.Null(Nvml.ThermalLimitText(200, null));
+        // Limiar implausivel de um tipo nao derruba o outro.
+        Assert.Equal("Desliga por segurança a 95 °C (limite lido da própria placa)",
+            Nvml.ThermalLimitText(0, 95));
+        // Par incoerente (desliga antes de reduzir): ausencia.
+        Assert.Null(Nvml.ThermalLimitText(95, 87));
+    }
+
+    [Fact]
+    public void MarginText_MargemRealEAusencia()
+    {
+        Assert.Equal("Faltam 13 °C para a placa começar a reduzir o clock (limite de 87 °C lido da própria placa)",
+            Nvml.MarginText(74, 87));
+        // Fracao positiva nunca arredonda para zero.
+        Assert.Equal("Faltam 13 °C para a placa começar a reduzir o clock (limite de 87 °C lido da própria placa)",
+            Nvml.MarginText(74.4, 87));
+        Assert.Equal("A placa já atingiu o limite de redução de clock (87 °C, lido da própria placa): agora 87 °C",
+            Nvml.MarginText(87, 87));
+        Assert.Equal("A placa já atingiu o limite de redução de clock (87 °C, lido da própria placa): agora 90 °C",
+            Nvml.MarginText(90, 87));
+        // Ausencias e implausiveis: sem margem inventada.
+        Assert.Null(Nvml.MarginText(null, 87));
+        Assert.Null(Nvml.MarginText(74, null));
+        Assert.Null(Nvml.MarginText(double.NaN, 87));
+        Assert.Null(Nvml.MarginText(0, 87));
+        Assert.Null(Nvml.MarginText(200, 87));
+        Assert.Null(Nvml.MarginText(74, 0));
+        Assert.Null(Nvml.MarginText(74, 200));
+    }
+
     [Theory]
     [InlineData(0u, false)]
     [InlineData(2u, true)]  // WARP
@@ -128,3 +182,4 @@ public sealed class NvmlDxgiTests
         Assert.Equal(256, (int)Marshal.OffsetOf<Dxgi.AdapterDesc1>(nameof(Dxgi.AdapterDesc1.VendorId)));
     }
 }
+
