@@ -1,4 +1,4 @@
-﻿<Window x:Class="ResetExplode.ToastWindow"
+<Window x:Class="ResetExplode.ToastWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xml:lang="pt-BR"
         Title="RESET EXPLODE aviso" WindowStyle="None" AllowsTransparency="True" Background="Transparent"
@@ -11,7 +11,7 @@
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
             <Border Width="34" Height="34" Background="{DynamicResource GlassSurface2}" BorderBrush="{DynamicResource GlassLine}" BorderThickness="1" CornerRadius="{StaticResource RadiusPanel}" VerticalAlignment="Top" Margin="0,2,16,0">
-                <TextBlock x:Name="TIcon" Text="&#xE88E;" FontFamily="{StaticResource Icons}" FontSize="17"
+                <TextBlock x:Name="TIcon" Text="Failed" FontFamily="{StaticResource Icons}" FontSize="17"
                            Foreground="{DynamicResource OverlayFg}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <!-- Quem anuncia é a região ao vivo da janela principal. -->
@@ -20,7 +20,7 @@
                            FontWeight="SemiBold" TextWrapping="Wrap"/>
                 <TextBlock x:Name="TText" Foreground="{DynamicResource OverlayMuted}" FontFamily="{StaticResource Text}" FontSize="14"
                            TextWrapping="Wrap" Margin="0,4,0,0"/>
-                <TextBlock Text="RESET EXPLODE" Foreground="{DynamicResource OverlayMuted}" FontFamily="{StaticResource Text}" FontSize="14" FontWeight="Bold" Margin="0,8,0,0"/>
+                <TextBlock Text="ESTA FRASE INTEIRA ESTA EM CAIXA ALTA" Foreground="{DynamicResource OverlayMuted}" FontFamily="{StaticResource Text}" FontSize="14" FontWeight="Bold" Margin="0,8,0,0"/>
             </StackPanel>
         </Grid>
     </Border>
