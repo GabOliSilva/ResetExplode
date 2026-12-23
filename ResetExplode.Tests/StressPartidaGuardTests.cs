@@ -11,9 +11,9 @@ namespace ResetExplode.Tests;
 /// Running preso em verdadeiro e a tela dizendo "parado".
 /// Estas guardas fixam: o dimensionamento da RAM mora dentro do
 /// worker de RAM (fora da thread chamadora, via provedor
-/// injetável) e a partida tem rollback próprio que cancela, espera
-/// as threads com teto e limpa o estado antes de relançar a
-/// exceção para o chamador.
+/// injetável) e a partida tem rollback próprio que cancela na hora,
+/// relança a exceção para o chamador e conclui a espera com teto e a
+/// limpeza do estado em tarefa de fundo (MF-STRESS-SLEEP-UI).
 /// </summary>
 public sealed class StressPartidaGuardTests
 {
@@ -64,16 +64,21 @@ public sealed class StressPartidaGuardTests
     [Fact]
     public void Rollback_CancelaEsperaComTetoELimpaOEstado()
     {
+        // MF-STRESS-SLEEP-UI: o rollback cancela na thread chamadora e
+        // agenda o restante em tarefa de fundo; a sondagem com teto e
+        // a limpeza do estado moram em FinishRollbackFailedStart.
         string corpo = Corpo(Fonte(), "private void RollbackFailedStart()");
         Assert.Contains("Cancel()", corpo);
+        Assert.Contains("Task.Run", corpo);
+        string fim = Corpo(Fonte(), "private void FinishRollbackFailedStart()");
         // Espera sondada por IsAlive com teto de Stopwatch, nunca
         // Join: a guarda da casa (QualityGuardTests) proíbe ".Join("
         // no StressTester e Join em thread não iniciada lançaria
         // ThreadStateException sobre a falha original.
-        Assert.Contains("IsAlive", corpo);
-        Assert.Contains("Stopwatch", corpo);
+        Assert.Contains("IsAlive", fim);
+        Assert.Contains("Stopwatch", fim);
         Assert.DoesNotContain(".Join(", Fonte());
-        Assert.Contains("_threads.Clear()", corpo);
-        Assert.Contains("_cts = null", corpo);
+        Assert.Contains("_threads.Clear()", fim);
+        Assert.Contains("_cts = null", fim);
     }
 }

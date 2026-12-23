@@ -103,40 +103,60 @@ public sealed class StressTester : IDisposable
     }
 
     /// <summary>Desfaz uma partida que falhou no meio: cancela o
-    /// token e sonda as threads que subiram com graça curta (500 ms,
-    /// só para workers cooperativos encerrarem e o estado limpar —
-    /// MF-STRESS-RESIDUO: o teto anterior de 3 s prendia a thread de
-    /// quem chamou Start, que é a da janela). Se todas encerraram,
-    /// limpa threads/CTS/contadores — Running volta a falso e um
-    /// novo Start é possível. Se alguma thread não encerrar na
-    /// graça, o estado "parando" é preservado (o Stop() do tick
-    /// conclui), sem declarar parado o que não parou e sem bloquear
-    /// o chamador.</summary>
+    /// token na hora e agenda a sondagem/limpeza em tarefa de fundo
+    /// (MF-STRESS-SLEEP-UI: a sondagem dormia até 500 ms na thread de
+    /// quem chamou Start, que é a da janela — MF-STRESS-RESIDUO já
+    /// tinha baixado o teto de 3 s para 500 ms, mas a espera seguia
+    /// no chamador). Enquanto a tarefa de fundo não conclui, o CTS
+    /// segue presente: Running/StillStopping continuam verdadeiros e
+    /// um novo Start é recusado, como no desenho síncrono.</summary>
     private void RollbackFailedStart()
     {
         try { _cts?.Cancel(); }
         catch (ObjectDisposedException) { /* já descartado */ }
-        // Espera sondada, sem Join: a guarda da casa proíbe Join no
-        // StressTester (a parada não pode bloquear a janela) e Join
-        // em thread que nem chegou a subir lançaria
-        // ThreadStateException, mascarando a falha original da
-        // partida. Sondar IsAlive cobre os dois casos.
-        long deadline = Stopwatch.GetTimestamp() + Stopwatch.Frequency / 2;
-        while (_threads.Any(t => t.IsAlive) && Stopwatch.GetTimestamp() < deadline)
-            Thread.Sleep(10);
-        if (_threads.Any(t => t.IsAlive))
+        _ = Task.Run(FinishRollbackFailedStart);
+    }
+
+    /// <summary>Segunda metade do rollback, fora da thread do
+    /// chamador: sonda as threads que subiram com graça curta
+    /// (500 ms, só para workers cooperativos encerrarem e o estado
+    /// limpar). Se todas encerraram, limpa threads/CTS/contadores —
+    /// Running volta a falso e um novo Start é possível. Se alguma
+    /// thread não encerrar na graça, o estado "parando" é preservado
+    /// (o Stop() do tick conclui), sem declarar parado o que não
+    /// parou.</summary>
+    private void FinishRollbackFailedStart()
+    {
+        try
         {
-            AppLog.WarnOnce("stress",
-                "Partida do stress falhou e há threads ainda encerrando; a parada será concluída pelo Stop().");
-            return;
+            // Espera sondada, sem Join: a guarda da casa proíbe Join no
+            // StressTester (a parada não pode bloquear a janela) e Join
+            // em thread que nem chegou a subir lançaria
+            // ThreadStateException, mascarando a falha original da
+            // partida. Sondar IsAlive cobre os dois casos.
+            long deadline = Stopwatch.GetTimestamp() + Stopwatch.Frequency / 2;
+            while (_threads.Any(t => t.IsAlive) && Stopwatch.GetTimestamp() < deadline)
+                Thread.Sleep(10);
+            if (_threads.Any(t => t.IsAlive))
+            {
+                AppLog.WarnOnce("stress",
+                    "Partida do stress falhou e há threads ainda encerrando; a parada será concluída pelo Stop().");
+                return;
+            }
+            _threads.Clear();
+            _cts?.Dispose();
+            _cts = null;
+            MemoryAllocatedBytes = 0;
+            MemoryRequestedBytes = 0;
+            _ramAllocationDone = false;
+            _allocationCancelled = false;
         }
-        _threads.Clear();
-        _cts?.Dispose();
-        _cts = null;
-        MemoryAllocatedBytes = 0;
-        MemoryRequestedBytes = 0;
-        _ramAllocationDone = false;
-        _allocationCancelled = false;
+        catch (Exception ex)
+        {
+            // A limpeza de fundo nunca morre em silêncio: o estado
+            // "parando" fica preservado e o Stop() do tick conclui.
+            AppLog.Error("stress", "Falha ao concluir o rollback da partida do stress.", ex);
+        }
     }
 
     /// <summary>True só quando todas as threads encerraram. False =

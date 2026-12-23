@@ -117,8 +117,11 @@ public sealed class StressTesterTests
 
     // MF-STRESS-PARTIDA (item 3): falha ao subir uma thread no meio
     // da partida deixava Running preso em verdadeiro para sempre.
-    // O rollback cancela, espera e limpa: Start relança a exceção
-    // com o estado limpo e um novo início funciona.
+    // O rollback cancela, espera e limpa: Start relança a exceção e
+    // um novo início funciona. MF-STRESS-SLEEP-UI: a espera/limpeza
+    // do rollback saiu da thread chamadora para uma tarefa de fundo,
+    // então o estado limpa EM SEGUIDA (espera com teto aqui), não
+    // mais de forma síncrona antes do relançamento.
     [Fact]
     public void Start_FalhaAoSubirThread_RevertePartidaELiberaNovoInicio()
     {
@@ -132,7 +135,8 @@ public sealed class StressTesterTests
                 t.Start();
             });
         Assert.Throws<InvalidOperationException>(() => tester.Start(cpu: true, ram: false));
-        Assert.False(tester.Running);
+        Assert.True(SpinWait.SpinUntil(() => !tester.Running, TimeSpan.FromSeconds(10)),
+            "o rollback em fundo não limpou o estado da partida falha");
         Assert.True(tester.Stop());
         tester.Start(cpu: true, ram: false);
         Assert.True(tester.Running);
