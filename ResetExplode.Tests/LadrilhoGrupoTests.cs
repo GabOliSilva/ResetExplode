@@ -203,7 +203,7 @@ public sealed class CabecalhoGrupoTests
             return false;
         if (fundo.Attribute("Height")?.Value != "36")
             return false;
-        if (fundo.Attribute("CornerRadius")?.Value != "9")
+        if (fundo.Attribute("CornerRadius")?.Value != "{StaticResource RadiusPeca9}") // MF-PELE-CONSUMO-TOKENS: raio 9 local pelo recurso RadiusPeca9
             return false;
         XElement tile = Estilo(tema, "NavTile");
         var setters = tile.Elements(XamlNs + "Setter").ToList();
@@ -212,7 +212,7 @@ public sealed class CabecalhoGrupoTests
                 s.Attribute("Property")?.Value == propriedade)
             ?.Attribute("Value")?.Value;
         return Valor("Width") == "24" && Valor("Height") == "24"
-            && Valor("CornerRadius") == "7";
+            && Valor("CornerRadius") == "{StaticResource RadiusPeca7}"; // MF-PELE-CONSUMO-TOKENS: raio 7 pelo recurso RadiusPeca7
     }
 
     [Fact]
@@ -232,9 +232,9 @@ public sealed class CabecalhoGrupoTests
         // raio de antes do passo 3 (40 e RadiusPanel=12) tem de
         // nascer vermelho; com 36 e raio 9 local, passa.
         Assert.True(TamanhosDaLateralOk(DocumentoTamanhos(
-            "36", "9", "24")));
+            "36", "{StaticResource RadiusPeca9}", "24")));
         Assert.False(TamanhosDaLateralOk(DocumentoTamanhos(
-            "40", "9", "24")));
+            "40", "{StaticResource RadiusPeca9}", "24")));
         Assert.False(TamanhosDaLateralOk(DocumentoTamanhos(
             "36", "{StaticResource RadiusPanel}", "24")));
     }
@@ -245,9 +245,9 @@ public sealed class CabecalhoGrupoTests
         // Plantado em memória: o ladrilho do item de volta a 26×26
         // tem de nascer vermelho; em 24×24, passa.
         Assert.True(TamanhosDaLateralOk(DocumentoTamanhos(
-            "36", "9", "24")));
+            "36", "{StaticResource RadiusPeca9}", "24")));
         Assert.False(TamanhosDaLateralOk(DocumentoTamanhos(
-            "36", "9", "26")));
+            "36", "{StaticResource RadiusPeca9}", "26")));
     }
 
     /// <summary>Molde mínimo em memória com os três tamanhos da
@@ -271,7 +271,7 @@ public sealed class CabecalhoGrupoTests
               <Style x:Key="NavTile" TargetType="Border">
                 <Setter Property="Width" Value="__LADO__"/>
                 <Setter Property="Height" Value="__LADO__"/>
-                <Setter Property="CornerRadius" Value="7"/>
+                <Setter Property="CornerRadius" Value="{StaticResource RadiusPeca7}"/>
               </Style>
             </ResourceDictionary>
             """;
