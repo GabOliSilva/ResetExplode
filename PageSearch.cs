@@ -16,6 +16,15 @@ public sealed record PageSearchEntry(
     public string Glyph =>
         Glyphs.TryGetValue(NavName, out string? glyph) ? glyph : "";
 
+    /// <summary>Destino com glifo Lucide (geometria vetorial no tema),
+    /// nao caractere de fonte: a paleta desenha a geometria e o Glyph
+    /// fica vazio. Hoje so o NavMyHome (decisao de Gabriel de
+    /// 2026-12-21: icones Lucide oficiais; a migracao dos demais
+    /// destinos e frente propria).</summary>
+    public bool IsLucide => LucideNavs.Contains(NavName);
+
+    private static readonly HashSet<string> LucideNavs = new() { "NavMyHome" };
+
     /// <summary>Chave do estilo de ladrilho colorido do destino no
     /// tema (os NavTile… da lateral, reaproveitados pela paleta —
     /// nenhuma cor paralela nasce aqui).</summary>
@@ -77,11 +86,13 @@ public sealed record PageSearchEntry(
             ["NavApps"] = "NavTileApps",
             ["NavInteg"] = "NavTileInteg",
             ["NavMakerPorts"] = "NavTilePorts",
+            ["NavMyHome"] = "NavTileMyHome",
         };
 
     private static readonly Dictionary<string, string> GroupLabels =
         new Dictionary<string, string>
         {
+            ["NavMyHome"] = "Meu PC",
             ["NavSystem"] = "Meu PC",
             ["NavSensors"] = "Meu PC",
             ["NavComponents"] = "Meu PC",
