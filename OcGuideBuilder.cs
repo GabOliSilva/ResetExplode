@@ -31,7 +31,7 @@ internal static class OcGuideBuilder
         string title = "GUIA: OVERCLOCK NA BIOS · " + board.ToUpperInvariant() +
                        " · " + cpu.ToUpperInvariant();
         const string intro =
-            "Faça uma mudança por vez e rode o verificador depois de cada uma. Os menus podem mudar um pouco com a versão da BIOS. Valores são pontos de partida seguros, não garantia: cada chip é diferente.";
+            "Faça uma mudança por vez e rode o verificador depois de cada uma. Os menus podem mudar um pouco com a versão da BIOS (a tela de configuração básica da placa-mãe, antes do Windows). Valores são pontos de partida seguros, não garantia: cada chip é diferente.";
 
         string pboWhere = gigabyte
             ? "Tweaker → Advanced CPU Settings → Precision Boost Overdrive  (ou Settings → AMD Overclocking)"
