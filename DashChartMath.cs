@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 
 namespace ResetExplode;
 
@@ -16,7 +16,7 @@ internal static class DashChartMath
     /// <summary>Unidade exibida da métrica ("temp" é o padrão).</summary>
     internal static string Unit(string? metric) => metric switch
     {
-        "load" => " %",
+        "load" => "%",
         "power" => " W",
         _ => " °C",
     };
