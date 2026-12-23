@@ -21,6 +21,8 @@ public sealed class NavigationRulesTests
     {
         Assert.Equal(new[] { PageOpenAction.Dashboard },
             NavigationRules.OnOpen("PageDash"));
+        Assert.Equal(new[] { PageOpenAction.Settings },
+            NavigationRules.OnOpen("PageSettings"));
         Assert.Equal(
             new[] { PageOpenAction.OcGpuState, PageOpenAction.RecentErrors },
             NavigationRules.OnOpen("PageOc"));

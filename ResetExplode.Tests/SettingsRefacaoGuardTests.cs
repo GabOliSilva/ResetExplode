@@ -197,10 +197,17 @@ public sealed class SettingsRefacaoGuardTests
         Assert.Contains("PillResource.Visibility", ajudante);
         Assert.Contains("\"Modo Low ativo\"", ajudante);
         Assert.Contains("\"Ativa\"", ajudante);
-        // Chamadas: inicialização (RefreshHistory), os 4 handlers de
-        // MainWindow.History.cs e os dois caminhos do Low.
-        Assert.Contains("RefreshSettingsPills();",
+        // Chamadas: a sincronização dos Ajustes (SyncSettingsControls,
+        // chamada por RefreshHistory e pela abertura da página de
+        // Ajustes), os 4 handlers de MainWindow.History.cs e os dois
+        // caminhos do Low. MF-AJUSTES-SINCRONIA: a repintura mora na
+        // sincronização, que o RefreshHistory delega — a intenção
+        // (pílula acompanha o interruptor a cada repintura) segue
+        // travada aqui.
+        Assert.Contains("SyncSettingsControls();",
             Corpo(fonte, "private void RefreshHistory(bool anunciar = false)"));
+        Assert.Contains("RefreshSettingsPills();",
+            Corpo(fonte, "private void SyncSettingsControls()"));
         foreach (string assinatura in new[]
         {
             "private void ThermalAlerts_Changed(object sender, RoutedEventArgs e)",
