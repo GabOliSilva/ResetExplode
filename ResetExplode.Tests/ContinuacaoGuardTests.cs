@@ -79,12 +79,6 @@ public sealed class ContinuacaoGuardTests
         yield return new object[] { "MainWindow.Maker.cs", "BtnMakerIde_Click" };
         yield return new object[] { "MainWindow.Maker.cs", "BtnMakerHolders_Click" };
         yield return new object[] { "MainWindow.Net.cs", "BtnNetTest_Click" };
-        yield return new object[] { "MainWindow.Oc.cs", "BtnOcCheck_Click" };
-        yield return new object[] { "MainWindow.Oc.cs", "BtnGuidedDiagnosis_Click" };
-        yield return new object[] { "MainWindow.Oc.cs", "BtnPowerAudit_Click" };
-        yield return new object[] { "MainWindow.Oc.cs", "BtnCrashEvidence_Click" };
-        yield return new object[] { "MainWindow.Oc.cs", "BtnEpisodePack_Click" };
-        yield return new object[] { "MainWindow.Oc.cs", "RecordPowerExperimentCoreAsync" };
         yield return new object[] { "MainWindow.Report.cs", "BtnReportMain_Click" };
         yield return new object[] { "MainWindow.Update.cs", "CheckForUpdateAsync" };
         yield return new object[] { "MainWindow.xaml.cs", "BtnBench_Click" };
@@ -157,6 +151,12 @@ public sealed class ContinuacaoGuardTests
         yield return new object[] { "MainWindow.MyHome.cs", "LoadMyHomeBatteryAsync" };
         yield return new object[] { "MainWindow.Notebook.cs", "RefreshNotebookAsync" };
         yield return new object[] { "MainWindow.Oc.cs", "UpdateRecentErrorsAsync" };
+        yield return new object[] { "MainWindow.Oc.cs", "BtnOcCheck_Click" };
+        yield return new object[] { "MainWindow.Oc.cs", "BtnGuidedDiagnosis_Click" };
+        yield return new object[] { "MainWindow.Oc.cs", "BtnPowerAudit_Click" };
+        yield return new object[] { "MainWindow.Oc.cs", "BtnCrashEvidence_Click" };
+        yield return new object[] { "MainWindow.Oc.cs", "BtnEpisodePack_Click" };
+        yield return new object[] { "MainWindow.Oc.cs", "RecordPowerExperimentCoreAsync" };
         yield return new object[] { "MainWindow.Startup.cs", "ScanStartupAsync" };
         yield return new object[] { "MainWindow.xaml.cs", "LoadHardwareAsync" };
         yield return new object[] { "MainWindow.xaml.cs", "RefreshChecksAsync" };
