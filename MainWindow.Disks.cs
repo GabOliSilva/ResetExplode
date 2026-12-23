@@ -34,6 +34,7 @@ public partial class MainWindow
         {
             var sensors = SensorSnapshot.SnapshotOf(_monitor.Rows);
             var cards = await Task.Run(() => DiskHealth.Read(sensors));
+            if (_closed) return;
             _diskHealthReadAt = DateTimeOffset.Now;
             DiskCards.ItemsSource = cards;
             int bad = DiskPresentation.BadCount(cards.Select(c => c.Verdict));
@@ -44,11 +45,11 @@ public partial class MainWindow
                 (title, summary) => History.RecordSafe("diagnostico", title, summary, "erro"));
             if (anunciar) AnnounceTerminal(DiskHealthStatus.Text);
         }
-        catch (Exception ex) { AppLog.Warn("discos", "Falha ao ler a saúde dos discos na página.", ex); DiskHealthStatus.Text = "Falhou: " + UserErrorText.From(ex); if (anunciar) AnnounceTerminal(DiskHealthStatus.Text); }
+        catch (Exception ex) { AppLog.Warn("discos", "Falha ao ler a saúde dos discos na página.", ex); if (_closed) return; DiskHealthStatus.Text = "Falhou: " + UserErrorText.From(ex); if (anunciar) AnnounceTerminal(DiskHealthStatus.Text); }
         finally
         {
             _diskHealthBusy = false;
-            EnableRestoringFocus(BtnDiskRefresh);
+            if (!_closed) EnableRestoringFocus(BtnDiskRefresh);
         }
     }
 
@@ -120,6 +121,7 @@ public partial class MainWindow
         var progress = new BenchProgress();
         var timer = new DispatcherTimer(TimeSpan.FromMilliseconds(150), DispatcherPriority.Normal, (_, _) =>
         {
+            if (_closed) return;
             var snapshot = progress.Read();
             DiskStatus.Text = snapshot.Phase;
             DiskProgress.Value = AccessibleProgress.Percent(snapshot.Frac);
@@ -133,6 +135,7 @@ public partial class MainWindow
             BeginSensorPause();
             var r = await Task.Run(() => DiskBench.Run(root, fileMb, (phase, f) => progress.Publish(phase, f), ct), ct);
             ct.ThrowIfCancellationRequested();
+            if (_closed) return;
 
             var culture = System.Globalization.CultureInfo.CurrentCulture;
             var rows = DiskPresentation.BenchRows(r, culture)
@@ -143,10 +146,11 @@ public partial class MainWindow
             SaveBenchRecord("disk", r.Score, DiskPresentation.BenchSummary(r, culture),
                 DiskPresentation.BenchMetrics(r), DiskPresentation.BenchHistoryKey(r));
         }
-        catch (OperationCanceledException) { DiskStatus.Text = "Cancelado."; AnnounceTerminal("Benchmark de disco cancelado."); }
+        catch (OperationCanceledException) { if (_closed) return; DiskStatus.Text = "Cancelado."; AnnounceTerminal("Benchmark de disco cancelado."); }
         catch (Exception ex)
         {
             AppLog.Warn("discos", "Falha no benchmark de disco.", ex);
+            if (_closed) return;
             DiskStatus.Text = $"Falhou: {DiskPresentation.InnerMessage(ex)}";
             AnnounceTerminal("Benchmark de disco falhou: " + DiskPresentation.InnerMessage(ex));
         }
@@ -154,11 +158,14 @@ public partial class MainWindow
         {
             EndSensorPause();
             timer.Stop();
-            DiskProgress.Value = AccessibleProgress.Percent(0);
-            SetEnabledKeepingFocus(DiskDrivePanel, true); SetEnabledKeepingFocus(DiskSizePanel, true);
-            EnableRestoringFocus(BtnDiskScan);
             cts.Dispose(); if (_gameBenchCts == cts) _gameBenchCts = null;
-            SetGameBenchRunning(BtnDiskBench, false);
+            if (!_closed)
+            {
+                DiskProgress.Value = AccessibleProgress.Percent(0);
+                SetEnabledKeepingFocus(DiskDrivePanel, true); SetEnabledKeepingFocus(DiskSizePanel, true);
+                EnableRestoringFocus(BtnDiskScan);
+                SetGameBenchRunning(BtnDiskBench, false);
+            }
         }
     }
 
