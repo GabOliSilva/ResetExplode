@@ -126,6 +126,18 @@ internal static class LowMode
         _ => "Ainda não consegui ler tudo. Espere um pouco e confira de novo.",
     };
 
+    /// <summary>Termos canonicos da superficie do glossario (MF-LOW-
+    /// EXPLAIN-LIGACAO): sao os botoes que o cartao inicial do Low
+    /// mostra; cada um tem Explain nao nulo. Os sinonimos do
+    /// glossario (processador, memoria RAM, HD, disco, placa de
+    /// video como termo de busca) seguem respondendo pelo Explain,
+    /// sem duplicar botao na superficie.</summary>
+    internal static readonly string[] ExplainableTerms =
+    {
+        "CPU", "GPU", "placa de vídeo", "RAM", "SSD", "FPS",
+        "driver", "sensor", "temperatura",
+    };
+
     private static readonly (string Term, string Text)[] Glossary =
     {
         ("CPU", "É o cérebro do computador: faz as contas e roda os programas."),

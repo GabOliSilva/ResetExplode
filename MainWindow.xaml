@@ -931,6 +931,10 @@
                                 <TextBlock Text="Está tudo bem com o meu PC?" Style="{StaticResource Label}" Margin="0,0,0,4"/>
                                 <TextBlock x:Name="LowHomeHealth" Text="Ainda não consegui ler tudo. Espere um pouco e confira de novo." FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/>
                                 <TextBlock Text="Comece por aqui: em Saúde você vê se está tudo certo com o armazenamento do PC; em Temperatura, se ele está esquentando demais." Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                                <TextBlock Text="Palavra que você não conhece? Toque nela:" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,12,0,6"/>
+                                <WrapPanel x:Name="LowGlossaryPanel"/>
+                                <TextBlock x:Name="LowGlossaryText" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="Collapsed"
+                                           AutomationProperties.LiveSetting="Polite"/>
                             </StackPanel>
                         </Border>
 
