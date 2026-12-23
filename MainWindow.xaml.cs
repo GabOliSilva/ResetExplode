@@ -532,6 +532,8 @@ public partial class MainWindow : Window
     {
         _settings.LowModeEnabled = simple;
         _settings.LowModeChoiceMade = true;
+        _settings.MarkUserSet(nameof(AppSettings.LowModeEnabled));
+        _settings.MarkUserSet(nameof(AppSettings.LowModeChoiceMade));
         _settings.Save();
         ChkLowMode.IsChecked = simple;
         ApplyLowMode();
@@ -542,6 +544,8 @@ public partial class MainWindow : Window
     {
         _settings.LowModeEnabled = ChkLowMode.IsChecked == true;
         _settings.LowModeChoiceMade = true;
+        _settings.MarkUserSet(nameof(AppSettings.LowModeEnabled));
+        _settings.MarkUserSet(nameof(AppSettings.LowModeChoiceMade));
         _settings.Save();
         ApplyLowMode();
         RefreshSettingsPills();
