@@ -2637,6 +2637,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             AppLog.Warn("bench", "Benchmark de GPU falhou fora do tratamento interno.", ex);
+            if (_closed) return;
             GbStatus.Text = "Falhou: " + UserErrorText.From(ex);
             AnnounceTerminal("Benchmark de GPU falhou: " + UserErrorText.From(ex));
             return;
@@ -2652,6 +2653,7 @@ public partial class MainWindow : Window
             GbFpsNow.Text = "—";
         }
 
+        if (_closed) return;
         if (r == null)
         {
             GbStatus.Text = BenchResultPresentation.FailureText(bench.Cancelled, bench.Error);
