@@ -29,10 +29,15 @@ public static class BatteryInfo
             using var s = new ManagementObjectSearcher(scope, "SELECT * FROM " + cls);
             foreach (ManagementObject o in WmiQuery.Objects(s))
             {
+                // Sem Dispose aqui (MF-BATERIA-HIGIENE): o WmiQuery.Objects
+                // já descarta cada objeto exatamente uma vez ao avançar a
+                // enumeração (WmiEnumeration.WithDisposal); descartar de
+                // novo aqui era descarte duplo, contra o contrato do laço.
+                // Os valores são copiados para o dicionário durante a
+                // iteração, que é o uso permitido pelo contrato.
                 var d = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
                 foreach (PropertyData p in o.Properties) d[p.Name] = p.Value;
                 list.Add(d);
-                o.Dispose();
             }
         }
         catch (Exception ex)
@@ -79,10 +84,17 @@ public static class BatteryInfo
     private static long? L(Dictionary<string, object?>? d, string k)
     {
         if (d != null && d.TryGetValue(k, out var v) && v != null)
-            // Conversão por campo WMI: valor ilegível vira ausente; a leitura
-            // inteira já registra WarnOnce se o WMI falhar.
+            // Conversão por campo WMI: valor ilegível vira ausente, mas
+            // não em silêncio (MF-BATERIA-HIGIENE): um campo que o
+            // provedor entrega em formato inesperado é sinal de dado
+            // estranho na máquina e fica registrado uma vez por campo
+            // (WarnOnce), em vez de sumir sem rastro.
             try { return Convert.ToInt64(v, CultureInfo.InvariantCulture); }
-            catch (Exception ex) when (ex is FormatException or OverflowException or InvalidCastException) { }
+            catch (Exception ex) when (ex is FormatException or OverflowException or InvalidCastException)
+            {
+                AppLog.WarnOnce("bateria-campo",
+                    $"Campo de bateria ilegível virou ausente ({k}).", ex);
+            }
         return null;
     }
 
