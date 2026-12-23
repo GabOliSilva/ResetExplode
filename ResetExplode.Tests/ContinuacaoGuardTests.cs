@@ -80,7 +80,6 @@ public sealed class ContinuacaoGuardTests
         yield return new object[] { "MainWindow.Maker.cs", "BtnMakerHolders_Click" };
         yield return new object[] { "MainWindow.Net.cs", "BtnNetTest_Click" };
         yield return new object[] { "MainWindow.Report.cs", "BtnReportMain_Click" };
-        yield return new object[] { "MainWindow.Update.cs", "CheckForUpdateAsync" };
         yield return new object[] { "MainWindow.xaml.cs", "BtnBench_Click" };
         yield return new object[] { "MainWindow.xaml.cs", "BtnSimBench_Click" };
         yield return new object[] { "MainWindow.xaml.cs", "BtnMemBench_Click" };
@@ -158,6 +157,7 @@ public sealed class ContinuacaoGuardTests
         yield return new object[] { "MainWindow.Oc.cs", "BtnEpisodePack_Click" };
         yield return new object[] { "MainWindow.Oc.cs", "RecordPowerExperimentCoreAsync" };
         yield return new object[] { "MainWindow.Startup.cs", "ScanStartupAsync" };
+        yield return new object[] { "MainWindow.Update.cs", "CheckForUpdateAsync" };
         yield return new object[] { "MainWindow.xaml.cs", "LoadHardwareAsync" };
         yield return new object[] { "MainWindow.xaml.cs", "RefreshChecksAsync" };
         yield return new object[] { "MainWindow.xaml.cs", "Tweak_Click" };
