@@ -105,6 +105,7 @@ public sealed class ContinuacaoGuardTests
         yield return new object[] { "MainWindow.Net.cs", "BtnNetTest_Click" };
         yield return new object[] { "MainWindow.Report.cs", "BtnReportMain_Click" };
         yield return new object[] { "MainWindow.Report.cs", "BtnReportBundle_Click" };
+        yield return new object[] { "MainWindow.Report.cs", "BtnReportDiagnostic_Click" };
         yield return new object[] { "MainWindow.MyHome.cs", "LoadMyHomeBatteryAsync" };
         yield return new object[] { "MainWindow.Notebook.cs", "RefreshNotebookAsync" };
         yield return new object[] { "MainWindow.Oc.cs", "UpdateRecentErrorsAsync" };
@@ -163,7 +164,7 @@ public sealed class ContinuacaoGuardTests
         yield return new object[] { "MainWindow.Notebook.cs", 1 };
         yield return new object[] { "MainWindow.Oc.cs", 15 };
         yield return new object[] { "MainWindow.Overlay.cs", 0 };
-        yield return new object[] { "MainWindow.Report.cs", 2 };
+        yield return new object[] { "MainWindow.Report.cs", 3 };
         yield return new object[] { "MainWindow.Rt.cs", 1 };
         yield return new object[] { "MainWindow.Search.cs", 0 };
         yield return new object[] { "MainWindow.Startup.cs", 2 };

@@ -85,6 +85,9 @@ public partial class MainWindow
             [ReportExportKind.Preferences] = true,
             [ReportExportKind.NotebookSummary] =
                 _notebook != null && _notebookVerdict != null,
+            // O pacote de diagnostico sempre tem conteudo (versao,
+            // sistema e o estado dos registros, mesmo vazios).
+            [ReportExportKind.DiagnosticPack] = true,
         };
         var plan = ReportPage.BundlePlan(available);
         var skipped = ReportPage.BundleSkipped(available);
@@ -135,6 +138,8 @@ public partial class MainWindow
                     ReportExportKind.NotebookSummary => NotebookProfile.ShareText(
                         _notebook!.Identity, _notebook.Specs, _notebookVerdict!,
                         CultureInfo.CurrentCulture, _notebook.Usb),
+                    ReportExportKind.DiagnosticPack =>
+                        BuildDiagnosticPackText(),
                     _ => null,
                 };
                 if (text != null) contents[item.BundleFileName] = text;
@@ -179,6 +184,67 @@ public partial class MainWindow
             {
                 BtnReportBundle.Content = ReportPage.BundleButtonText;
                 EnableRestoringFocus(BtnReportBundle);
+            }
+        }
+    }
+
+    /// <summary>Monta o pacote geral de diagnóstico (MF-PACOTE-
+    /// DIAGNOSTICO): versão, sistema, falhas recentes e a cauda do
+    /// registro — tudo anonimizado pela régua dos relatórios.</summary>
+    private static string BuildDiagnosticPackText() =>
+        DiagnosticPack.Build(
+            System.Reflection.Assembly.GetExecutingAssembly()
+                .GetName().Version?.ToString(3) ?? "",
+            System.Runtime.InteropServices.RuntimeInformation.OSDescription,
+            DateTimeOffset.Now,
+            DiagnosticPack.ReadRecentLogLines(
+                AppLog.FilePath, DiagnosticPack.MaxLogLinesRead));
+
+    private async void BtnReportDiagnostic_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.SaveFileDialog
+        {
+            Title = "Exportar diagnóstico",
+            Filter = "Texto (*.txt)|*.txt",
+            DefaultExt = ".txt",
+            FileName = "diagnostico-reset-explode.txt",
+        };
+        if (dlg.ShowDialog(this) != true)
+        {
+            SetReportStatus("Exportação cancelada — nenhum arquivo foi salvo.",
+                "StatePillNeutral", "StatePillDotNeutral");
+            return;
+        }
+
+        DisableKeepingFocus(BtnReportDiagnostic);
+        BtnReportDiagnostic.Content = "Montando…";
+        AnnounceImmediate("Montando o pacote de diagnóstico…");
+        try
+        {
+            string pack = await Task.Run(BuildDiagnosticPackText);
+            if (_closed) return;
+            await Task.Run(() => AtomicFile.WriteText(dlg.FileName, pack));
+            if (_closed) return;
+            History.RecordSafe("relatorio", "Pacote de diagnóstico exportado",
+                "Pacote geral de diagnóstico, local e anonimizado.", "info");
+            SetReportStatus(
+                $"Diagnóstico salvo em {dlg.FileName}. Envie esse arquivo para quem está te ajudando.",
+                "StatePillOk", "StatePillDotOk");
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("relatorio", "Falha ao montar ou gravar o pacote de diagnóstico.", ex);
+            if (_closed) return;
+            SetReportStatus(
+                "Não foi possível montar o diagnóstico: " + UserErrorText.From(ex),
+                "StatePillError", "StatePillDotError");
+        }
+        finally
+        {
+            if (!_closed)
+            {
+                BtnReportDiagnostic.Content = ReportPage.DiagnosticButtonText;
+                EnableRestoringFocus(BtnReportDiagnostic);
             }
         }
     }

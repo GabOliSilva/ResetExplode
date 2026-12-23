@@ -10,6 +10,7 @@ internal enum ReportExportKind
     EpisodeSummary,
     Preferences,
     NotebookSummary,
+    DiagnosticPack,
 }
 
 /// <summary>Item do catálogo da página Relatório.</summary>
@@ -39,6 +40,13 @@ internal static class ReportPage
 
     internal const string MainButtonText = "Exportar relatório";
     internal const string BundleButtonText = "Exportar tudo de uma vez";
+    internal const string DiagnosticButtonText = "Exportar diagnóstico";
+
+    /// <summary>Explicação curta do pacote de diagnóstico.</summary>
+    internal const string DiagnosticHint =
+        "Um arquivo só com a versão do programa, as falhas recentes " +
+        "e os registros do programa — para enviar a quem está te " +
+        "ajudando a resolver um problema.";
 
     /// <summary>Explicação curta do pacote único.</summary>
     internal const string BundleHint =
@@ -72,6 +80,9 @@ internal static class ReportPage
         new(ReportExportKind.NotebookSummary, "Resumo do notebook",
             "O resumo da página Meu notebook, se foi gerado.",
             "meu-notebook.txt"),
+        new(ReportExportKind.DiagnosticPack, "Pacote de diagnóstico",
+            "Versão do programa, falhas recentes e registros — para pedir ajuda.",
+            "diagnostico.txt"),
     };
 
     /// <summary>Nome do arquivo do pacote, com data e hora locais.</summary>
