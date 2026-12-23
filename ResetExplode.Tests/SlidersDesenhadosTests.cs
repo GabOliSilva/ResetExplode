@@ -78,7 +78,7 @@ public sealed class SlidersDesenhadosTests
         var thumb = Bloco(Tema(), "<Style x:Key=\"SliderThumb\"");
         Assert.Contains("<Setter Property=\"Width\" Value=\"12\"/>", thumb);
         Assert.Contains("<Setter Property=\"Height\" Value=\"22\"/>", thumb);
-        Assert.Contains("CornerRadius=\"6\"", thumb);
+        Assert.Contains("CornerRadius=\"{StaticResource RadiusPeca6}\"", thumb); // MF-PELE-CONSUMO-TOKENS: mesmo raio 6, pelo recurso RadiusPeca6
     }
 
     [Fact]

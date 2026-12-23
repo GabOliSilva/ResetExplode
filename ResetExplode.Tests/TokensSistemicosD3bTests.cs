@@ -177,7 +177,7 @@ public sealed class TokensSistemicosD3bTests
             "x:Key=\"PrimaryButton\"", "x:Key=\"OutlineButton\"");
         Assert.Contains("{StaticResource DashHeroPrimaryBrush}", estilo);
         Assert.Contains("{DynamicResource DashOnPrimary}", estilo);
-        Assert.Contains("CornerRadius=\"9\"", estilo);
+        Assert.Contains("CornerRadius=\"{StaticResource RadiusPeca9}\"", estilo); // MF-PELE-CONSUMO-TOKENS: mesmo raio 9, pelo recurso RadiusPeca9
         Assert.Contains("Property=\"BorderThickness\" Value=\"0\"", estilo);
         Assert.DoesNotContain("AccentInk", estilo);
     }

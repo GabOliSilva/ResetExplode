@@ -114,7 +114,7 @@ public sealed class OverlayPaginaGuardTests
     public void AtalhoGlobal_ChipKbd()
     {
         string pg = Pagina();
-        Assert.Contains("CornerRadius=\"6\"", pg, StringComparison.Ordinal);
+        Assert.Contains("CornerRadius=\"{StaticResource RadiusPeca6}\"", pg, StringComparison.Ordinal); // MF-PELE-CONSUMO-TOKENS: mesmo raio 6, pelo recurso RadiusPeca6
         string chip = Bloco(pg, "Text=\"Ctrl + Shift + O\"");
         Assert.Contains("FontFamily=\"{StaticResource Mono}\"", chip, StringComparison.Ordinal);
         Assert.Contains("liga e desliga, inclusive dentro do jogo.", pg, StringComparison.Ordinal);

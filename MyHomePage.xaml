@@ -201,7 +201,7 @@
                                     <Border x:Name="MyHomeHoverTag" Visibility="Collapsed"
                                             Background="{DynamicResource GlassFloating}"
                                             BorderBrush="{DynamicResource GlassLine}"
-                                            BorderThickness="1" CornerRadius="8" Padding="10,6">
+                                            BorderThickness="1" CornerRadius="{StaticResource RadiusPeca8}" Padding="10,6">
                                         <StackPanel>
                                             <TextBlock x:Name="MyHomeHoverTagName" FontSize="20"
                                                        FontWeight="SemiBold"

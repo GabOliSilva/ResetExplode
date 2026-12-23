@@ -427,7 +427,7 @@
                 <Grid>
                     <!-- Filete de luz especular no topo do vidro, o
                          mesmo gesto da lateral da casca. -->
-                    <Border Height="1" Margin="20,1,20,0" VerticalAlignment="Top" CornerRadius="1"
+                    <Border Height="1" Margin="20,1,20,0" VerticalAlignment="Top" CornerRadius="{StaticResource RadiusPeca1}"
                             Background="{DynamicResource GlassSpecular}" IsHitTestVisible="False" Panel.ZIndex="1"/>
                     <StackPanel>
                         <!-- Campo de busca da paleta (D3c, ficha 1 §3;
@@ -484,7 +484,7 @@
                                             <ColumnDefinition Width="*"/>
                                             <ColumnDefinition Width="Auto"/>
                                         </Grid.ColumnDefinitions>
-                                        <Border Width="30" Height="30" CornerRadius="8" VerticalAlignment="Center"
+                                        <Border Width="30" Height="30" CornerRadius="{StaticResource RadiusPeca8}" VerticalAlignment="Center"
                                                 Style="{Binding TileStyleKey, Converter={StaticResource PaletteTileStyle}}">
                                             <Grid>
                                                 <!-- Destino de fonte (Segoe): o caractere do ladrilho.
@@ -541,19 +541,19 @@
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                                     <Border Background="{DynamicResource GlassFloating}" BorderBrush="{DynamicResource GlassLine}"
-                                            BorderThickness="1" CornerRadius="6" Padding="6,1" VerticalAlignment="Center">
+                                            BorderThickness="1" CornerRadius="{StaticResource RadiusPeca6}" Padding="6,1" VerticalAlignment="Center">
                                         <TextBlock Text="↑↓" FontFamily="{StaticResource Mono}" FontSize="14"/>
                                     </Border>
                                     <TextBlock Text="navegar" FontSize="14" Foreground="{DynamicResource Faint}"
                                                VerticalAlignment="Center" Margin="6,0,14,0"/>
                                     <Border Background="{DynamicResource GlassFloating}" BorderBrush="{DynamicResource GlassLine}"
-                                            BorderThickness="1" CornerRadius="6" Padding="6,1" VerticalAlignment="Center">
+                                            BorderThickness="1" CornerRadius="{StaticResource RadiusPeca6}" Padding="6,1" VerticalAlignment="Center">
                                         <TextBlock Text="Enter" FontFamily="{StaticResource Mono}" FontSize="14"/>
                                     </Border>
                                     <TextBlock Text="abrir" FontSize="14" Foreground="{DynamicResource Faint}"
                                                VerticalAlignment="Center" Margin="6,0,14,0"/>
                                     <Border Background="{DynamicResource GlassFloating}" BorderBrush="{DynamicResource GlassLine}"
-                                            BorderThickness="1" CornerRadius="6" Padding="6,1" VerticalAlignment="Center">
+                                            BorderThickness="1" CornerRadius="{StaticResource RadiusPeca6}" Padding="6,1" VerticalAlignment="Center">
                                         <TextBlock Text="Esc" FontFamily="{StaticResource Mono}" FontSize="14"/>
                                     </Border>
                                     <TextBlock Text="fechar" FontSize="14" Foreground="{DynamicResource Faint}"
@@ -592,7 +592,7 @@
                 <Grid>
                 <!-- Filete de luz especular no topo do vidro (o detalhe
                      que separa vidro de retângulo translúcido na pele). -->
-                <Border Height="1" Margin="20,1,20,0" VerticalAlignment="Top" CornerRadius="1"
+                <Border Height="1" Margin="20,1,20,0" VerticalAlignment="Top" CornerRadius="{StaticResource RadiusPeca1}"
                         Background="{DynamicResource GlassSpecular}" IsHitTestVisible="False"/>
                 <DockPanel>
                     <!-- Marca da lateral (D3c, ficha 1 §1;
@@ -602,7 +602,7 @@
                          subtítulo em 12 (a referência usa 11,5;
                          piso da casa = 12, divergência nomeada). -->
                     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="20,18,16,14">
-                        <Border x:Name="SideBrandTile" Width="32" Height="32" CornerRadius="9" VerticalAlignment="Center">
+                        <Border x:Name="SideBrandTile" Width="32" Height="32" CornerRadius="{StaticResource RadiusPeca9}" VerticalAlignment="Center">
                             <Border.Background>
                                 <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
                                     <GradientStop Color="#0A84FF" Offset="0"/>
@@ -892,7 +892,7 @@
                 <Grid MaxWidth="1280" HorizontalAlignment="Center">
                 <!-- Filete de luz do painel (D3b): linha de 1px no topo
                      interno, pela borda do próprio painel — sem Effect. -->
-                <Border Height="1" Margin="24,1,24,0" VerticalAlignment="Top" CornerRadius="1"
+                <Border Height="1" Margin="24,1,24,0" VerticalAlignment="Top" CornerRadius="{StaticResource RadiusPeca1}"
                         Background="{DynamicResource PanelSpecular}" IsHitTestVisible="False" Panel.ZIndex="5"/>
 
                 <!-- ===== MY HOME (painel) =====
@@ -2986,7 +2986,7 @@
                                                   Click="SessionExpander_Click">
                                         <Grid>
                                             <StackPanel Orientation="Horizontal">
-                                                <Border Width="30" Height="30" CornerRadius="8" VerticalAlignment="Center">
+                                                <Border Width="30" Height="30" CornerRadius="{StaticResource RadiusPeca8}" VerticalAlignment="Center">
                                                     <Border.Background>
                                                         <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
                                                             <GradientStop Color="#FF453A" Offset="0"/>
@@ -3111,7 +3111,7 @@
                          primário. Nasce oculto; marca desconhecida segue
                          no neutro da pele, sem cor inventada. -->
                     <Border x:Name="GpuBrandFilete" Height="3" Margin="24,0,24,0"
-                            VerticalAlignment="Top" CornerRadius="2"
+                            VerticalAlignment="Top" CornerRadius="{StaticResource RadiusPeca2}"
                             Visibility="Collapsed" IsHitTestVisible="False"/>
                     <!-- Estado sem leitura: sem adaptador detectavel ou com
                          a coleta falhando, a pagina dizia nada — cartao e
@@ -3553,7 +3553,7 @@
                                     <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
                                         <TextBlock Text="Atalho global:" Foreground="{DynamicResource Muted}" VerticalAlignment="Center"/>
                                         <Border Background="{DynamicResource GlassFloating}" BorderBrush="{DynamicResource GlassLine}"
-                                                BorderThickness="1,1,1,2" CornerRadius="6" Padding="6,1" Margin="6,0,6,0" VerticalAlignment="Center">
+                                                BorderThickness="1,1,1,2" CornerRadius="{StaticResource RadiusPeca6}" Padding="6,1" Margin="6,0,6,0" VerticalAlignment="Center">
                                             <TextBlock Text="Ctrl + Shift + O" FontFamily="{StaticResource Mono}" FontSize="14"/>
                                         </Border>
                                         <TextBlock Text="liga e desliga, inclusive dentro do jogo." Foreground="{DynamicResource Muted}" VerticalAlignment="Center" TextWrapping="Wrap"/>
