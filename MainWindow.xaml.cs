@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -340,7 +340,7 @@ public partial class MainWindow : Window
                 _gameFetch?.Cancel(); _launchCts?.Cancel();
                 _gpuBench?.Cancel(); _rtBench?.Cancel(); _appsCts?.Cancel();
                 _makerCts?.Cancel(); _steamCts?.Cancel(); _optCts?.Cancel();
-                _updateCts?.Cancel();
+                _updateCts?.Cancel(); _energyCts?.Cancel();
             });
             Step("fechar overlay", () => _overlay?.Close());
             Step("fechar toast", () => _toast?.Close());
