@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Management;
 using System.Windows;
 using System.Windows.Media;
@@ -28,7 +28,7 @@ public sealed class DriveCard
 
     public double UsedFraction => UsedBytes is { } used ? (double)used / Total : 0;
     /// <summary>Percentual usado; "—" sem leitura (Total ≤ 0),
-    /// na mesma regua de Sizes: sem medicao nao e "0 %".</summary>
+    /// na mesma regua de Sizes: sem medicao nao e "0%".</summary>
     public string UsedPercent => UsedBytes is null ? "—" : $"{UsedFraction:P0}";
     public string Title => string.IsNullOrWhiteSpace(Label) ? Letter : $"{Letter}  {Label}";
     public string Sizes => UsedBytes is { } used
