@@ -21,6 +21,8 @@ internal enum PageOpenAction
     Optimize,
     StressHardware,
     GamesFps,
+    OverlaySync,
+    BenchHistory,
     SensorsSession,
     Settings,
     MyHome,
@@ -67,6 +69,13 @@ internal static class NavigationRules
         "PageOptimize" => new[] { PageOpenAction.Optimize },
         "PageStress" => new[] { PageOpenAction.StressHardware },
         "PageGames" => new[] { PageOpenAction.GamesFps },
+        "PageOverlay" => new[] { PageOpenAction.OverlaySync },
+        "PageBench" => new[] { PageOpenAction.BenchHistory },
+        // PageReport NAO carrega nada ao abrir, por desenho: o conteudo
+        // nasce dos botoes de gerar/exportar da propria pagina e nenhum
+        // ajuste e exibido nela. O braco explicito fecha o mapa — pagina
+        // nova entra com braco proprio ou com a justificativa aqui.
+        "PageReport" => Array.Empty<PageOpenAction>(),
         _ => Array.Empty<PageOpenAction>(),
     };
 }
