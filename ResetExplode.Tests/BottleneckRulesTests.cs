@@ -89,7 +89,6 @@ public sealed class BottleneckRulesTests
     }
 
     [Fact]
-    [Fact]
     public void Advice_Termico_RotulaAReferenciaGeral()
     {
         // MF-ANCORA-ROTULO-GENERICO (E1-03): a regua de 95 °C do
