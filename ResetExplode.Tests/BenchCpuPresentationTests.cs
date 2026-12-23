@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -78,6 +78,6 @@ public sealed class BenchCpuPresentationTests
         Assert.Equal("—", rows[2].Value);
         Assert.Equal("—", rows[3].Value);
         Assert.Equal("—", rows[4].Value);
-        Assert.Equal("100 %", rows[5].Value);
+        Assert.Equal("100%", rows[5].Value);
     }
 }
