@@ -1,4 +1,4 @@
-using System.Text.RegularExpressions;
+﻿using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Xunit;
 
@@ -49,9 +49,9 @@ public sealed class PageSearchTests
     [Fact]
     public void Catalogo_CobrePaginasSemDuplicar()
     {
-        Assert.Equal(20, PageSearch.Catalog.Count);
-        Assert.Equal(20, PageSearch.Catalog.Select(e => e.PageTag).Distinct().Count());
-        Assert.Equal(20, PageSearch.Catalog.Select(e => e.NavName).Distinct().Count());
+        Assert.Equal(21, PageSearch.Catalog.Count);
+        Assert.Equal(21, PageSearch.Catalog.Select(e => e.PageTag).Distinct().Count());
+        Assert.Equal(21, PageSearch.Catalog.Select(e => e.NavName).Distinct().Count());
         Assert.All(PageSearch.Catalog, e =>
         {
             Assert.StartsWith("Page", e.PageTag);
@@ -98,9 +98,9 @@ public sealed class PageSearchTests
     {
         // T8: o corte silencioso de 8 mutilava a abertura da paleta —
         // sem digitar nada, a busca devolve o catálogo inteiro dado,
-        // na ordem do catálogo (20 no modo completo), e o status que
+        // na ordem do catálogo (21 no modo completo), e o status que
         // conta o resultado passa a anunciar o total real sozinho.
-        Assert.Equal(20, PageSearch.Filter("").Count);
+        Assert.Equal(21, PageSearch.Filter("").Count);
         Assert.Equal(PageSearch.Catalog, PageSearch.Filter(""));
         Assert.Equal(PageSearch.Catalog, PageSearch.Filter(null));
         Assert.Equal(PageSearch.Catalog, PageSearch.Filter("   "));

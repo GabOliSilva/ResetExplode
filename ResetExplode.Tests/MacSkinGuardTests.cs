@@ -1,4 +1,4 @@
-using System.Xml.Linq;
+﻿using System.Xml.Linq;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -184,7 +184,7 @@ public sealed class MacSkinGuardTests
         var itens = Janela().Descendants(Xaml + "RadioButton")
             .Where(e => e.Attribute("Style")?.Value.Contains("NavItem") == true)
             .ToList();
-        Assert.Equal(20, itens.Count);
+        Assert.Equal(21, itens.Count);
         var semLadrilho = itens
             .Where(item => !item.Descendants(Xaml + "Border").Any(b =>
                 b.Attribute("Style")?.Value.Contains("NavTile") == true))

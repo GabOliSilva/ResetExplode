@@ -1,4 +1,4 @@
-using System.Text.RegularExpressions;
+﻿using System.Text.RegularExpressions;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -154,6 +154,7 @@ public sealed class ContinuacaoGuardTests
         yield return new object[] { "MainWindow.Integ.cs", "BtnLightRun_Click" };
         yield return new object[] { "MainWindow.Maker.cs", "BtnMakerScan_Click" };
         yield return new object[] { "MainWindow.Net.cs", "RefreshEnergyAsync" };
+        yield return new object[] { "MainWindow.MyHome.cs", "LoadMyHomeBatteryAsync" };
         yield return new object[] { "MainWindow.Notebook.cs", "RefreshNotebookAsync" };
         yield return new object[] { "MainWindow.Oc.cs", "UpdateRecentErrorsAsync" };
         yield return new object[] { "MainWindow.Startup.cs", "ScanStartupAsync" };
@@ -190,6 +191,7 @@ public sealed class ContinuacaoGuardTests
         yield return new object[] { "MainWindow.Integ.cs", 10 };
         yield return new object[] { "MainWindow.Launcher.cs", 9 };
         yield return new object[] { "MainWindow.Maker.cs", 15 };
+        yield return new object[] { "MainWindow.MyHome.cs", 1 };
         yield return new object[] { "MainWindow.Net.cs", 2 };
         yield return new object[] { "MainWindow.Notebook.cs", 1 };
         yield return new object[] { "MainWindow.Oc.cs", 15 };

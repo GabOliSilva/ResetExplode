@@ -140,6 +140,9 @@ public partial class MainWindow : Window
         UpdateThemeButton();
         Microsoft.Win32.SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
         ShowPage("PageDash");
+        // MF-MYHOME-LIGACAO: "Ver em..." da My Home navega pela casca
+        // (a pagina nao navega sozinha — contrato PartActivated).
+        PageMyHome.PartActivated += OnMyHomePartActivated;
 
         // Sensores: a lista começa vazia e é preenchida quando a detecção do hardware termina (LoadHardwareAsync).
         _monitor = new SensorMonitor();
@@ -267,6 +270,7 @@ public partial class MainWindow : Window
                 CollectDashSample();
                 UpdateBottleneck();
                 if (PageBench.IsVisible) UpdateBenchLive();
+                if (PageMyHome.IsVisible) RefreshMyHome();
                 if (PageOptimize.IsVisible) UpdateRamStatus();
             }
             _tickFalhou = false;
@@ -556,7 +560,7 @@ public partial class MainWindow : Window
         bool low = _settings.LowModeEnabled;
         var navs = new[]
         {
-            NavDash, NavSettings, NavSystem, NavSensors, NavComponents, NavEnergy,
+            NavDash, NavSettings, NavMyHome, NavSystem, NavSensors, NavComponents, NavEnergy,
             NavHistory, NavLauncher, NavGames,
             NavOverlay, NavBench, NavStress, NavOc,
             NavOptimize, NavStartup, NavApps, NavDriver, NavInteg,
@@ -648,6 +652,7 @@ public partial class MainWindow : Window
                 case PageOpenAction.DiskHealth: _ = RefreshDiskHealthAsync(); break;
                 case PageOpenAction.Energy: _ = RefreshEnergyAsync(); break;
                 case PageOpenAction.Notebook: _ = RefreshNotebookAsync(); break;
+                case PageOpenAction.MyHome: RefreshMyHome(); break;
                 case PageOpenAction.OcGpuState: UpdateOcGpuState(); break;
                 case PageOpenAction.RecentErrors: _ = UpdateRecentErrorsAsync(); break;
                 case PageOpenAction.Integ: InitInteg(); break;
@@ -665,7 +670,7 @@ public partial class MainWindow : Window
 
     private void ShowPage(string name)
     {
-        foreach (var p in new FrameworkElement[] { PageDash, PageSettings, PageHistory, PageSystem, PageSensors, PageComponents, PageGames, PageOverlay, PageBench, PageOptimize, PageOc, PageInteg, PageLauncher, PageDriver, PageStartup, PageApps, PageMakerPorts, PageEnergy, PageStress, PageReport })
+        foreach (var p in new FrameworkElement[] { PageDash, PageSettings, PageHistory, PageMyHome, PageSystem, PageSensors, PageComponents, PageGames, PageOverlay, PageBench, PageOptimize, PageOc, PageInteg, PageLauncher, PageDriver, PageStartup, PageApps, PageMakerPorts, PageEnergy, PageStress, PageReport })
             p.Visibility = NavigationRules.IsVisible(p.Name, name)
                 ? Visibility.Visible : Visibility.Collapsed;
         // Se o foco estava na página que fechou, ele cairia na janela e o

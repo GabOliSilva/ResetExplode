@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text;
 
 namespace ResetExplode;
@@ -15,6 +15,15 @@ public sealed record PageSearchEntry(
     /// CtrlKMacTests confere os dois lados contra a lateral.</summary>
     public string Glyph =>
         Glyphs.TryGetValue(NavName, out string? glyph) ? glyph : "";
+
+    /// <summary>Destino com glifo Lucide (geometria vetorial no tema),
+    /// nao caractere de fonte: a paleta desenha a geometria e o Glyph
+    /// fica vazio. Hoje so o NavMyHome (decisao de Gabriel de
+    /// 2026-12-21: icones Lucide oficiais; a migracao dos demais
+    /// destinos e frente propria).</summary>
+    public bool IsLucide => LucideNavs.Contains(NavName);
+
+    private static readonly HashSet<string> LucideNavs = new() { "NavMyHome" };
 
     /// <summary>Chave do estilo de ladrilho colorido do destino no
     /// tema (os NavTile… da lateral, reaproveitados pela paleta —
@@ -77,11 +86,13 @@ public sealed record PageSearchEntry(
             ["NavApps"] = "NavTileApps",
             ["NavInteg"] = "NavTileInteg",
             ["NavMakerPorts"] = "NavTilePorts",
+            ["NavMyHome"] = "NavTileMyHome",
         };
 
     private static readonly Dictionary<string, string> GroupLabels =
         new Dictionary<string, string>
         {
+            ["NavMyHome"] = "Meu PC",
             ["NavSystem"] = "Meu PC",
             ["NavSensors"] = "Meu PC",
             ["NavComponents"] = "Meu PC",
@@ -112,6 +123,7 @@ internal static class PageSearch
     internal static readonly IReadOnlyList<PageSearchEntry> Catalog = new[]
     {
         new PageSearchEntry("Visão geral", "PageDash", "NavDash", "painel dashboard inicio resumo saude"),
+        new PageSearchEntry("My Home", "PageMyHome", "NavMyHome", "casa maquina gabinete notebook desenho pecas dentro componentes vista"),
         new PageSearchEntry("Minha máquina", "PageSystem", "NavSystem", "sistema hardware cpu memoria placa mae relatorio notebook modelo limites capacidades comprar recomendar bateria laptop usb usb-c conectores portas thunderbolt type-c"),
         new PageSearchEntry("Sensores", "PageSensors", "NavSensors", "temperatura voltagem ventoinha fan"),
         new PageSearchEntry("Componentes", "PageComponents", "NavComponents", "gpu placa de video video vram driver discos ssd hdd nvme smart saude armazenamento rede internet ping dns download upload latencia"),

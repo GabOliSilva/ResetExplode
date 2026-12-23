@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -18,7 +18,7 @@ public sealed class FpsGargaloFusionTests
     public void DestinoUnico_EstimativaEGargaloViraramUmaPaginaSo()
     {
         Assert.DoesNotContain("PageBottleneck", NavigationRules.Pages);
-        Assert.Equal(20, NavigationRules.Pages.Length);
+        Assert.Equal(21, NavigationRules.Pages.Length);
         var entrada = PageSearch.Catalog.Single(e => e.PageTag == "PageGames");
         Assert.Equal("FPS e gargalo", entrada.Title);
         Assert.Equal("NavGames", entrada.NavName);

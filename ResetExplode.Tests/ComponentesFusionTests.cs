@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -19,7 +19,7 @@ public sealed class ComponentesFusionTests
         Assert.DoesNotContain("PageGpu", NavigationRules.Pages);
         Assert.DoesNotContain("PageDisks", NavigationRules.Pages);
         Assert.DoesNotContain("PageNet", NavigationRules.Pages);
-        Assert.Equal(20, NavigationRules.Pages.Length);
+        Assert.Equal(21, NavigationRules.Pages.Length);
         Assert.Equal("PageComponents",
             NavigationRules.Pages[Array.IndexOf(NavigationRules.Pages, "PageSensors") + 1]);
         var entrada = PageSearch.Catalog.Single(e => e.PageTag == "PageComponents");
