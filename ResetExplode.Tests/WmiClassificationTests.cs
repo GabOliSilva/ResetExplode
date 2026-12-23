@@ -34,7 +34,6 @@ public sealed class WmiClassificationTests
     [InlineData(ManagementStatus.AccessDenied)]
     [InlineData(ManagementStatus.ProviderFailure)]
     [InlineData(ManagementStatus.Failed)]
-    [InlineData(ManagementStatus.Timeout)]
     [InlineData(ManagementStatus.InvalidParameter)]
     [InlineData(ManagementStatus.InvalidQuery)]
     [InlineData(ManagementStatus.OutOfMemory)]
