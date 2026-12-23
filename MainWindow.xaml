@@ -2438,7 +2438,7 @@
                                 <TextBlock x:Name="DrvBoard" Margin="0,10,0,0" TextWrapping="Wrap"/>
                                 <Button x:Name="BtnDrvBoardPage" Style="{StaticResource OutlineButton}" Content="Abrir suporte do fabricante" Padding="18,8" Margin="0,14,0,8"
                                         HorizontalAlignment="Left" Click="BtnDrvBoardPage_Click" IsEnabled="False"/>
-                                <TextBlock x:Name="DrvBoardNote" Foreground="{DynamicResource Faint}" FontSize="12" TextWrapping="Wrap" Text="ASUS, MSI, Gigabyte e outros não têm API pública de versões. Abrimos o suporte oficial do fabricante detectado (chipset, áudio, rede, BIOS). Se a página não abrir no seu modelo, digite o modelo mostrado acima na busca do site."/>
+                                <TextBlock x:Name="DrvBoardNote" Foreground="{DynamicResource Faint}" FontSize="12" TextWrapping="Wrap" Text="ASUS, MSI, Gigabyte e outros não oferecem consulta automática de versões. Abrimos o suporte oficial do fabricante detectado (chipset, áudio, rede, BIOS). Se a página não abrir no seu modelo, digite o modelo mostrado acima na busca do site."/>
                             </StackPanel>
                         </Border>
 

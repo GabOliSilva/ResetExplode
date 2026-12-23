@@ -383,7 +383,7 @@ public static class DiskHealth
         var warn = new List<string>();
 
         if (predictFail == true) crit.Add("O próprio disco avisa (S.M.A.R.T.) que deve falhar em breve. Faça backup agora.");
-        if (health == 2) crit.Add("O Windows classifica o disco como NÃO saudável.");
+        if (health == 2) crit.Add("O Windows classifica a saúde do disco como crítica.");
         else if (health == 1) warn.Add("O Windows classifica a saúde do disco como \"atenção\".");
 
         // Limiar pelo valor exibido (inteiro): 94,6% aparece como
@@ -459,7 +459,7 @@ public static class DiskHealth
         M("Total gravado", r.WrittenGb is double wg && wg > 0 ? $"{wg:N0} GB" : null);
         M("Total lido", r.ReadGb is double rg && rg > 0 ? $"{rg:N0} GB" : null);
         M("Falha prevista (S.M.A.R.T.)", r.PredictFail is bool pf ? (pf ? "SIM" : "Não") : null);
-        M("Saúde segundo o Windows", r.Health switch { 0 => "Saudável", 1 => "Atenção", 2 => "Não saudável", _ => null });
+        M("Saúde segundo o Windows", r.Health switch { 0 => "Boa", 1 => "Atenção", 2 => "Crítica", _ => null });
         M("Firmware", r.Firmware.Length > 0 ? r.Firmware : null);
 
         return new DiskHealthCard
