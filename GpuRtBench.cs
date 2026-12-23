@@ -32,11 +32,12 @@ public sealed record GpuRtResult(IReadOnlyList<RtPass> Passes, int Width, int He
     /// <summary>Passadas válidas (FPS finito e positivo).</summary>
     internal int ValidPassCount => ValidPasses.Length;
     /// <summary>Confiável: ao menos 3 passadas válidas, FPS positivo e
-    /// variação EXIBIDA (uma casa) menor que 3% — 3,04% exibe "3,0%"
-    /// e não pode vir com texto de "acima de 3%" contradizendo a tela,
-    /// nem 2,96% exibir "3,0%" como confiável.</summary>
+    /// variação BRUTA menor que 3% (MF-BENCH-REPETIBILIDADE-ROTULO).
+    /// A decisão sobre o valor arredondado reprovava 2,96% reais —
+    /// abaixo do limite — só porque a tela mostra "3,0%"; quem decide
+    /// é a medição, e a exibição continua com uma casa.</summary>
     public bool Reliable => ValidPasses.Length >= 3 && MedianFps > 0
-        && Math.Round(VariationPct, 1, MidpointRounding.AwayFromZero) < 3;
+        && VariationPct < 3;
     /// <summary>Nota = FPS mediano × 10 (mesma escala da cena de jogo).</summary>
     public double Score => double.IsFinite(MedianFps) ? MedianFps * 10 : 0;
 
