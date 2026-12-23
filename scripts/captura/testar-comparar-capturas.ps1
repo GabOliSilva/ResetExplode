@@ -94,6 +94,17 @@ Nova-Png (Join-Path $a "PageJogos.png") 100 100 $null
 Caso "pagina sumida e pagina nova alarmam (bloqueio)" 1 "sumiu da captura atual" $r $a "bloqueio"
 Remove-Item $r -Recurse -Force; Remove-Item $a -Recurse -Force
 
+# PNGs numa SUBPASTA da pasta informada (o layout do artefato com o
+# relatorio junto): a busca recursiva por nome encontra e compara.
+$r = Nova-Pasta "ref"; $a = Nova-Pasta "atual"
+$subR = Join-Path $r "capturas"; $subA = Join-Path $a "capturas"
+New-Item -ItemType Directory -Path $subR -Force | Out-Null
+New-Item -ItemType Directory -Path $subA -Force | Out-Null
+Nova-Png (Join-Path $subR "PageSensores.png") 100 100 $null
+Nova-Png (Join-Path $subA "PageSensores.png") 100 100 $null
+Caso "pngs em subpasta sao encontrados (bloqueio)" 0 "identica fora de mascara" $r $a "bloqueio"
+Remove-Item $r -Recurse -Force; Remove-Item $a -Recurse -Force
+
 # Pasta ausente: erro de uso, sai 1 ate no aviso.
 $inexistente = Join-Path ([System.IO.Path]::GetTempPath()) ("re-cap-nada-" + [guid]::NewGuid().ToString("N"))
 $a = Nova-Pasta "atual"
