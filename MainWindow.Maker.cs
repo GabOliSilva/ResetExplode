@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.IO;
 using System.Windows;
 
@@ -168,6 +168,14 @@ public partial class MainWindow
     {
         if (sender is not FrameworkElement { Tag: SerialDeviceRow row } || _makerBusy) return;
         if (!RequireAdmin(AdminAction.ReinstallSerialDriver)) return;
+        // MF-MAKER-REINSTALAR-CONFIRMA (E1-02/L2): remover o
+        // dispositivo e destrutivo — com o app ja elevado, um clique
+        // rodava o /remove-device sem perguntar. Confirmacao no
+        // padrao da casa (a de remover pacote, aqui ao lado): Sim/Nao
+        // com padrao Nao; o Nao devolve sem tocar em nada.
+        var r = MessageBox.Show(this, MakerPresentation.ReinstallConfirm(row.Name),
+                                "RESET MAKER", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
+        if (r != MessageBoxResult.Yes) return;
         MakerBusy(true, $"Reinstalando {row.Name}…");
         AnnounceImmediate(MakerStatus.Text);
         var cts = _makerCts = new CancellationTokenSource();
