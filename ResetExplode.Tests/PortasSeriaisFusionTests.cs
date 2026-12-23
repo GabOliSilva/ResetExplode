@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace ResetExplode.Tests;
 
@@ -17,7 +17,7 @@ public sealed class PortasSeriaisFusionTests
     public void DestinoUnico_PortasEDriversViraramUmaPaginaSo()
     {
         Assert.DoesNotContain("PageMakerDrv", NavigationRules.Pages);
-        Assert.Equal(20, NavigationRules.Pages.Length);
+        Assert.Equal(21, NavigationRules.Pages.Length);
         var entrada = PageSearch.Catalog.Single(e => e.PageTag == "PageMakerPorts");
         Assert.Equal("Portas e dispositivos seriais", entrada.Title);
         Assert.Equal("NavMakerPorts", entrada.NavName);
