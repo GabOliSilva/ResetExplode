@@ -569,14 +569,136 @@ public sealed class AppSettings
         lock (SaveGate) SaveLocked();
     }
 
+    // MF-SETTINGS-SAVE-FILA: fila de gravação das configurações.
+    // Save() é síncrono com Flush(flushToDisk: true) e era chamado de
+    // 38 pontos do code-behind: cada clique em interruptor de
+    // preferência prendia a thread da janela ao disco/antivírus. A
+    // fila segue o desenho já provado da fila do histórico (C3):
+    // SaveQueued só marca a pendência e acorda UM laço de fundo; o
+    // laço grava o estado inteiro atual a cada passada e marcações
+    // durante a gravação ganham UMA passada seguinte (coalescência),
+    // nunca um elo novo de cadeia. Save() síncrono continua existindo
+    // para os pontos que exigem gravação imediata confirmada
+    // (atualização, importação, backup de ajuste, fechamento).
+    private readonly object _queueGate = new();
+    private bool _saveDirty;
+    private bool _saveRunning;
+    private Task _saveLoop = Task.CompletedTask;
+    private int _queuedSavePasses;
+
+    /// <summary>Gancho de teste: roda no início de cada passada da
+    /// fila (prova de coalescência sem relógio nem disco lento).</summary>
+    internal Action? QueuedSavePassHookForTests;
+
+    /// <summary>Destino alternativo da gravação, só para testes:
+    /// nulo em produção, onde vale o caminho real de %AppData%.</summary>
+    internal string? SavePathOverrideForTests;
+
+    /// <summary>Passadas de gravação da fila nesta instância (teste).</summary>
+    internal int QueuedSavePassesForTests
+    {
+        get { lock (_queueGate) return _queuedSavePasses; }
+    }
+
+    /// <summary>
+    /// Pede a gravação sem gravar o disco na thread de quem chama:
+    /// a preferência já vale na memória na hora e a gravação roda em
+    /// fila de fundo, em ordem, com o mesmo Flush físico do Save().
+    /// Falha de gravação fica contida no laço (registrada em log) e a
+    /// pendência NÃO é descartada: fica marcada para a tentativa final
+    /// do fechamento (FlushQueuedSavesAsync + Save de fechamento) —
+    /// diferente do histórico, preferência não tem rollback honesto:
+    /// o interruptor já mudou na tela e desfazê-lo em silêncio seria
+    /// pior. Persistência garantida após FlushQueuedSavesAsync()
+    /// sem pendência, ou pelo salvamento final do fechamento.
+    /// </summary>
+    public void SaveQueued()
+    {
+        lock (_queueGate)
+        {
+            _saveDirty = true;
+            if (!_saveRunning)
+            {
+                _saveRunning = true;
+                _saveLoop = Task.Run(DrainQueuedSaves);
+            }
+        }
+    }
+
+    /// <summary>Laço único de drenagem da fila: cada passada grava o
+    /// estado inteiro atual pelo Save() comum (mesmo gate estático,
+    /// mesmo Flush). A pendência é limpa ANTES de gravar: marcação
+    /// durante a gravação rearma e ganha uma passada seguinte. Falha
+    /// contida aqui dentro: registra, REARMA a pendência e encerra o
+    /// laço — nunca lança para quem pediu nem gira em repetição
+    /// apertada contra um disco que já falhou.</summary>
+    private void DrainQueuedSaves()
+    {
+        while (true)
+        {
+            QueuedSavePassHookForTests?.Invoke();
+            lock (_queueGate)
+            {
+                if (!_saveDirty)
+                {
+                    _saveRunning = false;
+                    return;
+                }
+                _saveDirty = false;
+                _queuedSavePasses++;
+            }
+            try
+            {
+                Save();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException
+                or System.Text.Json.JsonException)
+            {
+                AppLog.Warn("config",
+                    "Não foi possível gravar as configurações em segundo plano; " +
+                    "a pendência fica marcada para nova tentativa no fechamento.", ex);
+                lock (_queueGate)
+                {
+                    _saveDirty = true;
+                    _saveRunning = false;
+                }
+                return;
+            }
+        }
+    }
+
+    /// <summary>Tarefa da fila de gravação em fundo: aguardar é a
+    /// drenagem coordenada (testes e fechamento do programa).</summary>
+    internal Task FlushQueuedSavesAsync()
+    {
+        lock (_queueGate) return _saveLoop;
+    }
+
+    /// <summary>Há gravação em fundo pendente ou em voo? O fechamento
+    /// usa isto para decidir a tentativa final síncrona.</summary>
+    internal bool HasPendingSave
+    {
+        get { lock (_queueGate) return _saveDirty || _saveRunning; }
+    }
+
     private void SaveLocked()
     {
         if (SchemaVersion < CurrentSchemaVersion) SchemaVersion = CurrentSchemaVersion;
-        EnsureFolder();
-        EnsureNotLinkFile(FilePath);
-        EnsureNotLinkFile(FilePath + ".bak");
+        string filePath = SavePathOverrideForTests ?? FilePath;
+        if (SavePathOverrideForTests is null)
+        {
+            EnsureFolder();
+            EnsureNotLinkFile(FilePath);
+            EnsureNotLinkFile(FilePath + ".bak");
+        }
+        else
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(filePath)!);
+            EnsureNotLinkFile(filePath);
+            EnsureNotLinkFile(filePath + ".bak");
+        }
         string json = SerializeForSave();
-        string temp = FilePath + ".tmp-" + Guid.NewGuid().ToString("N");
+        string temp = filePath + ".tmp-" + Guid.NewGuid().ToString("N");
         try
         {
             using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
@@ -585,10 +707,10 @@ public sealed class AppSettings
                 stream.Write(bytes, 0, bytes.Length);
                 stream.Flush(flushToDisk: true);
             }
-            if (File.Exists(FilePath))
-                File.Replace(temp, FilePath, FilePath + ".bak", ignoreMetadataErrors: true);
+            if (File.Exists(filePath))
+                File.Replace(temp, filePath, filePath + ".bak", ignoreMetadataErrors: true);
             else
-                File.Move(temp, FilePath);
+                File.Move(temp, filePath);
         }
         finally { AtomicFile.TryDeleteTemp(temp, "configuracao"); }
     }
