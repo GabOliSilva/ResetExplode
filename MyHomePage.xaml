@@ -223,7 +223,7 @@
                                 Background="{DynamicResource GlassFloating}"
                                 BorderBrush="{DynamicResource GlassLine}"
                                 BorderThickness="1"
-                                CornerRadius="{StaticResource RadiusCard}" Padding="18">
+                                CornerRadius="{StaticResource RadiusCard}" Padding="{StaticResource SpaceRowThickness}">
                             <StackPanel>
                                 <Grid>
                                     <TextBlock Text="DETALHE" Style="{StaticResource Label}" Margin="0"/>
