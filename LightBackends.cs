@@ -164,13 +164,6 @@ public sealed class CorsairBackend : ILightBackend
             // Task.Run solto: registra uma vez e o finally retoma.
             AppLog.WarnOnce("integracao", "Falha no worker de envio de cores ao iCUE.", ex);
         }
-        catch (Exception ex)
-        {
-            // Falha fora do envio de um quadro (montar a lista de
-            // pendentes, por exemplo) nao pode morrer em silencio no
-            // Task.Run solto: registra uma vez e o finally retoma.
-            AppLog.WarnOnce("integracao", "Falha no worker de envio de cores ao OpenRGB.", ex);
-        }
         finally
         {
             Interlocked.Exchange(ref _workerRunning, 0);
@@ -578,6 +571,13 @@ public sealed class OpenRgbBackend : ILightBackend
                     }
                 }
             }
+        }
+        catch (Exception ex)
+        {
+            // Falha fora do envio de um quadro (montar a lista de
+            // pendentes, por exemplo) nao pode morrer em silencio no
+            // Task.Run solto: registra uma vez e o finally retoma.
+            AppLog.WarnOnce("integracao", "Falha no worker de envio de cores ao OpenRGB.", ex);
         }
         finally
         {
