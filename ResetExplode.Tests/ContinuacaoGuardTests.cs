@@ -63,11 +63,6 @@ public sealed class ContinuacaoGuardTests
         yield return new object[] { "MainWindow.Driver.cs", "BtnDrvWuInstall_Click" };
         yield return new object[] { "MainWindow.Integ.cs", "BtnLightSdk_Click" };
         yield return new object[] { "MainWindow.Integ.cs", "StopLightingAsync" };
-        yield return new object[] { "MainWindow.Launcher.cs", "ScanGamesAsync" };
-        yield return new object[] { "MainWindow.Launcher.cs", "RefreshSteamNowAsync" };
-        yield return new object[] { "MainWindow.Launcher.cs", "ShowExeAsync" };
-        yield return new object[] { "MainWindow.Launcher.cs", "BtnSteamApply_Click" };
-        yield return new object[] { "MainWindow.Launcher.cs", "BtnPlay_Click" };
         yield return new object[] { "MainWindow.Net.cs", "BtnNetTest_Click" };
         yield return new object[] { "MainWindow.Report.cs", "BtnReportMain_Click" };
         yield return new object[] { "MainWindow.xaml.cs", "BtnBench_Click" };
@@ -145,6 +140,11 @@ public sealed class ContinuacaoGuardTests
         yield return new object[] { "MainWindow.Maker.cs", "MakerRemovePackage_Click" };
         yield return new object[] { "MainWindow.Maker.cs", "BtnMakerIde_Click" };
         yield return new object[] { "MainWindow.Maker.cs", "BtnMakerHolders_Click" };
+        yield return new object[] { "MainWindow.Launcher.cs", "ScanGamesAsync" };
+        yield return new object[] { "MainWindow.Launcher.cs", "RefreshSteamNowAsync" };
+        yield return new object[] { "MainWindow.Launcher.cs", "ShowExeAsync" };
+        yield return new object[] { "MainWindow.Launcher.cs", "BtnSteamApply_Click" };
+        yield return new object[] { "MainWindow.Launcher.cs", "BtnPlay_Click" };
         yield return new object[] { "MainWindow.Maker.cs", "BtnMakerScan_Click" };
         yield return new object[] { "MainWindow.Net.cs", "RefreshEnergyAsync" };
         yield return new object[] { "MainWindow.MyHome.cs", "LoadMyHomeBatteryAsync" };
