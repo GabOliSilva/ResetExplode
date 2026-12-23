@@ -430,3 +430,9 @@ internal static class AppUpdate
         obj.TryGetProperty(name, out JsonElement v) &&
         v.ValueKind == JsonValueKind.True;
 }
+
+internal static class MutanteReguaTamanho
+{
+    internal static string Frase(long a, long b) =>
+        $"{ByteSize.Binary(a)} livres de {ByteSize.Decimal(b)}";
+}
