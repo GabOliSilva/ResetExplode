@@ -1152,10 +1152,19 @@
                             <Setter Property="Foreground" Value="{DynamicResource DashOnPrimary}"/>
                             <Setter Property="FontWeight" Value="SemiBold"/>
                         </Trigger>
-                        <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Fg}"/>
-                            <Setter TargetName="b" Property="BorderThickness" Value="2"/>
-                        </Trigger>
+                        <!-- Revalidação 2026-12-24 (defeito do anel
+                             branco): o gatilho de foco de teclado que
+                             pintava BorderBrush = Fg (branco, raio
+                             RadiusPill, espessura 2) saiu do modelo.
+                             Depois do clique, o item selecionado segura
+                             o foco de teclado e o anel branco ficava
+                             desenhado ao redor dele de forma
+                             persistente — cara de círculo rabiscado
+                             sobre a pílula preenchida da seleção. O
+                             foco de teclado segue perceptível pelo
+                             sinal normativo da casa: o FocusVisualStyle
+                             FocusRing (acento, camada de adorno),
+                             declarado neste estilo. -->
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="b" Property="Opacity" Value="0.4"/>
                         </Trigger>
@@ -1815,10 +1824,16 @@
                             <Setter TargetName="b" Property="Background" Value="{DynamicResource GlassSurface2}"/>
                             <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
                         </Trigger>
-                        <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Fg}"/>
-                            <Setter TargetName="b" Property="BorderThickness" Value="1"/>
-                        </Trigger>
+                        <!-- Revalidação 2026-12-24 (defeito do anel
+                             branco, mesmo do SegItem): o gatilho de
+                             foco de teclado que pintava BorderBrush
+                             = Fg (branco) ao redor do item saiu do
+                             modelo — depois do clique, o item
+                             selecionado do sub-menu segurava o foco e
+                             o contorno branco ficava desenhado sobre
+                             ele. Foco de teclado segue perceptível
+                             pelo FocusVisualStyle FocusRing normativo,
+                             declarado neste estilo. -->
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
