@@ -12,8 +12,9 @@ namespace ResetExplode.Tests;
 /// pele congelada: sistema de elevação por tokens (gradiente de
 /// superfície, borda luminosa no topo e sombra suave), estilo
 /// estrutural ElevatedCardFrame aplicado SÓ aos cartões principais
-/// das telas de maior uso e acento de marca nos cabeçalhos (H1 na
-/// família Display, Eyebrow no Accent).
+/// das telas de maior uso. (Os cabeçalhos NÃO mudam: família do
+/// H1 e cor do Eyebrow são pinos da fundação — ver o fato
+/// Cabecalhos_PinosDaFundacaoPreservados.)
 /// Esta guarda amarra o sistema inteiro, no padrão do espelho do
 /// CardSpecular (CardSpecularEspelhoTests):
 /// - os tokens novos existem nos três lugares (Theme.xaml,
@@ -208,14 +209,26 @@ public sealed class SofisticacaoEspelhoGuardTests
     }
 
     [Fact]
-    public void Cabecalhos_TituloNaDisplayEEyebrowNoAccent()
+    public void Cabecalhos_PinosDaFundacaoPreservados()
     {
+        // A primeira versão desta frente trocou a família do H1
+        // (Text -> Display) e a cor do Eyebrow (Faint -> Accent)
+        // em nome da "presença de marca nos cabeçalhos" — e a CI
+        // reprovou nos pinos DELIBERADOS da fundação
+        // (Frente0FundacaoTests.H1_FamiliaDoCorpo,
+        // TypographyFoundationTests.Titulos e
+        // TokensSistemicosD3bTests.Eyebrow_CinzaDaReferencia).
+        // Decisão registrada: o pino da fundação fica — a
+        // sofisticação não desfaz decisão de especificação; a
+        // presença de marca mora na elevação dos cartões e nos
+        // filetes de acento das seções densas (PR2). Este fato é
+        // o pino de regressão dos dois valores.
         string tema = Tema();
         string h1 = Bloco(tema, "H1", "</Style>");
-        Assert.Contains("{StaticResource Display}", h1);
+        Assert.Contains("{StaticResource Text}", h1);
         Assert.Contains("FontSize\" Value=\"28\"", h1);
         string eyebrow = Bloco(tema, "Eyebrow", "</Style>");
-        Assert.Contains("{DynamicResource Accent}", eyebrow);
+        Assert.Contains("{DynamicResource Faint}", eyebrow);
         Assert.Contains("FontSize\" Value=\"12\"", eyebrow);
     }
 
