@@ -60,8 +60,11 @@ public sealed class PeleTokensGuardTests
     private static readonly double[] RespiroExcecao =
         { -4, -2, 1, 2, 3, 5, 6, 7, 9, 10, 11, 13, 20, 22, 26, 28, 30, 36, 40 };
 
+    // 18 entrou no rodízio de 2026-12-23 (defeito 1): é o token
+    // RadiusSegTrack, metade da altura do trilho segmentado,
+    // declarado nos dois espelhos (Theme.xaml e DesignTokens).
     private static readonly double[] RaioDeclarado =
-        { 0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 12, 14, 20, 24, 999 };
+        { 0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 12, 14, 18, 20, 24, 999 };
 
     private static readonly double[] RaioExcecao = { 16 };
 
