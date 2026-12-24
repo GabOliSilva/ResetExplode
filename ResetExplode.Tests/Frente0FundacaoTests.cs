@@ -175,12 +175,18 @@ public sealed class Frente0FundacaoTests
     }
 
     [Fact]
-    public void PilulaUnica_Geometria_Raio999_Ponto6_Texto12SemiBold()
+    public void PilulaUnica_Geometria_RaioDaPilula_Ponto6_Texto12SemiBold()
     {
         // ANTI-REGRESSÃO (já passava na base): a geometria da pílula
         // da D3b não pode regredir enquanto as variantes nascem.
+        // Rodízio defeito 6b (2026-12-23): a base StatePill trocou o
+        // RadiusPill (999, a "lente" do defeito 1) pelo RadiusStatePill
+        // (11, metade da altura real da pílula); o RadiusPill segue
+        // existindo para os círculos de verdade.
         var doc = TemaXml();
-        Assert.Equal("{StaticResource RadiusPill}", Setter(EstiloXml(doc, "StatePill"), "CornerRadius"));
+        Assert.Equal("{StaticResource RadiusStatePill}", Setter(EstiloXml(doc, "StatePill"), "CornerRadius"));
+        Assert.Equal("11", doc.Descendants(Xaml + "CornerRadius")
+            .Single(e => e.Attribute(X + "Key")?.Value == "RadiusStatePill").Value);
         Assert.Equal("999", doc.Descendants(Xaml + "CornerRadius")
             .Single(e => e.Attribute(X + "Key")?.Value == "RadiusPill").Value);
         var ponto = EstiloXml(doc, "StatePillDot");
