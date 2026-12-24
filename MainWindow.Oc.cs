@@ -10,6 +10,12 @@ public partial class MainWindow
 {
 
     private CancellationTokenSource? _ocCts;
+
+    // O rótulo do slider de potência só mostra número quando ele
+    // veio de leitura real da placa (NVML). Sem leitura, vale o
+    // valor de nascença do controle (175 W), que não é o limite da
+    // placa de ninguém — revalidação de 2026-12-24.
+    private bool _ocPowerHasReading;
     private bool _diagnosisRunning;
     private int _recentErrorsGen;
 
@@ -427,7 +433,10 @@ public partial class MainWindow
                 OcPower.Maximum = limits.Item2 / 1000.0;
             }
             if (Nvml.PowerLimitMw(ocGpu) is { } powerLimit && GpuInfo.PowerMwPlausivel(powerLimit))
+            {
+                _ocPowerHasReading = true;
                 OcPower.Value = Math.Clamp(powerLimit / 1000.0, OcPower.Minimum, OcPower.Maximum);
+            }
             uint maxClock = Nvml.MaxClock(ocGpu, 0).GetValueOrDefault(3000u);
             foreach (var (label, cap) in OcPresentation.ClockPresets(maxClock))
                 Chip(label, on: cap == null);
@@ -468,8 +477,9 @@ public partial class MainWindow
     {
         if (OcPowerValue != null)
         {
-            OcPowerValue.Text = OcPresentation.PowerValueText(
-                OcPower.Value, System.Globalization.CultureInfo.CurrentCulture);
+            OcPowerValue.Text = OcPresentation.PowerValueDisplay(
+                OcPower.Value, _ocPowerHasReading,
+                System.Globalization.CultureInfo.CurrentCulture);
         }
     }
 
