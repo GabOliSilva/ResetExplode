@@ -79,8 +79,13 @@ public sealed class MinhaMaquinaMacTests
     {
         var pagina = Pagina(Janela());
         var cartao = PorNome(pagina, "SysDetailsCard");
-        Assert.Equal("Border", cartao.Name.LocalName);
-        Assert.Contains("GlassCard", cartao.Attribute("Style")?.Value ?? "");
+        // Camada de sofisticação (rodízio de 2026-12-23): o cartão
+        // nomeado dos detalhes é um dos cartões principais da
+        // página e virou o cartão ELEVADO (ContentControl no
+        // ElevatedCardFrame) — o fato vigiado é o cartão nomeado
+        // concentrar os detalhes, não o tipo do elemento.
+        Assert.Equal("ContentControl", cartao.Name.LocalName);
+        Assert.Contains("ElevatedCardFrame", cartao.Attribute("Style")?.Value ?? "");
         // Título, estado vazio, unidades e a lista de detalhes moram
         // dentro do cartão, sem rolagem própria.
         foreach (string nome in new[]
