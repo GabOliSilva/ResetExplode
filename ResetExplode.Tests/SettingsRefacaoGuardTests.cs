@@ -5,7 +5,8 @@ namespace ResetExplode.Tests;
 
 /// <summary>
 /// Refação da página de Ajustes (spec-ajustes-mac aprovada, Onda Força
-/// Total): 5 cartões agrupados numa coluna de até 880px, interruptores
+/// Total): 5 cartões agrupados numa coluna (o teto de 880px virou o
+/// teto da casa, 1280, no rodízio de 2026-12-23, defeito 5), interruptores
 /// 51x31 pelo estilo SettingsSwitch (os elementos seguem CheckBox, com
 /// os mesmos nomes, Click e IsChecked), um único botão primário
 /// (EXPORTAR), pílulas de estado fiéis aos interruptores e a DECISÃO D1
@@ -76,9 +77,10 @@ public sealed class SettingsRefacaoGuardTests
                         && (e.Attribute("Margin")?.Value ?? "").StartsWith("18,", StringComparison.Ordinal))
             .ToList();
         Assert.Equal(3, divisores.Count);
-        // Coluna de leitura centrada de no máximo 880px (§2.2).
+        // Coluna centrada no teto da casa, 1280 (§2.2 dizia 880; o
+        // rodízio de 2026-12-23, defeito 5, trocou pelo teto da casa).
         var coluna = pagina.Descendants(Xaml + "StackPanel").First();
-        Assert.Equal("880", coluna.Attribute("MaxWidth")?.Value);
+        Assert.Equal("1280", coluna.Attribute("MaxWidth")?.Value);
         Assert.Equal("Center", coluna.Attribute("HorizontalAlignment")?.Value);
     }
 
