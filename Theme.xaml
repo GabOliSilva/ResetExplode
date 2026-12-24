@@ -217,6 +217,13 @@
          (a lente das capturas do rodízio de 2026-12-23); a pílula
          total (999) fica só nos itens, de BorderThickness=1. -->
     <CornerRadius x:Key="RadiusSegTrack">18</CornerRadius>
+    <!-- Pílula de estado (StatePill): metade da altura real da pílula
+         (~22 = Padding 3+3 + texto 12). O RadiusPill (999) ali
+         deformava o Border largo e sem espessura na mesma lente do
+         defeito 1 — no Overclock, a frase longa das placas NVIDIA
+         saía com pontas afiadas e um risco cruzando o texto (rodízio
+         de 2026-12-23, defeito 6b). -->
+    <CornerRadius x:Key="RadiusStatePill">11</CornerRadius>
     <!-- Escala de raios das pecas pequenas (pontos, pilulas internas,
          trilhos, polegares): 1/2/3/4/6/7/8/9 — declarada na
          MF-PELE-TOKENS-DECLARADOS (E3-02/D2); as paginas ja usavam. -->
@@ -1827,7 +1834,7 @@
                 <ControlTemplate TargetType="Slider">
                     <Border x:Name="sliderFocus" BorderBrush="Transparent" BorderThickness="1" Padding="2,0">
                         <Grid x:Name="sliderRoot" Background="Transparent" VerticalAlignment="Center">
-                            <Border x:Name="sliderTrack" Height="6" Background="{DynamicResource Line}" VerticalAlignment="Center"/>
+                            <Border x:Name="sliderTrack" Height="6" Background="{DynamicResource LineStrong}" VerticalAlignment="Center"/>
                             <Track x:Name="PART_Track">
                                 <Track.DecreaseRepeatButton>
                                     <RepeatButton x:Name="sliderFillButton" Style="{StaticResource SliderFill}" Command="Slider.DecreaseLarge" Background="{TemplateBinding Background}"/>
@@ -1899,7 +1906,7 @@
          PillOkSoft/PillWarnSoft/PillNeutralSoft. Esta frente só
          entrega o estilo; aplicar às páginas é das frentes delas. -->
     <Style x:Key="StatePill" TargetType="Border">
-        <Setter Property="CornerRadius" Value="{StaticResource RadiusPill}"/>
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusStatePill}"/>
         <Setter Property="Padding" Value="10,3"/>
     </Style>
     <Style x:Key="StatePillDot" TargetType="Border">
