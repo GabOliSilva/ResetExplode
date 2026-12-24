@@ -1718,7 +1718,7 @@
                 </ScrollViewer>
 
                 <ScrollViewer x:Name="PageSettings" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-                    <StackPanel MaxWidth="880" HorizontalAlignment="Center" Margin="32,24,32,40">
+                    <StackPanel MaxWidth="1280" HorizontalAlignment="Center" Margin="32,24,32,40">
                         <TextBlock Text="SISTEMA · PREFERÊNCIAS" Style="{StaticResource Eyebrow}"/>
                         <TextBlock Text="Ajustes" Style="{StaticResource H1}"/>
                         <TextBlock Text="Alertas, atualização, modo de apresentação e preferências do RESET EXPLODE. Tudo fica neste PC, sem telemetria externa."
