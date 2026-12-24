@@ -236,7 +236,14 @@ public sealed class SensoresMacTests
         // quente (CardWarm) saiu dos cartões de sensor na frente de
         // Sensores do zero: a spec §3 manda o cartão no GlassCard.
         string texto = Pagina(Janela()).ToString();
-        Assert.Contains("GlassCard", texto);
+        // Camada de sofisticação (rodízio de 2026-12-23): os
+        // cartões principais da página (grupo e sessão) viraram o
+        // cartão ELEVADO da casa (ElevatedCardFrame) e os de item
+        // seguem no GlassCard pelo recurso único — as duas formas
+        // são o vidro da casa; o que a guarda proíbe é o cartão
+        // fosco (CardBorder).
+        Assert.True(texto.Contains("GlassCard") || texto.Contains("ElevatedCardFrame"),
+            "página fora do vidro da casa");
         Assert.DoesNotContain("CardBorder", texto);
     }
 }
