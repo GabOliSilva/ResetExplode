@@ -115,6 +115,17 @@
          escuros daqui são espelhados no ThemeManager (paleta), que
          troca escuro/claro/alto contraste em tempo de execução. -->
     <SolidColorBrush x:Key="CardWarm" Color="#2A2A2E"/>
+    <!-- Superfície do cartão ELEVADO (camada de sofisticação do
+         rodízio de 2026-12-23): os dois sólidos são os stops do
+         degradê CardSurfaceBrush — topo um degrau acima do
+         CardWarm, base um degrau abaixo, para o cartão principal
+         ler com profundidade sobre o painel. Sólidos opacos,
+         espelhados na Palette do ThemeManager (escuro/claro) e no
+         DesignTokens; o degradê em si é reconstruído no Apply
+         pelo mecanismo especial (a paleta só injeta sólidos), e
+         no alto contraste os dois viram a superfície do sistema. -->
+    <SolidColorBrush x:Key="CardSurfaceTop" Color="#35353A"/>
+    <SolidColorBrush x:Key="CardSurfaceBottom" Color="#27272B"/>
     <SolidColorBrush x:Key="GlassWarm" Color="#802A2A2E"/>
     <!-- Painel de conteúdo da casca (D6): superfície quente
          #1B1B1E do mockup atrás de TODAS as páginas, raio 24
@@ -143,6 +154,33 @@
         <GradientStop Color="#0DFFFFFF" Offset="0.5"/>
         <GradientStop Color="#00FFFFFF" Offset="1"/>
     </LinearGradientBrush>
+    <!-- Degradê de superfície do cartão elevado: vertical, do
+         CardSurfaceTop ao CardSurfaceBottom (os valores do escuro;
+         o Apply reconstrói pelos stops resolvidos do tema, como
+         faz com o CardSpecular). Congelado como os irmãos. -->
+    <LinearGradientBrush x:Key="CardSurfaceBrush" StartPoint="0,0" EndPoint="0,1" PresentationOptions:Freeze="True">
+        <GradientStop Color="#35353A" Offset="0"/>
+        <GradientStop Color="#27272B" Offset="1"/>
+    </LinearGradientBrush>
+    <!-- Borda luminosa do cartão elevado: o pico CardEdge (branco
+         a 20% no escuro, #33FFFFFF) mora na Palette/DesignTokens
+         como os especulares irmãos — a paleta carrega o PICO e o
+         Apply reconstrói este degradê a partir dele e do
+         GlassLine resolvido; no alto contraste, os dois stops
+         viram o GrayText do sistema. Aqui vale o escuro: pico no
+         topo, assentando no GlassLine (#14FFFFFF) daí para baixo. -->
+    <LinearGradientBrush x:Key="CardEdgeBrush" StartPoint="0,0" EndPoint="0,1" PresentationOptions:Freeze="True">
+        <GradientStop Color="#33FFFFFF" Offset="0"/>
+        <GradientStop Color="#14FFFFFF" Offset="0.35"/>
+        <GradientStop Color="#14FFFFFF" Offset="1"/>
+    </LinearGradientBrush>
+    <!-- Sombra suave do cartão elevado: efeito nomeado e
+         congelado, consumido pela SILHUETA do ElevatedCardFrame
+         (nunca sobre o conteúdo — efeito sobre o contêiner do
+         texto desligaria o ClearType; precedente do PrimaryButton).
+         Espelho numérico no DesignTokens (CardShadowBlur/Depth/
+         Opacity). -->
+    <DropShadowEffect x:Key="CardShadow" Color="#000000" Opacity="0.35" BlurRadius="16" ShadowDepth="3" Direction="270" PresentationOptions:Freeze="True"></DropShadowEffect>
     <!-- Paleta Ctrl+K na pele Mac: o selecionado é o acento em véu
          suave (16% sobre o vidro, como no desenho aprovado) e o véu
          escurece o conteúdo atrás da paleta flutuante. Translúcidos
@@ -275,6 +313,12 @@
         <!-- Título de página também para o leitor de tela: navegação
              por títulos (H) encontra cada página, não só o visual. -->
         <Setter Property="AutomationProperties.HeadingLevel" Value="Level1"/>
+        <!-- Família do corpo (Text), tamanho 28 e peso Bold:
+             PINOS da fundação (Frente0FundacaoTests e
+             TypographyFoundationTests). A camada de sofisticação
+             do rodízio de 2026-12-23 tentou a família de exibição
+             aqui e a guarda da fundação reprovou — o pino fica:
+             título de página é Inter 28 Bold, sem exceção. -->
         <Setter Property="FontFamily" Value="{StaticResource Text}"/>
         <Setter Property="FontSize" Value="28"/>
         <Setter Property="FontWeight" Value="Bold"/>
@@ -306,6 +350,12 @@
     <Style x:Key="Eyebrow" TargetType="TextBlock">
         <Setter Property="FontSize" Value="12"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
+        <!-- Cinza da referência (Faint), 12 SemiBold: PINO dos
+             tokens sistêmicos (TokensSistemicosD3bTests). A
+             camada de sofisticação do rodízio de 2026-12-23
+             tentou o Accent aqui e a guarda reprovou — o pino
+             fica: o acento de cor mora nos controles e nos
+             filetes de seção (PR2), não no sobretítulo. -->
         <Setter Property="Foreground" Value="{DynamicResource Faint}"/>
         <Setter Property="Margin" Value="0,0,0,6"/>
     </Style>
@@ -398,6 +448,41 @@
                 <ControlTemplate TargetType="ContentControl">
                     <Grid>
                         <Border Background="{DynamicResource CardWarm}" BorderBrush="{DynamicResource GlassLine}"
+                                BorderThickness="1" CornerRadius="{StaticResource RadiusCard}" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter/>
+                        </Border>
+                        <Border Height="1" Margin="14,1,14,0" VerticalAlignment="Top" IsHitTestVisible="False"
+                                Background="{DynamicResource CardSpecular}"/>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Cartão ELEVADO (camada de sofisticação do rodízio de
+         2026-12-23): o cartão principal das telas de maior uso.
+         Estrutural como o CardFrame — um Style de Border não
+         desenha silhueta nem filete — com três camadas: a
+         SILHUETA com a sombra suave (CardShadow) fora do
+         conteúdo, para o ClearType do texto não desligar
+         (precedente do PrimaryButton); a superfície no degradê
+         CardSurfaceBrush com a borda luminosa CardEdgeBrush; e
+         o filete CardSpecular no topo. Cartão é contêiner, não
+         controle: Focusable/IsTabStop desligados, como o Border
+         que ele substitui. Os cartões secundários seguem no
+         GlassCard chapado — elevado = principal, plano =
+         secundário é a hierarquia da camada. -->
+    <Style x:Key="ElevatedCardFrame" TargetType="ContentControl">
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="IsTabStop" Value="False"/>
+        <Setter Property="Padding" Value="24"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ContentControl">
+                    <Grid>
+                        <Border Background="{DynamicResource CardSurfaceBrush}" CornerRadius="{StaticResource RadiusCard}" IsHitTestVisible="False"
+                                Effect="{StaticResource CardShadow}"/>
+                        <Border Background="{DynamicResource CardSurfaceBrush}" BorderBrush="{DynamicResource CardEdgeBrush}"
                                 BorderThickness="1" CornerRadius="{StaticResource RadiusCard}" Padding="{TemplateBinding Padding}">
                             <ContentPresenter/>
                         </Border>
@@ -1978,7 +2063,7 @@
 
     <!-- Cartão com selo de veredito, motivos e métricas (Energia) -->
     <DataTemplate x:Key="CardTemplate">
-        <Border Style="{StaticResource GlassCard}" Margin="0,0,0,24" Padding="24">
+        <ContentControl Style="{StaticResource ElevatedCardFrame}" Margin="0,0,0,24" Padding="24">
             <StackPanel>
                 <Grid>
                     <StackPanel Margin="0,0,130,0">
@@ -2042,7 +2127,7 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
             </StackPanel>
-        </Border>
+        </ContentControl>
     </DataTemplate>
     <!-- ===== Dica de ferramenta (pele Mac): vidro quente escuro com
          filete de luz, raio 8 e texto 14 — some o tooltip claro padrão

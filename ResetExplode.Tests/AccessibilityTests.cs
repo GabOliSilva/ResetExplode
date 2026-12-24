@@ -214,7 +214,13 @@ public sealed class AccessibilityTests
             int fim = janela.IndexOf("x:Name=\"Page", inicio + 1, StringComparison.Ordinal);
             string trecho = fim > inicio ? janela[inicio..fim] : janela[inicio..];
             Assert.DoesNotContain("CardBorder", trecho);
-            Assert.Contains("GlassCard", trecho);
+            // Camada de sofisticação (rodízio de 2026-12-23): os
+            // cartões principais de algumas páginas viraram o
+            // cartão ELEVADO (ElevatedCardFrame) — as duas formas
+            // são o vidro da casa; o fosco (CardBorder) é o que
+            // segue proibido.
+            Assert.True(trecho.Contains("GlassCard") || trecho.Contains("ElevatedCardFrame"),
+                pagina + " fora do vidro da casa");
         }
         // Energia e a seção Rede de Componentes usam o CardTemplate
         // do tema: vidro nele também.
@@ -222,7 +228,13 @@ public sealed class AccessibilityTests
             GuardasContencaoTests.RaizPublica(), "Theme.xaml"));
         int template = theme.IndexOf("x:Key=\"CardTemplate\"", StringComparison.Ordinal);
         Assert.True(template >= 0);
-        Assert.Contains("GlassCard", theme[template..(template + 300)]);
+        // O CardTemplate é um dos cartões elevados da camada de
+        // sofisticação: a raiz dele é o ElevatedCardFrame (o
+        // vidro da casa na forma elevada).
+        Assert.True(
+            theme[template..(template + 300)].Contains("GlassCard")
+            || theme[template..(template + 300)].Contains("ElevatedCardFrame"),
+            "CardTemplate fora do vidro da casa");
         // Template das seções da GPU fica em Window.Resources, antes de
         // qualquer página: a guarda por trecho não o alcança.
         int gpuSection = janela.IndexOf("x:Key=\"GpuSection\"", StringComparison.Ordinal);

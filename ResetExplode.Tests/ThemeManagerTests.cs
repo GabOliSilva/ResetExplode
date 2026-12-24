@@ -44,8 +44,12 @@ public sealed class ThemeManagerTests
             // da lateral, o filete de luz e o aviso em atenção
             // translúcida, pelo mesmo motivo (cor sobre cor) — e a
             // paleta Ctrl+K soma o acento suave do selecionado e o
-            // véu sobre o conteúdo, idem.
-            if (entry.Key is "OverlayBg" or "OverlayLine" or "GlassSurface1" or "GlassSurface2" or "GlassFloating" or "GlassLine" or "Line" or "LineStrong" or "ThumbBrush" or "ThumbHover" or "GlassWarm" or "GlassEdge" or "GlassSpecular" or "PanelSpecular" or "WarnEdge" or "WarnSoft" or "AccentSoft" or "Veil" or "SearchFieldBg" or "SecondaryGlass" or "CardSpecular") return;
+            // véu sobre o conteúdo, idem. A camada de sofisticação
+            // (rodízio de 2026-12-23) soma o CardEdge: a paleta
+            // carrega o PICO translúcido do degradê da borda
+            // luminosa, como o CardSpecular — luz sobre a
+            // superfície, pelo mesmo motivo.
+            if (entry.Key is "OverlayBg" or "OverlayLine" or "GlassSurface1" or "GlassSurface2" or "GlassFloating" or "GlassLine" or "Line" or "LineStrong" or "ThumbBrush" or "ThumbHover" or "GlassWarm" or "GlassEdge" or "GlassSpecular" or "PanelSpecular" or "WarnEdge" or "WarnSoft" or "AccentSoft" or "Veil" or "SearchFieldBg" or "SecondaryGlass" or "CardSpecular" or "CardEdge") return;
             Assert.Equal(255, Parse(entry.Dark).A);
             Assert.Equal(255, Parse(entry.Light).A);
         });
@@ -137,6 +141,24 @@ public sealed class ThemeManagerTests
                     .ToArray();
                 Assert.Equal(3, stops.Length);
                 Assert.Equal(dark, stops[1], ignoreCase: true);
+                continue;
+            }
+            if (name == "CardEdge")
+            {
+                // Camada de sofisticação (rodízio de 2026-12-23): o
+                // CardEdge é o PICO de um degradê (CardEdgeBrush),
+                // não um pincel sólido — mesmo caso do CardSpecular
+                // acima. A conferência é pelo PRIMEIRO stop do
+                // degradê (o pico mora no topo da borda), com o
+                // valor exato do escuro; o espelho inteiro é
+                // amarrado pela SofisticacaoEspelhoGuardTests.
+                var degradêBorda = theme.Descendants(xaml + "LinearGradientBrush")
+                    .Single(e => e.Attribute(x + "Key")?.Value == "CardEdgeBrush");
+                var stopsBorda = degradêBorda.Elements(xaml + "GradientStop")
+                    .Select(s => s.Attribute("Color")!.Value)
+                    .ToArray();
+                Assert.True(stopsBorda.Length >= 2);
+                Assert.Equal(dark, stopsBorda[0], ignoreCase: true);
                 continue;
             }
             Assert.True(brushes.TryGetValue(name, out string? color), name);

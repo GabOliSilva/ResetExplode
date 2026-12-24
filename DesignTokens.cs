@@ -90,6 +90,30 @@ public static class DesignTokens
     // (reconstrói o gradiente a partir do pico resolvido).
     public const string CardSpecular = "#0DFFFFFF";
     public const string CardSpecularLight = "#26000000";
+    // Superfície do cartão elevado (Theme.xaml: CardSurfaceTop/
+    // CardSurfaceBottom; Palette do ThemeManager nos mesmos
+    // valores): os stops do degradê CardSurfaceBrush — escuro em
+    // torno do CardWarm #2A2A2E (topo acima, base abaixo) e claro
+    // do branco ao degrau do CardWarm claro; no alto contraste os
+    // dois viram a superfície do sistema (Resolve).
+    public const string CardSurfaceTop = "#35353A";
+    public const string CardSurfaceTopLight = "#FFFFFF";
+    public const string CardSurfaceBottom = "#27272B";
+    public const string CardSurfaceBottomLight = "#EBECEE";
+    // Borda luminosa do cartão elevado (Theme.xaml: CardEdgeBrush):
+    // a paleta carrega o PICO do degradê, como o CardSpecular —
+    // escuro #33FFFFFF (branco a 20%), claro #26000000 (o preto
+    // translúcido dos especulares irmãos), alto contraste =
+    // GrayText do sistema, via Resolve; o Apply reconstrói o
+    // degradê do pico ao GlassLine resolvido.
+    public const string CardEdge = "#33FFFFFF";
+    public const string CardEdgeLight = "#26000000";
+    // Sombra suave do cartão elevado (Theme.xaml: CardShadow):
+    // efeito congelado consumido pela silhueta do
+    // ElevatedCardFrame — nunca sobre o conteúdo (ClearType).
+    public const double CardShadowBlur = 16;
+    public const double CardShadowDepth = 3;
+    public const double CardShadowOpacity = 0.35;
 
     /// <summary>Alfa (0–255) de um hex #AARRGGBB; -1 se o formato não for esse.</summary>
     public static int AlphaOf(string hex)

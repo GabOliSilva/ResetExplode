@@ -61,9 +61,19 @@ public sealed class MeuPcExcelenciaTests
     private static bool DentroDe(XElement ancestral, XElement elemento) =>
         elemento.Ancestors().Contains(ancestral);
 
+    // Cartão da casa nas duas formas vigentes: o Border no
+    // GlassCard e, desde a camada de sofisticação do rodízio de
+    // 2026-12-23, o ContentControl no ElevatedCardFrame (cartões
+    // principais). Os fatos abaixo vigiam o bloco morar num
+    // cartão — a forma do cartão é da camada visual.
+    private static bool EhCartaoDaCasa(XElement e) =>
+        (e.Name == Xaml + "Border"
+            && (e.Attribute("Style")?.Value ?? "").Contains("GlassCard"))
+        || (e.Name == Xaml + "ContentControl"
+            && (e.Attribute("Style")?.Value ?? "").Contains("ElevatedCardFrame"));
+
     private static bool TemAncestralCartao(XElement elemento) =>
-        elemento.Ancestors(Xaml + "Border")
-            .Any(b => (b.Attribute("Style")?.Value ?? "").Contains("GlassCard"));
+        elemento.Ancestors().Any(EhCartaoDaCasa);
 
     // Bloco que mora num cartão próprio: o cartão pode ser o
     // ancestral do bloco (configuração, categorias) ou o invólucro
@@ -71,8 +81,7 @@ public sealed class MeuPcExcelenciaTests
     // liga/desliga a visibilidade por fora do cartão).
     private static bool TemCartaoProprio(XElement elemento) =>
         TemAncestralCartao(elemento) ||
-        elemento.Descendants(Xaml + "Border")
-            .Any(b => (b.Attribute("Style")?.Value ?? "").Contains("GlassCard"));
+        elemento.Descendants().Any(EhCartaoDaCasa);
 
     // ---------- Minha máquina ----------
 
@@ -227,8 +236,12 @@ public sealed class MeuPcExcelenciaTests
         // expandir/recolher (guarda D1, PR #1250).
         var modelo = pagina.Descendants(Xaml + "ControlTemplate")
             .Single(e => e.Attribute("TargetType")?.Value == "{x:Type GroupItem}");
-        Assert.Contains(modelo.Descendants(Xaml + "Border"),
-            b => (b.Attribute("Style")?.Value ?? "").Contains("GlassCard"));
+        // Camada de sofisticação (rodízio de 2026-12-23): o cartão
+        // do grupo é o cartão ELEVADO da casa (ContentControl no
+        // ElevatedCardFrame) — o fato vigiado é o grupo morar num
+        // cartão agrupado, não o tipo do elemento.
+        Assert.Contains(modelo.Descendants(),
+            b => EhCartaoDaCasa(b));
         var contagem = pagina.Descendants(Xaml + "TextBlock")
             .Single(e => (e.Attribute("Text")?.Value ?? "")
                 .Contains("SensorGroupCount"));
@@ -236,8 +249,8 @@ public sealed class MeuPcExcelenciaTests
         // Ficha §2.2 (veto 1001 F3): a célula do cabeçalho do grupo
         // — onde mora o chevron — respira 24 na horizontal (a entrega
         // original parou em 20).
-        var cartaoGrupo = modelo.Descendants(Xaml + "Border")
-            .First(b => (b.Attribute("Style")?.Value ?? "").Contains("GlassCard"));
+        var cartaoGrupo = modelo.Descendants()
+            .First(EhCartaoDaCasa);
         Assert.Equal("24,2,24,14", cartaoGrupo.Attribute("Padding")?.Value);
     }
 
@@ -434,7 +447,10 @@ public sealed class MeuPcExcelenciaTests
         // métricas em si (P-E1 pendente: nada criado, removido ou
         // reordenado); as linhas de métrica ganham rótulo 12,
         // célula 16 e valor 600.
-        var borda = cartao.Descendants(Xaml + "Border").First();
+        // Camada de sofisticação (rodízio de 2026-12-23): a raiz
+        // do CardTemplate é o cartão ELEVADO (ContentControl) —
+        // o fato vigiado é o padding de painel da raiz do modelo.
+        var borda = cartao.Elements().First();
         Assert.Equal("24", borda.Attribute("Padding")?.Value);
         var titulo = cartao.Descendants(Xaml + "TextBlock")
             .Single(e => e.Attribute("Text")?.Value == "{Binding Title}");
@@ -479,24 +495,26 @@ public sealed class MeuPcExcelenciaTests
         // o cartão RECOMENDAR A UM AMIGO (Minha máquina) e o
         // CardTemplate da Energia (Theme.xaml).
         var pagina = Pagina(Janela(), "PageSystem");
-        var recomendar = pagina.Descendants(Xaml + "Border")
-            .Single(b => b.Descendants(Xaml + "TextBlock")
+        var recomendar = pagina.Descendants()
+            .Single(b => EhCartaoDaCasa(b) && b.Descendants(Xaml + "TextBlock")
                 .Any(e => e.Attribute("Text")?.Value == "RECOMENDAR A UM AMIGO"));
         Assert.Equal("0,0,0,24", recomendar.Attribute("Margin")?.Value);
         var cartao = Modelo(Tema(), "CardTemplate");
-        var borda = cartao.Descendants(Xaml + "Border").First();
+        // Raiz do modelo nas duas formas (ver o fato da Energia
+        // acima): a margem vigiada é a da raiz do CardTemplate.
+        var borda = cartao.Elements().First();
         Assert.Equal("0,0,0,24", borda.Attribute("Margin")?.Value);
         // Autoanálise da correção (varredura própria, além dos dois
         // cartões nomeados pelo Fiscal): em Componentes, o cartão de
         // destaque da GPU e o cartão SENSORES AO VIVO também seguiam
         // com Margin inferior 14 — mesma exceção viva ao T2.
         var componentes = Pagina(Janela(), "PageComponents");
-        var destaque = componentes.Descendants(Xaml + "Border")
-            .Single(b => b.Descendants(Xaml + "TextBlock")
+        var destaque = componentes.Descendants()
+            .Single(b => EhCartaoDaCasa(b) && b.Descendants(Xaml + "TextBlock")
                 .Any(e => e.Attribute(X + "Name")?.Value == "GpuName"));
         Assert.Equal("0,0,0,24", destaque.Attribute("Margin")?.Value);
-        var aoVivo = componentes.Descendants(Xaml + "Border")
-            .Single(b => b.Descendants(Xaml + "TextBlock")
+        var aoVivo = componentes.Descendants()
+            .Single(b => EhCartaoDaCasa(b) && b.Descendants(Xaml + "TextBlock")
                 .Any(e => e.Attribute("Text")?.Value == "SENSORES AO VIVO"));
         Assert.Equal("0,0,0,24", aoVivo.Attribute("Margin")?.Value);
         // F8/B1-R2-1 (rodada 2 do Fiscal 1001 sobre a #1257): o
@@ -504,8 +522,8 @@ public sealed class MeuPcExcelenciaTests
         // XAML, mas fora desta guarda, embora o corpo da PR o
         // listasse entre os cartões "amarrados". Amarrado aqui
         // pelo rótulo, como os demais deste fato.
-        var ondeProcurar = pagina.Descendants(Xaml + "Border")
-            .Single(b => b.Descendants(Xaml + "TextBlock")
+        var ondeProcurar = pagina.Descendants()
+            .Single(b => EhCartaoDaCasa(b) && b.Descendants(Xaml + "TextBlock")
                 .Any(e => e.Attribute("Text")?.Value == "ONDE PROCURAR O MESMO MODELO"));
         Assert.Equal("0,0,0,24", ondeProcurar.Attribute("Margin")?.Value);
     }

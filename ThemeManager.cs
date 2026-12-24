@@ -111,6 +111,20 @@ public static class ThemeManager
         // reconstruído no Apply a partir do pico resolvido, porque
         // o laço da paleta injeta pincéis sólidos.
         ("CardSpecular", "#0DFFFFFF", "#26000000"),
+        // Superfície do cartão elevado (camada de sofisticação do
+        // rodízio de 2026-12-23): os dois stops do degradê
+        // CardSurfaceBrush como sólidos da paleta — escuro em
+        // torno do CardWarm (#35353A no topo, #27272B na base),
+        // claro do branco ao degrau do CardWarm claro. O degradê
+        // em si é reconstruído no Apply, como o CardSpecular.
+        ("CardSurfaceTop", "#35353A", "#FFFFFF"),
+        ("CardSurfaceBottom", "#27272B", "#EBECEE"),
+        // Borda luminosa do cartão elevado: a paleta carrega o
+        // PICO do degradê CardEdgeBrush (translúcido de propósito,
+        // como os especulares irmãos): branco a 20% no escuro e o
+        // preto translúcido dos irmãos no claro; o Apply reconstrói
+        // o degradê do pico ao GlassLine resolvido.
+        ("CardEdge", "#33FFFFFF", "#26000000"),
         ("SwitchOn", "#30D158", "#1E8E3E"),
         ("SwitchOff", "#48484C", "#D1D1D6"),
         ("WarnEdge", "#8CE3B341", "#8C8A5A00"),
@@ -163,6 +177,8 @@ public static class ThemeManager
             ("GlassEdge", system.GrayText),
             ("GlassSpecular", system.GrayText), ("PanelSpecular", system.GrayText),
             ("CardSpecular", system.GrayText),
+            ("CardSurfaceTop", surface), ("CardSurfaceBottom", surface),
+            ("CardEdge", system.GrayText),
             ("SwitchOn", text), ("SwitchOff", system.GrayText),
             ("WarnEdge", text), ("WarnSoft", surface),
             // No alto contraste a seleção da paleta é o realce do
@@ -225,6 +241,41 @@ public static class ThemeManager
         gradienteCard.GradientStops.Add(new GradientStop(pontaCard, 1));
         gradienteCard.Freeze();
         res["CardSpecular"] = gradienteCard;
+        // Superfície e borda do cartão elevado (camada de
+        // sofisticação): mesmo mecanismo especial dos degradês —
+        // a paleta carrega os sólidos e os degradês são
+        // reconstruídos aqui dos valores resolvidos. No alto
+        // contraste, topo e base da superfície são a superfície
+        // do sistema (o degradê some, plano) e o pico da borda e
+        // o GlassLine são o GrayText (a borda vira a linha do
+        // sistema, sem luz inventada).
+        var supTopo = (Color)ColorConverter.ConvertFromString(
+            resolved.Single(p => p.Key as string == "CardSurfaceTop").Hex);
+        var supBase = (Color)ColorConverter.ConvertFromString(
+            resolved.Single(p => p.Key as string == "CardSurfaceBottom").Hex);
+        var gradienteSuperficie = new LinearGradientBrush
+        {
+            StartPoint = new Point(0, 0),
+            EndPoint = new Point(0, 1),
+        };
+        gradienteSuperficie.GradientStops.Add(new GradientStop(supTopo, 0));
+        gradienteSuperficie.GradientStops.Add(new GradientStop(supBase, 1));
+        gradienteSuperficie.Freeze();
+        res["CardSurfaceBrush"] = gradienteSuperficie;
+        var bordaPico = (Color)ColorConverter.ConvertFromString(
+            resolved.Single(p => p.Key as string == "CardEdge").Hex);
+        var bordaBase = (Color)ColorConverter.ConvertFromString(
+            resolved.Single(p => p.Key as string == "GlassLine").Hex);
+        var gradienteBorda = new LinearGradientBrush
+        {
+            StartPoint = new Point(0, 0),
+            EndPoint = new Point(0, 1),
+        };
+        gradienteBorda.GradientStops.Add(new GradientStop(bordaPico, 0));
+        gradienteBorda.GradientStops.Add(new GradientStop(bordaBase, 0.35));
+        gradienteBorda.GradientStops.Add(new GradientStop(bordaBase, 1));
+        gradienteBorda.Freeze();
+        res["CardEdgeBrush"] = gradienteBorda;
         // Vidro da janela do overlay (Frente J): o degradê OverlayGlass
         // não é chave da Palette (que só carrega pincéis sólidos), então
         // é espelhado aqui pelo mecanismo especial dos degradês: nos
