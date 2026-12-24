@@ -43,7 +43,14 @@ public sealed class RevalidacaoAnelSelecaoGuardTests
     {
         string bloco = Bloco(Fonte("Theme.xaml"), "<Style x:Key=\"SegItem\"");
         Assert.DoesNotContain("IsKeyboardFocused", bloco);
-        Assert.DoesNotContain("BorderBrush\" Value=\"{DynamicResource Fg}\"", bloco);
+        // A seleção segue limpa: o IsChecked zera a borda do item.
+        Assert.Contains(
+            "<Setter TargetName=\"b\" Property=\"BorderBrush\" Value=\"Transparent\"/>",
+            bloco);
+        // Nota: a borda Fg de 1px do IsMouseOver NÃO é o defeito —
+        // é o sinal transitório de hover sobre item NÃO selecionado
+        // (no selecionado, o IsChecked a zera); o defeito era o
+        // anel persistente do foco de teclado sobre o selecionado.
     }
 
     [Fact]
