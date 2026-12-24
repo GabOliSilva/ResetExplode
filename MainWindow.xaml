@@ -139,8 +139,12 @@
              Altura única de 164 px orçada por zonas: nome com 2 linhas
              reservadas (sem TextTrimming — nome de sensor nunca é
              cortado no meio), linha de detalhe reservada em todos os
-             cartões (só a família de memória tem texto), valor em mono
-             28 encostado na base e rodapé único de 20 px com mín./máx.
+             cartões (só a família de memória tem texto), valor em
+             Inter (Text) 28 encostado na base — era JetBrains Mono
+             até o rodízio de 2026-12-23 (defeito 2): na fonte mono
+             todo glifo tem o mesmo avanço e a vírgula decimal
+             flutua destacada na célula, lendo-se "7 ,9%" — e
+             rodapé único de 20 px com mín./máx.
              à esquerda e a categoria à direita; sem leitura, some a
              faixa, a categoria vai para a esquerda e a pílula
              SEM LEITURA ocupa a direita (mockup aprovado). -->
@@ -158,7 +162,7 @@
                     <TextBlock Grid.Row="1" x:Name="SensorDetail" Text="{Binding Detail}" FontSize="13"
                                Foreground="{DynamicResource Muted}" MinHeight="19"
                                TextTrimming="CharacterEllipsis"/>
-                    <TextBlock Grid.Row="2" Text="{Binding Value}" FontFamily="{StaticResource Mono}"
+                    <TextBlock Grid.Row="2" Text="{Binding Value}" FontFamily="{StaticResource Text}"
                                FontSize="28" FontWeight="SemiBold" VerticalAlignment="Bottom"/>
                     <Grid Grid.Row="3" MinHeight="20" Margin="0,6,0,0">
                         <TextBlock x:Name="RangeText" FontSize="13" Foreground="{DynamicResource Muted}"

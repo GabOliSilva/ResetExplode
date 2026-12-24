@@ -96,7 +96,15 @@ public sealed class ComponentesMacTests
             .Descendants(Xaml + "TextBlock")
             .Single(e => e.Attribute("Text")?.Value == "{Binding Value}");
         Assert.Equal("28", valor.Attribute("FontSize")?.Value);
-        Assert.Contains("Mono",
+        // Rodízio de 2026-12-23, defeito 2: o valor-herói saiu da
+        // fonte Mono (JetBrains Mono) para a Text (Inter). Na
+        // mono, todo glifo tem o mesmo avanço e a vírgula decimal
+        // flutua destacada na célula — nas capturas do Gabriel
+        // lia-se "7 ,9%". A spec do cartão mudou neste ponto; a
+        // guarda dedicada é RodizioFonteValorGuardTests.
+        Assert.Contains("Text",
+            valor.Attribute("FontFamily")?.Value ?? "");
+        Assert.DoesNotContain("Mono",
             valor.Attribute("FontFamily")?.Value ?? "");
         // Nome acessível congelado das leituras ao vivo.
         Assert.Equal("Leituras ao vivo da placa de vídeo",

@@ -91,7 +91,7 @@ public sealed class SensoresMacTests
         Assert.Contains("UniformGrid", texto);
         Assert.DoesNotContain("WrapPanel", texto);
         // O cartão mora nos recursos da janela: vidro da pele, altura
-        // única, nome, valor grande em mono, categoria e a faixa
+        // única, nome, valor grande, categoria e a faixa
         // compacta mín./máx. (MinText/MaxText).
         var cartao = janela.Descendants(Xaml + "DataTemplate")
             .Single(e => e.Attribute(X + "Key")?.Value == "SensorCardTemplate");
@@ -106,7 +106,13 @@ public sealed class SensoresMacTests
         var valor = cartao.Descendants(Xaml + "TextBlock")
             .Single(e => e.Attribute("Text")?.Value == "{Binding Value}");
         Assert.Equal("28", valor.Attribute("FontSize")?.Value);
-        Assert.Contains("Mono",
+        // Rodízio de 2026-12-23, defeito 2: valor-herói em Inter
+        // (Text), não mais em JetBrains Mono — na fonte mono a
+        // vírgula decimal flutua na célula e lê-se "7 ,9%".
+        // Guarda dedicada: RodizioFonteValorGuardTests.
+        Assert.Contains("Text",
+            valor.Attribute("FontFamily")?.Value ?? "");
+        Assert.DoesNotContain("Mono",
             valor.Attribute("FontFamily")?.Value ?? "");
         // Nome acessível congelado da lista (contrato de acessibilidade).
         Assert.Equal("Tabela de sensores",
