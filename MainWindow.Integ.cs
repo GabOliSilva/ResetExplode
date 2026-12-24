@@ -32,6 +32,8 @@ public partial class MainWindow
     private DispatcherTimer? _lightTimer;
     private bool _lightRunning, _lightBusy, _lightInited;
     private bool _lightRunBusy, _lightShutdown;
+    // Tentativa corrente de conexão por backend (vigia do defeito 4).
+    private int _cueConnectAttempt, _orgbConnectAttempt, _razerConnectAttempt;
     private bool _orgbOpening;
     private CancellationTokenSource? _sdkCts;
     private string _effect = "static";
@@ -134,6 +136,12 @@ public partial class MainWindow
         // reconectava Corsair/OpenRGB/Razer depois do ShutdownInteg.
         if (_lightBusy || _lightShutdown) return;
         _lightBusy = true;
+        // Tentativa nova, painel novo (defeito 4 do rodízio): sem
+        // limpar, as falhas gravadas da tentativa anterior conviviam
+        // com o "Conectando…" da corrente, como se a tentativa já
+        // tivesse concluído e o selo estivesse preso.
+        _diag.Clear();
+        if (LightDiag != null) LightDiag.Text = "";
         DisableKeepingFocus(BtnLightConnect);
         try
         {
@@ -151,6 +159,35 @@ public partial class MainWindow
             if (anunciar) AnnounceTerminal("Falha ao conectar a iluminação: " + UserErrorText.From(ex));
         }
         finally { _lightBusy = false; EnableRestoringFocus(BtnLightConnect); }
+    }
+
+    /// <summary>Vigia de conexão (defeito 4 do rodízio): se a
+    /// tentativa corrente seguir com o selo em "Conectando…" além do
+    /// prazo puro, conclui o selo com o motivo curto. A decisão é de
+    /// IntegPresentation (WatchdogShouldConclude/ConnectWatchdogText);
+    /// aqui ficam só o prazo, a leitura do selo e a pintura. Se a
+    /// tentativa real concluir depois do vigia, o texto dela
+    /// sobrescreve (chega por último) e o diagnóstico registra os
+    /// dois fatos.</summary>
+    private async Task WatchConnectAsync(string backend, int attempt,
+        Func<int> latestAttempt, Func<string?> currentText, Action<string> conclude)
+    {
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(
+                IntegPresentation.ConnectWatchdogSeconds));
+            if (_closed || _lightShutdown) return;
+            if (!IntegPresentation.WatchdogShouldConclude(
+                    currentText(), attempt, latestAttempt())) return;
+            conclude(IntegPresentation.ConnectWatchdogText(backend));
+            Diag(backend + " · a tentativa estourou o prazo do vigia de conexão.");
+            AppLog.WarnOnce("integracao",
+                "Vigia de conexão concluiu o selo de " + backend + " por prazo.");
+        }
+        catch (Exception ex)
+        {
+            AppLog.WarnOnce("integracao", "Falha no vigia de conexão.", ex);
+        }
     }
 
     private void RebuildLightList()
@@ -203,6 +240,9 @@ public partial class MainWindow
             if (!IntegPresentation.CorsairIsConnected(_cue.State))
             {
                 SetLightStatus("Conectando ao iCUE…");
+                int cueAttempt = ++_cueConnectAttempt;
+                _ = WatchConnectAsync("iCUE", cueAttempt,
+                    () => _cueConnectAttempt, () => LightStatus.Text, SetLightStatus);
                 var tcs = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
                 void OnState(int s) { if (IntegPresentation.CorsairIsTerminal(s)) tcs.TrySetResult(s); }
                 _cue.StateChanged += OnState;
@@ -248,6 +288,9 @@ public partial class MainWindow
         try
         {
             SetOrgbStatus("Conectando ao OpenRGB…");
+            int orgbAttempt = ++_orgbConnectAttempt;
+            _ = WatchConnectAsync("OpenRGB", orgbAttempt,
+                () => _orgbConnectAttempt, () => OrgbStatus.Text, SetOrgbStatus);
             _orgb ??= new OpenRgbBackend();
             _devsByBackend.Remove(_orgb.Name);
             var (devs, status) = await Task.Run(() => _orgb.Connect("127.0.0.1", 6742));
@@ -265,6 +308,9 @@ public partial class MainWindow
         try
         {
             SetRazerStatus("Conectando ao Razer Synapse…");
+            int razerAttempt = ++_razerConnectAttempt;
+            _ = WatchConnectAsync("Razer Chroma", razerAttempt,
+                () => _razerConnectAttempt, () => RazerStatus.Text, SetRazerStatus);
             _razer ??= new RazerChromaBackend();
             _razer.EndSession();
             _devsByBackend.Remove(_razer.Name);
