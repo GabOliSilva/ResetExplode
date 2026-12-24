@@ -1153,7 +1153,7 @@
                             <Setter Property="FontWeight" Value="SemiBold"/>
                         </Trigger>
                         <!-- Revalidação 2026-12-24 (defeito do anel
-                             branco): o gatilho IsKeyboardFocused que
+                             branco): o gatilho de foco de teclado que
                              pintava BorderBrush = Fg (branco, raio
                              RadiusPill, espessura 2) saiu do modelo.
                              Depois do clique, o item selecionado segura
@@ -1825,8 +1825,8 @@
                             <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
                         </Trigger>
                         <!-- Revalidação 2026-12-24 (defeito do anel
-                             branco, mesmo do SegItem): o gatilho
-                             IsKeyboardFocused que pintava BorderBrush
+                             branco, mesmo do SegItem): o gatilho de
+                             foco de teclado que pintava BorderBrush
                              = Fg (branco) ao redor do item saiu do
                              modelo — depois do clique, o item
                              selecionado do sub-menu segurava o foco e
