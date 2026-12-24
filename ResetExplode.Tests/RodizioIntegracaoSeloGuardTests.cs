@@ -87,15 +87,15 @@ public sealed class RodizioIntegracaoSeloGuardTests
     {
         // Tentativa corrente + selo ainda conectando: conclui.
         Assert.True(IntegPresentation.WatchdogShouldConclude(
-            "Conectando ao OpenRGB…", tentativa: 2, ultimaTentativa: 2));
+            "Conectando ao OpenRGB…", attempt: 2, latestAttempt: 2));
         // Vigia de tentativa antiga não toca no selo da tentativa nova.
         Assert.False(IntegPresentation.WatchdogShouldConclude(
-            "Conectando ao OpenRGB…", tentativa: 1, ultimaTentativa: 2));
+            "Conectando ao OpenRGB…", attempt: 1, latestAttempt: 2));
         // Selo já concluído pela tentativa real: vigia não sobrescreve.
         Assert.False(IntegPresentation.WatchdogShouldConclude(
-            "OpenRGB: conectado (protocolo 3)", tentativa: 2, ultimaTentativa: 2));
+            "OpenRGB: conectado (protocolo 3)", attempt: 2, latestAttempt: 2));
         Assert.False(IntegPresentation.WatchdogShouldConclude(
-            null, tentativa: 2, ultimaTentativa: 2));
+            null, attempt: 2, latestAttempt: 2));
     }
 
     [Fact]
