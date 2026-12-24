@@ -20,7 +20,62 @@ public sealed class SensorRow : INotifyPropertyChanged
     /// é a RAM ou a memória virtual). Fora do mapa, mostra como veio:
     /// nome de produto e sensor desconhecido não ganham tradução
     /// inventada.</summary>
-    public string DisplayName => DisplayNameFor(Name, Hardware, Type);
+    public string DisplayName => InstanceOrdinal > 0
+        ? DisplayNameFor(Name, Hardware, Type) + " " + InstanceOrdinal
+        : DisplayNameFor(Name, Hardware, Type);
+
+    /// <summary>Ordinal de instância entre sensores gêmeos (mesmo
+    /// hardware, tipo e nome cru): 0 = sem gêmeo, nome puro. O
+    /// LibreHardwareMonitor enumera sensores de carga D3D distintos
+    /// com o nome idêntico ("D3D Video Encode" ×5 na RX 570 do
+    /// rodízio de 2026-12-23, defeito 3) — sem o ordinal, a grade
+    /// mostrava cartões idênticos lado a lado e não havia como
+    /// saber qual motor era qual. Quem atribui é
+    /// ApplyInstanceOrdinals, chamado pelo SensorMonitor a cada
+    /// lote aplicado; a leitura não é escondida nem fundida.</summary>
+    public int InstanceOrdinal { get; private set; }
+
+    internal void SetInstanceOrdinal(int ordinal)
+    {
+        if (InstanceOrdinal == ordinal) return;
+        InstanceOrdinal = ordinal;
+        PropertyChanged?.Invoke(this,
+            new PropertyChangedEventArgs(nameof(DisplayName)));
+    }
+
+    /// <summary>Atribui os ordinais de instância do conjunto de
+    /// linhas: agrupa por (hardware, tipo, nome cru); grupo com
+    /// mais de uma linha ordena pelo índice final do Identifier
+    /// (o índice real do sensor no hardware, ex.: "/load/9") e
+    /// numera 1, 2, 3...; grupo de uma linha só fica em 0.
+    /// Determinístico para o mesmo conjunto — reaplicar a cada
+    /// lote não embaralha os nomes.</summary>
+    internal static void ApplyInstanceOrdinals(
+        IEnumerable<SensorRow> rows)
+    {
+        foreach (var group in rows.GroupBy(
+            r => (r.Hardware, r.Type, r.Name)))
+        {
+            var ordered = group
+                .OrderBy(r => TrailingIndex(r.Id) ?? int.MaxValue)
+                .ThenBy(r => r.Id, StringComparer.Ordinal)
+                .ToList();
+            for (int i = 0; i < ordered.Count; i++)
+                ordered[i].SetInstanceOrdinal(
+                    ordered.Count > 1 ? i + 1 : 0);
+        }
+    }
+
+    /// <summary>Índice final do identificador do sensor
+    /// ("/amdgpu/0/load/9" → 9); null quando o trecho final não
+    /// é número — aí a ordem cai para o identificador inteiro.</summary>
+    private static int? TrailingIndex(string? id)
+    {
+        if (string.IsNullOrEmpty(id)) return null;
+        int slash = id.LastIndexOf('/');
+        string tail = slash >= 0 ? id[(slash + 1)..] : id;
+        return int.TryParse(tail, out int n) ? n : null;
+    }
 
     /// <summary>Nome de exibição do hardware (título do grupo): só os
     /// grupos de memória do LibreHardwareMonitor ganham nome próprio
