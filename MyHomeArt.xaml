@@ -2,84 +2,92 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:po="http://schemas.microsoft.com/winfx/2006/xaml/presentation/options">
 
-    <!-- ===== My Home (versão B, aprovada em 2026-12-19): arte 100%
-         vetor XAML, grade lógica única 880×560, a mesma dos SVGs
-         oficiais (files/design-do-zero/my-home/gabinete.svg e
-         notebook.svg). Transcrição limpa e manual das geometrias dos
-         grupos nomeados dos SVGs — SEM os textos de exemplo embutidos
-         neles (§6.3 da preparação: nenhum modelo, potência ou
-         capacidade de demonstração vira dado fixo), SEM imagem raster,
-         SEM filtro nem sombra projetada (brilho e vidro são forma
-         translúcida de quem consome) e SEM cor literal: StreamGeometry não
-         tem pincel; preenchimento e traço são do consumidor, por token
-         do tema. Geometrias congeladas (Freeze) e compartilháveis.
-         Dicionário próprio da página: fundido localmente por quem
-         consome (MH-3), NÃO entra no Theme.xaml nem no App.xaml.
-         Nenhum ícone de biblioteca vive aqui dentro (§7/I6 da
-         preparação): a máquina é desenho próprio e ponto de sensor
-         não é ícone — é círculo puro no controle de ponto. ===== -->
+    <!-- ===== My Home: arte 100% vetor XAML, grade lógica única
+         880×560. RECONSTRUÍDA em 2026-12-23 (defeito 9 do rodízio:
+         a versão anterior desenhava a silhueta como um Path só com
+         subcaminhos de construção sobrepostos — retângulo vazando
+         do contorno, diagonal do "vidro" cortando o gabinete e a
+         tela, armazenamento sobre a fonte, ventoinhas do topo fora
+         do gabinete). Geometria nova, limpa e proporcional: um
+         contorno por forma, nenhuma peça sobre a outra, nada fora
+         da silhueta, e as posições casam com as caixas do núcleo
+         (MyHomePagePresentation). Sem textos de exemplo embutidos,
+         sem imagem raster, sem filtro nem sombra projetada e sem
+         cor literal: preenchimento e traço são do consumidor, por
+         token do tema. Geometrias congeladas (Freeze) e
+         compartilháveis. Dicionário próprio da página: fundido
+         localmente por quem consome, NÃO entra no Theme.xaml nem
+         no App.xaml. Nenhum ícone de biblioteca vive aqui dentro:
+         a máquina é desenho próprio e ponto de sensor não é
+         ícone — é círculo puro no controle de ponto. ===== -->
 
-    <!-- ===== Gabinete: silhueta completa (estrutura, parede traseira,
-         piso, painel de vidro e reflexo diagonal do vidro) ===== -->
-    <StreamGeometry x:Key="MyHomeArtGabineteGeometry" po:Freeze="True">M62,46 L800,46 A18,18 0 0 1 818,64 L818,510 A18,18 0 0 1 800,528 L80,528 A18,18 0 0 1 62,510 Z M78,44 L802,44 L802,420 L78,420 Z M78,420 L802,420 L782,512 L98,512 Z M70,36 L810,36 L810,520 L70,520 Z M120,36 L300,36 L180,520 L70,520 Z</StreamGeometry>
+    <!-- ===== Gabinete: contorno externo limpo e a linha da
+         cobertura da fonte (shroud) em y=420 — só isso. ===== -->
+    <StreamGeometry x:Key="MyHomeArtGabineteGeometry" po:Freeze="True">M80,46 L800,46 A18,18 0 0 1 818,64 L818,510 A18,18 0 0 1 800,528 L80,528 A18,18 0 0 1 62,510 L62,64 A18,18 0 0 1 80,46 Z M86,420 L794,420</StreamGeometry>
 
-    <!-- Placa-mãe (grupo placa-mae): placa e trilhas/slots sugeridos -->
-    <StreamGeometry x:Key="MyHomeArtGabinetePlacaMaeGeometry" po:Freeze="True">M104,96 L556,96 L556,418 L104,418 Z M120,380 L420,380 M120,396 L420,396 M470,120 L540,120 M470,140 L540,140</StreamGeometry>
+    <!-- Placa-mãe: placa e slots sugeridos na parte de baixo -->
+    <StreamGeometry x:Key="MyHomeArtGabinetePlacaMaeGeometry" po:Freeze="True">M120,110 L556,110 L556,418 L120,418 Z M140,384 L420,384 M140,398 L420,398</StreamGeometry>
 
-    <!-- Processador (grupo cpu): dissipador com aletas -->
-    <StreamGeometry x:Key="MyHomeArtGabineteCpuGeometry" po:Freeze="True">M188,118 L306,118 L306,236 L188,236 Z M188,142 L306,142 M188,166 L306,166 M188,190 L306,190 M188,214 L306,214 M218,132 L276,132 L276,222 L218,222 Z</StreamGeometry>
+    <!-- Processador: dissipador com o miolo do chip -->
+    <StreamGeometry x:Key="MyHomeArtGabineteCpuGeometry" po:Freeze="True">M188,126 L306,126 L306,244 L188,244 Z M206,144 L288,144 L288,226 L206,226 Z</StreamGeometry>
 
-    <!-- Memória (grupo memoria): conjunto de pentes -->
-    <StreamGeometry x:Key="MyHomeArtGabineteMemoriaGeometry" po:Freeze="True">M380,96 L398,96 L398,246 L380,246 Z M410,96 L428,96 L428,246 L410,246 Z M440,96 L458,96 L458,246 L440,246 Z M470,96 L488,96 L488,246 L470,246 Z</StreamGeometry>
+    <!-- Memória: conjunto de pentes ao lado do processador -->
+    <StreamGeometry x:Key="MyHomeArtGabineteMemoriaGeometry" po:Freeze="True">M380,118 L398,118 L398,252 L380,252 Z M410,118 L428,118 L428,252 L410,252 Z M440,118 L458,118 L458,252 L440,252 Z M470,118 L488,118 L488,252 L470,252 Z</StreamGeometry>
 
-    <!-- Placa de vídeo (grupo gpu): corpo horizontal e ventoinha -->
-    <StreamGeometry x:Key="MyHomeArtGabineteGpuGeometry" po:Freeze="True">M132,282 L544,282 L544,336 L132,336 Z M160,309 A27,27 0 1 1 214,309 A27,27 0 1 1 160,309 Z M340,296 L530,296 M340,322 L530,322</StreamGeometry>
+    <!-- Placa de vídeo: corpo horizontal e ventoinha (o círculo
+         coincide com a caixa do ponto da ventoinha da GPU) -->
+    <StreamGeometry x:Key="MyHomeArtGabineteGpuGeometry" po:Freeze="True">M132,290 L544,290 L544,344 L132,344 Z M164,317 A26,26 0 1 1 216,317 A26,26 0 1 1 164,317 Z M340,304 L528,304 M340,330 L528,330</StreamGeometry>
 
-    <!-- Armazenamento (grupo armazenamento): baia do disco principal -->
-    <StreamGeometry x:Key="MyHomeArtGabineteArmazenamentoGeometry" po:Freeze="True">M150,392 L320,392 L320,458 L150,458 Z M162,404 L308,404 L308,446 L162,446 Z</StreamGeometry>
+    <!-- Armazenamento: gaiola na frente-inferior, sobre a
+         cobertura da fonte — longe da fonte em si -->
+    <StreamGeometry x:Key="MyHomeArtGabineteArmazenamentoGeometry" po:Freeze="True">M566,420 L756,420 L756,486 L566,486 Z M580,434 L742,434 L742,472 L580,472 Z</StreamGeometry>
 
-    <!-- Fonte (grupo fonte): desenhada SEM ponto de sensor — o app não
-         lê nem identifica a fonte (trava expressa da preparação) -->
-    <StreamGeometry x:Key="MyHomeArtGabineteFonteGeometry" po:Freeze="True">M78,418 L258,418 L258,512 L78,512 Z M96,465 A24,24 0 1 1 144,465 A24,24 0 1 1 96,465 Z</StreamGeometry>
+    <!-- Fonte: sob a cobertura, no canto inferior esquerdo;
+         desenhada SEM ponto de sensor — o app não lê nem
+         identifica a fonte (trava expressa da preparação) -->
+    <StreamGeometry x:Key="MyHomeArtGabineteFonteGeometry" po:Freeze="True">M88,428 L268,428 L268,514 L88,514 Z M104,471 A24,24 0 1 1 152,471 A24,24 0 1 1 104,471 Z</StreamGeometry>
 
-    <!-- Ventoinha (grupos ventoinha-*): círculo, cubo e pás curvas,
-         centrada na origem (grade própria 104×104, raio 52); quem
-         consome posiciona por transformada sobre a grade 880×560 —
-         frontal 1/2/3 (718,118 / 718,238 / 718,358), traseira
-         (122,118) e topo 1/2 (300,62 / 430,62) -->
+    <!-- Ventoinha: círculo, cubo e pás curvas, centrada na
+         origem (grade própria 104×104, raio 52); quem consome
+         posiciona por transformada sobre a grade 880×560 — só as
+         3 frontais (718,118 / 718,238 / 718,358), que são as
+         posições com caixa de ponto real no núcleo ===== -->
     <StreamGeometry x:Key="MyHomeArtVentoinhaGeometry" po:Freeze="True">M-52,0 A52,52 0 1 1 52,0 A52,52 0 1 1 -52,0 Z M-9,0 A9,9 0 1 1 9,0 A9,9 0 1 1 -9,0 Z M0,-9 Q26,-30 44,-26 Q24,-12 9,0 M8,4 Q34,10 38,30 Q16,22 4,10 M-4,8 Q-12,34 -30,40 Q-20,16 -10,4 M-8,-4 Q-34,-10 -38,-30 Q-16,-22 -4,-10 M4,-8 Q12,-34 30,-40 Q20,-16 10,-4</StreamGeometry>
 
-    <!-- ===== Notebook: silhueta completa (tela aberta, dobradiça e
-         base em perspectiva leve) ===== -->
+    <!-- ===== Notebook: silhueta completa (tela aberta, dobradiça
+         e base em perspectiva leve, regiões vizinhas sem
+         sobreposição) ===== -->
     <StreamGeometry x:Key="MyHomeArtNotebookGeometry" po:Freeze="True">M210,62 A18,18 0 0 1 228,44 L652,44 A18,18 0 0 1 670,62 L670,334 L210,334 Z M204,352 L676,352 L676,369 L204,369 Z M140,369 L708,369 L734,478 A10,10 0 0 1 724,488 L124,488 A10,10 0 0 1 114,478 Z</StreamGeometry>
 
-    <!-- Tela (grupo tela): painel — só identificação, nunca ponto -->
-    <StreamGeometry x:Key="MyHomeArtNotebookTelaGeometry" po:Freeze="True">M222,62 L658,62 L658,316 L222,316 Z M222,62 L420,62 L300,316 L222,316 Z</StreamGeometry>
+    <!-- Tela: painel retangular limpo — só identificação, nunca
+         ponto (a diagonal antiga foi removida na reconstrução) -->
+    <StreamGeometry x:Key="MyHomeArtNotebookTelaGeometry" po:Freeze="True">M226,60 L654,60 L654,318 L226,318 Z</StreamGeometry>
 
-    <!-- Processador do notebook (grupo cpu, sob o teclado) -->
+    <!-- Processador do notebook (sob o teclado) -->
     <StreamGeometry x:Key="MyHomeArtNotebookCpuGeometry" po:Freeze="True">M268,388 L322,388 L322,426 L268,426 Z M280,398 L310,398 L310,416 L280,416 Z</StreamGeometry>
 
-    <!-- Placa de vídeo do notebook (grupo gpu, sob o teclado) -->
+    <!-- Placa de vídeo do notebook (sob o teclado) -->
     <StreamGeometry x:Key="MyHomeArtNotebookGpuGeometry" po:Freeze="True">M344,388 L408,388 L408,426 L344,426 Z M356,398 L396,398 L396,416 L356,416 Z</StreamGeometry>
 
-    <!-- Memória do notebook (grupo memoria) -->
+    <!-- Memória do notebook -->
     <StreamGeometry x:Key="MyHomeArtNotebookMemoriaGeometry" po:Freeze="True">M430,392 L522,392 L522,422 L430,422 Z M446,392 L446,422 M476,392 L476,422 M506,392 L506,422</StreamGeometry>
 
-    <!-- Armazenamento do notebook (grupo armazenamento) -->
+    <!-- Armazenamento do notebook -->
     <StreamGeometry x:Key="MyHomeArtNotebookArmazenamentoGeometry" po:Freeze="True">M540,390 L606,390 L606,424 L540,424 Z M552,400 L594,400 L594,414 L552,414 Z</StreamGeometry>
 
-    <!-- Bateria (grupo bateria): faixa na borda frontal da base -->
+    <!-- Bateria: faixa na borda frontal da base -->
     <StreamGeometry x:Key="MyHomeArtNotebookBateriaGeometry" po:Freeze="True">M186,458 L694,458 L694,484 L186,484 Z M240,458 L240,484 M340,458 L340,484 M440,458 L440,484 M540,458 L540,484 M620,458 L620,484</StreamGeometry>
 
-    <!-- Ventoinha do notebook (grupo ventoinha): círculo na base -->
+    <!-- Ventoinha do notebook: círculo na base -->
     <StreamGeometry x:Key="MyHomeArtNotebookVentoinhaGeometry" po:Freeze="True">M215,395 A26,26 0 1 1 267,395 A26,26 0 1 1 215,395 Z M235,395 A6,6 0 1 1 247,395 A6,6 0 1 1 235,395 Z</StreamGeometry>
 
-    <!-- Rede (grupo rede/portas): faixa da lateral direita da base -->
-    <StreamGeometry x:Key="MyHomeArtNotebookRedeGeometry" po:Freeze="True">M688,466 L734,466 L734,494 L688,494 Z M696,474 L710,474 L710,486 L696,486 Z M716,474 L728,474 L728,486 L716,486 Z</StreamGeometry>
+    <!-- Rede/portas: faixa da lateral direita da base, inteira
+         dentro da base (a versão antiga vazava para y=494) -->
+    <StreamGeometry x:Key="MyHomeArtNotebookRedeGeometry" po:Freeze="True">M688,458 L730,458 L730,484 L688,484 Z M696,466 L708,466 L708,476 L696,476 Z M714,466 L724,466 L724,476 L714,476 Z</StreamGeometry>
 
     <!-- ===== Genérico: contorno neutro ÚNICO, sem cara de notebook
          nem de gabinete, sem nenhuma peça posicionada e sem nenhum
-         ponto espacial (§4.3 da preparação) ===== -->
+         ponto espacial ===== -->
     <StreamGeometry x:Key="MyHomeArtGenericoGeometry" po:Freeze="True">M220,140 A30,30 0 0 1 250,110 L630,110 A30,30 0 0 1 660,140 L660,380 A30,30 0 0 1 630,410 L250,410 A30,30 0 0 1 220,380 Z M262,152 L618,152 L618,368 L262,368 Z M340,442 L540,442 M440,410 L440,442</StreamGeometry>
 
 </ResourceDictionary>

@@ -1,4 +1,4 @@
-namespace ResetExplode;
+﻿namespace ResetExplode;
 
 /// <summary>Presença de um ponto de sensor da página My Home (preparação
 /// My Home B, §5): a leitura existe e está fresca, sumiu por ora
@@ -153,18 +153,22 @@ internal static class MyHomePagePresentation
     internal const string StructuralText = "Este computador não informa esta leitura.";
     internal const string PsuLegendText = "A fonte aparece no desenho, sem leitura de sensor.";
 
-    // Caixas das peças na grade lógica 880×560, medidas dos grupos
-    // nomeados dos SVGs oficiais (gabinete.svg / notebook.svg).
+    // Caixas das peças na grade lógica 880×560, medidas da arte
+    // reconstruída em 2026-12-23 (defeito 9 do rodízio): cada caixa
+    // é o retângulo exato da peça na arte nova — a ventoinha da GPU
+    // mora dentro da caixa da placa, o disco saiu da região da
+    // fonte para a gaiola da frente-inferior e a placa-mãe é a
+    // caixa-recipiente das peças montadas nela (CPU, RAM e GPU).
     private sealed record Box(double X, double Y, double W, double H);
 
-    private static readonly Box GabineteCpu = new(188, 118, 118, 118);
-    private static readonly Box GabineteGpu = new(132, 282, 412, 54);
-    private static readonly Box GabineteBoard = new(104, 96, 452, 322);
-    private static readonly Box GabineteRam = new(380, 96, 130, 150);
-    private static readonly Box GabineteDisk = new(150, 392, 170, 66);
+    private static readonly Box GabineteCpu = new(188, 126, 118, 118);
+    private static readonly Box GabineteGpu = new(132, 290, 412, 54);
+    private static readonly Box GabineteBoard = new(120, 110, 436, 308);
+    private static readonly Box GabineteRam = new(380, 118, 108, 134);
+    private static readonly Box GabineteDisk = new(566, 420, 190, 66);
     private static readonly Box[] GabineteBoardFanBoxes =
         { new(666, 66, 104, 104), new(666, 186, 104, 104) };
-    private static readonly Box GabineteGpuFanBox = new(158, 280, 58, 58);
+    private static readonly Box GabineteGpuFanBox = new(164, 291, 52, 52);
 
     private static readonly Box NotebookCpu = new(268, 388, 54, 38);
     private static readonly Box NotebookGpu = new(344, 388, 64, 38);
@@ -172,7 +176,7 @@ internal static class MyHomePagePresentation
     private static readonly Box NotebookDisk = new(540, 390, 66, 34);
     private static readonly Box NotebookBattery = new(186, 458, 508, 26);
     private static readonly Box NotebookFanBox = new(206, 368, 70, 54);
-    private static readonly Box NotebookNetwork = new(688, 466, 46, 28);
+    private static readonly Box NotebookNetwork = new(688, 458, 42, 26);
 
     internal static MyHomeViewState Build(NotebookKind kind, MyHomeReadings readings)
     {

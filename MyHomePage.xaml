@@ -11,6 +11,11 @@
          Só tokens que já existem no Theme.xaml; nenhuma cor literal,
          nenhuma imagem, nenhum filtro: vidro e brilho são forma e
          pincel translúcido do tema, como no restante do app.
+         RECONSTRUÍDA em 2026-12-23 (defeito 9 do rodízio): arte
+         refeita com geometria limpa e proporcional, peças com
+         preenchimento e traço forte do tema, só as ventoinhas
+         frontais (as que têm ponto real) e pontos maiores com a
+         leitura escrita junto ao ponto no desenho.
          A página está ligada à navegação desde a MF-MYHOME-LIGACAO
          (2026-12-23): destino PageMyHome, 1o item do grupo MEU PC,
          glifo Lucide House na lateral (decisão de Gabriel de
@@ -109,42 +114,35 @@
                                           Fill="{DynamicResource GlassSurface2}"
                                           Stroke="{DynamicResource LineStrong}" StrokeThickness="2"/>
                                     <Path HorizontalAlignment="Left" VerticalAlignment="Top" Data="{StaticResource MyHomeArtGabinetePlacaMaeGeometry}"
-                                          Stroke="{DynamicResource Muted}" StrokeThickness="2"/>
+                                          Stroke="{DynamicResource LineStrong}" StrokeThickness="2"/>
                                     <Path HorizontalAlignment="Left" VerticalAlignment="Top" Data="{StaticResource MyHomeArtGabineteCpuGeometry}"
-                                          Stroke="{DynamicResource Muted}" StrokeThickness="2"/>
+                                          Fill="{DynamicResource GlassSurface2}"
+                                          Stroke="{DynamicResource LineStrong}" StrokeThickness="2"/>
                                     <Path HorizontalAlignment="Left" VerticalAlignment="Top" Data="{StaticResource MyHomeArtGabineteMemoriaGeometry}"
-                                          Stroke="{DynamicResource Muted}" StrokeThickness="2"/>
+                                          Fill="{DynamicResource GlassSurface2}"
+                                          Stroke="{DynamicResource LineStrong}" StrokeThickness="2"/>
                                     <Path HorizontalAlignment="Left" VerticalAlignment="Top" Data="{StaticResource MyHomeArtGabineteGpuGeometry}"
-                                          Stroke="{DynamicResource Muted}" StrokeThickness="2"/>
+                                          Fill="{DynamicResource GlassSurface2}"
+                                          Stroke="{DynamicResource LineStrong}" StrokeThickness="2"/>
                                     <Path HorizontalAlignment="Left" VerticalAlignment="Top" Data="{StaticResource MyHomeArtGabineteArmazenamentoGeometry}"
-                                          Stroke="{DynamicResource Muted}" StrokeThickness="2"/>
+                                          Fill="{DynamicResource GlassSurface2}"
+                                          Stroke="{DynamicResource LineStrong}" StrokeThickness="2"/>
                                     <!-- Fonte: desenhada SEM ponto de sensor (o app
                                          não lê nem identifica a fonte). -->
                                     <Path HorizontalAlignment="Left" VerticalAlignment="Top" Data="{StaticResource MyHomeArtGabineteFonteGeometry}"
-                                          Stroke="{DynamicResource Muted}" StrokeThickness="2"/>
+                                          Fill="{DynamicResource GlassSurface2}"
+                                          Stroke="{DynamicResource LineStrong}" StrokeThickness="2"/>
                                     <Path HorizontalAlignment="Left" VerticalAlignment="Top" Data="{StaticResource MyHomeArtVentoinhaGeometry}"
-                                          Stroke="{DynamicResource Muted}" StrokeThickness="2">
+                                          Stroke="{DynamicResource LineStrong}" StrokeThickness="2">
                                         <Path.RenderTransform><TranslateTransform X="718" Y="118"/></Path.RenderTransform>
                                     </Path>
                                     <Path HorizontalAlignment="Left" VerticalAlignment="Top" Data="{StaticResource MyHomeArtVentoinhaGeometry}"
-                                          Stroke="{DynamicResource Muted}" StrokeThickness="2">
+                                          Stroke="{DynamicResource LineStrong}" StrokeThickness="2">
                                         <Path.RenderTransform><TranslateTransform X="718" Y="238"/></Path.RenderTransform>
                                     </Path>
                                     <Path HorizontalAlignment="Left" VerticalAlignment="Top" Data="{StaticResource MyHomeArtVentoinhaGeometry}"
-                                          Stroke="{DynamicResource Muted}" StrokeThickness="2">
+                                          Stroke="{DynamicResource LineStrong}" StrokeThickness="2">
                                         <Path.RenderTransform><TranslateTransform X="718" Y="358"/></Path.RenderTransform>
-                                    </Path>
-                                    <Path HorizontalAlignment="Left" VerticalAlignment="Top" Data="{StaticResource MyHomeArtVentoinhaGeometry}"
-                                          Stroke="{DynamicResource Muted}" StrokeThickness="2">
-                                        <Path.RenderTransform><TranslateTransform X="122" Y="118"/></Path.RenderTransform>
-                                    </Path>
-                                    <Path HorizontalAlignment="Left" VerticalAlignment="Top" Data="{StaticResource MyHomeArtVentoinhaGeometry}"
-                                          Stroke="{DynamicResource Muted}" StrokeThickness="2">
-                                        <Path.RenderTransform><TranslateTransform X="300" Y="62"/></Path.RenderTransform>
-                                    </Path>
-                                    <Path HorizontalAlignment="Left" VerticalAlignment="Top" Data="{StaticResource MyHomeArtVentoinhaGeometry}"
-                                          Stroke="{DynamicResource Muted}" StrokeThickness="2">
-                                        <Path.RenderTransform><TranslateTransform X="430" Y="62"/></Path.RenderTransform>
                                     </Path>
                                 </Grid>
 
@@ -154,21 +152,25 @@
                                           Fill="{DynamicResource GlassSurface2}"
                                           Stroke="{DynamicResource LineStrong}" StrokeThickness="2"/>
                                     <Path HorizontalAlignment="Left" VerticalAlignment="Top" Data="{StaticResource MyHomeArtNotebookTelaGeometry}"
-                                          Stroke="{DynamicResource Muted}" StrokeThickness="2"/>
+                                          Stroke="{DynamicResource LineStrong}" StrokeThickness="2"/>
                                     <Path HorizontalAlignment="Left" VerticalAlignment="Top" Data="{StaticResource MyHomeArtNotebookCpuGeometry}"
-                                          Stroke="{DynamicResource Muted}" StrokeThickness="2"/>
+                                          Fill="{DynamicResource GlassSurface2}"
+                                          Stroke="{DynamicResource LineStrong}" StrokeThickness="2"/>
                                     <Path HorizontalAlignment="Left" VerticalAlignment="Top" Data="{StaticResource MyHomeArtNotebookGpuGeometry}"
-                                          Stroke="{DynamicResource Muted}" StrokeThickness="2"/>
+                                          Fill="{DynamicResource GlassSurface2}"
+                                          Stroke="{DynamicResource LineStrong}" StrokeThickness="2"/>
                                     <Path HorizontalAlignment="Left" VerticalAlignment="Top" Data="{StaticResource MyHomeArtNotebookMemoriaGeometry}"
-                                          Stroke="{DynamicResource Muted}" StrokeThickness="2"/>
+                                          Stroke="{DynamicResource LineStrong}" StrokeThickness="2"/>
                                     <Path HorizontalAlignment="Left" VerticalAlignment="Top" Data="{StaticResource MyHomeArtNotebookArmazenamentoGeometry}"
-                                          Stroke="{DynamicResource Muted}" StrokeThickness="2"/>
+                                          Fill="{DynamicResource GlassSurface2}"
+                                          Stroke="{DynamicResource LineStrong}" StrokeThickness="2"/>
                                     <Path HorizontalAlignment="Left" VerticalAlignment="Top" Data="{StaticResource MyHomeArtNotebookBateriaGeometry}"
-                                          Stroke="{DynamicResource Muted}" StrokeThickness="2"/>
+                                          Stroke="{DynamicResource LineStrong}" StrokeThickness="2"/>
                                     <Path HorizontalAlignment="Left" VerticalAlignment="Top" Data="{StaticResource MyHomeArtNotebookVentoinhaGeometry}"
-                                          Stroke="{DynamicResource Muted}" StrokeThickness="2"/>
+                                          Stroke="{DynamicResource LineStrong}" StrokeThickness="2"/>
                                     <Path HorizontalAlignment="Left" VerticalAlignment="Top" Data="{StaticResource MyHomeArtNotebookRedeGeometry}"
-                                          Stroke="{DynamicResource Muted}" StrokeThickness="2"/>
+                                          Fill="{DynamicResource GlassSurface2}"
+                                          Stroke="{DynamicResource LineStrong}" StrokeThickness="2"/>
                                 </Grid>
 
                                 <!-- Genérico: contorno neutro, nenhuma
