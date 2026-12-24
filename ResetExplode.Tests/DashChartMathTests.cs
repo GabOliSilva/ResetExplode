@@ -36,14 +36,18 @@ public sealed class DashChartMathTests
     }
 
     [Fact]
-    public void X_JanelaParcialAlinhadaADireita()
+    public void X_JanelaParcialOcupaLarguraToda()
     {
         // Janela cheia: primeiro na esquerda, último na direita.
         Assert.Equal(48, DashChartMath.X(0, 300, 300, 48, 598), precision: 9);
         Assert.Equal(646, DashChartMath.X(299, 300, 300, 48, 598), precision: 9);
-        // Janela parcial: última amostra continua na borda direita.
+        // Janela parcial (rodízio defeito 10): a série presente
+        // ocupa a largura toda — primeira amostra na esquerda e
+        // última na borda direita. A forma antiga alinhava à
+        // direita com o passo da faixa inteira e a série virava
+        // um fiapo no canto, com o gráfico quase todo vazio.
         Assert.Equal(646, DashChartMath.X(99, 100, 300, 48, 598), precision: 9);
-        Assert.True(DashChartMath.X(0, 100, 300, 48, 598) > 48);
+        Assert.Equal(48, DashChartMath.X(0, 100, 300, 48, 598), precision: 9);
     }
 
     [Fact]
@@ -123,7 +127,13 @@ public sealed class DashChartMathTests
         Assert.Equal("CPU · TEMPERATURA", header.Label);
         Assert.Equal("65.5 °C", header.CpuValue);
         Assert.Equal("—", header.GpuValue);
-        Assert.Equal("+5.5 °C em 1 s", header.Delta); // tempo real entre amostras, não a faixa
+        // Rodízio defeito 10: duas leituras consecutivas (1 s) não
+        // geram variação — é o transitório de entrada da leitura,
+        // não tendência; a variação exige o período mínimo de
+        // leituras consecutivas (RodizioGraficoGuardTests cobre a
+        // variação real com sequência longa). A forma antiga
+        // fixava "+5.5 °C em 1 s" aqui.
+        Assert.Equal("coletando…", header.Delta);
     }
 
     [Fact]

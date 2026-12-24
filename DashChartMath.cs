@@ -46,13 +46,19 @@ internal static class DashChartMath
     }
 
     /// <summary>
-    /// X da amostra i: janela parcial alinhada à direita (a amostra mais
-    /// recente fica sempre na borda direita do gráfico).
+    /// X da amostra i. Janela parcial (menos amostras que a faixa):
+    /// o passo usa as amostras PRESENTES — a série ocupa a largura
+    /// toda em vez de um fiapo à direita com o resto do gráfico
+    /// vazio (rodízio defeito 10). Os rótulos de tempo acompanham
+    /// o tempo real coberto (quem desenha passa o span real ao
+    /// TimeLabels), então o eixo não finge mais passado do que há.
+    /// A amostra mais recente fica sempre na borda direita.
     /// </summary>
     internal static double X(int index, int count, int range, double left, double plotWidth)
     {
-        double step = plotWidth / Math.Max(1, range - 1);
-        return left + step * index + step * (range - count);
+        int span = Math.Max(1, Math.Min(range, count) - 1);
+        double step = plotWidth / span;
+        return left + step * index;
     }
 
     /// <summary>Y de um valor, limitado à escala; não finito cai na base.</summary>
@@ -173,8 +179,17 @@ internal static class DashChartMath
         string GpuValue, string Delta, string Note);
 
     /// <summary>
+    /// Período mínimo (em segundos, 1 amostra/s) de leituras válidas
+    /// consecutivas para a variação do cabeçalho existir: abaixo
+    /// disso o que há é o transitório de entrada da leitura, não
+    /// tendência (rodízio defeito 10).
+    /// </summary>
+    internal const int MinDeltaSpanSeconds = 30;
+
+    /// <summary>
     /// Cabeçalho a partir das séries já projetadas na métrica: valor atual
-    /// é a última amostra; a variação compara com a primeira leitura válida.
+    /// é a última amostra; a variação compara com a primeira leitura da
+    /// sequência final de leituras válidas consecutivas.
     /// </summary>
     internal static ChartHeader Header(IReadOnlyList<float?> cpu,
         IReadOnlyList<float?> gpu, string? metric, int range, CultureInfo culture)
@@ -182,14 +197,27 @@ internal static class DashChartMath
         string unit = Unit(metric);
         float? cNow = cpu.Count > 0 ? cpu[^1] : null;
         float? gNow = gpu.Count > 0 ? gpu[^1] : null;
-        int firstIndex = -1;
-        for (int i = 0; i < cpu.Count; i++)
-            if (cpu[i] != null) { firstIndex = i; break; }
-        float? firstC = firstIndex >= 0 ? cpu[firstIndex] : null;
-        // Período é o tempo entre a primeira leitura válida e a atual
-        // (1 amostra/s), não a faixa selecionada: app aberto há 20 s
-        // com faixa de 15 min dizia "+5 °C em 15 min".
-        int span = firstIndex >= 0 ? Math.Max(0, cpu.Count - 1 - firstIndex) : 0;
+        // Rodízio defeito 10: a variação só nasce da sequência final
+        // de leituras válidas CONSECUTIVAS (a que termina na amostra
+        // atual) e só com o período mínimo. A forma antiga comparava
+        // com a primeira leitura válida da janela: quando a leitura
+        // da CPU entrava (transição sem-leitura→leitura, ex.: logo
+        // após a elevação), a leitura de entrada é transitória e a
+        // comparação fabricava "-18 °C em 14 s" na captura do
+        // Gabriel. Lacuna sem leitura no meio quebra a sequência:
+        // leitura de antes da lacuna não serve de base. Sem base
+        // válida, DeltaText recebe first nulo e o cabeçalho mostra
+        // o estado de coleta, nunca uma variação fabricada.
+        int runStart = cpu.Count;
+        for (int i = cpu.Count - 1; i >= 0; i--)
+        {
+            if (cpu[i] is float v && float.IsFinite(v)) runStart = i;
+            else break;
+        }
+        int runSpan = runStart < cpu.Count ? cpu.Count - 1 - runStart : 0;
+        bool deltaOk = runSpan >= MinDeltaSpanSeconds;
+        float? firstC = deltaOk ? cpu[runStart] : null;
+        int span = deltaOk ? runSpan : 0;
         // C-5: sem nenhuma leitura válida, o cabeçalho explica o
         // estado em vez de só "—": nenhuma amostra ainda = coletando;
         // amostras existem mas todas sem leitura nesta métrica =
