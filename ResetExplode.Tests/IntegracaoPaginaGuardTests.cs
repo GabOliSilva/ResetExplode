@@ -261,7 +261,7 @@ public sealed class IntegracaoPaginaGuardTests
     {
         var pagina = Pagina();
         var painel = PorNome(pagina, "LightFxPanel");
-        Assert.Equal("StackPanel", painel.Name.LocalName);
+        Assert.Equal("WrapPanel", painel.Name.LocalName); // Rodízio 2026-12-23 (defeito 1): hospedeiro quebrável
         Assert.Equal("Horizontal", painel.Attribute("Orientation")?.Value);
         var trilho = painel.Parent!;
         Assert.Equal("Border", trilho.Name.LocalName);
