@@ -34,6 +34,16 @@ public sealed class BenchmarkPaginaGuardTests
 
     private static string Estilo(XElement e) => e.Attribute("Style")?.Value ?? "";
 
+    // Cartão da casa nesta página, nas DUAS formas vigentes: o
+    // Border no GlassCard (camada secundária) e, desde a camada de
+    // sofisticação do rodízio de 2026-12-23, o ContentControl no
+    // ElevatedCardFrame (cartões principais dos painéis). As
+    // guardas de respiro abaixo valem para as duas formas — o que
+    // elas vigiam é o respiro do cartão, não o tipo do elemento.
+    private static bool EhCartaoDaCasa(XElement e) =>
+        (e.Name == Xaml + "Border" && Estilo(e).Contains("GlassCard"))
+        || (e.Name == Xaml + "ContentControl" && Estilo(e).Contains("ElevatedCardFrame"));
+
     private static string Codigo() => File.ReadAllText(Path.Combine(Raiz, "MainWindow.xaml.cs"));
 
     [Fact]
@@ -234,16 +244,22 @@ public sealed class BenchmarkPaginaGuardTests
     {
         var pagina = Pagina();
         // Cartões da cena (Render e Simulação) com padding de painel.
+        // Desde a camada de sofisticação (rodízio de 2026-12-23) o
+        // cartão da cena é o cartão ELEVADO (ContentControl): a
+        // guarda procura o primeiro cartão da casa filho do painel,
+        // nas duas formas — o fato vigiado é o padding de painel.
         foreach (string painel in new[] { "BenchPanelRender", "BenchPanelSim" })
         {
-            var cena = PorNome(pagina, painel).Elements(Xaml + "Border").First();
+            var cena = PorNome(pagina, painel).Elements().First(EhCartaoDaCasa);
             Assert.Equal("24", cena.Attribute("Padding")?.Value);
         }
-        // Todo cartão GlassCard da página com margem declarada usa o
+        // Todo cartão da casa na página com margem declarada usa o
         // respiro 24 (correção do veto: proibir só o "12" deixava a
-        // mutação 24→16 passar verde).
-        var comMargem = pagina.Descendants(Xaml + "Border")
-            .Where(b => Estilo(b).Contains("GlassCard") && b.Attribute("Margin") != null)
+        // mutação 24→16 passar verde). A contagem cobre as duas
+        // formas do cartão (EhCartaoDaCasa): os 13 cartões com
+        // margem são hoje os elevados dos painéis.
+        var comMargem = pagina.Descendants()
+            .Where(b => EhCartaoDaCasa(b) && b.Attribute("Margin") != null)
             .ToList();
         Assert.NotEmpty(comMargem);
         // Contagem exata (resíduo da rodada 2 do Fiscal): apagar a
