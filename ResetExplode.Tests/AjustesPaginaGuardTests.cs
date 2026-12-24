@@ -1,4 +1,4 @@
-using System.Xml.Linq;
+﻿using System.Xml.Linq;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -63,16 +63,21 @@ public sealed class AjustesPaginaGuardTests
     }
 
     [Fact]
-    public void Pagina_TetoDaCasaERespiroDaCasa()
+    public void Pagina_SemTetoNaLarguraDasIrmasERespiroDaCasa()
     {
         // Fiscal 1001 D2: o painel ancorado e o FILHO DIRETO do
         // ScrollViewer da pagina (unico) — com First() solto, um
         // involucro plantado com os valores certos mascarava o real.
         // Rodízio defeito 5 (2026-12-23): teto 880 → 1280, o da casa.
+        // Revalidação de 2026-12-24 (defeito 6): o Gabriel mandou
+        // igualar a largura às irmãs Sensores/Componentes, que não
+        // têm teto — teto e centramento saíram da raiz; em janela
+        // maximizada a página usa a largura toda. O respiro fica.
+        // Guarda da frente: RevalidacaoAjustesLarguraGuardTests.
         XElement painel = Pagina().Elements(Xaml + "StackPanel").Single();
         Assert.Equal("32,24,32,40", Attr(painel, "Margin"));
-        Assert.Equal("1280", Attr(painel, "MaxWidth"));
-        Assert.Equal("Center", Attr(painel, "HorizontalAlignment"));
+        Assert.Equal("", Attr(painel, "MaxWidth"));
+        Assert.Equal("", Attr(painel, "HorizontalAlignment"));
     }
 
     [Fact]
