@@ -1340,17 +1340,42 @@
         <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
         <Setter Property="FontSize" Value="14"/>
         <Setter Property="Cursor" Value="Hand"/>
+        <!-- Rodízio defeito 8: o conteúdo em texto nasce num
+             TextBlock com Wrap (o apresentador comum não quebra
+             texto; TextBlock.TextWrapping não é propriedade
+             anexada utilizável nele — erro MC3015 na 1ª tentativa).
+             Junto do Grid do modelo, texto longo quebra de linha
+             em qualquer largura em vez de cortar na lateral. -->
+        <Setter Property="ContentTemplate">
+            <Setter.Value>
+                <DataTemplate>
+                    <TextBlock Text="{Binding}" TextWrapping="Wrap"/>
+                </DataTemplate>
+            </Setter.Value>
+        </Setter>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="CheckBox">
-                    <StackPanel x:Name="root" Orientation="Horizontal" Background="Transparent">
+                    <!-- Rodízio defeito 8: Grid (caixa Auto + conteúdo em
+                         coluna estrela) em vez de StackPanel horizontal —
+                         o painel horizontal media o conteúdo com largura
+                         infinita e o texto longo nunca quebrava (corte na
+                         lateral do checklist do DDU em janela menor). Com
+                         a coluna estrela e o ContentTemplate com Wrap do
+                         estilo, o texto quebra de linha em qualquer
+                         largura. -->
+                    <Grid x:Name="root" Background="Transparent">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
                         <Border x:Name="box" Width="20" Height="20" CornerRadius="{StaticResource RadiusPeca4}" BorderThickness="1"
                                 BorderBrush="{DynamicResource GlassLine}" Background="{DynamicResource GlassSurface2}" VerticalAlignment="Center">
                             <Path x:Name="mark" Data="M 5,10.5 L 8.8,14 L 15,6.5" Stroke="{DynamicResource DashOnPrimary}" StrokeThickness="2"
                                   StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Visibility="Collapsed"/>
                         </Border>
-                        <ContentPresenter Margin="10,0,0,0" VerticalAlignment="Center"/>
-                    </StackPanel>
+                        <ContentPresenter Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                    </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="box" Property="Background" Value="{DynamicResource Accent}"/>
