@@ -102,7 +102,7 @@ public sealed class SensorRow : INotifyPropertyChanged
         // sufixo limpo ("Kingston (#0)"); módulo sem fabricante
         // ganha o nome honesto da categoria, nunca o traço.
         var module = System.Text.RegularExpressions.Regex.Match(
-            trimmed, @"^(?<fab>.*?) - \(#(?<idx>\d+)\)$");
+            trimmed, @"^(?<fab>.*?) ?- ?\(#(?<idx>\d+)\)$");
         if (module.Success)
         {
             string fab = module.Groups["fab"].Value.Trim();
