@@ -34,10 +34,12 @@ public sealed class RodizioSensoresDuplicadosGuardTests
         };
         SensorRow.ApplyInstanceOrdinals(rows);
         // A ordem é a do índice final do identificador real
-        // (9, 10, 12), não a da chegada: sem "…/load/9" virar o 3.
-        Assert.Equal("D3D Video Encode 2", rows[0].DisplayName);
+        // (9 → 1, 10 → 2, 12 → 3), não a da chegada das linhas:
+        // rows[0] é o "/load/12", rows[1] o "/load/9", rows[2]
+        // o "/load/10".
+        Assert.Equal("D3D Video Encode 3", rows[0].DisplayName);
         Assert.Equal("D3D Video Encode 1", rows[1].DisplayName);
-        Assert.Equal("D3D Video Encode 3", rows[2].DisplayName);
+        Assert.Equal("D3D Video Encode 2", rows[2].DisplayName);
         Assert.Equal(3, rows.Select(r => r.DisplayName).Distinct().Count());
     }
 
