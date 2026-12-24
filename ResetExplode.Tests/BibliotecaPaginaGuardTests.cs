@@ -150,7 +150,7 @@ public sealed class BibliotecaPaginaGuardTests
     {
         var pagina = Pagina();
         var pilha = PorNome(pagina, painel);
-        Assert.Equal("StackPanel", pilha.Name.LocalName);
+        Assert.Equal("WrapPanel", pilha.Name.LocalName); // Rodízio 2026-12-23 (defeito 1): hospedeiro quebrável
         Assert.Equal("Horizontal", pilha.Attribute("Orientation")?.Value);
         // O painel mora num trilho único SegTrack (ficha #31).
         var trilho = pilha.Parent!;

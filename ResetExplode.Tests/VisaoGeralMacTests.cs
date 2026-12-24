@@ -243,7 +243,11 @@ public sealed class VisaoGeralMacTests
         int segChips = linha.Descendants(Xaml + "RadioButton")
             .Count(e => e.Attribute("Style")?.Value == "{StaticResource DashSegChip}");
         Assert.Equal(6, segChips);
-        Assert.Contains("SegTrackBrush", linha.ToString());
+        // Rodízio 2026-12-23 (defeito 1): os dois trilhos do gráfico
+        // usam o estilo SegTrack (nada de pintura à mão).
+        int trilhos = linha.Descendants(Xaml + "Border")
+            .Count(e => e.Attribute("Style")?.Value == "{StaticResource SegTrack}");
+        Assert.Equal(2, trilhos);
         string codigo = Codigo("MainWindow.Dash.cs");
         Assert.Contains("FindResource(\"ChartCpu\")", codigo);
         Assert.Contains("FindResource(\"ChartGpu\")", codigo);

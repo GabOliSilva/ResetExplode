@@ -71,8 +71,8 @@ public sealed class BenchmarkPaginaGuardTests
         foreach (string grupo in grupos)
         {
             var painel = PorNome(pagina, grupo);
-            // O painel nomeado é o StackPanel interno do trilho único…
-            Assert.Equal("StackPanel", painel.Name.LocalName);
+            // O painel nomeado é o WrapPanel interno do trilho único…
+            Assert.Equal("WrapPanel", painel.Name.LocalName); // Rodízio 2026-12-23 (defeito 1): hospedeiro quebrável, nunca StackPanel que corta
             Assert.Equal("Horizontal", painel.Attribute("Orientation")?.Value);
             var trilho = painel.Parent!;
             Assert.Equal("Border", trilho.Name.LocalName);
