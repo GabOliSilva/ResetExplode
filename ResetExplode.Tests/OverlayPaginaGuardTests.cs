@@ -162,7 +162,7 @@ public sealed class OverlayPaginaGuardTests
             ("OvScalePanel", "OvScale", 3),
         })
         {
-            var panel = doc.Descendants(wpf + "StackPanel")
+            var panel = doc.Descendants(wpf + "WrapPanel") // Rodízio 2026-12-23 (defeito 1): hospedeiro quebrável
                 .Single(e => e.Attribute(x + "Name")?.Value == painel);
             var radios = panel.Elements(wpf + "RadioButton").ToList();
             Assert.Equal(esperado, radios.Count);
