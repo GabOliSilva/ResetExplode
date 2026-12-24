@@ -311,7 +311,7 @@ public sealed class Frente0FundacaoTests
         Assert.Contains("<Setter Property=\"Padding\" Value=\"3\"/>", trilho);
         Assert.Contains(
             "<Setter Property=\"Background\" Value=\"{DynamicResource SegTrackBrush}\"/>", trilho);
-        Assert.Contains("{StaticResource RadiusPill}", trilho);
+        Assert.Contains("{StaticResource RadiusSegTrack}", trilho); // Rodízio 2026-12-23 (defeito 1): raio do trilho é metade da altura, não a pílula total
 
         string item = Bloco(tema, "SegItem");
         Assert.Contains("<Setter Property=\"Margin\" Value=\"0,0,2,0\"/>", item);
