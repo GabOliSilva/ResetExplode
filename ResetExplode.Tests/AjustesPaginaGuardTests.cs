@@ -6,7 +6,9 @@ namespace ResetExplode.Tests;
 /// <summary>
 /// Frente S15 da Onda Excelência Visual (ficha de Ajustes remedida
 /// contra a main 6fad96b em especificacao-s15-ajustes.md): a página
-/// fecha 7 itens — respiro da casa mantendo o teto próprio de 880,
+/// fecha 7 itens — respiro da casa (o teto próprio de 880 virou o
+/// teto da casa, 1280, no rodízio de 2026-12-23, defeito 5: em
+/// janela maximizada a página espremia à esquerda com ~40% de vão),
 /// respiro 18,13 das linhas, as 4 pílulas na forma da casa
 /// (StatePill*/StatePillDot*/StatePillText, com a troca de Style em
 /// RefreshSettingsPills no lugar dos pincéis soltos), linha de estado
@@ -61,14 +63,15 @@ public sealed class AjustesPaginaGuardTests
     }
 
     [Fact]
-    public void Pagina_Teto880ERespiroDaCasa()
+    public void Pagina_TetoDaCasaERespiroDaCasa()
     {
         // Fiscal 1001 D2: o painel ancorado e o FILHO DIRETO do
         // ScrollViewer da pagina (unico) — com First() solto, um
         // involucro plantado com os valores certos mascarava o real.
+        // Rodízio defeito 5 (2026-12-23): teto 880 → 1280, o da casa.
         XElement painel = Pagina().Elements(Xaml + "StackPanel").Single();
         Assert.Equal("32,24,32,40", Attr(painel, "Margin"));
-        Assert.Equal("880", Attr(painel, "MaxWidth"));
+        Assert.Equal("1280", Attr(painel, "MaxWidth"));
         Assert.Equal("Center", Attr(painel, "HorizontalAlignment"));
     }
 
