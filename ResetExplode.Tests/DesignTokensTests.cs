@@ -88,6 +88,7 @@ public sealed class DesignTokensTests
     [InlineData("RadiusModal", "20")]
     [InlineData("RadiusShell", "24")]
     [InlineData("RadiusPill", "999")]
+    [InlineData("RadiusSegTrack", "18")]
     public void Tema_ExpoeOsRaiosDoEspelho(string chave, string valor)
     {
         Assert.Contains($"x:Key=\"{chave}\">{valor}<", Tema());
