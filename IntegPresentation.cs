@@ -24,6 +24,12 @@ internal sealed class DiagLog
     }
 
     internal int Count => _lines.Count;
+
+    /// <summary>Esvazia o registro (defeito 4 do rodízio): tentativa
+    /// nova de conexão começa com o painel limpo, para a falha da
+    /// tentativa anterior não conviver com o "Conectando…" da
+    /// corrente como se já tivesse concluído.</summary>
+    internal void Clear() => _lines.Clear();
 }
 
 /// <summary>Tom da pílula de estado de uma integração (S8).</summary>
@@ -175,6 +181,36 @@ internal static class IntegPresentation
             return IntegStatusKind.Warn;
         return IntegStatusKind.Neutral;
     }
+
+    /// <summary>Prazo do vigia de conexão da janela (defeito 4 do
+    /// rodízio): fica acima do pior caso legítimo de qualquer backend
+    /// (OpenRGB: 2 s de connect + ConnectDeadlineSeconds de conversa;
+    /// Razer: ~6 s de HTTP com prazo; iCUE: ~6 s de espera + leitura
+    /// de dispositivos). Selo em "Conectando…" além dele é tentativa
+    /// morta: o vigia conclui com falha, nunca eterno.</summary>
+    internal const int ConnectWatchdogSeconds = 20;
+
+    /// <summary>O selo está em estado de conectando? Só os três
+    /// textos reais dos produtores contam ("Conectando ao iCUE…",
+    /// "Conectando ao OpenRGB…", "Conectando ao Razer Synapse…");
+    /// texto concluído — inclusive o do próprio vigia — não contém o
+    /// trecho e nunca dispara o vigia de novo.</summary>
+    internal static bool IsConnectingText(string? status) =>
+        !string.IsNullOrWhiteSpace(status)
+        && status.Contains("Conectando", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Conclusão do vigia: motivo curto, classificado como
+    /// erro pela régua de StatusKindFor ("não respondeu").</summary>
+    internal static string ConnectWatchdogText(string backend) =>
+        $"{backend}: não respondeu ao conectar. Tente conectar de novo.";
+
+    /// <summary>Decisão pura do vigia: só conclui se for a tentativa
+    /// corrente (vigia de tentativa antiga não toca no selo da nova)
+    /// e o selo ainda disser conectando (a conclusão real da
+    /// tentativa, quando chega, sempre vence).</summary>
+    internal static bool WatchdogShouldConclude(
+        string? currentStatus, int attempt, int latestAttempt) =>
+        attempt == latestAttempt && IsConnectingText(currentStatus);
 
     /// <summary>Texto do brilho.</summary>
     internal static string BrightnessText(double value, CultureInfo culture) =>
