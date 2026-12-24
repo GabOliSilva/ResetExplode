@@ -211,6 +211,12 @@
     <CornerRadius x:Key="RadiusModal">20</CornerRadius>
     <CornerRadius x:Key="RadiusShell">24</CornerRadius>
     <CornerRadius x:Key="RadiusPill">999</CornerRadius>
+    <!-- Trilho segmentado (SegTrack): metade da altura real do trilho
+         (~36 = item ~30 + Padding 3+3). Raio maior que a metade da
+         altura deforma a geometria do Border largo e sem espessura
+         (a lente das capturas do rodízio de 2026-12-23); a pílula
+         total (999) fica só nos itens, de BorderThickness=1. -->
+    <CornerRadius x:Key="RadiusSegTrack">18</CornerRadius>
     <!-- Escala de raios das pecas pequenas (pontos, pilulas internas,
          trilhos, polegares): 1/2/3/4/6/7/8/9 — declarada na
          MF-PELE-TOKENS-DECLARADOS (E3-02/D2); as paginas ja usavam. -->
@@ -1026,7 +1032,7 @@
     <Style x:Key="SegTrack" TargetType="Border">
         <Setter Property="HorizontalAlignment" Value="Left"/>
         <Setter Property="Background" Value="{DynamicResource SegTrackBrush}"/>
-        <Setter Property="CornerRadius" Value="{StaticResource RadiusPill}"/>
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusSegTrack}"/>
         <Setter Property="Padding" Value="3"/>
     </Style>
     <Style x:Key="SegItem" TargetType="RadioButton">
