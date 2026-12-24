@@ -176,7 +176,7 @@ internal sealed partial class MyHomePage : UserControl
             Child = new TextBlock
             {
                 Text = value,
-                FontSize = 13,
+                FontSize = 14,
                 FontFamily = (FontFamily)FindResource("Mono"),
                 Foreground = (Brush)FindResource("Fg"),
                 IsHitTestVisible = false,
