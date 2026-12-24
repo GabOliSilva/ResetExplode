@@ -63,8 +63,11 @@ public sealed class PeleTokensGuardTests
     // 18 entrou no rodízio de 2026-12-23 (defeito 1): é o token
     // RadiusSegTrack, metade da altura do trilho segmentado,
     // declarado nos dois espelhos (Theme.xaml e DesignTokens).
+    // 11 entrou no mesmo rodízio (defeito 6b): é o token
+    // RadiusStatePill, metade da altura da pílula de estado,
+    // declarado nos dois espelhos.
     private static readonly double[] RaioDeclarado =
-        { 0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 12, 14, 18, 20, 24, 999 };
+        { 0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 14, 18, 20, 24, 999 };
 
     private static readonly double[] RaioExcecao = { 16 };
 

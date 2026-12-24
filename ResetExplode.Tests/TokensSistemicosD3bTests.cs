@@ -238,7 +238,9 @@ public sealed class TokensSistemicosD3bTests
         string estilo = Trecho(Tema(),
             "x:Key=\"StatePill\"", "x:Key=\"StatePillDot\"");
         Assert.Contains("Property=\"Padding\" Value=\"10,3\"", estilo);
-        Assert.Contains("{StaticResource RadiusPill}", estilo);
+        // Rodízio defeito 6b (2026-12-23): raio da base é o
+        // RadiusStatePill (11), não mais o RadiusPill (999).
+        Assert.Contains("{StaticResource RadiusStatePill}", estilo);
         string ponto = Trecho(Tema(),
             "x:Key=\"StatePillDot\"", "x:Key=\"StatePillText\"");
         Assert.Contains("Property=\"Width\" Value=\"6\"", ponto);

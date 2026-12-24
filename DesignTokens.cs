@@ -11,7 +11,7 @@ namespace ResetExplode;
 /// </summary>
 public static class DesignTokens
 {
-    // Raios (Theme.xaml: RadiusPanel/RadiusCard/RadiusModal/RadiusShell/RadiusPill/RadiusSegTrack).
+    // Raios (Theme.xaml: RadiusPanel/RadiusCard/RadiusModal/RadiusShell/RadiusPill/RadiusSegTrack/RadiusStatePill).
     public const double RadiusPanel = 12;
     // Campo de texto (Theme.xaml: RadiusInput): raio 10 da gramática
     // de campo da Frente 0 (fila D4 §4.8).
@@ -24,6 +24,11 @@ public static class DesignTokens
     // altura do trilho (~36); 999 ali deformava o Border largo
     // (rodízio de 2026-12-23, defeito 1).
     public const double RadiusSegTrack = 18;
+    // Pílula de estado (Theme.xaml: RadiusStatePill): metade da
+    // altura da pílula (~22 = Padding 3+3 + texto 12); 999 ali
+    // deformava o Border largo na mesma lente (rodízio de
+    // 2026-12-23, defeito 6b).
+    public const double RadiusStatePill = 11;
 
     // Escala de raios das pecas pequenas (Theme.xaml: RadiusPeca1..9):
     // pontos, pilulas internas, trilhos e polegares de rolagem usam
