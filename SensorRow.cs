@@ -93,7 +93,25 @@ public sealed class SensorRow : INotifyPropertyChanged
     internal static string HardwareDisplayNameFor(string? hardware)
     {
         if (string.IsNullOrWhiteSpace(hardware)) return "Hardware";
-        return hardware.Trim() switch
+        string trimmed = hardware.Trim();
+        // Módulos de memória chegam do LibreHardwareMonitor como
+        // "Fabricante - (#N)" — e "- (#N)" quando o fabricante não
+        // foi lido (segundo pente nas capturas da revalidação de
+        // 2026-12-24: o grupo aparecia como "- (#1)", um traço solto
+        // por título). O título do grupo sai com o ordinal como
+        // sufixo limpo ("Kingston (#0)"); módulo sem fabricante
+        // ganha o nome honesto da categoria, nunca o traço.
+        var module = System.Text.RegularExpressions.Regex.Match(
+            trimmed, @"^(?<fab>.*?) - \(#(?<idx>\d+)\)$");
+        if (module.Success)
+        {
+            string fab = module.Groups["fab"].Value.Trim();
+            string idx = module.Groups["idx"].Value;
+            return fab.Length > 0
+                ? $"{fab} (#{idx})"
+                : $"Módulo de memória (#{idx})";
+        }
+        return trimmed switch
         {
             // No LibreHardwareMonitor 0.9.6 o hardware da memória
             // física se chama "Total Memory" (nas versões antigas,
