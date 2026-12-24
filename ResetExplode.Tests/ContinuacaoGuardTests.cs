@@ -87,6 +87,9 @@ public sealed class ContinuacaoGuardTests
         yield return new object[] { "MainWindow.Integ.cs", "BtnLightSdk_Click" };
         yield return new object[] { "MainWindow.Integ.cs", "StopLightingAsync" };
         yield return new object[] { "MainWindow.Integ.cs", "ConnectAllAsync" };
+        // Rodízio defeito 4: o vigia reverifica _closed/_lightShutdown
+        // depois do Task.Delay antes de concluir o selo.
+        yield return new object[] { "MainWindow.Integ.cs", "WatchConnectAsync" };
         yield return new object[] { "MainWindow.Integ.cs", "BtnLightRun_Click" };
         yield return new object[] { "MainWindow.Maker.cs", "RefreshMakerDevicesAsync" };
         yield return new object[] { "MainWindow.Maker.cs", "RefreshMakerIdeAsync" };
@@ -156,7 +159,7 @@ public sealed class ContinuacaoGuardTests
         yield return new object[] { "MainWindow.Disks.cs", 6 };
         yield return new object[] { "MainWindow.Driver.cs", 5 };
         yield return new object[] { "MainWindow.History.cs", 2 };
-        yield return new object[] { "MainWindow.Integ.cs", 10 };
+        yield return new object[] { "MainWindow.Integ.cs", 11 };
         yield return new object[] { "MainWindow.Launcher.cs", 9 };
         yield return new object[] { "MainWindow.Maker.cs", 15 };
         yield return new object[] { "MainWindow.MyHome.cs", 1 };
