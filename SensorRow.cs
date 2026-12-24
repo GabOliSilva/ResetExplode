@@ -237,6 +237,7 @@ public sealed class SensorRow : INotifyPropertyChanged
             ("GPU Memory", _) => "Memória da GPU",
             ("GPU Memory Used", _) => "Memória de vídeo usada",
             ("GPU Memory Total", _) => "Memória de vídeo total",
+            ("GPU Fan", SensorType.Control) => "Ventoinha da GPU (controle)",
             ("GPU Fan", _) => "Ventoinha da GPU",
             ("D3D Dedicated Memory Used", _) => "Memória de vídeo dedicada em uso",
             ("D3D Dedicated Memory Free", _) => "Memória de vídeo dedicada livre",
