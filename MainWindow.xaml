@@ -252,8 +252,13 @@
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
                 <TextBlock Text="{Binding Label}" Foreground="{DynamicResource Muted}" FontSize="13" Margin="0,0,12,0"/>
+                <!-- Rodízio defeito 11: o valor é o resumo do teste
+                     (ex.: "C: · 504/419 MB/s · 4K 12,3k IOPS") e a
+                     elipse cortava o dado no meio ("· 4…"). Com
+                     Wrap, o resumo quebra de linha e aparece
+                     inteiro; valores curtos seguem à direita. -->
                 <TextBlock Grid.Column="1" Text="{Binding Value}" FontFamily="{StaticResource Mono}" FontSize="13" HorizontalAlignment="Right"
-                           TextTrimming="CharacterEllipsis"/>
+                           TextWrapping="Wrap"/>
                 <Border Grid.Row="1" Grid.ColumnSpan="2" Height="6" Margin="0,6,0,0" CornerRadius="999" Background="{DynamicResource Line}">
                     <Border Background="{DynamicResource Accent}" CornerRadius="999" RenderTransformOrigin="0,0.5">
                         <Border.RenderTransform>
