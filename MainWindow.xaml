@@ -54,7 +54,12 @@
         <DataTemplate x:Key="GpuSection">
             <Border Style="{StaticResource GlassCard}" Margin="0,0,0,24" Padding="24,20,24,16">
                 <StackPanel>
-                    <TextBlock Text="{Binding Header}" Style="{StaticResource Label}" Margin="0,0,0,2"/>
+                    <!-- Cabeçalho interno com peso de título
+                         (hierarquia das páginas densas, camada de
+                         sofisticação): CardTitle (15 SemiBold) no
+                         lugar do Label 12 — o título do cartão lê
+                         como título, acima dos campos. -->
+                    <TextBlock Text="{Binding Header}" Style="{StaticResource CardTitle}" Margin="0,0,0,2"/>
                     <ItemsControl ItemsSource="{Binding Children}" ItemTemplate="{StaticResource GpuTile}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
@@ -167,8 +172,13 @@
                     <Grid Grid.Row="3" MinHeight="20" Margin="0,6,0,0">
                         <TextBlock x:Name="RangeText" FontSize="13" Foreground="{DynamicResource Muted}"
                                    VerticalAlignment="Center"><Run Text="mín. "/><Run Text="{Binding MinText, Mode=OneWay}"/><Run Text=" · máx. "/><Run Text="{Binding MaxText, Mode=OneWay}"/></TextBlock>
+                        <!-- Hierarquia do rodapé (camada de sofisticação):
+                             a categoria desce um degrau (Faint) em relação
+                             ao mín./máx. (Muted) — valor principal,
+                             mín./máx. e categoria leem em camadas.
+                             Tamanhos da ficha 2 (13) intocados. -->
                         <TextBlock x:Name="CategoryText" Text="{Binding Category}" FontSize="13"
-                                   Foreground="{DynamicResource Muted}" HorizontalAlignment="Right"
+                                   Foreground="{DynamicResource Faint}" HorizontalAlignment="Right"
                                    VerticalAlignment="Center"/>
                         <Border x:Name="NoReadingPill" HorizontalAlignment="Right" VerticalAlignment="Center"
                                 Background="{DynamicResource GlassSurface2}" BorderBrush="{DynamicResource GlassLine}"
@@ -2925,6 +2935,17 @@
                                         <GroupStyle.HeaderTemplate>
                                             <DataTemplate>
                                                 <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <!-- Filete de acento do grupo (hierarquia das
+                                                         páginas densas, camada de sofisticação):
+                                                         o cabeçalho de grupo ganha tratamento
+                                                         próprio — a cor de destaque da casa ao
+                                                         lado do nome do grupo. -->
+                                                    <Border Width="3" Background="{DynamicResource Accent}" CornerRadius="{StaticResource RadiusPeca2}" Margin="0,2,10,2"/>
+                                                    <Grid Grid.Column="1">
                                                     <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
                                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                                                         <TextBlock Text="{Binding ItemCount, Converter={StaticResource SensorGroupCount}}" FontSize="12" Foreground="{DynamicResource Muted}" VerticalAlignment="Center"/>
@@ -2944,6 +2965,7 @@
                                                             </TextBlock.Style>
                                                         </TextBlock>
                                                     </StackPanel>
+                                                    </Grid>
                                                 </Grid>
                                             </DataTemplate>
                                         </GroupStyle.HeaderTemplate>
@@ -3098,11 +3120,21 @@
 
                         <!-- ===== Placa de vídeo ===== -->
                     <Grid Margin="0,0,0,20">
-                        <StackPanel>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <!-- Filete de acento da seção (hierarquia das
+                             páginas densas, camada de sofisticação):
+                             o cabeçalho de seção ganha tratamento
+                             próprio — a cor de destaque da casa ao
+                             lado do título. -->
+                        <Border Width="3" Background="{DynamicResource Accent}" CornerRadius="{StaticResource RadiusPeca2}" Margin="0,2,10,2"/>
+                        <StackPanel Grid.Column="1">
                             <TextBlock Text="Placa de vídeo" Style="{StaticResource H2}"/>
                             <TextBlock Text="Especificações completas e sensores em tempo real" Style="{StaticResource Sub}"/>
                         </StackPanel>
-                        <WrapPanel x:Name="GpuChips" HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
+                        <WrapPanel x:Name="GpuChips" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
                     </Grid>
 
                     <!-- Destaque -->
@@ -3153,7 +3185,7 @@
                     <!-- Sensores (equivalente à aba Sensors do GPU-Z) -->
                     <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,24">
                         <StackPanel>
-                            <TextBlock Text="SENSORES AO VIVO" Style="{StaticResource Label}" Margin="0,0,0,6"/>
+                            <TextBlock Text="SENSORES AO VIVO" Style="{StaticResource CardTitle}" Margin="0,0,0,6"/>
                             <ItemsControl x:Name="GpuExtras" AutomationProperties.Name="Detalhes extras da placa de vídeo" Margin="0,0,0,10">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
@@ -3183,11 +3215,16 @@
 
                         <!-- ===== Armazenamento ===== -->
                         <Grid Margin="0,28,0,20">
-                            <StackPanel Margin="0,0,160,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Width="3" Background="{DynamicResource Accent}" CornerRadius="{StaticResource RadiusPeca2}" Margin="0,2,10,2"/>
+                            <StackPanel Grid.Column="1" Margin="0,0,160,0">
                                 <TextBlock Text="Armazenamento" Style="{StaticResource H2}"/>
                                 <TextBlock x:Name="DiskHealthStatus" Text="Saúde, desgaste e temperatura de cada disco" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
                             </StackPanel>
-                            <Button x:Name="BtnDiskRefresh" Style="{StaticResource OutlineButton}" Content="ATUALIZAR" AutomationProperties.Name="ATUALIZAR discos" Padding="18,9"
+                            <Button x:Name="BtnDiskRefresh" Grid.Column="1" Style="{StaticResource OutlineButton}" Content="ATUALIZAR" AutomationProperties.Name="ATUALIZAR discos" Padding="18,9"
                                     HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnDiskRefresh_Click"/>
                         </Grid>
                         <ItemsControl x:Name="DiskCards" AutomationProperties.Name="Cartões de discos" ItemTemplate="{StaticResource HealthCard}"/>
@@ -3200,11 +3237,16 @@
 
                         <!-- ===== Rede ===== -->
                         <Grid Margin="0,28,0,20">
-                            <StackPanel Margin="0,0,160,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Width="3" Background="{DynamicResource Accent}" CornerRadius="{StaticResource RadiusPeca2}" Margin="0,2,10,2"/>
+                            <StackPanel Grid.Column="1" Margin="0,0,160,0">
                                 <TextBlock Text="Rede" Style="{StaticResource H2}"/>
                                 <TextBlock Text="Descubra se o lag vem do seu PC, do Wi-Fi ou do provedor" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
                             </StackPanel>
-                            <Button x:Name="BtnNetTest" Style="{StaticResource PrimaryButton}" Content="TESTAR" AutomationProperties.Name="TESTAR rede" Padding="22,9"
+                            <Button x:Name="BtnNetTest" Grid.Column="1" Style="{StaticResource PrimaryButton}" Content="TESTAR" AutomationProperties.Name="TESTAR rede" Padding="22,9"
                                     HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnNetTest_Click"/>
                         </Grid>
                         <ProgressBar x:Name="NetProgress" Style="{StaticResource ThinProgress}" Height="6" Margin="0,0,0,8"
