@@ -18,10 +18,13 @@ namespace ResetExplode.Tests;
 /// checklist cortava.
 /// Correção na base (precedente dos defeitos 1 e 6): o modelo do
 /// SquareCheckBox passa a um Grid de duas colunas (caixa Auto +
-/// conteúdo em coluna estrela) e o ContentPresenter declara
-/// TextBlock.TextWrapping="Wrap" — texto longo de qualquer
-/// CheckBox da casa quebra de linha em qualquer largura, sem
-/// corte e sem rolagem horizontal.
+/// conteúdo em coluna estrela) e o estilo ganha um ContentTemplate
+/// cujo TextBlock tem Wrap — texto longo de qualquer CheckBox da
+/// casa quebra de linha em qualquer largura, sem corte e sem
+/// rolagem horizontal. (A 1ª forma tentada, TextBlock.TextWrapping
+/// como propriedade anexada no ContentPresenter, não compila:
+/// MC3015 — TextWrapping não é propriedade anexada; o
+/// ContentTemplate é o caminho válido.)
 /// </summary>
 public sealed class RodizioDriversWrapGuardTests
 {
@@ -54,9 +57,15 @@ public sealed class RodizioDriversWrapGuardTests
     }
 
     [Fact]
-    public void Modelo_ContentPresenterQuebraTexto()
+    public void Modelo_ContentTemplateQuebraTexto()
     {
-        Assert.Contains("TextBlock.TextWrapping=\"Wrap\"", Modelo());
+        // O texto do conteúdo nasce num TextBlock com Wrap via
+        // ContentTemplate do estilo — o apresentador comum não
+        // quebra texto e TextBlock.TextWrapping não é propriedade
+        // anexada utilizável nele (MC3015).
+        string bloco = Modelo();
+        Assert.Contains("<Setter Property=\"ContentTemplate\">", bloco);
+        Assert.Contains("<TextBlock Text=\"{Binding}\" TextWrapping=\"Wrap\"/>", bloco);
     }
 
     [Fact]
