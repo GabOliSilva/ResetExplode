@@ -313,11 +313,13 @@
         <!-- Título de página também para o leitor de tela: navegação
              por títulos (H) encontra cada página, não só o visual. -->
         <Setter Property="AutomationProperties.HeadingLevel" Value="Level1"/>
-        <!-- Camada de sofisticação (rodízio de 2026-12-23): o
-             título de página usa a família de EXIBIÇÃO (Sora), a
-             mesma do H2 de seção — tratamento mais nobre para o
-             título, sem mudar tamanho (28), peso nem cor. -->
-        <Setter Property="FontFamily" Value="{StaticResource Display}"/>
+        <!-- Família do corpo (Text), tamanho 28 e peso Bold:
+             PINOS da fundação (Frente0FundacaoTests e
+             TypographyFoundationTests). A camada de sofisticação
+             do rodízio de 2026-12-23 tentou a família de exibição
+             aqui e a guarda da fundação reprovou — o pino fica:
+             título de página é Inter 28 Bold, sem exceção. -->
+        <Setter Property="FontFamily" Value="{StaticResource Text}"/>
         <Setter Property="FontSize" Value="28"/>
         <Setter Property="FontWeight" Value="Bold"/>
         <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
@@ -348,14 +350,13 @@
     <Style x:Key="Eyebrow" TargetType="TextBlock">
         <Setter Property="FontSize" Value="12"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
-        <!-- Camada de sofisticação (rodízio de 2026-12-23): o
-             sobretítulo é O acento de cor da área — a cor de
-             destaque da casa (Accent), um acento por área, sem
-             tocar em tamanho (12, o piso estrutural) nem peso. O
-             Accent é AA sobre as superfícies nos dois modos
-             (guarda da paleta) e, no alto contraste, resolve para
-             o texto do sistema. -->
-        <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+        <!-- Cinza da referência (Faint), 12 SemiBold: PINO dos
+             tokens sistêmicos (TokensSistemicosD3bTests). A
+             camada de sofisticação do rodízio de 2026-12-23
+             tentou o Accent aqui e a guarda reprovou — o pino
+             fica: o acento de cor mora nos controles e nos
+             filetes de seção (PR2), não no sobretítulo. -->
+        <Setter Property="Foreground" Value="{DynamicResource Faint}"/>
         <Setter Property="Margin" Value="0,0,0,6"/>
     </Style>
     <Style x:Key="Body" TargetType="TextBlock">
