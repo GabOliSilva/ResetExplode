@@ -54,6 +54,17 @@ internal static class OcPresentation
     internal static string PowerValueText(double watts, CultureInfo culture) =>
         $"{watts.ToString("0", culture)} W";
 
+    /// <summary>Rótulo do valor do slider de potência: com leitura
+    /// real da placa, o limite lido em watts; sem leitura,
+    /// "sem leitura" — o valor de nascença do controle (175 W) não
+    /// é exibido como se fosse o limite atual da placa
+    /// (revalidação de 2026-12-24: numa RX 570, sem NVML, a tela
+    /// mostrava "175 W" com o pino encostado no mínimo, número que
+    /// não era leitura de placa nenhuma).</summary>
+    internal static string PowerValueDisplay(
+        double watts, bool hasReading, CultureInfo culture) =>
+        hasReading ? PowerValueText(watts, culture) : "sem leitura";
+
     /// <summary>Texto dos erros de hardware recentes (7 dias).</summary>
     internal static string RecentErrorsText(HardwareErrors errors) =>
         errors.Error != null
