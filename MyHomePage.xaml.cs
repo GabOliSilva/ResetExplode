@@ -27,6 +27,12 @@ namespace ResetExplode;
 /// palavra de estado no nome acessível, na legenda e no detalhe.
 /// Sem leitura = ponto oco (regra D3); erro = ponto oco com sinal de
 /// exclamação em texto.
+///
+/// Reconstrução de 2026-12-23 (defeito 9 do rodízio): o ponto cresceu
+/// (alvo de 44, miolo de 14 — antes 32/10, quase invisível na escala
+/// do palco) e a leitura presente aparece ESCRITA junto ao ponto, em
+/// etiqueta própria sobre o desenho (AddValueLabel): a página mostra
+/// a vida no próprio esquema, sem depender de hover ou do detalhe.
 /// </summary>
 internal sealed partial class MyHomePage : UserControl
 {
@@ -106,22 +112,23 @@ internal sealed partial class MyHomePage : UserControl
         // (cada leitura mantém o seu ponto, o seu nome e o seu Tab) e
         // nenhum some: o segundo ponto sobreposto é deslocado de
         // forma determinística (DeslocarSeSobreposto) até um centro
-        // livre a 40 px ou mais dos demais, sem sair do palco.
+        // livre a 48 px ou mais dos demais, sem sair do palco.
         var used = new List<(double X, double Y)>();
         foreach (MyHomePoint point in state.Points)
         {
             var (x, y) = DeslocarSeSobreposto(point.AnchorX, point.AnchorY, used);
             Button button = CreatePointButton(point);
-            Canvas.SetLeft(button, x - 16);
-            Canvas.SetTop(button, y - 16);
+            Canvas.SetLeft(button, x - 22);
+            Canvas.SetTop(button, y - 22);
             MyHomePointsLayer.Children.Add(button);
+            AddValueLabel(point, x, y);
         }
     }
 
     /// <summary>Deslocamento determinístico de ponto sobreposto:
     /// tenta a âncora original e, em ordem fixa, os centros vizinhos
-    /// a 40 px (direita, esquerda, baixo, cima, diagonais, direita em
-    /// dobro); o primeiro centro sem vizinho a menos de 40 px nos
+    /// a 48 px (direita, esquerda, baixo, cima, diagonais, direita em
+    /// dobro); o primeiro centro sem vizinho a menos de 48 px nos
     /// dois eixos vence, sempre dentro do palco 880x560. Sem relógio,
     /// sem aleatoriedade: o mesmo retrato desloca sempre igual.</summary>
     private static (double X, double Y) DeslocarSeSobreposto(
@@ -129,14 +136,14 @@ internal sealed partial class MyHomePage : UserControl
     {
         (double Dx, double Dy)[] candidatos =
         {
-            (0, 0), (40, 0), (-40, 0), (0, 40), (0, -40),
-            (40, 40), (-40, 40), (40, -40), (-40, -40), (80, 0), (-80, 0),
+            (0, 0), (48, 0), (-48, 0), (0, 48), (0, -48),
+            (48, 48), (-48, 48), (48, -48), (-48, -48), (96, 0), (-96, 0),
         };
         foreach (var (dx, dy) in candidatos)
         {
-            double cx = Math.Clamp(x + dx, 16, 864);
-            double cy = Math.Clamp(y + dy, 16, 544);
-            if (used.All(u => Math.Abs(u.X - cx) >= 40 || Math.Abs(u.Y - cy) >= 40))
+            double cx = Math.Clamp(x + dx, 22, 858);
+            double cy = Math.Clamp(y + dy, 22, 538);
+            if (used.All(u => Math.Abs(u.X - cx) >= 48 || Math.Abs(u.Y - cy) >= 48))
             {
                 used.Add((cx, cy));
                 return (cx, cy);
@@ -146,12 +153,52 @@ internal sealed partial class MyHomePage : UserControl
         return (x, y);
     }
 
+    /// <summary>Etiqueta de valor junto ao ponto: com leitura
+    /// presente, o valor (só ele — o nome e o estado moram no nome
+    /// acessível, na etiqueta de hover e no detalhe) aparece escrito
+    /// sobre o desenho, ao lado do ponto, para a página mostrar a
+    /// leitura sem clique nenhum. Ao lado direito do ponto; se
+    /// estourar a borda direita do palco, vai para o lado esquerdo.
+    /// Nunca interativa (não rouba clique do ponto) e some junto no
+    /// próximo retrato, porque mora na mesma camada dos pontos.
+    /// Sem leitura, sem etiqueta: ponto oco não ganha número.</summary>
+    private void AddValueLabel(MyHomePoint point, double x, double y)
+    {
+        if (point.Presence != MyHomePointPresence.Leitura
+            || point.MainText is not { } value) return;
+        var label = new Border
+        {
+            Background = (Brush)FindResource("GlassFloating"),
+            BorderBrush = (Brush)FindResource("GlassLine"),
+            BorderThickness = new Thickness(1),
+            CornerRadius = (CornerRadius)FindResource("RadiusPeca8"),
+            Padding = new Thickness(7, 3, 7, 3),
+            Child = new TextBlock
+            {
+                Text = value,
+                FontSize = 13,
+                FontFamily = (FontFamily)FindResource("Mono"),
+                Foreground = (Brush)FindResource("Fg"),
+                IsHitTestVisible = false,
+            },
+            IsHitTestVisible = false,
+        };
+        label.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        double w = label.DesiredSize.Width;
+        double h = label.DesiredSize.Height;
+        double left = x + 28;
+        if (left + w > 872) left = x - 28 - w;
+        Canvas.SetLeft(label, left);
+        Canvas.SetTop(label, Math.Clamp(y - h / 2, 4, 556 - h));
+        MyHomePointsLayer.Children.Add(label);
+    }
+
     private Button CreatePointButton(MyHomePoint point)
     {
         var dot = new Ellipse
         {
-            Width = 10,
-            Height = 10,
+            Width = 14,
+            Height = 14,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
             Stroke = (Brush)FindResource("Card"),
@@ -160,8 +207,8 @@ internal sealed partial class MyHomePage : UserControl
         };
         var selectionRing = new Ellipse
         {
-            Width = 16,
-            Height = 16,
+            Width = 22,
+            Height = 22,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
             Stroke = (Brush)FindResource("Accent"),
@@ -176,8 +223,8 @@ internal sealed partial class MyHomePage : UserControl
         // palavra no nome acessível, na legenda e no detalhe).
         var problemRing = new Ellipse
         {
-            Width = 20,
-            Height = 20,
+            Width = 28,
+            Height = 28,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
             Stroke = (Brush)FindResource("Warning"),
@@ -186,7 +233,7 @@ internal sealed partial class MyHomePage : UserControl
             Visibility = Visibility.Collapsed,
             IsHitTestVisible = false,
         };
-        var grid = new Grid { Width = 32, Height = 32 };
+        var grid = new Grid { Width = 44, Height = 44 };
         grid.Children.Add(problemRing);
         grid.Children.Add(selectionRing);
         grid.Children.Add(dot);
@@ -209,7 +256,7 @@ internal sealed partial class MyHomePage : UserControl
                 grid.Children.Add(new TextBlock
                 {
                     Text = "!",
-                    FontSize = 14,
+                    FontSize = 16,
                     FontWeight = FontWeights.Bold,
                     HorizontalAlignment = HorizontalAlignment.Center,
                     VerticalAlignment = VerticalAlignment.Center,
@@ -225,8 +272,8 @@ internal sealed partial class MyHomePage : UserControl
 
         var button = new Button
         {
-            Width = 32,
-            Height = 32,
+            Width = 44,
+            Height = 44,
             Style = (Style)FindResource("MyHomePointButton"),
             Content = grid,
             TabIndex = point.TabOrder,
@@ -236,14 +283,14 @@ internal sealed partial class MyHomePage : UserControl
         button.Click += (_, _) => SelectPoint(point, button, selectionRing);
         button.MouseEnter += (_, _) =>
         {
-            dot.Width = 12;
-            dot.Height = 12;
+            dot.Width = 16;
+            dot.Height = 16;
             ShowHoverTag(point, button);
         };
         button.MouseLeave += (_, _) =>
         {
-            dot.Width = 10;
-            dot.Height = 10;
+            dot.Width = 14;
+            dot.Height = 14;
             HideHoverTag();
         };
         return button;
@@ -256,7 +303,7 @@ internal sealed partial class MyHomePage : UserControl
         MyHomeHoverTagName.Text = point.Name;
         MyHomeHoverTagValue.Text = point.MainText is { } value
             ? $"{value} — {point.StateText}" : point.StateText;
-        double left = Math.Clamp(Canvas.GetLeft(button) + 40, 0, 620);
+        double left = Math.Clamp(Canvas.GetLeft(button) + 50, 0, 620);
         double top = Math.Clamp(Canvas.GetTop(button) - 8, 0, 480);
         Canvas.SetLeft(MyHomeHoverTag, left);
         Canvas.SetTop(MyHomeHoverTag, top);
