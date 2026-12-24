@@ -55,11 +55,16 @@ public partial class MainWindow
                 result.Identity.Kind);
             _notebookStores = NotebookProfile.StoreSearches(result.Identity);
             ShowNotebook(result, _notebookVerdict);
+            // A frase do tipo mora no cartão de identidade
+            // ("Notebook detectado pelo Windows" / "PC de mesa
+            // detectado pelo Windows."): a linha de status anuncia
+            // a conclusão da leitura sem repeti-la — no rodízio de
+            // 2026-12-23 (defeito 7) as duas saíam juntas na tela,
+            // a do status sendo a do cartão truncada.
             NotebookStatus.Text = result.Identity.Kind switch
             {
-                NotebookKind.Notebook => "Notebook detectado.",
-                NotebookKind.Desktop =>
-                    "PC de mesa detectado.",
+                NotebookKind.Notebook or NotebookKind.Desktop =>
+                    "Ficha da máquina lida.",
                 _ => "Não deu para confirmar se este PC é um notebook.",
             };
             if (anunciar) AnnounceTerminal(NotebookStatus.Text);
