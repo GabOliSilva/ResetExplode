@@ -218,6 +218,11 @@ public sealed class SensorMonitor : IDisposable
             }
             row.Update(r.Value, r.Min, r.Max, batch.CollectedAtTimestamp);
         }
+        // Rodízio de 2026-12-23, defeito 3: sensores gêmeos (mesmo
+        // hardware/tipo/nome, identificadores distintos — os vários
+        // "D3D Video Encode" da GPU) ganham ordinal de instância
+        // para a tela não repetir o nome puro em cartões vizinhos.
+        SensorRow.ApplyInstanceOrdinals(Rows);
         foreach (var g in batch.Groups)
         {
             long fingerprint = SensorFreshness.Fingerprint(g.Values);
