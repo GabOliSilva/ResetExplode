@@ -350,8 +350,13 @@ public partial class MainWindow
             Canvas.SetLeft(lbl, 0); Canvas.SetTop(lbl, y - 8);
             DashChart.Children.Add(lbl);
         }
-        // Eixo de tempo
-        string[] xs = DashChartMath.TimeLabels(range);
+        // Eixo de tempo: rótulos do tempo REAL coberto pelas
+        // amostras presentes, não da faixa selecionada (rodízio
+        // defeito 10: com 15 amostras e faixa de 5 min, os rótulos
+        // diziam "-5 min" sem haver 5 min de dados; o piso de 2
+        // evita o "-0 s" do meio com uma amostra só).
+        string[] xs = DashChartMath.TimeLabels(
+            Math.Min(range, Math.Max(2, data.Count)));
         for (int k = 0; k < 3; k++)
         {
             var t = new TextBlock { Text = xs[k], FontSize = 12, Foreground = faint };
