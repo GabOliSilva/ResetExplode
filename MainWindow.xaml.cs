@@ -2888,6 +2888,7 @@ public partial class MainWindow : Window
         var cts = _gameBenchCts = new CancellationTokenSource();
         var ct = cts.Token;
         SetGameBenchRunning(BtnMemBench, true);
+        MemResultEmpty.Visibility = Visibility.Collapsed;
         AnnounceImmediate("Benchmark de memória iniciado. O botão agora cancela o teste.");
         _memMilestone = 0;
         var rows = new List<MemRow>();
@@ -2941,6 +2942,7 @@ public partial class MainWindow : Window
             {
                 MemProgress.Value = AccessibleProgress.Percent(0);
                 SetGameBenchRunning(BtnMemBench, false);
+                if (rows.Count == 0) MemResultEmpty.Visibility = Visibility.Visible;
             }
         }
     }
