@@ -1,4 +1,4 @@
-using System.Xml.Linq;
+﻿using System.Xml.Linq;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -77,11 +77,14 @@ public sealed class SettingsRefacaoGuardTests
                         && (e.Attribute("Margin")?.Value ?? "").StartsWith("18,", StringComparison.Ordinal))
             .ToList();
         Assert.Equal(3, divisores.Count);
-        // Coluna centrada no teto da casa, 1280 (§2.2 dizia 880; o
-        // rodízio de 2026-12-23, defeito 5, trocou pelo teto da casa).
+        // Coluna no teto da casa, 1280 (§2.2 dizia 880; o rodízio
+        // de 2026-12-23, defeito 5, trocou pelo teto da casa).
+        // Revalidação de 2026-12-24 (defeito 6): a largura foi
+        // igualada às irmãs Sensores/Componentes — sem teto e sem
+        // centramento; a coluna estica até as margens da janela.
         var coluna = pagina.Descendants(Xaml + "StackPanel").First();
-        Assert.Equal("1280", coluna.Attribute("MaxWidth")?.Value);
-        Assert.Equal("Center", coluna.Attribute("HorizontalAlignment")?.Value);
+        Assert.Null(coluna.Attribute("MaxWidth"));
+        Assert.Null(coluna.Attribute("HorizontalAlignment"));
     }
 
     [Fact]
