@@ -1,4 +1,4 @@
-﻿using System.Xml.Linq;
+using System.Xml.Linq;
 using Xunit;
 
 namespace ResetExplode.Tests;
@@ -65,10 +65,10 @@ public sealed class MacSkinGuardTests
     {
         Assert.Equal(14, DesignTokens.RadiusCard);
         Assert.Equal(20, DesignTokens.RadiusModal);
-        Assert.Equal(24, DesignTokens.RadiusShell);
+        Assert.Equal(20, DesignTokens.RadiusShell); // escada 6/10/14/20 da Direção A (Onda 0)
         Assert.True(DesignTokens.RadiusPanel < DesignTokens.RadiusCard);
         Assert.True(DesignTokens.RadiusCard < DesignTokens.RadiusModal);
-        Assert.True(DesignTokens.RadiusModal < DesignTokens.RadiusShell);
+        Assert.True(DesignTokens.RadiusModal <= DesignTokens.RadiusShell);
     }
 
     // Guarda N2: o tema precisa declarar estilo implícito (sem x:Key)
@@ -215,7 +215,8 @@ public sealed class MacSkinGuardTests
     public void Casca_ItemAtivoUsaDegradeAzulETextoBranco()
     {
         // D1b da refação (mockup aprovado): o ativo da lateral é o
-        // degradê azul #2F8CFF→#0A74E8 (NavActiveBrush) com texto
+        // degradê azul da família do acento (NavActiveBrush; Onda 0
+        // Direção A trocou os stops) com texto
         // branco (DashOnPrimary — branco nos modos normais e o
         // HighlightText do sistema no alto contraste, par do
         // Highlight que o Apply põe no lugar do degradê). O Accent
@@ -228,8 +229,8 @@ public sealed class MacSkinGuardTests
             "Property=\"Foreground\" Value=\"{DynamicResource DashOnPrimary}\"", item);
         Assert.DoesNotContain("AccentInk", item);
         Assert.Contains("x:Key=\"NavActiveBrush\"", TemaTexto());
-        Assert.Contains("#2F8CFF", TemaTexto());
-        Assert.Contains("#0A74E8", TemaTexto());
+        Assert.Contains("#3D7BF0", TemaTexto());
+        Assert.Contains("#1F5FD6", TemaTexto());
         // A barrinha de 3px do item antigo não pode voltar: ativo é
         // preenchimento, não filete lateral.
         Assert.DoesNotContain("x:Name=\"bar\"", TemaTexto());
@@ -239,7 +240,7 @@ public sealed class MacSkinGuardTests
     public void Casca_PainelDeConteudoEhPanelWarmDeRaio24()
     {
         // D6 da refação: TODAS as páginas moram sobre o painel
-        // quente PanelWarm (#1B1B1E do mockup), raio 24
+        // PanelWarm (S1 da Direção A desde a Onda 0), RadiusShell
         // (RadiusShell), com filete GlassLine e a moldura da
         // lateral (16 à direita/abaixo).
         XElement painel = Janela().Descendants(Xaml + "Border")
@@ -258,7 +259,7 @@ public sealed class MacSkinGuardTests
         XElement grade = painel.Elements(Xaml + "Grid").Single();
         Assert.Null(grade.Attribute("Grid.Row"));
         Assert.Null(grade.Attribute("Grid.Column"));
-        Assert.Contains("x:Key=\"PanelWarm\" Color=\"#1B1B1E\"",
+        Assert.Contains("x:Key=\"PanelWarm\" Color=\"#10131A\"",
             TemaTexto());
     }
 
@@ -290,15 +291,16 @@ public sealed class MacSkinGuardTests
     [Fact]
     public void Casca_VidroDaLateralNaTintaDaReferenciaD3b()
     {
-        // D6, degrau 2: GlassWarm #D92A2A2E → #B82A2A2E (alfa
+        // D6, degrau 2: GlassWarm desceu de alfa (alfa
         // 0xD9 → 0xB8). D3b (Pesquisa C §4.6): a tinta da referência
-        // é grafite a ~50% — GlassWarm desce a #802A2A2E (0x80);
+        // é a superfície a ~50% — GlassWarm a 0x80 (tinta S2 desde
+        // a Onda 0 Direção A);
         // o espelho da Palette confere pela guarda genérica do
         // ThemeManagerTests (XAML = escuro).
         Assert.Contains(
-            "x:Key=\"GlassWarm\" Color=\"#802A2A2E\"", TemaTexto());
-        Assert.DoesNotContain("#D92A2A2E", TemaTexto());
-        Assert.DoesNotContain("#B82A2A2E", TemaTexto());
+            "x:Key=\"GlassWarm\" Color=\"#80161B24\"", TemaTexto());
+        Assert.DoesNotContain("#D9161B24", TemaTexto());
+        Assert.DoesNotContain("#B8161B24", TemaTexto());
     }
 
     /// <summary>Verdadeiro quando o botão CORRIGIR da lateral

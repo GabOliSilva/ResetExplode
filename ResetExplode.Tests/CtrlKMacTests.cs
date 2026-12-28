@@ -217,8 +217,8 @@ public sealed class CtrlKMacTests
         var paleta = ThemeManager.Palette
             .Where(p => p.Key is string)
             .ToDictionary(p => (string)p.Key);
-        Assert.Equal("#295EA8FF", paleta["AccentSoft"].Dark, ignoreCase: true);
-        Assert.Equal("#6B08080C", paleta["Veil"].Dark, ignoreCase: true);
+        Assert.Equal("#294F8CFF", paleta["AccentSoft"].Dark, ignoreCase: true);
+        Assert.Equal("#6B0A0C10", paleta["Veil"].Dark, ignoreCase: true);
     }
 
     [Fact]

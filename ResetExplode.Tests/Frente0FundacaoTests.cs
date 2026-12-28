@@ -277,7 +277,7 @@ public sealed class Frente0FundacaoTests
                 $"{chave}: a silhueta da sombra não pode carregar o texto");
             Assert.Equal("False", sombra.Attribute("IsHitTestVisible")?.Value);
             var efeito = sombra.Descendants(Xaml + "DropShadowEffect").Single();
-            Assert.Equal("#0A74E8", efeito.Attribute("Color")?.Value);
+            Assert.Equal("#1F5FD6", efeito.Attribute("Color")?.Value); // sombra do acento Direção A
             Assert.Equal("0.35", efeito.Attribute("Opacity")?.Value);
             Assert.Equal("True", efeito.Attribute(Po + "Freeze")?.Value);
         }
@@ -348,7 +348,7 @@ public sealed class Frente0FundacaoTests
         Assert.True(raios == 2,
             $"trilha e indicador precisam de CornerRadius=999 (achei {raios})");
         Assert.DoesNotContain("CornerRadius=\"3\"", bloco);
-        Assert.Contains("x:Key=\"Accent\" Color=\"#5EA8FF\"", Tema());
+        Assert.Contains("x:Key=\"Accent\" Color=\"#4F8CFF\"", Tema());
     }
 
     // ---------- Item 7: interruptor padrão + caixa de marcação ----------

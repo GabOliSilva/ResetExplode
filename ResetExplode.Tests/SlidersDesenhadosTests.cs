@@ -112,7 +112,7 @@ public sealed class SlidersDesenhadosTests
 
     [Theory]
     [InlineData("SliderR", "#FF453A")]
-    [InlineData("SliderG", "#30D158")]
+    [InlineData("SliderG", "#35C48D")]
     [InlineData("SliderB", "#0A84FF")]
     public void EstiloDeCanal_BasedOnNoImplicitoComACorDoCanal(string estilo, string cor)
     {

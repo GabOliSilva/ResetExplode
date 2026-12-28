@@ -15,6 +15,8 @@ namespace ResetExplode.Tests;
 /// acompanhar a troca de tema. Valores claros acompanham o parente de
 /// cada cor (Accent, roxo de sistema, SwitchOn) e, no alto contraste,
 /// os três seguem o texto do sistema, como Success e Warning.
+/// Onda 0 Direção A (2026-12-28): os valores escuros acompanham o
+/// acento e o verde de estado novos (#4F8CFF / #35C48D).
 /// </summary>
 public sealed class AneisPeleTests
 {
@@ -34,9 +36,9 @@ public sealed class AneisPeleTests
     }
 
     [Theory]
-    [InlineData("RingRam", "#5EA8FF")]
+    [InlineData("RingRam", "#4F8CFF")]
     [InlineData("RingVram", "#BF5AF2")]
-    [InlineData("RingDisk", "#30D158")]
+    [InlineData("RingDisk", "#35C48D")]
     public void Tema_DeclaraOsTresRecursosDeAnel(string chave, string cor)
     {
         Assert.Contains($"<SolidColorBrush x:Key=\"{chave}\" Color=\"{cor}\"/>", Ler("Theme.xaml"));
@@ -81,11 +83,11 @@ public sealed class AneisPeleTests
         var byKey = ThemeManager.Palette
             .Where(p => p.Key is string)
             .ToDictionary(p => (string)p.Key, p => p);
-        Assert.Equal("#5EA8FF", byKey["RingRam"].Dark, ignoreCase: true);
+        Assert.Equal("#4F8CFF", byKey["RingRam"].Dark, ignoreCase: true);
         Assert.Equal("#005FCC", byKey["RingRam"].Light, ignoreCase: true);
         Assert.Equal("#BF5AF2", byKey["RingVram"].Dark, ignoreCase: true);
         Assert.Equal("#8944AB", byKey["RingVram"].Light, ignoreCase: true);
-        Assert.Equal("#30D158", byKey["RingDisk"].Dark, ignoreCase: true);
+        Assert.Equal("#35C48D", byKey["RingDisk"].Dark, ignoreCase: true);
         Assert.Equal("#1E8E3E", byKey["RingDisk"].Light, ignoreCase: true);
 
         var system = new ThemeManager.SystemPalette(

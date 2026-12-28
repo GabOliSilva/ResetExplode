@@ -12,13 +12,14 @@ namespace ResetExplode;
 public static class DesignTokens
 {
     // Raios (Theme.xaml: RadiusPanel/RadiusCard/RadiusModal/RadiusShell/RadiusPill/RadiusSegTrack/RadiusStatePill).
-    public const double RadiusPanel = 12;
+    public const double RadiusControl = 6;
+    public const double RadiusPanel = 10;
     // Campo de texto (Theme.xaml: RadiusInput): raio 10 da gramática
     // de campo da Frente 0 (fila D4 §4.8).
     public const double RadiusInput = 10;
     public const double RadiusCard = 14;
     public const double RadiusModal = 20;
-    public const double RadiusShell = 24;
+    public const double RadiusShell = 20;
     public const double RadiusPill = 999;
     // Trilho segmentado (Theme.xaml: RadiusSegTrack): metade da
     // altura do trilho (~36); 999 ali deformava o Border largo
@@ -51,6 +52,8 @@ public static class DesignTokens
     public const double SpaceL = 16;
     public const double SpaceXl = 24;
     public const double SpaceXxl = 32;
+    public const double SpaceXxxl = 40;
+    public const double SpaceCardPadding = 20;
 
     // Respiros de pagina (Theme.xaml: SpaceCard/SpaceRow): o ritmo
     // interno das paginas — respiro de cartao 14 e de linha 18 —
@@ -69,13 +72,42 @@ public static class DesignTokens
     public const double FontBody = 14;
     public const double FontSecondary = 13;
     public const double FontMinimum = 12;
+    // Escala tipográfica da Direção A (Theme.xaml: FontMeta..
+    // FontHeroMax): tokens para o consumo das telas-herói; o
+    // piso de corpo 14 e o mínimo 12 acima não regridem, e o
+    // FontMeta 11 é só metadado em maiúsculas.
+    public const double FontMeta = 11;
+    public const double FontCaption = 12;
+    public const double FontLead = 16;
+    public const double FontSection = 20;
+    public const double FontPageTitle = 25;
+    public const double FontSubHero = 32;
+    public const double FontHero = 44;
+    public const double FontHeroMax = 56;
+    // Paleta da Direção A com os nomes da especificação (os
+    // valores escuros das chaves vigentes Bg/Panel/Card/Hover,
+    // Fg/Muted/Faint, Accent/AccentText, Success/Warning e
+    // DangerText — espelho testado pela Onda0TokensGuardTests).
+    public const string Canvas = "#0A0C10";
+    public const string Surface1 = "#10131A";
+    public const string Surface2 = "#161B24";
+    public const string Surface3 = "#1D2431";
+    public const string Surface4 = "#262F40";
+    public const string Text1 = "#F2F5F9";
+    public const string Text2 = "#9AA7B8";
+    public const string Text3 = "#7C8DA3";
+    public const string Accent = "#4F8CFF";
+    public const string AccentText = "#82B4FF";
+    public const string Ok = "#35C48D";
+    public const string Warning = "#E8B33C";
+    public const string Danger = "#FF7166";
 
     // Vidro em 3 degraus (Theme.xaml: GlassSurface1/2, GlassFloating)
     // e a borda translúcida das superfícies de vidro (GlassLine).
     public const string GlassSurface1 = "#08FFFFFF";
     public const string GlassSurface2 = "#0EFFFFFF";
-    public const string GlassFloating = "#14FFFFFF";
-    public const string GlassLine = "#14FFFFFF";
+    public const string GlassFloating = "#12FFFFFF";
+    public const string GlassLine = "#12FFFFFF";
     // Botão secundário em repouso (Theme.xaml: SecondaryGlass):
     // vidro branco a .13 da gramática da Frente 0 (fila D4 §4.4).
     public const string SecondaryGlass = "#21FFFFFF";
@@ -93,12 +125,12 @@ public static class DesignTokens
     // Superfície do cartão elevado (Theme.xaml: CardSurfaceTop/
     // CardSurfaceBottom; Palette do ThemeManager nos mesmos
     // valores): os stops do degradê CardSurfaceBrush — escuro em
-    // torno do CardWarm #2A2A2E (topo acima, base abaixo) e claro
+    // torno do CardWarm #161B24 (topo acima, base abaixo) e claro
     // do branco ao degrau do CardWarm claro; no alto contraste os
     // dois viram a superfície do sistema (Resolve).
-    public const string CardSurfaceTop = "#35353A";
+    public const string CardSurfaceTop = "#1D2431";
     public const string CardSurfaceTopLight = "#FFFFFF";
-    public const string CardSurfaceBottom = "#27272B";
+    public const string CardSurfaceBottom = "#161B24";
     public const string CardSurfaceBottomLight = "#EBECEE";
     // Borda luminosa do cartão elevado (Theme.xaml: CardEdgeBrush):
     // a paleta carrega o PICO do degradê, como o CardSpecular —
@@ -106,7 +138,7 @@ public static class DesignTokens
     // translúcido dos especulares irmãos), alto contraste =
     // GrayText do sistema, via Resolve; o Apply reconstrói o
     // degradê do pico ao GlassLine resolvido.
-    public const string CardEdge = "#33FFFFFF";
+    public const string CardEdge = "#1AFFFFFF";
     public const string CardEdgeLight = "#26000000";
     // Sombra suave do cartão elevado (Theme.xaml: CardShadow):
     // efeito congelado consumido pela silhueta do
@@ -114,6 +146,12 @@ public static class DesignTokens
     public const double CardShadowBlur = 16;
     public const double CardShadowDepth = 3;
     public const double CardShadowOpacity = 0.35;
+    // Sombra de flutuante da Direção A (Theme.xaml:
+    // FloatingShadow): 0 12 32 a 45%, só em menus/diálogos/
+    // flyouts — cartão em repouso usa a escada de superfícies.
+    public const double FloatingShadowBlur = 32;
+    public const double FloatingShadowDepth = 12;
+    public const double FloatingShadowOpacity = 0.45;
 
     /// <summary>Alfa (0–255) de um hex #AARRGGBB; -1 se o formato não for esse.</summary>
     public static int AlphaOf(string hex)
