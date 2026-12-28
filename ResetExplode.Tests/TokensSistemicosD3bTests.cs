@@ -21,6 +21,12 @@ namespace ResetExplode.Tests;
 ///   sobre o trilho SegTrackBrush .24 · eyebrow cinza #98989F ·
 ///   RadiusCard 14 · conteúdo com MaxWidth 1280.
 ///
+/// ATUALIZAÇÃO Onda 0 Direção A "Instrumento" (2026-12-28, virada
+/// de 2026-12-24): os valores-alvo abaixo são os da Direção A —
+/// canvas #0A0C10, cartão #161B24, Fg #F2F5F9, Faint #7C8DA3,
+/// acento #4F8CFF, OK #35C48D, atenção #E8B33C. A régua D3b de
+/// matiz grafite fica supersedida; a estrutura da guarda segue.
+///
 /// A sombra do painel de conteúdo mora no Border IRMÃO sem filhos
 /// ContentPanelShadow — NUNCA Effect sobre o ContentPanel, que tem
 /// texto (causa provada da Pesquisa B / guarda D3a de nitidez).
@@ -62,12 +68,12 @@ public sealed class TokensSistemicosD3bTests
     // ---------- 1. Matiz grafite neutro ----------
 
     [Theory]
-    [InlineData("Bg", "#101012")]
-    [InlineData("Panel", "#1B1B1E")]
-    [InlineData("Card", "#2A2A2E")]
-    [InlineData("Hover", "#242428")]
-    [InlineData("Fg", "#F5F5F7")]
-    [InlineData("Faint", "#98989F")]
+    [InlineData("Bg", "#0A0C10")]
+    [InlineData("Panel", "#10131A")]
+    [InlineData("Card", "#161B24")]
+    [InlineData("Hover", "#1D2431")]
+    [InlineData("Fg", "#F2F5F9")]
+    [InlineData("Faint", "#7C8DA3")]
     public void MatizGrafite_TokensDaReferencia(string chave, string valor)
     {
         Assert.Contains($"x:Key=\"{chave}\" Color=\"{valor}\"", Tema());
@@ -76,11 +82,13 @@ public sealed class TokensSistemicosD3bTests
     }
 
     [Fact]
-    public void MatizGrafite_MutedNeutralizadoSemMatizAzul()
+    public void MatizAzulado_MutedDaDirecaoA()
     {
-        // Muted sai do azul-cinza #B8C0CC para o grafite neutro de
-        // mesma luminância; o papel medido #98989F é do Faint.
-        Assert.Contains("x:Key=\"Muted\" Color=\"#B8B8BC\"", Tema());
+        // Onda 0 Direção A (2026-12-28): o Muted volta a ser
+        // azul-cinza por desenho — Texto 2 da escada azulada
+        // (#9AA7B8); o grafite neutro da D3b fica supersedido.
+        Assert.Contains("x:Key=\"Muted\" Color=\"#9AA7B8\"", Tema());
+        Assert.DoesNotContain("#B8B8BC", Tema());
         Assert.DoesNotContain("#B8C0CC", Tema());
         Assert.DoesNotContain("#8A94A3", Tema());
         Assert.DoesNotContain("#0B0E14", Tema());
@@ -158,11 +166,11 @@ public sealed class TokensSistemicosD3bTests
     [Fact]
     public void Vidro_TintaCinquentaPorCentoEBordaDezesseis()
     {
-        Assert.Contains("x:Key=\"GlassWarm\" Color=\"#802A2A2E\"", Tema());
-        Assert.Contains("\"GlassWarm\", \"#802A2A2E\"", Gerente());
+        Assert.Contains("x:Key=\"GlassWarm\" Color=\"#80161B24\"", Tema());
+        Assert.Contains("\"GlassWarm\", \"#80161B24\"", Gerente());
         // Borda do vidro .16; o .38 vira token próprio do filete.
-        Assert.Contains("x:Key=\"GlassEdge\" Color=\"#29FFFFFF\"", Tema());
-        Assert.Contains("x:Key=\"GlassSpecular\" Color=\"#61FFFFFF\"", Tema());
+        Assert.Contains("x:Key=\"GlassEdge\" Color=\"#1AFFFFFF\"", Tema());
+        Assert.Contains("x:Key=\"GlassSpecular\" Color=\"#33FFFFFF\"", Tema());
         XElement lateral = PorNome(Janela(), "Sidebar");
         Assert.Equal("{DynamicResource GlassEdge}",
             (string?)lateral.Attribute("BorderBrush"));
@@ -221,12 +229,12 @@ public sealed class TokensSistemicosD3bTests
     // ---------- 9. Pílulas de estado ----------
 
     [Theory]
-    [InlineData("PillOkSoft", "#2930D158")]
-    [InlineData("PillWarnSoft", "#26E3B341")]
+    [InlineData("PillOkSoft", "#2935C48D")]
+    [InlineData("PillWarnSoft", "#26E8B33C")]
     [InlineData("PillNeutralSoft", "#1AFFFFFF")]
-    [InlineData("SuccessText", "#4ADE80")]
-    [InlineData("Success", "#30D158")]
-    [InlineData("PillNeutralText", "#C7C7CC")]
+    [InlineData("SuccessText", "#35C48D")]
+    [InlineData("Success", "#35C48D")]
+    [InlineData("PillNeutralText", "#C9D4E2")]
     public void Pilulas_TokensDaGramaticaMedida(string chave, string valor)
     {
         Assert.Contains($"x:Key=\"{chave}\" Color=\"{valor}\"", Tema());
@@ -255,13 +263,14 @@ public sealed class TokensSistemicosD3bTests
     [Fact]
     public void VerdeDeEstado_DoisPapeis_StatusOkUsaSuccessTextComoTexto()
     {
-        // Régua (Pesquisa C §4.2/§4.9): Success #30D158 é PONTO/fundo de
-        // estado; SuccessText #4ADE80 é a cor de TEXTO OK. Os dois
-        // valores ficam travados aqui e no espelho do ThemeManager.
-        Assert.Contains("x:Key=\"Success\" Color=\"#30D158\"", Tema());
-        Assert.Contains("x:Key=\"SuccessText\" Color=\"#4ADE80\"", Tema());
-        Assert.Contains("\"Success\", \"#30D158\"", Gerente());
-        Assert.Contains("\"SuccessText\", \"#4ADE80\"", Gerente());
+        // Régua (Pesquisa C §4.2/§4.9): Success é PONTO/fundo de
+        // estado; SuccessText é a cor de TEXTO OK. Na Direção A
+        // (Onda 0) os dois papéis usam o mesmo verde #35C48D; a
+        // separação de papéis segue travada abaixo.
+        Assert.Contains("x:Key=\"Success\" Color=\"#35C48D\"", Tema());
+        Assert.Contains("x:Key=\"SuccessText\" Color=\"#35C48D\"", Tema());
+        Assert.Contains("\"Success\", \"#35C48D\"", Gerente());
+        Assert.Contains("\"SuccessText\", \"#35C48D\"", Gerente());
 
         // O estilo StatusOk é TEXTO (14 SemiBold, consumido via
         // DataTrigger na lista de verificações da Visão geral): o
@@ -290,22 +299,22 @@ public sealed class TokensSistemicosD3bTests
     {
         // GlassTop/GlassBottom nasceram como os antigos Hover/Panel;
         // com a régua D3b acompanham os degraus novos: topo = Hover
-        // #242428, base = Panel #1B1B1E — no tema (pincel + Color) e
+        // #1D2431, base = Panel #10131A — no tema (pincel + Color) e
         // no espelho escuro do ThemeManager.
-        Assert.Contains("x:Key=\"GlassTop\" Color=\"#242428\"", Tema());
-        Assert.Contains("x:Key=\"GlassBottom\" Color=\"#1B1B1E\"", Tema());
-        Assert.Contains("x:Key=\"GlassTopColor\">#242428<", Tema());
-        Assert.Contains("x:Key=\"GlassBottomColor\">#1B1B1E<", Tema());
-        Assert.Contains("\"GlassTop\", \"#242428\"", Gerente());
-        Assert.Contains("\"GlassBottom\", \"#1B1B1E\"", Gerente());
+        Assert.Contains("x:Key=\"GlassTop\" Color=\"#1D2431\"", Tema());
+        Assert.Contains("x:Key=\"GlassBottom\" Color=\"#10131A\"", Tema());
+        Assert.Contains("x:Key=\"GlassTopColor\">#1D2431<", Tema());
+        Assert.Contains("x:Key=\"GlassBottomColor\">#10131A<", Tema());
+        Assert.Contains("\"GlassTop\", \"#1D2431\"", Gerente());
+        Assert.Contains("\"GlassBottom\", \"#10131A\"", Gerente());
         Assert.DoesNotContain("#1F2127", Tema());
         Assert.DoesNotContain("#12151B", Tema());
 
         // HighlightBrushKey escuro sincronizado com o novo Hover,
         // no tema e na Palette (B4 da revisão).
-        Assert.Contains("SystemColors.HighlightBrushKey}\" Color=\"#242428\"", Tema());
-        Assert.Contains("SystemColors.InactiveSelectionHighlightBrushKey}\" Color=\"#242428\"", Tema());
-        Assert.Contains("(SystemColors.HighlightBrushKey, \"#242428\"", Gerente());
-        Assert.Contains("(SystemColors.InactiveSelectionHighlightBrushKey, \"#242428\"", Gerente());
+        Assert.Contains("SystemColors.HighlightBrushKey}\" Color=\"#1D2431\"", Tema());
+        Assert.Contains("SystemColors.InactiveSelectionHighlightBrushKey}\" Color=\"#1D2431\"", Tema());
+        Assert.Contains("(SystemColors.HighlightBrushKey, \"#1D2431\"", Gerente());
+        Assert.Contains("(SystemColors.InactiveSelectionHighlightBrushKey, \"#1D2431\"", Gerente());
     }
 }
