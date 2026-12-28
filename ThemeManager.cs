@@ -23,42 +23,43 @@ public static class ThemeManager
     // contraste de leitura nos dois modos (ver ThemeManagerTests).
     internal static readonly (object Key, string Dark, string Light)[] Palette =
     {
-        ("Bg", "#101012", "#FFFFFF"),
-        ("Panel", "#1B1B1E", "#F2F2F2"),
-        ("Card", "#2A2A2E", "#FFFFFF"),
-        ("Hover", "#242428", "#E4E4E4"),
-        ("Line", "#14FFFFFF", "#CFCFCF"),
+        ("Bg", "#0A0C10", "#FFFFFF"),
+        ("Panel", "#10131A", "#F2F2F2"),
+        ("Card", "#161B24", "#FFFFFF"),
+        ("Hover", "#1D2431", "#E4E4E4"),
+        ("Line", "#12FFFFFF", "#CFCFCF"),
         ("LineStrong", "#24FFFFFF", "#8A8A8A"),
-        ("Fg", "#F5F5F7", "#111111"),
-        ("Muted", "#B8B8BC", "#3F3F3F"),
-        ("Faint", "#98989F", "#5C5C5C"),
+        ("Fg", "#F2F5F9", "#111111"),
+        ("Muted", "#9AA7B8", "#3F3F3F"),
+        ("Faint", "#7C8DA3", "#5C5C5C"),
         ("Ink", "#000000", "#FFFFFF"),
         ("ThumbBrush", "#33FFFFFF", "#CFCFCF"),
         ("ThumbHover", "#59FFFFFF", "#A5A5A5"),
-        ("ThumbDrag", "#5EA8FF", "#7A7A7A"),
-        ("Accent", "#5EA8FF", "#005FCC"),
+        ("ThumbDrag", "#4F8CFF", "#7A7A7A"),
+        ("Accent", "#4F8CFF", "#005FCC"),
+        ("AccentText", "#82B4FF", "#005FCC"),
         // Anéis da Visão geral e do disco (Minha máquina): cor de
         // dado, não de texto — claro acompanha o parente de cada um
         // (Accent, roxo de sistema e SwitchOn).
-        ("RingRam", "#5EA8FF", "#005FCC"),
+        ("RingRam", "#4F8CFF", "#005FCC"),
         ("RingVram", "#BF5AF2", "#8944AB"),
-        ("RingDisk", "#30D158", "#1E8E3E"),
+        ("RingDisk", "#35C48D", "#1E8E3E"),
         // Visão geral, refação Mac (fatia PageDash): o tom do
         // cartão-herói (claro segue o parente CardWarm), as cores
         // de dado do gráfico (claro acompanha Accent e Success,
         // como os anéis) e os textos das pílulas (o verde de texto
         // acompanha o Success; o neutro, o Muted).
-        ("CardHero", "#2C2C30", "#F7F7F7"),
-        ("ChartCpu", "#5EA8FF", "#005FCC"),
-        ("ChartGpu", "#6FCF97", "#067647"),
-        ("SuccessText", "#4ADE80", "#067647"),
+        ("CardHero", "#1D2431", "#F7F7F7"),
+        ("ChartCpu", "#4F8CFF", "#005FCC"),
+        ("ChartGpu", "#35C48D", "#067647"),
+        ("SuccessText", "#35C48D", "#067647"),
         // Perigo (MF-CONTRASTE-PERIGO-CARTAO, E2-06): o #FF453A original
         // passava sobre o fundo (5,58:1) mas reprovava sobre o cartao
         // (4,20:1) e a pilula de erro (~3,57:1). O tom #FF7166 passa nos
         // tres (7,06 / 5,31 / ~4,57:1) com a pilula um pouco mais
         // discreta (#1AFF7166 no PillErrorSoft, espelhado no Apply).
         ("DangerText", "#FF7166", "#C81E1E"),
-        ("PillNeutralText", "#C7C7CC", "#3F3F3F"),
+        ("PillNeutralText", "#C9D4E2", "#3F3F3F"),
         // Texto SOBRE o primário do herói e sobre o chip
         // selecionado: branco nos modos normais; no alto
         // contraste vira o HighlightText do sistema, par do
@@ -67,40 +68,40 @@ public static class ThemeManager
         // literal sobre fundo Window era branco sobre branco).
         ("DashOnPrimary", "#FFFFFF", "#FFFFFF"),
         ("AccentInk", "#0A1526", "#FFFFFF"),
-        ("Success", "#30D158", "#067647"),
-        ("Warning", "#E3B341", "#8A5A00"),
+        ("Success", "#35C48D", "#067647"),
+        ("Warning", "#E8B33C", "#8A5A00"),
         // Overlay/aviso sobre o jogo: escuros nos dois modos normais;
         // no alto contraste seguem o sistema (ver Resolve).
-        ("OverlayBg", "#E6080808", "#E6080808"),
-        ("OverlayFg", "#F5F5F7", "#F5F5F7"),
-        ("OverlayMuted", "#B8B8BC", "#B8B8BC"),
+        ("OverlayBg", "#E60A0C10", "#E60A0C10"),
+        ("OverlayFg", "#F2F5F9", "#F2F5F9"),
+        ("OverlayMuted", "#9AA7B8", "#9AA7B8"),
         ("OverlayLine", "#33FFFFFF", "#33FFFFFF"),
-        ("OverlayFaint", "#98989F", "#98989F"),
-        ("GlassTop", "#242428", "#FFFFFF"),
-        ("GlassBottom", "#1B1B1E", "#F4F7FC"),
+        ("OverlayFaint", "#7C8DA3", "#7C8DA3"),
+        ("GlassTop", "#1D2431", "#FFFFFF"),
+        ("GlassBottom", "#10131A", "#F4F7FC"),
         // Vidro v2 (Linear x Raycast): translúcido nos dois modos normais
         // (escuro sobre fundo escuro; branco sobre fundo claro); no alto
         // contraste vira superfície opaca do sistema (ver Resolve).
         ("GlassSurface1", "#08FFFFFF", "#A6FFFFFF"),
         ("GlassSurface2", "#0EFFFFFF", "#B8F4F7FC"),
-        ("GlassFloating", "#14FFFFFF", "#D9FFFFFF"),
+        ("GlassFloating", "#12FFFFFF", "#D9FFFFFF"),
         // Busca do topo (D3c, ficha 1 §1): branco a 13% no escuro;
         // no claro, preto translúcido sobre o painel claro.
         ("SearchFieldBg", "#21FFFFFF", "#1A000000"),
         ("SecondaryGlass", "#21FFFFFF", "#1A000000"),
-        ("GlassLine", "#14FFFFFF", "#33000000"),
+        ("GlassLine", "#12FFFFFF", "#33000000"),
         // Pele Mac (acabamento oficial, 2026-12-19 19:03): cartão
         // agrupado no grafite quente, vidro da lateral sobre a aurora,
         // filete de luz, interruptor verde/cinza e o aviso do rodapé
         // em atenção translúcida. Vidro, filete e aviso são
         // translúcidos de propósito (ver ThemeManagerTests).
-        ("CardWarm", "#2A2A2E", "#F2F2F2"),
-        // Painel de conteúdo da casca (D6): #1B1B1E do mockup
+        ("CardWarm", "#161B24", "#F2F2F2"),
+        // Painel de conteúdo da casca (D6): #10131A do mockup
         // no escuro; no claro segue o parente Panel (#F2F2F2).
-        ("PanelWarm", "#1B1B1E", "#F2F2F2"),
+        ("PanelWarm", "#10131A", "#F2F2F2"),
         ("GlassWarm", "#802A2A2E", "#D9FFFFFF"),
-        ("GlassEdge", "#29FFFFFF", "#26000000"),
-        ("GlassSpecular", "#61FFFFFF", "#26000000"),
+        ("GlassEdge", "#1AFFFFFF", "#26000000"),
+        ("GlassSpecular", "#33FFFFFF", "#26000000"),
         ("PanelSpecular", "#0FFFFFFF", "#26000000"),
         // Filete de luz do cartão (Frente 0; correção B1 da PR
         // #1259, que mergeou sem este espelho): a paleta carrega o
@@ -114,34 +115,34 @@ public static class ThemeManager
         // Superfície do cartão elevado (camada de sofisticação do
         // rodízio de 2026-12-23): os dois stops do degradê
         // CardSurfaceBrush como sólidos da paleta — escuro em
-        // torno do CardWarm (#35353A no topo, #27272B na base),
+        // torno do CardWarm (#1D2431 no topo, #161B24 na base),
         // claro do branco ao degrau do CardWarm claro. O degradê
         // em si é reconstruído no Apply, como o CardSpecular.
-        ("CardSurfaceTop", "#35353A", "#FFFFFF"),
-        ("CardSurfaceBottom", "#27272B", "#EBECEE"),
+        ("CardSurfaceTop", "#1D2431", "#FFFFFF"),
+        ("CardSurfaceBottom", "#161B24", "#EBECEE"),
         // Borda luminosa do cartão elevado: a paleta carrega o
         // PICO do degradê CardEdgeBrush (translúcido de propósito,
         // como os especulares irmãos): branco a 20% no escuro e o
         // preto translúcido dos irmãos no claro; o Apply reconstrói
         // o degradê do pico ao GlassLine resolvido.
-        ("CardEdge", "#33FFFFFF", "#26000000"),
-        ("SwitchOn", "#30D158", "#1E8E3E"),
-        ("SwitchOff", "#48484C", "#D1D1D6"),
-        ("WarnEdge", "#8CE3B341", "#8C8A5A00"),
-        ("WarnSoft", "#0FE3B341", "#0F8A5A00"),
+        ("CardEdge", "#1AFFFFFF", "#26000000"),
+        ("SwitchOn", "#35C48D", "#1E8E3E"),
+        ("SwitchOff", "#3A465C", "#D1D1D6"),
+        ("WarnEdge", "#8CE8B33C", "#8C8A5A00"),
+        ("WarnSoft", "#0FE8B33C", "#0F8A5A00"),
         // Paleta Ctrl+K na pele Mac: selecionado em acento suave e o
         // véu sobre o conteúdo — translúcidos de propósito, como o
         // vidro (ver ThemeManagerTests).
-        ("AccentSoft", "#295EA8FF", "#29005FCC"),
-        ("Veil", "#6B08080C", "#6B08080C"),
-        (SystemColors.ControlBrushKey, "#101012", "#FFFFFF"),
-        (SystemColors.HighlightBrushKey, "#242428", "#E4E4E4"),
-        (SystemColors.InactiveSelectionHighlightBrushKey, "#242428", "#E4E4E4"),
+        ("AccentSoft", "#294F8CFF", "#29005FCC"),
+        ("Veil", "#6B0A0C10", "#6B0A0C10"),
+        (SystemColors.ControlBrushKey, "#0A0C10", "#FFFFFF"),
+        (SystemColors.HighlightBrushKey, "#1D2431", "#E4E4E4"),
+        (SystemColors.InactiveSelectionHighlightBrushKey, "#1D2431", "#E4E4E4"),
         // Texto sobre a seleção do sistema acompanha o fundo acima: sem
         // isto, item selecionado sumia no modo claro (texto claro sobre
         // fundo claro).
-        (SystemColors.HighlightTextBrushKey, "#F5F5F7", "#111111"),
-        (SystemColors.InactiveSelectionHighlightTextBrushKey, "#F5F5F7", "#111111"),
+        (SystemColors.HighlightTextBrushKey, "#F2F5F9", "#111111"),
+        (SystemColors.InactiveSelectionHighlightTextBrushKey, "#F2F5F9", "#111111"),
     };
 
     /// <summary>
@@ -163,7 +164,7 @@ public static class ThemeManager
             ("Hover", surface), ("Line", system.GrayText), ("LineStrong", text),
             ("Fg", text), ("Muted", text), ("Faint", text), ("Ink", surface),
             ("ThumbBrush", text), ("ThumbHover", text), ("ThumbDrag", text),
-            ("Accent", text), ("AccentInk", surface),
+            ("Accent", text), ("AccentText", text), ("AccentInk", surface),
             ("Success", text), ("Warning", text),
             ("RingRam", text), ("RingVram", text), ("RingDisk", text),
             ("CardHero", surface), ("ChartCpu", text), ("ChartGpu", text),
@@ -285,12 +286,12 @@ public static class ThemeManager
         res["OverlayGlass"] = IsHighContrast
             ? (Brush)new SolidColorBrush((Color)ColorConverter.ConvertFromString(system.Window))
             : new LinearGradientBrush(
-                (Color)ColorConverter.ConvertFromString("#94484850"),
-                (Color)ColorConverter.ConvertFromString("#75484850"),
+                (Color)ColorConverter.ConvertFromString("#94262F40"),
+                (Color)ColorConverter.ConvertFromString("#75262F40"),
                 new Point(0, 0), new Point(0.7, 1));
         res["GlowColor"] = IsHighContrast
             ? Colors.Transparent
-            : (Color)ColorConverter.ConvertFromString(light ? "#1A005FCC" : "#1A5EA8FF");
+            : (Color)ColorConverter.ConvertFromString(light ? "#1A005FCC" : "#1A4F8CFF");
         // Brilho suave e aurora da lateral (T9): recursos Color do
         // Theme.xaml, espelhados aqui pelo mesmo mecanismo especial
         // do GlowColor (a Palette injeta pincéis; GradientStop
@@ -303,7 +304,7 @@ public static class ThemeManager
         // 0x1A, o alvo do degrau — quem sobe é o ramo escuro.
         res["GlowColorSoft"] = IsHighContrast
             ? Colors.Transparent
-            : (Color)ColorConverter.ConvertFromString("#145EA8FF");
+            : (Color)ColorConverter.ConvertFromString("#144F8CFF");
         res["AuroraAzul"] = IsHighContrast
             ? Colors.Transparent
             : (Color)ColorConverter.ConvertFromString("#8C0A84FF");
@@ -331,13 +332,13 @@ public static class ThemeManager
         // desenho aprovado.
         res["PillOkSoft"] = IsHighContrast
             ? new SolidColorBrush((Color)ColorConverter.ConvertFromString(system.Window))
-            : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#2930D158"));
+            : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#2935C48D"));
         res["PillNeutralSoft"] = IsHighContrast
             ? new SolidColorBrush((Color)ColorConverter.ConvertFromString(system.Window))
             : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#1AFFFFFF"));
         res["PillWarnSoft"] = IsHighContrast
             ? new SolidColorBrush((Color)ColorConverter.ConvertFromString(system.Window))
-            : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#26E3B341"));
+            : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#26E8B33C"));
         res["PillErrorSoft"] = IsHighContrast
             ? new SolidColorBrush((Color)ColorConverter.ConvertFromString(system.Window))
             : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#1AFF7166"));
@@ -347,20 +348,20 @@ public static class ThemeManager
         res["NavActiveBrush"] = IsHighContrast
             ? (Brush)new SolidColorBrush((Color)ColorConverter.ConvertFromString(system.Highlight))
             : new LinearGradientBrush(
-                (Color)ColorConverter.ConvertFromString("#2F8CFF"),
-                (Color)ColorConverter.ConvertFromString("#0A74E8"),
+                (Color)ColorConverter.ConvertFromString("#3D7BF0"),
+                (Color)ColorConverter.ConvertFromString("#1F5FD6"),
                 new Point(0, 0), new Point(0, 1));
         res["DashHeroPrimaryBrush"] = IsHighContrast
             ? (Brush)new SolidColorBrush((Color)ColorConverter.ConvertFromString(system.Highlight))
             : new LinearGradientBrush(
-                (Color)ColorConverter.ConvertFromString("#2F8CFF"),
-                (Color)ColorConverter.ConvertFromString("#0A74E8"),
+                (Color)ColorConverter.ConvertFromString("#3D7BF0"),
+                (Color)ColorConverter.ConvertFromString("#1F5FD6"),
                 new Point(0, 0), new Point(0, 1));
         res["SegSelectedBrush"] = IsHighContrast
             ? (Brush)new SolidColorBrush((Color)ColorConverter.ConvertFromString(system.Highlight))
             : new LinearGradientBrush(
-                (Color)ColorConverter.ConvertFromString("#6D6D72"),
-                (Color)ColorConverter.ConvertFromString("#5A5A60"),
+                (Color)ColorConverter.ConvertFromString("#2E3A4F"),
+                (Color)ColorConverter.ConvertFromString("#262F40"),
                 new Point(0, 0), new Point(0, 1));
     }
 
