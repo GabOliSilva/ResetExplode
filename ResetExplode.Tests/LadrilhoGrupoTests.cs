@@ -169,18 +169,20 @@ public sealed class CabecalhoGrupoTests
     }
 
     [Fact]
-    public void NavTile_TriggerDoItemAtivoNaoFoiTocado()
+    public void NavTile_SemLavagemDoItemAtivo()
     {
-        // O DataTrigger que troca o degradê do item ativo por vidro
-        // #40FFFFFF segue exatamente como estava: o que muda no
-        // ladrilho é só o tamanho (26→24, passo 3 do D1, vigiado em
-        // Lateral_TamanhosDoPasso3DoD1_BatemComOMockup).
+        // Onda 0 PR3 (Direção A): o congelamento do D1 ("o que muda
+        // no ladrilho é só o tamanho") valia para aquela frente. A
+        // lavagem #40FFFFFF existia para o ladrilho respirar sobre
+        // a pílula em degradê azul do item marcado; com a seleção
+        // por elevação de superfície, a lavagem perde a razão e
+        // sai — e não volta.
         XElement navTile = Estilo(Tema(), "NavTile");
         bool trigger = navTile.Descendants(XamlNs + "DataTrigger").Any(
             t => t.Descendants(XamlNs + "SolidColorBrush").Any(b =>
                 b.Attribute("Color")?.Value == "#40FFFFFF"));
-        Assert.True(trigger,
-            "O DataTrigger do NavTile ativo (#40FFFFFF) sumiu ou mudou.");
+        Assert.False(trigger,
+            "A lavagem #40FFFFFF do NavTile ativo voltou.");
     }
 
     /// <summary>

@@ -176,15 +176,14 @@ public sealed class AccessibilityTests
         string theme = File.ReadAllText(Path.Combine(
             GuardasContencaoTests.RaizPublica(), "Theme.xaml"));
         // Selecionado se distingue do hover: na direção anterior era a
-        // barrinha Accent de 3px; na pele Mac (acabamento oficial
-        // congelado em 2026-12-19 19:03) era o preenchimento azul cheio
-        // do item marcado contra o degrau neutro de vidro do hover —
-        // famílias diferentes, distinção ainda mais forte. Na refação
-        // da Visão geral (D1b, fatia Casca) o preenchimento do marcado
-        // vira o degradê azul do mockup (NavActiveBrush): a guarda
-        // muda de mecanismo, não de intenção.
-        Assert.Contains("TargetName=\"bg\" Property=\"Background\" Value=\"{StaticResource NavActiveBrush}\"", theme);
-        Assert.Contains("TargetName=\"bg\" Property=\"Background\" Value=\"{DynamicResource GlassSurface2}\"", theme);
+        // barrinha Accent de 3px; na pele Mac era o preenchimento azul
+        // cheio contra o degrau de vidro do hover. Na Direção A
+        // (Onda 0 PR3, virada de 2026-12-24) o mecanismo muda de novo
+        // sem mudar a intenção: elevação na escada de superfícies —
+        // marcado na Superfície 3 (Hover) com SemiBold, hover na
+        // Superfície 2 (Card); degraus diferentes + peso da fonte.
+        Assert.Contains("TargetName=\"bg\" Property=\"Background\" Value=\"{DynamicResource Hover}\"", theme);
+        Assert.Contains("TargetName=\"bg\" Property=\"Background\" Value=\"{DynamicResource Card}\"", theme);
         Assert.DoesNotContain("x:Name=\"bar\"", theme);
     }
 

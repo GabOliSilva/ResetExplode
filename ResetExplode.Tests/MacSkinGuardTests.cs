@@ -212,27 +212,24 @@ public sealed class MacSkinGuardTests
     }
 
     [Fact]
-    public void Casca_ItemAtivoUsaDegradeAzulETextoBranco()
+    public void Casca_ItemAtivoElevacaoDeSuperficieDirecaoA()
     {
-        // D1b da refação (mockup aprovado): o ativo da lateral é o
-        // degradê azul da família do acento (NavActiveBrush; Onda 0
-        // Direção A trocou os stops) com texto
-        // branco (DashOnPrimary — branco nos modos normais e o
-        // HighlightText do sistema no alto contraste, par do
-        // Highlight que o Apply põe no lugar do degradê). O Accent
-        // chapado + AccentInk da pele anterior saem da trigger.
+        // Onda 0 PR3 (Direção A, virada de 2026-12-24): o ativo da
+        // lateral é ELEVAÇÃO de superfície — Superfície 3 (Hover) +
+        // SemiBold, texto Fg. A pílula em degradê azul da pele Mac
+        // (NavActiveBrush + DashOnPrimary) foi descartada na virada
+        // e o recurso saiu do tema e do espelho.
         string item = BlocoDoEstilo(TemaTexto(), "x:Key=\"NavItem\"");
         Assert.Contains("Property=\"IsChecked\"", item);
         Assert.Contains(
-            "Property=\"Background\" Value=\"{StaticResource NavActiveBrush}\"", item);
-        Assert.Contains(
-            "Property=\"Foreground\" Value=\"{DynamicResource DashOnPrimary}\"", item);
-        Assert.DoesNotContain("AccentInk", item);
-        Assert.Contains("x:Key=\"NavActiveBrush\"", TemaTexto());
-        Assert.Contains("#3D7BF0", TemaTexto());
-        Assert.Contains("#1F5FD6", TemaTexto());
+            "Property=\"Background\" Value=\"{DynamicResource Hover}\"", item);
+        Assert.DoesNotContain("NavActiveBrush", item);
+        Assert.DoesNotContain("DashOnPrimary", item);
+        Assert.DoesNotContain("NavActiveBrush", TemaTexto());
+        Assert.DoesNotContain("NavActiveBrush", File.ReadAllText(
+            Path.Combine(GuardasContencaoTests.RaizPublica(), "ThemeManager.cs")));
         // A barrinha de 3px do item antigo não pode voltar: ativo é
-        // preenchimento, não filete lateral.
+        // elevação de superfície, não filete lateral.
         Assert.DoesNotContain("x:Name=\"bar\"", TemaTexto());
     }
 
