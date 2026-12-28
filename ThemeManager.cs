@@ -221,7 +221,7 @@ public static class ThemeManager
         // os especulares irmãos), e o laço acima deixou um pincel
         // sólido na chave — o gradiente é reconstruído aqui, pelo
         // mecanismo especial dos degradês (precedente do
-        // NavActiveBrush/DashHeroPrimaryBrush abaixo), a partir do
+        // DashHeroPrimaryBrush abaixo), a partir do
         // pico resolvido para o tema vigente: pontas transparentes
         // da mesma cor-base, pico no centro (0,5), congelado como
         // o recurso original do XAML. No escuro o resultado é
@@ -345,12 +345,6 @@ public static class ThemeManager
         res["SegTrackBrush"] = IsHighContrast
             ? new SolidColorBrush((Color)ColorConverter.ConvertFromString(system.Window))
             : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#3D767680"));
-        res["NavActiveBrush"] = IsHighContrast
-            ? (Brush)new SolidColorBrush((Color)ColorConverter.ConvertFromString(system.Highlight))
-            : new LinearGradientBrush(
-                (Color)ColorConverter.ConvertFromString("#3D7BF0"),
-                (Color)ColorConverter.ConvertFromString("#1F5FD6"),
-                new Point(0, 0), new Point(0, 1));
         res["DashHeroPrimaryBrush"] = IsHighContrast
             ? (Brush)new SolidColorBrush((Color)ColorConverter.ConvertFromString(system.Highlight))
             : new LinearGradientBrush(
