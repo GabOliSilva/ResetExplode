@@ -47,11 +47,13 @@ public sealed class SofisticacaoEspelhoGuardTests
     private static readonly XNamespace XNs =
         "http://schemas.microsoft.com/winfx/2006/xaml";
 
-    private const string SupTopoEscuro = "#35353A";
+    // Onda 0 Direção A (2026-12-28): topo/base do cartão elevado
+    // viram S3/S2 da escada (eram degraus do grafite quente).
+    private const string SupTopoEscuro = "#1D2431";
     private const string SupTopoClaro = "#FFFFFF";
-    private const string SupBaseEscuro = "#27272B";
+    private const string SupBaseEscuro = "#161B24";
     private const string SupBaseClaro = "#EBECEE";
-    private const string BordaEscuro = "#33FFFFFF";
+    private const string BordaEscuro = "#1AFFFFFF";
     private const string BordaClaro = "#26000000";
 
     private static string Tema() =>
@@ -170,7 +172,7 @@ public sealed class SofisticacaoEspelhoGuardTests
                 s.Attribute("Offset")?.Value)).ToArray();
         Assert.True(stopsBorda.Length >= 2);
         Assert.Equal((BordaEscuro, "0"), stopsBorda[0]);
-        Assert.Equal("#14FFFFFF", stopsBorda[^1].Item1);
+        Assert.Equal("#12FFFFFF", stopsBorda[^1].Item1);
         // Sombra: efeito nomeado, suave, congelado.
         string sombra = Bloco(Tema(), "CardShadow", "</DropShadowEffect>");
         Assert.Contains("BlurRadius=\"16\"", sombra);
@@ -274,7 +276,7 @@ public sealed class SofisticacaoEspelhoGuardTests
     {
         string tema = Tema();
         Assert.Contains("x:Key=\"DangerText\" Color=\"#FF7166\"", tema);
-        Assert.Contains("x:Key=\"CardWarm\" Color=\"#2A2A2E\"", tema);
+        Assert.Contains("x:Key=\"CardWarm\" Color=\"#161B24\"", tema);
         // O cartão elevado é ADITIVO: o GlassCard não muda de valor.
         string cartao = Bloco(tema, "CardBorder", "</Style>");
         Assert.Contains("{DynamicResource CardWarm}", cartao);
