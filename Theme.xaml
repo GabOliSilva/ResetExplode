@@ -236,15 +236,6 @@
         <GradientStop Offset="0" Color="#3D7BF0"/>
         <GradientStop Offset="1" Color="#1F5FD6"/>
     </LinearGradientBrush>
-    <!-- Item ATIVO da lateral (D1b): o mesmo degradê azul do
-         primário do herói (#3D7BF0→#1F5FD6, mockup aprovado),
-         com texto branco (DashOnPrimary). Espelhado no
-         ThemeManager.Apply pelo mecanismo especial dos
-         degradês (alto contraste = Highlight do sistema). -->
-    <LinearGradientBrush x:Key="NavActiveBrush" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Offset="0" Color="#3D7BF0"/>
-        <GradientStop Offset="1" Color="#1F5FD6"/>
-    </LinearGradientBrush>
     <LinearGradientBrush x:Key="SegSelectedBrush" StartPoint="0,0" EndPoint="0,1">
         <GradientStop Offset="0" Color="#2E3A4F"/>
         <GradientStop Offset="1" Color="#262F40"/>
@@ -699,27 +690,23 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
-                    <!-- Pele Mac: o item marcado é uma pílula no
-                         degradê azul do mockup (NavActiveBrush,
-                         D1b) com texto branco, sem a barrinha
-                         lateral da direção anterior — ativo e hover
-                         voltam a ser famílias diferentes (inventário,
-                         causa do item S-09 da casca). -->
+                    <!-- Direção A (Onda 0, PR3): seleção é ELEVAÇÃO
+                         de superfície na escada — marcado na
+                         Superfície 3 (Hover), hover na Superfície 2
+                         (Card), texto sempre Fg. A pílula em degradê
+                         azul da pele Mac foi descartada na virada
+                         de 2026-12-24; degradê na navegação não
+                         volta. -->
                     <Border x:Name="bg" Background="Transparent" Height="36" CornerRadius="{StaticResource RadiusPeca9}">
                         <ContentPresenter Margin="12,0,12,0" VerticalAlignment="Center"/>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="bg" Property="Background" Value="{DynamicResource GlassSurface2}"/>
+                            <Setter TargetName="bg" Property="Background" Value="{DynamicResource Card}"/>
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="bg" Property="Background" Value="{StaticResource NavActiveBrush}"/>
-                            <Setter Property="Foreground" Value="{DynamicResource DashOnPrimary}"/>
+                            <Setter TargetName="bg" Property="Background" Value="{DynamicResource Hover}"/>
                             <Setter Property="FontWeight" Value="SemiBold"/>
-                        </Trigger>
-                        <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="bg" Property="BorderBrush" Value="{DynamicResource Fg}"/>
-                            <Setter TargetName="bg" Property="BorderThickness" Value="1"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -739,15 +726,10 @@
         <Setter Property="Height" Value="24"/>
         <Setter Property="CornerRadius" Value="{StaticResource RadiusPeca7}"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
-        <Style.Triggers>
-            <DataTrigger Binding="{Binding IsChecked, RelativeSource={RelativeSource AncestorType={x:Type RadioButton}}}" Value="True">
-                <Setter Property="Background">
-                    <Setter.Value>
-                        <SolidColorBrush Color="#40FFFFFF"/>
-                    </Setter.Value>
-                </Setter>
-            </DataTrigger>
-        </Style.Triggers>
+        <!-- Onda 0 PR3: a lavagem clara do ladrilho no item marcado
+             saiu junto da pílula azul — ela existia para o ladrilho
+             respirar sobre o degradê; sobre a elevação de
+             superfície da Direção A o ladrilho fica como é. -->
     </Style>
     <Style x:Key="NavTileDash" TargetType="Border" BasedOn="{StaticResource NavTile}">
         <Setter Property="Background">
