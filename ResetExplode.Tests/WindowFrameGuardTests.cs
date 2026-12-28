@@ -53,6 +53,8 @@ public sealed class WindowFrameGuardTests
         int chrome = xaml.IndexOf("<WindowChrome", StringComparison.Ordinal);
         Assert.True(chrome >= 0, "WindowChrome não encontrado");
         string bloco = xaml[chrome..xaml.IndexOf("/>", chrome, StringComparison.Ordinal)];
-        Assert.Contains("CornerRadius=\"8\"", bloco);
+        // Raio pelo recurso da casa (RadiusPanel), nunca literal:
+        // a guarda PeleConsumoTokens proíbe raio pequeno solto no XAML.
+        Assert.Contains("CornerRadius=\"{StaticResource RadiusPanel}\"", bloco);
     }
 }
