@@ -9,8 +9,9 @@ namespace ResetExplode.Tests;
 /// 2026-12-24) por ELEVAÇÃO de superfície na escada — hover na
 /// Superfície 2 (Card), marcado na Superfície 3 (Hover) com
 /// SemiBold, texto sempre Fg. O foco tem UMA linguagem só: o
-/// FocusRing de acento 2px afastado 2px (PR1); o segundo sinal de
-/// borda Fg dentro do template do item sai. O recurso NavActiveBrush
+/// FocusRing de acento 2px afastado 2px (PR1); dentro do template,
+/// o foco vira elevação de superfície — a borda Fg (segundo sinal,
+/// família do anel branco) sai. O recurso NavActiveBrush
 /// e seu espelho no ThemeManager saem juntos — degradê na navegação
 /// não volta.
 /// </summary>
@@ -41,15 +42,19 @@ public sealed class Onda0NavGuardTests
     }
 
     [Fact]
-    public void NavItem_SemDegradeSemTextoBrancoSemSegundoSinalDeFoco()
+    public void NavItem_SemDegradeSemTextoBranco_FocoEhElevacaoSemBorda()
     {
         string item = BlocoNavItem(Ler("Theme.xaml"));
         Assert.DoesNotContain("NavActiveBrush", item);
         Assert.DoesNotContain("DashOnPrimary", item);
-        // O gatilho IsKeyboardFocused de borda Fg era o segundo sinal
-        // de foco (família do anel branco do rodízio): foco é o
-        // FocusRing, e só ele.
-        Assert.DoesNotContain("IsKeyboardFocused", item);
+        // O gatilho de foco do template NÃO some (a guarda de
+        // acessibilidade da casa exige sinal de foco nos estilos
+        // principais): ele muda de natureza — elevação de superfície
+        // (Hover), nunca borda. A borda Fg antiga era o segundo
+        // sinal da família do anel branco do rodízio.
+        Assert.Contains("Property=\"IsKeyboardFocused\"", item);
+        Assert.DoesNotContain("BorderBrush", item);
+        Assert.DoesNotContain("BorderThickness", item);
     }
 
     [Fact]
