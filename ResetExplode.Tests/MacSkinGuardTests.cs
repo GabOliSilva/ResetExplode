@@ -65,10 +65,10 @@ public sealed class MacSkinGuardTests
     {
         Assert.Equal(14, DesignTokens.RadiusCard);
         Assert.Equal(20, DesignTokens.RadiusModal);
-        Assert.Equal(24, DesignTokens.RadiusShell);
+        Assert.Equal(20, DesignTokens.RadiusShell); // escada 6/10/14/20 da Direção A (Onda 0)
         Assert.True(DesignTokens.RadiusPanel < DesignTokens.RadiusCard);
         Assert.True(DesignTokens.RadiusCard < DesignTokens.RadiusModal);
-        Assert.True(DesignTokens.RadiusModal < DesignTokens.RadiusShell);
+        Assert.True(DesignTokens.RadiusModal <= DesignTokens.RadiusShell);
     }
 
     // Guarda N2: o tema precisa declarar estilo implícito (sem x:Key)
