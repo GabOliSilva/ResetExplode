@@ -99,7 +99,7 @@ public static class ThemeManager
         // Painel de conteúdo da casca (D6): #10131A do mockup
         // no escuro; no claro segue o parente Panel (#F2F2F2).
         ("PanelWarm", "#10131A", "#F2F2F2"),
-        ("GlassWarm", "#802A2A2E", "#D9FFFFFF"),
+        ("GlassWarm", "#80161B24", "#D9FFFFFF"),
         ("GlassEdge", "#1AFFFFFF", "#26000000"),
         ("GlassSpecular", "#33FFFFFF", "#26000000"),
         ("PanelSpecular", "#0FFFFFFF", "#26000000"),
