@@ -9,27 +9,30 @@
          2026-12-19 19:03 (vidro quente sobre cor, ladrilhos coloridos,
          seleção em azul cheio): os tokens Mac vivem mais abaixo, na
          seção própria; a paleta neutra daqui segue como base. -->
-    <SolidColorBrush x:Key="Bg" Color="#101012"/>
-    <SolidColorBrush x:Key="Panel" Color="#1B1B1E"/>
-    <SolidColorBrush x:Key="Card" Color="#2A2A2E"/>
-    <SolidColorBrush x:Key="Hover" Color="#242428"/>
-    <SolidColorBrush x:Key="Line" Color="#14FFFFFF"/>
+    <SolidColorBrush x:Key="Bg" Color="#0A0C10"/>
+    <SolidColorBrush x:Key="Panel" Color="#10131A"/>
+    <SolidColorBrush x:Key="Card" Color="#161B24"/>
+    <SolidColorBrush x:Key="Hover" Color="#1D2431"/>
+    <SolidColorBrush x:Key="Line" Color="#12FFFFFF"/>
     <SolidColorBrush x:Key="LineStrong" Color="#24FFFFFF"/>
-    <SolidColorBrush x:Key="Fg" Color="#F5F5F7"/>
-    <SolidColorBrush x:Key="Muted" Color="#B8B8BC"/>
-    <SolidColorBrush x:Key="Faint" Color="#98989F"/>
+    <SolidColorBrush x:Key="Fg" Color="#F2F5F9"/>
+    <SolidColorBrush x:Key="Muted" Color="#9AA7B8"/>
+    <SolidColorBrush x:Key="Faint" Color="#7C8DA3"/>
     <SolidColorBrush x:Key="Ink" Color="#000000"/>
     <!-- Rolagem alinhada ao vidro v2: polegar branco translúcido e
          discreto; no arraste, o acento único assume. -->
     <SolidColorBrush x:Key="ThumbBrush" Color="#33FFFFFF"/>
     <SolidColorBrush x:Key="ThumbHover" Color="#59FFFFFF"/>
-    <SolidColorBrush x:Key="ThumbDrag" Color="#5EA8FF"/>
-    <SolidColorBrush x:Key="Accent" Color="#5EA8FF"/>
-    <SolidColorBrush x:Key="RingRam" Color="#5EA8FF"/>
+    <SolidColorBrush x:Key="ThumbDrag" Color="#4F8CFF"/>
+    <SolidColorBrush x:Key="Accent" Color="#4F8CFF"/>
+    <!-- Acento em TEXTO (Direção A): o preenchimento é o Accent;
+         texto/link no acento usa este tom, AA em toda a escada. -->
+    <SolidColorBrush x:Key="AccentText" Color="#82B4FF"/>
+    <SolidColorBrush x:Key="RingRam" Color="#4F8CFF"/>
     <SolidColorBrush x:Key="RingVram" Color="#BF5AF2"/>
-    <SolidColorBrush x:Key="RingDisk" Color="#30D158"/>
+    <SolidColorBrush x:Key="RingDisk" Color="#35C48D"/>
     <!-- Anel de foco normativo (estudo Linear x Raycast, secao 4.5):
-         2px no acento (#5EA8FF), afastado 2px do elemento, igual em
+         2px no acento (#4F8CFF), afastado 2px do elemento, igual em
          todos os componentes. O FocusVisualStyle desenha na camada de
          adorno, fora do modelo do controle: nenhum template precisa
          copiar gatilho para o anel aparecer. O raio do retangulo e
@@ -48,13 +51,13 @@
         </Setter>
     </Style>
     <SolidColorBrush x:Key="AccentInk" Color="#0A1526"/>
-    <SolidColorBrush x:Key="Success" Color="#30D158"/>
-    <SolidColorBrush x:Key="Warning" Color="#E3B341"/>
-    <SolidColorBrush x:Key="OverlayBg" Color="#E6080808"/>
-    <SolidColorBrush x:Key="OverlayFg" Color="#F5F5F7"/>
-    <SolidColorBrush x:Key="OverlayMuted" Color="#B8B8BC"/>
+    <SolidColorBrush x:Key="Success" Color="#35C48D"/>
+    <SolidColorBrush x:Key="Warning" Color="#E8B33C"/>
+    <SolidColorBrush x:Key="OverlayBg" Color="#E60A0C10"/>
+    <SolidColorBrush x:Key="OverlayFg" Color="#F2F5F9"/>
+    <SolidColorBrush x:Key="OverlayMuted" Color="#9AA7B8"/>
     <SolidColorBrush x:Key="OverlayLine" Color="#33FFFFFF"/>
-    <SolidColorBrush x:Key="OverlayFaint" Color="#98989F"/>
+    <SolidColorBrush x:Key="OverlayFaint" Color="#7C8DA3"/>
     <!-- Vidro da JANELA do overlay (Frente J, ficha-overlay J1): degradê
          grafite 160° de 58% a 46% (rgba(72,72,80,.58) → .46), o vidro
          flutuante da pele Mac. Blur real atrás dele não existe em WPF
@@ -64,20 +67,20 @@
          normais o degradê é reconstruído com os mesmos stops; no alto
          contraste vira a superfície do sistema. -->
     <LinearGradientBrush x:Key="OverlayGlass" StartPoint="0,0" EndPoint="0.7,1">
-        <GradientStop Offset="0" Color="#94484850"/>
-        <GradientStop Offset="1" Color="#75484850"/>
+        <GradientStop Offset="0" Color="#94262F40"/>
+        <GradientStop Offset="1" Color="#75262F40"/>
     </LinearGradientBrush>
-    <SolidColorBrush x:Key="GlassTop" Color="#242428"/>
-    <SolidColorBrush x:Key="GlassBottom" Color="#1B1B1E"/>
-    <Color x:Key="GlassTopColor">#242428</Color>
-    <Color x:Key="GlassBottomColor">#1B1B1E</Color>
-    <Color x:Key="GlowColor">#1A5EA8FF</Color>
+    <SolidColorBrush x:Key="GlassTop" Color="#1D2431"/>
+    <SolidColorBrush x:Key="GlassBottom" Color="#10131A"/>
+    <Color x:Key="GlassTopColor">#1D2431</Color>
+    <Color x:Key="GlassBottomColor">#10131A</Color>
+    <Color x:Key="GlowColor">#1A4F8CFF</Color>
     <!-- Brilho global e aurora da lateral (T9): cores nomeadas como
          Color (o tipo que os GradientStop consomem, precedente do
          próprio GlowColor), com espelho no ThemeManager.Apply —
          sem o espelho, o modo claro/alto contraste divergiria.
          GlowColorSoft é o stop intermediário (0,55) do brilho global:
-         mesma cor-base do GlowColor (#5EA8FF), degrau mais suave de
+         mesma cor-base do GlowColor (#4F8CFF), degrau mais suave de
          alfa (0x14) — daí o sufixo Soft, no padrão de AccentSoft e
          WarnSoft da casa. Ele só é NOMEADO nesta frente: o degrau
          de intensidade da spec é um só e não o inclui.
@@ -86,7 +89,7 @@
          0x33→0x4D; o GlowColor sobe 0x0F→0x1A. As cores-base
          não mudam e nenhum cartão de conteúdo vira translúcido:
          vidro é a camada que flutua; o conteúdo segue opaco. -->
-    <Color x:Key="GlowColorSoft">#145EA8FF</Color>
+    <Color x:Key="GlowColorSoft">#144F8CFF</Color>
     <Color x:Key="AuroraAzul">#8C0A84FF</Color>
     <Color x:Key="AuroraRoxo">#4DBF5AF2</Color>
     <Color x:Key="AuroraVerde">#3830D158</Color>
@@ -100,21 +103,21 @@
          O alfa faz o degrau; a cor base segue a paleta vigente. -->
     <SolidColorBrush x:Key="GlassSurface1" Color="#08FFFFFF"/>
     <SolidColorBrush x:Key="GlassSurface2" Color="#0EFFFFFF"/>
-    <SolidColorBrush x:Key="GlassFloating" Color="#14FFFFFF"/>
+    <SolidColorBrush x:Key="GlassFloating" Color="#12FFFFFF"/>
     <!-- Busca do topo na referência Mac (D3c, ficha 1 §1): fundo
          branco a 13% (#21FFFFFF) sobre o painel; no claro vira
          preto translúcido (ver ThemeManager). -->
     <SolidColorBrush x:Key="SearchFieldBg" Color="#21FFFFFF"/>
     <SolidColorBrush x:Key="SecondaryGlass" Color="#21FFFFFF"/>
-    <SolidColorBrush x:Key="GlassLine" Color="#14FFFFFF"/>
+    <SolidColorBrush x:Key="GlassLine" Color="#12FFFFFF"/>
     <!-- ===== Pele Mac (acabamento oficial congelado em 2026-12-19 19:03) =====
          Superfícies de vidro no grafite quente da amostra aprovada:
-         cartão agrupado opaco #2A2A2E, vidro da lateral translúcido
+         cartão agrupado opaco #161B24, vidro da lateral translúcido
          sobre a aurora de cor, filete de luz especular nas bordas dos
          painéis flutuantes e interruptor verde padrão. Os valores
          escuros daqui são espelhados no ThemeManager (paleta), que
          troca escuro/claro/alto contraste em tempo de execução. -->
-    <SolidColorBrush x:Key="CardWarm" Color="#2A2A2E"/>
+    <SolidColorBrush x:Key="CardWarm" Color="#161B24"/>
     <!-- Superfície do cartão ELEVADO (camada de sofisticação do
          rodízio de 2026-12-23): os dois sólidos são os stops do
          degradê CardSurfaceBrush — topo um degrau acima do
@@ -124,17 +127,17 @@
          DesignTokens; o degradê em si é reconstruído no Apply
          pelo mecanismo especial (a paleta só injeta sólidos), e
          no alto contraste os dois viram a superfície do sistema. -->
-    <SolidColorBrush x:Key="CardSurfaceTop" Color="#35353A"/>
-    <SolidColorBrush x:Key="CardSurfaceBottom" Color="#27272B"/>
+    <SolidColorBrush x:Key="CardSurfaceTop" Color="#1D2431"/>
+    <SolidColorBrush x:Key="CardSurfaceBottom" Color="#161B24"/>
     <SolidColorBrush x:Key="GlassWarm" Color="#802A2A2E"/>
     <!-- Painel de conteúdo da casca (D6): superfície quente
-         #1B1B1E do mockup atrás de TODAS as páginas, raio 24
+         #10131A do mockup atrás de TODAS as páginas, raio 24
          (RadiusShell). Espelhado na Palette do ThemeManager
          (claro segue o parente Panel; alto contraste = a
          superfície do sistema, no Resolve). -->
-    <SolidColorBrush x:Key="PanelWarm" Color="#1B1B1E"/>
-    <SolidColorBrush x:Key="GlassEdge" Color="#29FFFFFF"/>
-    <SolidColorBrush x:Key="GlassSpecular" Color="#61FFFFFF"/>
+    <SolidColorBrush x:Key="PanelWarm" Color="#10131A"/>
+    <SolidColorBrush x:Key="GlassEdge" Color="#1AFFFFFF"/>
+    <SolidColorBrush x:Key="GlassSpecular" Color="#33FFFFFF"/>
     <SolidColorBrush x:Key="PanelSpecular" Color="#0FFFFFFF"/>
     <!-- Filete de luz do cartão (Frente 0, fila D4 §4.9; receita §4b da
          pesquisa de vidro premium): gradiente horizontal com pico
@@ -159,8 +162,8 @@
          o Apply reconstrói pelos stops resolvidos do tema, como
          faz com o CardSpecular). Congelado como os irmãos. -->
     <LinearGradientBrush x:Key="CardSurfaceBrush" StartPoint="0,0" EndPoint="0,1" PresentationOptions:Freeze="True">
-        <GradientStop Color="#35353A" Offset="0"/>
-        <GradientStop Color="#27272B" Offset="1"/>
+        <GradientStop Color="#1D2431" Offset="0"/>
+        <GradientStop Color="#161B24" Offset="1"/>
     </LinearGradientBrush>
     <!-- Borda luminosa do cartão elevado: o pico CardEdge (branco
          a 20% no escuro, #33FFFFFF) mora na Palette/DesignTokens
@@ -168,11 +171,11 @@
          Apply reconstrói este degradê a partir dele e do
          GlassLine resolvido; no alto contraste, os dois stops
          viram o GrayText do sistema. Aqui vale o escuro: pico no
-         topo, assentando no GlassLine (#14FFFFFF) daí para baixo. -->
+         topo, assentando no GlassLine (#12FFFFFF) daí para baixo. -->
     <LinearGradientBrush x:Key="CardEdgeBrush" StartPoint="0,0" EndPoint="0,1" PresentationOptions:Freeze="True">
-        <GradientStop Color="#33FFFFFF" Offset="0"/>
-        <GradientStop Color="#14FFFFFF" Offset="0.35"/>
-        <GradientStop Color="#14FFFFFF" Offset="1"/>
+        <GradientStop Color="#1AFFFFFF" Offset="0"/>
+        <GradientStop Color="#12FFFFFF" Offset="0.35"/>
+        <GradientStop Color="#12FFFFFF" Offset="1"/>
     </LinearGradientBrush>
     <!-- Sombra suave do cartão elevado: efeito nomeado e
          congelado, consumido pela SILHUETA do ElevatedCardFrame
@@ -181,25 +184,30 @@
          Espelho numérico no DesignTokens (CardShadowBlur/Depth/
          Opacity). -->
     <DropShadowEffect x:Key="CardShadow" Color="#000000" Opacity="0.35" BlurRadius="16" ShadowDepth="3" Direction="270" PresentationOptions:Freeze="True"></DropShadowEffect>
+    <!-- Sombra de FLUTUANTE da Direção A (0 12 32 a 45%): menus,
+         diálogos e flyouts; cartão em repouso não ganha sombra —
+         profundidade é a escada de superfícies. Token novo; o
+         consumo migra nas PRs seguintes da Onda 0. -->
+    <DropShadowEffect x:Key="FloatingShadow" Color="#000000" Opacity="0.45" BlurRadius="32" ShadowDepth="12" Direction="270" PresentationOptions:Freeze="True"></DropShadowEffect>
     <!-- Paleta Ctrl+K na pele Mac: o selecionado é o acento em véu
          suave (16% sobre o vidro, como no desenho aprovado) e o véu
          escurece o conteúdo atrás da paleta flutuante. Translúcidos
          de propósito, espelhados no ThemeManager. -->
-    <SolidColorBrush x:Key="AccentSoft" Color="#295EA8FF"/>
-    <SolidColorBrush x:Key="Veil" Color="#6B08080C"/>
-    <SolidColorBrush x:Key="SwitchOn" Color="#30D158"/>
-    <SolidColorBrush x:Key="SwitchOff" Color="#48484C"/>
-    <SolidColorBrush x:Key="WarnEdge" Color="#8CE3B341"/>
-    <SolidColorBrush x:Key="WarnSoft" Color="#0FE3B341"/>
+    <SolidColorBrush x:Key="AccentSoft" Color="#294F8CFF"/>
+    <SolidColorBrush x:Key="Veil" Color="#6B0A0C10"/>
+    <SolidColorBrush x:Key="SwitchOn" Color="#35C48D"/>
+    <SolidColorBrush x:Key="SwitchOff" Color="#3A465C"/>
+    <SolidColorBrush x:Key="WarnEdge" Color="#8CE8B33C"/>
+    <SolidColorBrush x:Key="WarnSoft" Color="#0FE8B33C"/>
     <!-- Visão geral, refação Mac (fatia PageDash): superfícies e
          cores próprias da página. CardHero é o tom do cartão-herói
-         (#2C2C30 do mockup, um degrau acima do CardWarm). ChartCpu/
+         (#1D2431 do mockup, um degrau acima do CardWarm). ChartCpu/
          ChartGpu são cores de DADO do gráfico (precedente dos
          anéis Ring*): espelhadas na Palette do ThemeManager, com
          o claro acompanhando o parente (Accent e Success) e o
          alto contraste no texto do sistema. SuccessText é o verde
-         de TEXTO das pílulas OK (#4ADE80 do mockup; o Success da
-         casa, #30D158, segue como cor do ponto). PillOkSoft/
+         de TEXTO das pílulas OK (#35C48D do mockup; o Success da
+         casa, #35C48D, segue como cor do ponto). PillOkSoft/
          PillWarnSoft são os fundos TINGIDOS das pílulas (16% do
          verde de estado e 15% do âmbar, sem borda), SegTrackBrush
          é a trilha do segmentado (rgba(118,118,128,.24)) e os dois
@@ -212,42 +220,43 @@
          (primário do herói e chip selecionado) viram o realce do
          sistema, com o texto no recurso DashOnPrimary
          (HighlightText no alto contraste). -->
-    <SolidColorBrush x:Key="CardHero" Color="#2C2C30"/>
-    <SolidColorBrush x:Key="ChartCpu" Color="#5EA8FF"/>
-    <SolidColorBrush x:Key="ChartGpu" Color="#6FCF97"/>
-    <SolidColorBrush x:Key="SuccessText" Color="#4ADE80"/>
+    <SolidColorBrush x:Key="CardHero" Color="#1D2431"/>
+    <SolidColorBrush x:Key="ChartCpu" Color="#4F8CFF"/>
+    <SolidColorBrush x:Key="ChartGpu" Color="#35C48D"/>
+    <SolidColorBrush x:Key="SuccessText" Color="#35C48D"/>
     <SolidColorBrush x:Key="DangerText" Color="#FF7166"/>
-    <SolidColorBrush x:Key="PillNeutralText" Color="#C7C7CC"/>
+    <SolidColorBrush x:Key="PillNeutralText" Color="#C9D4E2"/>
     <SolidColorBrush x:Key="DashOnPrimary" Color="#FFFFFF"/>
-    <SolidColorBrush x:Key="PillOkSoft" Color="#2930D158"/>
+    <SolidColorBrush x:Key="PillOkSoft" Color="#2935C48D"/>
     <SolidColorBrush x:Key="PillNeutralSoft" Color="#1AFFFFFF"/>
-    <SolidColorBrush x:Key="PillWarnSoft" Color="#26E3B341"/>
+    <SolidColorBrush x:Key="PillWarnSoft" Color="#26E8B33C"/>
     <SolidColorBrush x:Key="PillErrorSoft" Color="#1AFF7166"/>
     <SolidColorBrush x:Key="SegTrackBrush" Color="#3D767680"/>
     <LinearGradientBrush x:Key="DashHeroPrimaryBrush" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Offset="0" Color="#2F8CFF"/>
-        <GradientStop Offset="1" Color="#0A74E8"/>
+        <GradientStop Offset="0" Color="#3D7BF0"/>
+        <GradientStop Offset="1" Color="#1F5FD6"/>
     </LinearGradientBrush>
     <!-- Item ATIVO da lateral (D1b): o mesmo degradê azul do
-         primário do herói (#2F8CFF→#0A74E8, mockup aprovado),
+         primário do herói (#3D7BF0→#1F5FD6, mockup aprovado),
          com texto branco (DashOnPrimary). Espelhado no
          ThemeManager.Apply pelo mecanismo especial dos
          degradês (alto contraste = Highlight do sistema). -->
     <LinearGradientBrush x:Key="NavActiveBrush" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Offset="0" Color="#2F8CFF"/>
-        <GradientStop Offset="1" Color="#0A74E8"/>
+        <GradientStop Offset="0" Color="#3D7BF0"/>
+        <GradientStop Offset="1" Color="#1F5FD6"/>
     </LinearGradientBrush>
     <LinearGradientBrush x:Key="SegSelectedBrush" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Offset="0" Color="#6D6D72"/>
-        <GradientStop Offset="1" Color="#5A5A60"/>
+        <GradientStop Offset="0" Color="#2E3A4F"/>
+        <GradientStop Offset="1" Color="#262F40"/>
     </LinearGradientBrush>
     <!-- Raios da pele Mac: cartão agrupado 14, modal/paleta 20,
          casca flutuante 24, pílula total. -->
+    <CornerRadius x:Key="RadiusControl">6</CornerRadius>
     <CornerRadius x:Key="RadiusCard">14</CornerRadius>
-    <CornerRadius x:Key="RadiusPanel">12</CornerRadius>
+    <CornerRadius x:Key="RadiusPanel">10</CornerRadius>
     <CornerRadius x:Key="RadiusInput">10</CornerRadius>
     <CornerRadius x:Key="RadiusModal">20</CornerRadius>
-    <CornerRadius x:Key="RadiusShell">24</CornerRadius>
+    <CornerRadius x:Key="RadiusShell">20</CornerRadius>
     <CornerRadius x:Key="RadiusPill">999</CornerRadius>
     <!-- Trilho segmentado (SegTrack): metade da altura real do trilho
          (~36 = item ~30 + Padding 3+3). Raio maior que a metade da
@@ -280,6 +289,8 @@
     <sys:Double x:Key="SpaceL">16</sys:Double>
     <sys:Double x:Key="SpaceXl">24</sys:Double>
     <sys:Double x:Key="SpaceXxl">32</sys:Double>
+    <sys:Double x:Key="SpaceXxxl">40</sys:Double>
+    <sys:Double x:Key="SpaceCardPadding">20</sys:Double>
     <!-- Respiros de pagina: cartao 14 e linha 18 — o ritmo interno
          que as paginas ja usam, declarado na MF-PELE-TOKENS-DECLARADOS
          (E3-02/D1) sem mudar um pixel. -->
@@ -295,6 +306,20 @@
     <Duration x:Key="MotionFast">0:0:0.12</Duration>
     <Duration x:Key="MotionBase">0:0:0.15</Duration>
     <Duration x:Key="MotionSlow">0:0:0.18</Duration>
+    <!-- Escala tipográfica da Direção A (tokens; o consumo migra
+         nas telas-herói da Onda 1 — estilos vigentes e pisos de
+         corpo 14/mínimo 12 não mudam nesta PR). FontMeta 11 é só
+         metadado em maiúsculas com tracking aberto. -->
+    <sys:Double x:Key="FontMeta">11</sys:Double>
+    <sys:Double x:Key="FontCaption">12</sys:Double>
+    <sys:Double x:Key="FontSecondary">13</sys:Double>
+    <sys:Double x:Key="FontBody">14</sys:Double>
+    <sys:Double x:Key="FontLead">16</sys:Double>
+    <sys:Double x:Key="FontSection">20</sys:Double>
+    <sys:Double x:Key="FontPageTitle">25</sys:Double>
+    <sys:Double x:Key="FontSubHero">32</sys:Double>
+    <sys:Double x:Key="FontHero">44</sys:Double>
+    <sys:Double x:Key="FontHeroMax">56</sys:Double>
 
     <FontFamily x:Key="Display">./Fonts/#Sora, Segoe UI</FontFamily>
     <FontFamily x:Key="Text">./Fonts/#Inter, Segoe UI</FontFamily>
@@ -302,11 +327,11 @@
     <FontFamily x:Key="Icons">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 
     <!-- Canto entre as barras de rolagem e afins -->
-    <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="#101012"/>
-    <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#242428"/>
-    <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="#242428"/>
-    <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="#F5F5F7"/>
-    <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="#F5F5F7"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="#0A0C10"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#1D2431"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="#1D2431"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="#F2F5F9"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="#F2F5F9"/>
 
     <!-- ===== Tipografia ===== -->
     <Style x:Key="H1" TargetType="TextBlock">
@@ -408,7 +433,7 @@
 
     <!-- ===== Cartão ===== -->
     <!-- Cartão agrupado da pele Mac: superfície opaca no grafite
-         quente CardWarm (#2A2A2E da amostra aprovada), borda de 1px em
+         quente CardWarm (#161B24 da amostra aprovada), borda de 1px em
          GlassLine e raio pelo token RadiusCard (14). Substitui o degrau
          de vidro flutuante que o cartão usava por engano (inventário
          da onda Interface do Zero, causa sistêmica 3). -->
@@ -515,7 +540,7 @@
                              nasce congelado (pesquisa de vidro premium §5.1). -->
                         <Border x:Name="sombra" Background="{TemplateBinding Background}" CornerRadius="{StaticResource RadiusPeca9}" IsHitTestVisible="False">
                             <Border.Effect>
-                                <DropShadowEffect Color="#0A74E8" Opacity="0.35" BlurRadius="12" ShadowDepth="2" PresentationOptions:Freeze="True"/>
+                                <DropShadowEffect Color="#1F5FD6" Opacity="0.35" BlurRadius="12" ShadowDepth="2" PresentationOptions:Freeze="True"/>
                             </Border.Effect>
                         </Border>
                         <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
@@ -907,7 +932,7 @@
         <Setter Property="Background">
             <Setter.Value>
                 <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                    <GradientStop Color="#98989F" Offset="0"/>
+                    <GradientStop Color="#7C8DA3" Offset="0"/>
                     <GradientStop Color="#5C5C62" Offset="1"/>
                 </LinearGradientBrush>
             </Setter.Value>
@@ -1177,7 +1202,7 @@
     <!-- ===== Botões e segmentado da Visão geral (refação Mac, fatia
          PageDash) =====
          DashHeroPrimary: o primário do cartão-herói — degradê azul
-         #2F8CFF→#0A74E8 (DashHeroPrimaryBrush), texto branco, sem
+         #3D7BF0→#1F5FD6 (DashHeroPrimaryBrush), texto branco, sem
          borda, raio 9. É BasedOn PrimaryButton com chave própria: a
          guarda PrimarioPorPaginaTests o reconhece como primário
          (dois azuis na página nascem vermelhos nela).
@@ -1201,7 +1226,7 @@
                              nasce congelado (pesquisa de vidro premium §5.1). -->
                         <Border x:Name="sombra" Background="{TemplateBinding Background}" CornerRadius="{StaticResource RadiusPeca9}" IsHitTestVisible="False">
                             <Border.Effect>
-                                <DropShadowEffect Color="#0A74E8" Opacity="0.35" BlurRadius="12" ShadowDepth="2" PresentationOptions:Freeze="True"/>
+                                <DropShadowEffect Color="#1F5FD6" Opacity="0.35" BlurRadius="12" ShadowDepth="2" PresentationOptions:Freeze="True"/>
                             </Border.Effect>
                         </Border>
                         <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
@@ -1382,7 +1407,7 @@
 
     <!-- ===== Interruptor da página de Ajustes (spec-ajustes-mac
          §2.4/§6): cápsula 51x31, polegar branco de 27; ligado = verde
-         SwitchOn (#30D158), desligado = cinza SwitchOff. Sem
+         SwitchOn (#35C48D), desligado = cinza SwitchOff. Sem
          ContentPresenter: título e descrição vivem na linha do cartão
          e o nome acessível vem do AutomationProperties.Name de cada
          interruptor. Estilo com chave: o implícito global de CheckBox
@@ -2011,7 +2036,7 @@
         <Setter Property="Background" Value="#FF453A"/>
     </Style>
     <Style x:Key="SliderG" TargetType="Slider" BasedOn="{StaticResource {x:Type Slider}}">
-        <Setter Property="Background" Value="#30D158"/>
+        <Setter Property="Background" Value="#35C48D"/>
     </Style>
     <Style x:Key="SliderB" TargetType="Slider" BasedOn="{StaticResource {x:Type Slider}}">
         <Setter Property="Background" Value="#0A84FF"/>
