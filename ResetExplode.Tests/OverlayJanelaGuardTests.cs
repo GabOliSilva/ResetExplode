@@ -53,8 +53,9 @@ public sealed class OverlayJanelaGuardTests
             .Single(e => e.Attribute(X + "Key")?.Value == "OverlayGlass");
         var stops = vidro.Elements(W + "GradientStop")
             .Select(s => s.Attribute("Color")!.Value).ToArray();
-        // rgba(72,72,80,.58) → rgba(72,72,80,.46): a faixa 46–58% da ficha.
-        Assert.Equal(new[] { "#94484850", "#75484850" }, stops);
+        // rgba(38,47,64,.58) → rgba(38,47,64,.46): mesma faixa 46–58%,
+        // tinta da Superfície 4 da Direção A (Onda 0, 2026-12-28).
+        Assert.Equal(new[] { "#94262F40", "#75262F40" }, stops);
     }
 
     [Fact]
@@ -74,15 +75,15 @@ public sealed class OverlayJanelaGuardTests
     {
         // J16: nada de paleta paralela divergente — Overlay* valem o
         // mesmo que Fg/Muted/Faint normativos, no XAML e na Palette.
-        Assert.Equal("#F5F5F7", Solido(Tema(), "OverlayFg"));
-        Assert.Equal("#B8B8BC", Solido(Tema(), "OverlayMuted"));
-        Assert.Equal("#98989F", Solido(Tema(), "OverlayFaint"));
+        Assert.Equal("#F2F5F9", Solido(Tema(), "OverlayFg"));
+        Assert.Equal("#9AA7B8", Solido(Tema(), "OverlayMuted"));
+        Assert.Equal("#7C8DA3", Solido(Tema(), "OverlayFaint"));
         var paleta = ThemeManager.Palette
             .Where(p => p.Key is string)
             .ToDictionary(p => (string)p.Key, p => p.Dark);
-        Assert.Equal("#F5F5F7", paleta["OverlayFg"]);
-        Assert.Equal("#B8B8BC", paleta["OverlayMuted"]);
-        Assert.Equal("#98989F", paleta["OverlayFaint"]);
+        Assert.Equal("#F2F5F9", paleta["OverlayFg"]);
+        Assert.Equal("#9AA7B8", paleta["OverlayMuted"]);
+        Assert.Equal("#7C8DA3", paleta["OverlayFaint"]);
         Assert.Equal("#33FFFFFF", paleta["OverlayLine"]);
     }
 
@@ -94,8 +95,8 @@ public sealed class OverlayJanelaGuardTests
         // alto contraste para a superfície do sistema.
         string tm = File.ReadAllText(Path.Combine(Raiz, "ThemeManager.cs"));
         Assert.Contains("res[\"OverlayGlass\"]", tm, StringComparison.Ordinal);
-        Assert.Contains("#94484850", tm, StringComparison.Ordinal);
-        Assert.Contains("#75484850", tm, StringComparison.Ordinal);
+        Assert.Contains("#94262F40", tm, StringComparison.Ordinal);
+        Assert.Contains("#75262F40", tm, StringComparison.Ordinal);
     }
 
     [Fact]
