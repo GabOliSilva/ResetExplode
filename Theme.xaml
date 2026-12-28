@@ -129,7 +129,7 @@
          no alto contraste os dois viram a superfície do sistema. -->
     <SolidColorBrush x:Key="CardSurfaceTop" Color="#1D2431"/>
     <SolidColorBrush x:Key="CardSurfaceBottom" Color="#161B24"/>
-    <SolidColorBrush x:Key="GlassWarm" Color="#802A2A2E"/>
+    <SolidColorBrush x:Key="GlassWarm" Color="#80161B24"/>
     <!-- Painel de conteúdo da casca (D6): superfície quente
          #10131A do mockup atrás de TODAS as páginas, raio 24
          (RadiusShell). Espelhado na Palette do ThemeManager
