@@ -45,6 +45,10 @@ namespace ResetExplode.Tests;
 ///        do espelho; o ramo claro do espelho já tinha alfa 0x1A —
 ///        #1A005FCC — e não muda)
 ///    As cores-base não mudam.
+/// ATUALIZAÇÃO Onda 0 Direção A (2026-12-28): a cor-base do
+/// brilho segue o acento novo — GlowColor #1A4F8CFF e
+/// GlowColorSoft #144F8CFF (alfas do degrau intactos); a aurora
+/// mantém as quatro manchas e alfas da D3b.
 ///
 /// TRAVA DE CONTRASTE: é conferência visual posterior (print comparado
 /// no rodízio de Gabriel) — nenhum código mede a legibilidade da
@@ -67,8 +71,8 @@ public sealed class AuroraVidroTests
     /// (recurso já com o degrau aplicado; GlowColorSoft só nomeado).</summary>
     private static readonly (string Chave, string Valor)[] Recursos =
     {
-        ("GlowColor", "#1A5EA8FF"),
-        ("GlowColorSoft", "#145EA8FF"),
+        ("GlowColor", "#1A4F8CFF"),
+        ("GlowColorSoft", "#144F8CFF"),
         ("AuroraAzul", "#8C0A84FF"),
         ("AuroraRoxo", "#4DBF5AF2"),
         ("AuroraVerde", "#3830D158"),
@@ -80,7 +84,7 @@ public sealed class AuroraVidroTests
     /// GlowColorSoft no Theme.xaml — é lá que ele é vigiado).</summary>
     private static readonly string[] LiteraisAntigos =
     {
-        "#590A84FF", "#40BF5AF2", "#3330D158", "#145EA8FF",
+        "#590A84FF", "#40BF5AF2", "#3330D158", "#144F8CFF",
     };
 
     private static string Tema() =>
@@ -162,7 +166,7 @@ public sealed class AuroraVidroTests
     /// o único com ternário de modo (claro #1A005FCC preservado,
     /// escuro com o degrau #1A5EA8FF).</summary>
     private static readonly string PadraoEspelhoGlow =
-        "res\\[\"GlowColor\"\\]\\s*=\\s*IsHighContrast\\s*\\?\\s*Colors\\.Transparent\\s*:\\s*\\(Color\\)ColorConverter\\.ConvertFromString\\(light \\? \"#1A005FCC\" : \"#1A5EA8FF\"\\)";
+        "res\\[\"GlowColor\"\\]\\s*=\\s*IsHighContrast\\s*\\?\\s*Colors\\.Transparent\\s*:\\s*\\(Color\\)ColorConverter\\.ConvertFromString\\(light \\? \"#1A005FCC\" : \"#1A4F8CFF\"\\)";
 
     /// <summary>O ThemeManager.Apply espelha cada recurso pelo
     /// mecanismo do GlowColor, com chave↔valor amarrados na mesma
@@ -179,7 +183,7 @@ public sealed class AuroraVidroTests
                 : PadraoEspelho(chave, valor);
             if (Regex.Matches(gerente, padrao).Count != 1) return false;
         }
-        if (gerente.Contains("\"#0F5EA8FF\"")) return false;
+        if (gerente.Contains("\"#0F4F8CFF\"")) return false;
         return true;
     }
 
@@ -292,7 +296,7 @@ public sealed class AuroraVidroTests
         // some e a guarda reprova mesmo sem literal antigo.
         string janelaSemRef = janela.Replace(
             "Color=\"{DynamicResource GlowColorSoft}\"",
-            "Color=\"#1A5EA8FF\"");
+            "Color=\"#1A4F8CFF\"");
         Assert.False(TudoConfere(tema, janelaSemRef, gerente));
 
         // Alfa da aurora baixado de volta no recurso.
@@ -300,11 +304,11 @@ public sealed class AuroraVidroTests
         Assert.False(TudoConfere(temaAlfaBaixo, janela, gerente));
 
         // Alfa do GlowColor baixado no recurso.
-        string temaGlowBaixo = tema.Replace("#1A5EA8FF", "#0F5EA8FF");
+        string temaGlowBaixo = tema.Replace("#1A4F8CFF", "#0F4F8CFF");
         Assert.False(TudoConfere(temaGlowBaixo, janela, gerente));
 
         // Espelho do ThemeManager com o alfa antigo do GlowColor.
-        string gerenteVelho = gerente.Replace("#1A5EA8FF", "#0F5EA8FF");
+        string gerenteVelho = gerente.Replace("#1A4F8CFF", "#0F4F8CFF");
         Assert.False(TudoConfere(tema, janela, gerenteVelho));
 
         // Espelho de uma cor da aurora removido.
