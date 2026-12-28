@@ -19,12 +19,13 @@ public sealed class DesignTokensTests
     [Fact]
     public void Raios_CrescemDePainelParaModalEPilulaEhTotal()
     {
-        // Escala da pele Mac (2026-12-19): painel interno 12, cartão
-        // agrupado 14, modal/paleta 20, casca flutuante 24, pílula total.
-        Assert.Equal(12, DesignTokens.RadiusPanel);
+        // Escala da Direção A (Onda 0, 2026-12-28; era pele Mac
+        // 12/14/20/24): painel interno 10, cartão 14, modal/casca
+        // 20, pílula total — raios 6/10/14/20 da especificação.
+        Assert.Equal(10, DesignTokens.RadiusPanel);
         Assert.Equal(14, DesignTokens.RadiusCard);
         Assert.Equal(20, DesignTokens.RadiusModal);
-        Assert.Equal(24, DesignTokens.RadiusShell);
+        Assert.Equal(20, DesignTokens.RadiusShell);
         Assert.Equal(999, DesignTokens.RadiusPill);
     }
 
@@ -84,9 +85,9 @@ public sealed class DesignTokensTests
 
     [Theory]
     [InlineData("RadiusCard", "14")]
-    [InlineData("RadiusPanel", "12")]
+    [InlineData("RadiusPanel", "10")]
     [InlineData("RadiusModal", "20")]
-    [InlineData("RadiusShell", "24")]
+    [InlineData("RadiusShell", "20")]
     [InlineData("RadiusPill", "999")]
     [InlineData("RadiusSegTrack", "18")]
     public void Tema_ExpoeOsRaiosDoEspelho(string chave, string valor)
