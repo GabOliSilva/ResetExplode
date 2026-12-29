@@ -59,13 +59,14 @@ public sealed class HomeFaixa3Tests
         Assert.Contains("DashLiveCpuLoad", faixaTexto);
         Assert.Contains("DashLiveRam", faixaTexto);
         Assert.Contains("DashLiveDisk", faixaTexto);
-        // Os cartões ficam entre o herói e a linha do gráfico.
+        // Onda 1 da Direção A: os cartões ficam DEPOIS da linha do
+        // topo, que abriga o veredito e o gráfico-herói lado a lado.
         string xaml = pagina.ToString();
         int veredito = xaml.IndexOf("DashVerdictCard", StringComparison.Ordinal);
         int cartoes = xaml.IndexOf("DashLiveRow", StringComparison.Ordinal);
         int grafico = xaml.IndexOf("DashChartRow", StringComparison.Ordinal);
-        Assert.True(veredito >= 0 && cartoes > veredito && grafico > cartoes,
-            "ordem esperada: herói, quatro cartões de leitura, gráfico");
+        Assert.True(grafico >= 0 && veredito > grafico && cartoes > veredito,
+            "ordem esperada: linha do topo (veredito + gráfico), quatro cartões de leitura");
     }
 
     [Fact]
