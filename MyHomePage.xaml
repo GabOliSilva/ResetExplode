@@ -134,16 +134,22 @@
                                           Stroke="{DynamicResource LineStrong}" StrokeThickness="2"/>
                                     <Path HorizontalAlignment="Left" VerticalAlignment="Top" Data="{StaticResource MyHomeArtVentoinhaGeometry}"
                                           Stroke="{DynamicResource LineStrong}" StrokeThickness="2">
-                                        <Path.RenderTransform><TranslateTransform X="718" Y="118"/></Path.RenderTransform>
+                                        <Path.RenderTransform><TranslateTransform X="748" Y="112"/></Path.RenderTransform>
                                     </Path>
                                     <Path HorizontalAlignment="Left" VerticalAlignment="Top" Data="{StaticResource MyHomeArtVentoinhaGeometry}"
                                           Stroke="{DynamicResource LineStrong}" StrokeThickness="2">
-                                        <Path.RenderTransform><TranslateTransform X="718" Y="238"/></Path.RenderTransform>
+                                        <Path.RenderTransform><TranslateTransform X="748" Y="256"/></Path.RenderTransform>
                                     </Path>
                                     <Path HorizontalAlignment="Left" VerticalAlignment="Top" Data="{StaticResource MyHomeArtVentoinhaGeometry}"
                                           Stroke="{DynamicResource LineStrong}" StrokeThickness="2">
-                                        <Path.RenderTransform><TranslateTransform X="718" Y="358"/></Path.RenderTransform>
+                                        <Path.RenderTransform><TranslateTransform X="748" Y="400"/></Path.RenderTransform>
                                     </Path>
+
+                                    <!-- Vidro explodido: camada da frente,
+                                         deslocada para fora do chassi. -->
+                                    <Path HorizontalAlignment="Left" VerticalAlignment="Top" Data="{StaticResource MyHomeArtGabineteVidroGeometry}"
+                                          Fill="{DynamicResource GlassSurface2}"
+                                          Stroke="{DynamicResource Line}" StrokeThickness="1.5"/>
                                 </Grid>
 
                                 <!-- Notebook -->

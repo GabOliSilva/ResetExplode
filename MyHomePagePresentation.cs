@@ -161,14 +161,14 @@ internal static class MyHomePagePresentation
     // caixa-recipiente das peças montadas nela (CPU, RAM e GPU).
     private sealed record Box(double X, double Y, double W, double H);
 
-    private static readonly Box GabineteCpu = new(188, 126, 118, 118);
-    private static readonly Box GabineteGpu = new(132, 290, 412, 54);
+    private static readonly Box GabineteCpu = new(124, 74, 118, 118);
+    private static readonly Box GabineteGpu = new(60, 346, 412, 54);
     private static readonly Box GabineteBoard = new(120, 110, 436, 308);
-    private static readonly Box GabineteRam = new(380, 118, 108, 134);
-    private static readonly Box GabineteDisk = new(566, 420, 190, 66);
+    private static readonly Box GabineteRam = new(374, 60, 108, 134);
+    private static readonly Box GabineteDisk = new(650, 456, 190, 66);
     private static readonly Box[] GabineteBoardFanBoxes =
-        { new(666, 66, 104, 104), new(666, 186, 104, 104) };
-    private static readonly Box GabineteGpuFanBox = new(164, 291, 52, 52);
+        { new(696, 60, 104, 104), new(696, 204, 104, 104) };
+    private static readonly Box GabineteGpuFanBox = new(92, 347, 52, 52);
 
     private static readonly Box NotebookCpu = new(268, 388, 54, 38);
     private static readonly Box NotebookGpu = new(344, 388, 64, 38);
