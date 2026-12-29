@@ -988,12 +988,12 @@
                              (D3a, Pesquisa B A4/A6.2): o Effect saiu
                              do cartao com texto e o ClearType volta. -->
                         <Grid Margin="0,0,0,24">
-                        <Border x:Name="DashVerdictCardShadow" Background="{DynamicResource CardHero}" CornerRadius="{StaticResource RadiusModal}" IsHitTestVisible="False">
+                        <Border x:Name="DashVerdictCardShadow" Background="{DynamicResource CardHero}" CornerRadius="{StaticResource RadiusCard}" IsHitTestVisible="False">
                             <Border.Effect>
                                 <DropShadowEffect BlurRadius="44" ShadowDepth="18" Direction="270" Opacity="0.35" Color="#000000"/>
                             </Border.Effect>
                         </Border>
-                        <Border x:Name="DashVerdictCard" Style="{StaticResource GlassCard}" Background="{DynamicResource CardHero}" CornerRadius="{StaticResource RadiusModal}" Padding="32">
+                        <Border x:Name="DashVerdictCard" Style="{StaticResource GlassCard}" Background="{DynamicResource CardHero}" CornerRadius="{StaticResource RadiusCard}" Padding="32">
                             <StackPanel>
                                 <Grid>
                                     <TextBlock Text="SAÚDE DO PC" Style="{StaticResource Label}" Margin="0" VerticalAlignment="Center"/>
@@ -1006,7 +1006,7 @@
                                         </StackPanel>
                                     </Border>
                                 </Grid>
-                                <TextBlock x:Name="DashVerdictHeadline" Text="Ainda não consegui verificar a saúde do PC." Style="{StaticResource Hero}" FontSize="30" FontWeight="Bold" TextWrapping="Wrap" Margin="0,12,0,0"
+                                <TextBlock x:Name="DashVerdictHeadline" Text="Ainda não consegui verificar a saúde do PC." Style="{StaticResource Hero}" TextWrapping="Wrap" Margin="0,12,0,0"
                                            AutomationProperties.Name="Veredito da saúde do PC" AutomationProperties.LiveSetting="Polite" AutomationProperties.HeadingLevel="Level1"/>
                                 <ItemsControl x:Name="DashVerdictReasons" Margin="0,10,0,0" AutomationProperties.Name="Motivos do veredito da saúde do PC">
                                     <ItemsControl.ItemTemplate>
@@ -1065,21 +1065,21 @@
                                             </StackPanel>
                                         </Border>
                                     </Grid>
-                                    <TextBlock x:Name="DashLiveGpuTemp" Style="{StaticResource Hero}" FontFamily="{StaticResource Mono}" FontSize="28" Margin="0,10,0,2"><Run x:Name="DashLiveGpuTempValue" Text="—"/><Run x:Name="DashLiveGpuTempUnit" FontSize="15" Foreground="{DynamicResource Muted}"/></TextBlock>
+                                    <TextBlock x:Name="DashLiveGpuTemp" Style="{StaticResource Hero}" FontFamily="{StaticResource Text}" Margin="0,10,0,2"><Run x:Name="DashLiveGpuTempValue" Text="—"/><Run x:Name="DashLiveGpuTempUnit" FontSize="15" Foreground="{DynamicResource Muted}"/></TextBlock>
                                     <TextBlock x:Name="DashLiveGpuSub" Style="{StaticResource Caption}" FontSize="13" TextTrimming="CharacterEllipsis"/>
                                 </StackPanel>
                             </ContentControl>
                             <ContentControl Style="{StaticResource ElevatedCardFrame}" Padding="20" Margin="0,0,16,0">
                                 <StackPanel>
                                     <TextBlock Text="CARGA DA CPU" Style="{StaticResource Label}" Margin="0" TextWrapping="NoWrap"/>
-                                    <TextBlock x:Name="DashLiveCpuLoad" Style="{StaticResource Hero}" FontFamily="{StaticResource Mono}" FontSize="28" Margin="0,10,0,2"><Run x:Name="DashLiveCpuLoadValue" Text="—"/><Run x:Name="DashLiveCpuLoadUnit" FontSize="15" Foreground="{DynamicResource Muted}"/></TextBlock>
+                                    <TextBlock x:Name="DashLiveCpuLoad" Style="{StaticResource Hero}" FontFamily="{StaticResource Text}" Margin="0,10,0,2"><Run x:Name="DashLiveCpuLoadValue" Text="—"/><Run x:Name="DashLiveCpuLoadUnit" FontSize="15" Foreground="{DynamicResource Muted}"/></TextBlock>
                                     <TextBlock x:Name="DashLiveCpuSub" Style="{StaticResource Caption}" FontSize="13" TextTrimming="CharacterEllipsis"/>
                                 </StackPanel>
                             </ContentControl>
                             <ContentControl Style="{StaticResource ElevatedCardFrame}" Padding="20" Margin="0,0,16,0">
                                 <StackPanel>
                                     <TextBlock Text="MEMÓRIA RAM" Style="{StaticResource Label}" Margin="0" TextWrapping="NoWrap"/>
-                                    <TextBlock x:Name="DashLiveRam" Style="{StaticResource Hero}" FontFamily="{StaticResource Mono}" FontSize="28" Margin="0,10,0,2"><Run x:Name="DashLiveRamValue" Text="—"/><Run x:Name="DashLiveRamUnit" FontSize="15" Foreground="{DynamicResource Muted}"/></TextBlock>
+                                    <TextBlock x:Name="DashLiveRam" Style="{StaticResource Hero}" FontFamily="{StaticResource Text}" Margin="0,10,0,2"><Run x:Name="DashLiveRamValue" Text="—"/><Run x:Name="DashLiveRamUnit" FontSize="15" Foreground="{DynamicResource Muted}"/></TextBlock>
                                     <TextBlock x:Name="DashLiveRamSub" Style="{StaticResource Caption}" FontSize="13" TextTrimming="CharacterEllipsis"/>
                                     <ProgressBar x:Name="DashLiveRamBar" Style="{StaticResource ThinProgress}" Height="6" Maximum="100" Margin="0,12,0,0"
                                                  AutomationProperties.Name="Uso da memória RAM"/>
@@ -1098,7 +1098,7 @@
                                             </StackPanel>
                                         </Border>
                                     </Grid>
-                                    <TextBlock x:Name="DashLiveDisk" Style="{StaticResource Hero}" FontFamily="{StaticResource Mono}" FontSize="28" Margin="0,10,0,2"><Run x:Name="DashLiveDiskValue" Text="—"/><Run x:Name="DashLiveDiskUnit" FontSize="15" Foreground="{DynamicResource Muted}"/></TextBlock>
+                                    <TextBlock x:Name="DashLiveDisk" Style="{StaticResource Hero}" FontFamily="{StaticResource Text}" Margin="0,10,0,2"><Run x:Name="DashLiveDiskValue" Text="—"/><Run x:Name="DashLiveDiskUnit" FontSize="15" Foreground="{DynamicResource Muted}"/></TextBlock>
                                     <TextBlock x:Name="DashLiveDiskSub" Style="{StaticResource Caption}" FontSize="13" TextTrimming="CharacterEllipsis"/>
                                     <ProgressBar x:Name="DashLiveDiskBar" Style="{StaticResource ThinProgress}" Height="6" Maximum="100" Margin="0,12,0,0"
                                                  AutomationProperties.Name="Uso do disco principal"/>
@@ -1264,7 +1264,7 @@
                             <ContentControl Style="{StaticResource ElevatedCardFrame}" Padding="24">
                                 <StackPanel>
                                     <TextBlock Text="MEMÓRIA E DISCO" Style="{StaticResource Label}" Margin="0,0,0,4"/>
-                                    <TextBlock x:Name="DashMemHero" Text="—" Style="{StaticResource Hero}" FontFamily="{StaticResource Mono}" FontSize="28"/>
+                                    <TextBlock x:Name="DashMemHero" Text="—" Style="{StaticResource Hero}" FontFamily="{StaticResource Text}"/>
                                     <TextBlock x:Name="DashMemSub" Style="{StaticResource Caption}" Margin="0,2,0,8"/>
                                     <Canvas x:Name="DashRings" Width="190" Height="190" HorizontalAlignment="Center" Margin="0,4,0,8"
                                             AutomationProperties.Name="Anéis de uso de memória e disco"
