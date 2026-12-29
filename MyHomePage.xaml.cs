@@ -308,9 +308,22 @@ internal sealed partial class MyHomePage : UserControl
         Canvas.SetLeft(MyHomeHoverTag, left);
         Canvas.SetTop(MyHomeHoverTag, top);
         MyHomeHoverTag.Visibility = Visibility.Visible;
+        // Linha-guia da Direção A: liga o ponto à etiqueta, na
+        // horizontal do centro do ponto até a borda da etiqueta.
+        double centerX = Canvas.GetLeft(button) + 22;
+        double centerY = Canvas.GetTop(button) + 22;
+        MyHomeHoverLeader.X1 = centerX + 16;
+        MyHomeHoverLeader.Y1 = centerY;
+        MyHomeHoverLeader.X2 = left - 4;
+        MyHomeHoverLeader.Y2 = centerY;
+        MyHomeHoverLeader.Visibility = Visibility.Visible;
     }
 
-    private void HideHoverTag() => MyHomeHoverTag.Visibility = Visibility.Collapsed;
+    private void HideHoverTag()
+    {
+        MyHomeHoverTag.Visibility = Visibility.Collapsed;
+        MyHomeHoverLeader.Visibility = Visibility.Collapsed;
+    }
 
     // ---------------- painel de detalhe (B7) ----------------
 
