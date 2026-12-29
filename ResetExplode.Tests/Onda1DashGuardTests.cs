@@ -56,10 +56,13 @@ public sealed class Onda1DashGuardTests
     [InlineData("DashMemHero")]
     public void ValoresHeroi_SemOverrideENaFamiliaDoCorpo(string nome)
     {
+        // Só a tag de abertura do TextBlock: a linha também carrega
+        // os Run filhos (a unidade tem FontSize 15 por desenho).
         string linha = LinhaDo(Janela(), nome);
-        Assert.Contains("{StaticResource Hero}", linha);
-        Assert.DoesNotContain("FontSize=", linha);
-        Assert.Contains("FontFamily=\"{StaticResource Text}\"", linha);
-        Assert.DoesNotContain("Mono", linha);
+        string tag = linha[..(linha.IndexOf('>') + 1)];
+        Assert.Contains("{StaticResource Hero}", tag);
+        Assert.DoesNotContain("FontSize=", tag);
+        Assert.Contains("FontFamily=\"{StaticResource Text}\"", tag);
+        Assert.DoesNotContain("Mono", tag);
     }
 }
