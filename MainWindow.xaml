@@ -987,7 +987,13 @@
                              filhos dentro de um Grid de sobreposicao
                              (D3a, Pesquisa B A4/A6.2): o Effect saiu
                              do cartao com texto e o ClearType volta. -->
-                        <Grid Margin="0,0,0,24">
+                                                <Grid x:Name="DashChartRow" Margin="0,0,0,24">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="16"/>
+                                <ColumnDefinition Width="2*"/>
+                            </Grid.ColumnDefinitions>
+<Grid Grid.Column="0" Margin="0">
                         <Border x:Name="DashVerdictCardShadow" Background="{DynamicResource CardHero}" CornerRadius="{StaticResource RadiusCard}" IsHitTestVisible="False">
                             <Border.Effect>
                                 <DropShadowEffect BlurRadius="44" ShadowDepth="18" Direction="270" Opacity="0.35" Color="#000000"/>
@@ -1034,24 +1040,50 @@
                             </StackPanel>
                         </Border>
                         </Grid>
+<ContentControl Grid.Column="2" Style="{StaticResource ElevatedCardFrame}" Padding="24">
+                                <StackPanel>
+                                    <Grid>
+                                        <StackPanel>
+                                            <TextBlock x:Name="DashChartLabel" Text="CPU · TEMPERATURA" Style="{StaticResource Label}" Margin="0"/>
+                                            <TextBlock Text="CPU e GPU ao longo do tempo" FontSize="15" FontWeight="SemiBold" Margin="0,2,0,0"/>
+                                            <TextBlock x:Name="DashChartDelta" Style="{StaticResource Caption}" Margin="0,4,0,0"/>
+                                        </StackPanel>
+                                        <StackPanel HorizontalAlignment="Right" VerticalAlignment="Top">
+                                            <Border Style="{StaticResource SegTrack}" HorizontalAlignment="Right">
+                                                <WrapPanel x:Name="DashRangePanel" Orientation="Horizontal">
+                                                    <RadioButton Style="{StaticResource DashSegChip}" GroupName="DashRange" Content="1 MIN" Margin="0,0,2,0" AutomationProperties.Name="1 MIN (intervalo do gráfico do painel)" Tag="60" Checked="DashOption_Checked"/>
+                                                    <RadioButton Style="{StaticResource DashSegChip}" GroupName="DashRange" Content="5 MIN" Margin="0,0,2,0" AutomationProperties.Name="5 MIN (intervalo do gráfico do painel)" Tag="300" IsChecked="True" Checked="DashOption_Checked"/>
+                                                    <RadioButton Style="{StaticResource DashSegChip}" GroupName="DashRange" Content="15 MIN" Margin="0" AutomationProperties.Name="15 MIN (intervalo do gráfico do painel)" Tag="900" Checked="DashOption_Checked"/>
+                                                </WrapPanel>
+                                            </Border>
+                                            <Border Style="{StaticResource SegTrack}" Margin="0,8,0,0" HorizontalAlignment="Right">
+                                                <WrapPanel x:Name="DashMetricPanel" Orientation="Horizontal">
+                                                    <RadioButton Style="{StaticResource DashSegChip}" GroupName="DashMetric" Content="Temperatura" Margin="0,0,2,0" AutomationProperties.Name="Temperatura (métrica do gráfico do painel)" Tag="temp" IsChecked="True" Checked="DashOption_Checked"/>
+                                                    <RadioButton Style="{StaticResource DashSegChip}" GroupName="DashMetric" Content="Carga" Margin="0,0,2,0" AutomationProperties.Name="Carga (métrica do gráfico do painel)" Tag="load" Checked="DashOption_Checked"/>
+                                                    <RadioButton Style="{StaticResource DashSegChip}" GroupName="DashMetric" Content="Consumo" Margin="0" AutomationProperties.Name="Consumo (métrica do gráfico do painel)" Tag="power" Checked="DashOption_Checked"/>
+                                                </WrapPanel>
+                                            </Border>
+                                        </StackPanel>
+                                    </Grid>
+                                    <Canvas x:Name="DashChart" Height="240" ClipToBounds="True" SizeChanged="DashChart_SizeChanged" Margin="0,16,0,8"
+                                            AutomationProperties.Name="Gráfico de temperatura, carga ou consumo da CPU e da GPU"
+                                            AutomationProperties.HelpText="Os valores atuais estão na legenda abaixo do gráfico; a variação, no texto acima dele."/>
+                                    <Grid>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Rectangle Width="18" Height="2" Fill="{DynamicResource ChartCpu}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                            <TextBlock Text="CPU" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,0,6,0"/>
+                                            <TextBlock x:Name="DashChartValue" Text="—" FontFamily="{StaticResource Mono}" FontSize="12" FontWeight="SemiBold" Margin="0,0,16,0"/>
+                                            <Rectangle x:Name="DashChartGpuSwatch" Width="18" Height="2" Fill="{DynamicResource ChartGpu}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                            <TextBlock Text="GPU" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,0,6,0"/>
+                                            <TextBlock x:Name="DashChartValue2" Text="—" FontFamily="{StaticResource Mono}" FontSize="12" Foreground="{DynamicResource Muted}"/>
+                                        </StackPanel>
+                                        <TextBlock Text="Atualiza a cada segundo" Style="{StaticResource Caption}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                    </Grid>
+                                </StackPanel>
+                            </ContentControl>
+                        </Grid>
 
-                        <!-- Cartões de leitura (composição Mac): os
-                             quatro números que importam em cartões
-                             discretos — temperatura da GPU, carga da
-                             CPU, memória RAM e disco C:. Os valores
-                             são os mesmos da tabela de componentes, na
-                             mesma atualização de 1 segundo
-                             (UpdateDashLiveNumbers); sem leitura, "—",
-                             nunca zero inventado. O título da GPU não
-                             quebra em duas linhas (correção anotada
-                             por Gabriel no congelamento da pele):
-                             TextWrapping desligado nele por construção.
-                             As pílulas de estado usam os limiares da
-                             casa (DashOverlayRules.GpuTempPill e
-                             DiskSpacePill); onde a casa não tem regra
-                             de estado (carga da CPU), não há pílula —
-                             estado nenhum é inventado para a tela. -->
-                        <UniformGrid x:Name="DashLiveRow" Columns="4" Margin="0,0,0,24">
+<UniformGrid x:Name="DashLiveRow" Columns="4" Margin="0,0,0,24">
                             <ContentControl Style="{StaticResource ElevatedCardFrame}" Padding="20" Margin="0,0,16,0">
                                 <StackPanel>
                                     <Grid>
@@ -1106,63 +1138,13 @@
                             </ContentControl>
                         </UniformGrid>
 
-                        <!-- Gráfico ao vivo e Desempenho lado a lado
-                             (composição Mac): o gráfico em 2/3, com o
-                             intervalo em cápsula e a métrica logo abaixo
-                             dela, e os valores atuais na legenda sob o
-                             gráfico; o placar do RESET BENCH em 1/3,
-                             com a ação em botão neutro — o único botão
-                             primário da tela fica no cartão-herói. -->
-                        <Grid x:Name="DashChartRow" Margin="0,0,0,24">
+                        <Grid x:Name="DashMidRow" Margin="0,0,0,24">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="2*"/>
-                                <ColumnDefinition Width="16"/>
                                 <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="16"/>
+                                <ColumnDefinition Width="2*"/>
                             </Grid.ColumnDefinitions>
-                            <ContentControl Grid.Column="0" Style="{StaticResource ElevatedCardFrame}" Padding="24">
-                                <StackPanel>
-                                    <Grid>
-                                        <StackPanel>
-                                            <TextBlock x:Name="DashChartLabel" Text="CPU · TEMPERATURA" Style="{StaticResource Label}" Margin="0"/>
-                                            <TextBlock Text="CPU e GPU ao longo do tempo" FontSize="15" FontWeight="SemiBold" Margin="0,2,0,0"/>
-                                            <TextBlock x:Name="DashChartDelta" Style="{StaticResource Caption}" Margin="0,4,0,0"/>
-                                        </StackPanel>
-                                        <StackPanel HorizontalAlignment="Right" VerticalAlignment="Top">
-                                            <Border Style="{StaticResource SegTrack}" HorizontalAlignment="Right">
-                                                <WrapPanel x:Name="DashRangePanel" Orientation="Horizontal">
-                                                    <RadioButton Style="{StaticResource DashSegChip}" GroupName="DashRange" Content="1 MIN" Margin="0,0,2,0" AutomationProperties.Name="1 MIN (intervalo do gráfico do painel)" Tag="60" Checked="DashOption_Checked"/>
-                                                    <RadioButton Style="{StaticResource DashSegChip}" GroupName="DashRange" Content="5 MIN" Margin="0,0,2,0" AutomationProperties.Name="5 MIN (intervalo do gráfico do painel)" Tag="300" IsChecked="True" Checked="DashOption_Checked"/>
-                                                    <RadioButton Style="{StaticResource DashSegChip}" GroupName="DashRange" Content="15 MIN" Margin="0" AutomationProperties.Name="15 MIN (intervalo do gráfico do painel)" Tag="900" Checked="DashOption_Checked"/>
-                                                </WrapPanel>
-                                            </Border>
-                                            <Border Style="{StaticResource SegTrack}" Margin="0,8,0,0" HorizontalAlignment="Right">
-                                                <WrapPanel x:Name="DashMetricPanel" Orientation="Horizontal">
-                                                    <RadioButton Style="{StaticResource DashSegChip}" GroupName="DashMetric" Content="Temperatura" Margin="0,0,2,0" AutomationProperties.Name="Temperatura (métrica do gráfico do painel)" Tag="temp" IsChecked="True" Checked="DashOption_Checked"/>
-                                                    <RadioButton Style="{StaticResource DashSegChip}" GroupName="DashMetric" Content="Carga" Margin="0,0,2,0" AutomationProperties.Name="Carga (métrica do gráfico do painel)" Tag="load" Checked="DashOption_Checked"/>
-                                                    <RadioButton Style="{StaticResource DashSegChip}" GroupName="DashMetric" Content="Consumo" Margin="0" AutomationProperties.Name="Consumo (métrica do gráfico do painel)" Tag="power" Checked="DashOption_Checked"/>
-                                                </WrapPanel>
-                                            </Border>
-                                        </StackPanel>
-                                    </Grid>
-                                    <Canvas x:Name="DashChart" Height="240" ClipToBounds="True" SizeChanged="DashChart_SizeChanged" Margin="0,16,0,8"
-                                            AutomationProperties.Name="Gráfico de temperatura, carga ou consumo da CPU e da GPU"
-                                            AutomationProperties.HelpText="Os valores atuais estão na legenda abaixo do gráfico; a variação, no texto acima dele."/>
-                                    <Grid>
-                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <Rectangle Width="18" Height="2" Fill="{DynamicResource ChartCpu}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                            <TextBlock Text="CPU" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,0,6,0"/>
-                                            <TextBlock x:Name="DashChartValue" Text="—" FontFamily="{StaticResource Mono}" FontSize="12" FontWeight="SemiBold" Margin="0,0,16,0"/>
-                                            <Rectangle x:Name="DashChartGpuSwatch" Width="18" Height="2" Fill="{DynamicResource ChartGpu}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                            <TextBlock Text="GPU" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,0,6,0"/>
-                                            <TextBlock x:Name="DashChartValue2" Text="—" FontFamily="{StaticResource Mono}" FontSize="12" Foreground="{DynamicResource Muted}"/>
-                                        </StackPanel>
-                                        <TextBlock Text="Atualiza a cada segundo" Style="{StaticResource Caption}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                                    </Grid>
-                                </StackPanel>
-                            </ContentControl>
-
-                            <!-- Desempenho (placar do RESET BENCH) -->
-                            <ContentControl x:Name="DashScoreCard" Grid.Column="2" Style="{StaticResource ElevatedCardFrame}" Padding="24">
+<ContentControl x:Name="DashScoreCard" Grid.Column="0" Style="{StaticResource ElevatedCardFrame}" Padding="24">
                                 <DockPanel>
                                     <Button DockPanel.Dock="Bottom" Style="{StaticResource DashBenchButton}" Content="Rodar benchmark" Margin="0,20,0,0"
                                             Padding="20,13" AutomationProperties.Name="Rodar benchmark" Click="DashBench_Click"/>
@@ -1182,10 +1164,7 @@
                                     </StackPanel>
                                 </DockPanel>
                             </ContentControl>
-                        </Grid>
-
-                        <!-- Linha 2: resumo da máquina (componentes) -->
-                        <ContentControl x:Name="DashComponentsCard" Style="{StaticResource ElevatedCardFrame}" Padding="24,16,24,12" Margin="0,0,0,24">
+<ContentControl x:Name="DashComponentsCard" Grid.Column="2" Style="{StaticResource ElevatedCardFrame}" Padding="24,16,24,12" Margin="0">
                             <StackPanel>
                                 <Grid Margin="0,4,0,10">
                                     <StackPanel>
@@ -1248,6 +1227,7 @@
                                 </ItemsControl>
                             </StackPanel>
                         </ContentControl>
+                        </Grid>
 
 
                         <!-- Linha 3: anéis de memória, eventos e saúde -->
