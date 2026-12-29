@@ -206,6 +206,8 @@
                                      (montada/posicionada pelo
                                      code-behind; não interativa). -->
                                 <Canvas Width="880" Height="560" IsHitTestVisible="False">
+                                    <Line x:Name="MyHomeHoverLeader" Visibility="Collapsed"
+                                          Stroke="{DynamicResource LineStrong}" StrokeThickness="1"/>
                                     <Border x:Name="MyHomeHoverTag" Visibility="Collapsed"
                                             Background="{DynamicResource GlassFloating}"
                                             BorderBrush="{DynamicResource GlassLine}"
