@@ -37,15 +37,17 @@ public sealed class HomeFaixa2Tests
         File.ReadAllText(Path.Combine(Raiz, arquivo));
 
     [Fact]
-    public void Dash_DesempenhoFicaAoLadoDoGrafico()
+    public void Dash_DesempenhoFicaAoLadoDosComponentes()
     {
+        // Onda 1 da Direção A (2026-12-28): a composição Mac (placar
+        // ao lado do gráfico) foi supersedida pelo mockup A — o topo
+        // agora é veredito + gráfico-herói, e o Desempenho desceu
+        // para a linha do meio, na coluna 0, ao lado dos componentes.
         var pagina = PaginaDash(Janela());
-        var linha = PorNome(pagina, "DashChartRow");
-        // A linha do gráfico segue de três colunas (2/3 + 1/3) e o
-        // Desempenho continua na coluna 2 — agora dentro dela, não
-        // numa faixa própria: a antiga DashHomeRow não existe mais.
-        Assert.Contains("2*", linha.ToString());
-        Assert.Equal("2", PorNome(linha, "DashScoreCard")
+        var meio = PorNome(pagina, "DashMidRow");
+        Assert.Equal("0", PorNome(meio, "DashScoreCard")
+            .Attribute("Grid.Column")?.Value);
+        Assert.Equal("2", PorNome(meio, "DashComponentsCard")
             .Attribute("Grid.Column")?.Value);
         Assert.Empty(pagina.Descendants()
             .Where(e => e.Attribute(X + "Name")?.Value == "DashHomeRow"));
@@ -54,14 +56,17 @@ public sealed class HomeFaixa2Tests
     [Fact]
     public void Dash_OrdemHeroiCartoesColunasComponentes()
     {
+        // Nova ordem da Direção A: linha do topo (veredito + gráfico),
+        // cartões de leitura, linha do meio (Desempenho + componentes).
         string xaml = PaginaDash(Janela()).ToString();
+        int topo = xaml.IndexOf("DashChartRow", StringComparison.Ordinal);
         int veredito = xaml.IndexOf("DashVerdictCard", StringComparison.Ordinal);
         int cartoes = xaml.IndexOf("DashLiveRow", StringComparison.Ordinal);
-        int colunas = xaml.IndexOf("DashChartRow", StringComparison.Ordinal);
+        int meio = xaml.IndexOf("DashMidRow", StringComparison.Ordinal);
         int componentes = xaml.IndexOf("DashComponentsCard", StringComparison.Ordinal);
-        Assert.True(veredito >= 0 && cartoes > veredito && colunas > cartoes
-            && componentes > colunas,
-            "ordem esperada: herói, cartões de leitura, gráfico + Desempenho, componentes");
+        Assert.True(topo >= 0 && veredito > topo && cartoes > veredito
+            && meio > cartoes && componentes > meio,
+            "ordem esperada: topo (veredito + gráfico), cartões de leitura, meio (Desempenho + componentes)");
     }
 
     [Fact]
@@ -75,10 +80,10 @@ public sealed class HomeFaixa2Tests
         Assert.Equal(1, xaml.Split("x:Name=\"DashScore\"").Length - 1);
         Assert.DoesNotContain("BtnMyHome", xaml);
         // O Desempenho carrega o placar e a ação de rodar benchmark,
-        // dentro da linha do gráfico (composição Mac).
-        var linha = PorNome(PaginaDash(Janela()), "DashChartRow").ToString();
-        Assert.Contains("DashBench_Click", linha);
-        Assert.Contains("DashScoreCard", linha);
+        // dentro do próprio cartão (desde a Onda 1 da Direção A ele
+        // mora na linha do meio, não mais na linha do gráfico).
+        var cartao = PorNome(PaginaDash(Janela()), "DashScoreCard").ToString();
+        Assert.Contains("DashBench_Click", cartao);
     }
 
     [Fact]
