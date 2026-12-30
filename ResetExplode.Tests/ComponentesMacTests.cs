@@ -95,7 +95,7 @@ public sealed class ComponentesMacTests
         var valor = Modelo(janela, "SensorCardTemplate")
             .Descendants(Xaml + "TextBlock")
             .Single(e => e.Attribute("Text")?.Value == "{Binding Value}");
-        Assert.Equal("28", valor.Attribute("FontSize")?.Value);
+        Assert.Equal("34", valor.Attribute("FontSize")?.Value);
         // Rodízio de 2026-12-23, defeito 2: o valor-herói saiu da
         // fonte Mono (JetBrains Mono) para a Text (Inter). Na
         // mono, todo glifo tem o mesmo avanço e a vírgula decimal
