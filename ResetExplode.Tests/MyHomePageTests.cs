@@ -429,29 +429,25 @@ public sealed class MyHomePageTests
     }
 
     [Fact]
-    public void Pagina_ProblemaComAnelFixoSemAnimacaoNaPagina()
+    public void Pagina_ProblemaEmPalavraENoCartaoSemAnimacao()
     {
-        // A guarda da casa (MotionRulesTests) proíbe animação de
-        // interface fora do toast: problema é anel fixo ao redor do
-        // ponto + a palavra de estado — nunca animação, nunca só cor.
+        // Rota B (Onda 2): sem ponto nem anel — o problema aparece
+        // na palavra da legenda ("Em problema: ...") e no ponto
+        // colorido do cartão (Warning). Nunca só cor, nunca
+        // animação (a guarda da casa, MotionRulesTests, segue).
         string codigo = PaginaCodigo();
-        Assert.Contains("problemRing", codigo);
+        Assert.Contains("Em problema:", codigo);
+        Assert.Contains("\"Warning\"", codigo);
         Assert.DoesNotContain("DoubleAnimation", codigo);
         Assert.DoesNotContain("Storyboard", codigo);
         Assert.DoesNotContain("Storyboard", PaginaXaml());
     }
 
-    [Fact]
-    public void Pagina_Baixo2_PontoSobrepostoDeslocadoNuncaFundido()
-    {
-        // Revisão da PR #1248, BAIXO-2: no notebook, a ventoinha 1 da
-        // placa-mãe e a da placa de vídeo dividem a mesma caixa no
-        // núcleo. A página desloca a segunda na renderização — não
-        // funde (cada leitura mantém ponto, nome e Tab próprios).
-        string codigo = PaginaCodigo();
-        Assert.Contains("BAIXO-2", codigo);
-        Assert.Contains("DeslocarSeSobreposto", codigo);
-    }
+    // O teste Pagina_Baixo2_PontoSobrepostoDeslocadoNuncaFundido
+    // foi aposentado na Onda 2 (rota B Painel): ele prendia o
+    // deslocamento de pontos SOBREPOSTOS NO DESENHO. Sem desenho,
+    // não há sobreposição — cada leitura tem o próprio cartão, com
+    // nome e Tab próprios (o "nunca fundido" virou construção).
 
     [Fact]
     public void Pagina_PontosAcessiveisNomeETabDoNucleo()
@@ -472,8 +468,9 @@ public sealed class MyHomePageTests
         Assert.Contains("state.ReadingList", codigo);
         Assert.DoesNotContain("PsuSelector", codigo);
         Assert.DoesNotContain("PowerSupply", codigo);
-        // Genérico declarado em texto dentro da área do desenho.
-        Assert.Contains("Formato não identificado.", PaginaXaml());
+        // Genérico declarado em texto: sem desenho na rota B, a
+        // declaração mora na linha de forma que o Apply escreve.
+        Assert.Contains("Formato não identificado.", codigo);
     }
 
     [Fact]
