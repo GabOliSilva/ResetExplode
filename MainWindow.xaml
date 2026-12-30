@@ -1025,15 +1025,15 @@
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
                                 <TextBlock x:Name="DashVerdictMore" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Visibility="Collapsed"/>
-                                <StackPanel Orientation="Horizontal" Margin="0,24,0,0">
-                                    <Button x:Name="BtnDashElevate" Style="{StaticResource DashHeroPrimary}" Padding="18,10" Margin="0,0,12,0"
+                                <StackPanel Orientation="Vertical" Margin="0,24,0,0">
+                                    <Button x:Name="BtnDashElevate" Style="{StaticResource DashHeroPrimary}" Padding="18,10" Margin="0,0,0,12" HorizontalAlignment="Left"
                                             Visibility="Collapsed" AutomationProperties.Name="Elevar e ler os sensores (reabrir como administrador)" Click="BtnFixCpuSensors_Click">
                                         <StackPanel Orientation="Horizontal">
                                             <TextBlock Text="&#xE72E;" FontFamily="{StaticResource Icons}" FontSize="16" VerticalAlignment="Center" Margin="0,0,8,0"/>
                                             <TextBlock Text="Elevar e ler os sensores" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </Button>
-                                    <Button Style="{StaticResource DashHeroSecondary}" Content="Ver o que falta" Padding="18,10"
+                                    <Button Style="{StaticResource DashHeroSecondary}" Content="Ver o que falta" Padding="18,10" HorizontalAlignment="Left"
                                             AutomationProperties.Name="Ver o que falta (abrir o Relatório)" Click="DashReport_Click"/>
                                 </StackPanel>
                                 <TextBlock x:Name="DashVerdictMeta" Style="{StaticResource Caption}" FontSize="12" Foreground="{DynamicResource Faint}" Margin="0,20,0,0"/>
