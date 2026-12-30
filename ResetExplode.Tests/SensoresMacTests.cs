@@ -97,7 +97,7 @@ public sealed class SensoresMacTests
             .Single(e => e.Attribute(X + "Key")?.Value == "SensorCardTemplate");
         string modelo = cartao.ToString();
         Assert.Contains("GlassCard", modelo);
-        Assert.Contains("Height=\"164\"", modelo);
+        Assert.Contains("Height=\"172\"", modelo);
         Assert.Contains("Binding DisplayName", modelo);
         Assert.Contains("Binding Value", modelo);
         Assert.Contains("Binding Category", modelo);
