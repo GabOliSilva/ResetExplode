@@ -1,52 +1,19 @@
-﻿<UserControl x:Class="ResetExplode.MyHomePage" x:ClassModifier="internal"
+<UserControl x:Class="ResetExplode.MyHomePage" x:ClassModifier="internal"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              AutomationProperties.Name="My Home">
 
-    <!-- ===== Página My Home (versão B aprovada por Gabriel em
-         2026-12-19 18:20; fatia MH-3 da preparação prep-my-home-b).
-         Consome o núcleo puro MyHomePagePresentation (MH-1) e a arte
-         vetorial MyHomeArt.xaml (MH-2), fundida LOCALMENTE aqui —
-         o dicionário da arte não entra no Theme.xaml nem no App.xaml.
-         Só tokens que já existem no Theme.xaml; nenhuma cor literal,
-         nenhuma imagem, nenhum filtro: vidro e brilho são forma e
-         pincel translúcido do tema, como no restante do app.
-         RECONSTRUÍDA em 2026-12-23 (defeito 9 do rodízio): arte
-         refeita com geometria limpa e proporcional, peças com
-         preenchimento e traço forte do tema, só as ventoinhas
-         frontais (as que têm ponto real) e pontos maiores com a
-         leitura escrita junto ao ponto no desenho.
-         A página está ligada à navegação desde a MF-MYHOME-LIGACAO
-         (2026-12-23): destino PageMyHome, 1o item do grupo MEU PC,
-         glifo Lucide House na lateral (decisão de Gabriel de
-         2026-12-21: ícones Lucide oficiais). Nenhum glifo nasce
-         DENTRO da página: os pontos são círculos puros e a arte é
-         desenho próprio. ===== -->
+    <!-- ===== Página My Home — ROTA B "PAINEL" (Onda 2 da Direção A;
+         decisão de Gabriel em 2026-12-29, após o rodízio julgar a
+         vista explodida "mais ou menos": a cena desenhada saiu e a
+         página virou um painel de instrumentos). Consome o mesmo
+         núcleo puro MyHomePagePresentation: os pontos espaciais do
+         núcleo viram leituras-herói e cartões de peça; o painel de
+         detalhe, a lista de leituras, a legenda e o estado vazio
+         continuam os mesmos. Sem arte fundida, sem geometria: só
+         tokens do Theme.xaml. ===== -->
     <UserControl.Resources>
         <ResourceDictionary>
-            <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="MyHomeArt.xaml"/>
-            </ResourceDictionary.MergedDictionaries>
-
-            <!-- Controle de ponto de sensor: alvo de 32x32 sobre a
-                 grade da arte; o conteúdo (círculo, anéis) é montado
-                 pelo code-behind a partir do estado do núcleo. O
-                 modelo é só o apresentador de conteúdo, sem chrome. -->
-            <Style x:Key="MyHomePointButton" TargetType="Button">
-                <Setter Property="Background" Value="Transparent"/>
-                <Setter Property="BorderThickness" Value="0"/>
-                <Setter Property="Padding" Value="0"/>
-                <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
-                <Setter Property="Template">
-                    <Setter.Value>
-                        <ControlTemplate TargetType="Button">
-                            <ContentPresenter HorizontalAlignment="Center"
-                                              VerticalAlignment="Center"/>
-                        </ControlTemplate>
-                    </Setter.Value>
-                </Setter>
-            </Style>
-
             <!-- Linha da lista de leituras (B8): botão de 44 px de
                  altura mínima montado pelo code-behind, sem chrome. -->
             <Style x:Key="MyHomeReadingRow" TargetType="Button">
@@ -63,6 +30,23 @@
                     </Setter.Value>
                 </Setter>
             </Style>
+
+            <!-- Cartão de peça do painel: botão sem chrome; o visual
+                 do cartão mora na borda de dentro do conteúdo. -->
+            <Style x:Key="MyHomeCardButton" TargetType="Button">
+                <Setter Property="Background" Value="Transparent"/>
+                <Setter Property="BorderThickness" Value="0"/>
+                <Setter Property="Padding" Value="0"/>
+                <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <ContentPresenter HorizontalAlignment="Stretch"
+                                              VerticalAlignment="Stretch"/>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
         </ResourceDictionary>
     </UserControl.Resources>
 
@@ -72,21 +56,18 @@
                   HorizontalScrollBarVisibility="Disabled">
         <StackPanel Margin="36,30,36,30">
 
-            <!-- B1: cabeçalho da página. O título H1 é o da frente
-                 dona da navegação ("My Home"); a linha de identidade
-                 traz o título vivo do núcleo (Meu gabinete / Meu
-                 notebook / Meu computador). -->
+            <!-- B1: cabeçalho da página. -->
             <TextBlock Text="My Home" Style="{StaticResource H1}"/>
             <TextBlock x:Name="MyHomeIdentityLine" Style="{StaticResource Sub}"
                        Text="Sua máquina por dentro" TextWrapping="Wrap"/>
 
-            <!-- B2: cartão-herói do desenho -->
+            <!-- B2: cartão-herói do painel -->
             <Border x:Name="MyHomeHeroCard" Style="{StaticResource GlassCard}"
                     Padding="24" Margin="0,20,0,0">
                 <StackPanel>
                     <TextBlock Text="Sua máquina" Style="{StaticResource H2}"/>
                     <TextBlock x:Name="MyHomeShapeLine" Style="{StaticResource Caption}"
-                               Text="O desenho é esquemático: mostra as peças que têm leitura neste computador."
+                               Text="As leituras da sua máquina, peça por peça."
                                Margin="0,0,0,12"/>
 
                     <Grid x:Name="MyHomeStageDetailGrid">
@@ -99,134 +80,163 @@
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
 
-                        <!-- B3: palco do desenho. Grade lógica única
-                             880x560 (a mesma da arte e das âncoras do
-                             núcleo), escala uniforme: ponto e peça
-                             escalam juntos em qualquer DPI. -->
-                        <Viewbox x:Name="MyHomeStageView" Grid.Column="0" Grid.Row="0"
-                                 Stretch="Uniform" MaxHeight="420"
-                                 HorizontalAlignment="Center">
-                            <Grid Width="880" Height="560">
-
-                                <!-- Gabinete -->
-                                <Grid x:Name="MyHomeArtGabinete" Visibility="Collapsed">
-                                    <Path HorizontalAlignment="Left" VerticalAlignment="Top" Data="{StaticResource MyHomeArtGabineteGeometry}"
-                                          Fill="{DynamicResource GlassSurface2}"
-                                          Stroke="{DynamicResource LineStrong}" StrokeThickness="2"/>
-                                    <Path HorizontalAlignment="Left" VerticalAlignment="Top" Data="{StaticResource MyHomeArtGabinetePlacaMaeGeometry}"
-                                          Stroke="{DynamicResource LineStrong}" StrokeThickness="2"/>
-                                    <Path HorizontalAlignment="Left" VerticalAlignment="Top" Data="{StaticResource MyHomeArtGabineteCpuGeometry}"
-                                          Fill="{DynamicResource GlassSurface2}"
-                                          Stroke="{DynamicResource LineStrong}" StrokeThickness="2"/>
-                                    <Path HorizontalAlignment="Left" VerticalAlignment="Top" Data="{StaticResource MyHomeArtGabineteMemoriaGeometry}"
-                                          Fill="{DynamicResource GlassSurface2}"
-                                          Stroke="{DynamicResource LineStrong}" StrokeThickness="2"/>
-                                    <Path HorizontalAlignment="Left" VerticalAlignment="Top" Data="{StaticResource MyHomeArtGabineteGpuGeometry}"
-                                          Fill="{DynamicResource GlassSurface2}"
-                                          Stroke="{DynamicResource LineStrong}" StrokeThickness="2"/>
-                                    <Path HorizontalAlignment="Left" VerticalAlignment="Top" Data="{StaticResource MyHomeArtGabineteArmazenamentoGeometry}"
-                                          Fill="{DynamicResource GlassSurface2}"
-                                          Stroke="{DynamicResource LineStrong}" StrokeThickness="2"/>
-                                    <!-- Fonte: desenhada SEM ponto de sensor (o app
-                                         não lê nem identifica a fonte). -->
-                                    <Path HorizontalAlignment="Left" VerticalAlignment="Top" Data="{StaticResource MyHomeArtGabineteFonteGeometry}"
-                                          Fill="{DynamicResource GlassSurface2}"
-                                          Stroke="{DynamicResource LineStrong}" StrokeThickness="2"/>
-                                    <Path HorizontalAlignment="Left" VerticalAlignment="Top" Data="{StaticResource MyHomeArtVentoinhaGeometry}"
-                                          Stroke="{DynamicResource LineStrong}" StrokeThickness="2">
-                                        <Path.RenderTransform><TranslateTransform X="748" Y="112"/></Path.RenderTransform>
-                                    </Path>
-                                    <Path HorizontalAlignment="Left" VerticalAlignment="Top" Data="{StaticResource MyHomeArtVentoinhaGeometry}"
-                                          Stroke="{DynamicResource LineStrong}" StrokeThickness="2">
-                                        <Path.RenderTransform><TranslateTransform X="748" Y="256"/></Path.RenderTransform>
-                                    </Path>
-                                    <Path HorizontalAlignment="Left" VerticalAlignment="Top" Data="{StaticResource MyHomeArtVentoinhaGeometry}"
-                                          Stroke="{DynamicResource LineStrong}" StrokeThickness="2">
-                                        <Path.RenderTransform><TranslateTransform X="748" Y="400"/></Path.RenderTransform>
-                                    </Path>
-
-                                    <!-- Vidro explodido: camada da frente,
-                                         deslocada para fora do chassi. -->
-                                    <Path HorizontalAlignment="Left" VerticalAlignment="Top" Data="{StaticResource MyHomeArtGabineteVidroGeometry}"
-                                          Fill="{DynamicResource GlassSurface2}"
-                                          Stroke="{DynamicResource Line}" StrokeThickness="1.5"/>
-                                </Grid>
-
-                                <!-- Notebook -->
-                                <Grid x:Name="MyHomeArtNotebook" Visibility="Collapsed">
-                                    <Path HorizontalAlignment="Left" VerticalAlignment="Top" Data="{StaticResource MyHomeArtNotebookGeometry}"
-                                          Fill="{DynamicResource GlassSurface2}"
-                                          Stroke="{DynamicResource LineStrong}" StrokeThickness="2"/>
-                                    <Path HorizontalAlignment="Left" VerticalAlignment="Top" Data="{StaticResource MyHomeArtNotebookTelaGeometry}"
-                                          Stroke="{DynamicResource LineStrong}" StrokeThickness="2"/>
-                                    <Path HorizontalAlignment="Left" VerticalAlignment="Top" Data="{StaticResource MyHomeArtNotebookCpuGeometry}"
-                                          Fill="{DynamicResource GlassSurface2}"
-                                          Stroke="{DynamicResource LineStrong}" StrokeThickness="2"/>
-                                    <Path HorizontalAlignment="Left" VerticalAlignment="Top" Data="{StaticResource MyHomeArtNotebookGpuGeometry}"
-                                          Fill="{DynamicResource GlassSurface2}"
-                                          Stroke="{DynamicResource LineStrong}" StrokeThickness="2"/>
-                                    <Path HorizontalAlignment="Left" VerticalAlignment="Top" Data="{StaticResource MyHomeArtNotebookMemoriaGeometry}"
-                                          Stroke="{DynamicResource LineStrong}" StrokeThickness="2"/>
-                                    <Path HorizontalAlignment="Left" VerticalAlignment="Top" Data="{StaticResource MyHomeArtNotebookArmazenamentoGeometry}"
-                                          Fill="{DynamicResource GlassSurface2}"
-                                          Stroke="{DynamicResource LineStrong}" StrokeThickness="2"/>
-                                    <Path HorizontalAlignment="Left" VerticalAlignment="Top" Data="{StaticResource MyHomeArtNotebookBateriaGeometry}"
-                                          Stroke="{DynamicResource LineStrong}" StrokeThickness="2"/>
-                                    <Path HorizontalAlignment="Left" VerticalAlignment="Top" Data="{StaticResource MyHomeArtNotebookVentoinhaGeometry}"
-                                          Stroke="{DynamicResource LineStrong}" StrokeThickness="2"/>
-                                    <Path HorizontalAlignment="Left" VerticalAlignment="Top" Data="{StaticResource MyHomeArtNotebookRedeGeometry}"
-                                          Fill="{DynamicResource GlassSurface2}"
-                                          Stroke="{DynamicResource LineStrong}" StrokeThickness="2"/>
-                                </Grid>
-
-                                <!-- Genérico: contorno neutro, nenhuma
-                                     peça posicionada, nenhum ponto
-                                     espacial; a declaração vai em texto
-                                     dentro da própria área do desenho. -->
-                                <Grid x:Name="MyHomeArtGenerico" Visibility="Collapsed">
-                                    <Path HorizontalAlignment="Left" VerticalAlignment="Top" Data="{StaticResource MyHomeArtGenericoGeometry}"
-                                          Fill="{DynamicResource GlassSurface2}"
-                                          Stroke="{DynamicResource LineStrong}" StrokeThickness="2"/>
-                                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center"
-                                                MaxWidth="560">
-                                        <TextBlock Text="Formato não identificado." FontSize="30"
-                                                   FontWeight="SemiBold" TextAlignment="Center"
-                                                   Foreground="{DynamicResource Fg}" TextWrapping="Wrap"/>
-                                        <TextBlock Text="Não consegui identificar se este computador é notebook ou gabinete. As leituras das peças continuam abaixo."
-                                                   FontSize="22" TextAlignment="Center" Margin="0,12,0,0"
-                                                   Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
+                        <!-- B3: o painel — leituras-herói + cartões
+                             das peças. Preenchido pelo code-behind a
+                             partir do retrato do núcleo. -->
+                        <StackPanel x:Name="MyHomePanelStack" Grid.Column="0" Grid.Row="0">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Border x:Name="MyHomeHeroGpuTemp" Grid.Column="0" Margin="0,0,6,0"
+                                        Background="{DynamicResource Card}" BorderBrush="{DynamicResource CardBorder}"
+                                        BorderThickness="1" CornerRadius="{StaticResource RadiusCard}" Padding="16">
+                                    <StackPanel>
+                                        <TextBlock Text="TEMPERATURA DA GPU" Style="{StaticResource Label}" Margin="0"/>
+                                        <TextBlock x:Name="MyHomeHeroGpuTempValue" Text="—" FontSize="34" FontWeight="SemiBold"
+                                                   FontFamily="{StaticResource Text}" Foreground="{DynamicResource Fg}" Margin="0,6,0,0"/>
+                                        <TextBlock x:Name="MyHomeHeroGpuTempState" Style="{StaticResource Caption}" Margin="0,2,0,0"/>
                                     </StackPanel>
-                                </Grid>
+                                </Border>
+                                <Border x:Name="MyHomeHeroCpuTemp" Grid.Column="1" Margin="6,0,6,0"
+                                        Background="{DynamicResource Card}" BorderBrush="{DynamicResource CardBorder}"
+                                        BorderThickness="1" CornerRadius="{StaticResource RadiusCard}" Padding="16">
+                                    <StackPanel>
+                                        <TextBlock Text="TEMPERATURA DA CPU" Style="{StaticResource Label}" Margin="0"/>
+                                        <TextBlock x:Name="MyHomeHeroCpuTempValue" Text="—" FontSize="34" FontWeight="SemiBold"
+                                                   FontFamily="{StaticResource Text}" Foreground="{DynamicResource Fg}" Margin="0,6,0,0"/>
+                                        <TextBlock x:Name="MyHomeHeroCpuTempState" Style="{StaticResource Caption}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border x:Name="MyHomeHeroRam" Grid.Column="2" Margin="6,0,6,0"
+                                        Background="{DynamicResource Card}" BorderBrush="{DynamicResource CardBorder}"
+                                        BorderThickness="1" CornerRadius="{StaticResource RadiusCard}" Padding="16">
+                                    <StackPanel>
+                                        <TextBlock Text="MEMÓRIA RAM" Style="{StaticResource Label}" Margin="0"/>
+                                        <TextBlock x:Name="MyHomeHeroRamValue" Text="—" FontSize="34" FontWeight="SemiBold"
+                                                   FontFamily="{StaticResource Text}" Foreground="{DynamicResource Fg}" Margin="0,6,0,0"/>
+                                        <TextBlock x:Name="MyHomeHeroRamState" Style="{StaticResource Caption}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border x:Name="MyHomeHeroDisk" Grid.Column="3" Margin="6,0,0,0"
+                                        Background="{DynamicResource Card}" BorderBrush="{DynamicResource CardBorder}"
+                                        BorderThickness="1" CornerRadius="{StaticResource RadiusCard}" Padding="16">
+                                    <StackPanel>
+                                        <TextBlock Text="DISCO C:" Style="{StaticResource Label}" Margin="0"/>
+                                        <TextBlock x:Name="MyHomeHeroDiskValue" Text="—" FontSize="34" FontWeight="SemiBold"
+                                                   FontFamily="{StaticResource Text}" Foreground="{DynamicResource Fg}" Margin="0,6,0,0"/>
+                                        <TextBlock x:Name="MyHomeHeroDiskState" Style="{StaticResource Caption}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
 
-                                <!-- B4: camada dos pontos de sensor
-                                     (montada pelo code-behind). -->
-                                <Canvas x:Name="MyHomePointsLayer" Width="880" Height="560"/>
-
-                                <!-- B6: etiqueta de passar o mouse
-                                     (montada/posicionada pelo
-                                     code-behind; não interativa). -->
-                                <Canvas Width="880" Height="560" IsHitTestVisible="False">
-                                    <Line x:Name="MyHomeHoverLeader" Visibility="Collapsed"
-                                          Stroke="{DynamicResource LineStrong}" StrokeThickness="1"/>
-                                    <Border x:Name="MyHomeHoverTag" Visibility="Collapsed"
-                                            Background="{DynamicResource GlassFloating}"
-                                            BorderBrush="{DynamicResource GlassLine}"
-                                            BorderThickness="1" CornerRadius="{StaticResource RadiusPeca8}" Padding="10,6">
+                            <!-- Cartões das 6 peças-base. Os das peças
+                                 com leitura são botões (abrem o
+                                 detalhe); placa-mãe sem linha real e
+                                 fonte são cartões honestos, sem clique.
+                                 Peças além das 6 (ventoinhas, bateria,
+                                 rede) entram como cartões montados pelo
+                                 code-behind, no mesmo painel. -->
+                            <UniformGrid x:Name="MyHomeCardsPanel" Columns="3" Margin="0,16,0,0">
+                                <Button x:Name="MyHomeCardCpuButton" Style="{StaticResource MyHomeCardButton}" Margin="0,0,6,12"
+                                        AutomationProperties.Name="Processador">
+                                    <Border x:Name="MyHomeCardCpu"
+                                            Background="{DynamicResource Card}" BorderBrush="{DynamicResource CardBorder}"
+                                            BorderThickness="1" CornerRadius="{StaticResource RadiusCard}" Padding="16">
                                         <StackPanel>
-                                            <TextBlock x:Name="MyHomeHoverTagName" FontSize="20"
-                                                       FontWeight="SemiBold"
-                                                       Foreground="{DynamicResource Fg}"/>
-                                            <TextBlock x:Name="MyHomeHoverTagValue" FontSize="20"
-                                                       Foreground="{DynamicResource Muted}"/>
+                                            <Grid>
+                                                <TextBlock Text="PROCESSADOR" Style="{StaticResource Label}" Margin="0"/>
+                                                <Ellipse x:Name="MyHomeCardCpuDot" Width="10" Height="10" HorizontalAlignment="Right"
+                                                         VerticalAlignment="Center" Fill="{DynamicResource Muted}"/>
+                                            </Grid>
+                                            <TextBlock x:Name="MyHomeCardCpuValue" Text="—" FontSize="24" FontWeight="SemiBold"
+                                                       FontFamily="{StaticResource Text}" Foreground="{DynamicResource Fg}" Margin="0,6,0,0"/>
+                                            <TextBlock x:Name="MyHomeCardCpuState" Style="{StaticResource Caption}" Margin="0,2,0,0"/>
                                         </StackPanel>
                                     </Border>
-                                </Canvas>
-                            </Grid>
-                        </Viewbox>
+                                </Button>
+                                <Button x:Name="MyHomeCardGpuButton" Style="{StaticResource MyHomeCardButton}" Margin="6,0,6,12"
+                                        AutomationProperties.Name="Placa de vídeo">
+                                    <Border x:Name="MyHomeCardGpu"
+                                            Background="{DynamicResource Card}" BorderBrush="{DynamicResource CardBorder}"
+                                            BorderThickness="1" CornerRadius="{StaticResource RadiusCard}" Padding="16">
+                                        <StackPanel>
+                                            <Grid>
+                                                <TextBlock Text="PLACA DE VÍDEO" Style="{StaticResource Label}" Margin="0"/>
+                                                <Ellipse x:Name="MyHomeCardGpuDot" Width="10" Height="10" HorizontalAlignment="Right"
+                                                         VerticalAlignment="Center" Fill="{DynamicResource Muted}"/>
+                                            </Grid>
+                                            <TextBlock x:Name="MyHomeCardGpuValue" Text="—" FontSize="24" FontWeight="SemiBold"
+                                                       FontFamily="{StaticResource Text}" Foreground="{DynamicResource Fg}" Margin="0,6,0,0"/>
+                                            <TextBlock x:Name="MyHomeCardGpuState" Style="{StaticResource Caption}" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                    </Border>
+                                </Button>
+                                <Button x:Name="MyHomeCardRamButton" Style="{StaticResource MyHomeCardButton}" Margin="6,0,0,12"
+                                        AutomationProperties.Name="Memória RAM">
+                                    <Border x:Name="MyHomeCardRam"
+                                            Background="{DynamicResource Card}" BorderBrush="{DynamicResource CardBorder}"
+                                            BorderThickness="1" CornerRadius="{StaticResource RadiusCard}" Padding="16">
+                                        <StackPanel>
+                                            <Grid>
+                                                <TextBlock Text="MEMÓRIA RAM" Style="{StaticResource Label}" Margin="0"/>
+                                                <Ellipse x:Name="MyHomeCardRamDot" Width="10" Height="10" HorizontalAlignment="Right"
+                                                         VerticalAlignment="Center" Fill="{DynamicResource Muted}"/>
+                                            </Grid>
+                                            <TextBlock x:Name="MyHomeCardRamValue" Text="—" FontSize="24" FontWeight="SemiBold"
+                                                       FontFamily="{StaticResource Text}" Foreground="{DynamicResource Fg}" Margin="0,6,0,0"/>
+                                            <TextBlock x:Name="MyHomeCardRamState" Style="{StaticResource Caption}" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                    </Border>
+                                </Button>
+                                <Button x:Name="MyHomeCardDiskButton" Style="{StaticResource MyHomeCardButton}" Margin="0,0,6,0"
+                                        AutomationProperties.Name="Disco">
+                                    <Border x:Name="MyHomeCardDisk"
+                                            Background="{DynamicResource Card}" BorderBrush="{DynamicResource CardBorder}"
+                                            BorderThickness="1" CornerRadius="{StaticResource RadiusCard}" Padding="16">
+                                        <StackPanel>
+                                            <Grid>
+                                                <TextBlock Text="DISCO" Style="{StaticResource Label}" Margin="0"/>
+                                                <Ellipse x:Name="MyHomeCardDiskDot" Width="10" Height="10" HorizontalAlignment="Right"
+                                                         VerticalAlignment="Center" Fill="{DynamicResource Muted}"/>
+                                            </Grid>
+                                            <TextBlock x:Name="MyHomeCardDiskValue" Text="—" FontSize="24" FontWeight="SemiBold"
+                                                       FontFamily="{StaticResource Text}" Foreground="{DynamicResource Fg}" Margin="0,6,0,0"/>
+                                            <TextBlock x:Name="MyHomeCardDiskState" Style="{StaticResource Caption}" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                    </Border>
+                                </Button>
+                                <Border x:Name="MyHomeCardBoard" Margin="6,0,6,0"
+                                        Background="{DynamicResource Card}" BorderBrush="{DynamicResource CardBorder}"
+                                        BorderThickness="1" CornerRadius="{StaticResource RadiusCard}" Padding="16">
+                                    <StackPanel>
+                                        <TextBlock Text="PLACA-MÃE" Style="{StaticResource Label}" Margin="0"/>
+                                        <TextBlock x:Name="MyHomeCardBoardValue" Text="—" FontSize="24" FontWeight="SemiBold"
+                                                   FontFamily="{StaticResource Text}" Foreground="{DynamicResource Fg}" Margin="0,6,0,0"/>
+                                        <TextBlock x:Name="MyHomeCardBoardState" Style="{StaticResource Caption}" Margin="0,2,0,0"
+                                                   Text="Este computador não informa esta leitura."/>
+                                    </StackPanel>
+                                </Border>
+                                <Border x:Name="MyHomeCardPsu" Margin="6,0,0,0"
+                                        Background="{DynamicResource Card}" BorderBrush="{DynamicResource CardBorder}"
+                                        BorderThickness="1" CornerRadius="{StaticResource RadiusCard}" Padding="16">
+                                    <StackPanel>
+                                        <TextBlock Text="FONTE" Style="{StaticResource Label}" Margin="0"/>
+                                        <TextBlock Text="—" FontSize="24" FontWeight="SemiBold"
+                                                   FontFamily="{StaticResource Text}" Foreground="{DynamicResource Fg}" Margin="0,6,0,0"/>
+                                        <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0"
+                                                   Text="A fonte não tem leitura de sensor."/>
+                                    </StackPanel>
+                                </Border>
+                            </UniformGrid>
+                        </StackPanel>
 
                         <!-- B7: painel de detalhe (280 px, à direita
                              em janela larga; o code-behind o move para
-                             o fluxo, abaixo do desenho, em janela
+                             o fluxo, abaixo do painel, em janela
                              estreita). Um só aberto por vez. -->
                         <Border x:Name="MyHomeDetailPanel" Grid.Column="1" Grid.Row="0"
                                 Width="280" Margin="20,0,0,0" Visibility="Collapsed"
@@ -265,22 +275,16 @@
                         <StackPanel x:Name="MyHomeReadingList"/>
                     </StackPanel>
 
-                    <!-- B5: legenda dinâmica. A linha de estado tem
-                         altura reservada desde o início (o desenho
-                         nunca pula) e as ausências estruturais vêm
-                         das linhas de legenda do núcleo — incluindo a
-                         declaração da fonte, sem ponto de sensor. -->
-                    <TextBlock Text="Toque em um ponto para ver detalhes da peça."
+                    <!-- B5: legenda dinâmica. -->
+                    <TextBlock Text="Toque em uma peça para ver detalhes."
                                Style="{StaticResource Caption}" Margin="0,16,0,0"/>
                     <TextBlock x:Name="MyHomeLegendState" FontSize="14" FontWeight="SemiBold"
                                Foreground="{DynamicResource Warning}" TextWrapping="Wrap"
                                MinHeight="20" Margin="0,4,0,0"/>
                     <StackPanel x:Name="MyHomeLegendLines" Margin="0,4,0,0"/>
 
-                    <!-- Estado vazio de leitura (MF-ESTADOS-VAZIO-
-                         PADRAO, fatia My Home): visível só quando
-                         nenhuma peça tem leitura; o desenho aprovado
-                         e os pontos não mudam. -->
+                    <!-- Estado vazio de leitura: visível só quando
+                         nenhuma peça tem leitura. -->
                     <Border x:Name="MyHomeEmpty" Visibility="Visible" IsHitTestVisible="False"
                             Background="{DynamicResource PillNeutralSoft}" CornerRadius="10"
                             Padding="14,10" Margin="0,12,0,0">
