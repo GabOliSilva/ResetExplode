@@ -68,6 +68,12 @@ internal sealed partial class MyHomePage : UserControl
         _signature = signature;
 
         MyHomeIdentityLine.Text = state.Title;
+        // Formato genérico: sem desenho na rota B, a declaração do
+        // formato mora aqui — o núcleo não identificou a silhueta e
+        // a página diz isso em palavra, como a cena dizia.
+        MyHomeShapeLine.Text = state.Shape == MyHomeShape.Generico
+            ? "Formato não identificado. Não consegui identificar se este computador é notebook ou gabinete. As leituras das peças continuam abaixo."
+            : "As leituras da sua máquina, peça por peça.";
         _byKey.Clear();
         foreach (MyHomePoint p in state.Points.Concat(state.ReadingList))
             _byKey[p.Key] = p;
