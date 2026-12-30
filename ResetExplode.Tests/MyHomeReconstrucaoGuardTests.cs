@@ -215,39 +215,9 @@ public sealed class MyHomeReconstrucaoGuardTests
             $"Rede fora da base do notebook: MaxY={rede.MaxY}");
     }
 
-    // ---- Página: ventoinhas desenhadas e ponto de verdade ----
-
-    [Fact]
-    public void Pagina_VentoinhasDoGabineteInteirasDentroDoGabinete()
-    {
-        string xaml = File.ReadAllText(Path.Combine(Raiz, "MyHomePage.xaml"));
-        var fans = Regex.Matches(xaml,
-                "MyHomeArtVentoinhaGeometry[\\s\\S]{0,500}?TranslateTransform X=\"(\\d+)\" Y=\"(\\d+)\"")
-            .Select(m => (X: int.Parse(m.Groups[1].Value), Y: int.Parse(m.Groups[2].Value)))
-            .ToList();
-        // Só as 3 frontais: são as posições com caixa de ponto real
-        // no núcleo (frontais 1 e 2) — nada de ventoinha decorativa
-        // fora do lugar nem colada no topo.
-        Assert.Equal(3, fans.Count);
-        foreach (var (cx, cy) in fans)
-        {
-            Assert.True(cx - 52 >= 62 && cx + 52 <= 818
-                && cy - 52 >= 46 && cy + 52 <= 528,
-                $"Ventoinha desenhada fora do gabinete: centro ({cx}, {cy})");
-        }
-    }
-
-    [Fact]
-    public void Pagina_PontoComAlvoMioloEValorJunto()
-    {
-        string codigo = File.ReadAllText(
-            Path.Combine(Raiz, "MyHomePage.xaml.cs"));
-        // Alvo de toque de 44 e miolo visível de 14 (antes: 32/10 —
-        // o "sem funcionar" do rodízio).
-        Assert.Contains("Width = 44", codigo);
-        Assert.Contains("Width = 14", codigo);
-        // A leitura aparece escrita junto ao ponto no desenho,
-        // não só em etiqueta de hover ou no painel de detalhe.
-        Assert.Contains("AddValueLabel", codigo);
-    }
+    // Os testes da PÁGINA-cena que moravam aqui (ventoinhas
+    // desenhadas no XAML e ponto com valor junto) foram aposentados
+    // na Onda 2 (rota B Painel, decisão de Gabriel em 2026-12-29):
+    // a cena saiu da página. A arte vetorial segue guardada pelos
+    // testes acima — o arquivo MyHomeArt.xaml continua no projeto.
 }
