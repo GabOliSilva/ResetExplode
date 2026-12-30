@@ -97,7 +97,7 @@ public sealed class SensoresMacTests
             .Single(e => e.Attribute(X + "Key")?.Value == "SensorCardTemplate");
         string modelo = cartao.ToString();
         Assert.Contains("GlassCard", modelo);
-        Assert.Contains("Height=\"164\"", modelo);
+        Assert.Contains("Height=\"172\"", modelo);
         Assert.Contains("Binding DisplayName", modelo);
         Assert.Contains("Binding Value", modelo);
         Assert.Contains("Binding Category", modelo);
@@ -105,7 +105,7 @@ public sealed class SensoresMacTests
         Assert.Contains("Binding MaxText", modelo);
         var valor = cartao.Descendants(Xaml + "TextBlock")
             .Single(e => e.Attribute("Text")?.Value == "{Binding Value}");
-        Assert.Equal("28", valor.Attribute("FontSize")?.Value);
+        Assert.Equal("34", valor.Attribute("FontSize")?.Value);
         // Rodízio de 2026-12-23, defeito 2: valor-herói em Inter
         // (Text), não mais em JetBrains Mono — na fonte mono a
         // vírgula decimal flutua na célula e lê-se "7 ,9%".

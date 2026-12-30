@@ -141,11 +141,11 @@
         <!-- Cartão de sensor ÚNICO (spec de Sensores do zero, §3): a
              página Sensores e as "Leituras ao vivo" de Componentes leem
              deste recurso — uma anatomia só, sem duplicar modelo.
-             Altura única de 164 px orçada por zonas: nome com 2 linhas
+             Altura única de 172 px orçada por zonas: nome com 2 linhas
              reservadas (sem TextTrimming — nome de sensor nunca é
              cortado no meio), linha de detalhe reservada em todos os
              cartões (só a família de memória tem texto), valor em
-             Inter (Text) 28 encostado na base — era JetBrains Mono
+             Inter (Text) 34 encostado na base — era JetBrains Mono
              até o rodízio de 2026-12-23 (defeito 2): na fonte mono
              todo glifo tem o mesmo avanço e a vírgula decimal
              flutua destacada na célula, lendo-se "7 ,9%" — e
@@ -154,7 +154,7 @@
              faixa, a categoria vai para a esquerda e a pílula
              SEM LEITURA ocupa a direita (mockup aprovado). -->
         <DataTemplate x:Key="SensorCardTemplate">
-            <Border Style="{StaticResource GlassCard}" Height="164" Padding="20" Margin="8,0,8,16">
+            <Border Style="{StaticResource GlassCard}" Height="172" Padding="20" Margin="8,0,8,16">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -168,7 +168,7 @@
                                Foreground="{DynamicResource Muted}" MinHeight="19"
                                TextTrimming="CharacterEllipsis"/>
                     <TextBlock Grid.Row="2" Text="{Binding Value}" FontFamily="{StaticResource Text}"
-                               FontSize="28" FontWeight="SemiBold" VerticalAlignment="Bottom"/>
+                               FontSize="34" FontWeight="SemiBold" VerticalAlignment="Bottom"/>
                     <Grid Grid.Row="3" MinHeight="20" Margin="0,6,0,0">
                         <TextBlock x:Name="RangeText" FontSize="13" Foreground="{DynamicResource Muted}"
                                    VerticalAlignment="Center"><Run Text="mín. "/><Run Text="{Binding MinText, Mode=OneWay}"/><Run Text=" · máx. "/><Run Text="{Binding MaxText, Mode=OneWay}"/></TextBlock>

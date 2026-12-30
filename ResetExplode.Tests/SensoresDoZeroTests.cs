@@ -151,7 +151,7 @@ public sealed class SensoresDoZeroTests : IDisposable
     {
         var cartao = Cartao(Janela());
         var borda = cartao.Element(Xaml + "Border")!;
-        Assert.Equal("164", borda.Attribute("Height")?.Value);
+        Assert.Equal("172", borda.Attribute("Height")?.Value);
         Assert.Null(borda.Attribute("Width")); // largura é da célula
         string modelo = cartao.ToString();
         Assert.Contains("GlassCard", modelo);

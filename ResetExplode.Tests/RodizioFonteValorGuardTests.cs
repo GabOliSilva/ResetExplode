@@ -59,8 +59,10 @@ public sealed class RodizioFonteValorGuardTests : IDisposable
         string fonte = valor.Attribute("FontFamily")?.Value ?? "";
         Assert.Contains("Text", fonte);
         Assert.DoesNotContain("Mono", fonte);
-        // O degrau tipográfico do valor não muda: só a família.
-        Assert.Equal("28", valor.Attribute("FontSize")?.Value);
+        // O degrau era 28 neste rodízio; a Onda 2 (páginas
+        // densas) subiu o valor ao degrau 34 da Direção A. A
+        // guarda aqui é da família: Text, nunca Mono.
+        Assert.Equal("34", valor.Attribute("FontSize")?.Value);
     }
 
     [Fact]
