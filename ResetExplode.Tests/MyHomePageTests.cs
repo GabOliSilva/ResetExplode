@@ -366,7 +366,7 @@ public sealed class MyHomePageTests
         // XML bem-formado, classe certa, arte fundida localmente.
         var doc = XDocument.Parse(xaml);
         Assert.Equal("UserControl", doc.Root!.Name.LocalName);
-        Assert.Contains("MyHomeArt.xaml", xaml);
+        Assert.DoesNotContain("MyHomeArt.xaml", xaml);
         Assert.Contains("ResetExplode.MyHomePage", xaml);
         // Página interna do assembly: o núcleo que ela consome é
         // internal e a única consumidora (a casca) é do mesmo
@@ -377,7 +377,7 @@ public sealed class MyHomePageTests
         Assert.Contains("public event EventHandler<string>? PartActivated;", codigo);
         // Estrutura nomeada dos blocos da página.
         foreach (string nome in new[]
-            { "MyHomePointsLayer", "MyHomeDetailPanel", "MyHomeHoverTag",
+            { "MyHomeCardsPanel", "MyHomeDetailPanel", "MyHomeHeroGpuTemp",
               "MyHomeReadingList", "MyHomeLegendLines", "MyHomeHeroCard" })
             Assert.Contains(nome, xaml);
     }
