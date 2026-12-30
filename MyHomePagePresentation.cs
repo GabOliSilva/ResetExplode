@@ -151,7 +151,7 @@ internal static class MyHomePagePresentation
 
     internal const string NoReadingText = "sem leitura no momento";
     internal const string StructuralText = "Este computador não informa esta leitura.";
-    internal const string PsuLegendText = "A fonte aparece no desenho, sem leitura de sensor.";
+    internal const string PsuLegendText = "A fonte não tem leitura de sensor.";
 
     // Caixas das peças na grade lógica 880×560, medidas da arte
     // reconstruída em 2026-12-23 (defeito 9 do rodízio): cada caixa
@@ -342,7 +342,7 @@ internal static class MyHomePagePresentation
             .Any(p => p.Presence == MyHomePointPresence.Carregando);
         return loading
             ? "Lendo as peças deste computador. As leituras aparecem aqui assim que chegarem."
-            : "Nenhuma leitura das peças nesta abertura. Os pontos vazios mostram onde a leitura falta; toque em um ponto para ver o estado de cada peça.";
+            : "Nenhuma leitura das peças nesta abertura. Toque em uma peça para ver o estado de cada uma.";
     }
 
     /// <summary>Composição presença × saúde (§5.1/D3): carregando e
