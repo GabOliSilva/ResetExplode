@@ -81,7 +81,16 @@ internal static class SensorServiceHost
         core.Start();
         try
         {
-            stopToken.WaitHandle.WaitOne();
+            // Espera em fatias, na régua da cerca da casa (WaitOne
+            // sem teto é proibido: uma espera infinita não observa
+            // cancelamento nem prazo): cada fatia acorda no sinal
+            // de parada e o laço confere o cancelamento ao sair.
+            WaitHandle waitHandle = stopToken.WaitHandle;
+            while (!stopToken.IsCancellationRequested)
+            {
+                if (waitHandle.WaitOne(100))
+                    break;
+            }
         }
         finally
         {
