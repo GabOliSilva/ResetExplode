@@ -385,6 +385,21 @@ public sealed class SensorMonitor : IDisposable
         return CpuSensorProblem.ReadFailed;
     }
 
+    /// <summary>
+    /// Diagnóstico v2 (serviço de sensores, fatia 1): com o serviço
+    /// alimentando, quem lê a CPU é o serviço (SYSTEM) — a leitura chega
+    /// sem o app elevar e sem depender do registro local do PawnIO, então
+    /// nada falta (None), antes de qualquer teste de elevação. Sem o
+    /// serviço alimentando, vale a regra v1 motivo a motivo, sem mudar
+    /// nenhuma degradação que já existe.
+    /// </summary>
+    internal static CpuSensorProblem Diagnose(float? cpuTemperature, bool isElevated, bool pawnIoInstalled,
+                                              bool serviceFeeding)
+    {
+        if (serviceFeeding) return CpuSensorProblem.None;
+        return Diagnose(cpuTemperature, isElevated, pawnIoInstalled);
+    }
+
     public static string Explain(CpuSensorProblem p) => p switch
     {
         CpuSensorProblem.NotElevated =>
