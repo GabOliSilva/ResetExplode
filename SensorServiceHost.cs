@@ -58,6 +58,14 @@ internal static class SensorServiceHost
     /// passa a receber "sem lote". Não descarta o monitor nem o
     /// publicador (quem os criou é quem dispõe).
     /// </summary>
+    // A ordem dos parâmetros é o contrato fixado pela guarda da
+    // fatia (recursos, sinal de parada, cadência): o token não vai
+    // por último porque o intervalo é configuração do corpo, não
+    // um segundo sinal — CA1068 suprimido neste método, no molde
+    // da supressão justificada da casa (MainWindow/CA1001).
+    [System.Diagnostics.CodeAnalysis.SuppressMessage(
+        "Design", "CA1068:CancellationToken parameters must come last",
+        Justification = "Assinatura é o contrato da hospedagem fixado pela guarda da fatia 3C-F1: recursos, sinal de parada e cadência, nesta ordem.")]
     internal static void RunBody(
         SensorMonitor monitor,
         SensorPipePublisher publisher,
