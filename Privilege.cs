@@ -24,6 +24,8 @@ public enum AdminAction
     RemoveMachineStartup,
     RestoreMachineStartup,
     ReadCpuSensors,
+    InstallSensorService,
+    RemoveSensorService,
 }
 
 public enum ElevationDecision
@@ -63,6 +65,8 @@ public static class Privilege
         AdminAction.RemoveMachineStartup => "remover um programa de inicialização de todos os usuários",
         AdminAction.RestoreMachineStartup => "restaurar programas de inicialização de todos os usuários",
         AdminAction.ReadCpuSensors => "ler os sensores internos da CPU (temperatura e consumo)",
+        AdminAction.InstallSensorService => "instalar o serviço de sensores (lê a CPU sem abrir como administrador)",
+        AdminAction.RemoveSensorService => "remover o serviço de sensores",
         _ => throw new ArgumentOutOfRangeException(nameof(action), action, "Ação administrativa desconhecida."),
     };
 
@@ -83,6 +87,8 @@ public static class Privilege
         AdminAction.RemoveMachineStartup => "remove-machine-startup",
         AdminAction.RestoreMachineStartup => "restore-machine-startup",
         AdminAction.ReadCpuSensors => "read-cpu-sensors",
+        AdminAction.InstallSensorService => "install-sensor-service",
+        AdminAction.RemoveSensorService => "remove-sensor-service",
         _ => throw new ArgumentOutOfRangeException(nameof(action), action, "Ação administrativa desconhecida."),
     };
 
