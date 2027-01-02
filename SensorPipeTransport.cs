@@ -27,9 +27,62 @@ internal static class SensorPipeCodec
     /// <summary>Nome oficial do pipe da v1 do protocolo.</summary>
     public const string PipeName = "ResetExplode.Sensors.v1";
 
+    // Espelhos de fio dos registros do lote, só para o JSON: os
+    // registros de verdade (SensorBatch/SensorReading/
+    // SensorGroupReading) são imutáveis e de construtor posicional,
+    // feitos para a coleta local — quem amarra o formato do fio são
+    // estes espelhos simples, e o codec traduz nos dois sentidos.
+    private sealed class BatchData
+    {
+        public long Sequence { get; set; }
+        public long CollectedAtTimestamp { get; set; }
+        public List<ReadingData> Readings { get; set; } = new();
+        public List<GroupData> Groups { get; set; } = new();
+    }
+
+    private sealed class ReadingData
+    {
+        public string Id { get; set; } = "";
+        public string Hardware { get; set; } = "";
+        public string Category { get; set; } = "";
+        public string Name { get; set; } = "";
+        public SensorType Type { get; set; }
+        public HardwareType HardwareType { get; set; }
+        public float? Value { get; set; }
+        public float? Min { get; set; }
+        public float? Max { get; set; }
+    }
+
+    private sealed class GroupData
+    {
+        public string Hardware { get; set; } = "";
+        public List<float?> Values { get; set; } = new();
+    }
+
     /// <summary>Serializa o lote para o payload da conexão.</summary>
     public static string Serialize(SensorBatch batch) =>
-        JsonSerializer.Serialize(batch);
+        JsonSerializer.Serialize(new BatchData
+        {
+            Sequence = batch.Sequence,
+            CollectedAtTimestamp = batch.CollectedAtTimestamp,
+            Readings = batch.Readings.Select(r => new ReadingData
+            {
+                Id = r.Id,
+                Hardware = r.Hardware,
+                Category = r.Category,
+                Name = r.Name,
+                Type = r.Type,
+                HardwareType = r.HardwareType,
+                Value = r.Value,
+                Min = r.Min,
+                Max = r.Max,
+            }).ToList(),
+            Groups = batch.Groups.Select(g => new GroupData
+            {
+                Hardware = g.Hardware,
+                Values = g.Values.ToList(),
+            }).ToList(),
+        });
 
     /// <summary>
     /// Desserializa o payload de uma conexão. Payload nulo, vazio ou
@@ -49,27 +102,34 @@ internal static class SensorPipeCodec
     {
         batch = null;
         if (string.IsNullOrWhiteSpace(payload)) return false;
-        SensorBatch? lido;
         try
         {
-            lido = JsonSerializer.Deserialize<SensorBatch>(payload);
+            BatchData? dados = JsonSerializer.Deserialize<BatchData>(payload);
+            if (dados is null) return false;
+            batch = new SensorBatch(
+                dados.Sequence,
+                dados.CollectedAtTimestamp,
+                (dados.Readings ?? new List<ReadingData>()).Select(r =>
+                    new SensorReading(
+                        r.Id, r.Hardware, r.Category, r.Name,
+                        r.Type, r.HardwareType,
+                        r.HardwareType == HardwareType.Cpu
+                        && (r.Type == SensorType.Temperature || r.Type == SensorType.Power)
+                        && r.Value is { } v && !(v > 0)
+                            ? null
+                            : r.Value,
+                        r.Min, r.Max)),
+                (dados.Groups ?? new List<GroupData>()).Select(g =>
+                    new SensorGroupReading(
+                        g.Hardware,
+                        (g.Values ?? new List<float?>()).ToArray())));
+            return true;
         }
         catch (Exception)
         {
+            batch = null;
             return false;
         }
-        if (lido is null) return false;
-        batch = new SensorBatch(
-            lido.Sequence,
-            lido.CollectedAtTimestamp,
-            lido.Readings.Select(r =>
-                r.HardwareType == HardwareType.Cpu
-                && (r.Type == SensorType.Temperature || r.Type == SensorType.Power)
-                && r.Value is { } v && !(v > 0)
-                    ? r with { Value = null }
-                    : r),
-            lido.Groups);
-        return true;
     }
 }
 
