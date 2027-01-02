@@ -8,11 +8,13 @@ namespace ResetExplode;
 
 /// <summary>
 /// Transporte dos lotes de sensores pelo pipe nomeado (serviço de
-/// sensores, fatia 2 — desenho em servico-sensores/MAPA.md §2.1):
-/// quem lê é o serviço leitor (SYSTEM); o app só CONSOME. O canal é
-/// somente-leitura de leituras por desenho: nenhuma API de comando,
-/// controle ou publicação mora aqui — publicar é escrever o payload
-/// de <see cref="SensorPipeCodec.Serialize"/> numa conexão e fechar.
+/// sensores, fatias 2 e 3A — desenho em servico-sensores/MAPA.md
+/// §2.1): quem lê os sensores é o serviço leitor (SYSTEM), que
+/// hospeda o pipe pelo <see cref="SensorPipePublisher"/>; o app só
+/// CONSOME, pelo <see cref="SensorPipeClient"/>. O canal é
+/// somente-leitura de leituras por desenho: nenhuma API de comando
+/// ou controle mora aqui — publicar é escrever o payload de
+/// <see cref="SensorPipeCodec.Serialize"/> numa conexão e fechar.
 ///
 /// Protocolo v1: serialização em texto JSON (System.Text.Json, do
 /// próprio framework — nenhum pacote novo) dos registros existentes
@@ -181,6 +183,155 @@ internal sealed class SensorPipeClient
         catch (Exception)
         {
             return null;
+        }
+    }
+}
+
+/// <summary>
+/// Publicador do pipe de sensores (fatia 3A): o lado SERVIDOR do
+/// transporte, quem hospeda o pipe e publica os lotes que o
+/// SensorPipeClient consome. Mora no serviço leitor; aqui é só o
+/// mecanismo, testado em processo contra o cliente real.
+///
+/// Publicar é OFERTA, não empurrão: Publish só registra o lote como
+/// o mais recente e devolve na hora — nunca bloqueia nem lança por
+/// falta de cliente. Start hospeda em segundo plano; cada conexão
+/// recebe exatamente os bytes de SensorPipeCodec.Serialize(lote
+/// mais recente) e fecha ("uma conexão = um lote", o enquadramento
+/// da fatia 2). Cliente que desconecta não derruba o publicador.
+/// Stop para de hospedar; depois dele, o cliente devolve null — o
+/// "sem lote" que alimenta o DecideSource da fatia 1. Como o
+/// cliente, não é IDisposable: Stop é o mecanismo de parada.
+///
+/// Superfície declarada exata { Start, Publish, Stop }: nenhum
+/// canal de comando de volta — pelo pipe só saem leituras.
+/// </summary>
+internal sealed class SensorPipePublisher
+{
+    private readonly string _pipeName;
+    private readonly object _gate = new();
+    private SensorBatch? _latest;
+    private Hosting? _hosting;
+
+    /// <summary>Publicador do pipe oficial (SensorPipeCodec.PipeName).</summary>
+    public SensorPipePublisher() : this(SensorPipeCodec.PipeName) { }
+
+    /// <summary>Publicador de um pipe específico (testes).</summary>
+    public SensorPipePublisher(string pipeName) => _pipeName = pipeName;
+
+    /// <summary>
+    /// Começa a hospedar o pipe em segundo plano. Com a hospedagem
+    /// já ativa, chamar de novo não faz nada.
+    /// </summary>
+    public void Start()
+    {
+        lock (_gate)
+        {
+            if (_hosting is not null) return;
+            var hosting = new Hosting(this);
+            _hosting = hosting;
+            hosting.Begin();
+        }
+    }
+
+    /// <summary>
+    /// Registra o lote como a oferta mais recente para quem
+    /// conectar. Devolve na hora: nunca bloqueia nem lança por
+    /// falta de cliente.
+    /// </summary>
+    public void Publish(SensorBatch batch)
+    {
+        lock (_gate) { _latest = batch; }
+    }
+
+    /// <summary>Para de hospedar o pipe.</summary>
+    public void Stop()
+    {
+        Hosting? hosting;
+        lock (_gate)
+        {
+            hosting = _hosting;
+            _hosting = null;
+        }
+        hosting?.End();
+    }
+
+    // A hospedagem mora numa classe aninhada de propósito: o laço
+    // do servidor (esperar a conexão, escrever o lote, desconectar)
+    // tem os métodos dele aqui dentro, e a superfície declarada do
+    // publicador continua exatamente { Start, Publish, Stop } — a
+    // mesma régua que a fatia 2 aplicou ao cliente.
+    private sealed class Hosting
+    {
+        private readonly SensorPipePublisher _owner;
+        private readonly CancellationTokenSource _cancel = new();
+        private NamedPipeServerStream? _server;
+
+        internal Hosting(SensorPipePublisher owner) => _owner = owner;
+
+        internal void Begin() => _ = Task.Run(LoopAsync);
+
+        internal void End()
+        {
+            _cancel.Cancel();
+            try { _server?.Dispose(); }
+            catch (Exception) { /* parar é melhor-esforço */ }
+        }
+
+        private async Task LoopAsync()
+        {
+            try
+            {
+                // Uma instância só, reusada via Disconnect: o nome
+                // do pipe existe sem janela entre uma conexão e a
+                // próxima, e cada conexão entrega um lote e fecha.
+                using var server = new NamedPipeServerStream(
+                    _owner._pipeName, PipeDirection.Out,
+                    1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
+                _server = server;
+                while (!_cancel.IsCancellationRequested)
+                {
+                    await server.WaitForConnectionAsync(_cancel.Token);
+                    // Stop pode ter chegado junto da conexão: sem
+                    // esta conferência, um lote sairia depois da
+                    // parada.
+                    if (_cancel.IsCancellationRequested) break;
+                    try
+                    {
+                        SensorBatch? lote;
+                        lock (_owner._gate) { lote = _owner._latest; }
+                        if (lote is not null)
+                        {
+                            byte[] payload = Encoding.UTF8.GetBytes(
+                                SensorPipeCodec.Serialize(lote));
+                            await server.WriteAsync(
+                                payload, 0, payload.Length, _cancel.Token);
+                            await server.FlushAsync(_cancel.Token);
+                            server.WaitForPipeDrain();
+                        }
+                    }
+                    catch (Exception)
+                    {
+                        // Cliente que desconecta no meio não derruba
+                        // o publicador: desconecta e segue o laço.
+                    }
+                    finally
+                    {
+                        try { server.Disconnect(); }
+                        catch (Exception) { /* conexão já encerrada */ }
+                    }
+                }
+            }
+            catch (Exception)
+            {
+                // Stop (cancelamento/dispose) ou pipe indisponível:
+                // a hospedagem termina em silêncio — quem consome
+                // recebe "sem lote" e cai para a fonte Local.
+            }
+            finally
+            {
+                _server = null;
+            }
         }
     }
 }
