@@ -1851,6 +1851,29 @@
                             </StackPanel>
                         </Border>
 
+                        <!-- Serviço de sensores (fatia 3C-F3): a seção nasce recolhida e só
+                             aparece quando o serviço EXISTE — quem decide é a função pura
+                             SensorServiceRemovalOffered sobre o estado verificado, aplicada
+                             em RefreshSensorServiceSettings a cada abertura dos Ajustes. -->
+                        <StackPanel x:Name="SensorServiceSection" Visibility="Collapsed">
+                            <TextBlock Text="SERVIÇO DE SENSORES" Style="{StaticResource Label}" Margin="0,24,4,8"/>
+                            <Border Style="{StaticResource GlassCard}" Padding="0">
+                                <Grid Margin="18,13,18,13">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Margin="0,0,16,0">
+                                        <TextBlock Text="Serviço de sensores" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Fg}"/>
+                                        <TextBlock x:Name="SensorServiceStatusText" Style="{StaticResource Caption}" Text=""/>
+                                    </StackPanel>
+                                    <Button x:Name="BtnRemoveSensorService" Grid.Column="1" Style="{StaticResource OutlineButton}" Content="Remover o serviço de sensores"
+                                            AutomationProperties.Name="Remover o serviço de sensores do Windows"
+                                            Padding="16,8" VerticalAlignment="Center" Click="BtnRemoveSensorService_Click"/>
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+
                         <TextBlock Text="APRESENTAÇÃO" Style="{StaticResource Label}" Margin="0,24,4,8"/>
                         <Border Style="{StaticResource GlassCard}" Padding="0">
                             <Grid Margin="18,13,18,13">
