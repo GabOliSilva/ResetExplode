@@ -178,6 +178,21 @@ public partial class App : Application
             return;
         }
 
+        // Modo-serviço de sensores (fatia 3C-F1): o próprio binário
+        // hospedando o serviço leitor, lançado pelo gerenciador de
+        // serviços do Windows com o token fechado. Sem janela e sem
+        // mutex — o serviço e a instância do usuário coexistem (é
+        // ela quem lê o pipe que o serviço publica). Se o
+        // despachante falhar (token lançado à mão, fora do SCM), o
+        // host registra o motivo e devolve o código de falha dos
+        // modos sem janela: nunca cai para abrir a janela com esse
+        // argumento.
+        if (StartupArgs.IsSensorServiceRequest(e.Args))
+        {
+            Shutdown(SensorServiceHost.Run());
+            return;
+        }
+
         // Só o token tipado da lista fechada vira contexto; qualquer outro argumento é ignorado.
         AdminAction? pending = Privilege.ParseRelaunchAction(e.Args);
         bool updatedNotice = StartupArgs.TryParseUpdatedNotice(

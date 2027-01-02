@@ -6,7 +6,10 @@ namespace ResetExplode;
 /// (resumo de suporte em texto, sem janela), --capturar-paginas &lt;pasta&gt;
 /// (captura visual das páginas em PNG, sem mostrar a janela) e os tokens da atualização
 /// automática (ajudante que troca o executável, confirmação da versão
-/// nova e aviso de reversão). Nenhum usa rede ou administrador. Os
+/// nova e aviso de reversão) e o modo-serviço de sensores
+/// (--sensor-service: o próprio binário hospedando o serviço leitor,
+/// lançado pelo gerenciador de serviços do Windows). Nenhum usa rede
+/// ou administrador. Os
 /// tokens da atualização não aceitam caminho nem comando da linha de
 /// comando (o ajudante lê o journal gravado pelo próprio programa);
 /// os modos headless aceitam só o caminho de saída fechado de cada
@@ -18,6 +21,7 @@ internal static class StartupArgs
     internal const string VersionArgument = "--versao";
     internal const string HeadlessReportArgument = "--resumo-historico";
     internal const string VisualCaptureArgument = "--capturar-paginas";
+    internal const string SensorServiceArgument = "--sensor-service";
 
     internal static bool IsVersionRequest(IReadOnlyList<string> args) =>
         args.Count == 1 &&
@@ -75,6 +79,17 @@ internal static class StartupArgs
     internal static bool IsUpdateHelperRequest(IReadOnlyList<string> args) =>
         args.Count == 1 &&
         string.Equals(args[0], AppUpdateSwap.HelperArgument, StringComparison.Ordinal);
+
+    /// <summary>
+    /// Modo-serviço de sensores: exatamente um token, sem
+    /// parâmetros — quem lança é o gerenciador de serviços do
+    /// Windows (o ImagePath registrado na instalação), nunca o
+    /// relançamento elevado (o token fica fora de Privilege de
+    /// propósito: não é ação administrativa de usuário).
+    /// </summary>
+    internal static bool IsSensorServiceRequest(IReadOnlyList<string> args) =>
+        args.Count == 1 &&
+        string.Equals(args[0], SensorServiceArgument, StringComparison.Ordinal);
 
     /// <summary>
     /// Token da versão nova recém-instalada:
