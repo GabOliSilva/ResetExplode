@@ -887,7 +887,7 @@ public partial class MainWindow : Window
             {
                 case PageOpenAction.Dashboard: UpdateDashboard(); break;
                 case PageOpenAction.History: RefreshHistory(); break;
-                case PageOpenAction.Settings: SyncSettingsControls(); RefreshSensorServiceSettings(); break;
+                case PageOpenAction.Settings: SyncSettingsControls(); break;
                 case PageOpenAction.SensorsSession: RefreshSessionStatus(); break;
                 case PageOpenAction.DiskHealth: _ = RefreshDiskHealthAsync(); break;
                 case PageOpenAction.Energy: _ = RefreshEnergyAsync(); break;
@@ -908,6 +908,10 @@ public partial class MainWindow : Window
                 case PageOpenAction.OverlaySync: SyncOverlayControls(); break;
                 case PageOpenAction.BenchHistory: UpdateGameBenchHistory(); break;
             }
+
+        // A seção do serviço de sensores em Ajustes reflete o
+        // estado verificado a cada abertura da página (fatia 3C-F3).
+        if (page == "PageSettings") RefreshSensorServiceSettings();
     }
 
     private void ShowPage(string name)
