@@ -62,6 +62,26 @@ public sealed class SensorMonitor : IDisposable
             ?? throw new ArgumentNullException(nameof(collectLocal));
     }
 
+    /// <summary>Fábrica do monitor do SERVIÇO leitor (fatia 3C-F1):
+    /// o monitor que roda dentro do serviço coleta SEMPRE local —
+    /// a detecção é forçada para NotInstalled e a leitura de pipe
+    /// é forçada para null, então a DecideSource de cada ciclo cai
+    /// para Local e quem coleta é o CollectBatch desta própria
+    /// instância (a autorreferência tardia é o único lugar que
+    /// alcança o método privado). Sem o forçado, o monitor do
+    /// serviço detectaria o PRÓPRIO serviço rodando e leria o
+    /// próprio pipe — um laço de realimentação.</summary>
+    internal static SensorMonitor CreateForServiceHost()
+    {
+        SensorMonitor? self = null;
+        var monitor = new SensorMonitor(
+            detectServiceStatus: () => SensorServiceStatus.NotInstalled,
+            readServiceBatch: _ => null,
+            collectLocal: sequence => self!.CollectBatch(sequence));
+        self = monitor;
+        return monitor;
+    }
+
     private static Computer CreateComputer() => new()
     {
         IsCpuEnabled = true,
