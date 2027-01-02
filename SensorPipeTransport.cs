@@ -253,7 +253,7 @@ internal sealed class SensorPipePublisher
             hosting = _hosting;
             _hosting = null;
         }
-        hosting?.End();
+        hosting?.Dispose();
     }
 
     // A hospedagem mora numa classe aninhada de propósito: o laço
@@ -261,7 +261,7 @@ internal sealed class SensorPipePublisher
     // tem os métodos dele aqui dentro, e a superfície declarada do
     // publicador continua exatamente { Start, Publish, Stop } — a
     // mesma régua que a fatia 2 aplicou ao cliente.
-    private sealed class Hosting
+    private sealed class Hosting : IDisposable
     {
         private readonly SensorPipePublisher _owner;
         private readonly CancellationTokenSource _cancel = new();
@@ -271,11 +271,18 @@ internal sealed class SensorPipePublisher
 
         internal void Begin() => _ = Task.Run(LoopAsync);
 
-        internal void End()
+        // Parar = descartar: cancela o laço, derruba o stream (o
+        // nome do pipe some junto) e descarta a fonte do
+        // cancelamento. O Stop do publicador chama isto uma vez
+        // só (ele zera a referência antes), e qualquer exceção do
+        // laço ao acordar no meio do descarte é absorvida pelo
+        // catch geral dele.
+        public void Dispose()
         {
             _cancel.Cancel();
             try { _server?.Dispose(); }
             catch (Exception) { /* parar é melhor-esforço */ }
+            _cancel.Dispose();
         }
 
         private async Task LoopAsync()
@@ -305,7 +312,7 @@ internal sealed class SensorPipePublisher
                             byte[] payload = Encoding.UTF8.GetBytes(
                                 SensorPipeCodec.Serialize(lote));
                             await server.WriteAsync(
-                                payload, 0, payload.Length, _cancel.Token);
+                                payload.AsMemory(), _cancel.Token);
                             await server.FlushAsync(_cancel.Token);
                             server.WaitForPipeDrain();
                         }
