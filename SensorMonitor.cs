@@ -1,5 +1,6 @@
 ﻿using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using LibreHardwareMonitor.Hardware;
 
 namespace ResetExplode;
@@ -16,22 +17,61 @@ public sealed class SensorMonitor : IDisposable
     private volatile bool _open;
     private bool _disposed;
 
+    // Serviço de sensores, fatia 3B (fiação): as três costuras da
+    // FONTE de cada ciclo — detectar o estado do serviço, ler o
+    // lote dele pelo pipe e coletar local. O construtor público
+    // liga as costuras reais; o interno existe para os testes
+    // trocarem as três por falsas, sem SCM, pipe nem hardware.
+    private readonly Func<SensorServiceStatus> _detectServiceStatus;
+    private readonly Func<TimeSpan, SensorBatch?> _readServiceBatch;
+    private readonly Func<long, SensorBatch> _collectLocal;
+
     public ObservableCollection<SensorRow> Rows { get; } = new();
     public bool IsOpen => _open;
 
+    /// <summary>O último ciclo de coleta foi alimentado pelo
+    /// serviço de sensores? Nasce false e acompanha a fonte de
+    /// CADA ciclo (serviço que para ou volta muda o valor no ciclo
+    /// seguinte). É o serviceFeeding do diagnóstico v2: com o
+    /// serviço alimentando, a CPU lê sem elevação local.</summary>
+    internal bool ServiceFeeding { get; private set; }
+
     public SensorMonitor()
     {
-        _computer = new Computer
-        {
-            IsCpuEnabled = true,
-            IsGpuEnabled = true,
-            IsMemoryEnabled = true,
-            IsMotherboardEnabled = true,
-            IsStorageEnabled = true,
-            IsNetworkEnabled = true,
-            IsControllerEnabled = true
-        };
+        _computer = CreateComputer();
+        _detectServiceStatus = DetectServiceStatusViaScm;
+        _readServiceBatch = ReadServiceBatchViaPipe;
+        _collectLocal = CollectBatch;
     }
+
+    /// <summary>Construtor de costuras (testes): recebe as três
+    /// pontas da fonte — detecção do serviço, leitura do lote do
+    /// serviço e coleta local — e não toca em SCM, pipe nem
+    /// hardware por conta própria.</summary>
+    internal SensorMonitor(
+        Func<SensorServiceStatus> detectServiceStatus,
+        Func<TimeSpan, SensorBatch?> readServiceBatch,
+        Func<long, SensorBatch> collectLocal)
+    {
+        _computer = CreateComputer();
+        _detectServiceStatus = detectServiceStatus
+            ?? throw new ArgumentNullException(nameof(detectServiceStatus));
+        _readServiceBatch = readServiceBatch
+            ?? throw new ArgumentNullException(nameof(readServiceBatch));
+        _collectLocal = collectLocal
+            ?? throw new ArgumentNullException(nameof(collectLocal));
+    }
+
+    private static Computer CreateComputer() => new()
+    {
+        IsCpuEnabled = true,
+        IsGpuEnabled = true,
+        IsMemoryEnabled = true,
+        IsMotherboardEnabled = true,
+        IsStorageEnabled = true,
+        IsNetworkEnabled = true,
+        IsControllerEnabled = true
+    };
 
     /// <summary>Detecta o hardware (leva de 0,5 a alguns segundos) fora da thread da janela. Até terminar, Refresh não faz nada.</summary>
     public Task OpenAsync() => Task.Run(() =>
@@ -86,34 +126,77 @@ public sealed class SensorMonitor : IDisposable
     /// quarentena para serem tentadas no proximo Refresh.</summary>
     public void RetryQuarantinedSources() => _quarantine.RetryAll();
 
-    /// <summary>Refresh síncrono (compatibilidade): coleta e aplica
-    /// na hora, na thread de quem chama, como sempre foi.</summary>
+    /// <summary>Refresh síncrono (compatibilidade): roda um ciclo
+    /// de coleta (fonte decidida na hora, CollectCycleBatch) e
+    /// aplica na thread de quem chama, como sempre foi.</summary>
     public void Refresh()
     {
         if (!_open) return;
-        ApplyBatch(CollectBatch(sequence: 0));
+        ApplyBatch(CollectCycleBatch(sequence: 0));
         _snapshot = TakeCpuSnapshot(Rows, Stopwatch.GetTimestamp());
     }
 
     /// <summary>Refresh com a coleta em segundo plano: devolve true
     /// se um lote novo foi aplicado; false se o monitor está fechado,
     /// se já há coleta em voo (o tick não empilha coleta atrasada)
-    /// ou se o lote chegou vencido. Falha geral da coleta (nenhum
-    /// hardware atualizou) lança, como no Refresh síncrono.</summary>
+    /// ou se o lote chegou vencido NA FAIXA DA FONTE dele (o portão
+    /// julga cada fonte pela régua dela — fatia 3B). Falha geral da
+    /// coleta (nenhum hardware atualizou) lança, como no Refresh
+    /// síncrono.</summary>
     public async Task<bool> RefreshAsync()
     {
         if (!_open) return false;
         if (!_batchGate.TryBegin(out long sequence)) return false;
         try
         {
-            SensorBatch batch = await Task.Run(() => CollectBatch(sequence));
+            SensorBatch batch = await Task.Run(() => CollectCycleBatch(sequence));
             if (_disposed) return false;
-            if (!_batchGate.MarkApplied(batch)) return false;
+            SensorSource source = ServiceFeeding ? SensorSource.Service : SensorSource.Local;
+            if (!_batchGate.MarkApplied(batch, source)) return false;
             ApplyBatch(batch);
             _snapshot = TakeCpuSnapshot(Rows, Stopwatch.GetTimestamp());
             return true;
         }
         finally { _batchGate.EndCollection(); }
+    }
+
+    /// <summary>Prazo curto da sonda do pipe: o serviço que está
+    /// rodando responde de imediato; o prazo só é gasto inteiro
+    /// quando o serviço consta rodando mas o pipe está mudo — e
+    /// mesmo assim o ciclo cai para o local, nunca trava a coleta
+    /// (a guarda da fatia aceita qualquer valor em (0, 5 s]).</summary>
+    private static readonly TimeSpan ServicePipeTimeout = TimeSpan.FromMilliseconds(500);
+
+    /// <summary>
+    /// Um ciclo de coleta com a fonte decidida NA HORA (desenho em
+    /// servico-sensores/MAPA.md §2.1/§2.2): resolve o estado do
+    /// serviço pela costura de detecção A CADA ciclo (sem cache —
+    /// serviço que para ou volta no meio da sessão é visto no
+    /// ciclo seguinte); só com o serviço Running sonda o pipe
+    /// (anti-pipe-squatting do desenho: pipe de outro processo não
+    /// se passa pela fonte, e serviço parado não custa sonda), com
+    /// o prazo curto; a fonte é a DecideSource da fatia 1 sobre
+    /// (estado, lote veio?). Fonte Service ⇒ devolve o lote do
+    /// serviço INTOCADO — a mesma instância, com a sequência e o
+    /// carimbo do processo do serviço, sem re-carimbo e sem
+    /// completar com leitura local — e a coleta local nem roda.
+    /// Qualquer outro caso (Stopped, NotInstalled ou pipe mudo) ⇒
+    /// devolve exatamente a coleta local, byte a byte como hoje.
+    /// Um ciclo usa UMA fonte só: nunca um lote misto.
+    /// </summary>
+    internal SensorBatch CollectCycleBatch(long sequence)
+    {
+        SensorServiceStatus status = _detectServiceStatus();
+        SensorBatch? serviceBatch = null;
+        if (status == SensorServiceStatus.Running)
+            serviceBatch = _readServiceBatch(ServicePipeTimeout);
+        if (SensorServiceRules.DecideSource(status, serviceBatch is not null) == SensorSource.Service)
+        {
+            ServiceFeeding = true;
+            return serviceBatch!;
+        }
+        ServiceFeeding = false;
+        return _collectLocal(sequence);
     }
 
     /// <summary>Coleta pura de hardware: NÃO toca Rows, _index nem
@@ -195,11 +278,39 @@ public sealed class SensorMonitor : IDisposable
         }
     }
 
+    // Fonte do último lote APLICADO (fatia 3B): é a régua da
+    // troca de fonte na aplicação — ver ApplyBatch.
+    private SensorSource? _lastAppliedSource;
+
     /// <summary>Aplica o lote nas linhas e nos grupos: cria a linha
     /// que falta, atualiza com o carimbo da COLETA e recalcula a
-    /// impressão digital de cada grupo. Roda na thread da janela.</summary>
-    private void ApplyBatch(SensorBatch batch)
+    /// impressão digital de cada grupo. Roda na thread da janela.
+    /// Promovida a internal na fatia 3B (mesma assinatura e
+    /// comportamento) para a guarda da fiação provar a ponta
+    /// inteira ciclo → aplicação → linhas.
+    ///
+    /// Troca de fonte não mistura lotes NO ESTADO APLICADO: quando
+    /// o lote que chega é de outra fonte que o último aplicado, o
+    /// estado da fonte anterior é zerado antes de aplicar (linhas,
+    /// índice, grupos e o retrato da CPU) — a leitura exibida passa
+    /// a ser só da fonte do ciclo, sem linha velha da outra fonte
+    /// vencendo a seleção por ainda estar "fresca". No caminho
+    /// real as duas fontes produzem os MESMOS identificadores (o
+    /// serviço hospeda a mesma pilha de leitura), então a troca é
+    /// um reinício raro e honesto do painel, nunca uma mistura;
+    /// sem troca de fonte, nada muda — a aplicação segue
+    /// incremental como sempre foi.</summary>
+    internal void ApplyBatch(SensorBatch batch)
     {
+        SensorSource batchSource = ServiceFeeding ? SensorSource.Service : SensorSource.Local;
+        if (_lastAppliedSource is { } appliedSource && appliedSource != batchSource)
+        {
+            _index.Clear();
+            Rows.Clear();
+            _groups.Clear();
+            _snapshot = null;
+        }
+        _lastAppliedSource = batchSource;
         foreach (var r in batch.Readings)
         {
             if (!_index.TryGetValue(r.Id, out var row))
@@ -372,9 +483,12 @@ public sealed class SensorMonitor : IDisposable
 
     public enum CpuSensorProblem { None, NotElevated, PawnIOMissing, ReadFailed }
 
-    /// <summary>Por que a temperatura/consumo da CPU não aparecem (o motivo mais provável primeiro).</summary>
+    /// <summary>Por que a temperatura/consumo da CPU não aparecem (o motivo mais provável primeiro).
+    /// Fatia 3B: passa o ServiceFeeding à sobrecarga v2 — com o serviço
+    /// alimentando, quem lê é ele (SYSTEM) e o diagnóstico é None sem
+    /// depender da elevação nem do PawnIO desta máquina.</summary>
     public CpuSensorProblem DiagnoseCpuSensors() =>
-        Diagnose(CpuTemperature, IsElevated, IsPawnIOInstalled);
+        Diagnose(CpuTemperature, IsElevated, IsPawnIOInstalled, serviceFeeding: ServiceFeeding);
 
     /// <summary>Regra pura do diagnóstico: motivo mais provável primeiro.</summary>
     internal static CpuSensorProblem Diagnose(float? cpuTemperature, bool isElevated, bool pawnIoInstalled)
@@ -413,6 +527,95 @@ public sealed class SensorMonitor : IDisposable
             "confira se o antivírus não bloqueou o driver ou se a CPU é muito antiga/recente para a biblioteca de sensores.",
         _ => ""
     };
+
+    // ---- costuras reais da fonte (fatia 3B) ----
+
+    /// <summary>Nome do serviço leitor no SCM (desenho em
+    /// servico-sensores/MAPA.md §2.3). A fatia 3C cria o serviço
+    /// com este nome; aqui ele é só consultado.</summary>
+    private const string SensorServiceName = "ResetExplodeSensorService";
+
+    /// <summary>Costura real de leitura do serviço: o cliente
+    /// oficial do pipe da fatia 2. Pipe ausente/mudo/inválido
+    /// devolve null ("sem lote") — nunca exceção, nunca lote
+    /// fabricado; o null é o que cai para a coleta local.</summary>
+    private static SensorBatch? ReadServiceBatchViaPipe(TimeSpan timeout) =>
+        new SensorPipeClient().TryReadLatest(timeout);
+
+    /// <summary>
+    /// Costura real de detecção: consulta o gerenciador de
+    /// serviços do Windows (SCM) pelo serviço leitor. Ausente ⇒
+    /// NotInstalled; presente fora de execução ⇒ Stopped;
+    /// executando ⇒ Running. Falha da consulta (SCM inacessível
+    /// ou erro inesperado) cai para NotInstalled COM registro: a
+    /// fonte fica Local, que é a degradação de hoje — nunca uma
+    /// leitura inventada nem um estado otimista.
+    /// </summary>
+    private static SensorServiceStatus DetectServiceStatusViaScm()
+    {
+        try
+        {
+            IntPtr scm = OpenSCManager(null, null, ScManagerConnect);
+            if (scm == IntPtr.Zero)
+            {
+                AppLog.WarnOnce("sensores",
+                    "Não foi possível abrir o gerenciador de serviços do Windows; os sensores seguem na coleta local.");
+                return SensorServiceStatus.NotInstalled;
+            }
+            try
+            {
+                IntPtr service = OpenService(scm, SensorServiceName, ServiceQueryStatus);
+                if (service == IntPtr.Zero)
+                    return SensorServiceStatus.NotInstalled;
+                try
+                {
+                    return QueryServiceStatus(service, out ScmServiceStatus status)
+                           && status.CurrentState == ServiceStateRunning
+                        ? SensorServiceStatus.Running
+                        : SensorServiceStatus.Stopped;
+                }
+                finally { CloseServiceHandle(service); }
+            }
+            finally { CloseServiceHandle(scm); }
+        }
+        catch (Exception ex)
+        {
+            AppLog.WarnOnce("sensores",
+                "Falha ao consultar o serviço de sensores no Windows; os sensores seguem na coleta local.", ex);
+            return SensorServiceStatus.NotInstalled;
+        }
+    }
+
+    private const uint ScManagerConnect = 0x0001;
+    private const uint ServiceQueryStatus = 0x0004;
+    private const uint ServiceStateRunning = 0x00000004;
+
+    /// <summary>SERVICE_STATUS do Win32 (só o estado atual importa aqui).</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    private struct ScmServiceStatus
+    {
+        public uint ServiceType;
+        public uint CurrentState;
+        public uint ControlsAccepted;
+        public uint Win32ExitCode;
+        public uint ServiceSpecificExitCode;
+        public uint CheckPoint;
+        public uint WaitHint;
+    }
+
+    [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+    private static extern IntPtr OpenSCManager(string? machineName, string? databaseName, uint desiredAccess);
+
+    [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+    private static extern IntPtr OpenService(IntPtr scManager, string serviceName, uint desiredAccess);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool QueryServiceStatus(IntPtr service, out ScmServiceStatus status);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CloseServiceHandle(IntPtr handle);
 
     public void Dispose()
     {
