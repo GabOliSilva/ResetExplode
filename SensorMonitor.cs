@@ -563,6 +563,16 @@ public sealed class SensorMonitor : IDisposable
         new SensorPipeClient().TryReadLatest(timeout);
 
     /// <summary>
+    /// Acessor interno da detecção SCM (fatia 3C-F2): o executor
+    /// do plano lê o estado observado pelo MESMO caminho da
+    /// costura real da fatia 3B — um retrato só do serviço, sem
+    /// duplicar o P/Invoke de consulta. A espera de estado das
+    /// primitivas reais passa por aqui.
+    /// </summary>
+    internal static SensorServiceStatus DetectServiceStatus() =>
+        DetectServiceStatusViaScm();
+
+    /// <summary>
     /// Costura real de detecção: consulta o gerenciador de
     /// serviços do Windows (SCM) pelo serviço leitor. Ausente ⇒
     /// NotInstalled; presente fora de execução ⇒ Stopped;
