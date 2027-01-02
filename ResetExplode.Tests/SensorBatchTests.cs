@@ -5,7 +5,12 @@ namespace ResetExplode.Tests;
 
 /// <summary>O-1 passo 1: lote imutável de coleta de sensores e a
 /// guarda coleta→aplicação (reentrância e descarte de lote vencido).
-/// A fiação no Refresh é o passo seguinte; aqui só o núcleo puro.</summary>
+/// A fiação no Refresh é o passo seguinte; aqui só o núcleo puro.
+/// Fatia 3B do serviço de sensores: o portão ganhou faixas por
+/// fonte (Local/Service) — os casos "Gate_*" sem fonte nomeada
+/// exercem a faixa Local pelas sobrecargas históricas, com a
+/// régua de vencido intacta (coleta anterior à última aplicada é
+/// vencida; no mesmo instante, só sequência maior aplica).</summary>
 public sealed class SensorBatchTests
 {
     private static SensorReading Reading(string id, float? v = 42f) => new(
@@ -142,13 +147,24 @@ public sealed class SensorBatchTests
         string janela = File.ReadAllText(Path.Combine(raiz, "MainWindow.xaml.cs"));
         // Coleta em segundo plano produzindo lote, guarda contra
         // empilhar e descarte de vencido antes de aplicar.
-        Assert.Contains("Task.Run(() => CollectBatch(sequence))", monitor);
+        // PREMISSA ATUALIZADA na fatia 3B do serviço de sensores
+        // (motivo registrado no checkpoint): o RefreshAsync coleta
+        // pelo CICLO (CollectCycleBatch — a fonte serviço/local é
+        // decidida por ciclo, e a coleta local de hardware é a
+        // costura local do ciclo), o portão marca o lote aplicado
+        // NA FAIXA DA FONTE dele (MarkApplied com a fonte — as
+        // sequências das duas fontes são incomparáveis) e o
+        // ApplyBatch é internal (a guarda da fiação prova a ponta
+        // ciclo → aplicação). A vigia desta guarda segue a mesma:
+        // coleta fora da UI, portão antes de aplicar e aplicação
+        // com o carimbo da coleta.
+        Assert.Contains("Task.Run(() => CollectCycleBatch(sequence))", monitor);
         Assert.Contains("_batchGate.TryBegin", monitor);
-        Assert.Contains("_batchGate.MarkApplied(batch)", monitor);
+        Assert.Contains("_batchGate.MarkApplied(batch, source)", monitor);
         Assert.Contains("row.Update(r.Value, r.Min, r.Max, batch.CollectedAtTimestamp)", monitor);
         // A coleta não pode tocar nas linhas da UI.
         string coleta = monitor.Substring(monitor.IndexOf("private SensorBatch CollectBatch", StringComparison.Ordinal),
-            monitor.IndexOf("private void ApplyBatch", StringComparison.Ordinal) - monitor.IndexOf("private SensorBatch CollectBatch", StringComparison.Ordinal));
+            monitor.IndexOf("internal void ApplyBatch", StringComparison.Ordinal) - monitor.IndexOf("private SensorBatch CollectBatch", StringComparison.Ordinal));
         Assert.DoesNotContain("Rows.Add", coleta);
         Assert.DoesNotContain(".Update(r.Value", coleta);
         // O temporizador aguarda a versão assíncrona; o Refresh
