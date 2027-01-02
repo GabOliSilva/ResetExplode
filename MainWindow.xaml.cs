@@ -516,6 +516,62 @@ public partial class MainWindow : Window
     {
         var p = _monitor.DiagnoseCpuSensors();
         string why = SensorMonitor.Explain(p);
+
+        // Serviço de sensores (fatia 3C-F3): a oferta principal
+        // vem do estado VERIFICADO na hora (detecção SCM + PawnIO
+        // presente?), pela função pura da apresentação — não do
+        // diagnóstico presumido. Instalar/reparar é a oferta
+        // principal; recusada ela, o fluxo cai para as ofertas de
+        // hoje (elevar só desta vez e o PawnIO pelo winget), que
+        // seguem alcançáveis abaixo, sem mudança.
+        SensorServiceStatus serviceStatus = SensorMonitor.DetectServiceStatus();
+        bool pawnIoInstalled = SensorMonitor.IsPawnIOInstalled;
+        ShellPresentation.SensorServiceOfferKind offer =
+            ShellPresentation.SensorServiceOfferKindFor(serviceStatus, pawnIoInstalled);
+        if (offer is ShellPresentation.SensorServiceOfferKind.InstallService
+            or ShellPresentation.SensorServiceOfferKind.RepairService)
+        {
+            var (offerTitle, offerText) = ShellPresentation.SensorServiceOfferText(offer);
+            if (Privilege.IsElevated)
+            {
+                // Clique repetido já elevado (a regra da casa: a
+                // instância elevada NUNCA executa ao abrir — ela
+                // avisa e o Gabriel repete o clique): executa o
+                // plano com as primitivas reais e mostra o
+                // desfecho pelo estado RE-verificado depois da
+                // execução (SCM + a sonda de lote fresco pelo
+                // pipe, a mesma do DecideSource) — nunca o
+                // presumido pelo clique.
+                var plan = SensorServiceInstallPlan.PlanInstall(
+                    new SensorServiceInstallState(pawnIoInstalled, serviceStatus));
+                SensorServiceInstallReport report = SensorServiceInstaller.ExecuteInstall(
+                    plan, new SensorServiceScmPrimitives(),
+                    Environment.ProcessPath ?? "", TimeSpan.FromSeconds(30));
+                SensorServiceStatus after = SensorMonitor.DetectServiceStatus();
+                SensorBatch? lote = new SensorPipeClient().TryReadLatest(TimeSpan.FromSeconds(2));
+                bool loteFresco = SensorServiceRules.DecideSource(after, lote is not null)
+                    == SensorSource.Service;
+                MessageBox.Show(this,
+                    ShellPresentation.SensorServiceInstallResultText(after, loteFresco, report),
+                    "RESET EXPLODE", MessageBoxButton.OK, MessageBoxImage.Information);
+                UpdateCpuSensorWarning();
+                return;
+            }
+            var offerAnswer = MessageBox.Show(this, offerText +
+                    "\n\nReabrir agora como administrador para continuar? Nenhuma alteração será feita " +
+                    "automaticamente: depois de reabrir, repita o clique para executar.",
+                offerTitle, MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
+            if (offerAnswer == MessageBoxResult.Yes)
+            {
+                if (Privilege.TryRelaunchElevated(AdminAction.InstallSensorService)) Close();
+                else MessageBox.Show(this, "Elevação cancelada. Nenhuma alteração foi feita.",
+                    "RESET EXPLODE", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+            // Oferta do serviço recusada: segue para a oferta
+            // secundária de hoje (elevar só desta vez), abaixo.
+        }
+
         if (p == SensorMonitor.CpuSensorProblem.NotElevated)
         {
             var answer = MessageBox.Show(this, why + "\n\nReabrir agora como administrador? " +
@@ -578,6 +634,84 @@ public partial class MainWindow : Window
                             "\n\nInstale o PawnIO (autor: namazso) manualmente e abra o RESET EXPLODE de novo.",
                             "RESET EXPLODE", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
+    }
+
+    /// <summary>Seção do serviço de sensores em Ajustes: a oferta
+    /// de remoção só aparece quando o serviço EXISTE (a função pura
+    /// decide, do estado verificado na hora) e o texto diz o estado
+    /// dele sem prometer leitura que não foi conferida.</summary>
+    private void RefreshSensorServiceSettings()
+    {
+        SensorServiceStatus status = SensorMonitor.DetectServiceStatus();
+        bool offered = ShellPresentation.SensorServiceRemovalOffered(status);
+        SensorServiceSection.Visibility = offered ? Visibility.Visible : Visibility.Collapsed;
+        if (offered)
+            SensorServiceStatusText.Text = status == SensorServiceStatus.Running
+                ? "Instalado e rodando: a temperatura e o consumo da CPU chegam pelo serviço, sem abrir como administrador."
+                : "Instalado, mas parado: a CPU não está chegando pelo serviço. O CORRIGIR dos sensores oferece o reparo.";
+    }
+
+    /// <summary>Remoção do serviço de sensores (fatia 3C-F3), pelo
+    /// mesmo padrão das ações administrativas da casa: sem
+    /// elevação, a porta única relança com o contexto tipado e a
+    /// instância elevada NÃO executa ao abrir — o Gabriel repete o
+    /// clique já elevado, confirma, e só então o executor roda o
+    /// plano de remoção com as primitivas reais. O desfecho é
+    /// conferido no estado real (SCM + a pasta), nunca presumido;
+    /// depois da remoção o app segue na coleta local, como hoje, e
+    /// o PawnIO (de terceiros) nunca é tocado.</summary>
+    private void BtnRemoveSensorService_Click(object sender, RoutedEventArgs e)
+    {
+        SensorServiceStatus status = SensorMonitor.DetectServiceStatus();
+        if (!ShellPresentation.SensorServiceRemovalOffered(status))
+        {
+            RefreshSensorServiceSettings();
+            return;
+        }
+        if (!Privilege.IsElevated)
+        {
+            _ = RequireAdmin(AdminAction.RemoveSensorService);
+            return;
+        }
+        var confirm = MessageBox.Show(this,
+            "Remover o serviço de sensores? O Windows apaga o registro do serviço e a cópia do programa " +
+            "em Arquivos de Programas. Depois disso, a temperatura e o consumo da CPU voltam a exigir " +
+            "abrir como administrador, e o programa segue na coleta local, como hoje. " +
+            "O PawnIO não é tocado: é de terceiros e pode servir a outros programas.",
+            "RESET EXPLODE", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
+        if (confirm != MessageBoxResult.Yes) return;
+
+        var plan = SensorServiceInstallPlan.PlanRemove(
+            new SensorServiceInstallState(SensorMonitor.IsPawnIOInstalled, status));
+        SensorServiceInstallReport report = SensorServiceInstaller.ExecuteRemove(
+            plan, new SensorServiceScmPrimitives(), TimeSpan.FromSeconds(30));
+        SensorServiceStatus after = SensorMonitor.DetectServiceStatus();
+        bool pastaSumiu = !System.IO.Directory.Exists(
+            SensorServiceInstallPlan.ServiceBinaryFolder);
+        string texto;
+        if (report.RefusalReason is { } recusa)
+            texto = $"A remoção não continuou: {recusa}";
+        else if (report.FailedStep is { } passoFalho)
+        {
+            string? motivo = null;
+            foreach (SensorServiceStepOutcome passo in report.Steps)
+                if (passo.Step == passoFalho) motivo = passo.FailureReason;
+            texto = $"A remoção parou na etapa \"{ShellPresentation.SensorServiceStepText(passoFalho)}\""
+                + (motivo is null ? "." : $": {motivo}");
+        }
+        else if (after == SensorServiceStatus.NotInstalled && pastaSumiu)
+            texto = "Serviço de sensores removido: o registro saiu do Windows e a pasta da cópia foi apagada. " +
+                    "O programa segue na coleta local, como hoje.";
+        else if (after == SensorServiceStatus.NotInstalled)
+            texto = "O registro do serviço saiu do Windows, mas a pasta da cópia continua em " +
+                    "Arquivos de Programas. O programa segue na coleta local, como hoje.";
+        else
+            texto = "A remoção não concluiu: o serviço continua "
+                + (after == SensorServiceStatus.Running ? "rodando." : "parado.");
+        MessageBox.Show(this, texto, "RESET EXPLODE",
+            MessageBoxButton.OK, MessageBoxImage.Information);
+        RefreshSensorServiceSettings();
+        UpdateCpuSensorWarning();
     }
 
     // ---------------- Janela / navegação ----------------
@@ -774,6 +908,10 @@ public partial class MainWindow : Window
                 case PageOpenAction.OverlaySync: SyncOverlayControls(); break;
                 case PageOpenAction.BenchHistory: UpdateGameBenchHistory(); break;
             }
+
+        // A seção do serviço de sensores em Ajustes reflete o
+        // estado verificado a cada abertura da página (fatia 3C-F3).
+        if (page == "PageSettings") RefreshSensorServiceSettings();
     }
 
     private void ShowPage(string name)

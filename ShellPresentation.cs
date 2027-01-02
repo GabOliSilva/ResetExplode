@@ -89,6 +89,122 @@ internal static class ShellPresentation
         return "Ativa · aguardando um jogo em primeiro plano";
     }
 
+    /// <summary>Tipo da oferta do serviço de sensores, para o fluxo
+    /// do CORRIGIR (fatia 3C-F3): nenhuma, instalar o PawnIO
+    /// primeiro, instalar o serviço ou reparar o serviço. É a
+    /// OFERTA certa por estado verificado — nunca uma promessa
+    /// montada pelo clique.</summary>
+    internal enum SensorServiceOfferKind { None, InstallPawnIo, InstallService, RepairService }
+
+    /// <summary>A oferta do serviço de sensores a partir do estado
+    /// VERIFICADO (estado do serviço no SCM + PawnIO presente?):
+    /// NotInstalled ⇒ instalar; Stopped ⇒ reparar; Running ⇒
+    /// nenhuma oferta (a CPU já vem pelo serviço). Sem o PawnIO, a
+    /// oferta principal é o PawnIO em qualquer estado sem serviço
+    /// lendo: é a peça que destrava primeiro (fase A do desenho em
+    /// duas fases, pela instância comum) e o serviço vem depois.</summary>
+    internal static SensorServiceOfferKind SensorServiceOfferKindFor(
+        SensorServiceStatus status, bool pawnIoInstalled)
+    {
+        if (status == SensorServiceStatus.Running)
+            return SensorServiceOfferKind.None;
+        if (!pawnIoInstalled)
+            return SensorServiceOfferKind.InstallPawnIo;
+        return status == SensorServiceStatus.NotInstalled
+            ? SensorServiceOfferKind.InstallService
+            : SensorServiceOfferKind.RepairService;
+    }
+
+    /// <summary>O título e o texto de uma oferta do serviço de
+    /// sensores. Instalar explica O QUE instala (a cópia em
+    /// Arquivos de Programas), COMO roda (serviço do Windows, como
+    /// SYSTEM) e COMO sai (remoção em Ajustes) — o texto claro do
+    /// desenho, antes de qualquer clique. O PawnIO se anuncia como
+    /// primeiro passo, com o serviço depois, e nunca fala em
+    /// "instalado": sem as duas peças, nada de conclusão.</summary>
+    internal static (string Title, string Text) SensorServiceOfferText(
+        SensorServiceOfferKind kind) => kind switch
+        {
+            SensorServiceOfferKind.InstallService =>
+                ("Instalar o serviço de sensores",
+                 "O RESET EXPLODE copia o próprio programa para Arquivos de Programas e registra essa cópia " +
+                 "como um serviço do Windows, que roda sempre com o Windows, como SYSTEM. O serviço só lê os " +
+                 "sensores e repassa as leituras ao programa: não recebe comandos e não acessa seus arquivos. " +
+                 "Com ele, a temperatura e o consumo da CPU aparecem sem abrir como administrador. " +
+                 "Dá para remover quando quiser, em Ajustes."),
+            SensorServiceOfferKind.RepairService =>
+                ("Reparar o serviço de sensores",
+                 "O serviço de sensores está registrado no Windows, mas parado, então a CPU não está chegando " +
+                 "por ele. O reparo atualiza a cópia do programa em Arquivos de Programas e inicia o serviço " +
+                 "de novo — sem recriar o registro e sem apagar nada."),
+            SensorServiceOfferKind.InstallPawnIo =>
+                ("Instalar o PawnIO primeiro",
+                 "Falta o driver PawnIO, que lê a temperatura e o consumo da CPU — ele vem primeiro. " +
+                 "Instale o PawnIO pelo winget e depois volte aqui: com o driver no lugar, " +
+                 "o próximo passo é o serviço de sensores."),
+            _ => ("", ""),
+        };
+
+    /// <summary>O nome de TELA de cada passo do plano de
+    /// instalação/remoção: é este nome que o texto de falha usa,
+    /// nunca o nome técnico do enum.</summary>
+    internal static string SensorServiceStepText(SensorServiceInstallStep step) => step switch
+    {
+        SensorServiceInstallStep.InstallPawnIo => "Instalar o driver PawnIO",
+        SensorServiceInstallStep.CopyServiceBinary => "Copiar o programa para Arquivos de Programas",
+        SensorServiceInstallStep.CreateService => "Registrar o serviço no Windows",
+        SensorServiceInstallStep.StartService => "Iniciar o serviço",
+        SensorServiceInstallStep.StopService => "Parar o serviço",
+        SensorServiceInstallStep.DeleteService => "Apagar o registro do serviço",
+        SensorServiceInstallStep.RemoveServiceFolder => "Remover a pasta do serviço",
+        _ => "Passo do plano",
+    };
+
+    /// <summary>O texto DEPOIS de uma tentativa de instalação/
+    /// reparo, função pura do estado RE-verificado (estado do
+    /// serviço, lote fresco pelo pipe?) e do relatório REAL do
+    /// executor. Sucesso ("instalado" + a CPU lendo sem abrir como
+    /// administrador) SÓ existe com relatório limpo E Running E
+    /// lote fresco — qualquer outra combinação é pendência honesta
+    /// por estado, nenhuma contendo "instalado". Falha nomeia a
+    /// etapa pelo nome de tela e traz o motivo dela; recusa traz o
+    /// motivo da recusa, como ele veio.</summary>
+    internal static string SensorServiceInstallResultText(
+        SensorServiceStatus status, bool loteFrescoDoServico, SensorServiceInstallReport report)
+    {
+        if (report.RefusalReason is { } refusal)
+            return $"A instalação não continuou: {refusal}";
+        if (report.FailedStep is { } failedStep)
+        {
+            string? reason = null;
+            foreach (SensorServiceStepOutcome outcome in report.Steps)
+                if (outcome.Step == failedStep) reason = outcome.FailureReason;
+            return $"A etapa \"{SensorServiceStepText(failedStep)}\" falhou"
+                + (reason is null ? "." : $": {reason}");
+        }
+        return status switch
+        {
+            SensorServiceStatus.Running when loteFrescoDoServico =>
+                "Serviço de sensores instalado e respondendo: a temperatura e o consumo da CPU agora " +
+                "chegam pelo serviço, sem abrir como administrador.",
+            SensorServiceStatus.Running =>
+                "O serviço está rodando, mas o canal de leituras dele ainda não respondeu. " +
+                "Feche e abra o RESET EXPLODE; se continuar assim, repita o CORRIGIR para reparar.",
+            SensorServiceStatus.Stopped =>
+                "O serviço de sensores está parado, então a CPU ainda não está chegando por ele. " +
+                "Repita o CORRIGIR para reparar e iniciar o serviço.",
+            _ =>
+                "O serviço de sensores não está registrado neste PC. " +
+                "Repita o CORRIGIR para instalar o serviço.",
+        };
+    }
+
+    /// <summary>A remoção do serviço só é ofertada em Ajustes
+    /// quando o serviço EXISTE (parado ou rodando); sem serviço,
+    /// nenhuma oferta de remoção.</summary>
+    internal static bool SensorServiceRemovalOffered(SensorServiceStatus status) =>
+        status != SensorServiceStatus.NotInstalled;
+
     /// <summary>Texto lateral de temperatura/carga da GPU (— sem leitura).</summary>
     internal static (string Temp, string Load) SideGpu(
         float? temperature, float? load, CultureInfo culture) =>

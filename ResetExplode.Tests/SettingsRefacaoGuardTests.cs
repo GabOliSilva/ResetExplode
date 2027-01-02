@@ -5,7 +5,10 @@ namespace ResetExplode.Tests;
 
 /// <summary>
 /// Refação da página de Ajustes (spec-ajustes-mac aprovada, Onda Força
-/// Total): 5 cartões agrupados numa coluna (o teto de 880px virou o
+/// Total): 5 cartões agrupados numa coluna (a fatia 3C-F3 do serviço
+/// de sensores acrescentou um sexto cartão, SERVIÇO DE SENSORES,
+/// entre ATUALIZAÇÃO e APRESENTAÇÃO — premissa atualizada no PR da
+/// fatia, com o motivo no teste dos grupos) (o teto de 880px virou o
 /// teto da casa, 1280, no rodízio de 2026-12-23, defeito 5), interruptores
 /// 51x31 pelo estilo SettingsSwitch (os elementos seguem CheckBox, com
 /// os mesmos nomes, Click e IsChecked), um único botão primário
@@ -50,20 +53,27 @@ public sealed class SettingsRefacaoGuardTests
     }
 
     [Fact]
-    public void CincoGrupos_CartoesAgrupadosNaOrdemDaSpec()
+    public void SeisGrupos_CartoesAgrupadosNaOrdemDaSpec()
     {
         var pagina = Pagina(Janela());
         var cartoes = pagina.Descendants(Xaml + "Border")
             .Where(e => e.Attribute("Style")?.Value == "{StaticResource GlassCard}")
             .ToList();
-        Assert.Equal(5, cartoes.Count);
-        // Cabeçalhos de grupo na ordem da spec §3.
+        // Eram 5 cartões até a fatia 3C-F3 do serviço de sensores
+        // acrescentar a seção SERVIÇO DE SENSORES (estado do
+        // serviço + botão Remover, entre ATUALIZAÇÃO e
+        // APRESENTAÇÃO): a premissa sobe para 6 com o grupo novo
+        // na ordem — a seção só aparece quando o serviço existe,
+        // mas o cartão mora na página como os demais.
+        Assert.Equal(6, cartoes.Count);
+        // Cabeçalhos de grupo na ordem da spec §3, com o grupo do
+        // serviço de sensores (3C-F3) na posição dele.
         string texto = pagina.ToString();
         int anterior = -1;
         foreach (string grupo in new[]
         {
-            "ALERTAS", "SENTINELA", "ATUALIZAÇÃO", "APRESENTAÇÃO",
-            "PREFERÊNCIAS TRANSFERÍVEIS",
+            "ALERTAS", "SENTINELA", "ATUALIZAÇÃO", "SERVIÇO DE SENSORES",
+            "APRESENTAÇÃO", "PREFERÊNCIAS TRANSFERÍVEIS",
         })
         {
             int pos = texto.IndexOf(grupo, StringComparison.Ordinal);
