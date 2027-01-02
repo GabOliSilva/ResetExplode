@@ -271,17 +271,14 @@ internal sealed class SensorPipePublisher
 
         internal void Begin() => _ = Task.Run(LoopAsync);
 
-        // Parar = descartar: cancela o laço, derruba o stream (o
-        // nome do pipe some junto) e descarta a fonte do
-        // cancelamento. O Stop do publicador chama isto uma vez
-        // só (ele zera a referência antes), e qualquer exceção do
-        // laço ao acordar no meio do descarte é absorvida pelo
-        // catch geral dele.
+        // Parar = descartar: cancela o laço e derruba o stream da
+        // conexão atual (o nome do pipe some junto). O Stop do
+        // publicador chama isto uma vez só (ele zera a referência
+        // antes de chamar).
         public void Dispose()
         {
             _cancel.Cancel();
-            try { _server?.Dispose(); }
-            catch (Exception) { /* parar é melhor-esforço */ }
+            _server?.Dispose();
             _cancel.Dispose();
         }
 
@@ -289,22 +286,25 @@ internal sealed class SensorPipePublisher
         {
             try
             {
-                // Uma instância só, reusada via Disconnect: o nome
-                // do pipe existe sem janela entre uma conexão e a
-                // próxima, e cada conexão entrega um lote e fecha.
-                using var server = new NamedPipeServerStream(
-                    _owner._pipeName, PipeDirection.Out,
-                    1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
-                _server = server;
                 while (!_cancel.IsCancellationRequested)
                 {
-                    await server.WaitForConnectionAsync(_cancel.Token);
-                    // Stop pode ter chegado junto da conexão: sem
-                    // esta conferência, um lote sairia depois da
-                    // parada.
-                    if (_cancel.IsCancellationRequested) break;
+                    // Uma instância por conexão: espera, entrega o
+                    // lote mais recente e fecha — fechar a conexão é
+                    // o fim do lote para quem lê ("uma conexão = um
+                    // lote"). A espera de conexão do cliente cobre o
+                    // intervalo curto entre fechar uma instância e
+                    // abrir a próxima.
+                    using var server = new NamedPipeServerStream(
+                        _owner._pipeName, PipeDirection.Out,
+                        1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
+                    _server = server;
                     try
                     {
+                        await server.WaitForConnectionAsync(_cancel.Token);
+                        // Stop pode ter chegado junto da conexão:
+                        // sem esta conferência, um lote sairia
+                        // depois da parada.
+                        if (_cancel.IsCancellationRequested) break;
                         SensorBatch? lote;
                         lock (_owner._gate) { lote = _owner._latest; }
                         if (lote is not null)
@@ -320,12 +320,12 @@ internal sealed class SensorPipePublisher
                     catch (Exception)
                     {
                         // Cliente que desconecta no meio não derruba
-                        // o publicador: desconecta e segue o laço.
+                        // o publicador: o using fecha a conexão e o
+                        // laço segue para a próxima.
                     }
                     finally
                     {
-                        try { server.Disconnect(); }
-                        catch (Exception) { /* conexão já encerrada */ }
+                        _server = null;
                     }
                 }
             }
@@ -334,10 +334,6 @@ internal sealed class SensorPipePublisher
                 // Stop (cancelamento/dispose) ou pipe indisponível:
                 // a hospedagem termina em silêncio — quem consome
                 // recebe "sem lote" e cai para a fonte Local.
-            }
-            finally
-            {
-                _server = null;
             }
         }
     }
